@@ -3,7 +3,7 @@
 **Audit date:** 2026-11-28  
 **Repository:** `Plomillo/luna-linux-bridge`  
 **Branch:** `work/c05-animal-inf0065-apk-inventory-20261128`  
-**Audited code head:** `57b8942f40dabce794a2d3f8e72f18e5d4418d63`  
+**Audited code head:** `f3b9e7627f808007ae1e5761e88eb37e1099d3bb`  
 **Normative source:** `PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt`  
 **Source Git blob:** `c259b6bca37fdfc9711ffda07b3e388e3b9774ff`  
 **Source SHA-256:** `f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf`  
@@ -17,12 +17,12 @@ The source corpus contains exactly 1,000 unique ordered INF cases. The initial a
 
 ## Root-cause classification of the current 732
 
-The historical `CASE_ROOT_CAUSE_REGISTER.jsonl` was joined by exact `CASE_ID` against the initial 262 plan IDs. Six of the original `NO_REGISTERED_CAPABILITY` cases (INF-0257–0262) have since received source-bound plans; the current remaining population is therefore:
+The historical `CASE_ROOT_CAUSE_REGISTER.jsonl` was joined by exact `CASE_ID` against the initial 262 plan IDs. Six original missing cases (INF-0257–0262) have since received source-bound plans. Five were classified as `NO_REGISTERED_CAPABILITY`; INF-0260 was historically artifact-classified, but source inspection confirms its fixture must be created by the implementer. The current remaining population is therefore:
 
 | Historical reason | Missing cases | Interpretation |
 |---|---:|---|
 | `NO_REGISTERED_CAPABILITY` | 700 | No executor capability was registered for the case in the historical investigation. |
-| `LAB_ARTIFACT_NOT_IN_SOURCE` | 32 | The investigation did not find the required lab artifact in the source/tree. |
+| `LAB_ARTIFACT_NOT_IN_SOURCE` | 31 | The investigation did not find the required lab artifact in the source/tree. |
 | `OPERATION_NAMES_THE_ACTION` | 1 | The operation names an action but does not provide enough executable intent/arguments. |
 | **Total** | **732** | **All remain without a compiled normal plan.** |
 
@@ -84,7 +84,7 @@ The latest unit/adversarial run failed INF-0218 because its read-only target dis
 
 ## D06 DNS implementation appended after the initial audit
 
-Six additional plans were appended for INF-0257–0262. They use a local UDP DNS fixture bound to 127.0.0.1 only, decode the wire response independently, and include negative/boundary controls for A, AAAA, CNAME chains/cycles, NXDOMAIN versus timeout, and TTL reporting. The test workflow builds the pinned restricted worker and executes the DNS cases with Docker `--network none`; this is intended to ensure the fixture does not rely on external network access. The updated plan census is 268/1,000, with 732 still unplanned. This append is pending the current CI and restricted-container results.
+Six additional plans were appended for INF-0257–0262. They use a local UDP DNS fixture bound to 127.0.0.1 only, decode the wire response independently, and include negative/boundary controls for A, AAAA, CNAME chains/cycles, NXDOMAIN versus timeout, and TTL reporting. The restricted population workflow executes the DNS cases inside the pinned Docker worker with `--network none`; this is intended to ensure the fixture does not rely on external network access. The updated plan census is 268/1,000, with 732 still unplanned. This append is pending the current CI and restricted-container results.
 
 ## Status
 
