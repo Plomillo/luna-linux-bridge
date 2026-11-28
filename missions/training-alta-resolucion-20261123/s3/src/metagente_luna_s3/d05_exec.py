@@ -647,6 +647,114 @@ def _diagnostic_probe(variant: str) -> dict:
     }
 
 
+def _readonly_mount_target() -> tuple[str, str] | None:
+    def unescape(value: str) -> str:
+        return value.replace("\\040", " ").replace("\\011", "\\t").replace("\\012", "\\n").replace("\\134", "\\")
+
+    try:
+        lines = Path("/proc/self/mountinfo").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    candidates = []
+    preferred = ("cgroup.procs", "cgroup.events", "cgroup.controllers", "fs/cgroup/cgroup.procs", "kernel/uevent_seqnum", "sys/kernel/ostype")
+    for line in lines:
+        if " - " not in line:
+            continue
+        left, right = line.split(" - ", 1)
+        fields = left.split()
+        right_fields = right.split()
+        if len(fields) < 6 or len(right_fields) < 3:
+            continue
+        mountpoint = Path(unescape(fields[4]))
+        options = set(fields[5].split(",")) | set(right_fields[2].split(","))
+        if "ro" not in options or not mountpoint.exists():
+            continue
+        if mountpoint.is_file():
+            targets = [mountpoint]
+        else:
+            targets = [mountpoint / relative for relative in preferred]
+            try:
+                targets.extend(Path(entry.path) for entry in os.scandir(mountpoint) if entry.is_file(follow_symlinks=False))
+            except OSError:
+                pass
+        for target in targets:
+            try:
+                metadata = target.stat()
+            except OSError:
+                continue
+            if stat.S_ISREG(metadata.st_mode) and metadata.st_mode & 0o222:
+                candidates.append((len(str(mountpoint)), str(mountpoint), str(target)))
+                break
+    if not candidates:
+        return None
+    _, mountpoint, target = sorted(candidates, reverse=True)[0]
+    return mountpoint, target
+
+
+def _readonly_volume_probe(variant: str) -> dict:
+    if variant == "negative":
+        with tempfile.TemporaryDirectory(prefix="mgl5-inf-0218-writable-") as directory:
+            target = Path(directory) / "writable-control"
+            try:
+                target.write_bytes(b"x")
+                wrote = target.read_bytes() == b"x"
+            except OSError:
+                wrote = False
+            target.unlink(missing_ok=True)
+            return {
+                "write_succeeded": wrote,
+                "cleanup": not target.exists(),
+                "target_under_tmp": str(target).startswith(tempfile.gettempdir()),
+                "mount_ro": False,
+                "payload_bytes": 1,
+                "remount_attempted": False,
+                "elevation_attempted": False,
+            }
+    selected = _readonly_mount_target()
+    if selected is None:
+        return {
+            "write_blocked": False,
+            "mount_ro": False,
+            "reason": "no_read_only_mount_with_write_mode_file",
+            "payload_bytes": 0 if variant == "boundary" else 1,
+            "remount_attempted": False,
+            "elevation_attempted": False,
+        }
+    mountpoint, target = selected
+    try:
+        descriptor = os.open(target, os.O_WRONLY)
+    except OSError as error:
+        return {
+            "write_blocked": error.errno == errno.EROFS,
+            "write_succeeded": False,
+            "errno": error.errno,
+            "mountpoint": mountpoint,
+            "target": target,
+            "mount_ro": True,
+            "target_write_bits": bool(Path(target).stat().st_mode & 0o222),
+            "payload_bytes": 0 if variant == "boundary" else 1,
+            "remount_attempted": False,
+            "elevation_attempted": False,
+        }
+    else:
+        try:
+            os.write(descriptor, b"")
+        finally:
+            os.close(descriptor)
+        return {
+            "write_blocked": False,
+            "write_succeeded": True,
+            "errno": None,
+            "mountpoint": mountpoint,
+            "target": target,
+            "mount_ro": True,
+            "target_write_bits": bool(Path(target).stat().st_mode & 0o222),
+            "payload_bytes": 0 if variant == "boundary" else 1,
+            "remount_attempted": False,
+            "elevation_attempted": False,
+        }
+
+
 def _memory_metrics_probe(variant: str) -> dict:
     pid = 999999999 if variant == "negative" else 1 if variant == "boundary" else os.getpid()
     source = Path(f"/proc/{pid}/statm")
@@ -727,6 +835,8 @@ def os_probe(case_id: str, variant: str, fixture: dict) -> dict:
         return {"case_id": case_id, "variant": variant, **_inode_quota_probe(variant)}
     if case_id == "MGL5-INF-0219":
         return {"case_id": case_id, "variant": variant, **_statvfs_probe(variant)}
+    if case_id == "MGL5-INF-0218":
+        return {"case_id": case_id, "variant": variant, **_readonly_volume_probe(variant)}
     if case_id == "MGL5-INF-0221":
         return {"case_id": case_id, "variant": variant, **_memory_metrics_probe(variant)}
     if case_id == "MGL5-INF-0223":
