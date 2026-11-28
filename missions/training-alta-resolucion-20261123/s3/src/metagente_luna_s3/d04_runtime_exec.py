@@ -19,7 +19,7 @@ import tracemalloc
 import weakref
 from pathlib import Path
 
-from metagente_luna_s3.d04_compiler_exec import _evaluate, _ir, _Parser
+from metagente_luna_s3.d04_compiler_exec import _Parser, _evaluate, _ir
 
 
 
