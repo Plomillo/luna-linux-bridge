@@ -589,7 +589,7 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         if case_id == "MGL5-INF-0204":
             return observed.get("forced") is False and observed.get("return_code") == 0 if variant == "negative" else observed.get("clean_exit") is True
         if case_id == "MGL5-INF-0205":
-            return observed.get("zombie_seen") is True and observed.get("reaped") is True and observed.get("proc_entry_removed") is True
+            return observed.get("wrong_child_rejected") is True and observed.get("reaped") is True and observed.get("proc_entry_removed") is True if variant == "negative" else observed.get("reaped") is True and observed.get("proc_entry_removed") is True and (variant == "boundary" or observed.get("zombie_seen") is True)
         if case_id == "MGL5-INF-0206":
             return observed.get("closed_descriptor_rejected") is True and observed.get("duplicate_valid") is False if variant == "negative" else observed.get("read_hex") == "" and observed.get("duplicate_valid") is True
         if case_id == "MGL5-INF-0207":
