@@ -78,6 +78,31 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         return False
     completed = lifecycle_status in {"EXECUTED", "FAIL"}
 
+    if expect.startswith("d06-dns-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or not completed:
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        variant = parts[3]
+        if observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        if observed.get("loopback_only") is not True or observed.get("external_network_used") is not False:
+            return False
+        if case_id == "MGL5-INF-0257":
+            return (observed.get("rcode") == 3 and not observed.get("answers")) if variant == "negative" else observed.get("rcode") == 0 and observed.get("values") == (["0.0.0.0"] if variant == "boundary" else ["192.0.2.17"])
+        if case_id == "MGL5-INF-0258":
+            return observed.get("rcode") == 0 and not observed.get("answers") if variant == "negative" else observed.get("rcode") == 0 and len(observed.get("values", [])) == 1 and observed["values"][0] == ("::" if variant == "boundary" else "2001:db8::1")
+        if case_id == "MGL5-INF-0259":
+            return observed.get("cycle_detected") is True if variant == "negative" else observed.get("cycle_detected") is False and observed.get("cname_targets") == (["target.lab.test"] if variant == "boundary" else ["two.lab.test", "target.lab.test"]) and "192.0.2.19" in observed.get("values", [])
+        if case_id == "MGL5-INF-0260":
+            return observed.get("timed_out") is True if variant == "negative" else observed.get("timed_out") is False and observed.get("rcode") == (0 if variant == "boundary" else 3) and not observed.get("answers")
+        if case_id == "MGL5-INF-0261":
+            return observed.get("timed_out") is False and observed.get("rcode") == 3 if variant == "negative" else observed.get("timed_out") is (variant == "normal") and (variant == "normal" or observed.get("rcode") == 0 and bool(observed.get("answers")))
+        if case_id == "MGL5-INF-0262":
+            expected_ttl = {"normal": 2, "negative": 0, "boundary": 1}[variant]
+            return observed.get("ttls") == [expected_ttl]
+        return False
+
     if expect in {
         "d05-0201-negative", "d05-0201-boundary",
         "d05-0203-negative", "d05-0203-boundary",
