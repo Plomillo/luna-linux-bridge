@@ -581,6 +581,8 @@ def _build() -> None:
     _add("MGL5-INF-0217", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0217","variant":"boundary","fixture":{"inode_limit":1,"requested_entries":1,"seed":217,"boundary":True}}, "d05-0217-boundary")
     _add("MGL5-INF-0219", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0219","variant":"negative","fixture":{"path":"missing","seed":219}}, "d05-0219-negative")
     _add("MGL5-INF-0219", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0219","variant":"boundary","fixture":{"path":"temporary","seed":219,"boundary":True}}, "d05-0219-boundary")
+    _add("MGL5-INF-0221", "negative", "d05_os_probe", {"case_id": "MGL5-INF-0221", "variant": "negative", "fixture": {"pid": 999999999, "seed": 221}}, "d05-0221-negative"),
+    _add("MGL5-INF-0221", "boundary", "d05_os_probe", {"case_id": "MGL5-INF-0221", "variant": "boundary", "fixture": {"pid": 1, "seed": 221}}, "d05-0221-boundary"),
     _add("MGL5-INF-0223", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0223","variant":"negative","fixture":{"source":"missing","seed":223}}, "d05-0223-negative")
     _add("MGL5-INF-0223", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0223","variant":"boundary","fixture":{"source":"/proc/swaps","seed":223,"boundary":True}}, "d05-0223-boundary")
     _add("MGL5-INF-0226", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0226","variant":"negative","fixture":{"pid":999999999,"seed":226}}, "d05-0226-negative")
