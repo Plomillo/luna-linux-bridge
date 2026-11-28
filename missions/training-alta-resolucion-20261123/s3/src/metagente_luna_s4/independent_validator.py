@@ -91,6 +91,8 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         "d06-dns-0261-boundary",
         "d06-dns-0262-negative",
         "d06-dns-0262-boundary",
+        "d06-dns-0263-negative",
+        "d06-dns-0263-boundary",
     }:
         parts = expect.split("-")
         if len(parts) != 4 or not completed:
@@ -114,6 +116,25 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         if case_id == "MGL5-INF-0262":
             expected_ttl = {"normal": 2, "negative": 0, "boundary": 1}[variant]
             return observed.get("ttls") == [expected_ttl]
+        if case_id == "MGL5-INF-0263":
+            if variant == "normal":
+                times = observed.get("query_times", [])
+                return (
+                    observed.get("ttls") == [1, 1, 1]
+                    and observed.get("cache_events") == ["miss", "hit", "expired_miss"]
+                    and observed.get("cache_hits") == 1
+                    and observed.get("server_requests") == 2
+                    and len(times) == 3
+                    and times[1] - times[0] < 1
+                    and times[2] - times[0] > 1
+                )
+            expected_ttl = 1 if variant == "negative" else 0
+            return (
+                observed.get("ttls") == [expected_ttl] * 3
+                and observed.get("cache_events") == ["miss", "miss", "miss"]
+                and observed.get("cache_hits") == 0
+                and observed.get("server_requests") == 3
+            )
         return False
 
     if expect in {
