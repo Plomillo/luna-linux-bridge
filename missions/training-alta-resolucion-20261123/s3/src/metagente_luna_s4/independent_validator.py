@@ -78,6 +78,23 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         return False
     completed = lifecycle_status in {"EXECUTED", "FAIL"}
 
+    if expect in {"d10-git-0451-negative", "d10-git-0451-boundary"}:
+        if not completed or observed.get("case_id") != "MGL5-INF-0451":
+            return False
+        variant = expect.rsplit("-", 1)[-1]
+        if observed.get("variant") != variant or observed.get("external_network_used") is not False:
+            return False
+        if observed.get("head_oid") != observed.get("commit_oid") or observed.get("commit_count") != 1:
+            return False
+        if variant == "negative":
+            return observed.get("worktree_clean") is False and bool(observed.get("status_porcelain", "").strip())
+        return (
+            observed.get("worktree_clean") is True
+            and observed.get("status_porcelain") == ""
+            and observed.get("working_readme_hex") == ""
+            and observed.get("fixture_sha256") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        )
+
     if expect in {
         "d06-dns-0257-negative",
         "d06-dns-0257-boundary",
