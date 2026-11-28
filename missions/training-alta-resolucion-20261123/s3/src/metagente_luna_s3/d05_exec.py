@@ -648,6 +648,14 @@ def _diagnostic_probe(variant: str) -> dict:
 
 
 def _readonly_mount_target() -> tuple[str, str] | None:
+    """Find a writable-mode regular file covered by the most-specific RO mount.
+
+    Mount roots such as /sys and /proc/sys commonly contain only nested
+    directories. The previous one-level scan missed their regular files and
+    incorrectly reported that the worker had no read-only volume. Traversal
+    is bounded, does not follow symlinks, and never crosses into a nested
+    mount, so discovery remains read-only and predictable.
+    """
     def unescape(value: str) -> str:
         return value.replace("\\040", " ").replace("\\011", "\\t").replace("\\012", "\\n").replace("\\134", "\\")
 
@@ -670,6 +678,8 @@ def _readonly_mount_target() -> tuple[str, str] | None:
         "devices/system/cpu/online", "devices/system/cpu/offline",
         "devices/system/cpu/possible", "devices/system/cpu/present",
         "sys/kernel/hostname", "sys/kernel/domainname",
+        "kernel/ostype", "kernel/osrelease", "kernel/version",
+        "kernel/pid_max", "vm/swappiness",
     )
     candidates = []
     for mountpoint, options in mounts:
@@ -677,18 +687,42 @@ def _readonly_mount_target() -> tuple[str, str] | None:
         if "ro" not in options or not root.exists():
             continue
         targets = [root] if root.is_file() else [root / relative for relative in preferred]
-        try:
-            targets.extend(Path(entry.path) for entry in os.scandir(root) if entry.is_file(follow_symlinks=False))
-        except OSError:
-            pass
+        if root.is_dir():
+            # Bounded breadth-first discovery fixes nested sysfs/procfs layouts
+            # without scanning unbounded pseudo-filesystem trees.
+            queue = [(root, 0)]
+            visited = 0
+            while queue and visited < 512:
+                directory, depth = queue.pop(0)
+                if depth >= 4:
+                    continue
+                try:
+                    entries = list(os.scandir(directory))
+                except OSError:
+                    continue
+                for entry in entries:
+                    visited += 1
+                    if visited > 512:
+                        break
+                    try:
+                        if entry.is_file(follow_symlinks=False):
+                            targets.append(Path(entry.path))
+                        elif entry.is_dir(follow_symlinks=False):
+                            queue.append((Path(entry.path), depth + 1))
+                    except OSError:
+                        continue
+        seen = set()
         for target in targets:
             try:
                 metadata = target.stat()
             except OSError:
                 continue
-            if not stat.S_ISREG(metadata.st_mode):
+            if not stat.S_ISREG(metadata.st_mode) or not metadata.st_mode & 0o222:
                 continue
             resolved = str(target.resolve())
+            if resolved in seen:
+                continue
+            seen.add(resolved)
             covering = [
                 (len(point), point, flags)
                 for point, flags in mounts
