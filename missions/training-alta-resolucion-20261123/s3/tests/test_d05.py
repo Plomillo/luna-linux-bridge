@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 from metagente_luna_s4 import controls
 from metagente_luna_s4.d05_batch import CASES
 from metagente_luna_s4.independent_validator import _independent_control_accepts
@@ -8,9 +10,21 @@ from metagente_luna_s4.runner import execute
 
 def test_d05_operating_system_cases_have_three_identical_normal_runs_and_independent_oracles():
     assert len(CASES) == 27
+    sandbox_image = os.environ.get("LUNA_C05_SANDBOX_IMAGE")
+    executed = 0
     for spec in CASES:
+        case_id = spec["case_id"]
+        if case_id == "MGL5-INF-0218" and sandbox_image is None:
+            from metagente_luna_s3.d05_exec import _readonly_mount_target
+
+            if _readonly_mount_target() is None:
+                continue
+        executed += 1
         runs = [
-            execute(spec["capability_id"], spec["arguments"], spec["case_id"])
+            execute(
+                spec["capability_id"], spec["arguments"], case_id,
+                sandbox_image=sandbox_image if case_id == "MGL5-INF-0218" else None,
+            )
             for _ in range(3)
         ]
         assert all(row["execution_status"] == "EXECUTED" for row in runs), (
@@ -29,12 +43,19 @@ def test_d05_negative_and_boundary_controls_are_independently_adjudicated():
     for spec in CASES:
         case_id = spec["case_id"]
         for kind in ("negative", "boundary"):
+            sandbox_image = os.environ.get("LUNA_C05_SANDBOX_IMAGE")
+            if case_id == "MGL5-INF-0218" and sandbox_image is None:
+                from metagente_luna_s3.d05_exec import _readonly_mount_target
+
+                if _readonly_mount_target() is None:
+                    continue
             item = controls.CONTROLS[case_id][kind]
             result = execute(
                 item["capability_id"],
                 item["arguments"],
                 case_id,
                 run_kind=kind.upper(),
+                sandbox_image=sandbox_image if case_id == "MGL5-INF-0218" else None,
                 control_metadata={
                     "definition": f"{kind} D05 source control",
                     "expected_behavior": item["expect"],
