@@ -19,7 +19,7 @@ def test_dns_normal_cases_have_three_source_bound_loopback_runs():
             )
             assert result["execution_status"] == "PASS", (spec["case_id"], result)
             assert result["oracle_result"]["ok"] is True, (spec["case_id"], result["oracle_result"])
-            assert result["backend"] == ("DOCKER_RESTRICTED_CONTAINER" if sandbox_image else "LOCAL_SUBPROCESS_TEST_ONLY")
+            assert result["backend"] == "LOCAL_TEST_ONLY"
             semantic_runs.append({
                 key: result["observed"][key]
                 for key in ("rcode", "values", "ttls", "cname_targets", "cycle_detected", "timed_out", "server_requests")
@@ -29,7 +29,6 @@ def test_dns_normal_cases_have_three_source_bound_loopback_runs():
 
 def test_dns_negative_and_boundary_controls_have_independent_adjudication():
     controls._build()
-    sandbox_image = os.environ.get("LUNA_C05_SANDBOX_IMAGE")
     for spec in CASES:
         case_id = spec["case_id"]
         for kind in ("negative", "boundary"):
@@ -44,7 +43,6 @@ def test_dns_negative_and_boundary_controls_have_independent_adjudication():
                     "expected_behavior": item["expect"],
                     "source": f"d06_dns_batch.py:{case_id}:{kind}",
                 },
-                sandbox_image=sandbox_image,
             )
             assert result["execution_status"] == "PASS", (case_id, kind, result)
             assert controls.accepts(item["expect"], result["observed"], result["lifecycle_status"]), (case_id, kind, result)
