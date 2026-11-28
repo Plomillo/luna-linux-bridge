@@ -30,8 +30,7 @@ def test_child_file_stays_in_the_child_workspace():
 
 
 def test_controls_that_were_defined_are_accepted():
-    sandbox_image = os.environ.get("LUNA_C05_SANDBOX_IMAGE")
-    rows = run_controls(sandbox_image=sandbox_image)
+    rows = run_controls()
     defined = [row for row in rows if row["controls"]]
     assert defined
     failures = [(row["case_id"], {kind: {"accepted": result["accepted"], "status": result["execution_status"], "observed": result["observed"], "stderr": result.get("stderr")} for kind, result in row["controls"].items() if not result["accepted"]}) for row in defined if row["control_status"] != "PRESENT"]
@@ -39,11 +38,10 @@ def test_controls_that_were_defined_are_accepted():
     # The runner must execute every currently authored control case; the
     # registry is the authoritative count, not a stale historical constant.
     expected_ids = set(CONTROLS)
-    if sandbox_image is None:
-        from metagente_luna_s3.d05_exec import _readonly_mount_target
+    from metagente_luna_s3.d05_exec import _readonly_mount_target
 
-        if _readonly_mount_target() is None:
-            expected_ids.remove("MGL5-INF-0218")
+    if _readonly_mount_target() is None:
+        expected_ids.remove("MGL5-INF-0218")
     assert {row["case_id"] for row in defined} == expected_ids
     assert len(defined) == len(expected_ids)
 
