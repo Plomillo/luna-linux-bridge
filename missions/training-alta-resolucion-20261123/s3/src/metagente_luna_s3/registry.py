@@ -27,6 +27,8 @@ from metagente_luna_s3 import (
     d03_engineering_oracle,
     d03_exec,
     d03_oracle,
+    d04_compiler_exec,
+    d04_compiler_oracle,
     format_exec,
     format_oracle,
     more_exec,
@@ -679,3 +681,21 @@ for _case_name, (_schema, _oracle_name, _executor, _oracle) in _D03_ENGINEERING.
     REGISTRY[_case_name] = _cap(_case_name, _oracle_name, _schema)
     EXECUTORS[_case_name] = _executor
     ORACLES[_oracle_name] = _oracle
+    ORACLES[_case_name] = _oracle
+
+
+_D04_COMPILER_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["compiler_frontend"] = _cap(
+    "compiler_frontend", "compiler_frontend_independent", _D04_COMPILER_SCHEMA
+)
+EXECUTORS["compiler_frontend"] = d04_compiler_exec.compiler_frontend
+ORACLES["compiler_frontend_independent"] = d04_compiler_oracle.compiler_frontend_oracle

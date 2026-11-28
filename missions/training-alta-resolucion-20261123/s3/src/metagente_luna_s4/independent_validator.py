@@ -671,6 +671,41 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     if expect == "mutation-alternate-delta-detected": return completed and observed.get("mutation_detected") is True
     if expect == "build-difference-detected": return completed and observed.get("identical") is False and observed.get("build_a_sha256") != observed.get("build_b_sha256")
     if expect == "build-minimal-reproducible": return completed and observed.get("identical") is True and observed.get("artifact_bytes", 0) > 0
+
+    if expect.startswith("d04-"):
+        case_id = "MGL5-INF-" + expect[4:8]
+        boundary = expect in {
+            "d04-0151-zero-literal-boundary", "d04-0152-empty-string-boundary",
+            "d04-0153-valid-input-no-diagnostic", "d04-0154-single-integer-expression",
+            "d04-0155-single-parenthesized-integer", "d04-0156-closed-parenthesis-valid",
+            "d04-0157-single-parameter-ast", "d04-0158-declared-symbol-accepted",
+            "d04-0159-unshadowed-binding", "d04-0160-nested-shadowing-boundary",
+            "d04-0161-integer-identity-boundary", "d04-0162-generic-minimal-instances",
+            "d04-0163-compatible-unification", "d04-0164-single-name-ir",
+            "d04-0165-no-merge-no-phi", "d04-0166-linear-two-block-cfg",
+            "d04-0167-empty-liveness-boundary", "d04-0168-zero-constant-fold",
+            "d04-0169-empty-dead-code", "d04-0170-single-expression-no-cse",
+        }
+        if not completed or observed.get("case_id") != case_id or observed.get("variant") != ("boundary" if boundary else "negative"):
+            return False
+        if case_id == "MGL5-INF-0151": return ([row.get("value") for row in observed.get("tokens", []) if row.get("type") == "INT"] == [0]) if boundary else any(row.get("character") == "@" for row in observed.get("diagnostics", []))
+        if case_id == "MGL5-INF-0152": return (observed.get("string_tokens", [{}])[0].get("value") == "") if boundary else (not observed.get("string_tokens") and bool(observed.get("diagnostics")))
+        if case_id == "MGL5-INF-0153": return observed.get("diagnostics") == [] if boundary else any(row.get("character") == "#" for row in observed.get("diagnostics", []))
+        if case_id in {"MGL5-INF-0154", "MGL5-INF-0155", "MGL5-INF-0156"}: return (observed.get("value") == (1 if case_id != "MGL5-INF-0156" else 3)) if boundary else isinstance(observed.get("syntax_error"), dict)
+        if case_id == "MGL5-INF-0157": return len(observed.get("parameters", [])) == 1 if boundary else len(set(observed.get("parameters", []))) != len(observed.get("parameters", []))
+        if case_id == "MGL5-INF-0158": return observed.get("code_generated") is boundary and observed.get("accepted") is boundary
+        if case_id == "MGL5-INF-0159": return observed.get("resolved_inside") == observed.get("resolved_outside") == 1 if boundary else observed.get("accepted") is False
+        if case_id == "MGL5-INF-0160": return observed.get("accepted") is boundary
+        if case_id == "MGL5-INF-0161": return observed.get("inferred_type") == ("integer" if boundary else "conflict")
+        if case_id == "MGL5-INF-0162": return observed.get("accepted") is boundary
+        if case_id == "MGL5-INF-0163": return observed.get("incompatible", {}).get("accepted") is False and observed.get("compatible", {}).get("accepted") is True
+        if case_id == "MGL5-INF-0164": return (len(observed.get("ir", [])) == 1 and observed.get("value_preserving") is True) if boundary else (observed.get("ir") == [] and observed.get("value_preserving") is False)
+        if case_id == "MGL5-INF-0165": return observed.get("phi_present") is False if boundary else observed.get("unique_definitions") is False
+        if case_id == "MGL5-INF-0166": return (observed.get("dominators") == {"B0": ["B0"], "B1": ["B0", "B1"]}) if boundary else (observed.get("graph", {}).get("B1") == ["B1"])
+        if case_id == "MGL5-INF-0167": return (observed.get("liveness") == {"B0": {"IN": [], "OUT": []}}) if boundary else ("undeclared" in observed.get("liveness", {}).get("B3", {}).get("IN", []))
+        if case_id == "MGL5-INF-0168": return observed.get("folded") == 0 if boundary else observed.get("semantic_preserved") is False
+        if case_id == "MGL5-INF-0169": return observed.get("optimized") == [] if boundary else any(row.get("op") == "print" for row in observed.get("optimized", []))
+        if case_id == "MGL5-INF-0170": return (len(observed.get("optimized", [])) == 1) if boundary else (len(observed.get("optimized", [])) == 2 and "compute" in observed.get("optimized", [{}])[1])
     return False
 
 

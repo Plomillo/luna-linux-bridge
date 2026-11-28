@@ -166,11 +166,13 @@ def modular_oracle(arguments: dict, observed: dict) -> dict:
 
 def mutation_suite_oracle(arguments: dict, observed: dict) -> dict:
     rows = observed.get("mutations", {})
-    return {"ok": observed.get("rejected") is False and observed.get("known_cases") == 20
-            and observed.get("suite_ok") is True and observed.get("both_killed") is True
-            and rows.get("substitution", {}).get("killed") is True
-            and rows.get("off_by_one", {}).get("killed") is True,
-            "method": "independent mutant behavior derivation over fixture vectors"}
+    variant = arguments["variant"]
+    expected_names = {"substitution"} if variant == "one_mutant" else {"substitution", "off_by_one"}
+    ok = (observed.get("rejected") is False and observed.get("known_cases") == 20
+          and observed.get("variant") == variant and observed.get("suite_ok") is True
+          and set(rows) == expected_names and all(row.get("killed") is True for row in rows.values())
+          and observed.get("both_killed") is (variant != "one_mutant"))
+    return {"ok": ok, "method": "independent mutation operator and fixture-vector adjudication"}
 
 
 def integration_oracle(arguments: dict, observed: dict) -> dict:
@@ -237,6 +239,8 @@ def reproducible_oracle(arguments: dict, observed: dict) -> dict:
     expected = archive()
     digest = hashlib.sha256(expected).hexdigest()
     return {"ok": observed.get("rejected") is False and observed.get("commit_id") == arguments["commit_id"]
-            and observed.get("build_a_sha256") == digest and observed.get("build_b_sha256") == digest
-            and observed.get("identical") is True and observed.get("artifact_bytes") == len(expected),
+            and observed.get("build_a_sha256") == digest
+            and observed.get("identical") is (not arguments.get("perturb_second", False))
+            and observed.get("build_b_sha256") == (digest if not arguments.get("perturb_second", False) else hashlib.sha256(expected + b"non-reproducible-environment-marker").hexdigest())
+            and observed.get("artifact_bytes") == len(expected),
             "method": "independent canonical archive reconstruction and digest comparison"}

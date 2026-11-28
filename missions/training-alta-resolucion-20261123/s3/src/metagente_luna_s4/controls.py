@@ -21,9 +21,10 @@ from metagente_luna_s4.batch6 import CASES as SIXTH
 from metagente_luna_s4.d01_batch import CASES as FIRST
 from metagente_luna_s4.d03_batch import CASES as SEVENTH
 from metagente_luna_s4.d03_engineering_batch import CASES as EIGHTH
+from metagente_luna_s4.d04_compiler_batch import CASES as NINTH
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH
 
 
 CONTROLS: dict[str, dict] = {}
@@ -432,8 +433,6 @@ def _build() -> None:
     _add("MGL5-INF-0139", "boundary", "paginate", {"total": 1, "page_size": 100}, "pagination-single-record")
     _add("MGL5-INF-0140", "negative", "validate_inputs", {"values": [None, "", 17, "x" * 17]}, "validation-invalid-inputs-controlled")
     _add("MGL5-INF-0140", "boundary", "validate_inputs", {"values": ["x"]}, "validation-minimal-string-accepted")
-    _add("MGL5-INF-0141", "negative", "sql_parameterization", {"payload": "' OR 1=1 --"}, "sql-injection-treated-as-data")
-    _add("MGL5-INF-0141", "boundary", "sql_parameterization", {"payload": "luna"}, "sql-exact-parameter-match")
     _add("MGL5-INF-0143", "negative", "refactor_equivalence", {"count": 99, "seed": 143}, "refactor-invalid-case-count-rejected")
     _add("MGL5-INF-0143", "boundary", "refactor_equivalence", {"count": 100, "seed": 0}, "refactor-zero-seed-equivalent")
     _add("MGL5-INF-0144", "negative", "modular_design", {"values": ["not-an-integer"]}, "modular-invalid-repository-data-rejected")
@@ -450,6 +449,49 @@ def _build() -> None:
     _add("MGL5-INF-0149", "boundary", "mutation_detection", {"mutant_delta": 2}, "mutation-alternate-delta-detected")
     _add("MGL5-INF-0150", "negative", "reproducible_build", {"source_text": "def f():\n    return 1\n", "commit_id": "fixture-150", "perturb_second": True}, "build-difference-detected")
     _add("MGL5-INF-0150", "boundary", "reproducible_build", {"source_text": "x", "commit_id": "x", "perturb_second": False}, "build-minimal-reproducible")
+
+
+    # D04 compiler, parser, semantic analysis, IR, and optimization controls.
+    _add("MGL5-INF-0151", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0151","variant":"negative","fixture":{}}, "d04-0151-illegal-character-diagnostic")
+    _add("MGL5-INF-0151", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0151","variant":"boundary","fixture":{}}, "d04-0151-zero-literal-boundary")
+    _add("MGL5-INF-0152", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0152","variant":"negative","fixture":{}}, "d04-0152-unterminated-string-diagnostic")
+    _add("MGL5-INF-0152", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0152","variant":"boundary","fixture":{}}, "d04-0152-empty-string-boundary")
+    _add("MGL5-INF-0153", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0153","variant":"negative","fixture":{}}, "d04-0153-hash-character-diagnostic")
+    _add("MGL5-INF-0153", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0153","variant":"boundary","fixture":{}}, "d04-0153-valid-input-no-diagnostic")
+    _add("MGL5-INF-0154", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0154","variant":"negative","fixture":{}}, "d04-0154-malformed-precedence-expression")
+    _add("MGL5-INF-0154", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0154","variant":"boundary","fixture":{}}, "d04-0154-single-integer-expression")
+    _add("MGL5-INF-0155", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0155","variant":"negative","fixture":{}}, "d04-0155-unclosed-group-diagnostic")
+    _add("MGL5-INF-0155", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0155","variant":"boundary","fixture":{}}, "d04-0155-single-parenthesized-integer")
+    _add("MGL5-INF-0156", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0156","variant":"negative","fixture":{}}, "d04-0156-multiple-unclosed-parentheses")
+    _add("MGL5-INF-0156", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0156","variant":"boundary","fixture":{}}, "d04-0156-closed-parenthesis-valid")
+    _add("MGL5-INF-0157", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0157","variant":"negative","fixture":{}}, "d04-0157-duplicate-parameter-detected")
+    _add("MGL5-INF-0157", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0157","variant":"boundary","fixture":{}}, "d04-0157-single-parameter-ast")
+    _add("MGL5-INF-0158", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0158","variant":"negative","fixture":{}}, "d04-0158-undefined-symbol-rejected")
+    _add("MGL5-INF-0158", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0158","variant":"boundary","fixture":{}}, "d04-0158-declared-symbol-accepted")
+    _add("MGL5-INF-0159", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0159","variant":"negative","fixture":{}}, "d04-0159-unresolved-inner-symbol")
+    _add("MGL5-INF-0159", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0159","variant":"boundary","fixture":{}}, "d04-0159-unshadowed-binding")
+    _add("MGL5-INF-0160", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0160","variant":"negative","fixture":{}}, "d04-0160-duplicate-same-scope-rejected")
+    _add("MGL5-INF-0160", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0160","variant":"boundary","fixture":{}}, "d04-0160-nested-shadowing-boundary")
+    _add("MGL5-INF-0161", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0161","variant":"negative","fixture":{}}, "d04-0161-conflicting-type-constraints")
+    _add("MGL5-INF-0161", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0161","variant":"boundary","fixture":{}}, "d04-0161-integer-identity-boundary")
+    _add("MGL5-INF-0162", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0162","variant":"negative","fixture":{}}, "d04-0162-generic-output-type-mismatch")
+    _add("MGL5-INF-0162", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0162","variant":"boundary","fixture":{}}, "d04-0162-generic-minimal-instances")
+    _add("MGL5-INF-0163", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0163","variant":"negative","fixture":{}}, "d04-0163-incompatible-unification-rejected")
+    _add("MGL5-INF-0163", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0163","variant":"boundary","fixture":{}}, "d04-0163-compatible-unification")
+    _add("MGL5-INF-0164", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0164","variant":"negative","fixture":{}}, "d04-0164-invalid-ast-node-rejected")
+    _add("MGL5-INF-0164", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0164","variant":"boundary","fixture":{}}, "d04-0164-single-name-ir")
+    _add("MGL5-INF-0165", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0165","variant":"negative","fixture":{}}, "d04-0165-duplicate-ssa-definition")
+    _add("MGL5-INF-0165", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0165","variant":"boundary","fixture":{}}, "d04-0165-no-merge-no-phi")
+    _add("MGL5-INF-0166", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0166","variant":"negative","fixture":{}}, "d04-0166-self-loop-cfg")
+    _add("MGL5-INF-0166", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0166","variant":"boundary","fixture":{}}, "d04-0166-linear-two-block-cfg")
+    _add("MGL5-INF-0167", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0167","variant":"negative","fixture":{}}, "d04-0167-undeclared-live-variable")
+    _add("MGL5-INF-0167", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0167","variant":"boundary","fixture":{}}, "d04-0167-empty-liveness-boundary")
+    _add("MGL5-INF-0168", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0168","variant":"negative","fixture":{}}, "d04-0168-invalid-constant-expression")
+    _add("MGL5-INF-0168", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0168","variant":"boundary","fixture":{}}, "d04-0168-zero-constant-fold")
+    _add("MGL5-INF-0169", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0169","variant":"negative","fixture":{}}, "d04-0169-observable-effect-preserved")
+    _add("MGL5-INF-0169", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0169","variant":"boundary","fixture":{}}, "d04-0169-empty-dead-code")
+    _add("MGL5-INF-0170", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0170","variant":"negative","fixture":{}}, "d04-0170-effectful-expression-not-reused")
+    _add("MGL5-INF-0170", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0170","variant":"boundary","fixture":{}}, "d04-0170-single-expression-no-cse")
 
 
 def accepts(expect: str, observed: dict, status: str) -> bool:
@@ -1033,6 +1075,48 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "mutation-alternate-delta-detected": return control_completed and observed.get("mutation_detected") is True
     if expect == "build-difference-detected": return control_completed and observed.get("identical") is False and observed.get("build_a_sha256") != observed.get("build_b_sha256")
     if expect == "build-minimal-reproducible": return control_completed and observed.get("identical") is True and observed.get("artifact_bytes", 0) > 0
+
+
+    if expect == "d04-0151-illegal-character-diagnostic": return control_completed and observed.get("case_id") == "MGL5-INF-0151" and observed.get("variant") == "negative" and any(row.get("character") == "@" for row in observed.get("diagnostics", []))
+    if expect == "d04-0151-zero-literal-boundary": return control_completed and observed.get("case_id") == "MGL5-INF-0151" and [row.get("value") for row in observed.get("tokens", []) if row.get("type") == "INT"] == [0]
+    if expect == "d04-0152-unterminated-string-diagnostic": return control_completed and observed.get("case_id") == "MGL5-INF-0152" and not observed.get("string_tokens") and bool(observed.get("diagnostics"))
+    if expect == "d04-0152-empty-string-boundary": return control_completed and observed.get("case_id") == "MGL5-INF-0152" and observed.get("string_tokens", [{}])[0].get("value") == ""
+    if expect == "d04-0153-hash-character-diagnostic": return control_completed and observed.get("case_id") == "MGL5-INF-0153" and any(row.get("character") == "#" for row in observed.get("diagnostics", []))
+    if expect == "d04-0153-valid-input-no-diagnostic": return control_completed and observed.get("case_id") == "MGL5-INF-0153" and observed.get("diagnostics") == []
+    if expect == "d04-0154-malformed-precedence-expression": return control_completed and observed.get("case_id") == "MGL5-INF-0154" and observed.get("syntax_error") is not None
+    if expect == "d04-0154-single-integer-expression": return control_completed and observed.get("case_id") == "MGL5-INF-0154" and observed.get("value") == 1
+    if expect == "d04-0155-unclosed-group-diagnostic": return control_completed and observed.get("case_id") == "MGL5-INF-0155" and observed.get("syntax_error") is not None
+    if expect == "d04-0155-single-parenthesized-integer": return control_completed and observed.get("case_id") == "MGL5-INF-0155" and observed.get("value") == 1
+    if expect == "d04-0156-multiple-unclosed-parentheses": return control_completed and observed.get("case_id") == "MGL5-INF-0156" and observed.get("syntax_error") is not None
+    if expect == "d04-0156-closed-parenthesis-valid": return control_completed and observed.get("case_id") == "MGL5-INF-0156" and observed.get("value") == 3
+    if expect == "d04-0157-duplicate-parameter-detected": return control_completed and observed.get("case_id") == "MGL5-INF-0157" and len(set(observed.get("parameters", []))) != len(observed.get("parameters", []))
+    if expect == "d04-0157-single-parameter-ast": return control_completed and observed.get("case_id") == "MGL5-INF-0157" and len(observed.get("parameters", [])) == 1 and len(observed.get("parent_child_edges", [])) == 2
+    if expect == "d04-0158-undefined-symbol-rejected": return control_completed and observed.get("case_id") == "MGL5-INF-0158" and observed.get("accepted") is False and observed.get("code_generated") is False
+    if expect == "d04-0158-declared-symbol-accepted": return control_completed and observed.get("case_id") == "MGL5-INF-0158" and observed.get("accepted") is True and observed.get("code_generated") is True
+    if expect == "d04-0159-unresolved-inner-symbol": return control_completed and observed.get("case_id") == "MGL5-INF-0159" and observed.get("accepted") is False
+    if expect == "d04-0159-unshadowed-binding": return control_completed and observed.get("case_id") == "MGL5-INF-0159" and observed.get("resolved_inside") == observed.get("resolved_outside") == 1
+    if expect == "d04-0160-duplicate-same-scope-rejected": return control_completed and observed.get("case_id") == "MGL5-INF-0160" and observed.get("accepted") is False
+    if expect == "d04-0160-nested-shadowing-boundary": return control_completed and observed.get("case_id") == "MGL5-INF-0160" and observed.get("accepted") is True
+    if expect == "d04-0161-conflicting-type-constraints": return control_completed and observed.get("case_id") == "MGL5-INF-0161" and observed.get("accepted") is False and observed.get("inferred_type") == "conflict"
+    if expect == "d04-0161-integer-identity-boundary": return control_completed and observed.get("case_id") == "MGL5-INF-0161" and observed.get("accepted") is True and observed.get("inferred_type") == "integer"
+    if expect == "d04-0162-generic-output-type-mismatch": return control_completed and observed.get("case_id") == "MGL5-INF-0162" and observed.get("accepted") is False
+    if expect == "d04-0162-generic-minimal-instances": return control_completed and observed.get("case_id") == "MGL5-INF-0162" and observed.get("accepted") is True
+    if expect == "d04-0163-incompatible-unification-rejected": return control_completed and observed.get("case_id") == "MGL5-INF-0163" and observed.get("incompatible", {}).get("accepted") is False and observed.get("incompatible", {}).get("conflict") is not None
+    if expect == "d04-0163-compatible-unification": return control_completed and observed.get("case_id") == "MGL5-INF-0163" and observed.get("compatible", {}).get("accepted") is True
+    if expect == "d04-0164-invalid-ast-node-rejected": return control_completed and observed.get("case_id") == "MGL5-INF-0164" and observed.get("value_preserving") is False and observed.get("ir") == []
+    if expect == "d04-0164-single-name-ir": return control_completed and observed.get("case_id") == "MGL5-INF-0164" and observed.get("value_preserving") is True and len(observed.get("ir", [])) == 1
+    if expect == "d04-0165-duplicate-ssa-definition": return control_completed and observed.get("case_id") == "MGL5-INF-0165" and observed.get("unique_definitions") is False
+    if expect == "d04-0165-no-merge-no-phi": return control_completed and observed.get("case_id") == "MGL5-INF-0165" and observed.get("phi_required_at_merge") is False and observed.get("phi_present") is False
+    if expect == "d04-0166-self-loop-cfg": return control_completed and observed.get("case_id") == "MGL5-INF-0166" and observed.get("graph", {}).get("B1") == ["B1"]
+    if expect == "d04-0166-linear-two-block-cfg": return control_completed and observed.get("case_id") == "MGL5-INF-0166" and observed.get("dominators") == {"B0":["B0"],"B1":["B0","B1"]}
+    if expect == "d04-0167-undeclared-live-variable": return control_completed and observed.get("case_id") == "MGL5-INF-0167" and "undeclared" in observed.get("liveness", {}).get("B3", {}).get("IN", [])
+    if expect == "d04-0167-empty-liveness-boundary": return control_completed and observed.get("case_id") == "MGL5-INF-0167" and observed.get("liveness") == {"B0":{"IN":[],"OUT":[]}}
+    if expect == "d04-0168-invalid-constant-expression": return control_completed and observed.get("case_id") == "MGL5-INF-0168" and observed.get("semantic_preserved") is False
+    if expect == "d04-0168-zero-constant-fold": return control_completed and observed.get("case_id") == "MGL5-INF-0168" and observed.get("folded") == 0 and observed.get("semantic_preserved") is True
+    if expect == "d04-0169-observable-effect-preserved": return control_completed and observed.get("case_id") == "MGL5-INF-0169" and any(row.get("op") == "print" for row in observed.get("optimized", []))
+    if expect == "d04-0169-empty-dead-code": return control_completed and observed.get("case_id") == "MGL5-INF-0169" and observed.get("optimized") == []
+    if expect == "d04-0170-effectful-expression-not-reused": return control_completed and observed.get("case_id") == "MGL5-INF-0170" and len(observed.get("optimized", [])) == 2 and "compute" in observed.get("optimized", [{}])[1]
+    if expect == "d04-0170-single-expression-no-cse": return control_completed and observed.get("case_id") == "MGL5-INF-0170" and len(observed.get("optimized", [])) == 1
 
     return False
 

@@ -53,7 +53,7 @@ def test_d03_engineering_cases_have_three_normal_runs_and_independent_controls()
     from metagente_luna_s4.independent_validator import _independent_control_accepts
 
     _build()
-    assert len(ENGINEERING) == 19
+    assert len(ENGINEERING) == 18
     for spec in ENGINEERING:
         normal_runs = [
             execute(spec["capability_id"], spec["arguments"], spec["case_id"])

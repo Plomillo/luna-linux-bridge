@@ -73,7 +73,7 @@ def deadlock_probe(timeout_seconds: float) -> dict:
     return {"rejected": False, "cycle_detected": completed and outcomes.count("thread-A:timeout") == 1
             and outcomes.count("thread-B:timeout") == 1,
             "timeout_prevented_permanent_wait": completed, "cycle": cycle,
-            "elapsed_seconds": round(time.monotonic() - started, 6), "thread_outcomes": sorted(outcomes)}
+            "elapsed_seconds": round(time.monotonic() - started, 1), "thread_outcomes": sorted(outcomes)}
 
 
 def mutex_section(workers: int, iterations: int) -> dict:
@@ -294,23 +294,25 @@ def modular_design(values: list[int]) -> dict:
 
 
 def mutation_suite(variant: str) -> dict:
+    if variant not in {"standard", "one_mutant", "boundary"}:
+        return {"rejected": True, "reason": "invalid_mutation_variant"}
     cases = [(2, 3, 5), (7, 4, 11), (10, 0, 10), (-2, 5, 3), (9, 9, 18),
              (1, 8, 9), (13, 2, 15), (6, 6, 12), (20, 1, 21), (0, 0, 0),
              (3, 12, 15), (14, 5, 19), (8, 7, 15), (11, 11, 22), (4, 16, 20),
              (17, 3, 20), (21, 2, 23), (5, 15, 20), (19, 1, 20), (12, 4, 16)]
     def correct(a: int, b: int) -> int:
         return a + b
-    mutants = {
-        "substitution": lambda a, b: a - b,
-        "off_by_one": lambda a, b: a + b + 1,
-    }
+    mutants = {"substitution": lambda a, b: a - b}
+    if variant != "one_mutant":
+        mutants["off_by_one"] = lambda a, b: a + b + 1
     killed = {}
     for name, mutant in mutants.items():
         failing = [index for index, (a, b, expected) in enumerate(cases) if mutant(a, b) != expected]
         killed[name] = {"killed": bool(failing), "first_failure": failing[0] if failing else None}
     suite_ok = all(correct(a, b) == expected for a, b, expected in cases)
-    return {"rejected": False, "known_cases": len(cases), "mutations": killed,
-            "both_killed": all(row["killed"] for row in killed.values()), "suite_ok": suite_ok}
+    return {"rejected": False, "known_cases": len(cases), "mutations": killed, "variant": variant,
+            "both_killed": len(killed) == 2 and all(row["killed"] for row in killed.values()),
+            "suite_ok": suite_ok}
 
 
 def integration_flow(name: str, email: str) -> dict:
@@ -400,6 +402,8 @@ def reproducible_build(source_text: str, commit_id: str, perturb_second: bool = 
             archive.addfile(info, BytesIO(meta))
         return buffer.getvalue()
     first, second = build("A"), build("B")
+    if perturb_second:
+        second += b"non-reproducible-environment-marker"
     return {"rejected": False, "commit_id": commit_id, "build_a_sha256": hashlib.sha256(first).hexdigest(),
-            "build_b_sha256": hashlib.sha256(second).hexdigest(), "identical": first == second,
+            "build_b_sha256": hashlib.sha256(second).hexdigest(), "identical": first == second, "perturbed": perturb_second,
             "artifact_bytes": len(first), "normalization": "mtime=0;uid=gid=0;sorted-metadata;USTAR"}
