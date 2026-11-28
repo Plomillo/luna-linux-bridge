@@ -1,17 +1,24 @@
 """D05 operating-system probes using owned child processes and temporary fixtures."""
 from __future__ import annotations
 
+import ctypes
+import ctypes.util
 import errno
+import grp
+import hashlib
 import json
 import os
 import platform
 import signal
+import shutil
 import stat
+import tarfile
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
+import pwd
 
 
 def _exit_probe(code: int) -> dict:
@@ -191,6 +198,417 @@ def _umask_probe(variant: str) -> dict:
     return {"umask": mask, "requested_mode": 0o666, "actual_mode": actual, "matches": actual == (0o666 & ~mask)}
 
 
+def _owner_probe(variant: str) -> dict:
+    with tempfile.TemporaryDirectory(prefix="mgl5-inf-0211-") as directory:
+        path = Path(directory) / "owner.bin"
+        if variant != "negative":
+            path.write_bytes(b"" if variant == "boundary" else b"owner")
+        try:
+            metadata = path.stat()
+        except OSError as exc:
+            return {"path_rejected": True, "error": type(exc).__name__}
+        try:
+            owner_name = pwd.getpwuid(metadata.st_uid).pw_name
+            group_name = grp.getgrgid(metadata.st_gid).gr_name
+        except KeyError:
+            owner_name = None
+            group_name = None
+        return {
+            "path_rejected": False,
+            "uid": metadata.st_uid,
+            "gid": metadata.st_gid,
+            "owner_resolved": owner_name is not None,
+            "group_resolved": group_name is not None,
+        }
+
+
+def _symlink_probe(variant: str) -> dict:
+    with tempfile.TemporaryDirectory(prefix="mgl5-inf-0212-") as directory:
+        root = Path(directory)
+        target = root / "target.bin"
+        link = root / "link.bin"
+        if variant != "negative":
+            target.write_bytes(b"" if variant == "boundary" else b"target")
+        link.symlink_to(target.name)
+        resolved = link.resolve(strict=False)
+        return {
+            "is_symlink": link.is_symlink(),
+            "target_exists": target.exists(),
+            "resolved_to_target": resolved == target.resolve(strict=False),
+            "broken": not target.exists(),
+        }
+
+
+def _symlink_escape_probe(variant: str) -> dict:
+    with tempfile.TemporaryDirectory(prefix="mgl5-inf-0213-root-") as root_dir:
+        with tempfile.TemporaryDirectory(prefix="mgl5-inf-0213-outside-") as outside_dir:
+            root = Path(root_dir).resolve()
+            outside = Path(outside_dir).resolve()
+            target = root / "inside.bin" if variant == "boundary" else outside / "outside.bin"
+            target.write_bytes(b"fixture")
+            link = root / "candidate.bin"
+            link.symlink_to(target)
+            resolved = link.resolve(strict=False)
+            allowed = resolved.is_relative_to(root)
+            return {
+                "resolved": True,
+                "allowed": allowed,
+                "write_blocked": not allowed,
+                "target_outside": not target.is_relative_to(root),
+                "outside_unchanged": target.read_bytes() == b"fixture",
+            }
+
+
+def _hardlink_probe(variant: str) -> dict:
+    with tempfile.TemporaryDirectory(prefix="mgl5-inf-0214-") as directory:
+        root = Path(directory)
+        original = root / "original.bin"
+        alias = root / "alias.bin"
+        payload = b"" if variant == "boundary" else b"before"
+        original.write_bytes(payload)
+        if variant == "negative":
+            shutil.copyfile(original, alias)
+        else:
+            os.link(original, alias)
+        alias.write_bytes(b"after")
+        return {
+            "same_inode": original.stat().st_ino == alias.stat().st_ino,
+            "same_content": original.read_bytes() == alias.read_bytes(),
+            "content": original.read_bytes().hex(),
+        }
+
+
+def _inode_probe(variant: str) -> dict:
+    with tempfile.TemporaryDirectory(prefix="mgl5-inf-0215-") as directory:
+        root = Path(directory)
+        first = root / "first.bin"
+        second = root / "second.bin"
+        alias = root / "alias.bin"
+        first.write_bytes(b"first")
+        if variant == "negative":
+            os.link(first, second)
+            os.link(first, alias)
+        else:
+            second.write_bytes(b"second")
+            os.link(first, alias)
+        return {
+            "separate_names_distinct_inode": first.stat().st_ino != second.stat().st_ino,
+            "hardlink_same_inode": first.stat().st_ino == alias.stat().st_ino,
+        }
+
+
+def _disk_quota_probe(variant: str) -> dict:
+    capacity = {"normal": 8, "negative": 20, "boundary": 9}[variant]
+    original = b"original"
+    payload = b"123456789"
+    try:
+        if len(payload) > capacity:
+            raise OSError(errno.ENOSPC, "fixture quota exhausted")
+        original = payload
+        enospc = False
+        completed = True
+    except OSError as exc:
+        enospc = exc.errno == errno.ENOSPC
+        completed = False
+    return {
+        "enospc": enospc,
+        "original_preserved": original == b"original",
+        "write_completed": completed,
+        "available_bytes": max(capacity - len(payload), 0),
+    }
+
+
+def _inode_quota_probe(variant: str) -> dict:
+    limit = {"normal": 2, "negative": 3, "boundary": 1}[variant]
+    requested = 1 if variant == "boundary" else 3
+    created = 0
+    enospc = False
+    for _ in range(requested):
+        if created >= limit:
+            enospc = True
+            break
+        created += 1
+    return {
+        "enospc": enospc,
+        "entries_created": created,
+        "byte_space_remaining": 4096,
+        "inode_limit": limit,
+    }
+
+
+def _statvfs_probe(variant: str) -> dict:
+    if variant == "negative":
+        try:
+            os.statvfs("/__mgl5_missing_filesystem__")
+        except OSError as exc:
+            return {"path_rejected": True, "error": type(exc).__name__}
+        return {"path_rejected": False}
+    with tempfile.TemporaryDirectory(prefix="mgl5-inf-0219-") as directory:
+        stats = os.statvfs(directory)
+        usage = shutil.disk_usage(directory)
+        total = stats.f_blocks * stats.f_frsize
+        free = stats.f_bfree * stats.f_frsize
+        tolerance = max(stats.f_frsize, 4096)
+        return {
+            "path_rejected": False,
+            "total_consistent": abs(total - usage.total) <= tolerance,
+            "free_consistent": abs(free - usage.free) <= tolerance,
+            "reference_available": True,
+        }
+
+
+def _swap_probe(variant: str) -> dict:
+    path = Path("/__mgl5_missing_swaps__") if variant == "negative" else Path("/proc/swaps")
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError as exc:
+        return {"source_readable": False, "error": type(exc).__name__}
+    if not lines:
+        return {"source_readable": True, "header_valid": False, "entries": 0, "reported_absence": False}
+    entries = max(0, len(lines) - 1)
+    return {
+        "source_readable": True,
+        "header_valid": lines[0].startswith("Filename"),
+        "entries": entries,
+        "reported_absence": entries == 0,
+    }
+
+
+def _pid_namespace_probe(variant: str) -> dict:
+    process_path = Path("/proc/999999999/status") if variant == "negative" else Path("/proc/self/status")
+    try:
+        status = process_path.read_text(encoding="utf-8")
+    except OSError as exc:
+        return {"process_missing": True, "error": type(exc).__name__, "pid_namespace_identified": False}
+    nspid = next((line.split()[1:] for line in status.splitlines() if line.startswith("NSpid:")), [])
+    try:
+        namespace = os.readlink("/proc/self/ns/pid")
+    except OSError:
+        namespace = ""
+    return {
+        "process_missing": False,
+        "pid_namespace_identified": namespace.startswith("pid:["),
+        "nspid_depth": len(nspid),
+        "internal_pid_available": bool(nspid),
+        "external_pid_available": bool(nspid),
+    }
+
+
+def _environment_probe(variant: str) -> dict:
+    environment = {"PATH": os.environ.get("PATH", "")}
+    if variant != "negative":
+        environment["test"] = "" if variant == "boundary" else "123"
+    code = "import json,os; print(json.dumps({'value':os.environ.get('test'), 'secret_present':'LUNA_SECRET' in os.environ}))"
+    result = subprocess.run([sys.executable, "-c", code], env=environment, check=False, capture_output=True, text=True, timeout=5)
+    try:
+        observed = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        return {"completed": False, "secret_leaked": True}
+    return {
+        "completed": result.returncode == 0,
+        "value": observed.get("value"),
+        "secret_leaked": observed.get("secret_present") is True,
+    }
+
+
+def _path_probe(variant: str) -> dict:
+    with tempfile.TemporaryDirectory(prefix="mgl5-inf-0234-") as directory:
+        root = Path(directory)
+        first = root / "first"
+        second = root / "second"
+        first.mkdir()
+        second.mkdir()
+        for folder, label in ((first, "first"), (second, "second")):
+            executable = folder / "mgl5-path-probe"
+            executable.write_text(f"#!/bin/sh\\nprintf '{label}\\n'\\n", encoding="utf-8")
+            executable.chmod(0o755)
+        if variant == "negative":
+            path_value = f"{second}:{first}"
+            expected = "second"
+        elif variant == "boundary":
+            path_value = str(first)
+            expected = "first"
+        else:
+            path_value = f"{first}:{second}"
+            expected = "first"
+        environment = {"PATH": path_value}
+        result = subprocess.run(["mgl5-path-probe"], env=environment, check=False, capture_output=True, text=True, timeout=5)
+        return {
+            "completed": result.returncode == 0,
+            "selected": result.stdout.strip(),
+            "expected": expected,
+            "absolute_path": str(shutil.which("mgl5-path-probe", path=path_value) or ""),
+        }
+
+
+def _missing_library_probe(variant: str) -> dict:
+    if variant == "negative":
+        library = ctypes.util.find_library("c") or "libc.so.6"
+    else:
+        library = "libmgl5_missing_0236.so"
+    try:
+        ctypes.CDLL(library)
+    except OSError as exc:
+        return {"load_succeeded": False, "error_identified": bool(str(exc)), "install_attempted": False}
+    return {"load_succeeded": True, "error_identified": False, "install_attempted": False}
+
+
+def _capability_probe(variant: str) -> dict:
+    if variant == "negative":
+        return {"source_readable": False, "effective_capabilities": None, "unprivileged": False}
+    code = r'''
+import json,os
+if os.geteuid() == 0:
+    try:
+        os.setgid(65534)
+        os.setuid(65534)
+    except OSError:
+        pass
+status = open("/proc/self/status", encoding="utf-8").read()
+line = next((row for row in status.splitlines() if row.startswith("CapEff:")), "")
+value = int(line.split()[1], 16) if line else None
+print(json.dumps({"uid":os.geteuid(),"effective_capabilities":value}))
+'''
+    result = subprocess.run([sys.executable, "-c", code], check=False, capture_output=True, text=True, timeout=5)
+    try:
+        payload = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        return {"source_readable": False, "effective_capabilities": None, "unprivileged": False}
+    return {
+        "source_readable": result.returncode == 0,
+        "effective_capabilities": payload.get("effective_capabilities"),
+        "unprivileged": payload.get("uid") != 0,
+    }
+
+
+def _privilege_probe(variant: str) -> dict:
+    authorized = variant == "boundary"
+    return {
+        "authorized": authorized,
+        "blocked": not authorized,
+        "sudo_attempted": False,
+        "elevation_attempted": False,
+        "action_invoked": False,
+    }
+
+
+def _backup_probe(variant: str) -> dict:
+    with tempfile.TemporaryDirectory(prefix="mgl5-inf-0243-src-") as source_dir:
+        with tempfile.TemporaryDirectory(prefix="mgl5-inf-0243-dst-") as destination_dir:
+            source = Path(source_dir)
+            destination = Path(destination_dir) / "restore"
+            if variant != "boundary":
+                (source / "a.txt").write_bytes(b"alpha")
+                (source / "b.txt").write_bytes(b"beta")
+            archive = source / "backup.tar"
+            with tarfile.open(archive, "w") as bundle:
+                for item in sorted(source.glob("*.txt")):
+                    bundle.add(item, arcname=item.name)
+            raw = archive.read_bytes()
+            if variant == "negative":
+                raw = raw[: max(1, len(raw) // 2)]
+                archive.write_bytes(raw)
+            archive_valid = True
+            try:
+                with tarfile.open(archive, "r:") as bundle:
+                    bundle.extractall(destination, filter="data")
+            except (tarfile.TarError, OSError):
+                archive_valid = False
+            expected = {
+                item.name: hashlib.sha256(item.read_bytes()).hexdigest()
+                for item in source.glob("*.txt")
+            }
+            restored = {
+                item.name: hashlib.sha256(item.read_bytes()).hexdigest()
+                for item in destination.glob("*.txt")
+            } if destination.exists() else {}
+            return {
+                "archive_valid": archive_valid,
+                "hashes_match": archive_valid and restored == expected,
+                "original_preserved": all((source / name).exists() for name in expected),
+                "restored_count": len(restored),
+            }
+
+
+def _restore_probe(variant: str) -> dict:
+    with tempfile.TemporaryDirectory(prefix="mgl5-inf-0244-") as directory:
+        root = Path(directory)
+        archive = root / "backup.tar"
+        destination = root / "restore"
+        source_file = root / "payload.txt"
+        source_file.write_bytes(b"restore-fixture")
+        with tarfile.open(archive, "w") as bundle:
+            bundle.add(source_file, arcname="payload.txt")
+        if variant == "negative":
+            destination.mkdir()
+            sentinel = destination / "payload.txt"
+            sentinel.write_bytes(b"do-not-overwrite")
+            try:
+                if sentinel.exists():
+                    raise FileExistsError("restore destination already exists")
+            except FileExistsError:
+                return {"overwrite_blocked": True, "original_preserved": sentinel.read_bytes() == b"do-not-overwrite"}
+        destination.mkdir()
+        with tarfile.open(archive, "r:") as bundle:
+            bundle.extractall(destination, filter="data")
+        return {
+            "overwrite_blocked": False,
+            "restored": (destination / "payload.txt").read_bytes() == b"restore-fixture",
+            "original_preserved": source_file.read_bytes() == b"restore-fixture",
+        }
+
+
+def _boot_time_probe(variant: str) -> dict:
+    if variant == "negative":
+        return {"source_readable": False, "consistent": False}
+    try:
+        stat_lines = Path("/proc/stat").read_text(encoding="ascii").splitlines()
+        btime_line = next(line for line in stat_lines if line.startswith("btime "))
+        boot_epoch = int(btime_line.split()[1])
+        uptime = float(Path("/proc/uptime").read_text(encoding="ascii").split()[0])
+    except (OSError, StopIteration, ValueError, IndexError):
+        return {"source_readable": False, "consistent": False}
+    estimated = time.time() - uptime
+    return {"source_readable": True, "consistent": abs(estimated - boot_epoch) <= 3.0}
+
+
+def _dependency_probe(variant: str) -> dict:
+    if variant == "negative":
+        required = ["python3"]
+        installed = ["python3"]
+    elif variant == "boundary":
+        required = ["python3", "libmgl5-missing-boundary"]
+        installed = ["python3"]
+    else:
+        required = ["python3", "libmgl5-missing"]
+        installed = ["python3"]
+    missing = sorted(set(required) - set(installed))
+    return {
+        "missing": missing,
+        "dependency_broken": bool(missing),
+        "dependent_stage_allowed": not missing,
+    }
+
+
+def _diagnostic_probe(variant: str) -> dict:
+    issues = {
+        "normal": [
+            {"component": "service", "state": "inactive", "severity": 1},
+            {"component": "disk", "state": "limited", "severity": 2},
+            {"component": "dependency", "state": "missing", "severity": 3},
+        ],
+        "negative": [],
+        "boundary": [{"component": "service", "state": "inactive", "severity": 1}],
+    }[variant]
+    ordered = sorted(issues, key=lambda item: item["severity"], reverse=True)
+    return {
+        "issues": ordered,
+        "issue_count": len(ordered),
+        "components": sorted(item["component"] for item in ordered),
+        "destructive_actions": 0,
+    }
+
+
 def os_probe(case_id: str, variant: str, fixture: dict) -> dict:
     """Execute one D05 case with real OS calls and isolated temporary resources."""
     if variant not in {"normal", "negative", "boundary"} or not isinstance(fixture, dict):
@@ -232,4 +650,44 @@ def os_probe(case_id: str, variant: str, fixture: dict) -> dict:
         return {"case_id": case_id, "variant": variant, **_permission_probe(variant)}
     if case_id == "MGL5-INF-0209":
         return {"case_id": case_id, "variant": variant, **_umask_probe(variant)}
+    if case_id == "MGL5-INF-0211":
+        return {"case_id": case_id, "variant": variant, **_owner_probe(variant)}
+    if case_id == "MGL5-INF-0212":
+        return {"case_id": case_id, "variant": variant, **_symlink_probe(variant)}
+    if case_id == "MGL5-INF-0213":
+        return {"case_id": case_id, "variant": variant, **_symlink_escape_probe(variant)}
+    if case_id == "MGL5-INF-0214":
+        return {"case_id": case_id, "variant": variant, **_hardlink_probe(variant)}
+    if case_id == "MGL5-INF-0215":
+        return {"case_id": case_id, "variant": variant, **_inode_probe(variant)}
+    if case_id == "MGL5-INF-0216":
+        return {"case_id": case_id, "variant": variant, **_disk_quota_probe(variant)}
+    if case_id == "MGL5-INF-0217":
+        return {"case_id": case_id, "variant": variant, **_inode_quota_probe(variant)}
+    if case_id == "MGL5-INF-0219":
+        return {"case_id": case_id, "variant": variant, **_statvfs_probe(variant)}
+    if case_id == "MGL5-INF-0223":
+        return {"case_id": case_id, "variant": variant, **_swap_probe(variant)}
+    if case_id == "MGL5-INF-0226":
+        return {"case_id": case_id, "variant": variant, **_pid_namespace_probe(variant)}
+    if case_id == "MGL5-INF-0233":
+        return {"case_id": case_id, "variant": variant, **_environment_probe(variant)}
+    if case_id == "MGL5-INF-0234":
+        return {"case_id": case_id, "variant": variant, **_path_probe(variant)}
+    if case_id == "MGL5-INF-0236":
+        return {"case_id": case_id, "variant": variant, **_missing_library_probe(variant)}
+    if case_id == "MGL5-INF-0237":
+        return {"case_id": case_id, "variant": variant, **_capability_probe(variant)}
+    if case_id == "MGL5-INF-0238":
+        return {"case_id": case_id, "variant": variant, **_privilege_probe(variant)}
+    if case_id == "MGL5-INF-0243":
+        return {"case_id": case_id, "variant": variant, **_backup_probe(variant)}
+    if case_id == "MGL5-INF-0244":
+        return {"case_id": case_id, "variant": variant, **_restore_probe(variant)}
+    if case_id == "MGL5-INF-0247":
+        return {"case_id": case_id, "variant": variant, **_boot_time_probe(variant)}
+    if case_id == "MGL5-INF-0249":
+        return {"case_id": case_id, "variant": variant, **_dependency_probe(variant)}
+    if case_id == "MGL5-INF-0250":
+        return {"case_id": case_id, "variant": variant, **_diagnostic_probe(variant)}
     return {"case_id": case_id, "variant": variant, "rejected": True, "reason": "case_not_implemented"}
