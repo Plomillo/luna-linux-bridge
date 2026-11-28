@@ -37,6 +37,8 @@ from metagente_luna_s3 import (
     d05_oracle,
     d06_dns_exec,
     d06_dns_oracle,
+    d10_git_exec,
+    d10_git_oracle,
     format_exec,
     format_oracle,
     more_exec,
@@ -781,3 +783,26 @@ REGISTRY["d06_dns_probe"] = _cap(
 EXECUTORS["d06_dns_probe"] = d06_dns_exec.dns_probe
 ORACLES["d06_dns_probe_independent"] = d06_dns_oracle.dns_probe_oracle
 ORACLES["d06_dns_probe"] = d06_dns_oracle.dns_probe_oracle
+
+
+_D10_GIT_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "const": "MGL5-INF-0451"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "required": ["seed"],
+            "properties": {"seed": {"type": "integer", "const": 451}},
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d10_git_repo_init"] = _cap(
+    "d10_git_repo_init", "d10_git_repo_init_independent", _D10_GIT_SCHEMA
+)
+EXECUTORS["d10_git_repo_init"] = d10_git_exec.git_probe
+ORACLES["d10_git_repo_init_independent"] = d10_git_oracle.git_probe_oracle
+ORACLES["d10_git_repo_init"] = d10_git_oracle.git_probe_oracle
