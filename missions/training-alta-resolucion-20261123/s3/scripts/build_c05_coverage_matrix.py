@@ -82,6 +82,12 @@ def build() -> tuple[list[dict], dict]:
                 reasons.append("INTERPRETER_CANDIDATE_NOT_READY")
             elif not interpreter["registered"]:
                 reasons.append("INTERPRETER_CAPABILITY_UNREGISTERED")
+            else:
+                # A READY interpretation is not an executable normal plan.
+                # The population compiler only consumes materialized typed
+                # specs with both authored controls; keep this candidate blocked
+                # until that plan is materialized in a canonical batch.
+                reasons.append("INTERPRETER_PLAN_NOT_MATERIALIZED")
         if "negative" not in controls:
             reasons.append("NEGATIVE_CONTROL_MISSING")
         elif controls["negative"].get("capability_id") not in REGISTRY:
