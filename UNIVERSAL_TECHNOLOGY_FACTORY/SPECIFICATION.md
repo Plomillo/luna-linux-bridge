@@ -8,26 +8,29 @@ UNIVERSAL TECHNOLOGY FACTORY (UF) es una plataforma universal, interdisciplinari
 
 UF contempla: investigación, interpretación de requisitos, diseño, arquitectura, manufactura, entrenamiento, compilación, ejecución, creación multimedia, transformación, cuantización, compresión, adelgazamiento, reparación, refinamiento, integración, pruebas, validación, certificación, distribución y mantenimiento.
 
-## 3. Arquitectura raíz: 13 subsistemas
+## 3. Trece áreas arquitectónicas raíz
 
-| ID | Subsistema | Responsabilidad |
+| ID | Área raíz | Responsabilidad |
 |---|---|---|
-| S00 | Gobernanza | Autoridad, políticas, seguridad, procedencia, auditoría y rollback |
-| S01 | Cerebro central | Interpretación, clasificación, razonamiento, planificación y decisión |
-| S02 | Orquestación | Workflows, dependencias, concurrencia, checkpoints y recuperación |
-| S03 | Taxonomía de productos | Clasificación de las 14 familias |
-| S04 | Motores especializados | Coordinación de los 27 motores |
-| S05 | Infraestructura | Cómputo, almacenamiento, bases de datos, contenedores, red y GPU |
-| S06 | Transformación | Cuantización, compresión, pruning y optimización transversal |
-| S07 | Ingeniería lingüística | Registro, toolchains, compiladores, intérpretes y fabricación de lenguajes |
-| S08 | Creación multimedia | Imagen, audio, vídeo, animación, composición y renderizado |
-| S09 | Conocimiento interdisciplinario | Ocho dominios y sus métodos |
-| S10 | Ciclo de vida | Manufactura, reparación, optimización, refinamiento e integración |
-| S11 | Validación y certificación | Pruebas, no regresión, validación independiente y certificación |
-| S12 | Contratos universales | Interfaces y garantías entre componentes |
-| S13 | Proyectos | Espacios de trabajo independientes |
+| A01 | Gobernanza | Autoridad, políticas, seguridad, procedencia, auditoría y rollback |
+| A02 | Cerebro central | Interpretación, clasificación, razonamiento, planificación y decisión |
+| A03 | Orquestación | Workflows, dependencias, concurrencia, checkpoints y recuperación |
+| A04 | Taxonomía de productos | Clasificación de las 14 familias |
+| A05 | Motores especializados | Coordinación de los 27 motores |
+| A06 | Infraestructura | Cómputo, almacenamiento, bases de datos, contenedores, red y GPU |
+| A07 | Transformación | Cuantización, compresión, pruning y optimización transversal |
+| A08 | Ingeniería lingüística | Registro, toolchains, compiladores, intérpretes y fabricación de lenguajes |
+| A09 | Creación multimedia | Imagen, audio, vídeo, animación, composición y renderizado |
+| A10 | Ciclo de vida | Manufactura, reparación, optimización, refinamiento e integración |
+| A11 | Validación y certificación | Pruebas, no regresión, validación independiente y certificación |
+| A12 | Contratos universales | Interfaces y garantías entre componentes |
+| A13 | Proyectos | Espacios de trabajo independientes |
 
-Nota de numeración: la presentación conceptual contiene trece áreas numeradas 01–13, mientras que el árbol de directorios utiliza catorce directorios raíz numerados 00–13 porque Gobernanza se identifica como S00. No son catorce subsistemas funcionales: S00–S12 son trece subsistemas; S13 representa el espacio de proyectos. Para evitar ambigüedad, los IDs S00–S12 se consideran los trece subsistemas funcionales y S13 es el contenedor de proyectos.
+### Registro interdisciplinario transversal
+
+Los ocho dominios D01–D08 constituyen un registro transversal de conocimiento, no una familia de productos ni un motor especializado. El directorio físico `09_INTERDISCIPLINARY_KNOWLEDGE/` los aloja como infraestructura documental compartida. Su ubicación en el árbol no añade una decimocuarta área raíz ni altera las trece áreas A01–A13.
+
+El árbol del repositorio utiliza catorce directorios numerados 00–13 porque incluye este registro transversal como directorio técnico de soporte, además de las trece áreas raíz.
 
 ## 4. Entidades raíz
 
