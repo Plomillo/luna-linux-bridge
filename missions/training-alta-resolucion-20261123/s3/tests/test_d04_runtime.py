@@ -7,7 +7,7 @@ from metagente_luna_s4.runner import execute
 
 
 def test_d04_runtime_cases_execute_and_preserve_deterministic_evidence():
-    assert len(CASES) == 16
+    assert len(CASES) == 19
     for spec in CASES:
         runs = [execute(spec["capability_id"], spec["arguments"], spec["case_id"]) for _ in range(3)]
         assert all(row["execution_status"] == "EXECUTED" for row in runs), (

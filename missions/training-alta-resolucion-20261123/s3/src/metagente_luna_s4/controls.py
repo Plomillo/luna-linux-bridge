@@ -542,6 +542,14 @@ def _build() -> None:
     _add("MGL5-INF-0200", "negative", "compiler_runtime", {"case_id":"MGL5-INF-0200","variant":"negative","fixture":{}}, "runtime-0200-negative")
     _add("MGL5-INF-0200", "boundary", "compiler_runtime", {"case_id":"MGL5-INF-0200","variant":"boundary","fixture":{}}, "runtime-0200-boundary")
 
+    # D04 JIT warmup, equivalence and deoptimization controls.
+    _add("MGL5-INF-0188", "negative", "compiler_runtime", {"case_id":"MGL5-INF-0188","variant":"negative","fixture":{}}, "runtime-0188-negative")
+    _add("MGL5-INF-0188", "boundary", "compiler_runtime", {"case_id":"MGL5-INF-0188","variant":"boundary","fixture":{}}, "runtime-0188-boundary")
+    _add("MGL5-INF-0189", "negative", "compiler_runtime", {"case_id":"MGL5-INF-0189","variant":"negative","fixture":{}}, "runtime-0189-negative")
+    _add("MGL5-INF-0189", "boundary", "compiler_runtime", {"case_id":"MGL5-INF-0189","variant":"boundary","fixture":{}}, "runtime-0189-boundary")
+    _add("MGL5-INF-0190", "negative", "compiler_runtime", {"case_id":"MGL5-INF-0190","variant":"negative","fixture":{}}, "runtime-0190-negative")
+    _add("MGL5-INF-0190", "boundary", "compiler_runtime", {"case_id":"MGL5-INF-0190","variant":"boundary","fixture":{}}, "runtime-0190-boundary")
+
 def accepts(expect: str, observed: dict, status: str) -> bool:
     # A control is adjudicated against its own expected behavior, not the
     # NORMAL-case oracle verdict. FAIL means the executor ran and the normal
@@ -1198,6 +1206,9 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         if case_id == "MGL5-INF-0185": return observed.get("overflow_caught") is False and observed.get("depth") == (10 if variant == "negative" else 1)
         if case_id == "MGL5-INF-0186": return observed.get("exception") is None and observed.get("value") == (4 if variant == "negative" else 0)
         if case_id == "MGL5-INF-0187": return observed.get("cleanup_order") == (["inner", "middle", "outer"] if variant == "negative" else ["frame", "cleanup"]) and observed.get("exception_propagated") is False if variant == "negative" else observed.get("cleanup_order") == ["frame", "cleanup"]
+        if case_id == "MGL5-INF-0188": return observed.get("jit_available") is True and observed.get("warmup_iterations") == (0 if variant == "negative" else 1) and observed.get("compiled_bytes") == 5
+        if case_id == "MGL5-INF-0189": return observed.get("equivalent") is (variant == "boundary") and observed.get("mismatches") == (101 if variant == "negative" else 0)
+        if case_id == "MGL5-INF-0190": return (observed.get("deopt_rejected") is True and observed.get("state_restored") is False) if variant == "negative" else (observed.get("deoptimized") is False and observed.get("interpreter_result") == 1)
         if case_id == "MGL5-INF-0191": return observed.get("warning_count") == 0
         if case_id == "MGL5-INF-0192": return observed.get("compiled") is False and observed.get("syntax_error", {}).get("line") == 1 if variant == "negative" else observed.get("compiled") is True
         if case_id == "MGL5-INF-0193": return observed.get("equivalent") is False if variant == "negative" else observed.get("equivalent") is True

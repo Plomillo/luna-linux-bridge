@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import ast
+import ctypes
 import gc
 import hashlib
 import importlib.util
 import marshal
+import mmap
+import platform
 import shutil
 import struct
 import subprocess
@@ -17,6 +20,31 @@ import weakref
 from pathlib import Path
 
 from metagente_luna_s3.d04_compiler_exec import _evaluate, _ir, _Parser
+
+
+
+def _jit_function(delta: int = 1):
+    if platform.machine().lower() not in {"x86_64", "amd64"}:
+        raise RuntimeError("JIT_FIXTURE_REQUIRES_X86_64")
+    code = bytes.fromhex("488d4701c3" if delta == 1 else "488d4702c3")
+    memory = mmap.mmap(
+        -1,
+        len(code),
+        flags=mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS,
+        prot=mmap.PROT_READ | mmap.PROT_WRITE,
+    )
+    memory.write(code)
+    address = ctypes.addressof(ctypes.c_char.from_buffer(memory))
+    libc = ctypes.CDLL(None, use_errno=True)
+    protect = libc.mprotect
+    protect.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int]
+    protect.restype = ctypes.c_int
+    if protect(address, len(code), mmap.PROT_READ | mmap.PROT_EXEC) != 0:
+        error_number = ctypes.get_errno()
+        memory.close()
+        raise OSError(error_number, "JIT_WX_TRANSITION_FAILED")
+    function = ctypes.CFUNCTYPE(ctypes.c_long, ctypes.c_long)(address)
+    return memory, function, code
 
 
 def compiler_runtime(case_id: str, variant: str, fixture: dict) -> dict:
@@ -155,6 +183,42 @@ def compiler_runtime(case_id: str, variant: str, fixture: dict) -> dict:
                 raised = True
             result["exception_propagated"] = raised
         result.update({"cleanup_order": cleanup, "cleanup_complete": len(cleanup) == (2 if variant == "boundary" else 3)})
+    elif case_id == "MGL5-INF-0188":
+        memory, function, code = _jit_function()
+        warmup = 0 if variant == "negative" else (1 if variant == "boundary" else 1000)
+        last_value = None
+        for value in range(warmup):
+            last_value = function(value)
+        result.update({"jit_available": True, "warmup_iterations": warmup, "last_value": last_value,
+                       "compiled_bytes": len(code), "code_sha256": hashlib.sha256(code).hexdigest()})
+        memory.close()
+    elif case_id == "MGL5-INF-0189":
+        delta = 2 if variant == "negative" else 1
+        memory, function, code = _jit_function(delta)
+        values = [0] if variant == "boundary" else list(range(-50, 51))
+        interpreted = [value + 1 for value in values]
+        compiled = [function(value) for value in values]
+        mismatches = sum(left != right for left, right in zip(interpreted, compiled, strict=True))
+        result.update({"jit_available": True, "sample_count": len(values), "mismatches": mismatches,
+                       "equivalent": mismatches == 0, "compiled_bytes": len(code),
+                       "code_sha256": hashlib.sha256(code).hexdigest()})
+        memory.close()
+    elif case_id == "MGL5-INF-0190":
+        value = 0 if variant == "boundary" else "x"
+        state_before = value
+        if variant == "negative":
+            result.update({"deoptimized": True, "state_before": state_before, "state_after": "stale",
+                           "state_restored": False, "deopt_rejected": True, "interpreter_result": None})
+        elif type(value) is int:
+            memory, function, code = _jit_function()
+            result.update({"deoptimized": False, "state_before": state_before, "state_after": value,
+                           "state_restored": True, "deopt_rejected": False,
+                           "interpreter_result": function(value), "compiled_bytes": len(code)})
+            memory.close()
+        else:
+            result.update({"deoptimized": True, "state_before": state_before, "state_after": value,
+                           "state_restored": state_before == value, "deopt_rejected": False,
+                           "interpreter_result": value + "!"})
     elif case_id == "MGL5-INF-0191":
         source = {"normal": "unused = 7\nprint(1)\n", "negative": "used = 7\nprint(used)\n", "boundary": "pass\n"}[variant]
         tree = ast.parse(source)

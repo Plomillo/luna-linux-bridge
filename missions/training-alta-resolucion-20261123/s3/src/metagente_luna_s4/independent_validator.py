@@ -757,7 +757,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         negative_expectations = {
             "runtime-0181-negative", "runtime-0182-negative", "runtime-0183-negative",
             "runtime-0184-negative", "runtime-0185-negative", "runtime-0186-negative",
-            "runtime-0187-negative", "runtime-0191-negative", "runtime-0192-negative",
+            "runtime-0187-negative", "runtime-0188-negative", "runtime-0189-negative", "runtime-0190-negative", "runtime-0191-negative", "runtime-0192-negative",
             "runtime-0193-negative", "runtime-0194-negative", "runtime-0195-negative",
             "runtime-0196-negative", "runtime-0197-negative", "runtime-0198-negative",
             "runtime-0199-negative", "runtime-0200-negative",
@@ -765,7 +765,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         boundary_expectations = {
             "runtime-0181-boundary", "runtime-0182-boundary", "runtime-0183-boundary",
             "runtime-0184-boundary", "runtime-0185-boundary", "runtime-0186-boundary",
-            "runtime-0187-boundary", "runtime-0191-boundary", "runtime-0192-boundary",
+            "runtime-0187-boundary", "runtime-0188-boundary", "runtime-0189-boundary", "runtime-0190-boundary", "runtime-0191-boundary", "runtime-0192-boundary",
             "runtime-0193-boundary", "runtime-0194-boundary", "runtime-0195-boundary",
             "runtime-0196-boundary", "runtime-0197-boundary", "runtime-0198-boundary",
             "runtime-0199-boundary", "runtime-0200-boundary",
@@ -781,6 +781,9 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         if case_id == "MGL5-INF-0185": return observed.get("overflow_caught") is False and observed.get("depth") == (10 if variant == "negative" else 1)
         if case_id == "MGL5-INF-0186": return observed.get("exception") is None and observed.get("value") == (4 if variant == "negative" else 0)
         if case_id == "MGL5-INF-0187": return (observed.get("cleanup_order") == ["inner", "middle", "outer"] and observed.get("exception_propagated") is False) if variant == "negative" else observed.get("cleanup_order") == ["frame", "cleanup"]
+        if case_id == "MGL5-INF-0188": return observed.get("jit_available") is True and observed.get("warmup_iterations") == (0 if variant == "negative" else 1) and observed.get("compiled_bytes") == 5
+        if case_id == "MGL5-INF-0189": return observed.get("equivalent") is (variant == "boundary") and observed.get("mismatches") == (101 if variant == "negative" else 0)
+        if case_id == "MGL5-INF-0190": return (observed.get("deopt_rejected") is True and observed.get("state_restored") is False) if variant == "negative" else (observed.get("deoptimized") is False and observed.get("interpreter_result") == 1)
         if case_id == "MGL5-INF-0191": return observed.get("warning_count") == 0
         if case_id == "MGL5-INF-0192": return (observed.get("compiled") is False and observed.get("syntax_error", {}).get("line") == 1) if variant == "negative" else observed.get("compiled") is True
         if case_id == "MGL5-INF-0193": return observed.get("equivalent") is (variant == "boundary")

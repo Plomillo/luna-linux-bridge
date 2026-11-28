@@ -37,6 +37,21 @@ def compiler_runtime_oracle(arguments: dict, observed: dict) -> dict:
             ok = ok and observed.get("exception_propagated") is True
         elif variant == "negative":
             ok = ok and observed.get("exception_propagated") is False
+    elif case_id == "MGL5-INF-0188":
+        ok = observed.get("jit_available") is True and observed.get("warmup_iterations") == (0 if variant == "negative" else 1 if variant == "boundary" else 1000)
+        ok = ok and observed.get("last_value") == (None if variant == "negative" else 1 if variant == "boundary" else 1000)
+        ok = ok and observed.get("compiled_bytes") == 5
+    elif case_id == "MGL5-INF-0189":
+        ok = observed.get("jit_available") is True and observed.get("equivalent") is (variant != "negative")
+        ok = ok and observed.get("mismatches") == (101 if variant == "negative" else 0)
+        ok = ok and observed.get("sample_count") == (1 if variant == "boundary" else 101)
+    elif case_id == "MGL5-INF-0190":
+        if variant == "normal":
+            ok = observed.get("deoptimized") is True and observed.get("state_restored") is True and observed.get("interpreter_result") == "x!"
+        elif variant == "negative":
+            ok = observed.get("deoptimized") is True and observed.get("state_restored") is False and observed.get("deopt_rejected") is True
+        else:
+            ok = observed.get("deoptimized") is False and observed.get("state_restored") is True and observed.get("interpreter_result") == 1
     elif case_id == "MGL5-INF-0191":
         ok = (observed.get("warning_count") == 1 and observed.get("warnings", [{}])[0].get("name") == "unused") if variant == "normal" else (
             observed.get("warning_count") == 0)
