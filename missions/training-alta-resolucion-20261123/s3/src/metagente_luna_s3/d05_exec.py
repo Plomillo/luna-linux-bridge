@@ -431,9 +431,24 @@ def _path_probe(variant: str) -> dict:
             path_value = f"{first}:{second}"
             expected = "first"
         environment = {"PATH": path_value}
-        selected_path = shutil.which("mgl5-path-probe", path=path_value)
+        # shutil.which() delegates to os.access(X_OK), which returns false
+        # for every file on a noexec mount. The worker intentionally uses a
+        # noexec /tmp, but this probe executes the script through /bin/sh.
+        # Resolve PATH order from regular files with an executable mode bit;
+        # do not let the mount's noexec policy erase the candidate before the
+        # fixed interpreter can inspect it.
+        selected_path = ""
+        for entry in path_value.split(os.pathsep):
+            candidate = Path(entry or os.curdir) / "mgl5-path-probe"
+            try:
+                metadata = candidate.stat()
+            except OSError:
+                continue
+            if stat.S_ISREG(metadata.st_mode) and metadata.st_mode & 0o111:
+                selected_path = str(candidate.resolve())
+                break
         expected_path = str((first if expected == "first" else second) / "mgl5-path-probe")
-        if selected_path is None:
+        if not selected_path:
             return {
                 "completed": False,
                 "selected": "",
