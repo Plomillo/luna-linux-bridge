@@ -78,7 +78,20 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         return False
     completed = lifecycle_status in {"EXECUTED", "FAIL"}
 
-    if expect.startswith("d06-dns-"):
+    if expect in {
+        "d06-dns-0257-negative",
+        "d06-dns-0257-boundary",
+        "d06-dns-0258-negative",
+        "d06-dns-0258-boundary",
+        "d06-dns-0259-negative",
+        "d06-dns-0259-boundary",
+        "d06-dns-0260-negative",
+        "d06-dns-0260-boundary",
+        "d06-dns-0261-negative",
+        "d06-dns-0261-boundary",
+        "d06-dns-0262-negative",
+        "d06-dns-0262-boundary",
+    }:
         parts = expect.split("-")
         if len(parts) != 4 or not completed:
             return False
