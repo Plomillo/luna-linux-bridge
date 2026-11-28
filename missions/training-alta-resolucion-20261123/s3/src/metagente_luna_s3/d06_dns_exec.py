@@ -87,6 +87,9 @@ def _response(query: bytes, case_id: str, variant: str) -> bytes | None:
     elif case_id == "MGL5-INF-0262":
         ttl = 0 if variant == "negative" else (1 if variant == "boundary" else 2)
         answers.append(_rr(qname, 1, ttl, ipaddress.IPv4Address("192.0.2.22").packed))
+    elif case_id == "MGL5-INF-0263":
+        ttl = 0 if variant == "boundary" else 1
+        answers.append(_rr(qname, 1, ttl, ipaddress.IPv4Address("192.0.2.23").packed))
     flags = 0x8180 | rcode
     header = struct.pack("!HHHHHH", ident, flags, 1, len(answers), 0, 0)
     return header + question + b"".join(answers)
@@ -125,7 +128,7 @@ def _parse_response(packet: bytes) -> dict:
 
 
 def dns_probe(case_id: str, variant: str, fixture: dict) -> dict:
-    allowed = {f"MGL5-INF-{number:04d}" for number in range(257, 263)}
+    allowed = {f"MGL5-INF-{number:04d}" for number in range(257, 264)}
     if case_id not in allowed or variant not in {"normal", "negative", "boundary"}:
         return {"rejected": True, "reason": "unsupported_dns_fixture"}
     qtype = 28 if case_id == "MGL5-INF-0258" else 1
@@ -136,6 +139,7 @@ def dns_probe(case_id: str, variant: str, fixture: dict) -> dict:
         "MGL5-INF-0260": "missing.lab.test",
         "MGL5-INF-0261": "timeout.lab.test",
         "MGL5-INF-0262": "ttl.lab.test",
+        "MGL5-INF-0263": "cache.lab.test",
     }[case_id]
     requests = 0
     server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -170,14 +174,48 @@ def dns_probe(case_id: str, variant: str, fixture: dict) -> dict:
     timed_out = False
     response_hex = ""
     parsed = {"rcode": None, "answers": []}
+    ttl_history: list[int] = []
+    cache_events: list[str] = []
+    query_times: list[float] = []
+    cache_hits = 0
     try:
-        client.sendto(_query(qname, qtype, ident), address)
-        try:
-            response, _ = client.recvfrom(4096)
-            response_hex = response.hex()
-            parsed = _parse_response(response)
-        except TimeoutError:
-            timed_out = True
+        if case_id == "MGL5-INF-0263":
+            cache_entry: tuple[dict, float] | None = None
+            for index in range(3):
+                now = time.monotonic()
+                query_times.append(now)
+                if variant == "normal" and cache_entry is not None and now < cache_entry[1]:
+                    parsed = cache_entry[0]
+                    cache_hits += 1
+                    cache_events.append("hit")
+                    ttl_history.append(parsed["answers"][0]["ttl"])
+                else:
+                    if index == 2 and variant == "normal":
+                        cache_events.append("expired_miss")
+                    else:
+                        cache_events.append("miss")
+                    client.sendto(_query(qname, qtype, ident + index), address)
+                    try:
+                        response, _ = client.recvfrom(4096)
+                    except TimeoutError:
+                        timed_out = True
+                        break
+                    response_hex = response.hex()
+                    parsed = _parse_response(response)
+                    response_ttl = parsed["answers"][0]["ttl"] if parsed["answers"] else 0
+                    ttl_history.append(response_ttl)
+                    if variant == "normal" and response_ttl > 0:
+                        cache_entry = (parsed, time.monotonic() + response_ttl)
+                if index == 1 and variant == "normal":
+                    time.sleep(1.05)
+        else:
+            client.sendto(_query(qname, qtype, ident), address)
+            try:
+                response, _ = client.recvfrom(4096)
+                response_hex = response.hex()
+                parsed = _parse_response(response)
+            except TimeoutError:
+                timed_out = True
     finally:
         client.close()
         stop.set()
@@ -185,7 +223,7 @@ def dns_probe(case_id: str, variant: str, fixture: dict) -> dict:
         worker.join(timeout=1)
     elapsed_ms = round((time.monotonic() - started) * 1000, 3)
     values = [row["value"] for row in parsed["answers"]]
-    ttl_values = [row["ttl"] for row in parsed["answers"]]
+    ttl_values = [row["ttl"] for row in parsed["answers"]] if case_id != "MGL5-INF-0263" else ttl_history
     cname_targets = [row["value"] for row in parsed["answers"] if row["type"] == 5]
     cycle_detected = False
     if case_id == "MGL5-INF-0259":
@@ -211,6 +249,9 @@ def dns_probe(case_id: str, variant: str, fixture: dict) -> dict:
         "elapsed_ms": elapsed_ms,
         "server_requests": requests,
         "response_hex": response_hex,
+        "cache_events": cache_events,
+        "cache_hits": cache_hits,
+        "query_times": query_times,
         "loopback_only": True,
         "external_network_used": False,
     }
