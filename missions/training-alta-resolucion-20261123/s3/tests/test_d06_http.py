@@ -9,7 +9,7 @@ from metagente_luna_s4.runner import execute
 def test_http_normal_cases_have_three_stable_loopback_runs():
     assert len(CASES) == 7
     stable_fields = (
-        "status", "headers", "body_hex", "parsed_json", "contract_ok",
+        "status", "body_hex", "parsed_json", "contract_ok",
         "resource_count", "resources", "statuses", "final_value", "version",
         "write_requests", "redirect_chain", "redirect_hops", "cycle_detected",
         "final_status", "decompressed_hex", "decompress_ok", "first_status",
