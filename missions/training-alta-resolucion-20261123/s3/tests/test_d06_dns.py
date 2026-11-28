@@ -17,7 +17,7 @@ def test_dns_normal_cases_have_three_source_bound_loopback_runs():
                 spec["arguments"],
                 spec["case_id"],
             )
-            assert result["execution_status"] == "PASS", (spec["case_id"], result)
+            assert result["result_status"] == "PASS", (spec["case_id"], result)
             assert result["oracle_result"]["ok"] is True, (spec["case_id"], result["oracle_result"])
             assert result["backend"] == "LOCAL_TEST_ONLY"
             semantic_runs.append({
