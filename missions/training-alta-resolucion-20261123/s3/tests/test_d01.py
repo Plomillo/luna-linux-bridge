@@ -22,16 +22,16 @@ def test_encoding_cases_meet_their_stated_criterion_on_three_runs():
     assert by_id["MGL5-INF-0023"]["parsed"] == [["a,b", 'say "hello"'], ["x", "y"]]
     assert by_id["MGL5-INF-0024"]["records"] == 1
     assert by_id["MGL5-INF-0026"]["parsed"] == "ñandú"
-    assert by_id["MGL5-INF-0027"]["duplicate"] is True
+    assert by_id["MGL5-INF-0027"]["duplicate_detected"] is True and by_id["MGL5-INF-0027"]["policy"] == "REJECT"
     assert by_id["MGL5-INF-0029"]["same"] is True
-    assert by_id["MGL5-INF-0031"]["text"] == '<tag> & "x" \'y\''
+    assert by_id["MGL5-INF-0031"]["text"] == "<>&"
     assert by_id["MGL5-INF-0032"]["rejected"] is True
     assert by_id["MGL5-INF-0033"]["types"] == {"name": "str", "enabled": "bool", "count": "int", "items": "list"}
-    assert by_id["MGL5-INF-0035"]["field_1"] == 7
+    assert by_id["MGL5-INF-0035"]["known_fields"] == {"1": 7} and by_id["MGL5-INF-0035"]["unknown_fields"] == [2]
     assert by_id["MGL5-INF-0036"]["length"] == 3
     assert by_id["MGL5-INF-0037"]["all_rejected"] is True
     assert by_id["MGL5-INF-0038"]["rejected"] is True
-    assert by_id["MGL5-INF-0041"]["rows"][0]["exact"] is True
+    assert [row["exact"] for row in by_id["MGL5-INF-0041"]["rows"]] == [True, False, False]
     assert by_id["MGL5-INF-0043"] == {"absent": True, "null": True, "empty": True}
     assert by_id["MGL5-INF-0044"]["match"] is True
     assert by_id["MGL5-INF-0045"]["corruption_detected"] is True
