@@ -25,9 +25,10 @@ from metagente_luna_s4.d04_backend_batch import CASES as TENTH
 from metagente_luna_s4.d04_compiler_batch import CASES as NINTH
 from metagente_luna_s4.d04_runtime_batch import CASES as ELEVENTH
 from metagente_luna_s4.d05_batch import CASES as TWELFTH
+from metagente_luna_s4.d06_dns_batch import CASES as THIRTEENTH
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH
 
 
 CONTROLS: dict[str, dict] = {}
@@ -607,6 +608,18 @@ def _build() -> None:
     _add("MGL5-INF-0249", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0249","variant":"boundary","fixture":{"required":["python3","missing"],"installed":["python3"],"seed":249,"boundary":True}}, "d05-0249-boundary")
     _add("MGL5-INF-0250", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0250","variant":"negative","fixture":{"issues":[],"seed":250}}, "d05-0250-negative")
     _add("MGL5-INF-0250", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0250","variant":"boundary","fixture":{"issues":["service"],"seed":250,"boundary":True}}, "d05-0250-boundary")
+    _add("MGL5-INF-257", "negative", "d06_dns_probe", {"case_id":"MGL5-INF-257","variant":"negative","fixture":{"timeout_seconds":0.15}}, "d06-dns-0257-negative")
+    _add("MGL5-INF-257", "boundary", "d06_dns_probe", {"case_id":"MGL5-INF-257","variant":"boundary","fixture":{"timeout_seconds":0.15}}, "d06-dns-0257-boundary")
+    _add("MGL5-INF-258", "negative", "d06_dns_probe", {"case_id":"MGL5-INF-258","variant":"negative","fixture":{"timeout_seconds":0.15}}, "d06-dns-0258-negative")
+    _add("MGL5-INF-258", "boundary", "d06_dns_probe", {"case_id":"MGL5-INF-258","variant":"boundary","fixture":{"timeout_seconds":0.15}}, "d06-dns-0258-boundary")
+    _add("MGL5-INF-259", "negative", "d06_dns_probe", {"case_id":"MGL5-INF-259","variant":"negative","fixture":{"timeout_seconds":0.15}}, "d06-dns-0259-negative")
+    _add("MGL5-INF-259", "boundary", "d06_dns_probe", {"case_id":"MGL5-INF-259","variant":"boundary","fixture":{"timeout_seconds":0.15}}, "d06-dns-0259-boundary")
+    _add("MGL5-INF-260", "negative", "d06_dns_probe", {"case_id":"MGL5-INF-260","variant":"negative","fixture":{"timeout_seconds":0.15}}, "d06-dns-0260-negative")
+    _add("MGL5-INF-260", "boundary", "d06_dns_probe", {"case_id":"MGL5-INF-260","variant":"boundary","fixture":{"timeout_seconds":0.15}}, "d06-dns-0260-boundary")
+    _add("MGL5-INF-261", "negative", "d06_dns_probe", {"case_id":"MGL5-INF-261","variant":"negative","fixture":{"timeout_seconds":0.15}}, "d06-dns-0261-negative")
+    _add("MGL5-INF-261", "boundary", "d06_dns_probe", {"case_id":"MGL5-INF-261","variant":"boundary","fixture":{"timeout_seconds":0.15}}, "d06-dns-0261-boundary")
+    _add("MGL5-INF-262", "negative", "d06_dns_probe", {"case_id":"MGL5-INF-262","variant":"negative","fixture":{"timeout_seconds":0.15}}, "d06-dns-0262-negative")
+    _add("MGL5-INF-262", "boundary", "d06_dns_probe", {"case_id":"MGL5-INF-262","variant":"boundary","fixture":{"timeout_seconds":0.15}}, "d06-dns-0262-boundary")
 
 
 def accepts(expect: str, observed: dict, status: str) -> bool:
@@ -614,6 +627,19 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     # NORMAL-case oracle verdict. FAIL means the executor ran and the normal
     # oracle rejected this control input; the observed control may still pass.
     control_completed = status in {"EXECUTED", "FAIL"}
+
+    if expect.startswith("d06-dns-"):
+        parts = expect.split("-")
+        if len(parts) != 4:
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        variant = parts[3]
+        if not control_completed or observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        from metagente_luna_s3.d06_dns_oracle import dns_probe_oracle
+
+        arguments = {"case_id": case_id, "variant": variant, "fixture": {"timeout_seconds": 0.15}}
+        return dns_probe_oracle(arguments, observed).get("ok") is True
 
     if expect.startswith("d05-"):
         parts = expect.split("-")
