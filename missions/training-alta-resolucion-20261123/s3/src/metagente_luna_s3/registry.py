@@ -765,7 +765,7 @@ _D06_DNS_SCHEMA = {
     "type": "object",
     "required": ["case_id", "variant", "fixture"],
     "properties": {
-        "case_id": {"type": "string", "pattern": "^MGL5-INF-02(57|58|59|60|61|62)$"},
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-02(57|58|59|60|61|62|63)$"},
         "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
         "fixture": {
             "type": "object",
