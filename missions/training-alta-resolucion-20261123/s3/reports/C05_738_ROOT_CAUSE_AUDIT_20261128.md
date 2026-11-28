@@ -1,0 +1,87 @@
+# C05 — root-cause audit of the 738 unplanned INF cases
+
+**Audit date:** 2026-11-28  
+**Repository:** `Plomillo/luna-linux-bridge`  
+**Branch:** `work/c05-animal-inf0065-apk-inventory-20261128`  
+**Audited code head:** `fcd2fc6b6d5531ea13a3863a2469655c37711f03`  
+**Normative source:** `PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt`  
+**Source Git blob:** `c259b6bca37fdfc9711ffda07b3e388e3b9774ff`  
+**Source SHA-256:** `f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf`  
+**Historical root-cause register blob:** `978b29cc7567dedc07e960cf4b31bb957d3d5a77`
+
+## Executive finding
+
+The current plan compiler materializes only cases that already have a typed normal specification, both authored controls, and registered capabilities. It does not author plans. The interpreter is intentionally not allowed to promote a candidate to an executable normal plan. This is a fail-closed control, not a plan-generation mechanism.
+
+The source corpus contains exactly 1,000 unique ordered INF cases. The current twelve plan modules contain 262 unique case IDs. The remaining population is therefore 738 cases without a compiled executable plan. The arithmetic is independently reproducible from the source IDs and the plan-module inventory.
+
+## Root-cause classification of the 738
+
+The historical `CASE_ROOT_CAUSE_REGISTER.jsonl` was joined by exact `CASE_ID` against the 262 currently materialized plan IDs. Its classification is:
+
+| Historical reason | Missing cases | Interpretation |
+|---|---:|---|
+| `NO_REGISTERED_CAPABILITY` | 705 | No executor capability was registered for the case in the historical investigation. |
+| `LAB_ARTIFACT_NOT_IN_SOURCE` | 32 | The investigation did not find the required lab artifact in the source/tree. |
+| `OPERATION_NAMES_THE_ACTION` | 1 | The operation names an action but does not provide enough executable intent/arguments. |
+| **Total** | **738** | **All remain without a compiled normal plan.** |
+
+The register marks every historical root cause as `HYPOTHESIS`; these are diagnostic classifications, not independently certified truths. The 705 count is not proof that 705 cases are impossible. It means the repository has not yet supplied the corresponding registered capabilities and plans. The 32 artifact cases require a source/fixture provenance resolution; their fixtures must not be fabricated. The single underspecified operation must remain blocked until its missing semantics are resolved from authoritative source material.
+
+## Distribution of the 738 by source domain
+
+The corpus contains 20 domains with 50 cases each. Current materialization is highly uneven:
+
+| Domain | Planned | Missing |
+|---|---:|---:|
+| D01 | 50 | 0 |
+| D02 | 50 | 0 |
+| D03 | 48 | 2 |
+| D04 | 50 | 0 |
+| D05 | 31 | 19 |
+| D06 | 6 | 44 |
+| D07 | 1 | 49 |
+| D08 | 0 | 50 |
+| D09 | 2 | 48 |
+| D10 | 0 | 50 |
+| D11 | 1 | 49 |
+| D12 | 2 | 48 |
+| D13 | 18 | 32 |
+| D14 | 0 | 50 |
+| D15 | 0 | 50 |
+| D16 | 3 | 47 |
+| D17 | 0 | 50 |
+| D18 | 0 | 50 |
+| D19 | 0 | 50 |
+| D20 | 0 | 50 |
+| **Total** | **262** | **738** |
+
+This is not a uniform 738-case execution failure. It is predominantly an authoring/capability coverage gap concentrated in D06–D20, with 44 missing cases already in D06 alone.
+
+## Specific source-grounded example: D06
+
+Cases INF-0251 through INF-0256 already have plans. The remaining D06 cases INF-0257 through INF-0300 require DNS, TCP/UDP, MTU, HTTP, TLS, sockets, load balancing, health checks, replication, partition handling, leader election, messaging, retries, distributed idempotency, and multi-worker recovery.
+
+The existing registry contains IPv4/IPv6/CIDR capabilities, but no corresponding registered DNS/TCP/UDP/HTTP/TLS/distributed-system executors for INF-0257–0300. This is why adding more interpreter heuristics alone cannot close D06. These cases need dedicated local, controlled fixtures, typed executors, independent observation/oracles, and authored negative/boundary controls. Operations that require packet shaping, network namespaces, multiple workers, or cluster semantics must be run in a harness that actually supplies those facilities; a pure in-memory assertion must not be mislabeled as a network execution.
+
+## Corrective actions
+
+1. Preserve the source corpus and historical root-cause register unchanged.
+2. Add dedicated capability families by source domain, starting with D06, and bind every plan to the exact source excerpt/hash.
+3. Build only controlled, deterministic local fixtures; use loopback services or isolated test namespaces where the source requires network behavior. Do not access external networks or mutate host networking.
+4. Register a typed normal plan and two distinct controls per case. The independent oracle must derive expected behavior independently of the executor.
+5. Keep unsupported facilities, missing artifacts, and underspecified source requirements as BLOCKED/NOT_RUN. Never turn an interpreter result or fixture simulation into PASS.
+6. Execute three clean normal repetitions plus negative and boundary controls; persist the complete per-case evidence bundle and independent validation.
+7. Recompute the coverage matrix after each append-only batch. Do not advance the 1,000-case C05 gate until all case dossiers and the population-level independent validator pass.
+
+## Separate defect found during this audit
+
+The latest unit/adversarial run failed INF-0218 because its read-only target discovery only examined a mount root, a short hard-coded path list, and immediate directory entries. It missed eligible regular files nested deeper under read-only pseudo-filesystem mounts. The executor has now been patched to perform bounded, non-symlink traversal (depth 4, at most 512 entries), retain the most-specific read-only mount check, and require a regular file with write permission bits so the kernel's read-only mount policy—not a chmod-only fixture—must deny the open. This patch is pending CI verification.
+
+## Status
+
+- Unique source cases: **1,000**
+- Materialized typed plans with both controls: **262**
+- Cases without compiled executable plans: **738**
+- C05: **NOT_PASSED / NOT_CERTIFIED**
+- This report is a source-grounded diagnosis and remediation queue; it is not execution evidence and does not claim any of the 738 cases have been completed.
