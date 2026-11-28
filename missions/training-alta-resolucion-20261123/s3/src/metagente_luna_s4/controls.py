@@ -1428,7 +1428,7 @@ def run_controls(sandbox_image: str | None = None) -> list[dict]:
             result = execute(
                 item["capability_id"], item["arguments"], case_id,
                 run_kind=kind.upper(), control_metadata=metadata,
-                sandbox_image=sandbox_image if case_id == "MGL5-INF-0218" else None,
+                sandbox_image=sandbox_image if case_id == "MGL5-INF-0218" or case_id in {f"MGL5-INF-{number:04d}" for number in range(257, 263)} else None,
             )
             record["controls"][kind] = {
                 "execution_status": result["execution_status"],
