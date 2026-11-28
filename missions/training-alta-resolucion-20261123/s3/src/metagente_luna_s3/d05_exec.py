@@ -655,41 +655,55 @@ def _readonly_mount_target() -> tuple[str, str] | None:
         lines = Path("/proc/self/mountinfo").read_text(encoding="utf-8").splitlines()
     except OSError:
         return None
-    candidates = []
-    preferred = ("cgroup.procs", "cgroup.events", "cgroup.controllers", "fs/cgroup/cgroup.procs", "kernel/uevent_seqnum", "sys/kernel/ostype")
+    mounts = []
     for line in lines:
         if " - " not in line:
             continue
         left, right = line.split(" - ", 1)
-        fields = left.split()
-        right_fields = right.split()
+        fields, right_fields = left.split(), right.split()
         if len(fields) < 6 or len(right_fields) < 3:
             continue
-        mountpoint = Path(unescape(fields[4]))
-        options = set(fields[5].split(",")) | set(right_fields[2].split(","))
-        if "ro" not in options or not mountpoint.exists():
+        mounts.append((unescape(fields[4]), set(fields[5].split(",")) | set(right_fields[2].split(","))))
+    preferred = (
+        "cgroup.procs", "cgroup.events", "cgroup.controllers",
+        "fs/cgroup/cgroup.procs", "kernel/uevent_seqnum",
+        "devices/system/cpu/online", "devices/system/cpu/offline",
+        "devices/system/cpu/possible", "devices/system/cpu/present",
+        "sys/kernel/hostname", "sys/kernel/domainname",
+    )
+    candidates = []
+    for mountpoint, options in mounts:
+        root = Path(mountpoint)
+        if "ro" not in options or not root.exists():
             continue
-        if mountpoint.is_file():
-            targets = [mountpoint]
-        else:
-            targets = [mountpoint / relative for relative in preferred]
-            try:
-                targets.extend(Path(entry.path) for entry in os.scandir(mountpoint) if entry.is_file(follow_symlinks=False))
-            except OSError:
-                pass
+        targets = [root] if root.is_file() else [root / relative for relative in preferred]
+        try:
+            targets.extend(Path(entry.path) for entry in os.scandir(root) if entry.is_file(follow_symlinks=False))
+        except OSError:
+            pass
         for target in targets:
             try:
                 metadata = target.stat()
             except OSError:
                 continue
-            if stat.S_ISREG(metadata.st_mode) and metadata.st_mode & 0o222:
-                candidates.append((len(str(mountpoint)), str(mountpoint), str(target)))
+            if not stat.S_ISREG(metadata.st_mode) or not metadata.st_mode & 0o222:
+                continue
+            resolved = str(target.resolve())
+            covering = [
+                (len(point), point, flags)
+                for point, flags in mounts
+                if resolved == point or resolved.startswith(point.rstrip("/") + "/")
+            ]
+            if not covering:
+                continue
+            _, actual_mountpoint, actual_options = max(covering)
+            if actual_mountpoint == mountpoint and "ro" in actual_options:
+                candidates.append((len(mountpoint), mountpoint, resolved))
                 break
     if not candidates:
         return None
     _, mountpoint, target = sorted(candidates, reverse=True)[0]
     return mountpoint, target
-
 
 def _readonly_volume_probe(variant: str) -> dict:
     if variant == "negative":
