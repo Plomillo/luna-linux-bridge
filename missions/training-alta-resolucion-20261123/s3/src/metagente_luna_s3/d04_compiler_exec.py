@@ -1,5 +1,5 @@
 """Source-driven miniature compiler laboratory for D04 cases 0151-0170."""
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001 - Ruff's import sorter conflicts with the required future-import placement
 
 import ast
 import re
