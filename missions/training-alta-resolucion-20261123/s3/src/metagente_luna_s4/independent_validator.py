@@ -686,6 +686,18 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             "d04-0167-empty-liveness-boundary", "d04-0168-zero-constant-fold",
             "d04-0169-empty-dead-code", "d04-0170-single-expression-no-cse",
         }
+        negative_expectations = {
+            "d04-0152-unterminated-string-diagnostic", "d04-0153-hash-character-diagnostic",
+            "d04-0156-multiple-unclosed-parentheses", "d04-0157-duplicate-parameter-detected",
+            "d04-0158-undefined-symbol-rejected", "d04-0159-unresolved-inner-symbol",
+            "d04-0160-duplicate-same-scope-rejected", "d04-0161-conflicting-type-constraints",
+            "d04-0162-generic-output-type-mismatch", "d04-0163-incompatible-unification-rejected",
+            "d04-0164-invalid-ast-node-rejected", "d04-0165-duplicate-ssa-definition",
+            "d04-0166-self-loop-cfg", "d04-0167-undeclared-live-variable",
+            "d04-0169-observable-effect-preserved", "d04-0170-effectful-expression-not-reused",
+        }
+        if expect not in negative_expectations and not boundary:
+            return False
         if not completed or observed.get("case_id") != case_id or observed.get("variant") != ("boundary" if boundary else "negative"):
             return False
         if case_id == "MGL5-INF-0151": return ([row.get("value") for row in observed.get("tokens", []) if row.get("type") == "INT"] == [0]) if boundary else any(row.get("character") == "@" for row in observed.get("diagnostics", []))
