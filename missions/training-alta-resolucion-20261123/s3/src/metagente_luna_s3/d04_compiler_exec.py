@@ -5,7 +5,7 @@ import ast
 import re
 
 
-_TOKEN = re.compile(r"(?P<SPACE>\s+)|(?P<INT>\d+)|(?P<IDENT>[A-Za-z_][A-Za-z0-9_]*)|(?P<STRING>\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*')|(?P<OP>[=+*();{}-])")
+_TOKEN = re.compile(r"(?P<SPACE>\s+)|(?P<INT>\d+)|(?P<IDENT>[A-Za-z_][A-Za-z0-9_]*)|(?P<STRING>\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*')|(?P<OP>[=+*();{}-])")
 
 
 def tokenize(source: str) -> dict:
