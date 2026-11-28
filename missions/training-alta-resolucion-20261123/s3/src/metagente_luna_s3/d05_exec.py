@@ -50,28 +50,46 @@ def _signal_probe(delivered: int) -> dict:
     }
 
 
-def _zombie_probe() -> dict:
+def _zombie_probe(variant: str) -> dict:
     if not hasattr(os, "fork") or not Path("/proc").is_dir():
         return {"supported": False, "reaped": False, "zombie_seen": False}
     child = os.fork()
     if child == 0:
         os._exit(7)
-    state = None
     proc_stat = Path(f"/proc/{child}/stat")
-    deadline = time.monotonic() + 2
-    while time.monotonic() < deadline:
+    if variant == "negative":
+        try:
+            os.waitpid(child + 1, os.WNOHANG)
+            wrong_child_rejected = False
+        except ChildProcessError:
+            wrong_child_rejected = True
         try:
             fields = proc_stat.read_text(encoding="ascii").split()
-            state = fields[2] if len(fields) > 2 else None
+            zombie_seen = len(fields) > 2 and fields[2] == "Z"
         except FileNotFoundError:
-            state = None
-        if state == "Z":
-            break
-        time.sleep(0.005)
+            zombie_seen = False
+    elif variant == "boundary":
+        wrong_child_rejected = False
+        zombie_seen = False
+    else:
+        wrong_child_rejected = False
+        state = None
+        deadline = time.monotonic() + 2
+        while time.monotonic() < deadline:
+            try:
+                fields = proc_stat.read_text(encoding="ascii").split()
+                state = fields[2] if len(fields) > 2 else None
+            except FileNotFoundError:
+                state = None
+            if state == "Z":
+                break
+            time.sleep(0.005)
+        zombie_seen = state == "Z"
     waited, status = os.waitpid(child, 0)
     return {
         "supported": True,
-        "zombie_seen": state == "Z",
+        "zombie_seen": zombie_seen,
+        "wrong_child_rejected": wrong_child_rejected,
         "reaped": waited == child and os.WIFEXITED(status) and os.WEXITSTATUS(status) == 7,
         "proc_entry_removed": not proc_stat.exists(),
     }
@@ -202,10 +220,11 @@ def os_probe(case_id: str, variant: str, fixture: dict) -> dict:
     if case_id == "MGL5-INF-0204":
         delivered = signal.SIGTERM if variant == "negative" else signal.SIGKILL
         if variant == "boundary":
-            return {"case_id": case_id, "variant": variant, "forced": False, "clean_exit": True, "return_code": 0}
+            exit_result = _exit_probe(0)
+            return {"case_id": case_id, "variant": variant, "forced": False, "clean_exit": exit_result["exit_code"] == 0, "return_code": exit_result["exit_code"], "pid_observed": exit_result["pid_observed"]}
         return {"case_id": case_id, "variant": variant, **_signal_probe(delivered)}
     if case_id == "MGL5-INF-0205":
-        return {"case_id": case_id, "variant": variant, **_zombie_probe()}
+        return {"case_id": case_id, "variant": variant, **_zombie_probe(variant)}
     if case_id == "MGL5-INF-0206":
         return {"case_id": case_id, "variant": variant, **_descriptor_probe(variant)}
     if case_id == "MGL5-INF-0207":
