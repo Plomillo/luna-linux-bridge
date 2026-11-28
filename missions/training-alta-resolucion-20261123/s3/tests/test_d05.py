@@ -95,3 +95,32 @@ def test_d05_path_resolution_uses_resolved_absolute_executable(monkeypatch):
         assert observed["absolute_path_verified"] is True, (variant, observed)
         assert observed["selected_executable"] == "mgl5-path-probe"
     assert len(invoked) == 3
+
+def test_d05_path_resolution_does_not_discard_executable_on_noexec_mount(monkeypatch, tmp_path):
+    import os
+
+    from metagente_luna_s3 import d05_exec
+
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    first.mkdir()
+    second.mkdir()
+    for folder, label in ((first, "first"), (second, "second")):
+        script = folder / "mgl5-path-probe"
+        script.write_text(f"#!/bin/sh\\nprintf '%s\\n' '{label}'\\n", encoding="utf-8")
+        script.chmod(0o755)
+
+    real_access = os.access
+
+    def noexec_access(path, mode, *args, **kwargs):
+        if mode & os.X_OK:
+            return False
+        return real_access(path, mode, *args, **kwargs)
+
+    monkeypatch.setattr(d05_exec.os, "access", noexec_access)
+    observed = d05_exec._path_probe("normal")
+    # _path_probe creates its own fixture. The explicit access override models
+    # noexec semantics while preserving regular-file metadata.
+    assert observed["completed"] is True
+    assert observed["selected"] == "first"
+    assert observed["absolute_path_verified"] is True
