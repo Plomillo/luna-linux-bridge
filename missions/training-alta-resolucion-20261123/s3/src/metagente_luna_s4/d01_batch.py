@@ -25,6 +25,8 @@ CASES = [
     {"case_id": "MGL5-INF-0018", "capability_id": "nfkc_compat", "arguments": {"text": LIGATURE}},
     {"case_id": "MGL5-INF-0025", "capability_id": "json_roundtrip", "arguments": {"document": {"text": "ñ", "flag": True, "empty": None, "count": 1, "items": [1], "child": {"ok": False}}}, "fixture_provenance": "SYNTHETIC_MINIMAL"},
     {"case_id": "MGL5-INF-0028", "capability_id": "json_reject", "arguments": {"texts": ["{a:1}", "{\"a\":1,}"]}},
+    {"case_id": "MGL5-INF-0021", "capability_id": "crlf_roundtrip", "arguments": {"text": "alpha\r\nbeta\r\n"}, "fixture_provenance": "SYNTHETIC_MINIMAL_SOURCE_FIXTURE"},
+    {"case_id": "MGL5-INF-0022", "capability_id": "crlf_to_lf", "arguments": {"text": "alpha\r\nbeta\r\n"}, "fixture_provenance": "SYNTHETIC_MINIMAL_SOURCE_FIXTURE"},
     {"case_id": "MGL5-INF-0048", "capability_id": "sha256_text", "arguments": {"text": "abc"}},
 ]
 
