@@ -74,6 +74,19 @@ def _static_link(directory: Path, result_value: int) -> tuple[bool, int, bool]:
     return symbols.returncode == 0 and symbol_resolved, executable.stat().st_size, symbol_resolved
 
 
+
+def _link_missing_symbol(directory: Path, symbol: str) -> tuple[bool, str]:
+    source, obj = directory / "caller.s", directory / "caller.o"
+    source.write_text(
+        f".text\\n.globl _start\\n_start:\\ncall {symbol}\\nret\\n.section .note.GNU-stack,\"\",@progbits\\n",
+        encoding="utf-8",
+    )
+    assembled = _run([_binutils()["as"], "--64", "-o", str(obj), str(source)], directory)
+    linked = _run([_binutils()["ld"], "-o", str(directory / "fixture"), str(obj)], directory) if assembled.returncode == 0 else assembled
+    diagnostic = next((line.split(":")[-1].strip() for line in linked.stderr.splitlines() if "undefined reference" in line), linked.stderr.strip())
+    return linked.returncode == 0, diagnostic
+
+
 def compiler_backend(case_id: str, variant: str, fixture: dict) -> dict:
     if variant not in {"normal", "negative", "boundary"} or not isinstance(fixture, dict):
         return {"rejected": True, "reason": "invalid_backend_fixture"}

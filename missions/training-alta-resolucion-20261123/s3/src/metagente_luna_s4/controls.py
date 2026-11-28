@@ -22,8 +22,8 @@ from metagente_luna_s4.d01_batch import CASES as FIRST
 from metagente_luna_s4.d03_batch import CASES as SEVENTH
 from metagente_luna_s4.d03_engineering_batch import CASES as EIGHTH
 from metagente_luna_s4.d04_backend_batch import CASES as TENTH
-from metagente_luna_s4.d04_runtime_batch import CASES as ELEVENTH
 from metagente_luna_s4.d04_compiler_batch import CASES as NINTH
+from metagente_luna_s4.d04_runtime_batch import CASES as ELEVENTH
 from metagente_luna_s4.runner import execute
 
 CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH
@@ -1192,7 +1192,7 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         if not control_completed or observed.get("case_id") != case_id or observed.get("variant") != variant:
             return False
         if case_id == "MGL5-INF-0181": return observed.get("error") is None and observed.get("stack") == ([5] if variant == "negative" else [])
-        if case_id == "MGL5-INF-0182": return observed.get("swept") == ([] if variant == "negative" else []) and observed.get("objects_after_collection") == (3 if variant == "negative" else 0)
+        if case_id == "MGL5-INF-0182": return observed.get("swept") == [] and observed.get("objects_after_collection") == (3 if variant == "negative" else 0)
         if case_id == "MGL5-INF-0183": return observed.get("cycle_released") is (variant == "boundary") and observed.get("roots_retained") == (0 if variant == "boundary" else 1)
         if case_id == "MGL5-INF-0184": return observed.get("memory_stable") is False if variant == "negative" else observed.get("memory_stable") is True
         if case_id == "MGL5-INF-0185": return observed.get("overflow_caught") is False and observed.get("depth") == (10 if variant == "negative" else 1)

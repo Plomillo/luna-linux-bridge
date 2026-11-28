@@ -16,7 +16,7 @@ import tracemalloc
 import weakref
 from pathlib import Path
 
-from metagente_luna_s3.d04_compiler_exec import _Parser, _evaluate, _ir
+from metagente_luna_s3.d04_compiler_exec import _evaluate, _ir, _Parser
 
 
 def compiler_runtime(case_id: str, variant: str, fixture: dict) -> dict:
@@ -185,7 +185,7 @@ def compiler_runtime(case_id: str, variant: str, fixture: dict) -> dict:
         results = []
         for optimization in (0, 2):
             namespace = {"effects": []}
-            exec(compile(source, "<mgl5-opt-level>", "exec", optimize=optimization), namespace)
+            exec(compile(source, "<mgl5-opt-level>", "exec", optimize=optimization), namespace)  # noqa: S102 - execute fixed source fixture to compare optimizer levels
             results.append(namespace["run"](*args))
         result.update({"optimization_levels": [0, 2], "results": results,
                        "equivalent": results[0] == results[1], "source": source})
