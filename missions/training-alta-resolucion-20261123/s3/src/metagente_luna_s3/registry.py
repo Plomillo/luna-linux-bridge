@@ -33,6 +33,8 @@ from metagente_luna_s3 import (
     d04_compiler_oracle,
     d04_runtime_exec,
     d04_runtime_oracle,
+    d05_exec,
+    d05_oracle,
     format_exec,
     format_oracle,
     more_exec,
@@ -737,3 +739,21 @@ REGISTRY["compiler_runtime"] = _cap(
 )
 EXECUTORS["compiler_runtime"] = d04_runtime_exec.compiler_runtime
 ORACLES["compiler_runtime_independent"] = d04_runtime_oracle.compiler_runtime_oracle
+
+
+_D05_OS_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-02(0[1-9])$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d05_os_probe"] = _cap(
+    "d05_os_probe", "d05_os_probe_independent", _D05_OS_SCHEMA
+)
+EXECUTORS["d05_os_probe"] = d05_exec.os_probe
+ORACLES["d05_os_probe_independent"] = d05_oracle.os_probe_oracle
+ORACLES["d05_os_probe"] = d05_oracle.os_probe_oracle
