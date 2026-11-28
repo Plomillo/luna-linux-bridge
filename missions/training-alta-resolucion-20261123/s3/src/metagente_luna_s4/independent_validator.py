@@ -93,6 +93,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         "d05-0216-negative", "d05-0216-boundary",
         "d05-0217-negative", "d05-0217-boundary",
         "d05-0219-negative", "d05-0219-boundary",
+        "d05-0221-negative", "d05-0221-boundary",
         "d05-0223-negative", "d05-0223-boundary",
         "d05-0226-negative", "d05-0226-boundary",
         "d05-0234-negative", "d05-0234-boundary",
@@ -151,6 +152,17 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             return observed.get("enospc") is False and observed.get("entries_created") == (1 if variant == "boundary" else 3) and observed.get("byte_space_remaining") > 0
         if case_id == "MGL5-INF-0219":
             return observed.get("path_rejected") is True if variant == "negative" else observed.get("total_consistent") is True and observed.get("free_consistent") is True
+        if case_id == "MGL5-INF-0221":
+            if variant == "negative":
+                return observed.get("process_missing") is True
+            return (
+                observed.get("process_missing") is False
+                and observed.get("metrics_valid") is True
+                and isinstance(observed.get("rss_kib"), int)
+                and isinstance(observed.get("vsz_kib"), int)
+                and observed.get("vsz_kib") >= observed.get("rss_kib") >= 0
+                and observed.get("pid") == 1
+            )
         if case_id == "MGL5-INF-0223":
             return observed.get("source_readable") is False if variant == "negative" else observed.get("source_readable") is True and observed.get("header_valid") is True
         if case_id == "MGL5-INF-0226":
