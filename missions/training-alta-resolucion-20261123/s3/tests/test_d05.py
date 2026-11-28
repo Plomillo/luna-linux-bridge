@@ -65,7 +65,7 @@ def test_d05_registry_separates_producer_and_oracle_modules():
     assert capability in ORACLES
     assert EXECUTORS[capability].__module__ != ORACLES[capability].__module__
 
-def test_d05_path_resolution_uses_resolved_absolute_executable_for_all_controls():
+def test_d05_path_resolution_uses_resolved_absolute_executable():
     from metagente_luna_s3.d05_exec import os_probe
 
     expected = {"normal": "first", "negative": "second", "boundary": "first"}
