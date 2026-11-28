@@ -1,0 +1,52 @@
+# UNIVERSAL TECHNOLOGY FACTORY (UF)
+
+**UF · Arquitectura taxonómica y axiomatizada V1.0**
+
+Estado: **BASE DE ESPECIFICACIÓN APROBADA · IMPLEMENTACIÓN EN CURSO**  
+Rama de trabajo: `uf/axiomatic-foundation-v1`  
+Ubicación: `UNIVERSAL_TECHNOLOGY_FACTORY/`
+
+UF es una plataforma universal, interdisciplinaria, modular y extensible para la manufactura, ingeniería, investigación, transformación, creación, optimización, integración, reparación, validación y mantenimiento de productos tecnológicos y creativos.
+
+No es una fábrica exclusivamente de software, inteligencia artificial o sistemas operativos. Su alcance comprende artefactos digitales, sistemas complejos, infraestructura, hardware especializado, productos documentales y contenidos multimedia.
+
+## Parámetros de diseño aprobados
+
+| Elemento | Cantidad / alcance |
+|---|---:|
+| Subsistemas raíz | 13 |
+| Familias de productos | 14 |
+| Motores especializados e interdisciplinarios | 27 |
+| Dominios de conocimiento | 8 |
+| Contratos universales | 12 |
+| Modalidades del ciclo de vida | 5 |
+| Cobertura lingüística inicial objetivo | 560 lenguajes |
+
+Las 560 entradas son una meta de cobertura inicial basada en GitHub Linguist como referencia de partida. No significan que los 560 lenguajes estén implementados o plenamente soportados.
+
+## Estado epistemológico y de implementación
+
+La aprobación de esta arquitectura aprueba la base de especificación. No constituye evidencia de que los motores, herramientas, servicios o capacidades estén implementados, probados o certificados.
+
+Cada capacidad deberá declarar su estado: propuesta, especificada, implementada, probada, validada, certificada u operativa.
+
+## Documentos normativos
+
+- [Especificación raíz](SPECIFICATION.md)
+- [Axiomas](AXIOMS.md)
+- [Taxonomía de productos](PRODUCT_TAXONOMY.md)
+- [Registro de motores](ENGINE_REGISTRY.md)
+- [Dominios de conocimiento](KNOWLEDGE_DOMAINS.md)
+- [Contratos universales](UNIVERSAL_CONTRACTS.md)
+- [Ciclo de vida](LIFECYCLE.md)
+- [Gobernanza y certificación](GOVERNANCE_AND_ASSURANCE.md)
+- [Plan de implementación](IMPLEMENTATION_PLAN.md)
+- [Registro de estado](STATUS.md)
+
+## Principio de aislamiento
+
+UF se desarrolla en este directorio como un proyecto arquitectónico independiente. Su presencia en el repositorio anfitrión no la convierte en subsistema de otros proyectos ni transfiere autoridad, identidad o dependencias desde ellos. No se modifican ni se sustituyen los artefactos preexistentes del repositorio.
+
+## Regla de cambio
+
+La arquitectura se amplía de forma explícita, versionada y trazable. No se permiten reasignaciones silenciosas de identificadores, sustituciones encubiertas, pérdida de procedencia ni certificación automática por herencia.
