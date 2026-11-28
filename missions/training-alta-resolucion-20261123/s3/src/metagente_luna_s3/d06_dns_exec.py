@@ -117,7 +117,7 @@ def _parse_response(packet: bytes) -> dict:
         elif rtype == 28 and length == 16:
             value = str(ipaddress.IPv6Address(data))
         elif rtype == 5:
-            value, _ = _decode_name(packet, offset - length)
+            value, _ = _decode_name(packet, offset)
         else:
             value = data.hex()
         answers.append({"owner": owner, "type": rtype, "class": rclass, "ttl": ttl, "value": value})
