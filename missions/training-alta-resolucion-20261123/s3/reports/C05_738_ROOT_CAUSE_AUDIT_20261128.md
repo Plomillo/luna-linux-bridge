@@ -13,11 +13,11 @@
 
 The current plan compiler materializes only cases that already have a typed normal specification, both authored controls, and registered capabilities. It does not author plans. The interpreter is intentionally not allowed to promote a candidate to an executable normal plan. This is a fail-closed control, not a plan-generation mechanism.
 
-The source corpus contains exactly 1,000 unique ordered INF cases. The current twelve plan modules contain 268 unique case IDs. The remaining population is therefore 738 cases without a compiled executable plan. The arithmetic is independently reproducible from the source IDs and the plan-module inventory.
+The source corpus contains exactly 1,000 unique ordered INF cases. The initial audited plan set contained 262 unique IDs (738 missing). Six source-bound DNS plans for INF-0257–0262 have since been appended, bringing the current plan count to 268 and reducing the current unplanned population to 732. The arithmetic is independently reproducible from the source IDs and the plan-module inventory.
 
-## Root-cause classification of the 738
+## Root-cause classification of the current 732
 
-The historical `CASE_ROOT_CAUSE_REGISTER.jsonl` was joined by exact `CASE_ID` against the 262 currently materialized plan IDs. Its classification is:
+The historical `CASE_ROOT_CAUSE_REGISTER.jsonl` was joined by exact `CASE_ID` against the initial 262 plan IDs. Six of the original `NO_REGISTERED_CAPABILITY` cases (INF-0257–0262) have since received source-bound plans; the current remaining population is therefore:
 
 | Historical reason | Missing cases | Interpretation |
 |---|---:|---|
@@ -28,7 +28,7 @@ The historical `CASE_ROOT_CAUSE_REGISTER.jsonl` was joined by exact `CASE_ID` ag
 
 The register marks every historical root cause as `HYPOTHESIS`; these are diagnostic classifications, not independently certified truths. The 699 count is not proof that 699 cases are impossible. It means the repository has not yet supplied the corresponding registered capabilities and plans. The 32 artifact cases require a source/fixture provenance resolution; their fixtures must not be fabricated. The single underspecified operation must remain blocked until its missing semantics are resolved from authoritative source material.
 
-## Distribution of the 738 by source domain
+## Distribution of the current 732 by source domain
 
 The corpus contains 20 domains with 50 cases each. Current materialization is highly uneven:
 
@@ -56,7 +56,7 @@ The corpus contains 20 domains with 50 cases each. Current materialization is hi
 | D20 | 0 | 50 |
 | **Total** | **268** | **732** |
 
-This is not a uniform 738-case execution failure. It is predominantly an authoring/capability coverage gap concentrated in D06–D20, with 44 missing cases already in D06 alone.
+This is not a uniform 732-case execution failure. It is predominantly an authoring/capability coverage gap concentrated in D06–D20, with 38 missing cases remaining in D06.
 
 ## Specific source-grounded example: D06
 
@@ -88,4 +88,4 @@ Six additional plans were appended for INF-0257–0262. They use a local UDP DNS
 - Materialized typed plans with both controls: **268** (six new D06 DNS plans; CI pending)
 - Cases without compiled executable plans: **732**
 - C05: **NOT_PASSED / NOT_CERTIFIED**
-- This report is a source-grounded diagnosis and remediation queue; it is not execution evidence and does not claim any of the 738 cases have been completed.
+- This report is a source-grounded diagnosis and remediation queue; it is not execution evidence and does not claim any of the remaining 732 cases have been completed.
