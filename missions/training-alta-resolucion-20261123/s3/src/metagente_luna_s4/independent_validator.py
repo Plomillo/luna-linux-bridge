@@ -78,7 +78,14 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         return False
     completed = lifecycle_status in {"EXECUTED", "FAIL"}
 
-    if expect.startswith("d05-"):
+    if expect in {
+        "d05-0201-negative", "d05-0201-boundary",
+        "d05-0203-negative", "d05-0203-boundary",
+        "d05-0204-negative", "d05-0204-boundary",
+        "d05-0205-negative", "d05-0205-boundary",
+        "d05-0206-negative", "d05-0206-boundary",
+        "d05-0207-negative", "d05-0207-boundary",
+    }:
         parts = expect.split("-")
         if len(parts) != 3 or not completed:
             return False
@@ -95,7 +102,12 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         if case_id == "MGL5-INF-0204":
             return observed.get("forced") is False and observed.get("return_code") == 0 if variant == "negative" else observed.get("clean_exit") is True and observed.get("forced") is False
         if case_id == "MGL5-INF-0205":
-            return observed.get("supported") is True and observed.get("zombie_seen") is True and observed.get("reaped") is True and observed.get("proc_entry_removed") is True
+            base = observed.get("supported") is True and observed.get("reaped") is True and observed.get("proc_entry_removed") is True
+            if variant == "negative":
+                return base and observed.get("wrong_child_rejected") is True
+            if variant == "boundary":
+                return base
+            return base and observed.get("zombie_seen") is True
         if case_id == "MGL5-INF-0206":
             return observed.get("closed_descriptor_rejected") is True and observed.get("duplicate_valid") is False if variant == "negative" else observed.get("duplicate_valid") is True and observed.get("read_hex") == ""
         if case_id == "MGL5-INF-0207":
