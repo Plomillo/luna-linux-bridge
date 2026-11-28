@@ -3,7 +3,7 @@
 **Audit date:** 2026-11-28  
 **Repository:** `Plomillo/luna-linux-bridge`  
 **Branch:** `work/c05-animal-inf0065-apk-inventory-20261128`  
-**Audited code head:** `fd3e5201e359d0354bb121842c87f50f5e75afe2`  
+**Audited code head:** `956b5e8f3c743ab9f9278b958317b7ceaa129108`  
 **Normative source:** `PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt`  
 **Source Git blob:** `c259b6bca37fdfc9711ffda07b3e388e3b9774ff`  
 **Source SHA-256:** `f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf`  
@@ -13,7 +13,7 @@
 
 The current plan compiler materializes only cases that already have a typed normal specification, both authored controls, and registered capabilities. It does not author plans. The interpreter is intentionally not allowed to promote a candidate to an executable normal plan. This is a fail-closed control, not a plan-generation mechanism.
 
-The source corpus contains exactly 1,000 unique ordered INF cases. The initial audited plan set contained 262 unique IDs (738 missing). Seven source-bound DNS plans for INF-0257–0263 have since been appended, bringing the current plan count to 270 and reducing the current unplanned population to 730. The arithmetic is independently reproducible from the source IDs and the plan-module inventory.
+The source corpus contains exactly 1,000 unique ordered INF cases. The initial audited plan set contained 262 unique IDs (738 missing). Seven source-bound DNS plans for INF-0257–0263 and one D10 Git plan for INF-0451 have since been appended, bringing the current plan count to 270 and reducing the current unplanned population to 730. The arithmetic is independently reproducible from the source IDs and the plan-module inventory.
 
 ## Root-cause classification of the current 730
 
