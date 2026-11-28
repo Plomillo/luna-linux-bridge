@@ -26,9 +26,10 @@ from metagente_luna_s4.d04_compiler_batch import CASES as NINTH
 from metagente_luna_s4.d04_runtime_batch import CASES as ELEVENTH
 from metagente_luna_s4.d05_batch import CASES as TWELFTH
 from metagente_luna_s4.d06_dns_batch import CASES as THIRTEENTH
+from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH
 
 
 CONTROLS: dict[str, dict] = {}
@@ -622,6 +623,8 @@ def _build() -> None:
     _add("MGL5-INF-0262", "boundary", "d06_dns_probe", {"case_id":"MGL5-INF-0262","variant":"boundary","fixture":{"timeout_seconds":0.15}}, "d06-dns-0262-boundary")
     _add("MGL5-INF-0263", "negative", "d06_dns_probe", {"case_id":"MGL5-INF-0263","variant":"negative","fixture":{"timeout_seconds":0.15}}, "d06-dns-0263-negative")
     _add("MGL5-INF-0263", "boundary", "d06_dns_probe", {"case_id":"MGL5-INF-0263","variant":"boundary","fixture":{"timeout_seconds":0.15}}, "d06-dns-0263-boundary")
+    _add("MGL5-INF-0451", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0451","variant":"negative","fixture":{"seed":451}}, "d10-git-0451-negative")
+    _add("MGL5-INF-0451", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0451","variant":"boundary","fixture":{"seed":451}}, "d10-git-0451-boundary")
 
 
 def accepts(expect: str, observed: dict, status: str) -> bool:
@@ -629,6 +632,17 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     # NORMAL-case oracle verdict. FAIL means the executor ran and the normal
     # oracle rejected this control input; the observed control may still pass.
     control_completed = status in {"EXECUTED", "FAIL"}
+
+    if expect.startswith("d10-git-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or not control_completed:
+            return False
+        if observed.get("case_id") != "MGL5-INF-0451" or observed.get("variant") != parts[3]:
+            return False
+        from metagente_luna_s3.d10_git_oracle import git_probe_oracle
+
+        arguments = {"case_id": "MGL5-INF-0451", "variant": parts[3], "fixture": {"seed": 451}}
+        return git_probe_oracle(arguments, observed).get("ok") is True
 
     if expect.startswith("d06-dns-"):
         parts = expect.split("-")
