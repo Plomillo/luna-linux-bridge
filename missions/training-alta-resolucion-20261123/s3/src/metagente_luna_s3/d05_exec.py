@@ -460,6 +460,8 @@ def _path_probe(variant: str) -> dict:
             "expected": expected,
             "absolute_path_verified": Path(selected_path).is_absolute() and selected_path == expected_path,
             "selected_executable": Path(selected_path).name,
+            "return_code": result.returncode,
+            "execution_stderr": result.stderr[-1000:],
         }
 
 
