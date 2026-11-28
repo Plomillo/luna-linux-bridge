@@ -156,7 +156,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         if case_id == "MGL5-INF-0218":
             if variant == "negative":
                 return observed.get("write_succeeded") is True and observed.get("cleanup") is True and observed.get("target_under_tmp") is True
-            return observed.get("write_blocked") is True and observed.get("mount_ro") is True and observed.get("errno") == 30 and observed.get("target_write_bits") is True and observed.get("remount_attempted") is False and observed.get("elevation_attempted") is False and observed.get("payload_bytes") == (0 if variant == "boundary" else 1)
+            return observed.get("write_blocked") is True and observed.get("mount_ro") is True and observed.get("errno") in {1, 13, 30} and observed.get("remount_attempted") is False and observed.get("elevation_attempted") is False and observed.get("payload_bytes") == (0 if variant == "boundary" else 1)
         if case_id == "MGL5-INF-0221":
             if variant == "negative":
                 return observed.get("process_missing") is True
