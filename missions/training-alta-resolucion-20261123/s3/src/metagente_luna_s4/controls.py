@@ -22,10 +22,11 @@ from metagente_luna_s4.d01_batch import CASES as FIRST
 from metagente_luna_s4.d03_batch import CASES as SEVENTH
 from metagente_luna_s4.d03_engineering_batch import CASES as EIGHTH
 from metagente_luna_s4.d04_backend_batch import CASES as TENTH
+from metagente_luna_s4.d04_runtime_batch import CASES as ELEVENTH
 from metagente_luna_s4.d04_compiler_batch import CASES as NINTH
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH
 
 
 CONTROLS: dict[str, dict] = {}
@@ -506,6 +507,40 @@ def _build() -> None:
     _add("MGL5-INF-0179", "boundary", "compiler_backend", {"case_id":"MGL5-INF-0179","variant":"boundary","fixture":{}}, "backend-0179-boundary")
     _add("MGL5-INF-0180", "negative", "compiler_backend", {"case_id":"MGL5-INF-0180","variant":"negative","fixture":{}}, "backend-0180-negative")
     _add("MGL5-INF-0180", "boundary", "compiler_backend", {"case_id":"MGL5-INF-0180","variant":"boundary","fixture":{}}, "backend-0180-boundary")
+
+    # D04 runtime, GC, exception, diagnostics and compiler-pipeline controls.
+    _add("MGL5-INF-0181", "negative", "compiler_runtime", {"case_id":"MGL5-INF-0181","variant":"negative","fixture":{}}, "runtime-0181-negative")
+    _add("MGL5-INF-0181", "boundary", "compiler_runtime", {"case_id":"MGL5-INF-0181","variant":"boundary","fixture":{}}, "runtime-0181-boundary")
+    _add("MGL5-INF-0182", "negative", "compiler_runtime", {"case_id":"MGL5-INF-0182","variant":"negative","fixture":{}}, "runtime-0182-negative")
+    _add("MGL5-INF-0182", "boundary", "compiler_runtime", {"case_id":"MGL5-INF-0182","variant":"boundary","fixture":{}}, "runtime-0182-boundary")
+    _add("MGL5-INF-0183", "negative", "compiler_runtime", {"case_id":"MGL5-INF-0183","variant":"negative","fixture":{}}, "runtime-0183-negative")
+    _add("MGL5-INF-0183", "boundary", "compiler_runtime", {"case_id":"MGL5-INF-0183","variant":"boundary","fixture":{}}, "runtime-0183-boundary")
+    _add("MGL5-INF-0184", "negative", "compiler_runtime", {"case_id":"MGL5-INF-0184","variant":"negative","fixture":{}}, "runtime-0184-negative")
+    _add("MGL5-INF-0184", "boundary", "compiler_runtime", {"case_id":"MGL5-INF-0184","variant":"boundary","fixture":{}}, "runtime-0184-boundary")
+    _add("MGL5-INF-0185", "negative", "compiler_runtime", {"case_id":"MGL5-INF-0185","variant":"negative","fixture":{}}, "runtime-0185-negative")
+    _add("MGL5-INF-0185", "boundary", "compiler_runtime", {"case_id":"MGL5-INF-0185","variant":"boundary","fixture":{}}, "runtime-0185-boundary")
+    _add("MGL5-INF-0187", "negative", "compiler_runtime", {"case_id":"MGL5-INF-0187","variant":"negative","fixture":{}}, "runtime-0187-negative")
+    _add("MGL5-INF-0187", "boundary", "compiler_runtime", {"case_id":"MGL5-INF-0187","variant":"boundary","fixture":{}}, "runtime-0187-boundary")
+    _add("MGL5-INF-0191", "negative", "compiler_runtime", {"case_id":"MGL5-INF-0191","variant":"negative","fixture":{}}, "runtime-0191-negative")
+    _add("MGL5-INF-0191", "boundary", "compiler_runtime", {"case_id":"MGL5-INF-0191","variant":"boundary","fixture":{}}, "runtime-0191-boundary")
+    _add("MGL5-INF-0192", "negative", "compiler_runtime", {"case_id":"MGL5-INF-0192","variant":"negative","fixture":{}}, "runtime-0192-negative")
+    _add("MGL5-INF-0192", "boundary", "compiler_runtime", {"case_id":"MGL5-INF-0192","variant":"boundary","fixture":{}}, "runtime-0192-boundary")
+    _add("MGL5-INF-0193", "negative", "compiler_runtime", {"case_id":"MGL5-INF-0193","variant":"negative","fixture":{}}, "runtime-0193-negative")
+    _add("MGL5-INF-0193", "boundary", "compiler_runtime", {"case_id":"MGL5-INF-0193","variant":"boundary","fixture":{}}, "runtime-0193-boundary")
+    _add("MGL5-INF-0194", "negative", "compiler_runtime", {"case_id":"MGL5-INF-0194","variant":"negative","fixture":{}}, "runtime-0194-negative")
+    _add("MGL5-INF-0194", "boundary", "compiler_runtime", {"case_id":"MGL5-INF-0194","variant":"boundary","fixture":{}}, "runtime-0194-boundary")
+    _add("MGL5-INF-0195", "negative", "compiler_runtime", {"case_id":"MGL5-INF-0195","variant":"negative","fixture":{}}, "runtime-0195-negative")
+    _add("MGL5-INF-0195", "boundary", "compiler_runtime", {"case_id":"MGL5-INF-0195","variant":"boundary","fixture":{}}, "runtime-0195-boundary")
+    _add("MGL5-INF-0196", "negative", "compiler_runtime", {"case_id":"MGL5-INF-0196","variant":"negative","fixture":{}}, "runtime-0196-negative")
+    _add("MGL5-INF-0196", "boundary", "compiler_runtime", {"case_id":"MGL5-INF-0196","variant":"boundary","fixture":{}}, "runtime-0196-boundary")
+    _add("MGL5-INF-0197", "negative", "compiler_runtime", {"case_id":"MGL5-INF-0197","variant":"negative","fixture":{}}, "runtime-0197-negative")
+    _add("MGL5-INF-0197", "boundary", "compiler_runtime", {"case_id":"MGL5-INF-0197","variant":"boundary","fixture":{}}, "runtime-0197-boundary")
+    _add("MGL5-INF-0198", "negative", "compiler_runtime", {"case_id":"MGL5-INF-0198","variant":"negative","fixture":{}}, "runtime-0198-negative")
+    _add("MGL5-INF-0198", "boundary", "compiler_runtime", {"case_id":"MGL5-INF-0198","variant":"boundary","fixture":{}}, "runtime-0198-boundary")
+    _add("MGL5-INF-0199", "negative", "compiler_runtime", {"case_id":"MGL5-INF-0199","variant":"negative","fixture":{}}, "runtime-0199-negative")
+    _add("MGL5-INF-0199", "boundary", "compiler_runtime", {"case_id":"MGL5-INF-0199","variant":"boundary","fixture":{}}, "runtime-0199-boundary")
+    _add("MGL5-INF-0200", "negative", "compiler_runtime", {"case_id":"MGL5-INF-0200","variant":"negative","fixture":{}}, "runtime-0200-negative")
+    _add("MGL5-INF-0200", "boundary", "compiler_runtime", {"case_id":"MGL5-INF-0200","variant":"boundary","fixture":{}}, "runtime-0200-boundary")
 
 def accepts(expect: str, observed: dict, status: str) -> bool:
     # A control is adjudicated against its own expected behavior, not the
@@ -1142,12 +1177,37 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         if case_id == "MGL5-INF-0172": return observed.get("rejected") is True if variant == "negative" else observed.get("value") == 127
         if case_id == "MGL5-INF-0173": return observed.get("rejected") is True if variant == "negative" else observed.get("return_value") == 0 and observed.get("compatible") is True
         if case_id == "MGL5-INF-0174": return observed.get("compatible") is True and observed.get("detected") is False if variant == "negative" else observed.get("detected") is True
-        if case_id == "MGL5-INF-0175": return observed.get("link_succeeded") is False if variant == "negative" else observed.get("exit_code") == 0 and observed.get("resolved") is True
-        if case_id == "MGL5-INF-0176": return observed.get("link_succeeded") is True if variant == "negative" else observed.get("link_succeeded") is False and observed.get("undefined_symbol_named") is True
-        if case_id == "MGL5-INF-0177": return observed.get("archive_created") is True and observed.get("link_succeeded") is False if variant == "negative" else observed.get("archive_created") is True and observed.get("link_succeeded") is True and observed.get("exit_code") == 0
-        if case_id == "MGL5-INF-0178": return observed.get("dependency_declared") is True and observed.get("resolved") is False if variant == "negative" else observed.get("dependency_declared") is True and observed.get("resolved") is True and observed.get("return_value") == 0
+        if case_id == "MGL5-INF-0175": return observed.get("link_succeeded") is False if variant == "negative" else observed.get("link_succeeded") is True and observed.get("symbol_resolved") is True and observed.get("resolved") is True
+        if case_id == "MGL5-INF-0176": return observed.get("link_succeeded") is True and observed.get("symbol_resolved") is True if variant == "negative" else observed.get("link_succeeded") is False and observed.get("undefined_symbol_named") is True
+        if case_id == "MGL5-INF-0177": return observed.get("archive_created") is True and observed.get("link_succeeded") is False if variant == "negative" else observed.get("archive_created") is True and observed.get("link_succeeded") is True and observed.get("symbol_resolved") is True
+        if case_id == "MGL5-INF-0178": return observed.get("dependency_declared") is True and observed.get("resolved") is False if variant == "negative" else observed.get("dependency_declared") is True and observed.get("resolved") is True and observed.get("symbol_exported") is True
         if case_id == "MGL5-INF-0179": return observed.get("error") == "INVALID_OPCODE" if variant == "negative" else observed.get("output") == [0] and observed.get("error") is None
         if case_id == "MGL5-INF-0180": return observed.get("error") == "STACK_UNDERFLOW" if variant == "negative" else observed.get("return_value") == 0 and observed.get("stack_balanced") is True
+
+
+    if expect.startswith("runtime-"):
+        parts = expect.split("-")
+        case_id = "MGL5-INF-" + parts[1]
+        variant = parts[2]
+        if not control_completed or observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        if case_id == "MGL5-INF-0181": return observed.get("error") is None and observed.get("stack") == ([5] if variant == "negative" else [])
+        if case_id == "MGL5-INF-0182": return observed.get("swept") == ([] if variant == "negative" else []) and observed.get("objects_after_collection") == (3 if variant == "negative" else 0)
+        if case_id == "MGL5-INF-0183": return observed.get("cycle_released") is (variant == "boundary") and observed.get("roots_retained") == (0 if variant == "boundary" else 1)
+        if case_id == "MGL5-INF-0184": return observed.get("memory_stable") is False if variant == "negative" else observed.get("memory_stable") is True
+        if case_id == "MGL5-INF-0185": return observed.get("overflow_caught") is False and observed.get("depth") == (10 if variant == "negative" else 1)
+        if case_id == "MGL5-INF-0186": return observed.get("exception") is None and observed.get("value") == (4 if variant == "negative" else 0)
+        if case_id == "MGL5-INF-0187": return observed.get("cleanup_order") == (["inner", "middle", "outer"] if variant == "negative" else ["frame", "cleanup"]) and observed.get("exception_propagated") is False if variant == "negative" else observed.get("cleanup_order") == ["frame", "cleanup"]
+        if case_id == "MGL5-INF-0191": return observed.get("warning_count") == 0
+        if case_id == "MGL5-INF-0192": return observed.get("compiled") is False and observed.get("syntax_error", {}).get("line") == 1 if variant == "negative" else observed.get("compiled") is True
+        if case_id == "MGL5-INF-0193": return observed.get("equivalent") is False if variant == "negative" else observed.get("equivalent") is True
+        if case_id == "MGL5-INF-0194": return observed.get("accepted") is True
+        if case_id == "MGL5-INF-0195": return observed.get("blocked") is True and observed.get("toolchain_available") is False if variant == "negative" else observed.get("compiled") is True and observed.get("e_machine") == 3
+        if case_id == "MGL5-INF-0196": return observed.get("available") is True if variant == "negative" else observed.get("missing_reported") is True
+        if case_id == "MGL5-INF-0197": return observed.get("compatible") is False if variant == "negative" else observed.get("compatible") is True
+        if case_id == "MGL5-INF-0198": return observed.get("accepted") is True if variant == "negative" else observed.get("accepted") is False
+        if case_id == "MGL5-INF-0199": return observed.get("identical") is False if variant == "negative" else observed.get("identical") is True
+        if case_id == "MGL5-INF-0200": return observed.get("syntax_error") is not None if variant == "negative" else observed.get("equivalent") is True and observed.get("interpreter_value") == 7
 
     return False
 

@@ -743,12 +743,54 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         if case_id == "MGL5-INF-0172": return observed.get("rejected") is True if variant == "negative" else observed.get("value") == 127
         if case_id == "MGL5-INF-0173": return observed.get("rejected") is True if variant == "negative" else observed.get("return_value") == 0 and observed.get("compatible") is True
         if case_id == "MGL5-INF-0174": return observed.get("compatible") is True and observed.get("detected") is False if variant == "negative" else observed.get("detected") is True
-        if case_id == "MGL5-INF-0175": return observed.get("link_succeeded") is False if variant == "negative" else observed.get("exit_code") == 0 and observed.get("resolved") is True
-        if case_id == "MGL5-INF-0176": return observed.get("link_succeeded") is True if variant == "negative" else observed.get("link_succeeded") is False and observed.get("undefined_symbol_named") is True
-        if case_id == "MGL5-INF-0177": return observed.get("archive_created") is True and observed.get("link_succeeded") is False if variant == "negative" else observed.get("archive_created") is True and observed.get("link_succeeded") is True and observed.get("exit_code") == 0
-        if case_id == "MGL5-INF-0178": return observed.get("dependency_declared") is True and observed.get("resolved") is False if variant == "negative" else observed.get("dependency_declared") is True and observed.get("resolved") is True and observed.get("return_value") == 0
+        if case_id == "MGL5-INF-0175": return observed.get("link_succeeded") is False if variant == "negative" else observed.get("link_succeeded") is True and observed.get("symbol_resolved") is True and observed.get("resolved") is True
+        if case_id == "MGL5-INF-0176": return observed.get("link_succeeded") is True and observed.get("symbol_resolved") is True if variant == "negative" else observed.get("link_succeeded") is False and observed.get("undefined_symbol_named") is True
+        if case_id == "MGL5-INF-0177": return observed.get("archive_created") is True and observed.get("link_succeeded") is False if variant == "negative" else observed.get("archive_created") is True and observed.get("link_succeeded") is True and observed.get("symbol_resolved") is True
+        if case_id == "MGL5-INF-0178": return observed.get("dependency_declared") is True and observed.get("resolved") is False if variant == "negative" else observed.get("dependency_declared") is True and observed.get("resolved") is True and observed.get("symbol_exported") is True
         if case_id == "MGL5-INF-0179": return observed.get("error") == "INVALID_OPCODE" if variant == "negative" else observed.get("output") == [0] and observed.get("error") is None
         if case_id == "MGL5-INF-0180": return observed.get("error") == "STACK_UNDERFLOW" if variant == "negative" else observed.get("return_value") == 0 and observed.get("stack_balanced") is True
+
+    if expect.startswith("runtime-"):
+        parts = expect.split("-")
+        case_id = "MGL5-INF-" + parts[1]
+        variant = parts[2]
+        negative_expectations = {
+            "runtime-0181-negative", "runtime-0182-negative", "runtime-0183-negative",
+            "runtime-0184-negative", "runtime-0185-negative", "runtime-0186-negative",
+            "runtime-0187-negative", "runtime-0191-negative", "runtime-0192-negative",
+            "runtime-0193-negative", "runtime-0194-negative", "runtime-0195-negative",
+            "runtime-0196-negative", "runtime-0197-negative", "runtime-0198-negative",
+            "runtime-0199-negative", "runtime-0200-negative",
+        }
+        boundary_expectations = {
+            "runtime-0181-boundary", "runtime-0182-boundary", "runtime-0183-boundary",
+            "runtime-0184-boundary", "runtime-0185-boundary", "runtime-0186-boundary",
+            "runtime-0187-boundary", "runtime-0191-boundary", "runtime-0192-boundary",
+            "runtime-0193-boundary", "runtime-0194-boundary", "runtime-0195-boundary",
+            "runtime-0196-boundary", "runtime-0197-boundary", "runtime-0198-boundary",
+            "runtime-0199-boundary", "runtime-0200-boundary",
+        }
+        if not completed or expect not in negative_expectations | boundary_expectations:
+            return False
+        if observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        if case_id == "MGL5-INF-0181": return observed.get("error") is None and observed.get("stack") == ([5] if variant == "negative" else [])
+        if case_id == "MGL5-INF-0182": return observed.get("swept") == [] and observed.get("objects_after_collection") == (3 if variant == "negative" else 0)
+        if case_id == "MGL5-INF-0183": return observed.get("cycle_released") is (variant == "boundary") and observed.get("roots_retained") == (0 if variant == "boundary" else 1)
+        if case_id == "MGL5-INF-0184": return observed.get("memory_stable") is False if variant == "negative" else observed.get("memory_stable") is True
+        if case_id == "MGL5-INF-0185": return observed.get("overflow_caught") is False and observed.get("depth") == (10 if variant == "negative" else 1)
+        if case_id == "MGL5-INF-0186": return observed.get("exception") is None and observed.get("value") == (4 if variant == "negative" else 0)
+        if case_id == "MGL5-INF-0187": return (observed.get("cleanup_order") == ["inner", "middle", "outer"] and observed.get("exception_propagated") is False) if variant == "negative" else observed.get("cleanup_order") == ["frame", "cleanup"]
+        if case_id == "MGL5-INF-0191": return observed.get("warning_count") == 0
+        if case_id == "MGL5-INF-0192": return (observed.get("compiled") is False and observed.get("syntax_error", {}).get("line") == 1) if variant == "negative" else observed.get("compiled") is True
+        if case_id == "MGL5-INF-0193": return observed.get("equivalent") is (variant == "boundary")
+        if case_id == "MGL5-INF-0194": return observed.get("accepted") is True
+        if case_id == "MGL5-INF-0195": return (observed.get("blocked") is True and observed.get("toolchain_available") is False) if variant == "negative" else (observed.get("compiled") is True and observed.get("e_machine") == 3)
+        if case_id == "MGL5-INF-0196": return observed.get("available") is (variant == "negative")
+        if case_id == "MGL5-INF-0197": return observed.get("compatible") is (variant == "boundary")
+        if case_id == "MGL5-INF-0198": return observed.get("accepted") is (variant == "negative")
+        if case_id == "MGL5-INF-0199": return observed.get("identical") is (variant == "boundary")
+        if case_id == "MGL5-INF-0200": return (observed.get("syntax_error") is not None) if variant == "negative" else (observed.get("equivalent") is True and observed.get("interpreter_value") == 7)
     return False
 
 

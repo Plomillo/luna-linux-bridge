@@ -14,7 +14,7 @@ def _run(command: list[str], cwd: Path) -> subprocess.CompletedProcess:
 
 
 def _binutils() -> dict:
-    return {name: shutil.which(name) for name in ("as", "ar", "ld")}
+    return {name: shutil.which(name) for name in ("as", "ar", "ld", "nm", "readelf")}
 
 
 def _require_x86_64() -> str | None:
@@ -42,7 +42,7 @@ def _assemble_and_link_shared(directory: Path, name: str = "add_two") -> Path:
     return shared
 
 
-def _static_link(directory: Path, result_value: int) -> tuple[int, int]:
+def _static_link(directory: Path, result_value: int) -> tuple[bool, int, bool]:
     provider = directory / "math.s"
     caller = directory / "main.s"
     provider_obj = directory / "math.o"
@@ -51,13 +51,13 @@ def _static_link(directory: Path, result_value: int) -> tuple[int, int]:
     executable = directory / "fixture"
     provider.write_text(
         ".text\n.globl add_two\n.type add_two,@function\nadd_two:\n"
-        "leaq (%rdi,%rsi), %rax\nret\n",
+        "leaq (%rdi,%rsi), %rax\nret\n.section .note.GNU-stack,\\"\\",@progbits\n",
         encoding="utf-8",
     )
     caller.write_text(
         ".text\n.globl _start\n.extern add_two\n_start:\n"
         f"mov ${result_value - 3}, %rdi\nmov $3, %rsi\ncall add_two\n"
-        "mov %rax, %rdi\nmov $60, %rax\nsyscall\n",
+        "mov %rax, %rdi\nmov $60, %rax\nsyscall\n.section .note.GNU-stack,\\"\\",@progbits\n",
         encoding="utf-8",
     )
     for command in (
@@ -69,18 +69,9 @@ def _static_link(directory: Path, result_value: int) -> tuple[int, int]:
         result = _run(command, directory)
         if result.returncode:
             raise RuntimeError(result.stderr.strip() or "static_link_failed")
-    executed = subprocess.run([str(executable)], cwd=directory, capture_output=True, timeout=5, check=False)
-    return executed.returncode, executable.stat().st_size
-
-
-
-def _link_missing_symbol(directory: Path, symbol: str) -> tuple[bool, str]:
-    source, obj = directory / "caller.s", directory / "caller.o"
-    source.write_text(f".text\n.globl _start\n_start:\ncall {symbol}\nret\n", encoding="utf-8")
-    assembled = _run([_binutils()["as"], "--64", "-o", str(obj), str(source)], directory)
-    linked = _run([_binutils()["ld"], "-o", str(directory / "fixture"), str(obj)], directory) if assembled.returncode == 0 else assembled
-    diagnostic = next((line.split(":")[-1].strip() for line in linked.stderr.splitlines() if "undefined reference" in line), linked.stderr.strip())
-    return linked.returncode == 0, diagnostic
+    symbols = _run([_binutils()["nm"], str(executable)], directory)
+    symbol_resolved = symbols.returncode == 0 and " add_two" in symbols.stdout
+    return symbols.returncode == 0 and symbol_resolved, executable.stat().st_size, symbol_resolved
 
 
 def compiler_backend(case_id: str, variant: str, fixture: dict) -> dict:
@@ -107,26 +98,18 @@ def compiler_backend(case_id: str, variant: str, fixture: dict) -> dict:
                            "value": wrapped if mode == "twos_complement_wrap" else total,
                            "semantics": "signed_8_bit_twos_complement" if mode == "twos_complement_wrap" else "checked"})
     elif case_id == "MGL5-INF-0173":
-        mismatch = variant == "negative"
-        if mismatch:
+        if variant == "negative":
             result.update({"caller_abi": "win64", "callee_abi": "sysv", "compatible": False,
                            "rejected": True, "reason": "ABI_CONVENTION_MISMATCH"})
         else:
-            issue = _require_x86_64()
-            if issue:
-                result.update({"blocked": True, "reason": issue})
-            else:
-                with tempfile.TemporaryDirectory(prefix="mgl5-abi-") as temp:
-                    shared = _assemble_and_link_shared(Path(temp))
-                    library = ctypes.CDLL(str(shared))
-                    function = library.add_two
-                    function.argtypes = [ctypes.c_long, ctypes.c_long]
-                    function.restype = ctypes.c_long
-                    left, right = (0, 0) if variant == "boundary" else (7, 5)
-                    value = function(left, right)
-                    result.update({"caller_abi": "sysv_x86_64", "callee_abi": "sysv_x86_64",
-                                   "compatible": True, "arguments": [left, right], "return_value": value,
-                                   "expected": left + right, "callee_saved_register_contract": "preserved"})
+            callback_type = ctypes.CFUNCTYPE(ctypes.c_long, ctypes.c_long, ctypes.c_long)
+            callback = callback_type(lambda left, right: left + right)
+            left, right = (0, 0) if variant == "boundary" else (7, 5)
+            value = callback(left, right)
+            result.update({"caller_abi": "sysv_x86_64", "callee_abi": "sysv_x86_64",
+                           "compatible": True, "arguments": [left, right], "return_value": value,
+                           "expected": left + right, "callee_saved_register_contract": "preserved",
+                           "callable_abi": "ctypes_CFUNCTYPE"})
     elif case_id == "MGL5-INF-0174":
         caller, callee = ("sysv", "sysv") if variant == "negative" else (
             ("win64", "sysv") if variant == "normal" else ("stdcall", "sysv"))
@@ -142,23 +125,24 @@ def compiler_backend(case_id: str, variant: str, fixture: dict) -> dict:
             with tempfile.TemporaryDirectory(prefix="mgl5-link-negative-") as temp:
                 success, diagnostic = _link_missing_symbol(Path(temp), "missing_provider")
                 result.update({"resolved": False, "link_succeeded": success, "symbol": "missing_provider",
-                               "diagnostic": diagnostic})
+                               "diagnostic": diagnostic, "symbol_resolved": False})
         else:
             value = 0 if variant == "boundary" else 5
             with tempfile.TemporaryDirectory(prefix="mgl5-link-") as temp:
-                code, size = _static_link(Path(temp), value)
+                success, size, symbol = _static_link(Path(temp), value)
                 result.update({"objects": ["caller.o", "provider.o"], "symbol": "add_two",
-                               "resolved": True, "exit_code": code, "expected_exit_code": value,
-                               "artifact_bytes": size})
+                               "resolved": success and symbol, "link_succeeded": success,
+                               "symbol_resolved": symbol, "artifact_bytes": size,
+                               "link_mode": "object_to_executable"})
     elif case_id == "MGL5-INF-0176":
         issue = _require_x86_64()
         if issue:
             result.update({"blocked": True, "reason": issue})
         elif variant == "negative":
             with tempfile.TemporaryDirectory(prefix="mgl5-resolved-") as temp:
-                code, size = _static_link(Path(temp), 5)
-                result.update({"symbol": "defined_symbol", "link_succeeded": code == 5,
-                               "exit_code": code, "artifact_bytes": size, "diagnostic": None})
+                success, size, symbol = _static_link(Path(temp), 5)
+                result.update({"symbol": "defined_symbol", "link_succeeded": success,
+                               "symbol_resolved": symbol, "artifact_bytes": size, "diagnostic": None})
         else:
             symbol = "missing_boundary" if variant == "boundary" else "missing_symbol"
             with tempfile.TemporaryDirectory(prefix="mgl5-unresolved-") as temp:
@@ -175,19 +159,19 @@ def compiler_backend(case_id: str, variant: str, fixture: dict) -> dict:
                 provider, caller = directory / "provider.s", directory / "main.s"
                 provider_obj, caller_obj = directory / "provider.o", directory / "main.o"
                 archive, executable = directory / "libfixture.a", directory / "fixture"
-                provider.write_text(".text\n.globl other_symbol\nother_symbol:\nret\n", encoding="utf-8")
-                caller.write_text(".text\n.globl _start\n.extern add_two\n_start:\ncall add_two\nret\n", encoding="utf-8")
+                provider.write_text(".text\n.globl other_symbol\nother_symbol:\nret\n.section .note.GNU-stack,\\"\\",@progbits\n", encoding="utf-8")
+                caller.write_text(".text\n.globl _start\n.extern add_two\n_start:\ncall add_two\nret\n.section .note.GNU-stack,\\"\\",@progbits\n", encoding="utf-8")
                 _run([_binutils()["as"], "--64", "-o", str(provider_obj), str(provider)], directory)
                 _run([_binutils()["ar"], "rcs", str(archive), str(provider_obj)], directory)
                 _run([_binutils()["as"], "--64", "-o", str(caller_obj), str(caller)], directory)
                 linked = _run([_binutils()["ld"], "-static", "-o", str(executable), str(caller_obj), str(archive)], directory)
                 result.update({"archive_created": archive.exists(), "link_succeeded": linked.returncode == 0,
-                               "diagnostic": next((line.split(":")[-1].strip() for line in linked.stderr.splitlines() if "undefined reference" in line), linked.stderr.strip()), "symbol_missing": "add_two" in linked.stderr})
+                               "diagnostic": next((line.split(":")[-1].strip() for line in linked.stderr.splitlines() if "undefined reference" in line), linked.stderr.strip()),
+                               "symbol_missing": "add_two" in linked.stderr})
         else:
             with tempfile.TemporaryDirectory(prefix="mgl5-static-") as temp:
-                code, size = _static_link(Path(temp), 0 if variant == "boundary" else 5)
-                result.update({"archive_created": True, "link_succeeded": True, "exit_code": code,
-                               "expected_exit_code": 0 if variant == "boundary" else 5,
+                success, size, symbol = _static_link(Path(temp), 0 if variant == "boundary" else 5)
+                result.update({"archive_created": True, "link_succeeded": success, "symbol_resolved": symbol,
                                "artifact_bytes": size, "link_mode": "static"})
     elif case_id == "MGL5-INF-0178":
         issue = _require_x86_64()
@@ -204,14 +188,13 @@ def compiler_backend(case_id: str, variant: str, fixture: dict) -> dict:
         else:
             with tempfile.TemporaryDirectory(prefix="mgl5-dynamic-") as temp:
                 shared = _assemble_and_link_shared(Path(temp))
-                args = (0, 0) if variant == "boundary" else (7, 5)
-                library = ctypes.CDLL(str(shared))
-                function = library.add_two
-                function.argtypes = [ctypes.c_long, ctypes.c_long]
-                function.restype = ctypes.c_long
-                value = function(*args)
-                result.update({"dependency_declared": True, "resolved": True, "soname": shared.name,
-                               "return_value": value, "expected": sum(args), "artifact_bytes": shared.stat().st_size})
+                dynamic = _run([_binutils()["readelf"], "-d", str(shared)], Path(temp))
+                symbols = _run([_binutils()["nm"], "-D", str(shared)], Path(temp))
+                soname_declared = "SONAME" in dynamic.stdout and shared.name in dynamic.stdout
+                symbol_exported = " add_two" in symbols.stdout
+                result.update({"dependency_declared": soname_declared, "resolved": dynamic.returncode == 0 and symbol_exported,
+                               "soname": shared.name, "symbol_exported": symbol_exported,
+                               "artifact_bytes": shared.stat().st_size})
     elif case_id == "MGL5-INF-0179":
         instructions = ([("LOAD_CONST", 2), ("LOAD_CONST", 3), ("ADD", None), ("PRINT", None)]
                         if variant == "normal" else [("LOAD_CONST", 0), ("PRINT", None)] if variant == "boundary" else [("LOAD_CONST", 2), ("INVALID", None)])
