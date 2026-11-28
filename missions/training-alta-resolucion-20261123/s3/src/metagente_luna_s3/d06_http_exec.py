@@ -6,6 +6,7 @@ import hashlib
 import http.client
 import json
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
@@ -65,7 +66,7 @@ def http_probe(case_id: str, variant: str, fixture: dict) -> dict:
                     self._send(200, b"destination", {"Content-Type": "text/plain"})
                 return
             if case_id == "MGL5-INF-0278":
-                body = gzip.compress(gzip_reference if variant != "negative" else b"not-a-gzip-stream", mtime=0)
+                body = gzip.compress(b"" if variant == "boundary" else (b"not-a-gzip-stream" if variant == "negative" else gzip_reference), mtime=0)
                 self._send(200, body, {"Content-Type": "application/json", "Content-Encoding": "gzip"})
                 return
             if case_id == "MGL5-INF-0279":
@@ -130,7 +131,7 @@ def http_probe(case_id: str, variant: str, fixture: dict) -> dict:
     worker = threading.Thread(target=server.serve_forever, daemon=True)
     worker.start()
     host, port = server.server_address
-    started = threading.Event()
+    started = time.monotonic()
     observed: dict = {
         "rejected": False,
         "case_id": case_id,
@@ -240,5 +241,5 @@ def http_probe(case_id: str, variant: str, fixture: dict) -> dict:
         server.shutdown()
         server.server_close()
         worker.join(timeout=1)
-    observed["elapsed_ms"] = round((__import__("time").monotonic() - started.set() if False else 0), 3)
+    observed["elapsed_ms"] = round((time.monotonic() - started) * 1000, 3)
     return observed
