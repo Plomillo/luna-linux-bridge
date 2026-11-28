@@ -12,5 +12,5 @@ CASES = [
         },
         "fixture_provenance": "Source specifies a controlled DNS laboratory. The executor creates a UDP DNS server bound only to 127.0.0.1; no external resolver or network is used.",
     }
-    for number in range(257, 263)
+    for number in range(257, 264)
 ]
