@@ -419,7 +419,7 @@ def _path_probe(variant: str) -> dict:
         second.mkdir()
         for folder, label in ((first, "first"), (second, "second")):
             executable = folder / "mgl5-path-probe"
-            executable.write_text(f"#!/bin/sh\nprintf '{label}\n'\n", encoding="utf-8")
+            executable.write_text(f"#!/bin/sh\nprintf '%s\\n' '{label}'\n", encoding="utf-8")
             executable.chmod(0o755)
         if variant == "negative":
             path_value = f"{second}:{first}"
@@ -431,14 +431,25 @@ def _path_probe(variant: str) -> dict:
             path_value = f"{first}:{second}"
             expected = "first"
         environment = {"PATH": path_value}
-        result = subprocess.run(["mgl5-path-probe"], env=environment, check=False, capture_output=True, text=True, timeout=5)
         selected_path = shutil.which("mgl5-path-probe", path=path_value)
+        expected_path = str((first if expected == "first" else second) / "mgl5-path-probe")
+        if selected_path is None:
+            return {
+                "completed": False,
+                "selected": "",
+                "expected": expected,
+                "absolute_path_verified": False,
+                "selected_executable": "",
+            }
+        # Execute the exact absolute path independently resolved from PATH. This
+        # prevents a second PATH lookup from diverging from the inspected result.
+        result = subprocess.run([selected_path], env=environment, check=False, capture_output=True, text=True, timeout=5)
         return {
             "completed": result.returncode == 0,
             "selected": result.stdout.strip(),
             "expected": expected,
-            "absolute_path_verified": bool(selected_path and Path(selected_path).is_absolute()),
-            "selected_executable": Path(selected_path).name if selected_path else "",
+            "absolute_path_verified": Path(selected_path).is_absolute() and selected_path == expected_path,
+            "selected_executable": Path(selected_path).name,
         }
 
 
