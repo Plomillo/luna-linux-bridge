@@ -11,7 +11,6 @@ from metagente_luna_s4.runner import execute
 def test_d05_operating_system_cases_have_three_identical_normal_runs_and_independent_oracles():
     assert len(CASES) == 27
     sandbox_image = os.environ.get("LUNA_C05_SANDBOX_IMAGE")
-    executed = 0
     for spec in CASES:
         case_id = spec["case_id"]
         if case_id == "MGL5-INF-0218" and sandbox_image is None:
@@ -19,7 +18,6 @@ def test_d05_operating_system_cases_have_three_identical_normal_runs_and_indepen
 
             if _readonly_mount_target() is None:
                 continue
-        executed += 1
         runs = [
             execute(
                 spec["capability_id"], spec["arguments"], case_id,
