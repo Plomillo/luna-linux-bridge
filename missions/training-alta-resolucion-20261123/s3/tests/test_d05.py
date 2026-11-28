@@ -66,6 +66,7 @@ def test_d05_registry_separates_producer_and_oracle_modules():
     assert EXECUTORS[capability].__module__ != ORACLES[capability].__module__
 
 def test_d05_path_resolution_uses_resolved_absolute_executable(monkeypatch):
+    import os
     import subprocess
 
     from metagente_luna_s3 import d05_exec
@@ -78,7 +79,7 @@ def test_d05_path_resolution_uses_resolved_absolute_executable(monkeypatch):
         # The restricted Docker worker mounts /tmp noexec. The fixture is
         # intentionally launched through the fixed shell, not directly.
         assert command[0] == "/bin/sh"
-        assert Path(command[1]).is_absolute()
+        assert os.path.isabs(command[1])
         return real_run(command, **kwargs)
 
     monkeypatch.setattr(d05_exec.subprocess, "run", tracked_run)
