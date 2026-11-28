@@ -24,7 +24,8 @@ from metagente_luna_s4.d03_engineering_batch import CASES as EIGHTH
 from metagente_luna_s4.d04_backend_batch import CASES as TENTH
 from metagente_luna_s4.d04_compiler_batch import CASES as NINTH
 from metagente_luna_s4.d04_runtime_batch import CASES as ELEVENTH
-from metagente_luna_s4.d05_batch import CASES as TWELFTH, CONTROL_SPECS as D05_CONTROL_SPECS
+from metagente_luna_s4.d05_batch import CASES as TWELFTH
+from metagente_luna_s4.d05_batch import CONTROL_SPECS as D05_CONTROL_SPECS
 from metagente_luna_s4.runner import execute
 
 CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH
