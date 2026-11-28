@@ -8,7 +8,7 @@ from metagente_luna_s4.runner import execute
 
 
 def test_dns_normal_cases_have_three_source_bound_loopback_runs():
-    assert len(CASES) == 6
+    assert len(CASES) == 7
     for spec in CASES:
         semantic_runs = []
         for _ in range(3):
