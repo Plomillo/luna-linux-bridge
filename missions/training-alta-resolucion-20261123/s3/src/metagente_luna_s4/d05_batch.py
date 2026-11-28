@@ -1,6 +1,7 @@
-"""Source-bound D05 operating-system executable plans (0201, 0203-0207).
+"""Source-bound D05 operating-system executable plans.
 
-Cases 0202, 0208 and 0209 retain their existing BATCH3/BATCH5 implementations.
+Cases 0202, 0208 and 0209 retain their existing BATCH3/BATCH5 implementations;
+source records with incomplete criteria and unavailable privileged operations stay blocked.
 """
 from __future__ import annotations
 
