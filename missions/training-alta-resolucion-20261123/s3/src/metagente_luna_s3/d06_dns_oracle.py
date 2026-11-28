@@ -124,4 +124,39 @@ def dns_probe_oracle(arguments: dict, observed: dict) -> dict:
         ttls = [row["ttl"] for row in answers]
         expected = {"normal": 2, "negative": 0, "boundary": 1}[variant]
         ok = rcode == 0 and len(ttls) == 1 and ttls[0] == expected and observed.get("ttls") == ttls
+    elif case_id == "MGL5-INF-0263":
+        ttl_history = observed.get("ttls", [])
+        events = observed.get("cache_events", [])
+        query_times = observed.get("query_times", [])
+        cache_hits = observed.get("cache_hits")
+        requests = observed.get("server_requests")
+        last_ttl = answers[0]["ttl"] if len(answers) == 1 else None
+        if variant == "normal":
+            ok = (
+                rcode == 0
+                and answers[0]["type"] == 1
+                and answers[0]["value"] == "192.0.2.23"
+                and last_ttl == 1
+                and ttl_history == [1, 1, 1]
+                and events == ["miss", "hit", "expired_miss"]
+                and cache_hits == 1
+                and requests == 2
+                and len(query_times) == 3
+                and query_times[1] - query_times[0] < 1
+                and query_times[2] - query_times[0] > 1
+            )
+        elif variant == "negative":
+            ok = (
+                rcode == 0 and last_ttl == 1
+                and ttl_history == [1, 1, 1]
+                and events == ["miss", "miss", "miss"]
+                and cache_hits == 0 and requests == 3
+            )
+        else:
+            ok = (
+                rcode == 0 and last_ttl == 0
+                and ttl_history == [0, 0, 0]
+                and events == ["miss", "miss", "miss"]
+                and cache_hits == 0 and requests == 3
+            )
     return {"ok": bool(ok), "method": "independent DNS packet/header/question/resource-record parser and source criterion"}
