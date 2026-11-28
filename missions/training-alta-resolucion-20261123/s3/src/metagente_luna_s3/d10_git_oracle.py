@@ -65,7 +65,7 @@ def git_probe_oracle(arguments: dict, observed: dict) -> dict:
         and committed_readme == blob_data == expected_content
         and working_readme == expected_working
         and observed.get("fixture_sha256") == hashlib.sha256(expected_content).hexdigest()
-        and observed.get("tree_listing", "").endswith(f"\tREADME.md")
+        and observed.get("tree_listing", "").endswith("\tREADME.md")
         and observed.get("commit_count") == 1
         and observed.get("readme_present") is True
         and commands_ok
