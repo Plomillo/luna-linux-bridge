@@ -128,6 +128,42 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
         else:
             ok = observed.get("total_consistent") is True and observed.get("free_consistent") is True and observed.get("reference_available") is True
         return {"ok": ok, "method": "statvfs cross-check against shutil.disk_usage"}
+    if case_id == "MGL5-INF-0218":
+        if variant == "negative":
+            return {"ok": observed.get("write_succeeded") is True and observed.get("cleanup") is True and observed.get("target_under_tmp") is True, "method": "writable temporary-volume contrast"}
+        target = observed.get("target")
+        mountpoint = observed.get("mountpoint")
+        if not isinstance(target, str) or not isinstance(mountpoint, str):
+            return {"ok": False, "method": "read-only mount target unavailable"}
+        try:
+            mount_lines = Path("/proc/self/mountinfo").read_text(encoding="utf-8").splitlines()
+            metadata = Path(target).stat()
+        except OSError:
+            return {"ok": False, "method": "independent mountinfo/stat inspection"}
+        def unescape(value: str) -> str:
+            return value.replace("\\040", " ").replace("\\011", "\\t").replace("\\012", "\\n").replace("\\134", "\\")
+        verified_ro = False
+        for line in mount_lines:
+            if " - " not in line:
+                continue
+            left, right = line.split(" - ", 1)
+            fields, right_fields = left.split(), right.split()
+            if len(fields) >= 6 and len(right_fields) >= 3 and unescape(fields[4]) == mountpoint:
+                verified_ro = "ro" in set(fields[5].split(",")) | set(right_fields[2].split(","))
+                break
+        expected_bytes = 0 if variant == "boundary" else 1
+        ok = (
+            verified_ro
+            and observed.get("mount_ro") is True
+            and observed.get("write_blocked") is True
+            and observed.get("errno") == 30
+            and observed.get("target_write_bits") is True
+            and bool(metadata.st_mode & 0o222)
+            and observed.get("payload_bytes") == expected_bytes
+            and observed.get("remount_attempted") is False
+            and observed.get("elevation_attempted") is False
+        )
+        return {"ok": ok, "method": "independent /proc/self/mountinfo read-only flag and target mode cross-check"}
     if case_id == "MGL5-INF-0221":
         if variant == "negative":
             return {"ok": observed.get("process_missing") is True, "method": "nonexistent PID procfs rejection"}
