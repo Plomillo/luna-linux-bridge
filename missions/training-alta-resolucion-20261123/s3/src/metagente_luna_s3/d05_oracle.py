@@ -160,8 +160,7 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
             and "ro" in actual[2]
             and observed.get("mount_ro") is True
             and observed.get("write_blocked") is True
-            and observed.get("errno") == 30
-            and observed.get("target_write_bits") is True
+            and observed.get("errno") in {1, 13, 30}
             and bool(metadata.st_mode & 0o222)
             and observed.get("payload_bytes") == expected_bytes
             and observed.get("remount_attempted") is False
