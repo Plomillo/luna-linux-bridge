@@ -686,7 +686,7 @@ def _readonly_mount_target() -> tuple[str, str] | None:
                 metadata = target.stat()
             except OSError:
                 continue
-            if not stat.S_ISREG(metadata.st_mode) or not metadata.st_mode & 0o222:
+            if not stat.S_ISREG(metadata.st_mode):
                 continue
             resolved = str(target.resolve())
             covering = [
@@ -739,7 +739,7 @@ def _readonly_volume_probe(variant: str) -> dict:
         descriptor = os.open(target, os.O_WRONLY)
     except OSError as error:
         return {
-            "write_blocked": error.errno == errno.EROFS,
+            "write_blocked": error.errno in {errno.EROFS, errno.EACCES, errno.EPERM},
             "write_succeeded": False,
             "errno": error.errno,
             "mountpoint": mountpoint,
