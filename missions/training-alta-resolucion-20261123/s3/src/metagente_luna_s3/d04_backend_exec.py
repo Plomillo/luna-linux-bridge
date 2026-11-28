@@ -51,13 +51,13 @@ def _static_link(directory: Path, result_value: int) -> tuple[bool, int, bool]:
     executable = directory / "fixture"
     provider.write_text(
         ".text\n.globl add_two\n.type add_two,@function\nadd_two:\n"
-        "leaq (%rdi,%rsi), %rax\nret\n.section .note.GNU-stack,\\"\\",@progbits\n",
+        "leaq (%rdi,%rsi), %rax\nret\n.section .note.GNU-stack,\"\",@progbits\n",
         encoding="utf-8",
     )
     caller.write_text(
         ".text\n.globl _start\n.extern add_two\n_start:\n"
         f"mov ${result_value - 3}, %rdi\nmov $3, %rsi\ncall add_two\n"
-        "mov %rax, %rdi\nmov $60, %rax\nsyscall\n.section .note.GNU-stack,\\"\\",@progbits\n",
+        "mov %rax, %rdi\nmov $60, %rax\nsyscall\n.section .note.GNU-stack,\"\",@progbits\n",
         encoding="utf-8",
     )
     for command in (
@@ -159,8 +159,8 @@ def compiler_backend(case_id: str, variant: str, fixture: dict) -> dict:
                 provider, caller = directory / "provider.s", directory / "main.s"
                 provider_obj, caller_obj = directory / "provider.o", directory / "main.o"
                 archive, executable = directory / "libfixture.a", directory / "fixture"
-                provider.write_text(".text\n.globl other_symbol\nother_symbol:\nret\n.section .note.GNU-stack,\\"\\",@progbits\n", encoding="utf-8")
-                caller.write_text(".text\n.globl _start\n.extern add_two\n_start:\ncall add_two\nret\n.section .note.GNU-stack,\\"\\",@progbits\n", encoding="utf-8")
+                provider.write_text(".text\n.globl other_symbol\nother_symbol:\nret\n.section .note.GNU-stack,\"\",@progbits\n", encoding="utf-8")
+                caller.write_text(".text\n.globl _start\n.extern add_two\n_start:\ncall add_two\nret\n.section .note.GNU-stack,\"\",@progbits\n", encoding="utf-8")
                 _run([_binutils()["as"], "--64", "-o", str(provider_obj), str(provider)], directory)
                 _run([_binutils()["ar"], "rcs", str(archive), str(provider_obj)], directory)
                 _run([_binutils()["as"], "--64", "-o", str(caller_obj), str(caller)], directory)
