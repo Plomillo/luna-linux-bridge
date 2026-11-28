@@ -26,6 +26,10 @@ The historical `CASE_ROOT_CAUSE_REGISTER.jsonl` was joined by exact `CASE_ID` ag
 | `OPERATION_NAMES_THE_ACTION` | 1 | The operation names an action but does not provide enough executable intent/arguments. |
 | **Total** | **732** | **All remain without a compiled normal plan.** |
 
+The 31 currently unresolved fixture/artifact IDs are: `INF-0222, INF-0227, INF-0229, INF-0232, INF-0264, INF-0270, INF-0273, INF-0281, INF-0289, INF-0294, INF-0325, INF-0335, INF-0339, INF-0366, INF-0367, INF-0370, INF-0375, INF-0385, INF-0390, INF-0398, INF-0471, INF-0525, INF-0529, INF-0536, INF-0541, INF-0569, INF-0760, INF-0853, INF-0855, INF-0868, INF-0956`. The one remaining underspecified operation is `INF-0451`.
+
+Source inspection also corrected one historical false classification: `INF-0260` was marked `LAB_ARTIFACT_NOT_IN_SOURCE`, but its authoritative source explicitly instructs the implementer to create a typed minimal fixture and supplies no required literal artifact. The local authoritative DNS fixture now implements that instruction, so INF-0260 is no longer in the missing-artifact count.
+
 The register marks every historical root cause as `HYPOTHESIS`; these are diagnostic classifications, not independently certified truths. The 700 count is not proof that 700 cases are impossible. It means the repository has not yet supplied the corresponding registered capabilities and plans. The 31 remaining artifact cases require a source/fixture provenance resolution; their fixtures must not be fabricated. The single underspecified operation must remain blocked until its missing semantics are resolved from authoritative source material.
 
 ## Distribution of the current 732 by source domain
