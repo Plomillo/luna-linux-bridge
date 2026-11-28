@@ -24,9 +24,10 @@ from metagente_luna_s4.d03_engineering_batch import CASES as EIGHTH
 from metagente_luna_s4.d04_backend_batch import CASES as TENTH
 from metagente_luna_s4.d04_compiler_batch import CASES as NINTH
 from metagente_luna_s4.d04_runtime_batch import CASES as ELEVENTH
+from metagente_luna_s4.d05_batch import CASES as TWELFTH, CONTROL_SPECS as D05_CONTROL_SPECS
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH
 
 
 CONTROLS: dict[str, dict] = {}
@@ -550,11 +551,54 @@ def _build() -> None:
     _add("MGL5-INF-0190", "negative", "compiler_runtime", {"case_id":"MGL5-INF-0190","variant":"negative","fixture":{}}, "runtime-0190-negative")
     _add("MGL5-INF-0190", "boundary", "compiler_runtime", {"case_id":"MGL5-INF-0190","variant":"boundary","fixture":{}}, "runtime-0190-boundary")
 
+    for _d05_case_id, _d05_controls in D05_CONTROL_SPECS.items():
+        for _d05_kind, _d05_item in _d05_controls.items():
+            _add(
+                _d05_case_id,
+                _d05_kind,
+                "d05_os_probe",
+                {
+                    "case_id": _d05_case_id,
+                    "variant": _d05_kind,
+                    "fixture": _d05_item["fixture"],
+                },
+                _d05_item["expect"],
+            )
+
+
 def accepts(expect: str, observed: dict, status: str) -> bool:
     # A control is adjudicated against its own expected behavior, not the
     # NORMAL-case oracle verdict. FAIL means the executor ran and the normal
     # oracle rejected this control input; the observed control may still pass.
     control_completed = status in {"EXECUTED", "FAIL"}
+
+    if expect.startswith("d05-"):
+        parts = expect.split("-")
+        if len(parts) != 3:
+            return False
+        case_id = f"MGL5-INF-{parts[1]}"
+        variant = parts[2]
+        if not control_completed or observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        if case_id == "MGL5-INF-0201":
+            return observed.get("source_readable") is False if variant == "negative" else observed.get("source_readable") is True
+        if case_id == "MGL5-INF-0202":
+            return observed.get("exit_code") == (8 if variant == "negative" else 0)
+        if case_id == "MGL5-INF-0203":
+            return observed.get("forced") is True and observed.get("handled") is False if variant == "negative" else observed.get("handled") is True and observed.get("return_code") == 0
+        if case_id == "MGL5-INF-0204":
+            return observed.get("forced") is False and observed.get("return_code") == 0 if variant == "negative" else observed.get("clean_exit") is True
+        if case_id == "MGL5-INF-0205":
+            return observed.get("zombie_seen") is True and observed.get("reaped") is True and observed.get("proc_entry_removed") is True
+        if case_id == "MGL5-INF-0206":
+            return observed.get("closed_descriptor_rejected") is True and observed.get("duplicate_valid") is False if variant == "negative" else observed.get("read_hex") == "" and observed.get("duplicate_valid") is True
+        if case_id == "MGL5-INF-0207":
+            return observed.get("invalid_limit_rejected") is True if variant == "negative" else observed.get("one_descriptor") is True and observed.get("closed") is True
+        if case_id == "MGL5-INF-0208":
+            return observed.get("actual_mode") == 0o600 if variant == "negative" else observed.get("actual_mode") == 0
+        if case_id == "MGL5-INF-0209":
+            return observed.get("actual_mode") == 0o600 if variant == "negative" else observed.get("actual_mode") == 0
+        return False
 
 
     if expect == "dijkstra-negative-weight-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "negative_weight_rejected"
