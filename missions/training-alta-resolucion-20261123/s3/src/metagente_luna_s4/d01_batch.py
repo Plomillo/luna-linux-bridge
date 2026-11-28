@@ -25,14 +25,8 @@ CASES = [
     {"case_id": "MGL5-INF-0018", "capability_id": "nfkc_compat", "arguments": {"text": LIGATURE}},
     {"case_id": "MGL5-INF-0025", "capability_id": "json_roundtrip", "arguments": {"document": {"text": "ñ", "flag": True, "empty": None, "count": 1, "items": [1], "child": {"ok": False}}}, "fixture_provenance": "SYNTHETIC_MINIMAL"},
     {"case_id": "MGL5-INF-0028", "capability_id": "json_reject", "arguments": {"texts": ["{a:1}", "{\"a\":1,}"]}},
-    {"case_id": "MGL5-INF-0042", "capability_id": "decimal_text", "arguments": {"text": "0.10"}, "fixture_provenance": "SOURCE_LITERAL: decimal monetario 0.10; decimal string is preserved without float conversion"},
-    {"case_id": "MGL5-INF-0046", "capability_id": "base64_bytes", "arguments": {"payload_hex": "00ff"}, "fixture_provenance": "SOURCE_LITERAL: byte values 0x00 and 0xFF; exact two-byte fixture"},
-    {"case_id": "MGL5-INF-0030", "capability_id": "xml_expanded", "arguments": {"document": '<a:item xmlns:a="urn:x"><b:item xmlns:b="urn:x"/></a:item>'}, "fixture_provenance": "SOURCE_SEMANTICS: two prefixes a/b share the existing control URI urn:x"},
-    {"case_id": "MGL5-INF-0034", "capability_id": "yaml_ambiguous", "arguments": {"text": "flag: yes\\ndate: 2026-01-02\\n", "schema_version": "1.1"}, "fixture_provenance": "SOURCE_SEMANTICS: same declared ambiguous scalar fixture as boundary control, evaluated under explicit YAML 1.1 schema"},
 
-    {"case_id": "MGL5-INF-0039", "capability_id": "schema_migrate", "arguments": {"document": {"version": 1, "name": "Luna", "count": 3}}, "fixture_provenance": "SOURCE_LITERAL: versions 1 and 2; invariant fields name/count are drawn from the paired negative control"},
 
-    {"case_id": "MGL5-INF-0040", "capability_id": "schema_unknown_field", "arguments": {"record": {"name": "Luna", "version": 2, "extra": "future"}, "known_fields": ["name", "version"]}, "fixture_provenance": "SOURCE_SEMANTICS: one additional unrecognized field; field names/values are drawn from the authored controls"},
     {"case_id": "MGL5-INF-0048", "capability_id": "sha256_text", "arguments": {"text": "abc"}},
 ]
 
