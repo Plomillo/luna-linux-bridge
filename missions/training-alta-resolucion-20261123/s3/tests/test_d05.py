@@ -1,0 +1,66 @@
+from __future__ import annotations
+
+from metagente_luna_s4 import controls
+from metagente_luna_s4.d05_batch import CASES
+from metagente_luna_s4.independent_validator import _independent_control_accepts
+from metagente_luna_s4.runner import execute
+
+
+def test_d05_operating_system_cases_have_three_identical_normal_runs_and_independent_oracles():
+    assert len(CASES) == 9
+    for spec in CASES:
+        runs = [
+            execute(spec["capability_id"], spec["arguments"], spec["case_id"])
+            for _ in range(3)
+        ]
+        assert all(row["execution_status"] == "EXECUTED" for row in runs), (
+            spec["case_id"],
+            [(row["execution_status"], row.get("stderr")) for row in runs],
+        )
+        assert runs[0]["observed"] == runs[1]["observed"] == runs[2]["observed"]
+        assert all(row["oracle_result"]["ok"] is True for row in runs), (
+            spec["case_id"],
+            [row["oracle_result"] for row in runs],
+        )
+
+
+def test_d05_negative_and_boundary_controls_are_independently_adjudicated():
+    controls._build()
+    for spec in CASES:
+        case_id = spec["case_id"]
+        for kind in ("negative", "boundary"):
+            item = controls.CONTROLS[case_id][kind]
+            result = execute(
+                item["capability_id"],
+                item["arguments"],
+                case_id,
+                run_kind=kind.upper(),
+                control_metadata={
+                    "definition": f"{kind} D05 source control",
+                    "expected_behavior": item["expect"],
+                    "source": f"d05_batch.py:{case_id}:{kind}",
+                },
+            )
+            assert result["execution_status"] in {"EXECUTED", "FAIL"}, (
+                case_id,
+                kind,
+                result.get("stderr"),
+            )
+            assert controls.accepts(item["expect"], result["observed"], result["lifecycle_status"]), (
+                case_id,
+                kind,
+                result,
+            )
+            assert _independent_control_accepts(
+                item["expect"], result["observed"], result["lifecycle_status"]
+            ), (case_id, kind, result)
+
+
+def test_d05_registry_separates_producer_and_oracle_modules():
+    from metagente_luna_s3.registry import EXECUTORS, ORACLES, REGISTRY
+
+    capability = "d05_os_probe"
+    assert capability in REGISTRY
+    assert capability in EXECUTORS
+    assert capability in ORACLES
+    assert EXECUTORS[capability].__module__ != ORACLES[capability].__module__
