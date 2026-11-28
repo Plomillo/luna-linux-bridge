@@ -44,7 +44,7 @@ def test_dns_negative_and_boundary_controls_have_independent_adjudication():
                     "source": f"d06_dns_batch.py:{case_id}:{kind}",
                 },
             )
-            assert result["execution_status"] == "PASS", (case_id, kind, result)
+            assert result["result_status"] == "PASS", (case_id, kind, result)
             assert controls.accepts(item["expect"], result["observed"], result["lifecycle_status"]), (case_id, kind, result)
             assert _independent_control_accepts(item["expect"], result["observed"], result["lifecycle_status"]), (case_id, kind, result)
 
