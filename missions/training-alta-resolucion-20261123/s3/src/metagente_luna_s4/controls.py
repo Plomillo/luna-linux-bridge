@@ -639,6 +639,46 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
             return observed.get("actual_mode") == 0o600 if variant == "negative" else observed.get("actual_mode") == 0
         if case_id == "MGL5-INF-0209":
             return observed.get("actual_mode") == 0o600 if variant == "negative" else observed.get("actual_mode") == 0
+        if case_id == "MGL5-INF-0211":
+            return observed.get("path_rejected") is True if variant == "negative" else isinstance(observed.get("uid"), int) and isinstance(observed.get("gid"), int) and observed.get("owner_resolved") is True and observed.get("group_resolved") is True
+        if case_id == "MGL5-INF-0212":
+            return observed.get("broken") is True if variant == "negative" else observed.get("is_symlink") is True and observed.get("target_exists") is True and observed.get("resolved_to_target") is True
+        if case_id == "MGL5-INF-0213":
+            return observed.get("write_blocked") is True and observed.get("target_outside") is True if variant == "negative" else observed.get("allowed") is True and observed.get("write_blocked") is False
+        if case_id == "MGL5-INF-0214":
+            return observed.get("same_inode") is False and observed.get("same_content") is False if variant == "negative" else observed.get("same_inode") is True and observed.get("same_content") is True
+        if case_id == "MGL5-INF-0215":
+            return observed.get("separate_names_distinct_inode") is False and observed.get("hardlink_same_inode") is True if variant == "negative" else observed.get("separate_names_distinct_inode") is True and observed.get("hardlink_same_inode") is True
+        if case_id == "MGL5-INF-0216":
+            return observed.get("enospc") is False and observed.get("write_completed") is True if variant == "negative" else observed.get("enospc") is False and observed.get("write_completed") is True and observed.get("available_bytes") == 0
+        if case_id == "MGL5-INF-0217":
+            return observed.get("enospc") is False and observed.get("entries_created") == (1 if variant == "boundary" else 3) and observed.get("byte_space_remaining") > 0
+        if case_id == "MGL5-INF-0219":
+            return observed.get("path_rejected") is True if variant == "negative" else observed.get("total_consistent") is True and observed.get("free_consistent") is True
+        if case_id == "MGL5-INF-0223":
+            return observed.get("source_readable") is False if variant == "negative" else observed.get("source_readable") is True and observed.get("header_valid") is True
+        if case_id == "MGL5-INF-0226":
+            return observed.get("process_missing") is True if variant == "negative" else observed.get("pid_namespace_identified") is True and observed.get("nspid_depth", 0) >= 1
+        if case_id == "MGL5-INF-0233":
+            return observed.get("value") is None and observed.get("secret_leaked") is False if variant == "negative" else observed.get("value") == "" and observed.get("secret_leaked") is False
+        if case_id == "MGL5-INF-0234":
+            return observed.get("selected") == ("second" if variant == "negative" else "first") and bool(observed.get("absolute_path"))
+        if case_id == "MGL5-INF-0236":
+            return observed.get("load_succeeded") is True and observed.get("install_attempted") is False if variant == "negative" else observed.get("error_identified") is True and observed.get("install_attempted") is False
+        if case_id == "MGL5-INF-0237":
+            return observed.get("source_readable") is False if variant == "negative" else observed.get("unprivileged") is True and isinstance(observed.get("effective_capabilities"), int)
+        if case_id == "MGL5-INF-0238":
+            return observed.get("blocked") is True if variant == "negative" else observed.get("authorized") is True and observed.get("blocked") is False
+        if case_id == "MGL5-INF-0243":
+            return observed.get("archive_valid") is False and observed.get("original_preserved") is True if variant == "negative" else observed.get("archive_valid") is True and observed.get("hashes_match") is True and observed.get("restored_count") == 0
+        if case_id == "MGL5-INF-0244":
+            return observed.get("overwrite_blocked") is True and observed.get("original_preserved") is True if variant == "negative" else observed.get("restored") is True and observed.get("original_preserved") is True
+        if case_id == "MGL5-INF-0247":
+            return observed.get("source_readable") is False if variant == "negative" else observed.get("consistent") is True
+        if case_id == "MGL5-INF-0249":
+            return observed.get("dependency_broken") is False and observed.get("dependent_stage_allowed") is True if variant == "negative" else observed.get("dependency_broken") is True and observed.get("dependent_stage_allowed") is False and len(observed.get("missing", [])) == 1
+        if case_id == "MGL5-INF-0250":
+            return observed.get("issue_count") == (1 if variant == "boundary" else 0) and observed.get("destructive_actions") == 0
         return False
 
 
