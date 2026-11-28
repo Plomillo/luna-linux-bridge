@@ -3,7 +3,7 @@
 **Audit date:** 2026-11-28  
 **Repository:** `Plomillo/luna-linux-bridge`  
 **Branch:** `work/c05-animal-inf0065-apk-inventory-20261128`  
-**Audited code head:** `78a5297208eef4b27e52acdd786262fa8c1a3a31`  
+**Audited code head:** `57b8942f40dabce794a2d3f8e72f18e5d4418d63`  
 **Normative source:** `PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt`  
 **Source Git blob:** `c259b6bca37fdfc9711ffda07b3e388e3b9774ff`  
 **Source SHA-256:** `f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf`  
@@ -21,12 +21,12 @@ The historical `CASE_ROOT_CAUSE_REGISTER.jsonl` was joined by exact `CASE_ID` ag
 
 | Historical reason | Missing cases | Interpretation |
 |---|---:|---|
-| `NO_REGISTERED_CAPABILITY` | 699 | No executor capability was registered for the case in the historical investigation. |
+| `NO_REGISTERED_CAPABILITY` | 700 | No executor capability was registered for the case in the historical investigation. |
 | `LAB_ARTIFACT_NOT_IN_SOURCE` | 32 | The investigation did not find the required lab artifact in the source/tree. |
 | `OPERATION_NAMES_THE_ACTION` | 1 | The operation names an action but does not provide enough executable intent/arguments. |
 | **Total** | **732** | **All remain without a compiled normal plan.** |
 
-The register marks every historical root cause as `HYPOTHESIS`; these are diagnostic classifications, not independently certified truths. The 699 count is not proof that 699 cases are impossible. It means the repository has not yet supplied the corresponding registered capabilities and plans. The 32 artifact cases require a source/fixture provenance resolution; their fixtures must not be fabricated. The single underspecified operation must remain blocked until its missing semantics are resolved from authoritative source material.
+The register marks every historical root cause as `HYPOTHESIS`; these are diagnostic classifications, not independently certified truths. The 700 count is not proof that 700 cases are impossible. It means the repository has not yet supplied the corresponding registered capabilities and plans. The 31 remaining artifact cases require a source/fixture provenance resolution; their fixtures must not be fabricated. The single underspecified operation must remain blocked until its missing semantics are resolved from authoritative source material.
 
 ## Distribution of the current 732 by source domain
 
