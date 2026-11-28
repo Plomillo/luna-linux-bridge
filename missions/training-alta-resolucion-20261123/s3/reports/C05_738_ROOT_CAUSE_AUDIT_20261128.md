@@ -3,7 +3,7 @@
 **Audit date:** 2026-11-28  
 **Repository:** `Plomillo/luna-linux-bridge`  
 **Branch:** `work/c05-animal-inf0065-apk-inventory-20261128`  
-**Audited code head:** `f3b9e7627f808007ae1e5761e88eb37e1099d3bb`  
+**Audited code head:** `ee242e66065954f34219ec7fa3ef23bb0cf3c627`  
 **Normative source:** `PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt`  
 **Source Git blob:** `c259b6bca37fdfc9711ffda07b3e388e3b9774ff`  
 **Source SHA-256:** `f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf`  
@@ -22,15 +22,15 @@ The historical `CASE_ROOT_CAUSE_REGISTER.jsonl` was joined by exact `CASE_ID` ag
 | Historical reason | Missing cases | Interpretation |
 |---|---:|---|
 | `NO_REGISTERED_CAPABILITY` | 700 | No executor capability was registered for the case in the historical investigation. |
-| `LAB_ARTIFACT_NOT_IN_SOURCE` | 31 | The investigation did not find the required lab artifact in the source/tree. |
+| `SOURCE_AUTHORIZED_FIXTURE_NOT_MATERIALIZED` | 31 | The source explicitly authorizes creating a typed minimal fixture; the fixture has not yet been authored. |
 | `OPERATION_NAMES_THE_ACTION` | 1 | The operation names an action but does not provide enough executable intent/arguments. |
 | **Total** | **732** | **All remain without a compiled normal plan.** |
 
-The 31 currently unresolved fixture/artifact IDs are: `INF-0222, INF-0227, INF-0229, INF-0232, INF-0264, INF-0270, INF-0273, INF-0281, INF-0289, INF-0294, INF-0325, INF-0335, INF-0339, INF-0366, INF-0367, INF-0370, INF-0375, INF-0385, INF-0390, INF-0398, INF-0471, INF-0525, INF-0529, INF-0536, INF-0541, INF-0569, INF-0760, INF-0853, INF-0855, INF-0868, INF-0956`. The one remaining underspecified operation is `INF-0451`.
+The 31 currently unresolved source-authorized fixture IDs are: `INF-0222, INF-0227, INF-0229, INF-0232, INF-0264, INF-0270, INF-0273, INF-0281, INF-0289, INF-0294, INF-0325, INF-0335, INF-0339, INF-0366, INF-0367, INF-0370, INF-0375, INF-0385, INF-0390, INF-0398, INF-0471, INF-0525, INF-0529, INF-0536, INF-0541, INF-0569, INF-0760, INF-0853, INF-0855, INF-0868, INF-0956`. The one remaining underspecified operation is `INF-0451`.
 
 Source inspection also corrected one historical false classification: `INF-0260` was marked `LAB_ARTIFACT_NOT_IN_SOURCE`, but its authoritative source explicitly instructs the implementer to create a typed minimal fixture and supplies no required literal artifact. The local authoritative DNS fixture now implements that instruction, so INF-0260 is no longer in the missing-artifact count.
 
-The register marks every historical root cause as `HYPOTHESIS`; these are diagnostic classifications, not independently certified truths. The 700 count is not proof that 700 cases are impossible. It means the repository has not yet supplied the corresponding registered capabilities and plans. The 31 remaining artifact cases require a source/fixture provenance resolution; their fixtures must not be fabricated. The single underspecified operation must remain blocked until its missing semantics are resolved from authoritative source material.
+The register marks every historical root cause as `HYPOTHESIS`; these are diagnostic classifications, not independently certified truths. The 700 count is not proof that 700 cases are impossible. It means the repository has not yet supplied the corresponding registered capabilities and plans. The 31 fixture cases are actionable: every one of their source blocks explicitly says `literales=ninguno explícito. Crear fixture tipado mínimo`. The historical `LAB_ARTIFACT_NOT_IN_SOURCE` label therefore confuses an uncreated fixture with a missing source artifact. Build those fixtures strictly from each case's operation and acceptance criterion, freeze their hashes, and preserve source provenance. Only INF-0451 remains semantically underspecified and must stay blocked until its meaning is resolved from authoritative material.
 
 ## Distribution of the current 732 by source domain
 
