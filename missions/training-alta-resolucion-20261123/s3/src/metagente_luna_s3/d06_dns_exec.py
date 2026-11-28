@@ -39,7 +39,6 @@ def _rr(owner: str, rtype: int, ttl: int, data: bytes) -> bytes:
 def _response(query: bytes, case_id: str, variant: str) -> bytes | None:
     ident = struct.unpack_from("!H", query, 0)[0]
     qname, offset = _decode_name(query, 12)
-    qtype = struct.unpack_from("!H", query, offset)[0]
     question = query[12:offset + 4]
     rcode = 0
     answers: list[bytes] = []
@@ -137,7 +136,6 @@ def dns_probe(case_id: str, variant: str, fixture: dict) -> dict:
         "MGL5-INF-0261": "timeout.lab.test",
         "MGL5-INF-0262": "ttl.lab.test",
     }[case_id]
-    received: list[bytes] = []
     requests = 0
     server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     server.bind(("127.0.0.1", 0))
@@ -175,7 +173,6 @@ def dns_probe(case_id: str, variant: str, fixture: dict) -> dict:
         client.sendto(_query(qname, qtype, ident), address)
         try:
             response, _ = client.recvfrom(4096)
-            received.append(response)
             response_hex = response.hex()
             parsed = _parse_response(response)
         except socket.timeout:
@@ -192,13 +189,11 @@ def dns_probe(case_id: str, variant: str, fixture: dict) -> dict:
     cycle_detected = False
     if case_id == "MGL5-INF-0259":
         visited = {qname}
-        current = qname
         for target in cname_targets:
             if target in visited:
                 cycle_detected = True
                 break
             visited.add(target)
-            current = target
     return {
         "rejected": False,
         "case_id": case_id,
