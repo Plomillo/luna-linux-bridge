@@ -128,6 +128,29 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
         else:
             ok = observed.get("total_consistent") is True and observed.get("free_consistent") is True and observed.get("reference_available") is True
         return {"ok": ok, "method": "statvfs cross-check against shutil.disk_usage"}
+    if case_id == "MGL5-INF-0221":
+        if variant == "negative":
+            return {"ok": observed.get("process_missing") is True, "method": "nonexistent PID procfs rejection"}
+        pid = observed.get("pid")
+        try:
+            status = Path(f"/proc/{pid}/status").read_text(encoding="ascii")
+        except OSError:
+            return {"ok": False, "method": "independent procfs status read"}
+        metrics = {}
+        for line in status.splitlines():
+            if line.startswith(("VmRSS:", "VmSize:")):
+                key, value, *_ = line.split()
+                metrics[key.rstrip(":")] = int(value)
+        ok = (
+            observed.get("process_missing") is False
+            and observed.get("metrics_valid") is True
+            and isinstance(observed.get("rss_kib"), int)
+            and isinstance(observed.get("vsz_kib"), int)
+            and observed.get("vsz_kib") >= observed.get("rss_kib") >= 0
+            and metrics.get("VmSize", 0) >= metrics.get("VmRSS", 0) >= 0
+            and metrics.get("VmSize", 0) > 0
+        )
+        return {"ok": ok, "method": "independent /proc/PID/status VmRSS and VmSize cross-check"}
     if case_id == "MGL5-INF-0223":
         if variant == "negative":
             ok = observed.get("source_readable") is False
