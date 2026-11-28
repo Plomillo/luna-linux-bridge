@@ -107,6 +107,7 @@ def _parse_response(packet: bytes) -> dict:
             raise ValueError("truncated resource record")
         rtype, rclass, ttl, length = struct.unpack_from("!HHIH", packet, offset)
         offset += 10
+        rdata_offset = offset
         data = packet[offset:offset + length]
         if len(data) != length:
             raise ValueError("truncated resource data")
@@ -116,7 +117,7 @@ def _parse_response(packet: bytes) -> dict:
         elif rtype == 28 and length == 16:
             value = str(ipaddress.IPv6Address(data))
         elif rtype == 5:
-            value, _ = _decode_name(packet, offset)
+            value, _ = _decode_name(packet, rdata_offset)
         else:
             value = data.hex()
         answers.append({"owner": owner, "type": rtype, "class": rclass, "ttl": ttl, "value": value})
