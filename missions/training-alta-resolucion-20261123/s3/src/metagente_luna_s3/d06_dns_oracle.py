@@ -134,6 +134,7 @@ def dns_probe_oracle(arguments: dict, observed: dict) -> dict:
         if variant == "normal":
             ok = (
                 rcode == 0
+                and len(answers) == 1
                 and answers[0]["type"] == 1
                 and answers[0]["value"] == "192.0.2.23"
                 and last_ttl == 1
