@@ -660,7 +660,7 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         if case_id == "MGL5-INF-0233":
             return observed.get("value") is None and observed.get("secret_leaked") is False if variant == "negative" else observed.get("value") == "" and observed.get("secret_leaked") is False
         if case_id == "MGL5-INF-0234":
-            return observed.get("selected") == ("second" if variant == "negative" else "first") and bool(observed.get("absolute_path"))
+            return observed.get("selected") == ("second" if variant == "negative" else "first") and observed.get("absolute_path_verified") is True
         if case_id == "MGL5-INF-0236":
             return observed.get("load_succeeded") is True and observed.get("install_attempted") is False if variant == "negative" else observed.get("error_identified") is True and observed.get("install_attempted") is False
         if case_id == "MGL5-INF-0237":
