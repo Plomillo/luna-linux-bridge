@@ -30,7 +30,7 @@ def _assemble_and_link_shared(directory: Path, name: str = "add_two") -> Path:
     shared = directory / "libfixture.so"
     source.write_text(
         f".text\n.globl {name}\n.type {name},@function\n{name}:\n"
-        "leaq (%rdi,%rsi), %rax\nret\n.size add_two, .-add_two\n",
+        "leaq (%rdi,%rsi), %rax\nret\n.size add_two, .-add_two\n.section .note.GNU-stack,\"\",@progbits\n",
         encoding="utf-8",
     )
     assembled = _run([_binutils()["as"], "--64", "-o", str(obj), str(source)], directory)

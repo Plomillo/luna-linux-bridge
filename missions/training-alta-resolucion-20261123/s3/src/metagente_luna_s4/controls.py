@@ -1176,6 +1176,7 @@ def run_controls() -> list[dict]:
                 "run_kind": result["run_kind"],
                 "control_metadata": result["control_metadata"],
                 "observed": result["observed"],
+                "stderr": result.get("stderr"),
                 "accepted": accepts(item["expect"], result["observed"], result["lifecycle_status"]),
             }
         record["control_status"] = "PRESENT" if controls and all(item["accepted"] for item in record["controls"].values()) else "MISSING"
