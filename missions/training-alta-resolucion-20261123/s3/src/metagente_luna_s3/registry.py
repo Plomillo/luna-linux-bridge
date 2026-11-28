@@ -35,6 +35,8 @@ from metagente_luna_s3 import (
     d04_runtime_oracle,
     d05_exec,
     d05_oracle,
+    d06_dns_exec,
+    d06_dns_oracle,
     format_exec,
     format_oracle,
     more_exec,
@@ -757,3 +759,25 @@ REGISTRY["d05_os_probe"] = _cap(
 EXECUTORS["d05_os_probe"] = d05_exec.os_probe
 ORACLES["d05_os_probe_independent"] = d05_oracle.os_probe_oracle
 ORACLES["d05_os_probe"] = d05_oracle.os_probe_oracle
+
+
+_D06_DNS_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-02(57|58|59|60|61|62)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "properties": {"timeout_seconds": {"type": "number", "minimum": 0.05, "maximum": 1.0}},
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d06_dns_probe"] = _cap(
+    "d06_dns_probe", "d06_dns_probe_independent", _D06_DNS_SCHEMA
+)
+EXECUTORS["d06_dns_probe"] = d06_dns_exec.dns_probe
+ORACLES["d06_dns_probe_independent"] = d06_dns_oracle.dns_probe_oracle
+ORACLES["d06_dns_probe"] = d06_dns_oracle.dns_probe_oracle
