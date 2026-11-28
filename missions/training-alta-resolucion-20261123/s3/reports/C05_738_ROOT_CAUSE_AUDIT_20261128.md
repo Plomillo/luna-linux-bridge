@@ -3,7 +3,7 @@
 **Audit date:** 2026-11-28  
 **Repository:** `Plomillo/luna-linux-bridge`  
 **Branch:** `work/c05-animal-inf0065-apk-inventory-20261128`  
-**Audited code head:** `fcd2fc6b6d5531ea13a3863a2469655c37711f03`  
+**Audited code head:** `78a5297208eef4b27e52acdd786262fa8c1a3a31`  
 **Normative source:** `PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt`  
 **Source Git blob:** `c259b6bca37fdfc9711ffda07b3e388e3b9774ff`  
 **Source SHA-256:** `f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf`  
@@ -13,7 +13,7 @@
 
 The current plan compiler materializes only cases that already have a typed normal specification, both authored controls, and registered capabilities. It does not author plans. The interpreter is intentionally not allowed to promote a candidate to an executable normal plan. This is a fail-closed control, not a plan-generation mechanism.
 
-The source corpus contains exactly 1,000 unique ordered INF cases. The current twelve plan modules contain 262 unique case IDs. The remaining population is therefore 738 cases without a compiled executable plan. The arithmetic is independently reproducible from the source IDs and the plan-module inventory.
+The source corpus contains exactly 1,000 unique ordered INF cases. The current twelve plan modules contain 268 unique case IDs. The remaining population is therefore 738 cases without a compiled executable plan. The arithmetic is independently reproducible from the source IDs and the plan-module inventory.
 
 ## Root-cause classification of the 738
 
@@ -21,12 +21,12 @@ The historical `CASE_ROOT_CAUSE_REGISTER.jsonl` was joined by exact `CASE_ID` ag
 
 | Historical reason | Missing cases | Interpretation |
 |---|---:|---|
-| `NO_REGISTERED_CAPABILITY` | 705 | No executor capability was registered for the case in the historical investigation. |
+| `NO_REGISTERED_CAPABILITY` | 699 | No executor capability was registered for the case in the historical investigation. |
 | `LAB_ARTIFACT_NOT_IN_SOURCE` | 32 | The investigation did not find the required lab artifact in the source/tree. |
 | `OPERATION_NAMES_THE_ACTION` | 1 | The operation names an action but does not provide enough executable intent/arguments. |
-| **Total** | **738** | **All remain without a compiled normal plan.** |
+| **Total** | **732** | **All remain without a compiled normal plan.** |
 
-The register marks every historical root cause as `HYPOTHESIS`; these are diagnostic classifications, not independently certified truths. The 705 count is not proof that 705 cases are impossible. It means the repository has not yet supplied the corresponding registered capabilities and plans. The 32 artifact cases require a source/fixture provenance resolution; their fixtures must not be fabricated. The single underspecified operation must remain blocked until its missing semantics are resolved from authoritative source material.
+The register marks every historical root cause as `HYPOTHESIS`; these are diagnostic classifications, not independently certified truths. The 699 count is not proof that 699 cases are impossible. It means the repository has not yet supplied the corresponding registered capabilities and plans. The 32 artifact cases require a source/fixture provenance resolution; their fixtures must not be fabricated. The single underspecified operation must remain blocked until its missing semantics are resolved from authoritative source material.
 
 ## Distribution of the 738 by source domain
 
@@ -39,7 +39,7 @@ The corpus contains 20 domains with 50 cases each. Current materialization is hi
 | D03 | 48 | 2 |
 | D04 | 50 | 0 |
 | D05 | 31 | 19 |
-| D06 | 6 | 44 |
+| D06 | 12 | 38 |
 | D07 | 1 | 49 |
 | D08 | 0 | 50 |
 | D09 | 2 | 48 |
@@ -54,15 +54,15 @@ The corpus contains 20 domains with 50 cases each. Current materialization is hi
 | D18 | 0 | 50 |
 | D19 | 0 | 50 |
 | D20 | 0 | 50 |
-| **Total** | **262** | **738** |
+| **Total** | **268** | **732** |
 
 This is not a uniform 738-case execution failure. It is predominantly an authoring/capability coverage gap concentrated in D06–D20, with 44 missing cases already in D06 alone.
 
 ## Specific source-grounded example: D06
 
-Cases INF-0251 through INF-0256 already have plans. The remaining D06 cases INF-0257 through INF-0300 require DNS, TCP/UDP, MTU, HTTP, TLS, sockets, load balancing, health checks, replication, partition handling, leader election, messaging, retries, distributed idempotency, and multi-worker recovery.
+Cases INF-0251 through INF-0256 already had plans. New source-bound loopback DNS plans now cover INF-0257 through INF-0262 (A, AAAA, CNAME, NXDOMAIN, timeout, and TTL). The remaining D06 cases INF-0263 through INF-0300 require DNS cache, TCP/UDP, MTU, HTTP, TLS, sockets, load balancing, health checks, replication, partition handling, leader election, messaging, retries, distributed idempotency, and multi-worker recovery.
 
-The existing registry contains IPv4/IPv6/CIDR capabilities, but no corresponding registered DNS/TCP/UDP/HTTP/TLS/distributed-system executors for INF-0257–0300. This is why adding more interpreter heuristics alone cannot close D06. These cases need dedicated local, controlled fixtures, typed executors, independent observation/oracles, and authored negative/boundary controls. Operations that require packet shaping, network namespaces, multiple workers, or cluster semantics must be run in a harness that actually supplies those facilities; a pure in-memory assertion must not be mislabeled as a network execution.
+The registry now includes a loopback-only DNS protocol executor and independent packet oracle for INF-0257–0262. It still lacks DNS-cache/TCP/UDP/HTTP/TLS/distributed-system executors for INF-0263–0300. This is why adding more interpreter heuristics alone cannot close D06. These cases need dedicated local, controlled fixtures, typed executors, independent observation/oracles, and authored negative/boundary controls. Operations that require packet shaping, network namespaces, multiple workers, or cluster semantics must be run in a harness that actually supplies those facilities; a pure in-memory assertion must not be mislabeled as a network execution.
 
 ## Corrective actions
 
@@ -78,10 +78,14 @@ The existing registry contains IPv4/IPv6/CIDR capabilities, but no corresponding
 
 The latest unit/adversarial run failed INF-0218 because its read-only target discovery only examined a mount root, a short hard-coded path list, and immediate directory entries. It missed eligible regular files nested deeper under read-only pseudo-filesystem mounts. The executor has now been patched to perform bounded, non-symlink traversal (depth 4, at most 512 entries), retain the most-specific read-only mount check, and require a regular file with write permission bits so the kernel's read-only mount policy—not a chmod-only fixture—must deny the open. This patch is pending CI verification.
 
+## D06 DNS implementation appended after the initial audit
+
+Six additional plans were appended for INF-0257–0262. They use a local UDP DNS fixture bound to 127.0.0.1 only, decode the wire response independently, and include negative/boundary controls for A, AAAA, CNAME chains/cycles, NXDOMAIN versus timeout, and TTL reporting. The test workflow builds the pinned restricted worker and executes the DNS cases with Docker `--network none`; this is intended to ensure the fixture does not rely on external network access. The updated plan census is 268/1,000, with 732 still unplanned. This append is pending the current CI and restricted-container results.
+
 ## Status
 
 - Unique source cases: **1,000**
-- Materialized typed plans with both controls: **262**
-- Cases without compiled executable plans: **738**
+- Materialized typed plans with both controls: **268** (six new D06 DNS plans; CI pending)
+- Cases without compiled executable plans: **732**
 - C05: **NOT_PASSED / NOT_CERTIFIED**
 - This report is a source-grounded diagnosis and remediation queue; it is not execution evidence and does not claim any of the 738 cases have been completed.
