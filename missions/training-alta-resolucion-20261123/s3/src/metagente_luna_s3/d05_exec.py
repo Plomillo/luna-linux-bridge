@@ -647,6 +647,29 @@ def _diagnostic_probe(variant: str) -> dict:
     }
 
 
+def _memory_metrics_probe(variant: str) -> dict:
+    pid = 999999999 if variant == "negative" else 1 if variant == "boundary" else os.getpid()
+    source = Path(f"/proc/{pid}/statm")
+    try:
+        fields = source.read_text(encoding="ascii").split()
+        if len(fields) < 2:
+            return {"process_missing": False, "metrics_valid": False, "pid": pid}
+        page_size = os.sysconf("SC_PAGE_SIZE")
+        virtual_bytes = int(fields[0]) * page_size
+        resident_bytes = int(fields[1]) * page_size
+    except (OSError, ValueError, IndexError):
+        return {"process_missing": True, "metrics_valid": False, "pid": pid}
+    return {
+        "process_missing": False,
+        "metrics_valid": virtual_bytes >= resident_bytes >= 0 and virtual_bytes > 0,
+        "pid": pid,
+        "rss_kib": resident_bytes // 1024,
+        "vsz_kib": virtual_bytes // 1024,
+        "rss_vsz_distinct": virtual_bytes != resident_bytes,
+        "source": "procfs-statm",
+    }
+
+
 def os_probe(case_id: str, variant: str, fixture: dict) -> dict:
     """Execute one D05 case with real OS calls and isolated temporary resources."""
     if variant not in {"normal", "negative", "boundary"} or not isinstance(fixture, dict):
@@ -704,6 +727,8 @@ def os_probe(case_id: str, variant: str, fixture: dict) -> dict:
         return {"case_id": case_id, "variant": variant, **_inode_quota_probe(variant)}
     if case_id == "MGL5-INF-0219":
         return {"case_id": case_id, "variant": variant, **_statvfs_probe(variant)}
+    if case_id == "MGL5-INF-0221":
+        return {"case_id": case_id, "variant": variant, **_memory_metrics_probe(variant)}
     if case_id == "MGL5-INF-0223":
         return {"case_id": case_id, "variant": variant, **_swap_probe(variant)}
     if case_id == "MGL5-INF-0226":
