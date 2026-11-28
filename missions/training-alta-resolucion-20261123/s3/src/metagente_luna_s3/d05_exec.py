@@ -346,7 +346,7 @@ def _statvfs_probe(variant: str) -> dict:
         stats = os.statvfs(directory)
         usage = shutil.disk_usage(directory)
         total = stats.f_blocks * stats.f_frsize
-        free = stats.f_bfree * stats.f_frsize
+        free = stats.f_bavail * stats.f_frsize
         tolerance = max(stats.f_frsize, 4096)
         return {
             "path_rejected": False,
