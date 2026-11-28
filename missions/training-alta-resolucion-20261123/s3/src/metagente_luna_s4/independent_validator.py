@@ -632,6 +632,45 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     if expect == "finally-empty-exception-once": return completed and observed.get("error_type") == "ValueError" and observed.get("error_message") == "" and observed.get("finalizer_count") == 1
     if expect == "raii-normal-exit-releases": return completed and observed.get("exit_path") == "normal_exit" and observed.get("bytes_consumed") == 7 and observed.get("released") is True and observed.get("release_count") == 1
     if expect == "raii-empty-early-exit-releases": return completed and observed.get("exit_path") == "early_exit" and observed.get("bytes_consumed") == 0 and observed.get("released") is True and observed.get("release_count") == 1
+
+    if expect == "race-invalid-fixture-rejected": return completed and observed.get("rejected") is True
+    if expect == "race-single-thread-boundary": return completed and observed.get("all_exact") is True and observed.get("totals") == [1] * 100
+    if expect == "deadlock-invalid-timeout-rejected": return completed and observed.get("rejected") is True
+    if expect == "deadlock-cycle-bounded": return completed and observed.get("cycle_detected") is True and observed.get("timeout_prevented_permanent_wait") is True and sorted(observed.get("thread_outcomes", [])) == ["thread-A:timeout", "thread-B:timeout"]
+    if expect == "mutex-invalid-workers-rejected": return completed and observed.get("rejected") is True
+    if expect == "mutex-single-critical-section": return completed and observed.get("visits") == 1 and observed.get("maximum_active") == 1
+    if expect == "atomic-zero-increments-rejected": return completed and observed.get("rejected") is True
+    if expect == "atomic-single-increment": return completed and observed.get("value") == 1 and observed.get("race_free") is True
+    if expect == "queue-wrong-message-count-rejected": return completed and observed.get("rejected") is True
+    if expect == "queue-single-slot-no-loss": return completed and observed.get("consumed") == 10000 and observed.get("lost") == 0 and observed.get("duplicates") == 0 and observed.get("unique") == 10000
+    if expect == "immutable-zero-readers-rejected": return completed and observed.get("rejected") is True
+    if expect == "immutable-empty-tuple": return completed and observed.get("reader_count") == 1 and observed.get("sums") == [0] and observed.get("write_rejected") is True
+    if expect == "api-missing-required-field": return completed and observed.get("status") == 400
+    if expect == "api-minimal-valid-contract": return completed and observed.get("status") == 201
+    if expect == "idempotency-empty-key-rejected": return completed and observed.get("rejected") is True
+    if expect == "idempotency-single-request-one-effect": return completed and observed.get("requests") == 1 and observed.get("effects") == 1
+    if expect == "pagination-empty-total-rejected": return completed and observed.get("rejected") is True
+    if expect == "pagination-single-record": return completed and observed.get("page_sizes") == [1] and observed.get("unique_ids") == 1
+    if expect == "validation-invalid-inputs-controlled": return completed and observed.get("corruption") is False and all(row.get("accepted") is False for row in observed.get("results", []))
+    if expect == "validation-minimal-string-accepted": return completed and observed.get("results") == [{"accepted": True, "normalized": "x"}]
+    if expect == "sql-injection-treated-as-data": return completed and observed.get("matched") == 0 and observed.get("rows") == [] and observed.get("query_parameterized") is True
+    if expect == "sql-exact-parameter-match": return completed and observed.get("matched") == 1 and observed.get("rows") == ["luna"]
+    if expect == "refactor-invalid-case-count-rejected": return completed and observed.get("rejected") is True
+    if expect == "refactor-zero-seed-equivalent": return completed and observed.get("cases") == 100 and observed.get("identical") is True
+    if expect == "modular-invalid-repository-data-rejected": return completed and observed.get("rejected") is True
+    if expect == "modular-empty-repository": return completed and observed.get("total") == 0 and observed.get("persisted") is False
+    if expect == "mutation-only-one-mutant-killed": return completed and observed.get("both_killed") is False and observed.get("mutations", {}).get("substitution", {}).get("killed") is True
+    if expect == "mutation-both-mutants-killed": return completed and observed.get("both_killed") is True
+    if expect == "integration-invalid-email-rejected": return completed and observed.get("rejected") is True
+    if expect == "integration-minimal-record-roundtrip": return completed and observed.get("inserted") is True and observed.get("recovered") is True
+    if expect == "acceptance-consent-required": return completed and observed.get("given") is True and observed.get("when") is False and observed.get("then", {}).get("created") is False
+    if expect == "acceptance-minimal-given-when-then": return completed and observed.get("contract_satisfied") is True
+    if expect == "fuzz-invalid-iteration-count-rejected": return completed and observed.get("rejected") is True
+    if expect == "fuzz-zero-seed-complete-run": return completed and observed.get("iterations") == 10000 and observed.get("crashes") == 0
+    if expect == "mutation-zero-delta-not-detected": return completed and observed.get("mutation_detected") is False
+    if expect == "mutation-alternate-delta-detected": return completed and observed.get("mutation_detected") is True
+    if expect == "build-difference-detected": return completed and observed.get("identical") is False and observed.get("build_a_sha256") != observed.get("build_b_sha256")
+    if expect == "build-minimal-reproducible": return completed and observed.get("identical") is True and observed.get("artifact_bytes", 0) > 0
     return False
 
 

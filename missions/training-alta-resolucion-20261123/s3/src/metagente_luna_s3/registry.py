@@ -25,6 +25,8 @@ from metagente_luna_s3 import (
     d01_oracle,
     d03_exec,
     d03_oracle,
+    d03_engineering_exec,
+    d03_engineering_oracle,
     format_exec,
     format_oracle,
     more_exec,
@@ -647,3 +649,33 @@ EXECUTORS.update({
     "finally_once": d03_exec.finally_once,
     "raii_release": d03_exec.raii_release,
 })
+
+
+# D03 engineering cases 0131-0150. Case 0142 is already implemented by
+# the confined capability and retains its original controls.
+_D03_ENGINEERING = {
+    "race_counter": ({"type":"object","required":["threads","increments","repetitions"],"properties":{"threads":{"type":"integer"},"increments":{"type":"integer"},"repetitions":{"type":"integer"}},"additionalProperties":False}, "race_counter_independent", d03_engineering_exec.race_counter, d03_engineering_oracle.race_counter_oracle),
+    "deadlock_probe": ({"type":"object","required":["timeout_seconds"],"properties":{"timeout_seconds":{"type":"number"}},"additionalProperties":False}, "deadlock_independent", d03_engineering_exec.deadlock_probe, d03_engineering_oracle.deadlock_oracle),
+    "mutex_section": ({"type":"object","required":["workers","iterations"],"properties":{"workers":{"type":"integer"},"iterations":{"type":"integer"}},"additionalProperties":False}, "mutex_independent", d03_engineering_exec.mutex_section, d03_engineering_oracle.mutex_oracle),
+    "atomic_counter": ({"type":"object","required":["workers","increments"],"properties":{"workers":{"type":"integer"},"increments":{"type":"integer"}},"additionalProperties":False}, "atomic_independent", d03_engineering_exec.atomic_counter, d03_engineering_oracle.atomic_oracle),
+    "producer_consumer": ({"type":"object","required":["messages","queue_capacity"],"properties":{"messages":{"type":"integer"},"queue_capacity":{"type":"integer"}},"additionalProperties":False}, "producer_consumer_independent", d03_engineering_exec.producer_consumer, d03_engineering_oracle.queue_oracle),
+    "immutable_sharing": ({"type":"object","required":["readers","values"],"properties":{"readers":{"type":"integer"},"values":{"type":"array","items":{"type":"integer"}}},"additionalProperties":False}, "immutable_independent", d03_engineering_exec.immutable_sharing, d03_engineering_oracle.immutable_oracle),
+    "api_contract": ({"type":"object","required":["payload"],"properties":{"payload":{"type":"object"}},"additionalProperties":False}, "api_contract_independent", d03_engineering_exec.api_contract, d03_engineering_oracle.api_oracle),
+    "idempotent_operation": ({"type":"object","required":["key","payload","repeats"],"properties":{"key":{"type":"string"},"payload":{"type":"object"},"repeats":{"type":"integer"}},"additionalProperties":False}, "idempotency_independent", d03_engineering_exec.idempotent_operation, d03_engineering_oracle.idempotency_oracle),
+    "paginate": ({"type":"object","required":["total","page_size"],"properties":{"total":{"type":"integer"},"page_size":{"type":"integer"}},"additionalProperties":False}, "pagination_independent", d03_engineering_exec.paginate, d03_engineering_oracle.pagination_oracle),
+    "validate_inputs": ({"type":"object","required":["values"],"properties":{"values":{"type":"array"}},"additionalProperties":False}, "validation_independent", d03_engineering_exec.validate_inputs, d03_engineering_oracle.validation_oracle),
+    "sql_parameterization": ({"type":"object","required":["payload"],"properties":{"payload":{"type":"string"}},"additionalProperties":False}, "sql_parameterization_independent", d03_engineering_exec.sql_parameterization, d03_engineering_oracle.sql_oracle),
+    "path_traversal": ({"type":"object","required":["requested"],"properties":{"requested":{"type":"string"}},"additionalProperties":False}, "path_traversal_independent", d03_engineering_exec.path_traversal, d03_engineering_oracle.path_oracle),
+    "refactor_equivalence": ({"type":"object","required":["count","seed"],"properties":{"count":{"type":"integer"},"seed":{"type":"integer"}},"additionalProperties":False}, "refactor_independent", d03_engineering_exec.refactor_equivalence, d03_engineering_oracle.refactor_oracle),
+    "modular_design": ({"type":"object","required":["values"],"properties":{"values":{"type":"array","items":{"type":"integer"}}},"additionalProperties":False}, "modular_design_independent", d03_engineering_exec.modular_design, d03_engineering_oracle.modular_oracle),
+    "mutation_suite": ({"type":"object","required":["variant"],"properties":{"variant":{"type":"string","enum":["standard","one_mutant","boundary"]}},"additionalProperties":False}, "mutation_suite_independent", d03_engineering_exec.mutation_suite, d03_engineering_oracle.mutation_suite_oracle),
+    "integration_flow": ({"type":"object","required":["name","email"],"properties":{"name":{"type":"string"},"email":{"type":"string"}},"additionalProperties":False}, "integration_flow_independent", d03_engineering_exec.integration_flow, d03_engineering_oracle.integration_oracle),
+    "acceptance_user": ({"type":"object","required":["name","email","consent"],"properties":{"name":{"type":"string"},"email":{"type":"string"},"consent":{"type":"boolean"}},"additionalProperties":False}, "acceptance_independent", d03_engineering_exec.acceptance_user, d03_engineering_oracle.acceptance_oracle),
+    "fuzz_parser": ({"type":"object","required":["iterations","seed"],"properties":{"iterations":{"type":"integer"},"seed":{"type":"integer"}},"additionalProperties":False}, "fuzz_independent", d03_engineering_exec.fuzz_parser, d03_engineering_oracle.fuzz_oracle),
+    "mutation_detection": ({"type":"object","required":["mutant_delta"],"properties":{"mutant_delta":{"type":"integer"}},"additionalProperties":False}, "mutation_detection_independent", d03_engineering_exec.mutation_detection, d03_engineering_oracle.mutation_detection_oracle),
+    "reproducible_build": ({"type":"object","required":["source_text","commit_id"],"properties":{"source_text":{"type":"string"},"commit_id":{"type":"string"},"perturb_second":{"type":"boolean"}},"additionalProperties":False}, "reproducible_build_independent", d03_engineering_exec.reproducible_build, d03_engineering_oracle.reproducible_oracle),
+}
+for _case_name, (_schema, _oracle_name, _executor, _oracle) in _D03_ENGINEERING.items():
+    REGISTRY[_case_name] = _cap(_case_name, _oracle_name, _schema)
+    EXECUTORS[_case_name] = _executor
+    ORACLES[_oracle_name] = _oracle

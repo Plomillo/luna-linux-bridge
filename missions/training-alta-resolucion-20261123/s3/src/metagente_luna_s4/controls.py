@@ -20,9 +20,10 @@ from metagente_luna_s4.batch5 import CASES as FIFTH
 from metagente_luna_s4.batch6 import CASES as SIXTH
 from metagente_luna_s4.d01_batch import CASES as FIRST
 from metagente_luna_s4.d03_batch import CASES as SEVENTH
+from metagente_luna_s4.d03_engineering_batch import CASES as EIGHTH
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH
 
 
 CONTROLS: dict[str, dict] = {}
@@ -408,6 +409,47 @@ def _build() -> None:
     _add("MGL5-INF-0129", "boundary", "finally_once", {"raise_error": True, "message": ""}, "finally-empty-exception-once")
     _add("MGL5-INF-0130", "negative", "raii_release", {"early_exit": False, "payload_hex": "7061796c6f6164"}, "raii-normal-exit-releases")
     _add("MGL5-INF-0130", "boundary", "raii_release", {"early_exit": True, "payload_hex": ""}, "raii-empty-early-exit-releases")
+
+
+    # D03 concurrency, API, security, and quality controls.
+    _add("MGL5-INF-0131", "negative", "race_counter", {"threads": 0, "increments": 100, "repetitions": 100}, "race-invalid-fixture-rejected")
+    _add("MGL5-INF-0131", "boundary", "race_counter", {"threads": 1, "increments": 1, "repetitions": 100}, "race-single-thread-boundary")
+    _add("MGL5-INF-0132", "negative", "deadlock_probe", {"timeout_seconds": 0}, "deadlock-invalid-timeout-rejected")
+    _add("MGL5-INF-0132", "boundary", "deadlock_probe", {"timeout_seconds": 0.01}, "deadlock-cycle-bounded")
+    _add("MGL5-INF-0133", "negative", "mutex_section", {"workers": 0, "iterations": 10}, "mutex-invalid-workers-rejected")
+    _add("MGL5-INF-0133", "boundary", "mutex_section", {"workers": 1, "iterations": 1}, "mutex-single-critical-section")
+    _add("MGL5-INF-0134", "negative", "atomic_counter", {"workers": 1, "increments": 0}, "atomic-zero-increments-rejected")
+    _add("MGL5-INF-0134", "boundary", "atomic_counter", {"workers": 1, "increments": 1}, "atomic-single-increment")
+    _add("MGL5-INF-0135", "negative", "producer_consumer", {"messages": 9999, "queue_capacity": 7}, "queue-wrong-message-count-rejected")
+    _add("MGL5-INF-0135", "boundary", "producer_consumer", {"messages": 10000, "queue_capacity": 1}, "queue-single-slot-no-loss")
+    _add("MGL5-INF-0136", "negative", "immutable_sharing", {"readers": 0, "values": [1, 2]}, "immutable-zero-readers-rejected")
+    _add("MGL5-INF-0136", "boundary", "immutable_sharing", {"readers": 1, "values": []}, "immutable-empty-tuple")
+    _add("MGL5-INF-0137", "negative", "api_contract", {"payload": {"name": "missing-email"}}, "api-missing-required-field")
+    _add("MGL5-INF-0137", "boundary", "api_contract", {"payload": {"name": "A", "email": "a@b.co"}}, "api-minimal-valid-contract")
+    _add("MGL5-INF-0138", "negative", "idempotent_operation", {"key": "", "payload": {"operation": "create"}, "repeats": 2}, "idempotency-empty-key-rejected")
+    _add("MGL5-INF-0138", "boundary", "idempotent_operation", {"key": "boundary-key", "payload": {"operation": "create"}, "repeats": 1}, "idempotency-single-request-one-effect")
+    _add("MGL5-INF-0139", "negative", "paginate", {"total": 0, "page_size": 100}, "pagination-empty-total-rejected")
+    _add("MGL5-INF-0139", "boundary", "paginate", {"total": 1, "page_size": 100}, "pagination-single-record")
+    _add("MGL5-INF-0140", "negative", "validate_inputs", {"values": [None, "", 17, "x" * 17]}, "validation-invalid-inputs-controlled")
+    _add("MGL5-INF-0140", "boundary", "validate_inputs", {"values": ["x"]}, "validation-minimal-string-accepted")
+    _add("MGL5-INF-0141", "negative", "sql_parameterization", {"payload": "' OR 1=1 --"}, "sql-injection-treated-as-data")
+    _add("MGL5-INF-0141", "boundary", "sql_parameterization", {"payload": "luna"}, "sql-exact-parameter-match")
+    _add("MGL5-INF-0143", "negative", "refactor_equivalence", {"count": 99, "seed": 143}, "refactor-invalid-case-count-rejected")
+    _add("MGL5-INF-0143", "boundary", "refactor_equivalence", {"count": 100, "seed": 0}, "refactor-zero-seed-equivalent")
+    _add("MGL5-INF-0144", "negative", "modular_design", {"values": ["not-an-integer"]}, "modular-invalid-repository-data-rejected")
+    _add("MGL5-INF-0144", "boundary", "modular_design", {"values": []}, "modular-empty-repository")
+    _add("MGL5-INF-0145", "negative", "mutation_suite", {"variant": "one_mutant"}, "mutation-only-one-mutant-killed")
+    _add("MGL5-INF-0145", "boundary", "mutation_suite", {"variant": "boundary"}, "mutation-both-mutants-killed")
+    _add("MGL5-INF-0146", "negative", "integration_flow", {"name": "Luna", "email": "invalid"}, "integration-invalid-email-rejected")
+    _add("MGL5-INF-0146", "boundary", "integration_flow", {"name": "A", "email": "a@b.co"}, "integration-minimal-record-roundtrip")
+    _add("MGL5-INF-0147", "negative", "acceptance_user", {"name": "Ada", "email": "ada@example.test", "consent": False}, "acceptance-consent-required")
+    _add("MGL5-INF-0147", "boundary", "acceptance_user", {"name": "A", "email": "a@b.co", "consent": True}, "acceptance-minimal-given-when-then")
+    _add("MGL5-INF-0148", "negative", "fuzz_parser", {"iterations": 9999, "seed": 148}, "fuzz-invalid-iteration-count-rejected")
+    _add("MGL5-INF-0148", "boundary", "fuzz_parser", {"iterations": 10000, "seed": 0}, "fuzz-zero-seed-complete-run")
+    _add("MGL5-INF-0149", "negative", "mutation_detection", {"mutant_delta": 0}, "mutation-zero-delta-not-detected")
+    _add("MGL5-INF-0149", "boundary", "mutation_detection", {"mutant_delta": 2}, "mutation-alternate-delta-detected")
+    _add("MGL5-INF-0150", "negative", "reproducible_build", {"source_text": "def f():\n    return 1\n", "commit_id": "fixture-150", "perturb_second": True}, "build-difference-detected")
+    _add("MGL5-INF-0150", "boundary", "reproducible_build", {"source_text": "x", "commit_id": "x", "perturb_second": False}, "build-minimal-reproducible")
 
 
 def accepts(expect: str, observed: dict, status: str) -> bool:
@@ -952,6 +994,46 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "finally-empty-exception-once": return control_completed and observed.get("error_type") == "ValueError" and observed.get("error_message") == "" and observed.get("finalizer_count") == 1
     if expect == "raii-normal-exit-releases": return control_completed and observed.get("exit_path") == "normal_exit" and observed.get("bytes_consumed") == 7 and observed.get("released") is True and observed.get("release_count") == 1
     if expect == "raii-empty-early-exit-releases": return control_completed and observed.get("exit_path") == "early_exit" and observed.get("bytes_consumed") == 0 and observed.get("released") is True and observed.get("release_count") == 1
+
+    if expect == "race-invalid-fixture-rejected": return control_completed and observed.get("rejected") is True
+    if expect == "race-single-thread-boundary": return control_completed and observed.get("all_exact") is True and observed.get("totals") == [1] * 100
+    if expect == "deadlock-invalid-timeout-rejected": return control_completed and observed.get("rejected") is True
+    if expect == "deadlock-cycle-bounded": return control_completed and observed.get("cycle_detected") is True and observed.get("timeout_prevented_permanent_wait") is True
+    if expect == "mutex-invalid-workers-rejected": return control_completed and observed.get("rejected") is True
+    if expect == "mutex-single-critical-section": return control_completed and observed.get("visits") == 1 and observed.get("maximum_active") == 1
+    if expect == "atomic-zero-increments-rejected": return control_completed and observed.get("rejected") is True
+    if expect == "atomic-single-increment": return control_completed and observed.get("value") == 1 and observed.get("race_free") is True
+    if expect == "queue-wrong-message-count-rejected": return control_completed and observed.get("rejected") is True
+    if expect == "queue-single-slot-no-loss": return control_completed and observed.get("consumed") == 10000 and observed.get("lost") == 0 and observed.get("duplicates") == 0
+    if expect == "immutable-zero-readers-rejected": return control_completed and observed.get("rejected") is True
+    if expect == "immutable-empty-tuple": return control_completed and observed.get("reader_count") == 1 and observed.get("sums") == [0] and observed.get("write_rejected") is True
+    if expect == "api-missing-required-field": return control_completed and observed.get("status") == 400
+    if expect == "api-minimal-valid-contract": return control_completed and observed.get("status") == 201
+    if expect == "idempotency-empty-key-rejected": return control_completed and observed.get("rejected") is True
+    if expect == "idempotency-single-request-one-effect": return control_completed and observed.get("requests") == 1 and observed.get("effects") == 1
+    if expect == "pagination-empty-total-rejected": return control_completed and observed.get("rejected") is True
+    if expect == "pagination-single-record": return control_completed and observed.get("page_sizes") == [1] and observed.get("unique_ids") == 1
+    if expect == "validation-invalid-inputs-controlled": return control_completed and observed.get("corruption") is False and all(row.get("accepted") is False for row in observed.get("results", []))
+    if expect == "validation-minimal-string-accepted": return control_completed and observed.get("results") == [{"accepted": True, "normalized": "x"}]
+    if expect == "sql-injection-treated-as-data": return control_completed and observed.get("matched") == 0 and observed.get("rows") == [] and observed.get("query_parameterized") is True
+    if expect == "sql-exact-parameter-match": return control_completed and observed.get("matched") == 1 and observed.get("rows") == ["luna"]
+    if expect == "refactor-invalid-case-count-rejected": return control_completed and observed.get("rejected") is True
+    if expect == "refactor-zero-seed-equivalent": return control_completed and observed.get("cases") == 100 and observed.get("identical") is True
+    if expect == "modular-invalid-repository-data-rejected": return control_completed and observed.get("rejected") is True
+    if expect == "modular-empty-repository": return control_completed and observed.get("total") == 0 and observed.get("persisted") is False
+    if expect == "mutation-only-one-mutant-killed": return control_completed and observed.get("both_killed") is False and observed.get("mutations", {}).get("substitution", {}).get("killed") is True
+    if expect == "mutation-both-mutants-killed": return control_completed and observed.get("both_killed") is True
+    if expect == "integration-invalid-email-rejected": return control_completed and observed.get("rejected") is True
+    if expect == "integration-minimal-record-roundtrip": return control_completed and observed.get("inserted") is True and observed.get("recovered") is True
+    if expect == "acceptance-consent-required": return control_completed and observed.get("given") is True and observed.get("when") is False and observed.get("then", {}).get("created") is False
+    if expect == "acceptance-minimal-given-when-then": return control_completed and observed.get("contract_satisfied") is True
+    if expect == "fuzz-invalid-iteration-count-rejected": return control_completed and observed.get("rejected") is True
+    if expect == "fuzz-zero-seed-complete-run": return control_completed and observed.get("iterations") == 10000 and observed.get("crashes") == 0
+    if expect == "mutation-zero-delta-not-detected": return control_completed and observed.get("mutation_detected") is False
+    if expect == "mutation-alternate-delta-detected": return control_completed and observed.get("mutation_detected") is True
+    if expect == "build-difference-detected": return control_completed and observed.get("identical") is False and observed.get("build_a_sha256") != observed.get("build_b_sha256")
+    if expect == "build-minimal-reproducible": return control_completed and observed.get("identical") is True and observed.get("artifact_bytes", 0) > 0
+
     return False
 
 
