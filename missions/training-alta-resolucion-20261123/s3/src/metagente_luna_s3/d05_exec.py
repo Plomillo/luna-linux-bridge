@@ -9,16 +9,16 @@ import hashlib
 import json
 import os
 import platform
-import signal
+import pwd
 import shutil
+import signal
 import stat
-import tarfile
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 from pathlib import Path
-import pwd
 
 
 def _exit_probe(code: int) -> dict:
@@ -506,7 +506,7 @@ def _backup_probe(variant: str) -> dict:
                     bundle.add(item, arcname=item.name)
             raw = archive.read_bytes()
             if variant == "negative":
-                raw = raw[: max(1, len(raw) // 2)]
+                raw = b"not-a-valid-tar-archive"
                 archive.write_bytes(raw)
             archive_valid = True
             try:
