@@ -7,7 +7,7 @@ from metagente_luna_s4.runner import execute
 
 
 def test_d05_operating_system_cases_have_three_identical_normal_runs_and_independent_oracles():
-    assert len(CASES) == 6
+    assert len(CASES) == 26
     for spec in CASES:
         runs = [
             execute(spec["capability_id"], spec["arguments"], spec["case_id"])
