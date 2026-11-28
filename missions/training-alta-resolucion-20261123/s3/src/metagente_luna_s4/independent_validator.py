@@ -78,6 +78,47 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         return False
     completed = lifecycle_status in {"EXECUTED", "FAIL"}
 
+    if expect in {
+        "d06-http-0272-negative",
+        "d06-http-0272-boundary",
+        "d06-http-0273-negative",
+        "d06-http-0273-boundary",
+        "d06-http-0274-negative",
+        "d06-http-0274-boundary",
+        "d06-http-0275-negative",
+        "d06-http-0275-boundary",
+        "d06-http-0278-negative",
+        "d06-http-0278-boundary",
+        "d06-http-0279-negative",
+        "d06-http-0279-boundary",
+        "d06-http-0280-negative",
+        "d06-http-0280-boundary",
+    }:
+        if not completed:
+            return False
+        parts = expect.split("-")
+        case_id = f"MGL5-INF-{parts[2]}"
+        variant = parts[3]
+        if observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        if observed.get("loopback_only") is not True or observed.get("external_network_used") is not False:
+            return False
+        if case_id == "MGL5-INF-0272":
+            return observed.get("status") == 200 and observed.get("contract_ok") is (variant == "boundary") and observed.get("headers", {}).get("content-type") == ("application/json" if variant == "boundary" else "text/plain")
+        if case_id == "MGL5-INF-0273":
+            return observed.get("status") == (400 if variant == "negative" else 201) and observed.get("resource_count") == (0 if variant == "negative" else 1)
+        if case_id == "MGL5-INF-0274":
+            return observed.get("version") == (2 if variant == "negative" else 1) and observed.get("write_requests") == 2
+        if case_id == "MGL5-INF-0275":
+            return observed.get("cycle_detected") is (variant == "negative") and observed.get("final_status") == (None if variant == "negative" else 200)
+        if case_id == "MGL5-INF-0278":
+            return observed.get("decompress_ok") is True and (observed.get("decompressed_hex") != observed.get("reference_hex") if variant == "negative" else observed.get("decompressed_hex") == "")
+        if case_id == "MGL5-INF-0279":
+            return observed.get("second_status") == (200 if variant == "negative" else 304) and observed.get("validator_sent") == ('"wrong"' if variant == "negative" else 'W/"v1"')
+        if case_id == "MGL5-INF-0280":
+            return observed.get("status") == 206 and observed.get("body_length") == (101 if variant == "negative" else 1)
+        return False
+
     if expect in {"d10-git-0451-negative", "d10-git-0451-boundary"}:
         if not completed or observed.get("case_id") != "MGL5-INF-0451":
             return False
