@@ -146,7 +146,7 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
         return {"ok": ok, "method": "allowlisted subprocess environment and secret exclusion"}
     if case_id == "MGL5-INF-0234":
         expected = "second" if variant == "negative" else "first"
-        ok = observed.get("completed") is True and observed.get("selected") == expected and bool(observed.get("absolute_path"))
+        ok = observed.get("completed") is True and observed.get("selected") == expected and observed.get("absolute_path_verified") is True
         return {"ok": ok, "method": "PATH-order resolution and absolute executable path"}
     if case_id == "MGL5-INF-0236":
         if variant == "negative":
