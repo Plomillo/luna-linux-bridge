@@ -78,6 +78,34 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         return False
     completed = lifecycle_status in {"EXECUTED", "FAIL"}
 
+    if expect.startswith("d05-"):
+        parts = expect.split("-")
+        if len(parts) != 3 or not completed:
+            return False
+        case_id = f"MGL5-INF-{parts[1]}"
+        variant = parts[2]
+        if observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        if case_id == "MGL5-INF-0201":
+            return observed.get("source_readable") is False if variant == "negative" else observed.get("source_readable") is True and bool(observed.get("kernel")) and bool(observed.get("architecture"))
+        if case_id == "MGL5-INF-0202":
+            return observed.get("pid_observed") is True and observed.get("exit_code") == (8 if variant == "negative" else 0)
+        if case_id == "MGL5-INF-0203":
+            return observed.get("forced") is True and observed.get("handled") is False if variant == "negative" else observed.get("ready") is True and observed.get("handled") is True and observed.get("return_code") == 0
+        if case_id == "MGL5-INF-0204":
+            return observed.get("forced") is False and observed.get("return_code") == 0 if variant == "negative" else observed.get("clean_exit") is True and observed.get("forced") is False
+        if case_id == "MGL5-INF-0205":
+            return observed.get("supported") is True and observed.get("zombie_seen") is True and observed.get("reaped") is True and observed.get("proc_entry_removed") is True
+        if case_id == "MGL5-INF-0206":
+            return observed.get("closed_descriptor_rejected") is True and observed.get("duplicate_valid") is False if variant == "negative" else observed.get("duplicate_valid") is True and observed.get("read_hex") == ""
+        if case_id == "MGL5-INF-0207":
+            return observed.get("invalid_limit_rejected") is True if variant == "negative" else observed.get("one_descriptor") is True and observed.get("closed") is True
+        if case_id == "MGL5-INF-0208":
+            return observed.get("actual_mode") == 0o600 if variant == "negative" else observed.get("actual_mode") == 0
+        if case_id == "MGL5-INF-0209":
+            return observed.get("actual_mode") == 0o600 if variant == "negative" else observed.get("actual_mode") == 0
+        return False
+
     if expect == "range-count-rejected": return completed and observed.get("rejected") is True
     if expect == "range-singleton": return completed and observed.get("rejected") is False and observed.get("count") == observed.get("nodes") == observed.get("found") == 1
     if expect == "scan-size-rejected": return completed and observed.get("rejected") is True
