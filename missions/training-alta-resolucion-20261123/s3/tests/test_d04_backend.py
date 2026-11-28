@@ -10,7 +10,7 @@ def test_d04_backend_cases_execute_real_linker_and_runtime_fixtures():
     assert len(CASES) == 9
     for spec in CASES:
         runs = [execute(spec["capability_id"], spec["arguments"], spec["case_id"]) for _ in range(3)]
-        assert all(row["execution_status"] == "EXECUTED" for row in runs), (spec["case_id"], runs)
+        assert all(row["execution_status"] == "EXECUTED" for row in runs), (spec["case_id"], [(row["execution_status"], row.get("stderr")) for row in runs])
         assert runs[0]["observed"] == runs[1]["observed"] == runs[2]["observed"]
         assert all(row["oracle_result"]["ok"] is True for row in runs), (spec["case_id"], runs)
 
@@ -31,7 +31,7 @@ def test_d04_backend_negative_and_boundary_controls_are_independently_adjudicate
                     "source": f"d04_backend_batch.py:{spec['case_id']}:{kind}",
                 },
             )
-            assert run["execution_status"] in {"EXECUTED", "FAIL"}
+            assert run["execution_status"] in {"EXECUTED", "FAIL"}, (spec["case_id"], kind, run.get("stderr"))
             assert accepts(item["expect"], run["observed"], run["lifecycle_status"]), (
                 spec["case_id"], kind, run
             )

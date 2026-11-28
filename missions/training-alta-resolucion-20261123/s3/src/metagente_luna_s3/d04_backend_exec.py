@@ -36,7 +36,7 @@ def _assemble_and_link_shared(directory: Path, name: str = "add_two") -> Path:
     assembled = _run([_binutils()["as"], "--64", "-o", str(obj), str(source)], directory)
     if assembled.returncode:
         raise RuntimeError(assembled.stderr.strip() or "assembler_failed")
-    linked = _run([_binutils()["ld"], "-shared", "-soname", shared.name, "-o", str(shared), str(obj)], directory)
+    linked = _run([_binutils()["ld"], "-shared", "-h", shared.name, "-o", str(shared), str(obj)], directory)
     if linked.returncode:
         raise RuntimeError(linked.stderr.strip() or "shared_link_failed")
     return shared
