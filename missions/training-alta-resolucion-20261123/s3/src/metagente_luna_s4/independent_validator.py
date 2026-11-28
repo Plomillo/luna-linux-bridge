@@ -95,7 +95,6 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         "d05-0219-negative", "d05-0219-boundary",
         "d05-0223-negative", "d05-0223-boundary",
         "d05-0226-negative", "d05-0226-boundary",
-        "d05-0233-negative", "d05-0233-boundary",
         "d05-0234-negative", "d05-0234-boundary",
         "d05-0236-negative", "d05-0236-boundary",
         "d05-0237-negative", "d05-0237-boundary",
