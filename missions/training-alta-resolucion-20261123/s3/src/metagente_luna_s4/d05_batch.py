@@ -57,6 +57,7 @@ CONTROL_SPECS = {
     "MGL5-INF-0207": {
         "negative": {"fixture":{"soft_limit":2,"hard_limit":1,"seed":207},"expect":"d05-0207-negative"},
         "boundary": {"fixture":{"one_descriptor":True,"seed":207,"boundary":True},"expect":"d05-0207-boundary"},
+    },
     "MGL5-INF-0211": {"negative":{"fixture":{"missing_path":True,"seed":211},"expect":"d05-0211-negative"},"boundary":{"fixture":{"empty_file":True,"seed":211,"boundary":True},"expect":"d05-0211-boundary"}},
     "MGL5-INF-0212": {"negative":{"fixture":{"broken_link":True,"seed":212},"expect":"d05-0212-negative"},"boundary":{"fixture":{"empty_target":True,"seed":212,"boundary":True},"expect":"d05-0212-boundary"}},
     "MGL5-INF-0213": {"negative":{"fixture":{"target":"outside-sandbox","seed":213},"expect":"d05-0213-negative"},"boundary":{"fixture":{"target":"inside-sandbox","seed":213,"boundary":True},"expect":"d05-0213-boundary"}},
@@ -77,5 +78,4 @@ CONTROL_SPECS = {
     "MGL5-INF-0247": {"negative":{"fixture":{"source":"missing","seed":247},"expect":"d05-0247-negative"},"boundary":{"fixture":{"sources":["/proc/stat","/proc/uptime"],"seed":247,"boundary":True},"expect":"d05-0247-boundary"}},
     "MGL5-INF-0249": {"negative":{"fixture":{"required":["python3"],"installed":["python3"],"seed":249},"expect":"d05-0249-negative"},"boundary":{"fixture":{"required":["python3","missing"],"installed":["python3"],"seed":249,"boundary":True},"expect":"d05-0249-boundary"}},
     "MGL5-INF-0250": {"negative":{"fixture":{"issues":[],"seed":250},"expect":"d05-0250-negative"},"boundary":{"fixture":{"issues":["service"],"seed":250,"boundary":True},"expect":"d05-0250-boundary"}},
-    },
 }
