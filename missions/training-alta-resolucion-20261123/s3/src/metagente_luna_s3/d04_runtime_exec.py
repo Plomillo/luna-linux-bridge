@@ -165,7 +165,7 @@ def compiler_runtime(case_id: str, variant: str, fixture: dict) -> dict:
         warnings = [{"code": "UNUSED_VARIABLE", "name": name} for name in sorted(stores - loads)]
         result.update({"source": source, "warnings": warnings, "warning_count": len(warnings)})
     elif case_id == "MGL5-INF-0192":
-        source = {"normal": "x = 1\ny = 2\nz = (\n", "negative": "x = (\n", "boundary": "x = 1\n"}[variant]
+        source = {"normal": "x = 1\ny = 2\nz = 3\nq = )\n", "negative": "x = )\n", "boundary": "x = 1\n"}[variant]
         try:
             compile(source, "<mgl5-source-map>", "exec")
             result.update({"compiled": True, "syntax_error": None, "source_map": {}})

@@ -78,7 +78,7 @@ def _static_link(directory: Path, result_value: int) -> tuple[bool, int, bool]:
 def _link_missing_symbol(directory: Path, symbol: str) -> tuple[bool, str]:
     source, obj = directory / "caller.s", directory / "caller.o"
     source.write_text(
-        f".text\\n.globl _start\\n_start:\\ncall {symbol}\\nret\\n.section .note.GNU-stack,\"\",@progbits\\n",
+        f".text\n.globl _start\n_start:\ncall {symbol}\nret\n.section .note.GNU-stack,\"\",@progbits\n",
         encoding="utf-8",
     )
     assembled = _run([_binutils()["as"], "--64", "-o", str(obj), str(source)], directory)
