@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import os
-
 from metagente_luna_s3.d06_dns_oracle import dns_probe_oracle
 from metagente_luna_s4 import controls
 from metagente_luna_s4.d06_dns_batch import CASES
@@ -10,7 +8,6 @@ from metagente_luna_s4.runner import execute
 
 
 def test_dns_normal_cases_have_three_source_bound_loopback_runs():
-    sandbox_image = os.environ.get("LUNA_C05_SANDBOX_IMAGE")
     assert len(CASES) == 6
     for spec in CASES:
         semantic_runs = []
@@ -19,7 +16,6 @@ def test_dns_normal_cases_have_three_source_bound_loopback_runs():
                 spec["capability_id"],
                 spec["arguments"],
                 spec["case_id"],
-                sandbox_image=sandbox_image,
             )
             assert result["execution_status"] == "PASS", (spec["case_id"], result)
             assert result["oracle_result"]["ok"] is True, (spec["case_id"], result["oracle_result"])
