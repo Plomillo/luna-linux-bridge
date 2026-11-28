@@ -27,9 +27,10 @@ from metagente_luna_s4.d04_runtime_batch import CASES as ELEVENTH
 from metagente_luna_s4.d05_batch import CASES as TWELFTH
 from metagente_luna_s4.d06_dns_batch import CASES as THIRTEENTH
 from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
+from metagente_luna_s4.d06_http_batch import CASES as FIFTEENTH
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH
 
 
 CONTROLS: dict[str, dict] = {}
@@ -625,6 +626,20 @@ def _build() -> None:
     _add("MGL5-INF-0263", "boundary", "d06_dns_probe", {"case_id":"MGL5-INF-0263","variant":"boundary","fixture":{"timeout_seconds":0.15}}, "d06-dns-0263-boundary")
     _add("MGL5-INF-0451", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0451","variant":"negative","fixture":{"seed":451}}, "d10-git-0451-negative")
     _add("MGL5-INF-0451", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0451","variant":"boundary","fixture":{"seed":451}}, "d10-git-0451-boundary")
+    _add("MGL5-INF-0272", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0272","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0272-negative")
+    _add("MGL5-INF-0272", "boundary", "d06_http_probe", {"case_id":"MGL5-INF-0272","variant":"boundary","fixture":{"timeout_seconds":2.0}}, "d06-http-0272-boundary")
+    _add("MGL5-INF-0273", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0273","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0273-negative")
+    _add("MGL5-INF-0273", "boundary", "d06_http_probe", {"case_id":"MGL5-INF-0273","variant":"boundary","fixture":{"timeout_seconds":2.0}}, "d06-http-0273-boundary")
+    _add("MGL5-INF-0274", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0274","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0274-negative")
+    _add("MGL5-INF-0274", "boundary", "d06_http_probe", {"case_id":"MGL5-INF-0274","variant":"boundary","fixture":{"timeout_seconds":2.0}}, "d06-http-0274-boundary")
+    _add("MGL5-INF-0275", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0275","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0275-negative")
+    _add("MGL5-INF-0275", "boundary", "d06_http_probe", {"case_id":"MGL5-INF-0275","variant":"boundary","fixture":{"timeout_seconds":2.0}}, "d06-http-0275-boundary")
+    _add("MGL5-INF-0278", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0278","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0278-negative")
+    _add("MGL5-INF-0278", "boundary", "d06_http_probe", {"case_id":"MGL5-INF-0278","variant":"boundary","fixture":{"timeout_seconds":2.0}}, "d06-http-0278-boundary")
+    _add("MGL5-INF-0279", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0279","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0279-negative")
+    _add("MGL5-INF-0279", "boundary", "d06_http_probe", {"case_id":"MGL5-INF-0279","variant":"boundary","fixture":{"timeout_seconds":2.0}}, "d06-http-0279-boundary")
+    _add("MGL5-INF-0280", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0280","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0280-negative")
+    _add("MGL5-INF-0280", "boundary", "d06_http_probe", {"case_id":"MGL5-INF-0280","variant":"boundary","fixture":{"timeout_seconds":2.0}}, "d06-http-0280-boundary")
 
 
 def accepts(expect: str, observed: dict, status: str) -> bool:
@@ -643,6 +658,19 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
 
         arguments = {"case_id": "MGL5-INF-0451", "variant": parts[3], "fixture": {"seed": 451}}
         return git_probe_oracle(arguments, observed).get("ok") is True
+
+    if expect.startswith("d06-http-"):
+        parts = expect.split("-")
+        if len(parts) != 4:
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        variant = parts[3]
+        if not control_completed or observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        from metagente_luna_s3.d06_http_oracle import http_probe_oracle
+
+        arguments = {"case_id": case_id, "variant": variant, "fixture": {"timeout_seconds": 2.0}}
+        return http_probe_oracle(arguments, observed).get("ok") is True
 
     if expect.startswith("d06-dns-"):
         parts = expect.split("-")
