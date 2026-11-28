@@ -64,3 +64,18 @@ def test_d05_registry_separates_producer_and_oracle_modules():
     assert capability in EXECUTORS
     assert capability in ORACLES
     assert EXECUTORS[capability].__module__ != ORACLES[capability].__module__
+
+def test_d05_path_resolution_uses_resolved_absolute_executable_for_all_controls():
+    from metagente_luna_s3.d05_exec import os_probe
+
+    expected = {"normal": "first", "negative": "second", "boundary": "first"}
+    for variant, selected in expected.items():
+        observed = os_probe(
+            "MGL5-INF-0234",
+            variant,
+            {"path_order": [selected, "other"], "seed": 234},
+        )
+        assert observed["completed"] is True, (variant, observed)
+        assert observed["selected"] == selected, (variant, observed)
+        assert observed["absolute_path_verified"] is True, (variant, observed)
+        assert observed["selected_executable"] == "mgl5-path-probe"
