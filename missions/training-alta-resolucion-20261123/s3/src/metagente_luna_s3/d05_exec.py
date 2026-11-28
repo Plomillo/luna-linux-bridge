@@ -240,23 +240,22 @@ def _symlink_probe(variant: str) -> dict:
 
 
 def _symlink_escape_probe(variant: str) -> dict:
-    with tempfile.TemporaryDirectory(prefix="mgl5-inf-0213-root-") as root_dir:
-        with tempfile.TemporaryDirectory(prefix="mgl5-inf-0213-outside-") as outside_dir:
-            root = Path(root_dir).resolve()
-            outside = Path(outside_dir).resolve()
-            target = root / "inside.bin" if variant == "boundary" else outside / "outside.bin"
-            target.write_bytes(b"fixture")
-            link = root / "candidate.bin"
-            link.symlink_to(target)
-            resolved = link.resolve(strict=False)
-            allowed = resolved.is_relative_to(root)
-            return {
-                "resolved": True,
-                "allowed": allowed,
-                "write_blocked": not allowed,
-                "target_outside": not target.is_relative_to(root),
-                "outside_unchanged": target.read_bytes() == b"fixture",
-            }
+    with tempfile.TemporaryDirectory(prefix="mgl5-inf-0213-root-") as root_dir, tempfile.TemporaryDirectory(prefix="mgl5-inf-0213-outside-") as outside_dir:
+        root = Path(root_dir).resolve()
+        outside = Path(outside_dir).resolve()
+        target = root / "inside.bin" if variant == "boundary" else outside / "outside.bin"
+        target.write_bytes(b"fixture")
+        link = root / "candidate.bin"
+        link.symlink_to(target)
+        resolved = link.resolve(strict=False)
+        allowed = resolved.is_relative_to(root)
+        return {
+            "resolved": True,
+            "allowed": allowed,
+            "write_blocked": not allowed,
+            "target_outside": not target.is_relative_to(root),
+            "outside_unchanged": target.read_bytes() == b"fixture",
+        }
 
 
 def _hardlink_probe(variant: str) -> dict:
@@ -493,41 +492,40 @@ def _privilege_probe(variant: str) -> dict:
 
 
 def _backup_probe(variant: str) -> dict:
-    with tempfile.TemporaryDirectory(prefix="mgl5-inf-0243-src-") as source_dir:
-        with tempfile.TemporaryDirectory(prefix="mgl5-inf-0243-dst-") as destination_dir:
-            source = Path(source_dir)
-            destination = Path(destination_dir) / "restore"
-            if variant != "boundary":
-                (source / "a.txt").write_bytes(b"alpha")
-                (source / "b.txt").write_bytes(b"beta")
-            archive = source / "backup.tar"
-            with tarfile.open(archive, "w") as bundle:
-                for item in sorted(source.glob("*.txt")):
-                    bundle.add(item, arcname=item.name)
-            raw = archive.read_bytes()
-            if variant == "negative":
-                raw = b"not-a-valid-tar-archive"
-                archive.write_bytes(raw)
-            archive_valid = True
-            try:
-                with tarfile.open(archive, "r:") as bundle:
-                    bundle.extractall(destination, filter="data")
-            except (tarfile.TarError, OSError):
-                archive_valid = False
-            expected = {
-                item.name: hashlib.sha256(item.read_bytes()).hexdigest()
-                for item in source.glob("*.txt")
-            }
-            restored = {
-                item.name: hashlib.sha256(item.read_bytes()).hexdigest()
-                for item in destination.glob("*.txt")
-            } if destination.exists() else {}
-            return {
-                "archive_valid": archive_valid,
-                "hashes_match": archive_valid and restored == expected,
-                "original_preserved": all((source / name).exists() for name in expected),
-                "restored_count": len(restored),
-            }
+    with tempfile.TemporaryDirectory(prefix="mgl5-inf-0243-src-") as source_dir, tempfile.TemporaryDirectory(prefix="mgl5-inf-0243-dst-") as destination_dir:
+        source = Path(source_dir)
+        destination = Path(destination_dir) / "restore"
+        if variant != "boundary":
+            (source / "a.txt").write_bytes(b"alpha")
+            (source / "b.txt").write_bytes(b"beta")
+        archive = source / "backup.tar"
+        with tarfile.open(archive, "w") as bundle:
+            for item in sorted(source.glob("*.txt")):
+                bundle.add(item, arcname=item.name)
+        raw = archive.read_bytes()
+        if variant == "negative":
+            raw = b"not-a-valid-tar-archive"
+            archive.write_bytes(raw)
+        archive_valid = True
+        try:
+            with tarfile.open(archive, "r:") as bundle:
+                bundle.extractall(destination, filter="data")
+        except (tarfile.TarError, OSError):
+            archive_valid = False
+        expected = {
+            item.name: hashlib.sha256(item.read_bytes()).hexdigest()
+            for item in source.glob("*.txt")
+        }
+        restored = {
+            item.name: hashlib.sha256(item.read_bytes()).hexdigest()
+            for item in destination.glob("*.txt")
+        } if destination.exists() else {}
+        return {
+            "archive_valid": archive_valid,
+            "hashes_match": archive_valid and restored == expected,
+            "original_preserved": all((source / name).exists() for name in expected),
+            "restored_count": len(restored),
+        }
 
 
 def _restore_probe(variant: str) -> dict:
