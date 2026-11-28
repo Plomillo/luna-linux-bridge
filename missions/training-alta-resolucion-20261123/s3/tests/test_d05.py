@@ -65,12 +65,26 @@ def test_d05_registry_separates_producer_and_oracle_modules():
     assert capability in ORACLES
     assert EXECUTORS[capability].__module__ != ORACLES[capability].__module__
 
-def test_d05_path_resolution_uses_resolved_absolute_executable():
-    from metagente_luna_s3.d05_exec import os_probe
+def test_d05_path_resolution_uses_resolved_absolute_executable(monkeypatch):
+    import subprocess
 
+    from metagente_luna_s3 import d05_exec
+
+    real_run = subprocess.run
+    invoked = []
+
+    def tracked_run(command, **kwargs):
+        invoked.append(command)
+        # The restricted Docker worker mounts /tmp noexec. The fixture is
+        # intentionally launched through the fixed shell, not directly.
+        assert command[0] == "/bin/sh"
+        assert Path(command[1]).is_absolute()
+        return real_run(command, **kwargs)
+
+    monkeypatch.setattr(d05_exec.subprocess, "run", tracked_run)
     expected = {"normal": "first", "negative": "second", "boundary": "first"}
     for variant, selected in expected.items():
-        observed = os_probe(
+        observed = d05_exec.os_probe(
             "MGL5-INF-0234",
             variant,
             {"path_order": [selected, "other"], "seed": 234},
@@ -79,3 +93,4 @@ def test_d05_path_resolution_uses_resolved_absolute_executable():
         assert observed["selected"] == selected, (variant, observed)
         assert observed["absolute_path_verified"] is True, (variant, observed)
         assert observed["selected_executable"] == "mgl5-path-probe"
+    assert len(invoked) == 3
