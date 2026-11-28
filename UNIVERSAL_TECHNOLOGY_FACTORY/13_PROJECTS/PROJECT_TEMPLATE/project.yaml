@@ -1,0 +1,14 @@
+project:
+  id: UF-PROJ-0000
+  name: PROJECT_TEMPLATE
+  status: proposed
+  families: []
+  engines: []
+  knowledge_domains: []
+  contracts: []
+  lifecycle_modalities: []
+  acceptance_criteria: []
+  baseline: null
+  evidence_directory: evidence/
+  artifacts_directory: artifacts/
+  certification_status: not_applicable
