@@ -71,4 +71,134 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
         expected = 0 if variant == "boundary" else 0o640
         ok = observed.get("actual_mode") == expected and observed.get("matches") is True
         return {"ok": ok, "expected_mode": expected, "method": "stat mode bits after umask restoration"}
+    if case_id == "MGL5-INF-0211":
+        if variant == "negative":
+            ok = observed.get("path_rejected") is True
+        else:
+            ok = (
+                observed.get("path_rejected") is False
+                and isinstance(observed.get("uid"), int)
+                and isinstance(observed.get("gid"), int)
+                and observed.get("owner_resolved") is True
+                and observed.get("group_resolved") is True
+            )
+        return {"ok": ok, "method": "stat UID/GID plus pwd/grp name resolution"}
+    if case_id == "MGL5-INF-0212":
+        if variant == "negative":
+            ok = observed.get("is_symlink") is True and observed.get("broken") is True
+        else:
+            ok = observed.get("is_symlink") is True and observed.get("target_exists") is True and observed.get("resolved_to_target") is True
+        return {"ok": ok, "method": "lstat/readlink/realpath comparison"}
+    if case_id == "MGL5-INF-0213":
+        if variant == "boundary":
+            ok = observed.get("allowed") is True and observed.get("write_blocked") is False
+        else:
+            ok = observed.get("target_outside") is True and observed.get("write_blocked") is True and observed.get("outside_unchanged") is True
+        return {"ok": ok, "method": "resolved-path containment check with no outside write"}
+    if case_id == "MGL5-INF-0214":
+        if variant == "negative":
+            ok = observed.get("same_inode") is False and observed.get("same_content") is False
+        else:
+            ok = observed.get("same_inode") is True and observed.get("same_content") is True
+        return {"ok": ok, "method": "inode identity and cross-path content verification"}
+    if case_id == "MGL5-INF-0215":
+        if variant == "negative":
+            ok = observed.get("separate_names_distinct_inode") is False and observed.get("hardlink_same_inode") is True
+        else:
+            ok = observed.get("separate_names_distinct_inode") is True and observed.get("hardlink_same_inode") is True
+        return {"ok": ok, "method": "st_ino comparison for distinct files and hardlinks"}
+    if case_id == "MGL5-INF-0216":
+        if variant == "normal":
+            ok = observed.get("enospc") is True and observed.get("original_preserved") is True and observed.get("write_completed") is False
+        else:
+            ok = observed.get("enospc") is False and observed.get("write_completed") is True
+            if variant == "boundary":
+                ok = ok and observed.get("available_bytes") == 0
+        return {"ok": ok, "method": "bounded filesystem fixture and ENOSPC handling"}
+    if case_id == "MGL5-INF-0217":
+        if variant == "normal":
+            ok = observed.get("enospc") is True and observed.get("entries_created") == 2 and observed.get("byte_space_remaining") > 0
+        else:
+            expected = 1 if variant == "boundary" else 3
+            ok = observed.get("enospc") is False and observed.get("entries_created") == expected and observed.get("byte_space_remaining") > 0
+        return {"ok": ok, "method": "bounded inode quota separated from byte capacity"}
+    if case_id == "MGL5-INF-0219":
+        if variant == "negative":
+            ok = observed.get("path_rejected") is True
+        else:
+            ok = observed.get("total_consistent") is True and observed.get("free_consistent") is True and observed.get("reference_available") is True
+        return {"ok": ok, "method": "statvfs cross-check against shutil.disk_usage"}
+    if case_id == "MGL5-INF-0223":
+        if variant == "negative":
+            ok = observed.get("source_readable") is False
+        else:
+            ok = observed.get("source_readable") is True and observed.get("header_valid") is True and observed.get("reported_absence") is (observed.get("entries") == 0)
+        return {"ok": ok, "method": "read-only /proc/swaps parsing"}
+    if case_id == "MGL5-INF-0226":
+        if variant == "negative":
+            ok = observed.get("process_missing") is True
+        else:
+            ok = observed.get("process_missing") is False and observed.get("pid_namespace_identified") is True and observed.get("nspid_depth", 0) >= 1 and observed.get("internal_pid_available") is True
+        return {"ok": ok, "method": "procfs NSpid and PID namespace inode"}
+    if case_id == "MGL5-INF-0233":
+        expected = None if variant == "negative" else "" if variant == "boundary" else "123"
+        ok = observed.get("completed") is True and observed.get("value") == expected and observed.get("secret_leaked") is False
+        return {"ok": ok, "method": "allowlisted subprocess environment and secret exclusion"}
+    if case_id == "MGL5-INF-0234":
+        expected = "second" if variant == "negative" else "first"
+        ok = observed.get("completed") is True and observed.get("selected") == expected and bool(observed.get("absolute_path"))
+        return {"ok": ok, "method": "PATH-order resolution and absolute executable path"}
+    if case_id == "MGL5-INF-0236":
+        if variant == "negative":
+            ok = observed.get("load_succeeded") is True and observed.get("install_attempted") is False
+        else:
+            ok = observed.get("load_succeeded") is False and observed.get("error_identified") is True and observed.get("install_attempted") is False
+        return {"ok": ok, "method": "ctypes loader resolution without package installation"}
+    if case_id == "MGL5-INF-0237":
+        if variant == "negative":
+            ok = observed.get("source_readable") is False
+        else:
+            ok = observed.get("source_readable") is True and observed.get("unprivileged") is True and isinstance(observed.get("effective_capabilities"), int)
+        return {"ok": ok, "method": "CapEff read from an unprivileged child process"}
+    if case_id == "MGL5-INF-0238":
+        if variant == "boundary":
+            ok = observed.get("authorized") is True and observed.get("blocked") is False
+        else:
+            ok = observed.get("authorized") is False and observed.get("blocked") is True
+        ok = ok and observed.get("sudo_attempted") is False and observed.get("elevation_attempted") is False and observed.get("action_invoked") is False
+        return {"ok": ok, "method": "authorization gate with no sudo/elevation/action invocation"}
+    if case_id == "MGL5-INF-0243":
+        if variant == "negative":
+            ok = observed.get("archive_valid") is False and observed.get("hashes_match") is False and observed.get("original_preserved") is True
+        elif variant == "boundary":
+            ok = observed.get("archive_valid") is True and observed.get("hashes_match") is True and observed.get("restored_count") == 0
+        else:
+            ok = observed.get("archive_valid") is True and observed.get("hashes_match") is True and observed.get("original_preserved") is True and observed.get("restored_count") == 2
+        return {"ok": ok, "method": "tar backup restoration with SHA-256 inventory comparison"}
+    if case_id == "MGL5-INF-0244":
+        if variant == "negative":
+            ok = observed.get("overwrite_blocked") is True and observed.get("original_preserved") is True
+        else:
+            ok = observed.get("overwrite_blocked") is False and observed.get("restored") is True and observed.get("original_preserved") is True
+        return {"ok": ok, "method": "restore into a new destination with overwrite protection"}
+    if case_id == "MGL5-INF-0247":
+        if variant == "negative":
+            ok = observed.get("source_readable") is False
+        else:
+            ok = observed.get("source_readable") is True and observed.get("consistent") is True
+        return {"ok": ok, "method": "procfs boot epoch cross-check against uptime"}
+    if case_id == "MGL5-INF-0249":
+        if variant == "negative":
+            ok = observed.get("dependency_broken") is False and observed.get("dependent_stage_allowed") is True and observed.get("missing") == []
+        else:
+            ok = observed.get("dependency_broken") is True and observed.get("dependent_stage_allowed") is False and len(observed.get("missing", [])) == 1
+        return {"ok": ok, "method": "dependency manifest validation before downstream stage"}
+    if case_id == "MGL5-INF-0250":
+        expected = 0 if variant == "negative" else 1 if variant == "boundary" else 3
+        ok = observed.get("issue_count") == expected and observed.get("destructive_actions") == 0
+        if variant == "normal":
+            ok = ok and observed.get("components") == ["dependency", "disk", "service"]
+        if variant == "boundary":
+            ok = ok and observed.get("components") == ["service"]
+        return {"ok": ok, "method": "independent issue count and non-destructive diagnostic ordering"}
     return {"ok": False, "method": "case is not implemented by D05 oracle"}
