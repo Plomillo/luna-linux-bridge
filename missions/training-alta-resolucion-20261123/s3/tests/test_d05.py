@@ -10,10 +10,9 @@ from metagente_luna_s4.runner import execute
 
 def test_d05_operating_system_cases_have_three_identical_normal_runs_and_independent_oracles():
     assert len(CASES) == 27
-    sandbox_image = os.environ.get("LUNA_C05_SANDBOX_IMAGE")
     for spec in CASES:
         case_id = spec["case_id"]
-        if case_id == "MGL5-INF-0218" and sandbox_image is None:
+        if case_id == "MGL5-INF-0218":
             from metagente_luna_s3.d05_exec import _readonly_mount_target
 
             if _readonly_mount_target() is None:
@@ -21,7 +20,6 @@ def test_d05_operating_system_cases_have_three_identical_normal_runs_and_indepen
         runs = [
             execute(
                 spec["capability_id"], spec["arguments"], case_id,
-                sandbox_image=sandbox_image if case_id == "MGL5-INF-0218" else None,
             )
             for _ in range(3)
         ]
@@ -53,7 +51,6 @@ def test_d05_negative_and_boundary_controls_are_independently_adjudicated():
                 item["arguments"],
                 case_id,
                 run_kind=kind.upper(),
-                sandbox_image=sandbox_image if case_id == "MGL5-INF-0218" else None,
                 control_metadata={
                     "definition": f"{kind} D05 source control",
                     "expected_behavior": item["expect"],
