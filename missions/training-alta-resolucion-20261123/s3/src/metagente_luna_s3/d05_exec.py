@@ -420,7 +420,7 @@ def _path_probe(variant: str) -> dict:
         second.mkdir()
         for folder, label in ((first, "first"), (second, "second")):
             executable = folder / "mgl5-path-probe"
-            executable.write_text(f"#!/bin/sh\\nprintf '{label}\\n'\\n", encoding="utf-8")
+            executable.write_text(f"#!/bin/sh\nprintf '{label}\n'\n", encoding="utf-8")
             executable.chmod(0o755)
         if variant == "negative":
             path_value = f"{second}:{first}"
