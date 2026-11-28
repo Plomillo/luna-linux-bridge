@@ -1,0 +1,32 @@
+name: UF specification validation
+
+on:
+  push:
+    branches:
+      - uf/axiomatic-foundation-v1
+    paths:
+      - "UNIVERSAL_TECHNOLOGY_FACTORY/**"
+      - ".github/workflows/uf-spec-validation.yml"
+  pull_request:
+    paths:
+      - "UNIVERSAL_TECHNOLOGY_FACTORY/**"
+      - ".github/workflows/uf-spec-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  specification-integrity:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate UF specification
+        run: python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_spec.py
+      - name: Run specification tests
+        run: python -m unittest discover -s UNIVERSAL_TECHNOLOGY_FACTORY/tests -v
