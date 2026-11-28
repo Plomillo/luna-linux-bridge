@@ -13,7 +13,7 @@
 
 The current plan compiler materializes only cases that already have a typed normal specification, both authored controls, and registered capabilities. It does not author plans. The interpreter is intentionally not allowed to promote a candidate to an executable normal plan. This is a fail-closed control, not a plan-generation mechanism.
 
-The source corpus contains exactly 1,000 unique ordered INF cases. The initial audited plan set contained 262 unique IDs (738 missing). Six source-bound DNS plans for INF-0257–0262 have since been appended, bringing the current plan count to 269 and reducing the current unplanned population to 731. The arithmetic is independently reproducible from the source IDs and the plan-module inventory.
+The source corpus contains exactly 1,000 unique ordered INF cases. The initial audited plan set contained 262 unique IDs (738 missing). Seven source-bound DNS plans for INF-0257–0263 have since been appended, bringing the current plan count to 269 and reducing the current unplanned population to 731. The arithmetic is independently reproducible from the source IDs and the plan-module inventory.
 
 ## Root-cause classification of the current 731
 
@@ -64,9 +64,9 @@ This is not a uniform 731-case execution failure. It is predominantly an authori
 
 ## Specific source-grounded example: D06
 
-Cases INF-0251 through INF-0256 already had plans. New source-bound loopback DNS plans now cover INF-0257 through INF-0263 (A, AAAA, CNAME, NXDOMAIN, timeout, TTL, and cache expiry). The remaining D06 cases INF-0264 through INF-0300 require DNS cache, TCP/UDP, MTU, HTTP, TLS, sockets, load balancing, health checks, replication, partition handling, leader election, messaging, retries, distributed idempotency, and multi-worker recovery.
+Cases INF-0251 through INF-0256 already had plans. New source-bound loopback DNS plans now cover INF-0257 through INF-0263 (A, AAAA, CNAME, NXDOMAIN, timeout, TTL, and cache expiry). The remaining D06 cases INF-0264 through INF-0300 require TCP/UDP, MTU, HTTP, TLS, sockets, load balancing, health checks, replication, partition handling, leader election, messaging, retries, distributed idempotency, and multi-worker recovery.
 
-The registry now includes a loopback-only DNS protocol executor and independent packet oracle for INF-0257–0263. It still lacks DNS-cache/TCP/UDP/HTTP/TLS/distributed-system executors for INF-0264–0300. This is why adding more interpreter heuristics alone cannot close D06. These cases need dedicated local, controlled fixtures, typed executors, independent observation/oracles, and authored negative/boundary controls. Operations that require packet shaping, network namespaces, multiple workers, or cluster semantics must be run in a harness that actually supplies those facilities; a pure in-memory assertion must not be mislabeled as a network execution.
+The registry now includes a loopback-only DNS protocol executor and independent packet oracle for INF-0257–0263. It still lacks TCP/UDP/HTTP/TLS/distributed-system executors for INF-0264–0300. This is why adding more interpreter heuristics alone cannot close D06. These cases need dedicated local, controlled fixtures, typed executors, independent observation/oracles, and authored negative/boundary controls. Operations that require packet shaping, network namespaces, multiple workers, or cluster semantics must be run in a harness that actually supplies those facilities; a pure in-memory assertion must not be mislabeled as a network execution.
 
 ## Corrective actions
 
@@ -84,7 +84,7 @@ The latest unit/adversarial run failed INF-0218 because its read-only target dis
 
 ## D06 DNS implementation appended after the initial audit
 
-Seven additional plans were appended for INF-0257–0263. They use a local UDP DNS fixture bound to 127.0.0.1 only, decode the wire response independently, and include negative/boundary controls for A, AAAA, CNAME chains/cycles, NXDOMAIN versus timeout, and TTL reporting. The restricted population workflow executes the DNS cases inside the pinned Docker worker with `--network none`; this is intended to ensure the fixture does not rely on external network access. The updated plan census is 269/1,000, with 731 still unplanned. This append is pending the current CI and restricted-container results.
+Seven additional plans were appended for INF-0257–0263. They use a local UDP DNS fixture bound to 127.0.0.1 only, decode the wire response independently, and include negative/boundary controls for A, AAAA, CNAME chains/cycles, NXDOMAIN versus timeout, TTL reporting, and cache reuse/expiry. The restricted population workflow executes the DNS cases inside the pinned Docker worker with `--network none`; this is intended to ensure the fixture does not rely on external network access. The updated plan census is 269/1,000, with 731 still unplanned. This append is pending the current CI and restricted-container results.
 
 ## Status
 
@@ -92,4 +92,4 @@ Seven additional plans were appended for INF-0257–0263. They use a local UDP D
 - Materialized typed plans with both controls: **269** (seven new D06 DNS plans; CI pending)
 - Cases without compiled executable plans: **731**
 - C05: **NOT_PASSED / NOT_CERTIFIED**
-- This report is a source-grounded diagnosis and remediation queue; it is not execution evidence and does not claim any of the remaining 732 cases have been completed.
+- This report is a source-grounded diagnosis and remediation queue; it is not execution evidence and does not claim any of the remaining 731 cases have been completed.
