@@ -21,6 +21,7 @@ from metagente_luna_s4.d03_engineering_batch import CASES as D03_ENGINEERING
 from metagente_luna_s4.d04_backend_batch import CASES as D04_BACKEND
 from metagente_luna_s4.d04_compiler_batch import CASES as D04_COMPILER
 from metagente_luna_s4.d04_runtime_batch import CASES as D04_RUNTIME
+from metagente_luna_s4.d05_batch import CASES as D05
 
 ROOT = Path(__file__).resolve().parents[4]
 SOURCE = ROOT / "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
@@ -36,7 +37,7 @@ def build() -> tuple[list[dict], dict]:
         match.group(1)
         for match in re.finditer(r"(?m)^\[(MGL5-INF-\d{4})\]", text)
     }
-    specs = D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6 + D03 + D03_ENGINEERING + D04_COMPILER + D04_BACKEND + D04_RUNTIME
+    specs = D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6 + D03 + D03_ENGINEERING + D04_COMPILER + D04_BACKEND + D04_RUNTIME + D05
     by_id: dict[str, dict] = {}
     duplicates: set[str] = set()
     for spec in specs:
