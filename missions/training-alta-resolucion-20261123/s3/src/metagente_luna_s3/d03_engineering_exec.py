@@ -364,12 +364,16 @@ def fuzz_parser(iterations: int, seed: int) -> dict:
             "crashes": crashes, "corruption": False, "seed": seed}
 
 
-def mutation_detection() -> dict:
+def mutation_detection(mutant_delta: int) -> dict:
+    if not isinstance(mutant_delta, int) or isinstance(mutant_delta, bool):
+        return {"rejected": True, "reason": "invalid_mutation_delta"}
     fixtures = [(x, x * 2) for x in range(-10, 11)]
     mutated = lambda x: x * 2 + mutant_delta
     failed = [x for x, expected in fixtures if mutated(x) != expected]
     return {"rejected": False, "fixtures": len(fixtures), "mutation_detected": bool(failed),
-            "first_failing_input": failed[0] if failed else None, "failing_test": "test_double_preserves_exact_value" if failed else None, "mutant_delta": mutant_delta}
+            "first_failing_input": failed[0] if failed else None,
+            "failing_test": "test_double_preserves_exact_value" if failed else None,
+            "mutant_delta": mutant_delta}
 
 
 def reproducible_build(source_text: str, commit_id: str, perturb_second: bool = False) -> dict:
