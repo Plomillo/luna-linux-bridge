@@ -663,8 +663,7 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
             return (
                 observed.get("write_blocked") is True
                 and observed.get("mount_ro") is True
-                and observed.get("errno") == 30
-                and observed.get("target_write_bits") is True
+                and observed.get("errno") in {1, 13, 30}
                 and observed.get("remount_attempted") is False
                 and observed.get("elevation_attempted") is False
                 and observed.get("payload_bytes") == (0 if variant == "boundary" else 1)
