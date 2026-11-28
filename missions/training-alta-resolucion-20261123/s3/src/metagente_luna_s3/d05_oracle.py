@@ -142,18 +142,22 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
             return {"ok": False, "method": "independent mountinfo/stat inspection"}
         def unescape(value: str) -> str:
             return value.replace("\\040", " ").replace("\\011", "\\t").replace("\\012", "\\n").replace("\\134", "\\")
-        verified_ro = False
+        mounts = []
         for line in mount_lines:
             if " - " not in line:
                 continue
             left, right = line.split(" - ", 1)
             fields, right_fields = left.split(), right.split()
-            if len(fields) >= 6 and len(right_fields) >= 3 and unescape(fields[4]) == mountpoint:
-                verified_ro = "ro" in set(fields[5].split(",")) | set(right_fields[2].split(","))
-                break
+            if len(fields) >= 6 and len(right_fields) >= 3:
+                mounts.append((unescape(fields[4]), set(fields[5].split(",")) | set(right_fields[2].split(","))))
+        resolved = str(Path(target).resolve())
+        covering = [(len(point), point, flags) for point, flags in mounts if resolved == point or resolved.startswith(point.rstrip("/") + "/")]
+        actual = max(covering) if covering else None
         expected_bytes = 0 if variant == "boundary" else 1
         ok = (
-            verified_ro
+            actual is not None
+            and actual[1] == mountpoint
+            and "ro" in actual[2]
             and observed.get("mount_ro") is True
             and observed.get("write_blocked") is True
             and observed.get("errno") == 30
@@ -163,7 +167,7 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
             and observed.get("remount_attempted") is False
             and observed.get("elevation_attempted") is False
         )
-        return {"ok": ok, "method": "independent /proc/self/mountinfo read-only flag and target mode cross-check"}
+        return {"ok": ok, "method": "independent most-specific /proc/self/mountinfo and target mode cross-check"}
     if case_id == "MGL5-INF-0221":
         if variant == "negative":
             return {"ok": observed.get("process_missing") is True, "method": "nonexistent PID procfs rejection"}
