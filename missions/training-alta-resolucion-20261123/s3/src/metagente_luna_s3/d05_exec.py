@@ -443,8 +443,11 @@ def _path_probe(variant: str) -> dict:
             }
         # Execute the exact absolute path independently resolved from PATH. This
         # prevents a second PATH lookup from diverging from the inspected result.
+        # The restricted worker mounts /tmp with noexec. Execute the fixture
+        # through the fixed system shell while retaining the exact absolute
+        # PATH-resolved script path; never perform a second PATH lookup.
         result = subprocess.run(
-            [selected_path],
+            ["/bin/sh", selected_path],
             env=environment,
             check=False,
             capture_output=True,
