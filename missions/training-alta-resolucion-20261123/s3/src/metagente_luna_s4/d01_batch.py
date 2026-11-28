@@ -32,7 +32,7 @@ CASES = [
 
     {"case_id": "MGL5-INF-0039", "capability_id": "schema_migrate", "arguments": {"document": {"version": 1, "name": "Luna", "count": 3}}, "fixture_provenance": "SOURCE_LITERAL: versions 1 and 2; invariant fields name/count are drawn from the paired negative control"},
 
-    {"case_id": "MGL5-INF-0040", "capability_id": "schema_unknown_field", "arguments": {"record": {"name": "Luna", "version": 2, "extra": "future"}, "known_fields": ["name", "version"]}, "fixture_provenance": "SOURCE_SEMANTICS: one additional unrecognized field; field names/values are drawn from the authored controls"}
+    {"case_id": "MGL5-INF-0040", "capability_id": "schema_unknown_field", "arguments": {"record": {"name": "Luna", "version": 2, "extra": "future"}, "known_fields": ["name", "version"]}, "fixture_provenance": "SOURCE_SEMANTICS: one additional unrecognized field; field names/values are drawn from the authored controls"},
     {"case_id": "MGL5-INF-0048", "capability_id": "sha256_text", "arguments": {"text": "abc"}},
 ]
 
