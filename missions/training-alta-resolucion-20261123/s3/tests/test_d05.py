@@ -96,19 +96,10 @@ def test_d05_path_resolution_uses_resolved_absolute_executable(monkeypatch):
         assert observed["selected_executable"] == "mgl5-path-probe"
     assert len(invoked) == 3
 
-def test_d05_path_resolution_does_not_discard_executable_on_noexec_mount(monkeypatch, tmp_path):
+def test_d05_path_resolution_does_not_discard_executable_on_noexec_mount(monkeypatch):
     import os
 
     from metagente_luna_s3 import d05_exec
-
-    first = tmp_path / "first"
-    second = tmp_path / "second"
-    first.mkdir()
-    second.mkdir()
-    for folder, label in ((first, "first"), (second, "second")):
-        script = folder / "mgl5-path-probe"
-        script.write_text(f"#!/bin/sh\\nprintf '%s\\n' '{label}'\\n", encoding="utf-8")
-        script.chmod(0o755)
 
     real_access = os.access
 
