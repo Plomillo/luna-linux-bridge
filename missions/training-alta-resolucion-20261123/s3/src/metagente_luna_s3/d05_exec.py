@@ -135,7 +135,7 @@ with tempfile.NamedTemporaryFile() as handle:
 print(json.dumps({"emfile": emfile, "integrity": intact, "limit": target}))
 '''
     if variant == "negative":
-        code = "import json,resource\nresource.setrlimit(resource.RLIMIT_NOFILE,(999999,999999))\n"
+        code = "import json,resource\nresource.setrlimit(resource.RLIMIT_NOFILE,(2,1))\n"
     elif variant == "boundary":
         code = "import json,os\nf=os.open('/dev/null',os.O_RDONLY)\nos.close(f)\nprint(json.dumps({'one_descriptor':True,'closed':True}))\n"
     result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=5)
