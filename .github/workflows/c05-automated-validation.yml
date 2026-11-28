@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: c05-validation-${{ github.event.pull_request.head.ref || github.ref_name }}-${{ github.event_name }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   unit-and-adversarial:
