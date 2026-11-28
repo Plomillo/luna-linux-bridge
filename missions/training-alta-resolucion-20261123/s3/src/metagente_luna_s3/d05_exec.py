@@ -443,7 +443,14 @@ def _path_probe(variant: str) -> dict:
             }
         # Execute the exact absolute path independently resolved from PATH. This
         # prevents a second PATH lookup from diverging from the inspected result.
-        result = subprocess.run(\n            [selected_path], env=environment, check=False, capture_output=True, text=True, timeout=5\n        )
+        result = subprocess.run(
+            [selected_path],
+            env=environment,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
         return {
             "completed": result.returncode == 0,
             "selected": result.stdout.strip(),
