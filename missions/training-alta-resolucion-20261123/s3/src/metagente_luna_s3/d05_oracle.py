@@ -43,13 +43,17 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
         return {"ok": ok, "method": "child signal-handler acknowledgement and wait status"}
     if case_id == "MGL5-INF-0204":
         if variant == "boundary":
-            ok = observed.get("clean_exit") is True and observed.get("forced") is False and observed.get("return_code") == 0
+            ok = observed.get("clean_exit") is True and observed.get("forced") is False and observed.get("return_code") == 0 and observed.get("pid_observed") is True
         else:
             ok = observed.get("ready") is True and observed.get("forced") is True and observed.get("return_code") < 0
         return {"ok": ok, "method": "parent-observed signal termination status"}
     if case_id == "MGL5-INF-0205":
-        ok = observed.get("supported") is True and observed.get("zombie_seen") is True and observed.get("reaped") is True and observed.get("proc_entry_removed") is True
-        return {"ok": ok, "method": "procfs state observation plus waitpid status"}
+        ok = observed.get("supported") is True and observed.get("reaped") is True and observed.get("proc_entry_removed") is True
+        if variant == "normal":
+            ok = ok and observed.get("zombie_seen") is True
+        if variant == "negative":
+            ok = ok and observed.get("wrong_child_rejected") is True
+        return {"ok": ok, "method": "procfs state observation, invalid waitpid rejection and reap status"}
     if case_id == "MGL5-INF-0206":
         expected = "" if variant == "boundary" else "616263"
         ok = observed.get("duplicate_valid") is True and observed.get("read_hex") == expected and observed.get("closed_descriptor_rejected") is True
