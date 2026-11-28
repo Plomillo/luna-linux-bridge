@@ -17,7 +17,7 @@ The source corpus contains exactly 1,000 unique ordered INF cases. The initial a
 
 ## Root-cause classification of the current 730
 
-The historical `CASE_ROOT_CAUSE_REGISTER.jsonl` was joined by exact `CASE_ID` against the initial 262 plan IDs. Eight original missing cases (INF-0257–0263 and INF-0451) have since received source-bound plans. Seven were classified as `NO_REGISTERED_CAPABILITY`; INF-0260 was historically artifact-classified but its source authorizes a new fixture, and INF-0451 was historically marked as an underspecified action despite an explicit operation and acceptance criterion. The current remaining population is therefore:
+The historical `CASE_ROOT_CAUSE_REGISTER.jsonl` was joined by exact `CASE_ID` against the initial 262 plan IDs. Eight original missing cases (INF-0257–0263 and INF-0451) have since received source-bound plans. Six were classified as `NO_REGISTERED_CAPABILITY`; INF-0260 was historically artifact-classified but its source authorizes a new fixture, and INF-0451 was historically marked as an underspecified action despite an explicit operation and acceptance criterion. The current remaining population is therefore:
 
 | Historical reason | Missing cases | Interpretation |
 |---|---:|---|
@@ -26,7 +26,7 @@ The historical `CASE_ROOT_CAUSE_REGISTER.jsonl` was joined by exact `CASE_ID` ag
 
 | **Total** | **730** | **All remain without a compiled normal plan.** |
 
-The 31 currently unresolved source-authorized fixture IDs are: `INF-0222, INF-0227, INF-0229, INF-0232, INF-0264, INF-0270, INF-0273, INF-0281, INF-0289, INF-0294, INF-0325, INF-0335, INF-0339, INF-0366, INF-0367, INF-0370, INF-0375, INF-0385, INF-0390, INF-0398, INF-0471, INF-0525, INF-0529, INF-0536, INF-0541, INF-0569, INF-0760, INF-0853, INF-0855, INF-0868, INF-0956`. The remaining operation case is `INF-0451` is now materialized as a typed Git plan: create a local Git repository, commit README, require HEAD to point to the commit and a clean worktree, and use Git plumbing/object hashes as the independent oracle.
+The 31 currently unresolved source-authorized fixture IDs are: `INF-0222, INF-0227, INF-0229, INF-0232, INF-0264, INF-0270, INF-0273, INF-0281, INF-0289, INF-0294, INF-0325, INF-0335, INF-0339, INF-0366, INF-0367, INF-0370, INF-0375, INF-0385, INF-0390, INF-0398, INF-0471, INF-0525, INF-0529, INF-0536, INF-0541, INF-0569, INF-0760, INF-0853, INF-0855, INF-0868, INF-0956`. `INF-0451` is no longer in the backlog; it is materialized as a typed Git plan: create a local Git repository, commit README, require HEAD to point to the commit and a clean worktree, and use Git plumbing/object hashes as the independent oracle.
 
 Source inspection also corrected one historical false classification: `INF-0260` was marked `LAB_ARTIFACT_NOT_IN_SOURCE`, but its authoritative source explicitly instructs the implementer to create a typed minimal fixture and supplies no required literal artifact. The local authoritative DNS fixture now implements that instruction, so INF-0260 is no longer in the missing-artifact count.
 
@@ -47,7 +47,6 @@ The corpus contains 20 domains with 50 cases each. Current materialization is hi
 | D07 | 1 | 49 |
 | D08 | 0 | 50 |
 | D09 | 2 | 48 |
-| D10 | 0 | 50 |
 | D11 | 1 | 49 |
 | D12 | 2 | 48 |
 | D13 | 18 | 32 |
