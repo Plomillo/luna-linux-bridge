@@ -702,7 +702,7 @@ def _readonly_mount_target() -> tuple[str, str] | None:
                 break
     if not candidates:
         return None
-    _, mountpoint, target = sorted(candidates, reverse=True)[0]
+    _, mountpoint, target = max(candidates)
     return mountpoint, target
 
 def _readonly_volume_probe(variant: str) -> dict:
