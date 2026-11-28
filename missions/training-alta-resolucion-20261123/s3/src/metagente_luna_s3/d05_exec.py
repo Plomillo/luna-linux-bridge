@@ -432,11 +432,13 @@ def _path_probe(variant: str) -> dict:
             expected = "first"
         environment = {"PATH": path_value}
         result = subprocess.run(["mgl5-path-probe"], env=environment, check=False, capture_output=True, text=True, timeout=5)
+        selected_path = shutil.which("mgl5-path-probe", path=path_value)
         return {
             "completed": result.returncode == 0,
             "selected": result.stdout.strip(),
             "expected": expected,
-            "absolute_path": str(shutil.which("mgl5-path-probe", path=path_value) or ""),
+            "absolute_path_verified": bool(selected_path and Path(selected_path).is_absolute()),
+            "selected_executable": Path(selected_path).name if selected_path else "",
         }
 
 
