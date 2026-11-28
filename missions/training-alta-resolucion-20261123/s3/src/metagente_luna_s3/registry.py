@@ -37,6 +37,8 @@ from metagente_luna_s3 import (
     d05_oracle,
     d06_dns_exec,
     d06_dns_oracle,
+    d06_http_exec,
+    d06_http_oracle,
     d10_git_exec,
     d10_git_oracle,
     format_exec,
@@ -806,3 +808,25 @@ REGISTRY["d10_git_repo_init"] = _cap(
 EXECUTORS["d10_git_repo_init"] = d10_git_exec.git_probe
 ORACLES["d10_git_repo_init_independent"] = d10_git_oracle.git_probe_oracle
 ORACLES["d10_git_repo_init"] = d10_git_oracle.git_probe_oracle
+
+
+_D06_HTTP_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-02(72|73|74|75|78|79|80)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "properties": {"timeout_seconds": {"type": "number", "minimum": 0.5, "maximum": 5.0}},
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d06_http_probe"] = _cap(
+    "d06_http_probe", "d06_http_probe_independent", _D06_HTTP_SCHEMA
+)
+EXECUTORS["d06_http_probe"] = d06_http_exec.http_probe
+ORACLES["d06_http_probe_independent"] = d06_http_oracle.http_probe_oracle
+ORACLES["d06_http_probe"] = d06_http_oracle.http_probe_oracle
