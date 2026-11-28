@@ -8,11 +8,10 @@ import sqlite3
 import tarfile
 import threading
 import time
-from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from io import BytesIO
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from queue import Queue
 
 
@@ -25,11 +24,11 @@ def race_counter(threads: int, increments: int, repetitions: int) -> dict:
         value = 0
         lock = threading.Lock()
         barrier = threading.Barrier(threads)
-        def worker() -> None:
+        def worker(local_barrier=barrier, local_lock=lock) -> None:
             nonlocal value
-            barrier.wait()
+            local_barrier.wait()
             for _ in range(increments):
-                with lock:
+                with local_lock:
                     value += 1
         with ThreadPoolExecutor(max_workers=threads) as pool:
             futures = [pool.submit(worker) for _ in range(threads)]
@@ -359,7 +358,7 @@ def fuzz_parser(iterations: int, seed: int) -> dict:
             ok, _ = parse(sample)
             accepted += int(ok)
             rejected += int(not ok)
-        except Exception:
+        except Exception:  # noqa: BLE001 - fuzz target must record every unexpected parser crash
             crashes += 1
     return {"rejected": False, "iterations": iterations, "accepted": accepted, "invalid_rejected": rejected,
             "crashes": crashes, "corruption": False, "seed": seed}
@@ -367,7 +366,6 @@ def fuzz_parser(iterations: int, seed: int) -> dict:
 
 def mutation_detection() -> dict:
     fixtures = [(x, x * 2) for x in range(-10, 11)]
-    original = lambda x: x * 2
     mutated = lambda x: x * 2 + mutant_delta
     failed = [x for x, expected in fixtures if mutated(x) != expected]
     return {"rejected": False, "fixtures": len(fixtures), "mutation_detected": bool(failed),

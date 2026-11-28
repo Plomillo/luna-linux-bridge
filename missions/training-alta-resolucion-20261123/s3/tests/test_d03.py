@@ -96,7 +96,7 @@ def test_d03_engineering_registry_separates_producers_and_oracles():
 
 
 def test_d03_concurrency_and_fuzz_cases_preserve_source_counts_and_determinism():
-    from metagente_luna_s3.d03_engineering_exec import deadlock_probe, fuzz_parser, producer_consumer, race_counter
+    from metagente_luna_s3.d03_engineering_exec import (\n        deadlock_probe,\n        fuzz_parser,\n        producer_consumer,\n        race_counter,\n    )
 
     race = race_counter(8, 100, 100)
     assert race["all_exact"] is True
