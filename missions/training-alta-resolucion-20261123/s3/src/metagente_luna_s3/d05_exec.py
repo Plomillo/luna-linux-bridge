@@ -5,7 +5,6 @@ import errno
 import json
 import os
 import platform
-import resource
 import signal
 import stat
 import subprocess
@@ -156,7 +155,7 @@ print(json.dumps({"emfile": emfile, "integrity": intact, "limit": target}))
         code = "import json,resource\nresource.setrlimit(resource.RLIMIT_NOFILE,(2,1))\n"
     elif variant == "boundary":
         code = "import json,os\nf=os.open('/dev/null',os.O_RDONLY)\nos.close(f)\nprint(json.dumps({'one_descriptor':True,'closed':True}))\n"
-    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=5)
+    result = subprocess.run([sys.executable, "-c", code], check=False, capture_output=True, text=True, timeout=5)
     if variant == "negative":
         return {"invalid_limit_rejected": result.returncode != 0, "return_code": result.returncode}
     try:
