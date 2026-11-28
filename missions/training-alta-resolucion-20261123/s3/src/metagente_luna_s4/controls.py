@@ -25,7 +25,6 @@ from metagente_luna_s4.d04_backend_batch import CASES as TENTH
 from metagente_luna_s4.d04_compiler_batch import CASES as NINTH
 from metagente_luna_s4.d04_runtime_batch import CASES as ELEVENTH
 from metagente_luna_s4.d05_batch import CASES as TWELFTH
-from metagente_luna_s4.d05_batch import CONTROL_SPECS as D05_CONTROL_SPECS
 from metagente_luna_s4.runner import execute
 
 CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH
@@ -552,19 +551,20 @@ def _build() -> None:
     _add("MGL5-INF-0190", "negative", "compiler_runtime", {"case_id":"MGL5-INF-0190","variant":"negative","fixture":{}}, "runtime-0190-negative")
     _add("MGL5-INF-0190", "boundary", "compiler_runtime", {"case_id":"MGL5-INF-0190","variant":"boundary","fixture":{}}, "runtime-0190-boundary")
 
-    for _d05_case_id, _d05_controls in D05_CONTROL_SPECS.items():
-        for _d05_kind, _d05_item in _d05_controls.items():
-            _add(
-                _d05_case_id,
-                _d05_kind,
-                "d05_os_probe",
-                {
-                    "case_id": _d05_case_id,
-                    "variant": _d05_kind,
-                    "fixture": _d05_item["fixture"],
-                },
-                _d05_item["expect"],
-            )
+    # D05 OS process, signal and descriptor controls. Literal case IDs are
+    # retained so the plan compiler can trace each control to this catalog.
+    _add("MGL5-INF-0201", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0201","variant":"negative","fixture":{"os_release_path":"/__mgl5_missing_os_release__","seed":201}}, "d05-0201-negative")
+    _add("MGL5-INF-0201", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0201","variant":"boundary","fixture":{"os_release_path":"/etc/os-release","seed":201,"boundary":True}}, "d05-0201-boundary")
+    _add("MGL5-INF-0203", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0203","variant":"negative","fixture":{"signal":"SIGKILL","seed":203}}, "d05-0203-negative")
+    _add("MGL5-INF-0203", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0203","variant":"boundary","fixture":{"signal":"SIGTERM","seed":203,"boundary":True}}, "d05-0203-boundary")
+    _add("MGL5-INF-0204", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0204","variant":"negative","fixture":{"signal":"SIGTERM","seed":204}}, "d05-0204-negative")
+    _add("MGL5-INF-0204", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0204","variant":"boundary","fixture":{"clean_exit":True,"seed":204,"boundary":True}}, "d05-0204-boundary")
+    _add("MGL5-INF-0205", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0205","variant":"negative","fixture":{"observe_wrong_child":True,"seed":205}}, "d05-0205-negative")
+    _add("MGL5-INF-0205", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0205","variant":"boundary","fixture":{"reap_immediately":True,"seed":205,"boundary":True}}, "d05-0205-boundary")
+    _add("MGL5-INF-0206", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0206","variant":"negative","fixture":{"closed_descriptor":True,"seed":206}}, "d05-0206-negative")
+    _add("MGL5-INF-0206", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0206","variant":"boundary","fixture":{"payload_hex":"","seed":206,"boundary":True}}, "d05-0206-boundary")
+    _add("MGL5-INF-0207", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0207","variant":"negative","fixture":{"soft_limit":2,"hard_limit":1,"seed":207}}, "d05-0207-negative")
+    _add("MGL5-INF-0207", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0207","variant":"boundary","fixture":{"one_descriptor":True,"seed":207,"boundary":True}}, "d05-0207-boundary")
 
 
 def accepts(expect: str, observed: dict, status: str) -> bool:
