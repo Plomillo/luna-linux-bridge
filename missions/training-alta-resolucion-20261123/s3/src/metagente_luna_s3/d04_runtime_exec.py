@@ -22,7 +22,6 @@ from pathlib import Path
 from metagente_luna_s3.d04_compiler_exec import _evaluate, _ir, _Parser
 
 
-
 def _jit_function(delta: int = 1):
     if platform.machine().lower() not in {"x86_64", "amd64"}:
         raise RuntimeError("JIT_FIXTURE_REQUIRES_X86_64")
