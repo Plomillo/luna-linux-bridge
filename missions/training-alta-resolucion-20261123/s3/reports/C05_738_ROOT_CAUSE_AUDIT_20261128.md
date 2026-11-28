@@ -47,17 +47,15 @@ The corpus contains 20 domains with 50 cases each. Current materialization is hi
 | D07 | 1 | 49 |
 | D08 | 0 | 50 |
 | D09 | 2 | 48 |
+| D10 | 1 | 49 |
 | D11 | 1 | 49 |
 | D12 | 2 | 48 |
 | D13 | 18 | 32 |
 | D14 | 0 | 50 |
 | D15 | 0 | 50 |
 | D16 | 3 | 47 |
-| D17 | 0 | 50 |
-| D18 | 0 | 50 |
-| D19 | 0 | 50 |
-| D20 | 0 | 50 |
-| D10 | 1 | 49 |\n| **Total** | **270** | **730** |
+| D17–D20 | 0 | 200 |
+| **Total** | **270** | **730** |
 
 This is not a uniform 730-case execution failure. It is predominantly an authoring/capability coverage gap concentrated in D06–D20, with 37 missing cases remaining in D06.
 
