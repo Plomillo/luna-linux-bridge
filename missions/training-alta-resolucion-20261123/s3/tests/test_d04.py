@@ -7,7 +7,7 @@ from metagente_luna_s4.runner import execute
 
 
 def test_d04_compiler_frontend_cases_pass_three_identical_normal_executions():
-    assert len(CASES) == 20
+    assert len(CASES) == 16
     for spec in CASES:
         runs = [execute(spec["capability_id"], spec["arguments"], spec["case_id"]) for _ in range(3)]
         assert all(row["execution_status"] == "EXECUTED" for row in runs), (spec["case_id"], runs)

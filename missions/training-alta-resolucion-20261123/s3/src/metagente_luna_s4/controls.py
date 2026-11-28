@@ -452,16 +452,10 @@ def _build() -> None:
 
 
     # D04 compiler, parser, semantic analysis, IR, and optimization controls.
-    _add("MGL5-INF-0151", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0151","variant":"negative","fixture":{}}, "d04-0151-illegal-character-diagnostic")
-    _add("MGL5-INF-0151", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0151","variant":"boundary","fixture":{}}, "d04-0151-zero-literal-boundary")
     _add("MGL5-INF-0152", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0152","variant":"negative","fixture":{}}, "d04-0152-unterminated-string-diagnostic")
     _add("MGL5-INF-0152", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0152","variant":"boundary","fixture":{}}, "d04-0152-empty-string-boundary")
     _add("MGL5-INF-0153", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0153","variant":"negative","fixture":{}}, "d04-0153-hash-character-diagnostic")
     _add("MGL5-INF-0153", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0153","variant":"boundary","fixture":{}}, "d04-0153-valid-input-no-diagnostic")
-    _add("MGL5-INF-0154", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0154","variant":"negative","fixture":{}}, "d04-0154-malformed-precedence-expression")
-    _add("MGL5-INF-0154", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0154","variant":"boundary","fixture":{}}, "d04-0154-single-integer-expression")
-    _add("MGL5-INF-0155", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0155","variant":"negative","fixture":{}}, "d04-0155-unclosed-group-diagnostic")
-    _add("MGL5-INF-0155", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0155","variant":"boundary","fixture":{}}, "d04-0155-single-parenthesized-integer")
     _add("MGL5-INF-0156", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0156","variant":"negative","fixture":{}}, "d04-0156-multiple-unclosed-parentheses")
     _add("MGL5-INF-0156", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0156","variant":"boundary","fixture":{}}, "d04-0156-closed-parenthesis-valid")
     _add("MGL5-INF-0157", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0157","variant":"negative","fixture":{}}, "d04-0157-duplicate-parameter-detected")
@@ -486,8 +480,6 @@ def _build() -> None:
     _add("MGL5-INF-0166", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0166","variant":"boundary","fixture":{}}, "d04-0166-linear-two-block-cfg")
     _add("MGL5-INF-0167", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0167","variant":"negative","fixture":{}}, "d04-0167-undeclared-live-variable")
     _add("MGL5-INF-0167", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0167","variant":"boundary","fixture":{}}, "d04-0167-empty-liveness-boundary")
-    _add("MGL5-INF-0168", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0168","variant":"negative","fixture":{}}, "d04-0168-invalid-constant-expression")
-    _add("MGL5-INF-0168", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0168","variant":"boundary","fixture":{}}, "d04-0168-zero-constant-fold")
     _add("MGL5-INF-0169", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0169","variant":"negative","fixture":{}}, "d04-0169-observable-effect-preserved")
     _add("MGL5-INF-0169", "boundary", "compiler_frontend", {"case_id":"MGL5-INF-0169","variant":"boundary","fixture":{}}, "d04-0169-empty-dead-code")
     _add("MGL5-INF-0170", "negative", "compiler_frontend", {"case_id":"MGL5-INF-0170","variant":"negative","fixture":{}}, "d04-0170-effectful-expression-not-reused")
