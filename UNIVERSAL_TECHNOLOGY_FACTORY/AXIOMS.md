@@ -20,7 +20,7 @@ Los axiomas siguientes formalizan la base aprobada. Son reglas de diseño; su ex
 
 ## III. Subsistemas raíz
 
-- **AX-UF-0011 — Arquitectura raíz:** UF adopta trece subsistemas funcionales, además del contenedor de proyectos.
+- **AX-UF-0011 — Arquitectura raíz:** UF adopta trece áreas raíz A01–A13. El registro D01–D08 es transversal y se aloja en un directorio técnico de soporte; no constituye una decimocuarta área raíz.
 - **AX-UF-0012 — Centralidad cognitiva:** el cerebro central interpreta, clasifica, planifica y coordina decisiones.
 - **AX-UF-0013 — Separación entre inteligencia y ejecución:** el cerebro decide y planifica; la orquestación coordina la ejecución.
 - **AX-UF-0014 — Coordinación transversal:** los motores intercambian capacidades, resultados y evidencias mediante contratos.
