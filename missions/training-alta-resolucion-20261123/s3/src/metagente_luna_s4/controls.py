@@ -1401,13 +1401,13 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
 
 
 
-def run_controls(sandbox_image: str | None = None) -> list[dict]:
+def run_controls() -> list[dict]:
     _build()
     rows = []
     for spec in CASES:
         case_id = spec["case_id"]
         controls = CONTROLS.get(case_id, {})
-        if case_id == "MGL5-INF-0218" and sandbox_image is None:
+        if case_id == "MGL5-INF-0218":
             from metagente_luna_s3.d05_exec import _readonly_mount_target
 
             if _readonly_mount_target() is None:
@@ -1428,7 +1428,6 @@ def run_controls(sandbox_image: str | None = None) -> list[dict]:
             result = execute(
                 item["capability_id"], item["arguments"], case_id,
                 run_kind=kind.upper(), control_metadata=metadata,
-                sandbox_image=sandbox_image if case_id == "MGL5-INF-0218" or case_id in {f"MGL5-INF-{number:04d}" for number in range(257, 263)} else None,
             )
             record["controls"][kind] = {
                 "execution_status": result["execution_status"],
