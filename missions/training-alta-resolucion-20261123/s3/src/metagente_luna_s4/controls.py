@@ -1375,11 +1375,23 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
 
 
 
-def run_controls() -> list[dict]:
+def run_controls(sandbox_image: str | None = None) -> list[dict]:
     _build()
     rows = []
     for spec in CASES:
-        controls = CONTROLS.get(spec["case_id"], {})
+        case_id = spec["case_id"]
+        controls = CONTROLS.get(case_id, {})
+        if case_id == "MGL5-INF-0218" and sandbox_image is None:
+            from metagente_luna_s3.d05_exec import _readonly_mount_target
+
+            if _readonly_mount_target() is None:
+                rows.append({
+                    "case_id": case_id,
+                    "controls": {},
+                    "control_status": "BLOCKED_ENVIRONMENT",
+                    "reason": "host test runner has no eligible read-only mount; restricted Docker test is required",
+                })
+                continue
         record = {"case_id": spec["case_id"], "controls": {}}
         for kind, item in controls.items():
             metadata = {
@@ -1388,8 +1400,9 @@ def run_controls() -> list[dict]:
                 "source": f"{__file__}:{spec['case_id']}:{kind}",
             }
             result = execute(
-                item["capability_id"], item["arguments"], spec["case_id"],
+                item["capability_id"], item["arguments"], case_id,
                 run_kind=kind.upper(), control_metadata=metadata,
+                sandbox_image=sandbox_image if case_id == "MGL5-INF-0218" else None,
             )
             record["controls"][kind] = {
                 "execution_status": result["execution_status"],
