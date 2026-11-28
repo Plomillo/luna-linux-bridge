@@ -48,6 +48,7 @@ def deadlock_probe(timeout_seconds: float) -> dict:
     started = time.monotonic()
     first, second = threading.Lock(), threading.Lock()
     barrier = threading.Barrier(2)
+    release_barrier = threading.Barrier(2)
     outcomes: list[str] = []
     def worker(own: threading.Lock, other: threading.Lock, label: str) -> None:
         own.acquire()
@@ -59,6 +60,7 @@ def deadlock_probe(timeout_seconds: float) -> dict:
                 outcomes.append(f"{label}:acquired")
             else:
                 outcomes.append(f"{label}:timeout")
+            release_barrier.wait(timeout=timeout_seconds * 4)
         finally:
             own.release()
     left = threading.Thread(target=worker, args=(first, second, "thread-A"), daemon=True)

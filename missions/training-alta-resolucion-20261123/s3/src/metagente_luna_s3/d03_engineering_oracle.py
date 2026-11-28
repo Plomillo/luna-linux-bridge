@@ -154,7 +154,11 @@ def refactor_oracle(arguments: dict, observed: dict) -> dict:
 
 
 def modular_oracle(arguments: dict, observed: dict) -> dict:
-    return {"ok": observed.get("rejected") is False and observed.get("total") == sum(arguments["values"])
+    values = arguments["values"]
+    if any(not isinstance(value, int) or isinstance(value, bool) for value in values):
+        return {"ok": observed.get("rejected") is True and observed.get("reason") == "integer_list_required",
+                "method": "independent fixture type validation"}
+    return {"ok": observed.get("rejected") is False and observed.get("total") == sum(values)
             and observed.get("repository_type") == "in_memory_fake" and observed.get("persisted") is False
             and observed.get("business_logic_independent") is True,
             "method": "independent sum over injected fixture"}
