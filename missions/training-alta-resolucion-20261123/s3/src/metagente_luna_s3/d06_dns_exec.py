@@ -148,7 +148,7 @@ def dns_probe(case_id: str, variant: str, fixture: dict) -> dict:
         while not stop.is_set():
             try:
                 packet, peer = server.recvfrom(4096)
-            except socket.timeout:
+            except TimeoutError:
                 continue
             except OSError:
                 break
@@ -175,7 +175,7 @@ def dns_probe(case_id: str, variant: str, fixture: dict) -> dict:
             response, _ = client.recvfrom(4096)
             response_hex = response.hex()
             parsed = _parse_response(response)
-        except socket.timeout:
+        except TimeoutError:
             timed_out = True
     finally:
         client.close()
