@@ -620,6 +620,8 @@ def _build() -> None:
     _add("MGL5-INF-0261", "boundary", "d06_dns_probe", {"case_id":"MGL5-INF-0261","variant":"boundary","fixture":{"timeout_seconds":0.15}}, "d06-dns-0261-boundary")
     _add("MGL5-INF-0262", "negative", "d06_dns_probe", {"case_id":"MGL5-INF-0262","variant":"negative","fixture":{"timeout_seconds":0.15}}, "d06-dns-0262-negative")
     _add("MGL5-INF-0262", "boundary", "d06_dns_probe", {"case_id":"MGL5-INF-0262","variant":"boundary","fixture":{"timeout_seconds":0.15}}, "d06-dns-0262-boundary")
+    _add("MGL5-INF-0263", "negative", "d06_dns_probe", {"case_id":"MGL5-INF-0263","variant":"negative","fixture":{"timeout_seconds":0.15}}, "d06-dns-0263-negative")
+    _add("MGL5-INF-0263", "boundary", "d06_dns_probe", {"case_id":"MGL5-INF-0263","variant":"boundary","fixture":{"timeout_seconds":0.15}}, "d06-dns-0263-boundary")
 
 
 def accepts(expect: str, observed: dict, status: str) -> bool:
