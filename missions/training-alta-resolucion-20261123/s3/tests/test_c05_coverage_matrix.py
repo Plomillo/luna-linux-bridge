@@ -45,6 +45,7 @@ def test_coverage_matrix_identifies_missing_plan_and_control_reasons():
     assert by_id["MGL5-INF-0104"]["ready_for_execution"] is True
     assert by_id["MGL5-INF-0105"]["ready_for_execution"] is True
     assert by_id["MGL5-INF-0109"]["ready_for_execution"] is True
+    assert by_id["MGL5-INF-0221"]["ready_for_execution"] is True
     assert by_id["MGL5-INF-0106"]["interpreter_status"] == "READY"
     assert by_id["MGL5-INF-0106"]["ready_for_execution"] is True
     assert "INTERPRETER_CANDIDATE_NOT_READY" not in by_id["MGL5-INF-0106"]["blockers"]
