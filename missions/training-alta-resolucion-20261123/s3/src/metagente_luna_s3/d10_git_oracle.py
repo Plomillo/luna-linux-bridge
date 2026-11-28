@@ -5,7 +5,7 @@ import hashlib
 
 
 def _git_oid(kind: str, data: bytes) -> str:
-    header = f"{kind} {len(data)}\\0".encode("ascii")
+    header = f"{kind} {len(data)}\0".encode("ascii")
     return hashlib.sha1(header + data).hexdigest()
 
 
@@ -14,7 +14,7 @@ def _tree_entries(raw: bytes) -> list[tuple[str, str, str]]:
     offset = 0
     while offset < len(raw):
         space = raw.find(b" ", offset)
-        nul = raw.find(b"\\0", space + 1)
+        nul = raw.find(b"\0", space + 1)
         if space < 0 or nul < 0 or nul + 21 > len(raw):
             raise ValueError("malformed Git tree object")
         mode = raw[offset:space].decode("ascii")
@@ -46,8 +46,8 @@ def git_probe_oracle(arguments: dict, observed: dict) -> dict:
     blob_oid = _git_oid("blob", blob_data)
     commit_lines = commit_data.decode("utf-8", errors="strict").splitlines()
     tree_lines = [line for line in commit_lines if line.startswith("tree ")]
-    expected_content = b"" if variant == "boundary" else b"# MGL5-INF-0451\\n"
-    expected_working = b"# modified after commit\\n" if variant == "negative" else expected_content
+    expected_content = b"" if variant == "boundary" else b"# MGL5-INF-0451\n"
+    expected_working = b"# modified after commit\n" if variant == "negative" else expected_content
     status = observed.get("status_porcelain", "")
     clean = observed.get("worktree_clean") is True
     command_results = observed.get("command_results", {})
@@ -65,7 +65,7 @@ def git_probe_oracle(arguments: dict, observed: dict) -> dict:
         and committed_readme == blob_data == expected_content
         and working_readme == expected_working
         and observed.get("fixture_sha256") == hashlib.sha256(expected_content).hexdigest()
-        and observed.get("tree_listing", "").endswith(f"\\tREADME.md")
+        and observed.get("tree_listing", "").endswith(f"\tREADME.md")
         and observed.get("commit_count") == 1
         and observed.get("readme_present") is True
         and commands_ok
