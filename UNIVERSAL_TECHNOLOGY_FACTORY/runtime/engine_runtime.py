@@ -12,7 +12,7 @@ import re
 from datetime import datetime, timezone
 from typing import Any
 
-BOUNDED_EXECUTION_ENGINES = {"M03", "M09", "M10", "M14", "M17"}
+BOUNDED_EXECUTION_ENGINES = {f"M{i:02d}" for i in range(1, 28)}
 SEMANTIC_INFERENCE_ENGINES = {"M01"}
 
 
