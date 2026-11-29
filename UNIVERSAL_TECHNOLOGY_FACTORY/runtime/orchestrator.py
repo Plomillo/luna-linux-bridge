@@ -107,6 +107,12 @@ def run_product_pipeline(
         from runtime.model_pipeline import train_linear_regression
         receipt = train_linear_regression(root, input_path, authorization)
         evidence_path = root / "evidence" / "model-training-receipt.json"
+    elif operation == "RUN_AGENT_WORKFLOW" and family == ["F04"]:
+        if input_path is None or parameter is not None:
+            raise OrchestrationError("F04 agent workflow requires --input JSON and no parameter")
+        from runtime.agent_pipeline import run_agent_workflow
+        receipt = run_agent_workflow(root, input_path, authorization)
+        evidence_path = root / "evidence" / "agent-run-receipt.json"
     elif operation == "INTEGRATE_COMPONENTS" and family == ["F12"]:
         if input_path is None or parameter is not None:
             raise OrchestrationError("F12 integration requires --input specification and no parameter")
