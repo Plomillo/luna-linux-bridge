@@ -452,3 +452,20 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Estado CI de esta tranche: pendiente de completar la ejecución `UF specification validation` iniciada por sincronización de PR. No se declara PASS anticipadamente.
 - C05 workflows y `main` no se modificaron.
 - Estado UF: NOT CERTIFIED.
+
+## M17 — atestación RSA y reparación de regresiones de readback
+
+- Se incorporó el verificador RSA PKCS#1 v1.5/SHA-256 con trust store externo y el atestador separado `tools/attest_independent_report.py`.
+- El lector interno conserva `UNATTESTED`; el firmante externo debe revisar, cambiar a `ATTESTED`, recalcular el hash y firmar. La prueba de integración usa OpenSSL para generar clave, firmar y verificar, y confirma que la manipulación invalida la firma.
+- La suite UF volvió a PASS en GitHub Actions #706: 214 pruebas ejecutadas, 214 aprobadas; validador estructural PASS. Esta ejecución corresponde al commit `974ea9685807bb89facce0ac9bbbca0f17b520de`, antes de la incorporación del nuevo runner aislado.
+- Durante la corrección se ajustó el readback para permitir alias idénticos del artefacto principal, ignorar resultados internos de pasos que no son archivos, permitir informes de operaciones fallidas sin outputs y mantener la elegibilidad exitosa condicionada a outputs verificables. Se confinó SARIF F09 bajo `artifacts/`.
+
+## Ejecución aislada de aceptación — runner común V1
+
+- Se añadió `runtime/isolated_acceptance.py`: ejecuta la suite Python de un workspace únicamente dentro de una imagen Docker pre-cargada y fijada por digest mediante `UF_ACCEPTANCE_SANDBOX_IMAGE`.
+- Política: red deshabilitada, rootfs y workspace de solo lectura, sin capacidades Linux, `no-new-privileges`, UID/GID no privilegiado, límites de PIDs/memoria/CPU/tamaño de archivo, `/tmp` tmpfs no ejecutable, sin variables de entorno reenviadas, timeout y captura de salida acotados.
+- El runner falla cerrado si falta Docker o la imagen no está fijada por digest; no degrada a ejecución en el host.
+- Pruebas nuevas de política: imagen mutable rechazada, controles de aislamiento presentes, ausencia de Docker bloquea ejecución, workspace simbólico rechazado y límites de timeout/salida.
+- Límite: el runner no demuestra inmunidad ante escape del daemon/runtime/kernel. Para workloads hostiles se requiere Docker rootless o VM desechable; no se ha afirmado aislamiento certificado ni se ha conectado aún a todos los pipelines de producto.
+- CI de esta ampliación del runner: pendiente.
+- `main` y workflows C05 permanecen sin modificación. UF sigue NOT CERTIFIED.
