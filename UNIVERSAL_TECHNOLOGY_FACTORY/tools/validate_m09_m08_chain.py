@@ -58,7 +58,7 @@ def graph(records: list[dict], *, source_path: str = "/result/valid_records",
             "depends_on": ["validate-dataset"],
             "engine_id": "M08",
             "requires": {"validated-dataset": "1"},
-            "payload": {"training_data": [], "epochs": epochs, "learning_rate": 0.03},
+            "payload": {"training_data": None, "epochs": epochs, "learning_rate": 0.03},
             "input_bindings": [{
                 "from_component": "validate-dataset",
                 "source_path": source_path,
