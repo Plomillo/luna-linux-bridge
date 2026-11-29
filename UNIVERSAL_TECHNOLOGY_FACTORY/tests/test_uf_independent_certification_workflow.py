@@ -24,6 +24,14 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertNotIn("head_branch == 'uf/certification-chain-v1'", self.source)
         self.assertIn("permissions:\n  actions: read\n  contents: read", self.source)
 
+    def test_candidate_commit_is_bound_to_the_exact_producer_run(self):
+        binding = self.source.split(
+            "      - name: Bind candidate to the completed producer run", 1
+        )[1].split("      - name:", 1)[0]
+        self.assertIn("github.event.workflow_run.head_sha", binding)
+        self.assertIn('test "$candidate" = "$PRODUCER_HEAD_SHA"', binding)
+        self.assertIn('[[ "$PRODUCER_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]', binding)
+
     def test_producer_runs_on_main_push(self):
         self.assertIn("  push:\n    branches:\n      - main\n      - uf/axiomatic-foundation-v1", self.producer_source)
 
