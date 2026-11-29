@@ -148,3 +148,16 @@ F13 now validates component references, quantities, unit costs, extended totals,
 ## Functional F11 event automation
 
 F11 now evaluates a supplied event against exact-match rules, runs an authorized dependency DAG through five built-in UF engine actions, and records successful event IDs in a local replay ledger. M07 gates tools and M03 determines order; blocked and failed runs remain retryable. This does not provide a scheduler, external webhook listener, distributed queue or external side effects.
+
+## F01 executable Linux initramfs manufacturing
+
+The F01 vertical now creates a deterministic Linux `newc` initramfs from a supplied root filesystem. The builder requires an `/init` script or ELF, rejects symbolic links and special files, normalizes metadata, enforces resource bounds, validates its own CPIO structure, checks the format through M05 and verifies a packaged copy through M16.
+
+Run it through the shared lifecycle coordinator:
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
+  workspaces/UF-PROJ-0001 BUILD_INITRAMFS os-auth.json --input ./rootfs
+```
+
+It emits `artifacts/os/initramfs.cpio`, a manifest and an evidence-bound package. This is a genuine initramfs payload, but it is not a complete bootable OS: the kernel is not included, dynamic dependencies are not resolved, no EFI/ISO is generated and no boot/QEMU test is claimed.
