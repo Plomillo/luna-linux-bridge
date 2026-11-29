@@ -34,32 +34,32 @@ def _split_clauses(text: str) -> list[str]:
 
 
 _INTENT_LEXICON = {
-    "CREATE": re.compile(r"\\b(?:build|create|make|manufacture|generate|construct|develop|crear|construir|fabricar|desarrollar)\\b", re.IGNORECASE),
-    "VALIDATE": re.compile(r"\\b(?:validate|verify|test|audit|check|comprobar|validar|verificar|probar|auditar)\\b", re.IGNORECASE),
-    "TRANSFORM": re.compile(r"\\b(?:transform|convert|normalize|resize|flip|rotate|convertir|transformar|normalizar)\\b", re.IGNORECASE),
-    "INTEGRATE": re.compile(r"\\b(?:integrate|connect|combine|merge|integrar|conectar|combinar)\\b", re.IGNORECASE),
-    "DIAGNOSE": re.compile(r"\\b(?:diagnose|debug|troubleshoot|repair|fix|diagnosticar|depurar|reparar|corregir)\\b", re.IGNORECASE),
-    "TRAIN": re.compile(r"\\b(?:train|fine[- ]?tune|fit|entrenar|ajustar)\\b", re.IGNORECASE),
-    "ANALYZE": re.compile(r"\\b(?:analyze|analyse|inspect|profile|review|analyze|analizar|inspeccionar|perfilar|revisar)\\b", re.IGNORECASE),
-    "DEPLOY": re.compile(r"\\b(?:deploy|provision|release|desplegar|aprovisionar|publicar)\\b", re.IGNORECASE),
+    "CREATE": re.compile(r"\b(?:build|create|make|manufacture|generate|construct|develop|crear|construir|fabricar|desarrollar)\b", re.IGNORECASE),
+    "VALIDATE": re.compile(r"\b(?:validate|verify|test|audit|check|comprobar|validar|verificar|probar|auditar)\b", re.IGNORECASE),
+    "TRANSFORM": re.compile(r"\b(?:transform|convert|normalize|resize|flip|rotate|convertir|transformar|normalizar)\b", re.IGNORECASE),
+    "INTEGRATE": re.compile(r"\b(?:integrate|connect|combine|merge|integrar|conectar|combinar)\b", re.IGNORECASE),
+    "DIAGNOSE": re.compile(r"\b(?:diagnose|debug|troubleshoot|repair|fix|diagnosticar|depurar|reparar|corregir)\b", re.IGNORECASE),
+    "TRAIN": re.compile(r"\b(?:train|fine[- ]?tune|fit|entrenar|ajustar)\b", re.IGNORECASE),
+    "ANALYZE": re.compile(r"\b(?:analyze|analyse|inspect|profile|review|analyze|analizar|inspeccionar|perfilar|revisar)\b", re.IGNORECASE),
+    "DEPLOY": re.compile(r"\b(?:deploy|provision|release|desplegar|aprovisionar|publicar)\b", re.IGNORECASE),
 }
 _FAMILY_LEXICON = {
-    "F01": re.compile(r"\\b(?:linux|kernel|initramfs|operating system|sistema operativo|arranque)\\b", re.IGNORECASE),
-    "F02": re.compile(r"\\b(?:python|software|application|app|cli|program|programa|aplicación)\\b", re.IGNORECASE),
-    "F03": re.compile(r"\\b(?:machine learning|neural network|classifier|regression|modelo de ia|modelo|classifier|clasificador|regresión)\\b", re.IGNORECASE),
-    "F04": re.compile(r"\\b(?:agent|agents|agente|agentes|tool calling|herramientas autónomas)\\b", re.IGNORECASE),
-    "F05": re.compile(r"\\b(?:chatbot|chat bot|dialogue system|conversational agent|asistente conversacional)\\b", re.IGNORECASE),
-    "F06": re.compile(r"\\b(?:dataset|database|data ingestion|knowledge base|conjunto de datos|base de datos|ingesta)\\b", re.IGNORECASE),
-    "F07": re.compile(r"\\b(?:compiler|programming language|grammar|tokenizer|compilador|lenguaje de programación|gramática)\\b", re.IGNORECASE),
-    "F08": re.compile(r"\\b(?:docker|container|kubernetes|infrastructure|infraestructura|contenedor)\\b", re.IGNORECASE),
-    "F09": re.compile(r"\\b(?:security scan|vulnerability|threat model|sast|ciberseguridad|vulnerabilidad|modelo de amenazas)\\b", re.IGNORECASE),
-    "F10": re.compile(r"\\b(?:document|report|pdf|docx|documento|informe)\\b", re.IGNORECASE),
-    "F11": re.compile(r"\\b(?:automation|workflow|event trigger|automatización|flujo de trabajo|disparador)\\b", re.IGNORECASE),
-    "F12": re.compile(r"\\b(?:integration|api|connector|component integration|integración|conector)\\b", re.IGNORECASE),
-    "F13": re.compile(r"\\b(?:hardware|bill of materials|bom|circuit|electronic board|placa electrónica|lista de materiales)\\b", re.IGNORECASE),
-    "F14": re.compile(r"\\b(?:image|audio|video|multimedia|imagen|sonido|vídeo|video)\\b", re.IGNORECASE),
+    "F01": re.compile(r"\b(?:linux|kernel|initramfs|operating system|sistema operativo|arranque)\b", re.IGNORECASE),
+    "F02": re.compile(r"\b(?:python|software|application|app|cli|program|programa|aplicación)\b", re.IGNORECASE),
+    "F03": re.compile(r"\b(?:machine learning|neural network|classifier|regression|modelo de ia|modelo|classifier|clasificador|regresión)\b", re.IGNORECASE),
+    "F04": re.compile(r"\b(?:agent|agents|agente|agentes|tool calling|herramientas autónomas)\b", re.IGNORECASE),
+    "F05": re.compile(r"\b(?:chatbot|chat bot|dialogue system|conversational agent|asistente conversacional)\b", re.IGNORECASE),
+    "F06": re.compile(r"\b(?:dataset|database|data ingestion|knowledge base|conjunto de datos|base de datos|ingesta)\b", re.IGNORECASE),
+    "F07": re.compile(r"\b(?:compiler|programming language|grammar|tokenizer|compilador|lenguaje de programación|gramática)\b", re.IGNORECASE),
+    "F08": re.compile(r"\b(?:docker|container|kubernetes|infrastructure|infraestructura|contenedor)\b", re.IGNORECASE),
+    "F09": re.compile(r"\b(?:security scan|vulnerability|threat model|sast|ciberseguridad|vulnerabilidad|modelo de amenazas)\b", re.IGNORECASE),
+    "F10": re.compile(r"\b(?:document|report|pdf|docx|documento|informe)\b", re.IGNORECASE),
+    "F11": re.compile(r"\b(?:automation|workflow|event trigger|automatización|flujo de trabajo|disparador)\b", re.IGNORECASE),
+    "F12": re.compile(r"\b(?:integration|api|connector|component integration|integración|conector)\b", re.IGNORECASE),
+    "F13": re.compile(r"\b(?:hardware|bill of materials|bom|circuit|electronic board|placa electrónica|lista de materiales)\b", re.IGNORECASE),
+    "F14": re.compile(r"\b(?:image|audio|video|multimedia|imagen|sonido|vídeo|video)\b", re.IGNORECASE),
 }
-_NEGATION_PREFIX = re.compile(r"(?:\\bno|\\bnot|\\bdon't|\\bdo not|\\bnever|\\bsin)\\s+$", re.IGNORECASE)
+_NEGATION_PREFIX = re.compile(r"(?:\bno|\bnot|\bdon't|\bdo not|\bnever|\bsin)\s+$", re.IGNORECASE)
 
 
 def _lexical_candidates(text: str, lexicon: dict[str, re.Pattern[str]]) -> list[dict[str, Any]]:
