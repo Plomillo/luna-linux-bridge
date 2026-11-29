@@ -142,7 +142,7 @@ def integrate_components(workspace: Path, specification_path: Path, authorizatio
         "authorization_id": authorization["authorization_id"],
     }
     try:
-        dependency_receipt = execute_engine("M03", mission_id, {"components": normalized}, engine_auth)
+        dependency_receipt = execute_engine("M03", mission_id, {"operation": "GRAPH_PREFLIGHT_ONLY", "components": normalized}, engine_auth)
         interface_receipt = execute_engine(
             "M11", mission_id,
             {"components": [{"id": item["id"], "provides": item["provides"], "requires": item["requires"]} for item in normalized]},
@@ -153,8 +153,8 @@ def integrate_components(workspace: Path, specification_path: Path, authorizatio
     dependency = dependency_receipt["result"]["dependency_inventory"]
     interfaces = interface_receipt["result"]
     dependency_order = dependency["topological_order"]
-    if dependency_receipt["result"]["resolution_status"] != "RESOLVED":
-        raise IntegrationPipelineError("M03 did not resolve component dependencies")
+    if dependency_receipt["result"]["resolution_status"] != "GRAPH_VALIDATED_ONLY":
+        raise IntegrationPipelineError("M03 did not validate the component dependency graph")
 
     integration_manifest = {
         "schema_version": "1.0",
