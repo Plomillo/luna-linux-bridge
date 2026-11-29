@@ -236,6 +236,10 @@ class UFG23G24CertificationTests(unittest.TestCase):
             sign_result = subprocess.run([
                 sys.executable, str(G24_SIGNER),
                 "--review", str(review_path),
+                "--g23-report", str(g23_signed_path),
+                "--g23-trust-store", str(g23_trust_path),
+                "--m17-receipt", str(m17_path),
+                "--manifest", str(manifest),
                 "--private-key", str(g24_private),
                 "--key-id", "g24-certifier-key",
                 "--certificate-out", str(g24_cert),
