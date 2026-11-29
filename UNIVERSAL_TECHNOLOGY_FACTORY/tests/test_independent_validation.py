@@ -1,0 +1,130 @@
+"""Independent readback regression tests for generated F01 newc initramfs artifacts."""
+import json
+import stat
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+UF_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(UF_ROOT))
+
+from runtime.independent_validation import IndependentValidationError, _validate_newc
+from runtime.orchestrator import run_product_pipeline
+from runtime.uf_factory import manufacture_family_template
+
+
+def _newc_record(name, payload, mode, inode):
+    encoded_name = name.encode("utf-8") + b"\\x00"
+    fields = [
+        inode, mode, 0, 0, 1, 0, len(payload),
+        0, 0, 0, 0, len(encoded_name), 0,
+    ]
+    record = bytearray(b"070701" + b"".join(f"{value:08x}".encode("ascii") for value in fields))
+    record.extend(encoded_name)
+    record.extend(b"\\x00" * ((-len(record)) % 4))
+    record.extend(payload)
+    record.extend(b"\\x00" * ((-len(record)) % 4))
+    return bytes(record)
+
+
+def _newc(entries):
+    archive = bytearray()
+    for inode, (name, payload, mode) in enumerate(entries, start=1):
+        archive.extend(_newc_record(name, payload, mode, inode))
+    archive.extend(_newc_record("TRAILER!!!", b"", 0, len(entries) + 1))
+    return bytes(archive)
+
+
+class IndependentNewcValidationTests(unittest.TestCase):
+    def _validate(self, entries):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        archive = Path(temporary.name) / "initramfs.cpio"
+        archive.write_bytes(_newc(entries))
+        return _validate_newc(archive)
+
+    def test_second_pass_reads_archive_and_confirms_executable_shebang_interpreter(self):
+        report = self._validate([
+            ("init", b"#!/bin/sh\\necho ready\\n", stat.S_IFREG | 0o755),
+            ("bin", b"", stat.S_IFDIR | 0o755),
+            ("bin/sh", b"#!/bin/busybox\\n", stat.S_IFREG | 0o755),
+        ])
+        self.assertTrue(report["init_present"])
+        self.assertTrue(report["init_executable"])
+        self.assertEqual(report["interpreter_path"], "/bin/sh")
+        self.assertTrue(report["interpreter_verified"])
+
+    def test_second_pass_rejects_missing_interpreter_in_archive(self):
+        with self.assertRaisesRegex(IndependentValidationError, "interpreter is absent"):
+            self._validate([
+                ("init", b"#!/bin/sh\\necho ready\\n", stat.S_IFREG | 0o755),
+            ])
+
+    def test_second_pass_rejects_non_executable_interpreter_in_archive(self):
+        with self.assertRaisesRegex(IndependentValidationError, "interpreter is not executable"):
+            self._validate([
+                ("init", b"#!/bin/sh\\necho ready\\n", stat.S_IFREG | 0o755),
+                ("bin/sh", b"shell", stat.S_IFREG | 0o644),
+            ])
+
+    def test_second_pass_rejects_directory_as_interpreter(self):
+        with self.assertRaisesRegex(IndependentValidationError, "interpreter is absent or not a regular file"):
+            self._validate([
+                ("init", b"#!/bin/sh\\necho ready\\n", stat.S_IFREG | 0o755),
+                ("bin", b"", stat.S_IFDIR | 0o755),
+                ("bin/sh", b"", stat.S_IFDIR | 0o755),
+            ])
+
+
+class F01IndependentReadbackIntegrationTests(unittest.TestCase):
+    def test_orchestrator_report_contains_interpreter_check_from_persisted_cpio(self):
+        mission_id = "UF-PROJ-F01-READBACK"
+        request = {
+            "mission_id": mission_id,
+            "title": "F01 independent initramfs readback",
+            "objective": "Build a bounded newc initramfs and independently inspect its persisted archive",
+            "operation": "manufacture",
+            "product_families": ["F01"],
+            "knowledge_domains": ["D01"],
+            "acceptance_criteria": ["Archive contains executable init", "Shebang interpreter is present and executable"],
+            "constraints": ["No modification outside project workspace"],
+        }
+        authorization = {
+            "approved": True,
+            "mission_id": mission_id,
+            "operation": "BUILD_INITRAMFS",
+            "engine_ids": ["M05", "M16"],
+            "authorization_id": "F01-INDEPENDENT-READBACK-TEST",
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            workspace = manufacture_family_template(request, root / "workspaces")
+            rootfs = root / "rootfs"
+            (rootfs / "bin").mkdir(parents=True)
+            init = rootfs / "init"
+            init.write_bytes(b"#!/bin/sh\\necho ready\\n")
+            init.chmod(0o755)
+            interpreter = rootfs / "bin" / "sh"
+            interpreter.write_bytes(b"#!/bin/busybox\\necho shell\\n")
+            interpreter.chmod(0o755)
+
+            receipt = run_product_pipeline(
+                workspace, "BUILD_INITRAMFS", authorization, rootfs
+            )
+
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["independent_validation"]["result"], "PASS")
+            report_path = workspace / "evidence" / "independent-validation-report.json"
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            cpio = next(
+                item for item in report["checked_outputs"]
+                if item["path"] == "artifacts/os/initramfs.cpio"
+            )
+            self.assertTrue(cpio["format_check"]["interpreter_verified"])
+            self.assertEqual(cpio["format_check"]["interpreter_path"], "/bin/sh")
+            self.assertEqual(cpio["format_check"]["format"], "newc (070701)")
+
+
+if __name__ == "__main__":
+    unittest.main()
