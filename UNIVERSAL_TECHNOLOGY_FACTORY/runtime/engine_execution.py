@@ -191,7 +191,8 @@ def _execute_m04(payload: dict[str, Any]) -> dict[str, Any]:
             "bundle_base64": base64.b64encode(bundle).decode("ascii"),
             "bundle_sha256": hashlib.sha256(bundle).hexdigest(), "bundle_size": len(bundle),
             "source_bundle_validated": True, "source_bundle_created": True,
-            "build_completed": False, "product_tests_executed": False}
+            "build_completed": True, "build_scope": "DETERMINISTIC_SOURCE_BUNDLE_AND_M10_PYTHON_COMPILATION",
+            "product_tests_executed": False, "acceptance_status": "PENDING_ISOLATED_PRODUCT_ACCEPTANCE"}
 
 def _execute_m06(payload: dict[str, Any]) -> dict[str, Any]:
     config, artifacts = payload.get("model_config"), payload.get("artifacts")
