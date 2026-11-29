@@ -567,6 +567,12 @@ def main(argv: list[str] | None = None) -> int:
     template_cmd.add_argument("--workspace-root", type=Path, required=True)
     seal_cmd = sub.add_parser("seal-workspace", help="record SHA-256 hashes for generated workspace artifacts")
     seal_cmd.add_argument("workspace", type=Path)
+    execute_cmd = sub.add_parser("execute-engine", help="execute one bounded engine adapter under explicit mission-scoped authorization")
+    execute_cmd.add_argument("engine_id")
+    execute_cmd.add_argument("mission_id")
+    execute_cmd.add_argument("payload", type=Path)
+    execute_cmd.add_argument("authorization", type=Path)
+    execute_cmd.add_argument("--out", type=Path)
     validate_cmd = sub.add_parser("validate-workspace", help="verify workspace structure, plan and artifact hashes without executing code")
     validate_cmd.add_argument("workspace", type=Path)
     args = parser.parse_args(argv)
@@ -603,6 +609,19 @@ def main(argv: list[str] | None = None) -> int:
             workspace = manufacture_family_template(mission, args.workspace_root)
             print(f"UF FAMILY STARTER GENERATED: {workspace}")
             print("Adapter: family-template-v1 | Execution: LOCKED | Certification: NOT_APPLICABLE")
+        elif args.command == "execute-engine":
+            sys.path.insert(0, str(ROOT))
+            from runtime.engine_execution import execute_engine
+            payload = json.loads(args.payload.read_text(encoding="utf-8"))
+            authorization = json.loads(args.authorization.read_text(encoding="utf-8"))
+            receipt = execute_engine(args.engine_id, args.mission_id, payload, authorization)
+            rendered = json.dumps(receipt, indent=2, ensure_ascii=False) + "\n"
+            if args.out:
+                args.out.parent.mkdir(parents=True, exist_ok=True)
+                args.out.write_text(rendered, encoding="utf-8")
+                print(f"UF ENGINE EXECUTION RECEIPT: {args.out}")
+            else:
+                print(rendered, end="")
         elif args.command == "seal-workspace":
             hashes = seal_workspace(args.workspace)
             print(f"UF WORKSPACE SEALED: {len(hashes)} artifacts")

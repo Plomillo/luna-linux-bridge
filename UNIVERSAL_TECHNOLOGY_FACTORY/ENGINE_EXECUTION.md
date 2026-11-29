@@ -38,6 +38,16 @@ Every call requires an explicit authorization object with `approved=true`, a mat
 
 All adapters are bounded built-in Python operations only. M10 parses and compiles caller-supplied source but never imports or executes it. M07 only evaluates policy; it never invokes tools. M04 only builds a source manifest and compile-checks Python; M06 only verifies supplied model artifacts; M08 only evaluates supplied predictions; M16 creates unsigned ZIP packages; M24 maps records using explicit field mappings. M05 inspects image signatures only; M19 quantizes numeric tensors; M20 compresses bytes losslessly; M21 prunes unreachable graph nodes; M22 tokenizes with regex rules; M23 compiles/evaluates a restricted arithmetic language; M25 inspects image headers; M26 analyzes PCM WAV; M27 inspects MP4/WebM container structure. M12 only triages supplied logs; it never repairs. M13 only compares metrics; it never optimizes. M15 produces heuristic candidates, not a security assessment. M18 only aggregates supplied telemetry. No adapter invokes a shell, spawns subprocesses, installs dependencies, accesses a network, modifies a workspace or issues a product certificate. Unsupported engine execution is rejected. These adapters are not a secure sandbox for arbitrary workloads and do not claim operating-system-level isolation.
 
+## Command-line entry point
+
+The same adapter registry is reachable through the factory CLI. Supply separate JSON files for the operation payload and the explicit authorization:
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py execute-engine M19 UF-PROJ-9001 payload.json authorization.json --out receipt.json
+```
+
+The command fails closed on invalid JSON, missing approval, mission mismatch, or an engine absent from the authorization allowlist.
+
 ## API
 
 ```python

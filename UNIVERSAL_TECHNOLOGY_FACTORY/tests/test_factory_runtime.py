@@ -26,6 +26,24 @@ def mission(**overrides):
 
 
 class FactoryRuntimeTests(unittest.TestCase):
+    def test_execute_engine_cli_writes_authenticated_receipt(self):
+        import json
+        import tempfile
+        from runtime.uf_factory import main
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            payload = root / "payload.json"
+            authorization = root / "authorization.json"
+            output = root / "receipt.json"
+            payload.write_text(json.dumps({"values": [0.0, 1.0, -1.0], "max_abs_error": 0.01}), encoding="utf-8")
+            authorization.write_text(json.dumps({"approved": True, "mission_id": "UF-PROJ-9001", "engine_ids": ["M19"], "authorization_id": "CLI-TEST-01"}), encoding="utf-8")
+            code = main(["execute-engine", "M19", "UF-PROJ-9001", str(payload), str(authorization), "--out", str(output)])
+            receipt = json.loads(output.read_text(encoding="utf-8"))
+        self.assertEqual(code, 0)
+        self.assertEqual(receipt["engine_id"], "M19")
+        self.assertEqual(receipt["result"]["quality_gate"], "PASS")
+        self.assertEqual(len(receipt["receipt_sha256"]), 64)
+
     def test_valid_mission_generates_deterministic_engine_selection(self):
         plan = create_plan(mission())
         self.assertIn("M04", plan["selected_engines"])

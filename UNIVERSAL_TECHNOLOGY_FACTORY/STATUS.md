@@ -169,3 +169,13 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Unsupported engine execution fails closed. No secure sandbox for arbitrary workloads is claimed.
 - Tests: `tests/test_engine_execution.py` covers valid/invalid records, bounds, missing evidence, authorization failures and unsupported engines.
 - Status: bounded execution adapters implemented for 27/27 engines; full specialized engine implementations remain pending still specification-processing-only. P05 remains OPEN; product validation and independent certification remain NOT IMPLEMENTED.
+
+
+## Cobertura de ejecución acotada M01–M27 — 2026-11-29
+
+- Adaptadores autenticados registrados: 27/27 en `runtime/engine_execution.py`.
+- Despacho CLI: `runtime/uf_factory.py execute-engine`, con payload y autorización explícita por archivo, misión e ID de motor; emite recibo SHA-256.
+- Pruebas CI: [UF specification validation run 46213248995](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46213248995), PASS; 102 pruebas, 0 fallidas.
+- Commit validado por esa ejecución: `14186a963f5a7d363c3cd5806a7c42771a16ad10`.
+- Las modificaciones posteriores de integración CLI y documentación requieren su propia ejecución CI.
+- Límite: 27/27 adaptadores de operaciones acotadas no equivalen a 27/27 motores especializados completos ni a certificación funcional de UF.

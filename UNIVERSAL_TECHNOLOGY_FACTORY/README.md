@@ -86,4 +86,13 @@ Además del fabricante Python F02 y del fabricante de datos/conocimiento F06, el
 Esto proporciona un punto de partida manufacturable y trazable para las 14 familias, no significa que las 14 clases de producto estén completas ni que los 27 motores dispongan de ejecución especializada completa. La implementación de cada producto requiere completar sus especificaciones, herramientas, construcción, pruebas y validación independiente.
 ## Bounded engine execution
 
-UF now includes real, in-process data validation (M09), acceptance-evidence evaluation (M14) and evidence-gate evaluation (M17). Calls require mission-scoped explicit authorization and produce SHA-256-bound receipts. These bounded adapters do not execute caller code, spawn processes, install packages, access networks or certify products. See [ENGINE_EXECUTION.md](ENGINE_EXECUTION.md).
+All 27 engine IDs now have an authenticated bounded in-process execution adapter. Operations include dependency resolution, source validation and Python compilation, model-artifact integrity checks, prediction metrics, default-deny tool-policy evaluation, interface compatibility checks, log triage, regression comparisons, heuristic threat screening, telemetry aggregation, evidence gates, quantization, lossless compression, dependency-preserving pruning analysis, lexical analysis, restricted arithmetic compilation/evaluation, structured data mapping, deterministic ZIP packaging, and image/audio/video container inspection.
+
+Execute one adapter with an explicit mission-scoped authorization file:
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py execute-engine \
+  M19 UF-PROJ-9001 payload.json authorization.json --out receipt.json
+```
+
+Every receipt binds the mission, engine, authorization and input hash. The adapters do not collectively constitute completed specialized product engines: OS construction/boot, general model training, agent tool invocation, automatic repair, general compiler backends, image transformation, audio editing, video rendering, secure workload isolation, product-level functional validation and certification remain distinct unfinished capabilities. See [ENGINE_EXECUTION.md](ENGINE_EXECUTION.md).
