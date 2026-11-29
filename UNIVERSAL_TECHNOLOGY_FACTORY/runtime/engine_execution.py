@@ -489,8 +489,11 @@ def _execute_m19(payload: dict[str, Any]) -> dict[str, Any]:
     restored = [x * scale for x in quantized]
     errors = [abs(float(a) - b) for a, b in zip(values, restored)]
     max_observed = max(errors) if errors else 0.0
+    quantized_json = json.dumps(quantized, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
     return {"engine_id": "M19", "operation": "SYMMETRIC_INT8_TENSOR_QUANTIZATION",
-            "quantized_values": quantized, "scale": scale, "zero_point": 0,
+            "quantized_values": quantized, "quantized_json_base64": base64.b64encode(quantized_json).decode("ascii"),
+            "quantized_json_sha256": hashlib.sha256(quantized_json).hexdigest(),
+            "scale": scale, "zero_point": 0,
             "max_abs_error": max_observed, "mean_abs_error": sum(errors) / len(errors),
             "quality_gate": "PASS" if max_observed <= max_error else "FAIL",
             "source_sha256": _canonical_hash(values), "quantization_executed": True}
