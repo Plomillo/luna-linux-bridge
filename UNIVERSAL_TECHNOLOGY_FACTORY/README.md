@@ -37,7 +37,7 @@ Cada capacidad deberá declarar su estado: propuesta, especificada, implementada
 - [Taxonomía de productos](PRODUCT_TAXONOMY.md)
 - [Registro de motores](ENGINE_REGISTRY.md)
 - [Runtime de despacho M01–M27](ENGINE_RUNTIME.md)
-- [Procesadores funcionales limitados M01–M03](ENGINE_PROCESSORS_M01_M03.md)
+- [Procesadores funcionales limitados M01–M27](ENGINE_PROCESSORS_M01_M03.md)
 - [Dominios de conocimiento](KNOWLEDGE_DOMAINS.md)
 - [Contratos universales](UNIVERSAL_CONTRACTS.md)
 - [Ciclo de vida](LIFECYCLE.md)
@@ -76,11 +76,11 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py plan \
 python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py verify build/uf-plan.json
 ```
 
-El planificador valida identificadores y criterios de aceptación, selecciona motores y contratos pertinentes, genera una huella SHA-256 y mantiene bloqueada la ejecución. No ejecuta proyectos ni declara certificación. Véase [runtime V1](runtime/README.md). La implementación funcional de los 27 motores y la ejecución aislada permanecen pendientes.
+El planificador valida identificadores y criterios de aceptación, selecciona motores y contratos pertinentes, genera una huella SHA-256 y mantiene bloqueada la ejecución. No ejecuta proyectos ni declara certificación. Véase [runtime V1](runtime/README.md). Los 27 motores disponen ahora de procesadores deterministas limitados que generan planes y especificaciones tipadas; la ejecución especializada, el aislamiento y la certificación permanecen pendientes.
 
 
 ## Adaptadores de arranque para las 14 familias
 
 Además del fabricante Python F02 y del fabricante de datos/conocimiento F06, el runtime incorpora `manufacture-template` para F01, F03–F05 y F07–F14. Genera artefactos de ingeniería específicos por familia (por ejemplo, arquitectura de SO, model card de IA, especificación de agente, gramática de lenguaje, topología de infraestructura, modelo de amenazas, workflow, BOM de hardware y storyboard multimedia), registra sus hashes SHA-256 y conserva ejecución bloqueada.
 
-Esto proporciona un punto de partida manufacturable y trazable para las 14 familias, no significa que las 14 clases de producto estén completas ni que los 27 motores estén implementados. La implementación de cada producto requiere completar sus especificaciones, herramientas, construcción, pruebas y validación independiente.
+Esto proporciona un punto de partida manufacturable y trazable para las 14 familias, no significa que las 14 clases de producto estén completas ni que los 27 motores dispongan de ejecución especializada completa. La implementación de cada producto requiere completar sus especificaciones, herramientas, construcción, pruebas y validación independiente.
