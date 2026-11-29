@@ -29,11 +29,11 @@ def storage_probe(case_id: str, variant: str, fixture: dict) -> dict:
         if victim == "T2":
             owners.pop("row-B", None)
             waits.pop("T2", None)
-            waits["T1"] = None
+            waits.pop("T1", None)
         elif victim == "T1":
             owners.pop("row-A", None)
             waits.pop("T1", None)
-            waits["T2"] = None
+            waits.pop("T2", None)
         return {
             "case_id": case_id, "variant": variant, "cycle_detected": cycle,
             "victim": victim, "survivor": ("T1" if victim == "T2" else "T2") if cycle else None,
