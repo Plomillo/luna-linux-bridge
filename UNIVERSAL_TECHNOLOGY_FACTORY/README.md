@@ -173,3 +173,7 @@ F06 now includes a second operation beyond ingestion: schema-validated dataset p
 ## Functional F14 MP4 inspection
 
 F14 now has an MP4-specific ISO-BMFF structural probe that checks box sizes/offsets and extracts movie duration, track handlers, declared sample-entry codec tags and sample counts. M27 supplies the container preflight and a separate hash-bound report is generated. This is not video decoding, frame rendering or general transcoding; WebM is not handled by this MP4-specific parser.
+
+## Functional F03 binary classifier
+
+F03 now includes bounded binary logistic-regression training in addition to the linear-regression path. It trains deterministic batch gradient descent, evaluates a separate holdout split, emits classification metrics/confusion matrix, and packages the model plus evidence. This is a CPU-only baseline classifier; it does not imply deep learning, automatic feature engineering, GPU training or model serving.
