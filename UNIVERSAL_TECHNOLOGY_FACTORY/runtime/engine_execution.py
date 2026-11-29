@@ -694,6 +694,39 @@ def _execute_m26(payload: dict[str, Any]) -> dict[str, Any]:
     try: raw = base64.b64decode(encoded, validate=True)
     except (ValueError, TypeError) as exc: raise EngineExecutionError("M26 invalid wav_base64") from exc
     if not raw or len(raw) > 50_000_000: raise EngineExecutionError("M26 WAV must contain 1..50 MB")
+    if len(raw) < 12 or raw[:4] != b"RIFF" or raw[8:12] != b"WAVE":
+        raise EngineExecutionError("M26 requires a RIFF/WAVE container")
+    if int.from_bytes(raw[4:8], "little") != len(raw) - 8:
+        raise EngineExecutionError("M26 RIFF declared size does not match input length")
+    offset, fmt_chunk, data_chunk = 12, None, None
+    while offset < len(raw):
+        if offset + 8 > len(raw):
+            raise EngineExecutionError("M26 truncated RIFF chunk header")
+        chunk_id = raw[offset:offset+4]
+        chunk_size = int.from_bytes(raw[offset+4:offset+8], "little")
+        chunk_start, chunk_end = offset + 8, offset + 8 + chunk_size
+        padded_end = chunk_end + (chunk_size & 1)
+        if chunk_end > len(raw) or padded_end > len(raw):
+            raise EngineExecutionError("M26 RIFF chunk exceeds container bounds")
+        if chunk_id == b"fmt ":
+            if fmt_chunk is not None or chunk_size < 16:
+                raise EngineExecutionError("M26 WAV requires one valid fmt chunk")
+            fmt_chunk = raw[chunk_start:chunk_end]
+        elif chunk_id == b"data":
+            if data_chunk is not None:
+                raise EngineExecutionError("M26 WAV must contain exactly one data chunk")
+            data_chunk = raw[chunk_start:chunk_end]
+        offset = padded_end
+    if offset != len(raw) or fmt_chunk is None or data_chunk is None:
+        raise EngineExecutionError("M26 WAV chunk table is incomplete or malformed")
+    format_code, declared_channels, declared_rate, byte_rate, block_align, bits_per_sample = struct.unpack("<HHIIHH", fmt_chunk[:16])
+    if format_code != 1 or bits_per_sample not in {8, 16, 24, 32}:
+        raise EngineExecutionError("M26 only supports integer PCM WAV")
+    expected_width = bits_per_sample // 8
+    if block_align != declared_channels * expected_width or byte_rate != declared_rate * block_align:
+        raise EngineExecutionError("M26 WAV fmt block alignment or byte rate is inconsistent")
+    if len(data_chunk) % block_align:
+        raise EngineExecutionError("M26 WAV data chunk is not frame-aligned")
     try:
         with wave.open(io.BytesIO(raw), "rb") as wav:
             channels, width, rate, frames = wav.getnchannels(), wav.getsampwidth(), wav.getframerate(), wav.getnframes()
@@ -747,9 +780,51 @@ def _execute_m27(payload: dict[str, Any]) -> dict[str, Any]:
     try: raw = base64.b64decode(encoded, validate=True)
     except (ValueError, TypeError) as exc: raise EngineExecutionError("M27 invalid video_base64") from exc
     if not raw or len(raw) > 100_000_000: raise EngineExecutionError("M27 video container must contain 1..100 MB")
-    if raw.startswith(b"\x1a\x45\xdf\xa3"):
+    if raw.startswith(bytes.fromhex("1a45dfa3")):
+        def read_ebml_vint(data: bytes, cursor: int, *, keep_marker: bool) -> tuple[int, int, bool]:
+            if cursor >= len(data) or data[cursor] == 0:
+                raise EngineExecutionError("M27 malformed EBML variable integer")
+            first = data[cursor]
+            mask, width = 0x80, 1
+            while width <= 8 and not (first & mask):
+                mask >>= 1
+                width += 1
+            if width > 8 or cursor + width > len(data):
+                raise EngineExecutionError("M27 truncated EBML variable integer")
+            value = first if keep_marker else first & (mask - 1)
+            for byte in data[cursor+1:cursor+width]:
+                value = (value << 8) | byte
+            unknown = not keep_marker and value == (1 << (7 * width)) - 1
+            return value, cursor + width, unknown
+        header_size, header_pos, header_unknown = read_ebml_vint(raw, 4, keep_marker=False)
+        header_end = header_pos + header_size
+        if header_unknown or header_end > len(raw):
+            raise EngineExecutionError("M27 invalid EBML header size")
+        doc_type, cursor = None, header_pos
+        while cursor < header_end:
+            element_id, cursor, _ = read_ebml_vint(raw, cursor, keep_marker=True)
+            element_size, cursor, unknown = read_ebml_vint(raw, cursor, keep_marker=False)
+            element_end = cursor + element_size
+            if unknown or element_end > header_end:
+                raise EngineExecutionError("M27 invalid EBML header element size")
+            if element_id == 0x4282:
+                try: doc_type = raw[cursor:element_end].decode("ascii")
+                except UnicodeDecodeError as exc: raise EngineExecutionError("M27 invalid EBML DocType encoding") from exc
+            cursor = element_end
+        if doc_type != "webm":
+            raise EngineExecutionError("M27 EBML document type is not WebM")
+        if header_end >= len(raw):
+            raise EngineExecutionError("M27 WebM segment element is missing")
+        segment_id, segment_pos, _ = read_ebml_vint(raw, header_end, keep_marker=True)
+        if segment_id != 0x18538067:
+            raise EngineExecutionError("M27 WebM segment element is missing")
+        segment_size, segment_data_pos, segment_unknown = read_ebml_vint(raw, segment_pos, keep_marker=False)
+        if not segment_unknown and segment_data_pos + segment_size != len(raw):
+            raise EngineExecutionError("M27 WebM segment size does not match container bounds")
         return {"engine_id": "M27", "operation": "VIDEO_CONTAINER_INSPECTION", "container": "WEBM_EBML",
-                "size_bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), "container_header_valid": True, "video_rendered": False}
+                "ebml_header_valid": True, "doc_type": doc_type, "segment_size_unknown": segment_unknown,
+                "size_bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                "container_header_valid": True, "video_rendered": False}
     boxes, pos = [], 0
     while pos + 8 <= len(raw) and len(boxes) < 10000:
         size = int.from_bytes(raw[pos:pos+4], "big"); kind = raw[pos+4:pos+8].decode("latin-1"); header = 8
@@ -765,6 +840,7 @@ def _execute_m27(payload: dict[str, Any]) -> dict[str, Any]:
             "top_level_boxes": boxes, "has_movie_metadata": "moov" in kinds, "has_media_data": "mdat" in kinds,
             "container_header_valid": "moov" in kinds and "mdat" in kinds,
             "size_bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), "video_rendered": False}
+
 def _execute_m01(payload: dict[str, Any]) -> dict[str, Any]:
     from .engine_processors import process_engine
     try:
