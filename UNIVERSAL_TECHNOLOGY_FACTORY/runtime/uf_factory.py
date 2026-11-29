@@ -303,6 +303,82 @@ def manufacture_python_software(mission: Any, workspace_root: Path) -> Path:
 
 
 
+
+def manufacture_data_knowledge(mission: Any, workspace_root: Path) -> Path:
+    """Generate a data/knowledge project with schema and validation artifacts (F06)."""
+    normalized = validate_mission(mission)
+    if normalized["operation"] != "manufacture" or normalized["product_families"] != ["F06"]:
+        raise MissionError("data-knowledge adapter requires operation=manufacture and product_families=['F06']")
+    project = scaffold_project(mission, workspace_root)
+    try:
+        schemas = project / "schemas"
+        source = project / "src" / "uf_data_project"
+        tests = project / "tests"
+        schemas.mkdir()
+        source.mkdir(parents=True)
+        tests.mkdir()
+        schema = {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "title": normalized["title"] + " record",
+            "type": "object",
+            "additionalProperties": True,
+        }
+        (schemas / "record.schema.json").write_text(
+            json.dumps(schema, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8"
+        )
+        (project / "data.json").write_text("[]\\n", encoding="utf-8")
+        (source / "__init__.py").write_text("", encoding="utf-8")
+        (source / "validation.py").write_text(
+            "def validate_records(records):\\n"
+            "    if not isinstance(records, list):\\n"
+            "        raise ValueError('records must be a list')\\n"
+            "    if any(not isinstance(record, dict) for record in records):\\n"
+            "        raise ValueError('every record must be an object')\\n"
+            "    return True\\n",
+            encoding="utf-8",
+        )
+        (tests / "test_validation.py").write_text(
+            "import sys\\n"
+            "from pathlib import Path\\n"
+            "sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\\n"
+            "from uf_data_project.validation import validate_records\\n\\n"
+            "def test_accepts_object_records():\\n"
+            "    assert validate_records([{'id': 1}]) is True\\n\\n"
+            "def test_rejects_non_object_records():\\n"
+            "    try:\\n"
+            "        validate_records(['invalid'])\\n"
+            "    except ValueError:\\n"
+            "        return\\n"
+            "    raise AssertionError('invalid record accepted')\\n",
+            encoding="utf-8",
+        )
+        manifest_path = project / "project.manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["factory_adapter"] = "data-knowledge-v1"
+        manifest["artifacts"].extend([
+            {"path": "schemas/record.schema.json", "role": "json_schema"},
+            {"path": "data.json", "role": "initial_dataset"},
+            {"path": "src/uf_data_project/validation.py", "role": "record_validator"},
+            {"path": "tests/test_validation.py", "role": "validator_tests"},
+        ])
+        manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+        (project / "README.md").write_text(
+            f"# {normalized['title']}\\n\\n{normalized['objective']}\\n\\n"
+            "## Data/knowledge product\\n\\n"
+            "- JSON Schema: schemas/record.schema.json\\n"
+            "- Initial dataset: data.json\\n"
+            "- Validator: src/uf_data_project/validation.py\\n"
+            "- Tests: tests/test_validation.py\\n\\n"
+            "The adapter creates a neutral record schema; domain-specific fields must be specified "
+            "before the dataset can be considered complete. Generated code is not executed or certified.\\n",
+            encoding="utf-8",
+        )
+        return project
+    except Exception:
+        shutil.rmtree(project, ignore_errors=True)
+        raise
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -317,6 +393,9 @@ def main(argv: list[str] | None = None) -> int:
     manufacture_cmd = sub.add_parser("manufacture-python", help="generate a Python CLI product for family F02")
     manufacture_cmd.add_argument("mission", type=Path)
     manufacture_cmd.add_argument("--workspace-root", type=Path, required=True)
+    data_cmd = sub.add_parser("manufacture-data", help="generate a data/knowledge product for family F06")
+    data_cmd.add_argument("mission", type=Path)
+    data_cmd.add_argument("--workspace-root", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
         if args.command == "plan":
@@ -336,11 +415,16 @@ def main(argv: list[str] | None = None) -> int:
             workspace = scaffold_project(mission, args.workspace_root)
             print(f"UF PROJECT SCAFFOLDED: {workspace}")
             print("Lifecycle: SPECIFIED | Execution: LOCKED | Certification: NOT_APPLICABLE")
-        else:
+        elif args.command == "manufacture-python":
             mission = json.loads(args.mission.read_text(encoding="utf-8"))
             workspace = manufacture_python_software(mission, args.workspace_root)
             print(f"UF PRODUCT GENERATED: {workspace}")
             print("Adapter: python-software-v1 | Execution: LOCKED | Certification: NOT_APPLICABLE")
+        else:
+            mission = json.loads(args.mission.read_text(encoding="utf-8"))
+            workspace = manufacture_data_knowledge(mission, args.workspace_root)
+            print(f"UF DATA PRODUCT GENERATED: {workspace}")
+            print("Adapter: data-knowledge-v1 | Execution: LOCKED | Certification: NOT_APPLICABLE")
         return 0
     except (OSError, json.JSONDecodeError, MissionError) as exc:
         print(f"UF FAIL-CLOSED: {exc}", file=sys.stderr)
