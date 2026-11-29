@@ -782,5 +782,19 @@
     "intent": "VALIDATE",
     "family": "F14",
     "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F01-CREATE-ES-02",
+    "text": "Necesito fabricar un entorno Linux con kernel initramfs y sistema raíz que pueda iniciar desde cero",
+    "intent": "CREATE",
+    "family": "F01",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F01-CREATE-ES-02",
+    "text": "Quiero construir un sistema operativo Linux arrancable con kernel y archivo initramfs",
+    "intent": "CREATE",
+    "family": "F01",
+    "split": "VALIDATION"
   }
 ]
