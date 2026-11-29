@@ -1797,5 +1797,104 @@ class OSPipelineTests(unittest.TestCase):
             self.assertFalse(manifest["execution_authorized"])
 
 
+
+class DataProfilingTests(unittest.TestCase):
+    @staticmethod
+    def _workspace(root):
+        request = mission(
+            mission_id="UF-PROJ-0006", title="Research dataset quality profile",
+            objective="Validate records and profile completeness, uniqueness and distributions",
+            product_families=["F06"], knowledge_domains=["D01", "D02", "D08"],
+        )
+        workspace = manufacture_data_knowledge(request, root)
+        schema = {
+            "type": "object",
+            "required": ["id", "value"],
+            "additionalProperties": False,
+            "properties": {
+                "id": {"type": "string", "minLength": 1},
+                "value": {"type": "number"},
+                "group": {"type": "string"},
+            },
+        }
+        (workspace / "schemas" / "record.schema.json").write_text(json.dumps(schema), encoding="utf-8")
+        return workspace
+
+    @staticmethod
+    def _authorization():
+        return {
+            "approved": True, "mission_id": "UF-PROJ-0006",
+            "operation": "PROFILE_DATASET", "engine_ids": ["M09", "M16"],
+            "authorization_id": "F06-PROFILE-TEST-AUTH",
+        }
+
+    @staticmethod
+    def _records():
+        return [
+            {"id": "sample-a", "value": 1.0, "group": "red"},
+            {"id": "sample-b", "value": 2.0, "group": "red"},
+            {"id": "sample-c", "value": 3.0, "group": "blue"},
+        ]
+
+    def test_f06_profiles_schema_validated_dataset_and_packages_outputs(self):
+        import zipfile
+        from runtime.data_profiling_pipeline import profile_dataset
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            dataset = root / "records.json"
+            dataset.write_text(json.dumps(self._records()), encoding="utf-8")
+            receipt = profile_dataset(workspace, dataset, self._authorization())
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["record_count"], 3)
+            self.assertEqual(receipt["field_count"], 3)
+            profile_path = workspace / "artifacts" / "data" / "dataset-profile.json"
+            profile = json.loads(profile_path.read_text(encoding="utf-8"))
+            self.assertEqual(profile["duplicate_record_count"], 0)
+            self.assertIn("id", profile["candidate_key_fields"])
+            self.assertEqual(profile["columns"][2]["name"], "value")
+            self.assertEqual(profile["columns"][2]["numeric"]["mean"], 2.0)
+            self.assertNotIn('"red"', profile_path.read_text(encoding="utf-8"))
+            package_path = workspace / receipt["artifact"]["path"]
+            with zipfile.ZipFile(package_path) as package:
+                self.assertEqual(sorted(package.namelist()), ["dataset-profile.json", "dataset.json"])
+                self.assertEqual(package.read("dataset-profile.json"), profile_path.read_bytes())
+            self.assertEqual(receipt["artifact"]["sha256"], hashlib.sha256(package_path.read_bytes()).hexdigest())
+            self.assertTrue((workspace / "evidence" / "dataset-profile-receipt.json").is_file())
+
+    def test_f06_blocks_schema_violations_and_duplicate_json_keys(self):
+        from runtime.data_profiling_pipeline import profile_dataset, DataProfilingError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            dataset = root / "records.json"
+            dataset.write_text(json.dumps([{"id": "missing-value"}]), encoding="utf-8")
+            receipt = profile_dataset(workspace, dataset, self._authorization())
+            self.assertEqual(receipt["result"], "FAIL")
+            self.assertFalse(receipt["profile_created"])
+            self.assertFalse((workspace / "artifacts" / "data" / "dataset-profile-package.zip").exists())
+            dataset.write_text('[{"id":"a","id":"b","value":1}]', encoding="utf-8")
+            with self.assertRaises(DataProfilingError):
+                profile_dataset(workspace, dataset, self._authorization())
+
+    def test_f06_rejects_wrong_engine_scope_and_run_pipeline_seals_all_outputs(self):
+        from runtime.data_profiling_pipeline import profile_dataset, DataProfilingError
+        from runtime.orchestrator import run_product_pipeline
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            dataset = root / "records.json"
+            dataset.write_text(json.dumps(self._records()), encoding="utf-8")
+            bad_auth = dict(self._authorization(), engine_ids=["M09"])
+            with self.assertRaises(DataProfilingError):
+                profile_dataset(workspace, dataset, bad_auth)
+            receipt = run_product_pipeline(workspace, "PROFILE_DATASET", self._authorization(), dataset)
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["independent_validation"]["result"], "PASS")
+            manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
+            for name in ("dataset.json", "dataset-profile.json", "dataset-profile-package.zip"):
+                self.assertIn("artifacts/data/" + name, manifest["artifact_hashes"])
+
+
 if __name__ == "__main__":
     unittest.main()
