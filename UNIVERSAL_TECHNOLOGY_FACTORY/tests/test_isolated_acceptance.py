@@ -40,6 +40,10 @@ class IsolatedAcceptancePolicyTests(unittest.TestCase):
             self.assertIn(control, joined)
         self.assertNotIn("--privileged", command)
         self.assertFalse(any(item == "-e" or item.startswith("--env") for item in command))
+        self.assertIn("-c", command)
+        self.assertIn("/workspace/src", command[-1])
+        self.assertIn("UF_TESTS_RUN=", command[-1])
+        self.assertIn("unittest.defaultTestLoader.discover", command[-1])
 
     def test_refuses_to_fall_back_when_docker_is_unavailable(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -49,6 +53,28 @@ class IsolatedAcceptancePolicyTests(unittest.TestCase):
                 with patch("runtime.isolated_acceptance.shutil.which", return_value=None):
                     with self.assertRaisesRegex(IsolationError, "refusing non-isolated"):
                         run_acceptance_suite(root)
+
+    def test_rejects_nested_symlinks_before_starting_docker(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "src").mkdir()
+            (root / "tests").mkdir()
+            outside = root / "outside.py"
+            outside.write_text("print('outside')", encoding="utf-8")
+            (root / "tests" / "test_escape.py").symlink_to(outside)
+            with patch.dict(os.environ, {"UF_ACCEPTANCE_SANDBOX_IMAGE": "registry.example/uf/python@sha256:" + "a" * 64}):
+                with self.assertRaisesRegex(IsolationError, "symbolic links"):
+                    run_acceptance_suite(root)
+
+    def test_rejects_oversized_acceptance_tree(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "src").mkdir()
+            (root / "tests").mkdir()
+            (root / "tests" / "test_large.py").write_bytes(b"x" * (50_000_001))
+            with patch.dict(os.environ, {"UF_ACCEPTANCE_SANDBOX_IMAGE": "registry.example/uf/python@sha256:" + "a" * 64}):
+                with self.assertRaisesRegex(IsolationError, "50 MB"):
+                    run_acceptance_suite(root)
 
     def test_rejects_symlinked_workspace_root(self):
         with tempfile.TemporaryDirectory() as temporary:
