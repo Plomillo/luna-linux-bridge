@@ -19,7 +19,8 @@ from pathlib import Path
 UF_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(UF_ROOT))
 
-from runtime.engine_execution import EngineExecutionError, _canonical_hash_bytes, _verify_m17_report_signature, execute_engine
+from runtime.engine_execution import EngineExecutionError, _verify_m17_report_signature, execute_engine
+from tools.attest_independent_report import attest_report
 
 
 def auth(engine, mission="UF-PROJ-9001"):
@@ -102,17 +103,20 @@ class EngineExecutionTests(unittest.TestCase):
             ], check=True, capture_output=True, text=True, timeout=10).stdout.strip()
             modulus = modulus_output.partition("=")[2].lower()
             self.assertEqual(len(modulus), 512)
-            report = {"schema_version": "1.0", "mission_id": "UF-PROJ-9001"}
-            message_path.write_bytes(_canonical_hash_bytes(report))
-            subprocess.run([
-                "openssl", "dgst", "-sha256", "-sign", str(private_key),
-                "-out", str(signature_path), str(message_path),
-            ], check=True, capture_output=True, timeout=10)
-            report["report_signature"] = {
-                "algorithm": "RSA-PKCS1v1_5-SHA256",
-                "key_id": "ci-test-key",
-                "signature_base64": base64.b64encode(signature_path.read_bytes()).decode("ascii"),
+            report = {
+                "schema_version": "1.0",
+                "validator": "UF-INDEPENDENT-READBACK-V1",
+                "result": "PASS",
+                "certification_status": "NOT_CERTIFIED",
+                "attestation_status": "UNATTESTED",
+                "mission_id": "UF-PROJ-9001",
             }
+            report_path = root / "independent-report.json"
+            report_path.write_text(json.dumps(report), encoding="utf-8")
+            attest_report(report_path, private_key, "ci-test-key")
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            self.assertEqual(report["attestation_status"], "ATTESTED")
+            self.assertIn("report_signature", report)
             trust = {"ci-test-key": {"n": modulus, "e": 65537}}
             with patch.dict(os.environ, {"UF_M17_TRUSTED_RSA_KEYS": json.dumps(trust)}):
                 self.assertEqual(_verify_m17_report_signature(report), "ci-test-key")
