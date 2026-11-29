@@ -597,6 +597,13 @@ def main(argv: list[str] | None = None) -> int:
     audio_cmd.add_argument("audio", type=Path)
     audio_cmd.add_argument("target_peak", type=float)
     audio_cmd.add_argument("authorization", type=Path)
+    run_cmd = sub.add_parser("run-pipeline", help="orchestrate an implemented mission pipeline, seal outputs and validate workspace integrity")
+    run_cmd.add_argument("workspace", type=Path)
+    run_cmd.add_argument("operation", choices=["VERIFY_PYTHON_PRODUCT", "INGEST_DATASET", "TRAIN_LINEAR_REGRESSION", "TRANSFORM_IMAGE", "NORMALIZE_AUDIO"])
+    run_cmd.add_argument("authorization", type=Path)
+    run_cmd.add_argument("--input", type=Path)
+    run_cmd.add_argument("--parameter")
+    run_cmd.add_argument("--timeout", type=int, default=30)
     validate_cmd = sub.add_parser("validate-workspace", help="verify workspace structure, plan and artifact hashes without executing code")
     validate_cmd.add_argument("workspace", type=Path)
     args = parser.parse_args(argv)
@@ -678,6 +685,15 @@ def main(argv: list[str] | None = None) -> int:
             authorization = json.loads(args.authorization.read_text(encoding="utf-8"))
             receipt = normalize_wav_audio(args.workspace, args.audio, args.target_peak, authorization)
             print("UF F14 AUDIO: PASS | " + receipt["artifact"]["path"] + " | output peak=" + str(receipt["output_peak_normalized"]))
+        elif args.command == "run-pipeline":
+            sys.path.insert(0, str(ROOT))
+            from runtime.orchestrator import run_product_pipeline
+            authorization = json.loads(args.authorization.read_text(encoding="utf-8"))
+            parameter = float(args.parameter) if args.operation == "NORMALIZE_AUDIO" and args.parameter is not None else args.parameter
+            receipt = run_product_pipeline(args.workspace, args.operation, authorization, args.input, parameter, args.timeout)
+            print("UF ORCHESTRATED PIPELINE: " + receipt["result"] + " | " + args.operation + " | sealed=" + str(receipt["sealed_artifact_count"]) + " | integrity=" + receipt["workspace_integrity"]["result"])
+            if receipt["result"] != "PASS":
+                return 3
         elif args.command == "seal-workspace":
             hashes = seal_workspace(args.workspace)
             print(f"UF WORKSPACE SEALED: {len(hashes)} artifacts")
