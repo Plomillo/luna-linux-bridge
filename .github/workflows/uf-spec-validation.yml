@@ -60,6 +60,20 @@ jobs:
           name: uf-m03-live-capability-resolution
           path: ${{ runner.temp }}/uf-m03-live-capability-resolution.json
           if-no-files-found: error
+      - name: Install M05 kernel boot test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 busybox-static linux-image-generic
+      - name: Run M05 kernel and initramfs boot acceptance
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m05_boot.py
+          --evidence-out "$RUNNER_TEMP/uf-m05-kernel-rootfs-boot.json"
+      - name: Upload M05 kernel boot evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m05-kernel-rootfs-boot-acceptance
+          path: ${{ runner.temp }}/uf-m05-kernel-rootfs-boot.json
+          if-no-files-found: error
       - name: Run M04 complete software manufacturing acceptance
         run: >-
           python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m04_software.py
