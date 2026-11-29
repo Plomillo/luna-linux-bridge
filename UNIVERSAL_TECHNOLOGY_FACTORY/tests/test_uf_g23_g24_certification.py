@@ -19,6 +19,8 @@ from tools.review_uf_g24_certification import G24ReviewError, create_review
 from tools.attest_uf_m17_receipt import attest as attest_m17_receipt
 from tools.verify_uf_g24_certificate import G24CertificateError, verify_certificate
 from tools.package_uf_g23_review_bundle import build_bundle
+from tools.sign_uf_g23_report import reject_symlink_components as reject_g23_signer_symlinks
+from tools.verify_uf_g24_certificate import reject_symlink_components as reject_g24_verifier_symlinks
 
 TOOLS = UF_ROOT / "tools"
 G23_SIGNER = TOOLS / "sign_uf_g23_report.py"
@@ -423,6 +425,26 @@ class UFG23G24CertificationTests(unittest.TestCase):
             report_path.write_bytes(report_path.read_bytes() + b" ")
             with self.assertRaisesRegex(G23ValidationError, "raw evidence bytes"):
                 verify_release(manifest, evidence, candidate, "external-evaluator:test", "e" * 64, bundle)
+
+    def test_external_g23_signer_rejects_symlinked_parent_components(self):
+        with tempfile.TemporaryDirectory(prefix="uf-g23-signer-path-") as directory:
+            root = Path(directory)
+            real = root / "real"
+            real.mkdir()
+            linked = root / "linked"
+            linked.symlink_to(real, target_is_directory=True)
+            with self.assertRaisesRegex(ValueError, "symlink path component"):
+                reject_g23_signer_symlinks(linked / "report.json", "G23 report")
+
+    def test_g24_certificate_verifier_rejects_symlinked_parent_components(self):
+        with tempfile.TemporaryDirectory(prefix="uf-g24-verifier-path-") as directory:
+            root = Path(directory)
+            real = root / "real"
+            real.mkdir()
+            linked = root / "linked"
+            linked.symlink_to(real, target_is_directory=True)
+            with self.assertRaisesRegex(G24CertificateError, "symlink path component"):
+                reject_g24_verifier_symlinks(linked / "trust-store.json", "G24 trust store")
 
 
 if __name__ == "__main__":
