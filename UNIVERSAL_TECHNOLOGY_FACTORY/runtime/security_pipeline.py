@@ -221,7 +221,7 @@ def scan_f09_workspace(workspace: Path, source_root: Path, authorization: dict[s
         "warning": sum(item["level"] == "warning" for item in findings),
     }
     sarif_bytes = json.dumps(sarif, ensure_ascii=False, sort_keys=True, indent=2).encode("utf-8") + b"\n"
-    sarif_path = root / "security" / "scan-results.sarif"
+    sarif_path = root / "artifacts" / "security" / "scan-results.sarif"
     _atomic_write(sarif_path, sarif_bytes)
     receipt = {
         "schema_version": "1.0",
@@ -237,7 +237,7 @@ def scan_f09_workspace(workspace: Path, source_root: Path, authorization: dict[s
         "severity_counts": severity_counts,
         "findings_sha256": hashlib.sha256(_canonical(findings)).hexdigest(),
         "threat_engine_receipt_sha256": threat_receipt["receipt_sha256"],
-        "artifact": {"path": "security/scan-results.sarif", "size_bytes": len(sarif_bytes), "sha256": hashlib.sha256(sarif_bytes).hexdigest()},
+        "artifact": {"path": "artifacts/security/scan-results.sarif", "size_bytes": len(sarif_bytes), "sha256": hashlib.sha256(sarif_bytes).hexdigest()},
         "risk_acceptance": False,
         "limitations": [
             "This is bounded static heuristic analysis, not a complete SAST, DAST, dependency or malware scanner.",
