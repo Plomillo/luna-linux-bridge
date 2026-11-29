@@ -127,6 +127,24 @@ class EngineProcessorTests(unittest.TestCase):
         ]})
         self.assertEqual(result["compatibility_checks"][0]["status"], "UNSATISFIED")
 
+    def test_processor_rejects_non_json_values(self):
+        with self.assertRaises(EngineDispatchError):
+            process_engine("M01", {"request": object()})
+
+    def test_m11_rejects_duplicate_component_ids(self):
+        with self.assertRaises(EngineDispatchError):
+            process_engine("M11", {
+                "components": [{"id": "api"}, {"id": "api"}],
+                "integration_constraints": {"network": "off"},
+            })
+
+    def test_m24_bounds_interoperability_matrix_size(self):
+        with self.assertRaises(EngineDispatchError):
+            process_engine("M24", {
+                "source_ecosystems": [f"S{i}" for i in range(65)],
+                "target_ecosystems": [f"T{i}" for i in range(65)],
+            })
+
     def test_unimplemented_engine_is_rejected(self):
         with self.assertRaises(EngineDispatchError):
             process_engine("M04", {"software_requirements": "build"})
