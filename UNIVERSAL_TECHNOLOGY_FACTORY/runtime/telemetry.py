@@ -70,15 +70,17 @@ def _validate_record(record: Any, expected_sequence: int, previous_hash: str) ->
     if not isinstance(record, dict) or set(record) != fields:
         raise TelemetryError("telemetry event schema is malformed")
     if (record["schema_version"] != "1.0"
-            or isinstance(record["sequence"], bool) or record["sequence"] != expected_sequence
+            or isinstance(record["sequence"], bool) or not isinstance(record["sequence"], int)
+            or record["sequence"] != expected_sequence
             or not isinstance(record["trace_id"], str) or not re.fullmatch(r"[0-9a-f]{32}", record["trace_id"])
-            or record["event_type"] not in EVENT_TYPES
+            or not isinstance(record["event_type"], str) or record["event_type"] not in EVENT_TYPES
             or not isinstance(record["mission_id"], str) or not re.fullmatch(r"UF-PROJ-[0-9]{4,}", record["mission_id"])
             or not isinstance(record["operation"], str) or not record["operation"]
             or len(record["operation"]) > 128
             or not isinstance(record["authorization_id"], str) or not record["authorization_id"]
             or len(record["authorization_id"]) > 256
-            or not isinstance(record["result"], str) or record["result"] not in {"STARTED", "PASS", "FAIL", "REVIEW_REQUIRED", "DUPLICATE_SKIPPED"}
+            or not isinstance(record["result"], str)
+            or record["result"] not in {"STARTED", "PASS", "FAIL", "REVIEW_REQUIRED", "DUPLICATE_SKIPPED"}
             or not isinstance(record["metadata"], dict)
             or len(_canonical(record["metadata"])) > 16_384
             or record["previous_event_sha256"] != previous_hash
