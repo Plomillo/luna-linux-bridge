@@ -457,7 +457,7 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 
 - Se incorporó el verificador RSA PKCS#1 v1.5/SHA-256 con trust store externo y el atestador separado `tools/attest_independent_report.py`.
 - El lector interno conserva `UNATTESTED`; el firmante externo debe revisar, cambiar a `ATTESTED`, recalcular el hash y firmar. La prueba de integración usa OpenSSL para generar clave, firmar y verificar, y confirma que la manipulación invalida la firma.
-- La suite UF volvió a PASS en GitHub Actions #706: 214 pruebas ejecutadas, 214 aprobadas; validador estructural PASS. Esta ejecución corresponde al commit `974ea9685807bb89facce0ac9bbbca0f17b520de`, antes de la incorporación del nuevo runner aislado.
+- La suite UF volvió a PASS en GitHub Actions #724: 221 pruebas ejecutadas, 221 aprobadas; validador estructural PASS. Commit validado: `413fb12c1dab291e53ac9e6e932419e48e7c713a`. Incluye prueba de extremo a extremo: generación de clave RSA temporal, firma por el atestador, validación de la firma y gate M17 `ELIGIBLE_FOR_INDEPENDENT_REVIEW`, manteniendo `NOT_CERTIFIED`.
 - Durante la corrección se ajustó el readback para permitir alias idénticos del artefacto principal, ignorar resultados internos de pasos que no son archivos, permitir informes de operaciones fallidas sin outputs y mantener la elegibilidad exitosa condicionada a outputs verificables. Se confinó SARIF F09 bajo `artifacts/`.
 
 ## Ejecución aislada de aceptación — runner común V1
@@ -467,5 +467,5 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - El runner falla cerrado si falta Docker o la imagen no está fijada por digest; no degrada a ejecución en el host.
 - Pruebas nuevas de política: imagen mutable rechazada, controles de aislamiento presentes, ausencia de Docker bloquea ejecución, workspace simbólico rechazado y límites de timeout/salida.
 - Límite: el runner no demuestra inmunidad ante escape del daemon/runtime/kernel. Para workloads hostiles se requiere Docker rootless o VM desechable; no se ha afirmado aislamiento certificado ni se ha conectado aún a todos los pipelines de producto.
-- CI de esta ampliación del runner: pendiente.
+- CI: la política y la interfaz CLI del runner quedaron cubiertas dentro de las 221 pruebas aprobadas en el run #724. No se ejecutó un contenedor real de aceptación en ese run; la ejecución operacional con una imagen digest-pinned provisionada sigue pendiente.
 - `main` y workflows C05 permanecen sin modificación. UF sigue NOT CERTIFIED.
