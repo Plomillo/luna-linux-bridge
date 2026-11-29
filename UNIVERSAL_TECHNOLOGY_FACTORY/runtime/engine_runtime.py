@@ -12,6 +12,9 @@ import re
 from datetime import datetime, timezone
 from typing import Any
 
+BOUNDED_EXECUTION_ENGINES = {"M09", "M14", "M17"}
+
+
 ENGINE_SPECS: dict[str, dict[str, Any]] = {
     "M01": {"name": "Semantic interpretation", "responsibility": "Understand requests, terminology and context", "inputs": ["request"], "outputs": ["normalized_request", "ambiguities", "assumptions"]},
     "M02": {"name": "Architecture and planning", "responsibility": "Design a solution and decompose work", "inputs": ["objective", "constraints"], "outputs": ["architecture_outline", "work_breakdown"]},
@@ -59,7 +62,10 @@ def list_engines() -> list[dict[str, Any]]:
             "engine_id": engine_id,
             **spec,
             "adapter_status": "LIMITED_DETERMINISTIC_PROCESSOR_IMPLEMENTED",
-            "execution_status": "SPECIFICATION_PROCESSING_ONLY",
+            "execution_status": (
+                "BOUNDED_IN_PROCESS_EXECUTION_AVAILABLE"
+                if engine_id in BOUNDED_EXECUTION_ENGINES else "SPECIFICATION_PROCESSING_ONLY"
+            ),
             "certification_status": "NOT_CERTIFIED",
         }
         for engine_id, spec in sorted(ENGINE_SPECS.items())
