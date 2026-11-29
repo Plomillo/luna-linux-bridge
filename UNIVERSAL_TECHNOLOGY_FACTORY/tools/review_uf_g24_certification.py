@@ -285,7 +285,7 @@ def main() -> int:
     parser.add_argument("--authority-scope", default="UF_CANDIDATE_RELEASE")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    review = create_review(args.g23_report, args.g23_trust_store, args.m17_receipt,
+    review = create_review(args.g23_report, args.g23_trust_store, args.m17_attestation,
                            args.manifest, args.authority_identity, args.authority_scope)
     if args.out.is_symlink():
         raise SystemExit("G24 review output path cannot be a symlink")
