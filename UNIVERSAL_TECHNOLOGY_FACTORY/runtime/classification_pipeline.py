@@ -121,7 +121,7 @@ def train_logistic_classifier(workspace: Path, dataset_path: Path, authorization
     except (UnicodeError, json.JSONDecodeError) as exc:
         raise ClassificationPipelineError("dataset must be strict UTF-8 JSON with unique keys") from exc
     required = {"training_features", "training_targets", "validation_features", "validation_targets"}
-    if not isinstance(spec, dict) or set(spec) != required:
+    if not isinstance(spec, dict) or set(spec) not in (required, required | {"max_epochs"}):
         raise ClassificationPipelineError("dataset must contain training_features/targets and validation_features/targets")
     x_train, y_train = spec["training_features"], spec["training_targets"]
     x_valid, y_valid = spec["validation_features"], spec["validation_targets"]
