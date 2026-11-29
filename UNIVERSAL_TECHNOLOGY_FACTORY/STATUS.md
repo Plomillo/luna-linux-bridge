@@ -380,3 +380,15 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Artifact `artifacts/media/mp4-probe.json`, evidence `evidence/video-probe-receipt.json`; output is included in manifest, sealed and checked by the independent readback validator.
 - Tests cover a minimal MP4 fixture, duration/track/codec/sample extraction, malformed/truncated box rejection and orchestrated validation/sealing.
 - Scope: metadata inspection only. No decoding, rendering, audio/video synchronization, codec compatibility, WebM parser or perceptual quality evaluation.
+
+## F03 binary logistic classification — implementation slice
+
+- Added `runtime/classification_pipeline.py`, wired to `run-pipeline TRAIN_LOGISTIC_CLASSIFIER`.
+- Requires an execution-locked F03 project and exact M08/M16 authorization.
+- Trains L2-regularized binary logistic regression using deterministic batch gradient descent.
+- Validates numeric finite feature matrices, stable feature dimensions, bounded train/validation rows and binary labels with both classes in each split.
+- Computes holdout probabilities, predictions, accuracy, precision, recall, F1 and confusion matrix; records training log-loss and epoch count.
+- M16 packages the JSON model; package member content and SHA-256 are verified before output publication.
+- Outputs: `artifacts/ai/logistic-model.json`, `logistic-model-package.zip`; evidence `evidence/classifier-training-receipt.json`.
+- Tests cover separable data/metrics, package integrity, non-binary labels, inconsistent dimensions, wrong authorization and end-to-end orchestration/readback.
+- Scope: binary CPU classifier only; no feature scaling, categorical encoding, multiclass/multilabel model, neural network, GPU or model-serving deployment. CI pending.
