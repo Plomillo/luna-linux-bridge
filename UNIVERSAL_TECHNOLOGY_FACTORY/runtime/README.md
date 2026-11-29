@@ -235,3 +235,17 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
 ```
 
 The specification has one `components` array. Each component has a safe `id`, optional `depends_on`, and interface maps `provides` / `requires` whose values are exact version strings. Authorization binds `INTEGRATE_COMPONENTS` and exact engine allowlist `["M03","M11","M16"]`. The resulting ZIP contains each component descriptor and `integration-manifest.json`. Cyclic/unknown dependencies or unsatisfied interface versions block packaging. This does not link executable binaries, deploy services or certify runtime compatibility.
+
+## F04 deterministic agent workflow
+
+F04 now runs declarative workflows through a default-deny M07 policy gate, M03 dependency ordering and a closed registry of built-in UF engine tools:
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
+  workspaces/UF-PROJ-0004 RUN_AGENT_WORKFLOW agent-auth.json \
+  --input agent-workflow.json
+```
+
+The JSON workflow contains `tool_allowlist`, `denied_tools` and `steps`. Registered tools are `math.evaluate` (M23), `text.tokenize` (M22), `data.validate` (M09), `graph.resolve` (M03), `contract.check` (M11) and `logs.triage` (M12). Steps form a DAG; outputs can be referenced only from declared direct dependencies, using `{"$ref":"step_id.result_field"}`. Authorization must bind `RUN_AGENT_WORKFLOW` and the exact required engine allowlist (M03, M07 and the engines used by the declared tools).
+
+Outputs: `artifacts/agent/agent-run.json` and `evidence/agent-run-receipt.json`. This is a deterministic tool-workflow runtime, not an LLM-driven autonomous agent. There are no external tools, shell commands, network calls, arbitrary code execution or deployment integrations.
