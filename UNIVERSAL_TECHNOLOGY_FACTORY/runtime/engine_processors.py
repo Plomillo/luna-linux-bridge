@@ -448,15 +448,46 @@ def _process_m11(payload):
     components = _items(payload, "components")
     constraints = _record(payload, "integration_constraints")
     component_ids = []
+    component_records = {}
     for index, item in enumerate(components, 1):
         component_id = item.get("id", f"component-{index:03d}") if isinstance(item, dict) else f"component-{index:03d}"
         if not isinstance(component_id, str) or not component_id.strip():
             raise EngineDispatchError(f"components[{index - 1}].id must be a non-empty string")
-        component_ids.append(component_id.strip())
+        component_id = component_id.strip()
+        component_ids.append(component_id)
+        component_records[component_id] = item if isinstance(item, dict) else {"id": component_id}
     if len(set(component_ids)) != len(component_ids):
         raise EngineDispatchError("components contains duplicate IDs")
+    edges = []
+    for component_id in sorted(component_ids):
+        dependencies = component_records[component_id].get("depends_on", [])
+        if not isinstance(dependencies, list) or any(not isinstance(value, str) or not value.strip() for value in dependencies):
+            raise EngineDispatchError(f"components[{component_id}].depends_on must be an array of non-empty IDs")
+        normalized = [value.strip() for value in dependencies]
+        if len(normalized) != len(set(normalized)):
+            raise EngineDispatchError(f"components[{component_id}].depends_on contains duplicates")
+        for dependency in normalized:
+            if dependency not in component_records:
+                raise EngineDispatchError(f"components[{component_id}] references unknown dependency {dependency}")
+            edges.append({"from": dependency, "to": component_id, "status": "DECLARED_NOT_VERIFIED"})
+    adjacency = {component_id: [] for component_id in component_ids}
+    for edge in edges:
+        adjacency[edge["from"]].append(edge["to"])
+    visiting, visited = set(), set()
+    def visit(component_id):
+        if component_id in visiting:
+            raise EngineDispatchError("integration graph contains a dependency cycle")
+        if component_id in visited:
+            return
+        visiting.add(component_id)
+        for child in adjacency[component_id]:
+            visit(child)
+        visiting.remove(component_id)
+        visited.add(component_id)
+    for component_id in sorted(component_ids):
+        visit(component_id)
     return {
-        "integration_graph": {"components": component_ids, "edges": [], "constraints": constraints, "graph_status": "DECLARED_NOT_RESOLVED"},
+        "integration_graph": {"components": component_ids, "edges": edges, "constraints": constraints, "graph_status": "DECLARED_NOT_VERIFIED"},
         "interface_checks": [{"component_id": item, "checks": ["input-schema", "output-schema", "version-contract", "error-contract"], "status": "NOT_RUN"} for item in component_ids],
     }
 
