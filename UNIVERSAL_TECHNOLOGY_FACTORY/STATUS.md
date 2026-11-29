@@ -369,3 +369,14 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Tests cover schema validation, numeric summaries, candidate key, categorical redaction, package integrity, invalid data, duplicate keys, wrong authorization and end-to-end orchestrator sealing.
 - Scope: bounded single-file JSON profiling, not streaming/distributed ingestion, statistical representativeness/fairness or domain quality certification.
 - CI validation pending.
+
+## F14 MP4 structural probe — implementation slice
+
+- Added `runtime/video_pipeline.py`, wired to `run-pipeline PROBE_MP4_VIDEO`.
+- Requires exact mission authorization for M27; input bounded to 100 MB and must be a regular non-symlink file.
+- Parses ISO-BMFF/MP4 box headers, 32-bit and extended 64-bit box sizes, container offsets and top-level box boundaries.
+- Validates required `ftyp`, `moov`, `mdat`, unique movie/media headers, 1–32 tracks, nonzero timescales, handler types, sample descriptions and sample-size table dimensions.
+- Emits declared movie duration, per-track media duration, handlers, sample-entry codec IDs, sample counts and container hashes.
+- Artifact `artifacts/media/mp4-probe.json`, evidence `evidence/video-probe-receipt.json`; output is included in manifest, sealed and checked by the independent readback validator.
+- Tests cover a minimal MP4 fixture, duration/track/codec/sample extraction, malformed/truncated box rejection and orchestrated validation/sealing.
+- Scope: metadata inspection only. No decoding, rendering, audio/video synchronization, codec compatibility, WebM parser or perceptual quality evaluation.
