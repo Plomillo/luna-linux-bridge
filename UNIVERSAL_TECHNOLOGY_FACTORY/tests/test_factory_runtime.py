@@ -1479,5 +1479,135 @@ class HardwarePipelineTests(unittest.TestCase):
             self.assertIn("artifacts/hardware/bom-package.zip", manifest["artifact_hashes"])
 
 
+
+class AutomationPipelineTests(unittest.TestCase):
+    @staticmethod
+    def _workspace(root):
+        request = mission(
+            mission_id="UF-PROJ-0011", title="Event-driven automation",
+            objective="Process an approved event through a bounded automation DAG",
+            product_families=["F11"], knowledge_domains=["D01", "D03"],
+        )
+        return manufacture_family_template(request, root)
+
+    @staticmethod
+    def _authorization():
+        return {
+            "approved": True, "mission_id": "UF-PROJ-0011",
+            "operation": "RUN_AUTOMATION",
+            "engine_ids": ["M03", "M07", "M18", "M23"],
+            "authorization_id": "F11-TEST-AUTH",
+        }
+
+    @staticmethod
+    def _workflow(event_id="evt-001"):
+        return {
+            "event": {
+                "event_id": event_id,
+                "event_type": "dataset.ready",
+                "payload": {
+                    "status": "ready",
+                    "events": [
+                        {"name": "ingested", "severity": "INFO"},
+                        {"name": "ingested", "severity": "INFO"},
+                        {"name": "rejected", "severity": "ERROR"},
+                    ],
+                },
+            },
+            "tool_allowlist": ["automation.aggregate_events", "automation.evaluate_math"],
+            "denied_tools": [],
+            "rules": [{
+                "id": "aggregate-ready-dataset",
+                "event_type": "dataset.ready",
+                "conditions": [{"path": "payload.status", "equals": "ready"}],
+                "steps": [
+                    {
+                        "id": "aggregate", "tool": "automation.aggregate_events",
+                        "input": {"events": {"$event": "payload.events"}},
+                    },
+                    {
+                        "id": "calculate", "tool": "automation.evaluate_math",
+                        "depends_on": ["aggregate"],
+                        "input": {
+                            "expression": "count + 5",
+                            "variables": {"count": {"$ref": "aggregate.event_count"}},
+                        },
+                    },
+                ],
+            }],
+        }
+
+    def test_f11_event_automation_executes_dag_and_records_idempotency(self):
+        from runtime.automation_pipeline import run_automation
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "automation.json"
+            source.write_text(json.dumps(self._workflow()), encoding="utf-8")
+            receipt = run_automation(workspace, source, self._authorization())
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["dependency_order"], ["aggregate", "calculate"])
+            self.assertEqual(receipt["outputs"]["aggregate"]["event_count"], 3)
+            self.assertEqual(receipt["outputs"]["calculate"]["result_value"], 8)
+            ledger = json.loads((workspace / "state" / "automation-event-ledger.json").read_text(encoding="utf-8"))
+            self.assertIn("evt-001", ledger["processed_events"])
+            duplicate = run_automation(workspace, source, self._authorization())
+            self.assertEqual(duplicate["result"], "DUPLICATE_SKIPPED")
+            self.assertEqual(duplicate["steps_executed"], 0)
+
+    def test_f11_m07_default_deny_allows_policy_repair_then_retry(self):
+        from runtime.automation_pipeline import run_automation
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "automation.json"
+            workflow = self._workflow()
+            workflow["denied_tools"] = ["automation.aggregate_events"]
+            source.write_text(json.dumps(workflow), encoding="utf-8")
+            blocked = run_automation(workspace, source, self._authorization())
+            self.assertEqual(blocked["result"], "BLOCKED")
+            self.assertFalse((workspace / "state" / "automation-event-ledger.json").exists())
+            workflow["denied_tools"] = []
+            source.write_text(json.dumps(workflow), encoding="utf-8")
+            passed = run_automation(workspace, source, self._authorization())
+            self.assertEqual(passed["result"], "PASS")
+            self.assertEqual(passed["steps_executed"], 2)
+
+    def test_f11_rejects_no_rule_match_wrong_engine_scope_and_duplicate_keys(self):
+        from runtime.automation_pipeline import run_automation, AutomationPipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "automation.json"
+            workflow = self._workflow()
+            workflow["event"]["payload"]["status"] = "pending"
+            source.write_text(json.dumps(workflow), encoding="utf-8")
+            with self.assertRaises(AutomationPipelineError):
+                run_automation(workspace, source, self._authorization())
+            workflow = self._workflow()
+            source.write_text(json.dumps(workflow), encoding="utf-8")
+            bad_auth = dict(self._authorization(), engine_ids=["M03", "M07", "M18"])
+            with self.assertRaises(AutomationPipelineError):
+                run_automation(workspace, source, bad_auth)
+            source.write_text('{"event":{},"event":{}}', encoding="utf-8")
+            with self.assertRaises(AutomationPipelineError):
+                run_automation(workspace, source, self._authorization())
+
+    def test_run_pipeline_orchestrates_f11_event_automation_and_seals_ledger(self):
+        from runtime.orchestrator import run_product_pipeline
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "automation.json"
+            source.write_text(json.dumps(self._workflow("evt-orchestrated")), encoding="utf-8")
+            receipt = run_product_pipeline(workspace, "RUN_AUTOMATION", self._authorization(), source)
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["workspace_integrity"]["result"], "PASS")
+            self.assertTrue((workspace / "state" / "automation-event-ledger.json").is_file())
+            manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
+            self.assertIn("artifacts/automation/execution-run.json", manifest["artifact_hashes"])
+            self.assertIn("state/automation-event-ledger.json", manifest["artifact_hashes"])
+
+
 if __name__ == "__main__":
     unittest.main()
