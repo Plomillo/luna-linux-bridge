@@ -264,3 +264,14 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Emits `artifacts/integration/integration-bundle.zip` and `evidence/integration-receipt.json`.
 - Tests cover successful integration/package verification, incompatible interfaces, cycles, duplicate JSON keys, wrong authorization and orchestrated workspace sealing.
 - Scope: component descriptor and contract integration only. No binary linking, deployment, runtime communication, rollback or certification is implemented.
+
+## F04 policy-gated agent workflow runtime — implementation slice
+
+- Added `runtime/agent_pipeline.py`, wired into `run-pipeline RUN_AGENT_WORKFLOW`.
+- Fixed registry of six built-in tools: M22 tokenization, M23 arithmetic, M09 data validation, M03 graph resolution, M11 contract checks and M12 log triage.
+- M07 evaluates default-deny allowlist/denylist before execution; M03 resolves the step DAG and rejects unknown dependencies/cycles.
+- Step outputs can be referenced only from declared direct dependencies via typed `$ref` objects; unresolved references fail closed.
+- Exact mission-bound authorization requires M03, M07 and the exact engine set for the requested tools.
+- Emits a workflow artifact and hash-bound receipt; tool invocations remain inside the UF in-process engine registry.
+- Tests cover multi-step execution/reference resolution, explicit deny, external tool rejection, authorization rejection and orchestrated sealing.
+- Scope: deterministic declarative workflow runner, not LLM reasoning/autonomous agent, external integrations, shell/network execution or certification.
