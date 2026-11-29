@@ -98,10 +98,10 @@ class IndependentReceiptBindingTests(unittest.TestCase):
         root, evidence, receipt = self._workspace(operation="BUILD_A")
         authorization = {
             "mission_id": "UF-PROJ-0991",
-            "operation": "BUILD_B",
+            "operation": "BUILD_A",
             "authorization_id": "AUTH-0991",
         }
-        with self.assertRaisesRegex(IndependentValidationError, "operation binding"):
+        with self.assertRaisesRegex(IndependentValidationError, "authorization operation"):
             validate_functional_evidence(
                 root, "UF-PROJ-0991", "BUILD_B", authorization, evidence, receipt
             )
