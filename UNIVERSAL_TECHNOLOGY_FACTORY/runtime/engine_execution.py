@@ -1293,16 +1293,17 @@ def _execute_m03(payload: dict[str, Any], mission_id: str, authorization: Any) -
     by_id = {item["id"]: item for item in components}
     compatibility = result["compatibility_checks"]
     unresolved = [item for item in compatibility if item["status"] != "SATISFIED"]
+    if operation == "RESOLVE_DEPENDENCIES":
+        return {"engine_id": "M03", "operation": operation,
+                "dependency_inventory": inventory, "compatibility_checks": compatibility,
+                "resolution_status": "RESOLVED", "execution_performed": False,
+                "capability_status": "SATISFIED" if not unresolved else "UNSATISFIED",
+                "unresolved_capabilities": unresolved, "certification_status": "NOT_CERTIFIED"}
     if unresolved:
         return {"engine_id": "M03", "operation": operation,
                 "dependency_inventory": inventory, "compatibility_checks": compatibility,
                 "resolution_status": "BLOCKED", "execution_performed": False,
                 "unresolved_capabilities": unresolved, "certification_status": "NOT_CERTIFIED"}
-    if operation == "RESOLVE_DEPENDENCIES":
-        return {"engine_id": "M03", "operation": operation,
-                "dependency_inventory": inventory, "compatibility_checks": compatibility,
-                "resolution_status": "RESOLVED", "execution_performed": False,
-                "certification_status": "NOT_CERTIFIED"}
 
     allowed = authorization.get("engine_ids") if isinstance(authorization, dict) else None
     if not isinstance(allowed, list):
