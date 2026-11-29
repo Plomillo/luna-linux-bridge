@@ -14,7 +14,7 @@ def test_http_normal_cases_have_three_stable_loopback_runs():
         "write_requests", "redirect_chain", "redirect_hops", "cycle_detected",
         "final_status", "decompressed_hex", "decompress_ok", "accept_encoding_sent", "first_status",
         "second_status", "cached_body_reused", "reused_body_hex", "range_header", "body_length",
-        "expected_body_hex", "decoded", "chunked_header", "three_chunks_fixture", "declared_length", "actual_length", "length_mismatch",
+        "expected_body_hex", "decoded", "chunked_header", "three_chunks_fixture", "chunk_sizes", "trailers", "framing_valid", "declared_length", "actual_length", "length_mismatch",
     )
     for spec in CASES:
         snapshots = []
