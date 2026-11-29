@@ -78,6 +78,6 @@ Run #1209 executed a mission-authorized M10→M16 component graph. The versioned
 - Execution: `PASS`; order: M10 → M16.
 - Package SHA-256: `ed1176fa230db5fbf69aa71c92c827bb4914fcb99e14a3e8dd11990853ed4195`.
 - M03 execution receipt SHA-256: `8b671513dddf1b2a3707a02ad5fd26306cea1624b6b5f34fe64994dc48a4bfad`.
-- Evidence artifact `uf-m03-live-capability-resolution`, SHA-256: `7294746eddd6c889e3872b258d4f6c141667ecb4a6d7d2e6d5f7de0a7891f8dd`.
+- Evidence artifact `uf-m03-live-capability-resolution`, SHA-256: `8a8d6ee347ba1c977191173520814efad9348707908210742cec4d1baa69e12f`.
 
 Scope limitation: the registry currently exposes domain result capabilities for all 27 adapters, but the M10→M16 edge is the only field-level cross-engine handoff executed and accepted by this evidence. Remaining edges require explicit input/output contracts and their own live tests. Independent validation and certification remain NOT_PERFORMED / NOT_CERTIFIED.
