@@ -1703,6 +1703,36 @@ class OSPipelineTests(unittest.TestCase):
             with self.assertRaises(OSPipelineError):
                 build_linux_initramfs(workspace, clean, bad_auth)
 
+    def test_f01_newc_parser_rejects_traversal_and_trailing_data(self):
+        import stat
+        from runtime.os_pipeline import _newc_record, _parse_newc, OSPipelineError
+        malicious = _newc_record("../escape", b"payload", stat.S_IFREG | 0o644, 1)
+        trailer = _newc_record("TRAILER!!!", b"", 0, 2)
+        with self.assertRaises(OSPipelineError):
+            _parse_newc(malicious + trailer)
+        valid = _newc_record("init", b"#!/bin/sh\n", stat.S_IFREG | 0o755, 1) + _newc_record("TRAILER!!!", b"", 0, 2)
+        with self.assertRaises(OSPipelineError):
+            _parse_newc(valid + b"unexpected")
+
+    def test_f01_rejects_rootfs_inside_or_ancestor_of_workspace(self):
+        from runtime.os_pipeline import build_linux_initramfs, OSPipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            nested = workspace / "rootfs"
+            nested.mkdir()
+            (nested / "init").write_text("#!/bin/sh\ntrue\n", encoding="utf-8")
+            with self.assertRaises(OSPipelineError):
+                build_linux_initramfs(workspace, nested, self._authorization())
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            rootfs = root / "rootfs"
+            rootfs.mkdir()
+            (rootfs / "init").write_text("#!/bin/sh\ntrue\n", encoding="utf-8")
+            workspace = self._workspace(rootfs / "workspace")
+            with self.assertRaises(OSPipelineError):
+                build_linux_initramfs(workspace, rootfs, self._authorization())
+
     def test_run_pipeline_orchestrates_f01_initramfs_and_seals_every_output(self):
         from runtime.orchestrator import run_product_pipeline
         with tempfile.TemporaryDirectory() as temp:
