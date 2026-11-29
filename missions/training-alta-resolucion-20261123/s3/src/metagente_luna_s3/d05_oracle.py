@@ -257,6 +257,30 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
         else:
             ok = observed.get("source_readable") is True and observed.get("consistent") is True
         return {"ok": ok, "method": "procfs boot epoch cross-check against uptime"}
+    if case_id == "MGL5-INF-0248":
+        requested = arguments.get("fixture", {}).get("packages", [])
+        try:
+            status_text = Path("/var/lib/dpkg/status").read_text(encoding="utf-8")
+        except OSError:
+            return {"ok": False, "method": "independent dpkg status database unavailable"}
+        installed = {}
+        for paragraph in status_text.split("\n\n"):
+            fields = {}
+            for line in paragraph.splitlines():
+                if line and not line[0].isspace() and ": " in line:
+                    key, value = line.split(": ", 1)
+                    fields[key] = value
+            if fields.get("Status") == "install ok installed" and fields.get("Package"):
+                installed[fields["Package"]] = {"name": fields["Package"], "version": fields.get("Version"), "architecture": fields.get("Architecture")}
+        expected = sorted((installed[name] for name in requested if name in installed), key=lambda item: item["name"])
+        missing = [name for name in requested if name not in installed]
+        ok = (observed.get("rejected") is False and observed.get("tool_available") is True
+              and observed.get("package_manager") == "dpkg" and observed.get("records") == expected
+              and observed.get("missing_packages") == missing
+              and observed.get("exit_code") == (1 if missing else 0)
+              and all(isinstance(item.get("version"), str) and item["version"] for item in expected)
+              and all(isinstance(item.get("architecture"), str) and item["architecture"] for item in expected))
+        return {"ok": ok, "method": "independent /var/lib/dpkg/status inventory cross-check"}
     if case_id == "MGL5-INF-0249":
         if variant == "negative":
             ok = observed.get("dependency_broken") is False and observed.get("dependent_stage_allowed") is True and observed.get("missing") == []

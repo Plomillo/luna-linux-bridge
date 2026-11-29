@@ -951,6 +951,32 @@ except MemoryError:
         return {"case_id": case_id, "variant": variant, **_restore_probe(variant)}
     if case_id == "MGL5-INF-0247":
         return {"case_id": case_id, "variant": variant, **_boot_time_probe(variant)}
+    if case_id == "MGL5-INF-0248":
+        packages = fixture.get("packages", ["libc6"])
+        if (not isinstance(packages, list) or not packages
+                or any(not isinstance(name, str) or not re.fullmatch(r"[a-z0-9][a-z0-9+.-]*", name) for name in packages)):
+            return {"case_id": case_id, "variant": variant, "rejected": True, "reason": "invalid_package_names", "tool_available": False, "records": [], "missing_packages": packages if isinstance(packages, list) else []}
+        try:
+            result = subprocess.run(
+                ["dpkg-query", "-W", "-f=%P%\\t%V%\\t%A%\\n", *packages],
+                check=False, capture_output=True, text=True, timeout=10,
+            )
+        except FileNotFoundError:
+            return {"case_id": case_id, "variant": variant, "rejected": False, "tool_available": False, "package_manager": "dpkg", "records": [], "missing_packages": packages, "exit_code": None}
+        records = []
+        for line in result.stdout.splitlines():
+            fields = line.split("\t")
+            if len(fields) == 3 and all(fields):
+                records.append({"name": fields[0], "version": fields[1], "architecture": fields[2]})
+        found = {item["name"] for item in records}
+        missing = [name for name in packages if name not in found]
+        return {
+            "case_id": case_id, "variant": variant, "rejected": False,
+            "tool_available": True, "package_manager": "dpkg",
+            "records": sorted(records, key=lambda item: item["name"]),
+            "missing_packages": missing, "exit_code": result.returncode,
+            "stderr_nonempty": bool(result.stderr),
+        }
     if case_id == "MGL5-INF-0249":
         return {"case_id": case_id, "variant": variant, **_dependency_probe(variant)}
     if case_id == "MGL5-INF-0250":

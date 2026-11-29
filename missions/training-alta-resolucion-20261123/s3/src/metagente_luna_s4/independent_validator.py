@@ -226,6 +226,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         "d05-0218-negative", "d05-0218-boundary",
         "d05-0221-negative", "d05-0221-boundary",
         "d05-0222-negative", "d05-0222-boundary",
+        "d05-0248-negative", "d05-0248-boundary",
         "d05-0223-negative", "d05-0223-boundary",
         "d05-0226-negative", "d05-0226-boundary",
         "d05-0234-negative", "d05-0234-boundary",
@@ -323,6 +324,10 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             return observed.get("overwrite_blocked") is True and observed.get("original_preserved") is True if variant == "negative" else observed.get("restored") is True and observed.get("original_preserved") is True
         if case_id == "MGL5-INF-0247":
             return observed.get("source_readable") is False if variant == "negative" else observed.get("consistent") is True
+        if case_id == "MGL5-INF-0248":
+            if variant == "negative":
+                return observed.get("tool_available") is True and observed.get("missing_packages") == ["mgl5-no-such-package"] and observed.get("exit_code") == 1
+            return observed.get("tool_available") is True and observed.get("package_manager") == "dpkg" and observed.get("missing_packages") == [] and len(observed.get("records", [])) == 1 and all(observed["records"][0].get(key) for key in ("name", "version", "architecture"))
         if case_id == "MGL5-INF-0249":
             return observed.get("dependency_broken") is False and observed.get("dependent_stage_allowed") is True if variant == "negative" else observed.get("dependency_broken") is True and observed.get("dependent_stage_allowed") is False and len(observed.get("missing", [])) == 1
         if case_id == "MGL5-INF-0250":

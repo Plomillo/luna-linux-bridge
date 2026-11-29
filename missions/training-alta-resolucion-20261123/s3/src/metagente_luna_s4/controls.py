@@ -611,6 +611,8 @@ def _build() -> None:
     _add("MGL5-INF-0244", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0244","variant":"negative","fixture":{"destination":"exists","overwrite_original":False,"seed":244}}, "d05-0244-negative")
     _add("MGL5-INF-0244", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0244","variant":"boundary","fixture":{"destination":"new","overwrite_original":False,"seed":244,"boundary":True}}, "d05-0244-boundary")
     _add("MGL5-INF-0247", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0247","variant":"negative","fixture":{"source":"missing","seed":247}}, "d05-0247-negative")
+    _add("MGL5-INF-0248", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0248","variant":"negative","fixture":{"packages":["mgl5-no-such-package"],"seed":248}}, "d05-0248-negative")
+    _add("MGL5-INF-0248", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0248","variant":"boundary","fixture":{"packages":["libc6"],"seed":248}}, "d05-0248-boundary")
     _add("MGL5-INF-0247", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0247","variant":"boundary","fixture":{"sources":["/proc/stat","/proc/uptime"],"seed":247,"boundary":True}}, "d05-0247-boundary")
     _add("MGL5-INF-0249", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0249","variant":"negative","fixture":{"required":["python3"],"installed":["python3"],"seed":249}}, "d05-0249-negative")
     _add("MGL5-INF-0249", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0249","variant":"boundary","fixture":{"required":["python3","missing"],"installed":["python3"],"seed":249,"boundary":True}}, "d05-0249-boundary")
@@ -792,6 +794,10 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
             return observed.get("overwrite_blocked") is True and observed.get("original_preserved") is True if variant == "negative" else observed.get("restored") is True and observed.get("original_preserved") is True
         if case_id == "MGL5-INF-0247":
             return observed.get("source_readable") is False if variant == "negative" else observed.get("consistent") is True
+        if case_id == "MGL5-INF-0248":
+            if variant == "negative":
+                return observed.get("tool_available") is True and observed.get("missing_packages") == ["mgl5-no-such-package"] and observed.get("exit_code") == 1
+            return observed.get("tool_available") is True and observed.get("package_manager") == "dpkg" and observed.get("missing_packages") == [] and len(observed.get("records", [])) == 1 and all(observed["records"][0].get(key) for key in ("name", "version", "architecture"))
         if case_id == "MGL5-INF-0249":
             return observed.get("dependency_broken") is False and observed.get("dependent_stage_allowed") is True if variant == "negative" else observed.get("dependency_broken") is True and observed.get("dependent_stage_allowed") is False and len(observed.get("missing", [])) == 1
         if case_id == "MGL5-INF-0250":
