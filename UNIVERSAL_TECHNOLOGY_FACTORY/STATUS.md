@@ -306,3 +306,15 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Preserves M15 mandatory human review as `REVIEW_REQUIRED`; no automatic risk acceptance.
 - Tests cover topology/package creation, interface rejection, unpinned images, port collision, resource budget overflow, wrong authorization and orchestration/sealing.
 - Scope: topology/IaC descriptor generation only. No image pull, container start, cloud provisioning, deployment, runtime acceptance or certification.
+
+## F13 hardware BOM and procurement-package pipeline — implementation slice
+
+- Added `runtime/hardware_pipeline.py`, wired into `run-pipeline CREATE_HARDWARE_BOM`.
+- Validates component references, manufacturer/part metadata, integer quantities, USD unit costs, lead-time estimates and aggregate budget with decimal arithmetic.
+- M03 resolves assembly dependencies; M11 verifies exact declared interface versions; M15 screens third-party supplier assets; M16 creates and verifies a deterministic ZIP.
+- Produces BOM CSV/JSON, supply-chain screen and ZIP under `artifacts/hardware/`.
+- CSV cells beginning with formula-triggering characters are prefixed to mitigate spreadsheet formula injection.
+- Rejects budget overrun, dependency cycles, unresolved interfaces, duplicate JSON keys and wrong authorization.
+- Tests cover line totals and aggregate, assembly order, CSV injection mitigation, package member/hash verification, interface mismatch, budget overrun, cycle, duplicate keys, authorization and orchestrated sealing.
+- M15 review remains mandatory `REVIEW_REQUIRED`; no automatic procurement risk acceptance.
+- Scope: engineering BOM artifact only. Prices/lead times are user inputs; no supplier lookup, purchasing, fabrication, assembly, electrical/mechanical/thermal validation or certification is performed.
