@@ -422,3 +422,9 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py isolated-acceptance wo
 ```
 
 The command prints a JSON evidence record with the container policy, image digest, exit status, bounded stdout/stderr and their SHA-256 hashes. A non-PASS result returns exit code 3; missing isolation prerequisites return the factory's fail-closed error code.
+
+### F01 ELF `/init` interpreter readback
+
+The persisted newc second-pass reader now parses ELF32/ELF64 identification, byte order, ELF machine, program-header bounds and `PT_INTERP`. If a dynamic loader is declared, the reader requires its absolute safe path to resolve inside the same CPIO archive to a regular executable file. Static/no-`PT_INTERP` ELF images are distinguished from dynamically interpreted images.
+
+This check does not yet resolve `DT_NEEDED` shared-library closure, RPATH/RUNPATH, symbol versions, kernel ABI compatibility or bootability. A passing interpreter check is not a successful boot test.
