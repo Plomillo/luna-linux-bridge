@@ -1,12 +1,4 @@
-# UF Functional Processor Slice — M01–M27
-
-## Scope
-
-The runtime now exposes a bounded deterministic specification processor for each canonical engine M01–M27. These processors validate declared inputs and produce typed planning/specification outputs. They do not constitute full domain execution engines.
-
-| Engine | Implemented deterministic behavior | Execution boundary |
-|---|---|---|
-| M01 — Semantic interpretation | Unicode NFC and whitespace normalization, clause segmentation, heuristic ambiguity flags, explicit assumptions | No semantic model, retrieval or inferred intent |
+# UF Functional Processor Slice — M01 uses a digest-verified multilingual sentence-embedding model and cosine similarity against bilingual intent/family prototypes. Missing model assets fail closed; lexical checks are limited to negation and ambiguity controls. ambiguity flags, explicit assumptions | No semantic model, retrieval or inferred intent |
 | M02 — Architecture and planning | Objective decomposition, baseline architecture layers, constraint-to-acceptance-gate conversion | No architecture synthesis, resource sizing or gate verification |
 | M03 — Dependency management | Component inventory, unknown/duplicate/cyclic dependency rejection, deterministic topological order, exact-match capability checks | No package manager, version solver, downloads or installation |
 | M04 — Software manufacturing | Typed build-stage and unit/integration/acceptance test specification | Does not write or compile a product |
