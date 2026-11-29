@@ -221,7 +221,8 @@ def text_unicode_probe_oracle(arguments: dict, observed: dict) -> dict:
         expected=text.replace("\\r\\n","\\n").replace("\\r","\\n")
         ok=observed.get("text")==expected and observed.get("cr_count")==0
     elif mode in {"csv_roundtrip","csv_multiline"}:
-        import csv,io
+        import csv
+        import io
         expected=[[text,"second,field",'quote " safely']]
         reread=list(csv.reader(io.StringIO(observed.get("serialized",""),newline="")))
         ok=observed.get("rows")==expected and reread==expected and len(reread)==1
