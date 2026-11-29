@@ -1116,6 +1116,7 @@ def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
         raise EngineExecutionError("M17 independent-validation report SHA-256 is missing")
     unhashed_report = dict(report)
     unhashed_report.pop("report_sha256", None)
+    unhashed_report.pop("report_signature", None)
     if _canonical_hash(unhashed_report) != report_digest:
         raise EngineExecutionError("M17 independent-validation report SHA-256 does not verify")
 
