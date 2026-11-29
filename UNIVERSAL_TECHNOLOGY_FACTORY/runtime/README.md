@@ -96,3 +96,19 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py validate-workspace wor
 ```
 
 Sealing records SHA-256 for the mission, plan, README and generated files. Validation checks the mission/plan binding, plan hash, execution lock, required core artifacts and every recorded file hash. It writes `evidence/workspace-validation.json`. This is non-executing integrity validation only; it is not product testing, independent validation or certification.
+
+## Authorized F02 verification pipeline
+
+For a trusted generated F02 workspace, run compile checks, its generated `unittest` suite, and deterministic ZIP packaging with a receipt:
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py verify-python-product workspaces/UF-PROJ-0001 authorization.json --timeout 30
+```
+
+Authorization JSON must bind the exact mission and operation:
+
+```json
+{"approved":true,"mission_id":"UF-PROJ-0001","operation":"VERIFY_PYTHON_PRODUCT","authorization_id":"AUTH-EXAMPLE"}
+```
+
+The pipeline writes `artifacts/python-product.zip` and `evidence/python-pipeline-receipt.json`. It fails closed on wrong adapter, malformed authorization, symlinks/path escapes, syntax errors, test failures, and timeout. This executes trusted generated code in isolated-mode Python, but **is not a security sandbox**: network and host-resource access are not blocked. No dependencies are installed. It is a product verification step, not independent validation or certification.
