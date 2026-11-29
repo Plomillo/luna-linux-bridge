@@ -48,6 +48,7 @@ def independent_report(mission="UF-PROJ-9001", functional_result="PASS"):
             "format_check": "BYTE_HASH_ONLY",
         }],
         "certification_status": "NOT_CERTIFIED",
+        "attestation_status": "ATTESTED",
         "limitations": ["Internal readback only"],
     }
     canonical = json.dumps(report, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
