@@ -837,20 +837,25 @@ def _execute_m13(payload: dict[str, Any]) -> dict[str, Any]:
     baseline = payload.get("baseline_metrics")
     candidate = payload.get("candidate_metrics")
     budget = payload.get("max_regression_percent", 0.0)
+    directions = payload.get("metric_directions", {})
     if not isinstance(baseline, dict) or not baseline or not isinstance(candidate, dict) or not candidate:
         raise EngineExecutionError("M13 baseline_metrics and candidate_metrics must be non-empty objects")
     if set(baseline) != set(candidate) or any(not isinstance(k, str) or not k for k in baseline):
         raise EngineExecutionError("M13 metric keys must match exactly")
-    if isinstance(budget, bool) or not isinstance(budget, (int, float)) or not 0 <= budget <= 100:
+    if isinstance(budget, bool) or not isinstance(budget, (int, float)) or not __import__("math").isfinite(budget) or not 0 <= budget <= 100:
         raise EngineExecutionError("M13 max_regression_percent must be between 0 and 100")
+    if not isinstance(directions, dict) or set(directions) - set(baseline) or any(value not in {"lower_is_better", "higher_is_better"} for value in directions.values()):
+        raise EngineExecutionError("M13 metric_directions must map known metric names to lower_is_better or higher_is_better")
     metrics = []
     for key in sorted(baseline):
         old, new = baseline[key], candidate[key]
         if any(isinstance(x, bool) or not isinstance(x, (int, float)) or not __import__("math").isfinite(x) or x < 0 for x in (old, new)):
             raise EngineExecutionError(f"M13 metric {key} must contain finite non-negative numbers")
         change = 0.0 if old == 0 and new == 0 else (None if old == 0 else ((new - old) / old) * 100.0)
-        metrics.append({"metric": key, "baseline": old, "candidate": new, "change_percent": change,
-                        "status": "UNCOMPARABLE_ZERO_BASELINE" if change is None else ("REGRESSION" if change > budget else "WITHIN_BUDGET")})
+        direction = directions.get(key, "lower_is_better")
+        regression = change is not None and (change > budget if direction == "lower_is_better" else change < -budget)
+        metrics.append({"metric": key, "baseline": old, "candidate": new, "direction": direction, "change_percent": change,
+                        "status": "UNCOMPARABLE_ZERO_BASELINE" if change is None else ("REGRESSION" if regression else "WITHIN_BUDGET")})
     regressions = [x for x in metrics if x["status"] == "REGRESSION"]
     incomparable = [x for x in metrics if x["change_percent"] is None]
     return {"engine_id": "M13", "operation": "METRIC_REGRESSION_COMPARISON",
