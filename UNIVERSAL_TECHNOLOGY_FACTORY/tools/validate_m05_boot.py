@@ -155,7 +155,7 @@ def run(evidence_out: Path) -> dict[str, Any]:
             "kernel": {"path": kernel.name, "sha256": kernel_sha, "size_bytes": kernel.stat().st_size},
             "initramfs": {"path": "artifacts/os/initramfs.cpio", "sha256": initramfs_sha, "size_bytes": initramfs.stat().st_size},
             "busybox": {"path": str(busybox_source), "sha256": _sha256(busybox_source), "size_bytes": busybox_source.stat().st_size},
-            "qemu": {"version": qemu_version, "machine": "x86_64 TCG", "memory": "256M", "vcpus": 1},
+            "qemu": {"version": qemu_version, "machine": "x86_64 TCG", "cpu_model": "max", "memory": "256M", "vcpus": 1},
             "boot_test": {
                 "result": "PASS",
                 "exit_code": boot.returncode,
