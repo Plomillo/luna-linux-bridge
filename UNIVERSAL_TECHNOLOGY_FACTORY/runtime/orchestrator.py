@@ -271,6 +271,12 @@ def run_product_pipeline(
             pass
         raise
 
+    # Perform a second-pass readback using a separate validator implementation.
+    from runtime.independent_validation import validate_functional_evidence
+    independent_validation = validate_functional_evidence(
+        root, mission_id, operation, authorization, evidence_path, receipt
+    )
+
     # Seal the final workspace state after artifacts have been emitted, then verify every sealed file.
     sealed = seal_workspace(root)
     integrity = validate_workspace(root)
@@ -297,6 +303,12 @@ def run_product_pipeline(
             "result": integrity["result"],
             "report_sha256": integrity_sha,
             "checked_artifact_count": len(integrity["checked_artifacts"]),
+        },
+        "independent_validation": {
+            "result": independent_validation["result"],
+            "report_sha256": independent_validation["report_sha256"],
+            "checked_output_count": independent_validation["checked_output_count"],
+            "validator": independent_validation["validator"],
         },
         "execution_authorized": False,
         "certification_status": "NOT_CERTIFIED",
