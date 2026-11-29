@@ -96,6 +96,27 @@ class UFExternalG23SignerTests(unittest.TestCase):
             self.assertEqual(set(trust), {"uf-g23-test-key"})
             with patch.dict(os.environ, {"UF_M17_TRUSTED_RSA_KEYS": json.dumps(trust)}):
                 self.assertEqual(_verify_m17_report_signature(signed), "uf-g23-test-key")
+                evidence_content = json.dumps({
+                    "candidate_commit": signed["candidate_commit"],
+                    "manifest_sha256": signed["functional_receipt"]["sha256"],
+                }, sort_keys=True, separators=(",", ":"))
+                mission = signed["mission_id"]
+                m17 = execute_engine("M17", mission, {
+                    "mission_id": mission,
+                    "claims": ["candidate_release_evidence_integrity"],
+                    "evidence": [{
+                        "claim": "candidate_release_evidence_integrity",
+                        "content": evidence_content,
+                        "sha256": hashlib.sha256(evidence_content.encode("utf-8")).hexdigest(),
+                    }],
+                    "independent_validation": signed,
+                }, {
+                    "approved": True, "mission_id": mission,
+                    "engine_ids": ["M17"], "authorization_id": "UF-G23-SIGNER-INTEROP-TEST",
+                })["result"]
+                self.assertEqual(m17["certification_decision"], "ELIGIBLE_FOR_INDEPENDENT_REVIEW")
+                self.assertEqual(m17["certification_status"], "NOT_CERTIFIED")
+                self.assertTrue(m17["independent_validation_report_signature_verified"])
 
                 tampered = dict(signed)
                 tampered["functional_result"] = "FAIL"
