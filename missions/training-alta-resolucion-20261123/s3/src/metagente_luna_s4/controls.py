@@ -26,11 +26,12 @@ from metagente_luna_s4.d04_compiler_batch import CASES as NINTH
 from metagente_luna_s4.d04_runtime_batch import CASES as ELEVENTH
 from metagente_luna_s4.d05_batch import CASES as TWELFTH
 from metagente_luna_s4.d06_dns_batch import CASES as THIRTEENTH
+from metagente_luna_s4.d06_tcp_batch import CASES as SIXTEENTH
 from metagente_luna_s4.d06_http_batch import CASES as FIFTEENTH
 from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH
 
 
 CONTROLS: dict[str, dict] = {}
@@ -632,6 +633,8 @@ def _build() -> None:
     _add("MGL5-INF-0249", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0249","variant":"boundary","fixture":{"required":["python3","missing"],"installed":["python3"],"seed":249,"boundary":True}}, "d05-0249-boundary")
     _add("MGL5-INF-0250", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0250","variant":"negative","fixture":{"issues":[],"seed":250}}, "d05-0250-negative")
     _add("MGL5-INF-0250", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0250","variant":"boundary","fixture":{"issues":["service"],"seed":250,"boundary":True}}, "d05-0250-boundary")
+    _add("MGL5-INF-0265", "negative", "d06_tcp_refused", {"case_id":"MGL5-INF-0265","variant":"negative","fixture":{"timeout_seconds":0.2}}, "d06-tcp-0265-negative")
+    _add("MGL5-INF-0265", "boundary", "d06_tcp_refused", {"case_id":"MGL5-INF-0265","variant":"boundary","fixture":{"timeout_seconds":0.2}}, "d06-tcp-0265-boundary")
     _add("MGL5-INF-0257", "negative", "d06_dns_probe", {"case_id":"MGL5-INF-0257","variant":"negative","fixture":{"timeout_seconds":0.15}}, "d06-dns-0257-negative")
     _add("MGL5-INF-0257", "boundary", "d06_dns_probe", {"case_id":"MGL5-INF-0257","variant":"boundary","fixture":{"timeout_seconds":0.15}}, "d06-dns-0257-boundary")
     _add("MGL5-INF-0258", "negative", "d06_dns_probe", {"case_id":"MGL5-INF-0258","variant":"negative","fixture":{"timeout_seconds":0.15}}, "d06-dns-0258-negative")
@@ -684,6 +687,18 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
 
         arguments = {"case_id": "MGL5-INF-0451", "variant": parts[3], "fixture": {"seed": 451}}
         return git_probe_oracle(arguments, observed).get("ok") is True
+
+
+    if expect.startswith("d06-tcp-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or not control_completed:
+            return False
+        variant = parts[3]
+        if observed.get("case_id") != "MGL5-INF-0265" or observed.get("variant") != variant:
+            return False
+        from metagente_luna_s3.d06_tcp_oracle import tcp_refused_oracle
+        arguments = {"case_id": "MGL5-INF-0265", "variant": variant, "fixture": {"timeout_seconds": 0.2}}
+        return tcp_refused_oracle(arguments, observed).get("ok") is True
 
     if expect.startswith("d06-http-"):
         parts = expect.split("-")

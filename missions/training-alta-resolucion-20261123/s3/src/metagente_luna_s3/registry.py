@@ -37,6 +37,8 @@ from metagente_luna_s3 import (
     d05_oracle,
     d06_dns_exec,
     d06_dns_oracle,
+    d06_tcp_exec,
+    d06_tcp_oracle,
     d06_http_exec,
     d06_http_oracle,
     d10_git_exec,
@@ -794,6 +796,28 @@ EXECUTORS["d06_dns_probe"] = d06_dns_exec.dns_probe
 ORACLES["d06_dns_probe_independent"] = d06_dns_oracle.dns_probe_oracle
 ORACLES["d06_dns_probe"] = d06_dns_oracle.dns_probe_oracle
 
+
+
+_D06_TCP_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "const": "MGL5-INF-0265"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "properties": {"timeout_seconds": {"type": "number", "minimum": 0.05, "maximum": 1.0}},
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d06_tcp_refused"] = _cap(
+    "d06_tcp_refused", "d06_tcp_refused_independent", _D06_TCP_SCHEMA
+)
+EXECUTORS["d06_tcp_refused"] = d06_tcp_exec.tcp_refused_probe
+ORACLES["d06_tcp_refused_independent"] = d06_tcp_oracle.tcp_refused_oracle
+ORACLES["d06_tcp_refused"] = d06_tcp_oracle.tcp_refused_oracle
 
 _D10_GIT_SCHEMA = {
     "type": "object",
