@@ -912,5 +912,114 @@ class IntegrationPipelineTests(unittest.TestCase):
             self.assertEqual(manifest["pipeline_executions"][-1]["operation"], "INTEGRATE_COMPONENTS")
 
 
+
+class AgentPipelineTests(unittest.TestCase):
+    @staticmethod
+    def _workspace(root):
+        request = mission(
+            mission_id="UF-PROJ-0004", title="Deterministic agent workflow",
+            objective="Run a policy-governed multi-step workflow over built-in UF tools",
+            product_families=["F04"], knowledge_domains=["D01", "D04", "D06"],
+        )
+        return manufacture_family_template(request, root)
+
+    @staticmethod
+    def _authorization():
+        return {
+            "approved": True, "mission_id": "UF-PROJ-0004",
+            "operation": "RUN_AGENT_WORKFLOW",
+            "engine_ids": ["M03", "M07", "M23"],
+            "authorization_id": "F04-TEST-AUTH",
+        }
+
+    @staticmethod
+    def _workflow():
+        return {
+            "tool_allowlist": ["math.evaluate"],
+            "denied_tools": [],
+            "steps": [
+                {"id": "first", "tool": "math.evaluate", "input": {"expression": "2 + 3", "variables": {}}},
+                {"id": "second", "tool": "math.evaluate", "depends_on": ["first"],
+                 "input": {"expression": "x * 4", "variables": {"x": {"$ref": "first.result_value"}}}},
+            ],
+        }
+
+    def test_f04_agent_executes_policy_approved_builtin_tools_and_resolves_refs(self):
+        from runtime.agent_pipeline import run_agent_workflow
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            spec = root / "workflow.json"
+            spec.write_text(json.dumps(self._workflow()), encoding="utf-8")
+            receipt = run_agent_workflow(workspace, spec, self._authorization())
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["dependency_order"], ["first", "second"])
+            self.assertEqual(receipt["steps_executed"], 2)
+            self.assertEqual(receipt["outputs"]["first"]["result_value"], 5)
+            self.assertEqual(receipt["outputs"]["second"]["result_value"], 20)
+            self.assertEqual(receipt["tool_invocation_boundary"], "BUILT_IN_UF_ENGINES_ONLY")
+            self.assertEqual(receipt["artifact"]["path"], "artifacts/agent/agent-run.json")
+            self.assertEqual(receipt["artifact"]["sha256"], hashlib.sha256((workspace / receipt["artifact"]["path"]).read_bytes()).hexdigest())
+            self.assertTrue((workspace / "evidence" / "agent-run-receipt.json").is_file())
+
+    def test_f04_agent_m07_default_deny_blocks_all_steps(self):
+        from runtime.agent_pipeline import run_agent_workflow
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            workflow = self._workflow()
+            workflow["denied_tools"] = ["math.evaluate"]
+            spec = root / "workflow.json"
+            spec.write_text(json.dumps(workflow), encoding="utf-8")
+            receipt = run_agent_workflow(workspace, spec, self._authorization())
+            self.assertEqual(receipt["result"], "BLOCKED")
+            self.assertEqual(receipt["steps_executed"], 0)
+            self.assertTrue(all(item["decision"] == "DENY" for item in receipt["policy_decisions"]))
+            self.assertFalse((workspace / "artifacts" / "agent" / "agent-run.json").exists())
+
+    def test_f04_agent_rejects_undeclared_dependency_reference_and_external_tool(self):
+        from runtime.agent_pipeline import run_agent_workflow, AgentPipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            spec = root / "workflow.json"
+            workflow = self._workflow()
+            workflow["steps"][1]["depends_on"] = []
+            spec.write_text(json.dumps(workflow), encoding="utf-8")
+            with self.assertRaises(AgentPipelineError):
+                run_agent_workflow(workspace, spec, self._authorization())
+            workflow = self._workflow()
+            workflow["tool_allowlist"] = ["shell.exec"]
+            workflow["steps"][0]["tool"] = "shell.exec"
+            spec.write_text(json.dumps(workflow), encoding="utf-8")
+            with self.assertRaises(AgentPipelineError):
+                run_agent_workflow(workspace, spec, self._authorization())
+
+    def test_f04_agent_rejects_wrong_engine_authorization(self):
+        from runtime.agent_pipeline import run_agent_workflow, AgentPipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            spec = root / "workflow.json"
+            spec.write_text(json.dumps(self._workflow()), encoding="utf-8")
+            bad = dict(self._authorization(), engine_ids=["M03", "M23"])
+            with self.assertRaises(AgentPipelineError):
+                run_agent_workflow(workspace, spec, bad)
+
+    def test_run_pipeline_orchestrates_f04_agent_and_seals_run_artifact(self):
+        from runtime.orchestrator import run_product_pipeline
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            spec = root / "workflow.json"
+            spec.write_text(json.dumps(self._workflow()), encoding="utf-8")
+            receipt = run_product_pipeline(workspace, "RUN_AGENT_WORKFLOW", self._authorization(), spec)
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["workspace_integrity"]["result"], "PASS")
+            manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
+            self.assertIn("artifacts/agent/agent-run.json", manifest["artifact_hashes"])
+            self.assertEqual(manifest["pipeline_executions"][-1]["operation"], "RUN_AGENT_WORKFLOW")
+
+
 if __name__ == "__main__":
     unittest.main()
