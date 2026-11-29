@@ -30,7 +30,24 @@
 - **M10 — Compilation and execution:** compiles up to 32 bounded Python source files into hash-based CPython bytecode artifacts. It rejects unsafe relative paths, caps each file at 64 KiB and total input at 512 KiB, reports syntax diagnostics, and discards all partial artifacts on failure. Compilation does not import or execute the resulting bytecode; artifacts are CPython-version-specific.
 - **M09 — Data and knowledge:** validates up to 10,000 JSON records against a deliberately bounded JSON Schema subset (types, required properties, properties, additionalProperties=false, enum, string length, array length, object property count and numeric bounds).
 - **M14 — Testing and validation:** evaluates a complete acceptance-criterion matrix. Every criterion must have exactly one PASS/FAIL result, bounded UTF-8 evidence content (maximum 1 MB per result), and a SHA-256 digest that is recomputed and matched against that content. Missing results fail closed.
-- **M17 — Evidence and certification:** checks claim-to-evidence coverage, recomputes every supplied UTF-8 evidence-content SHA-256 (maximum 1 MB per item), and checks the presence of an independent-validation declaration. Complete evidence can become eligible for independent review; it can never certify the product.
+- **M17 — Evidence and certification:** checks claim-to-evidence coverage, recomputes every supplied UTF-8 evidence-content SHA-256 (maximum 1 MB per item), validates the complete independent-readback report and its canonical SHA-256, then verifies an RSA PKCS#1 v1.5/SHA-256 signature against the out-of-band `UF_M17_TRUSTED_RSA_KEYS` trust store. Complete evidence with a trusted signature can become eligible for independent review; M17 never certifies the product.
+
+## M17 external report attestation
+
+M17 does not trust a public key supplied in the mission payload or report. The verifier reads a JSON trust store from the execution environment variable `UF_M17_TRUSTED_RSA_KEYS`. Its shape is a mapping from key IDs to RSA public parameters:
+
+```json
+{
+  "independent-validator-2026": {
+    "n": "<lowercase-or-uppercase-hex-RSA-modulus>",
+    "e": 65537
+  }
+}
+```
+
+The modulus must be an odd integer of 2048–8192 bits. The report must include exactly `report_signature` with `algorithm=RSA-PKCS1v1_5-SHA256`, a trusted `key_id` and base64 signature bytes. The signature covers canonical JSON for the complete report with only `report_signature` removed; this includes `report_sha256`. The private key must remain outside the UF runtime and outside untrusted pull-request execution. The independent readback process does not sign its own report. Without an out-of-band trust store and a valid signature, M17 denies eligibility.
+
+Provision trust keys through protected runtime configuration, not repository payloads, mission files or PR-controlled inputs. Key custody, rotation/revocation, signer separation and external review are operational responsibilities and remain required before certification. RSA verification proves that the signature matches the configured public key; it does not establish semantic correctness or organizational independence by itself.
 
 ## Authorization and safety boundary
 
