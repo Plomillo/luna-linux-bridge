@@ -1,4 +1,12 @@
-# UF Functional Processor Slice — M01 uses a digest-verified multilingual sentence-embedding model and cosine similarity against bilingual intent/family prototypes. Missing model assets fail closed; lexical checks are limited to negation and ambiguity controls. ambiguity flags, explicit assumptions | No semantic model, retrieval or inferred intent |
+# UF Functional Processor Slice — M01–M27
+
+## Scope
+
+The runtime exposes a bounded deterministic processor for each canonical engine M01–M27. M01 performs local multilingual embedding inference against a pinned, hash-verified model to classify intent and product family. The remaining processors retain their documented planning/specification or bounded execution scopes; none of these capabilities alone constitutes a complete domain engine.
+
+| Engine | Implemented deterministic behavior | Execution boundary |
+|---|---|---|
+| M01 — Semantic interpretation | Pinned multilingual E5 sentence embeddings, bilingual semantic prototypes, cosine ranking for intent and family, confidence/margin thresholds, explicit negation and ambiguity controls | Fails closed without verified model assets; no lexical classification fallback; no execution authorization |
 | M02 — Architecture and planning | Objective decomposition, baseline architecture layers, constraint-to-acceptance-gate conversion | No architecture synthesis, resource sizing or gate verification |
 | M03 — Dependency management | Component inventory, unknown/duplicate/cyclic dependency rejection, deterministic topological order, exact-match capability checks | No package manager, version solver, downloads or installation |
 | M04 — Software manufacturing | Typed build-stage and unit/integration/acceptance test specification | Does not write or compile a product |
@@ -60,4 +68,4 @@ Every processor has a dedicated input contract in `ENGINE_RUNTIME.md` and return
 
 ## Tests
 
-`tests/test_engine_processors.py` checks that all 27 processors accept contract-complete fixtures and return exactly their declared output fields, plus semantic classification of English/Spanish requests, negation and ambiguity, planning gates, dependency ordering, unknown/duplicate/cyclic dependencies, capability matching and rejection of unsupported inputs.
+`tests/test_engine_processors.py` checks all 27 output contracts, semantic classification of English/Spanish requests, negation and ambiguity, planning gates, dependency ordering, unknown/duplicate/cyclic dependencies, capability matching and rejection of unsupported inputs.
