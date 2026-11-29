@@ -24,7 +24,6 @@ jobs:
     environment: uf-g23-authority
     permissions:
       actions: read
-      administration: read
       contents: read
       id-token: write
     outputs:
@@ -297,7 +296,6 @@ jobs:
     environment: uf-g24-authority
     permissions:
       actions: read
-      administration: read
       contents: read
       id-token: write
     steps:
