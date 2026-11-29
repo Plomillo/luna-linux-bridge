@@ -1,0 +1,150 @@
+"""Fail-closed lifecycle coordinator for the implemented UF product pipelines."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import tempfile
+from pathlib import Path
+from typing import Any
+
+from runtime.uf_factory import MissionError, seal_workspace, validate_mission, validate_workspace, verify_plan
+
+
+class OrchestrationError(ValueError):
+    """Raised when project preflight or lifecycle coordination fails."""
+
+
+def _canonical(value: Any) -> bytes:
+    return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+
+
+def _write_evidence(path: Path, receipt: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.is_symlink():
+        raise OrchestrationError("refusing to replace symlinked orchestration evidence")
+    fd, temporary = tempfile.mkstemp(prefix=".uf-orchestrator-", dir=path.parent)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(json.dumps(receipt, ensure_ascii=False, indent=2, allow_nan=False).encode("utf-8") + b"\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    except Exception:
+        try:
+            os.unlink(temporary)
+        except FileNotFoundError:
+            pass
+        raise
+
+
+def _preflight(root: Path) -> tuple[dict[str, Any], dict[str, Any]]:
+    manifest_path = root / "project.manifest.json"
+    mission_path = root / "mission.json"
+    plan_path = root / "plan.json"
+    for required in (manifest_path, mission_path, plan_path):
+        if required.is_symlink() or not required.is_file():
+            raise OrchestrationError(f"missing or unsafe project control artifact: {required.name}")
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        mission = json.loads(mission_path.read_text(encoding="utf-8"))
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise OrchestrationError("project control artifacts are unreadable") from exc
+    normalized = validate_mission(mission)
+    verify_plan(plan)
+    if plan.get("mission") != normalized or plan.get("plan_id") != normalized["mission_id"] + "-PLAN-001":
+        raise OrchestrationError("plan integrity or mission binding failed")
+    if (not isinstance(manifest, dict) or manifest.get("project_id") != normalized["mission_id"]
+            or manifest.get("product_families") != normalized["product_families"]
+            or manifest.get("execution_authorized") is not False
+            or manifest.get("certification_status") not in {"NOT_APPLICABLE", "NOT_CERTIFIED"}):
+        raise OrchestrationError("manifest identity, family, execution lock or certification state is invalid")
+    return manifest, normalized
+
+
+def run_product_pipeline(
+    workspace: Path,
+    operation: str,
+    authorization: dict[str, Any],
+    input_path: Path | None = None,
+    parameter: str | float | None = None,
+    timeout_seconds: int = 30,
+) -> dict[str, Any]:
+    """Preflight, run one supported family pipeline, seal output and validate workspace integrity."""
+    root = workspace.expanduser().resolve()
+    if not root.is_dir():
+        raise OrchestrationError("workspace directory is missing")
+    manifest, mission = _preflight(root)
+    mission_id = mission["mission_id"]
+    family = mission["product_families"]
+    receipt: dict[str, Any]
+
+    if operation == "VERIFY_PYTHON_PRODUCT" and family == ["F02"]:
+        if input_path is not None or parameter is not None:
+            raise OrchestrationError("F02 verification does not accept an input dataset or parameter")
+        from runtime.software_pipeline import verify_python_workspace
+        receipt = verify_python_workspace(root, authorization, timeout_seconds)
+        evidence_path = root / "evidence" / "python-pipeline-receipt.json"
+    elif operation == "INGEST_DATASET" and family == ["F06"]:
+        if input_path is None or parameter is not None:
+            raise OrchestrationError("F06 ingestion requires --input and no parameter")
+        from runtime.data_pipeline import ingest_and_validate_dataset
+        receipt = ingest_and_validate_dataset(root, input_path, authorization)
+        evidence_path = root / "evidence" / "data-ingestion-receipt.json"
+    elif operation == "TRAIN_LINEAR_REGRESSION" and family == ["F03"]:
+        if input_path is None or parameter is not None:
+            raise OrchestrationError("F03 training requires --input and no parameter")
+        from runtime.model_pipeline import train_linear_regression
+        receipt = train_linear_regression(root, input_path, authorization)
+        evidence_path = root / "evidence" / "model-training-receipt.json"
+    elif operation == "TRANSFORM_IMAGE" and family == ["F14"]:
+        if input_path is None or not isinstance(parameter, str):
+            raise OrchestrationError("F14 image transformation requires --input and a transform parameter")
+        from runtime.media_pipeline import transform_ppm_image
+        receipt = transform_ppm_image(root, input_path, parameter, authorization)
+        evidence_path = root / "evidence" / "image-transform-receipt.json"
+    elif operation == "NORMALIZE_AUDIO" and family == ["F14"]:
+        if input_path is None or isinstance(parameter, bool) or not isinstance(parameter, (int, float)):
+            raise OrchestrationError("F14 audio normalization requires --input and a numeric target peak")
+        from runtime.media_pipeline import normalize_wav_audio
+        receipt = normalize_wav_audio(root, input_path, float(parameter), authorization)
+        evidence_path = root / "evidence" / "audio-normalization-receipt.json"
+    else:
+        raise OrchestrationError(f"no implemented product pipeline for family={family!r}, operation={operation!r}")
+
+    if not evidence_path.is_file() or evidence_path.is_symlink():
+        raise OrchestrationError("functional pipeline did not produce its required evidence receipt")
+    functional_evidence_sha = hashlib.sha256(evidence_path.read_bytes()).hexdigest()
+
+    # Seal the final workspace state after artifacts have been emitted, then verify every sealed file.
+    sealed = seal_workspace(root)
+    integrity = validate_workspace(root)
+    integrity_path = root / "evidence" / "workspace-validation.json"
+    integrity_sha = hashlib.sha256(integrity_path.read_bytes()).hexdigest()
+    overall = "PASS" if receipt.get("result") in {"PASS", "TRAINED_EVALUATED"} and integrity.get("result") == "PASS" else "FAIL"
+    orchestrator_receipt: dict[str, Any] = {
+        "schema_version": "1.0",
+        "mission_id": mission_id,
+        "product_family": family[0],
+        "operation": operation,
+        "result": overall,
+        "functional_result": receipt.get("result"),
+        "functional_evidence": {"path": evidence_path.relative_to(root).as_posix(), "sha256": functional_evidence_sha},
+        "sealed_artifact_count": len(sealed),
+        "workspace_integrity": {
+            "result": integrity["result"],
+            "report_sha256": integrity_sha,
+            "checked_artifact_count": len(integrity["checked_artifacts"]),
+        },
+        "execution_authorized": False,
+        "certification_status": "NOT_CERTIFIED",
+        "limitations": [
+            "The coordinator supports only the explicitly implemented F02, F03, F06 and F14 pipelines.",
+            "Workspace integrity validation is not independent product validation.",
+            "No product certification decision is made or propagated.",
+        ],
+    }
+    orchestrator_receipt["receipt_sha256"] = hashlib.sha256(_canonical(orchestrator_receipt)).hexdigest()
+    _write_evidence(root / "evidence" / "orchestrator-receipt.json", orchestrator_receipt)
+    return orchestrator_receipt
