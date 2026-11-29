@@ -191,6 +191,52 @@ class EngineExecutionTests(unittest.TestCase):
         self.assertTrue(result["audio_transformed"])
         self.assertFalse(result["audio_rendered"])
 
+    def test_m05_builds_deterministic_newc_initramfs_with_manifest(self):
+        entries = [
+            {"path": "init", "type": "file", "mode": 0o755,
+             "content_base64": base64.b64encode(b"#!/bin/sh\\necho boot\\n").decode()},
+            {"path": "bin", "type": "directory", "mode": 0o755},
+            {"path": "bin/busybox", "type": "file", "mode": 0o755,
+             "content_base64": base64.b64encode(b"busybox").decode()},
+        ]
+        first = execute_engine("M05", "UF-PROJ-9001", {"operation": "BUILD_NEWC_INITRAMFS", "entries": entries}, auth("M05"))["result"]
+        second = execute_engine("M05", "UF-PROJ-9001", {"operation": "BUILD_NEWC_INITRAMFS", "entries": entries}, auth("M05"))["result"]
+        raw = base64.b64decode(first["image_base64"])
+        self.assertEqual(raw[:6], b"070701")
+        self.assertEqual(raw, base64.b64decode(second["image_base64"]))
+        self.assertEqual(first["image_sha256"], hashlib.sha256(raw).hexdigest())
+        self.assertEqual(first["entry_count"], 3)
+        self.assertTrue(first["os_image_built"])
+        self.assertFalse(first["bootability_verified"])
+        self.assertEqual(first["manifest_sha256"], second["manifest_sha256"])
+
+    def test_m05_newc_builder_rejects_missing_or_non_executable_init(self):
+        with self.assertRaisesRegex(EngineExecutionError, "requires an executable"):
+            execute_engine("M05", "UF-PROJ-9001", {
+                "operation": "BUILD_NEWC_INITRAMFS",
+                "entries": [{"path": "etc/config", "type": "file", "mode": 0o644,
+                             "content_base64": base64.b64encode(b"x").decode()}],
+            }, auth("M05"))
+        with self.assertRaisesRegex(EngineExecutionError, "requires an executable"):
+            execute_engine("M05", "UF-PROJ-9001", {
+                "operation": "BUILD_NEWC_INITRAMFS",
+                "entries": [{"path": "init", "type": "file", "mode": 0o644,
+                             "content_base64": base64.b64encode(b"#!/bin/sh").decode()}],
+            }, auth("M05"))
+
+    def test_m05_newc_builder_rejects_traversal_and_duplicate_paths(self):
+        valid_init = {"path": "init", "type": "file", "mode": 0o755,
+                      "content_base64": base64.b64encode(b"#!/bin/sh").decode()}
+        with self.assertRaisesRegex(EngineExecutionError, "safe, relative"):
+            execute_engine("M05", "UF-PROJ-9001", {
+                "operation": "BUILD_NEWC_INITRAMFS",
+                "entries": [valid_init, {"path": "../escape", "type": "file", "mode": 0o644}],
+            }, auth("M05"))
+        with self.assertRaisesRegex(EngineExecutionError, "duplicate"):
+            execute_engine("M05", "UF-PROJ-9001", {
+                "operation": "BUILD_NEWC_INITRAMFS", "entries": [valid_init, valid_init],
+            }, auth("M05"))
+
     def test_m05_inspects_squashfs_image_signature_and_hash(self):
         raw = b"hsqs" + b"\x00" * 32
         result = execute_engine("M05", "UF-PROJ-9001", {"image_base64": base64.b64encode(raw).decode(), "expected_format": "SQUASHFS"}, auth("M05"))["result"]
