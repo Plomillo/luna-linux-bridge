@@ -15,7 +15,7 @@ from unittest.mock import patch
 UF_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(UF_ROOT))
 
-from runtime.engine_execution import EngineExecutionError, _verify_m17_report_signature
+from runtime.engine_execution import EngineExecutionError, _verify_m17_report_signature, execute_engine
 
 SIGNER = UF_ROOT / "tools" / "sign_uf_g23_report.py"
 
