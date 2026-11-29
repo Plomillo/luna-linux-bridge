@@ -128,11 +128,11 @@ def _process_m01(payload: dict[str, Any]) -> dict[str, Any]:
         "semantic_model": semantic["semantic_model"],
         "thresholds": semantic["thresholds"],
         "assumptions": [
-            "Intent and product-family selection use a pinned multilingual sentence-embedding model and supervised bilingual corpus prototypes.",
-            "The model is quantized, CPU-only and locally provisioned; model and tokenizer digests are verified before inference.",
+            "Intent and product-family selection use a local TF-IDF/LSA distributional model and supervised bilingual corpus prototypes.",
+            "The latent model is deterministically derived from TRAIN records; corpus and configuration SHA-256 identify the generated semantic artifact.",
             "Held-out validation is performed against records excluded from the prototype set; validation metrics are exposed.",
             "Lexical checks are limited to explicit negation and underspecified qualifiers; they do not select semantic categories.",
-            "A missing, unverified, low-quality or incompatible model blocks classification; no lexical fallback is permitted.",
+            "A missing, malformed, low-quality or incompatible corpus/factorization blocks classification; no lexical category fallback is permitted.",
             "Internal held-out validation is not independent attestation; semantic classification is not execution authorization or product certification.",
         ],
     }
