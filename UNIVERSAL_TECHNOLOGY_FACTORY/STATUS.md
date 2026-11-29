@@ -484,3 +484,11 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Pruebas añadidas: ELF64 con loader presente, loader ausente y tabla de program headers truncada.
 - GitHub Actions UF specification validation #759: PASS; 229 pruebas aprobadas y validador estructural PASS. Commit validado: `d53ecd32e57b338261960324bb5c57ea42dbddeb`.
 - Pendiente: resolución `DT_NEEDED`, RPATH/RUNPATH, dependencias transitivas, ABI/kernel y arranque QEMU.
+## F01 — cierre transitivo de dependencias ELF
+
+- Se amplió el análisis ELF para extraer `DT_NEEDED`, `DT_RPATH` y `DT_RUNPATH`, con límites de tamaño, validación de terminación de tablas y mapeo de `DT_STRTAB` mediante `PT_LOAD`.
+- El lector recorre recursivamente `/init`, el loader `PT_INTERP` y las bibliotecas compartidas requeridas, resolviendo dependencias dentro del CPIO. Límite de 512 objetos; las dependencias no resueltas bloquean el readback.
+- Política offline: `RUNPATH` o `RPATH`, `$ORIGIN` y directorios estándar del initramfs. No se consulta el host ni su `ld.so.cache`.
+- Pruebas añadidas: dependencia directa, dependencia transitiva y dependencia transitiva ausente.
+- Límite: no equivale a emular `ld.so`; no valida symbol versions, compatibilidad ABI, namespaces ni cadenas de symlinks. Arranque QEMU y compatibilidad kernel siguen siendo gates separados.
+- CI de esta tranche: pendiente.
