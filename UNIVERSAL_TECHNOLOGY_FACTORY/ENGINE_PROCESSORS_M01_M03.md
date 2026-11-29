@@ -1,14 +1,38 @@
-# UF Functional Processor Slice — M01–M03
+# UF Functional Processor Slice — M01–M27
 
 ## Scope
 
-This slice adds bounded, deterministic processors for the first three engines. It is an initial functional implementation, not a claim of general intelligence or production-grade domain coverage.
+The runtime now exposes a bounded deterministic specification processor for each canonical engine M01–M27. These processors validate declared inputs and produce typed planning/specification outputs. They do not constitute full domain execution engines.
 
-| Engine | Implemented behavior | Explicit limitation |
+| Engine | Implemented deterministic behavior | Execution boundary |
 |---|---|---|
-| M01 — Semantic interpretation | Unicode NFC normalization, whitespace normalization, clause segmentation, heuristic flags for underspecified qualifiers, explicit assumptions | No semantic model, external context retrieval, intent completion, or guarantee of ambiguity detection |
-| M02 — Architecture and planning | Deterministic objective decomposition, baseline layer outline, conversion of declared constraints into unverified acceptance gates | No architecture synthesis, sizing, design optimization, or gate verification |
-| M03 — Dependency management | Component inventory, duplicate/unknown dependency rejection, deterministic topological ordering, cycle detection, exact-match capability checks | No package-manager resolution, version-range solver, downloads, installation, or runtime compatibility proof |
+| M01 — Semantic interpretation | Unicode NFC and whitespace normalization, clause segmentation, heuristic ambiguity flags, explicit assumptions | No semantic model, retrieval or inferred intent |
+| M02 — Architecture and planning | Objective decomposition, baseline architecture layers, constraint-to-acceptance-gate conversion | No architecture synthesis, resource sizing or gate verification |
+| M03 — Dependency management | Component inventory, unknown/duplicate/cyclic dependency rejection, deterministic topological order, exact-match capability checks | No package manager, version solver, downloads or installation |
+| M04 — Software manufacturing | Typed build-stage and unit/integration/acceptance test specification | Does not write or compile a product |
+| M05 — Operating systems | Platform-target build stages and image validation checklist | Does not build, boot or mount an OS |
+| M06 — AI manufacturing | Model lifecycle and required artifact specification | Does not train, quantize or serve a model |
+| M07 — Agents | Agent lifecycle outline and deny-by-default tool policy | Does not instantiate agents or invoke tools |
+| M08 — Training/evaluation | Training stages and evaluation criteria with holdout requirement | Does not train or evaluate a model |
+| M09 — Data/knowledge | Data-model draft and quality-rule set | Does not ingest or transform datasets |
+| M10 — Compilation/execution | Toolchain stages and deny-by-default execution constraints | Executes no command or compiler |
+| M11 — Integration | Component inventory, declared integration graph and interface-check list | Does not resolve interfaces or integrate binaries |
+| M12 — Diagnosis/repair | Reproduction workflow and evidence-first diagnostic plan | No root-cause claim and no repair execution |
+| M13 — Optimization | Baseline/target-bound optimization plan and regression guards | Does not benchmark or modify products |
+| M14 — Testing/validation | Acceptance-criterion verification matrix and test-level plan | Does not execute tests or validate claims |
+| M15 — Security/supply chain | Asset/trust-boundary threat register and supply-chain control list | Does not perform scans or attestations |
+| M16 — Packaging/distribution | Artifact/platform packaging plan and distribution checks | Does not package, sign or publish |
+| M17 — Evidence/certification | Claim-to-evidence matrix and explicit certification gates | Does not validate evidence or certify |
+| M18 — Observability/maintenance | Signal plan, service objective binding and maintenance controls | Does not deploy telemetry or operate services |
+| M19 — Quantization | Quantization workflow and declared quality gates | Does not quantize tensors or measure quality |
+| M20 — Compression | Compression workflow and integrity checks | Does not compress or benchmark artifacts |
+| M21 — Pruning | Inventory-bound pruning plan and behavioral guards | Does not remove components |
+| M22 — Language engineering | Language design outline and grammar/conformance requirements | Does not define a complete formal language |
+| M23 — Compiler engineering | Compiler-stage architecture and conformance plan | Does not build a compiler |
+| M24 — Interoperability | Source/target ecosystem cross-product matrix and boundary contracts | Does not create adapters or prove interoperability |
+| M25 — Image engineering | Image pipeline outline and visual acceptance criteria | Does not generate or edit images |
+| M26 — Audio engineering | Audio pipeline outline and audio acceptance criteria | Does not synthesize or process audio |
+| M27 — Video engineering | Video pipeline outline and render acceptance criteria | Does not render video |
 
 ## API
 
@@ -28,18 +52,20 @@ dependencies = process_engine("M03", {
         {"id": "library", "provides": {"runtime": "python-3.12"}},
     ],
 })
+software = process_engine("M04", {"software_requirements": {"language": "Python"}})
 ```
 
-M03 component records require a unique non-empty `id`. Optional `depends_on` is an array of component IDs. Optional `provides` and `requires` are capability-to-value objects; a requirement is satisfied only by an exact value match from a declared provider. The processor reports unsatisfied requirements instead of silently resolving them.
+Every processor has a dedicated input contract in `ENGINE_RUNTIME.md` and returns exactly its declared output fields. Invalid, empty or structurally unsupported inputs are rejected. M03 component records require unique non-empty IDs; optional `depends_on` is an array of component IDs. Optional `provides` and `requires` are capability-to-value objects; a requirement is satisfied only by an exact value match from a declared provider. The processor reports unsatisfied requirements instead of silently resolving them.
 
 ## Safety and lifecycle
 
-- `process_engine` accepts only M01, M02 and M03. M04–M27 are rejected until their own processors exist.
-- Inputs are validated before processing; malformed dependency graphs fail closed.
-- M02 gates are emitted as `NOT_VERIFIED`; producing a plan does not prove compliance.
-- No command, package, network operation, build, deployment or external tool is executed.
-- The three processors remain `NOT_CERTIFIED`. Their implementation status is explicitly limited and does not propagate to any other engine.
+- `process_engine` exposes bounded deterministic processors for M01–M27.
+- All processors produce plans, checklists, inventories or specifications; none authorizes execution.
+- Malformed dependency graphs fail closed.
+- M02 gates remain `NOT_VERIFIED`; M17 evidence rows remain `EVIDENCE_REQUIRED`.
+- No command, package, network operation, build, deployment, model training, media rendering or external tool is executed.
+- All 27 remain `NOT_CERTIFIED`; functional product validation and independent validation are not provided by this layer.
 
 ## Tests
 
-`tests/test_engine_processors.py` covers normalization and ambiguity heuristics, planning decomposition, constraint gates, dependency ordering, duplicate and unknown dependencies, cycle detection, capability matching, and rejection of unimplemented engines.
+`tests/test_engine_processors.py` checks that all 27 processors accept contract-complete fixtures and return exactly their declared output fields, plus focused edge cases for text normalization, planning gates, dependency ordering, unknown/duplicate/cyclic dependencies, capability matching and rejection of unsupported inputs.
