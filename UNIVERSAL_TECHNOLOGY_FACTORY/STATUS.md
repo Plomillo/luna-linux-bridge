@@ -53,3 +53,14 @@ La aprobación de estas comprobaciones no certifica los motores ni la operación
 - Pruebas: 6 ejecutadas, 6 aprobadas.
 - Límite: triage heurístico; la causa raíz, reproducción, reparación y certificación funcional siguen requiriendo etapas y adaptadores adicionales.
 
+
+## Runtime ejecutable UF V1 — en validación
+
+- Plano de control: `runtime/uf_factory.py`.
+- Contrato de misión de entrada: `examples/multimedia_mission.json`.
+- Funciones: validación fail-closed, selección de motores/dominios/contratos, generación de plan con SHA-256 y verificación de integridad.
+- Seguridad: el planificador no ejecuta comandos ni proyectos; `execution_authorized=false`; certificación `NOT_APPLICABLE`.
+- Pruebas: `tests/test_factory_runtime.py` (7 casos añadidos).
+- Documentación: `runtime/README.md`.
+- Estado de esta ampliación: código publicado en rama; ejecución CI pendiente de confirmación.
+- Límite: primer plano de control operativo, no implementación funcional de los 27 motores ni certificación de productos.
