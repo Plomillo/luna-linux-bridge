@@ -238,5 +238,23 @@ def text_unicode_probe_oracle(arguments: dict, observed: dict) -> dict:
         names=[match.group(1) for match in __import__("re").finditer(r'"([^"]+)"\\s*:',text)]
         duplicate=sorted({name for name in names if names.count(name)>1})
         ok=observed.get("value")==parsed and observed.get("duplicate_keys")==duplicate and observed.get("resolution")=="LAST_VALUE_WINS"
+
+    elif mode=="json_canonical":
+        import json,hashlib
+        expected=json.dumps(json.loads(text),ensure_ascii=False,sort_keys=True,separators=(",",":"))
+        ok=observed.get("canonical")==expected and observed.get("sha256")==hashlib.sha256(expected.encode()).hexdigest()
+    elif mode=="xml_namespace":
+        import xml.etree.ElementTree as ET
+        expected=[child.tag for child in ET.fromstring(text)]
+        ok=observed.get("expanded_names")==expected and observed.get("count")==len(expected) and len(set(expected))==1
+    elif mode=="xml_entities":
+        import xml.etree.ElementTree as ET
+        expected=ET.fromstring(text).text or ""
+        ok=observed.get("text")==expected and observed.get("root")=="root" and not any(x in text.upper() for x in ("<!DOCTYPE","<!ENTITY"))
+    elif mode=="xml_reject_invalid":
+        import xml.etree.ElementTree as ET
+        try: ET.fromstring(text); expected=False
+        except ET.ParseError: expected=True
+        ok=observed.get("rejected")==expected and expected
     else: ok=False
     return {"ok":ok,"method":"independent byte, newline, Unicode and CSV parser check"}
