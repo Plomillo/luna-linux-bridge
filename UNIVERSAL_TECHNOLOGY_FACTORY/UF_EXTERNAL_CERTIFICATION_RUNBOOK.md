@@ -79,7 +79,7 @@ The raw receipt has only a self-hash. A self-hash does not prove who executed M1
 python attest_uf_m17_receipt.py \
   --g23-report /secure-input/uf-g23-readback-signed.json \
   --g23-trust-store /secure-input/m17-g23-trust-store.json \
-  --m17-attestation /secure-input/uf-m17-verification-receipt-attested.json \
+  --m17-receipt /secure-input/uf-m17-verification-receipt.json \
   --manifest /secure-input/uf-release-evidence-manifest.json \
   --private-key /secure-keystore/uf-g23-private.pem \
   --out /secure-output/uf-m17-verification-receipt-attested.json
@@ -98,7 +98,7 @@ G24 must be performed by a distinct certification authority. The G24 authority i
 python review_uf_g24_certification.py \
   --g23-report /secure-input/uf-g23-readback-signed.json \
   --g23-trust-store /secure-input/m17-g23-trust-store.json \
-  --m17-receipt /secure-input/uf-m17-verification-receipt.json \
+  --m17-attestation /secure-input/uf-m17-verification-receipt-attested.json \
   --manifest /secure-input/uf-release-evidence-manifest.json \
   --authority-identity <DISTINCT_G24_CERTIFICATION_AUTHORITY_ID> \
   --authority-scope UF_CANDIDATE_RELEASE \
@@ -113,7 +113,7 @@ python sign_uf_g24_certificate.py \
   --review /secure-output/uf-g24-review.json \
   --g23-report /secure-input/uf-g23-readback-signed.json \
   --g23-trust-store /secure-input/m17-g23-trust-store.json \
-  --m17-receipt /secure-input/uf-m17-verification-receipt.json \
+  --m17-attestation /secure-input/uf-m17-verification-receipt-attested.json \
   --manifest /secure-input/uf-release-evidence-manifest.json \
   --private-key /secure-keystore/uf-g24-private.pem \
   --key-id <G24_AUTHORITY_KEY_ID> \
