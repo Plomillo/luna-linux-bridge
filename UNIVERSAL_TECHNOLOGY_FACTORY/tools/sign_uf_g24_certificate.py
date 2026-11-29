@@ -98,7 +98,7 @@ def main() -> int:
     parser.add_argument("--review", type=Path, required=True)
     parser.add_argument("--g23-report", type=Path, required=True)
     parser.add_argument("--g23-trust-store", type=Path, required=True)
-    parser.add_argument("--m17-receipt", type=Path, required=True)
+    parser.add_argument("--m17-attestation", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--private-key", type=Path, required=True)
     parser.add_argument("--key-id", required=True)
@@ -109,7 +109,7 @@ def main() -> int:
         raise SystemExit("G24 key-id must use 1..128 ASCII letters, digits, dot, underscore or hyphen")
     review = load_review(args.review)
     recomputed = create_review(
-        args.g23_report, args.g23_trust_store, args.m17_receipt, args.manifest,
+        args.g23_report, args.g23_trust_store, args.m17_attestation, args.manifest,
         review["authority_identity"], review["authority_scope"],
     )
     if recomputed != review:
