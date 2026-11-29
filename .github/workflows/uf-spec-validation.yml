@@ -80,6 +80,16 @@ jobs:
           name: uf-m07-isolated-tool-acceptance
           path: ${{ runner.temp }}/uf-m07-isolated-tool.json
           if-no-files-found: error
+      - name: Run M07 isolated tool to M14 acceptance chain
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m07_m14_chain.py
+          --evidence-out "$RUNNER_TEMP/uf-m07-m14-chain-acceptance.json"
+      - name: Upload M07 to M14 cross-engine chain evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m07-m14-cross-engine-chain-acceptance
+          path: ${{ runner.temp }}/uf-m07-m14-chain-acceptance.json
+          if-no-files-found: error
       - name: Run M08 reproducible training and holdout evaluation
         run: >-
           python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m08_training.py
