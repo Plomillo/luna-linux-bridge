@@ -195,7 +195,10 @@ def build_linux_initramfs(workspace: Path, rootfs_path: Path, authorization: dic
                 or any(ord(char) < 32 or ord(char) == 127 for char in relative)):
             raise OSPipelineError(f"rootfs path is unsafe or exceeds limits: {relative!r}")
 
-    for current, dirs, filenames in os.walk(source, topdown=True, followlinks=False):
+    def walk_error(error: OSError) -> None:
+        raise OSPipelineError(f"rootfs traversal failed: {error}")
+
+    for current, dirs, filenames in os.walk(source, topdown=True, onerror=walk_error, followlinks=False):
         current_path = Path(current)
         dirs.sort()
         filenames.sort()
