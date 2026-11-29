@@ -957,7 +957,7 @@ except MemoryError:
         listener.listen(4)
         child = (
             "import socket,sys,time\n"
-            "server=socket.socket(fileno=int(sys.argv[1]))\n"
+            "server=socket.socket(family=socket.AF_UNIX,type=socket.SOCK_STREAM,fileno=int(sys.argv[1]))\n"
             "server.settimeout(0.2)\n"
             "status=int(sys.argv[2])\n"
             "deadline=time.monotonic()+10\n"
