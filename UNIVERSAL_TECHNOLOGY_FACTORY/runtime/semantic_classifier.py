@@ -23,7 +23,6 @@ TOKENIZER_SHA256 = "cd98e5698b201ba914efb8c18b6709fa8735ab71dcad8d2b431e52e8bf68
 EMBEDDING_DIMENSION = 384
 MINIMUM_SCORE = 0.42
 MINIMUM_MARGIN = 0.015
-MAXIMUM_OOV_RATIO = 0.60
 MINIMUM_JOINT_VALIDATION_ACCURACY = 0.70
 MINIMUM_VALIDATION_COVERAGE = 0.50
 CORPUS_FILE = "m01_training_corpus.json"
@@ -359,6 +358,5 @@ def classify_request(request: str) -> dict[str, Any]:
         "thresholds": {
             "minimum_similarity": MINIMUM_SCORE,
             "minimum_top_two_margin": MINIMUM_MARGIN,
-            "maximum_oov_ratio": MAXIMUM_OOV_RATIO,
         },
     }
