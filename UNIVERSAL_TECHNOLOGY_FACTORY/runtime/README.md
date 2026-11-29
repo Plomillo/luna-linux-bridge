@@ -403,3 +403,13 @@ The initramfs builder parses a script `/init` shebang, enforces the Linux 256-by
 ### F01 independent initramfs interpreter readback
 
 The independent CPIO reader now reopens the persisted archive, verifies that top-level `/init` is a regular executable file, parses its shebang independently, and confirms that the named absolute interpreter is present as a regular executable archive member. It also rejects overlong/non-UTF-8 shebangs and unsafe interpreter paths. This second-pass check is independent of the builder's source-rootfs preflight; it still does not resolve ELF shared-library dependencies or prove kernel bootability.
+
+### Restricted-container acceptance execution
+
+`runtime/isolated_acceptance.py` provides a common execution boundary for Python acceptance suites. It refuses to fall back to host execution and requires a pre-pulled image pinned by digest in the out-of-band environment variable `UF_ACCEPTANCE_SANDBOX_IMAGE`.
+
+Controls applied to the container include `--network=none`, read-only root filesystem, read-only workspace bind mount, dropped Linux capabilities, `no-new-privileges`, unprivileged UID/GID 65534, PID/memory/CPU/file-size limits, a bounded noexec `/tmp` tmpfs, no forwarded environment variables, bounded wall-clock time and bounded captured output. The image is never pulled by the runner (`--pull=never`).
+
+Use `run_acceptance_suite(workspace)` only from a host with a trusted, preloaded, digest-pinned test image. A missing Docker runtime or missing image configuration is a hard failure; the runner never executes tests directly on the host.
+
+This is a constrained Docker execution boundary, not a proof against Docker daemon, container-runtime or host-kernel compromise. For hostile workloads, use rootless Docker or a disposable dedicated VM and keep signer credentials outside the test container. Acceptance PASS remains evidence for the executed suite only; it is not certification.
