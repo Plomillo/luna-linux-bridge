@@ -10,13 +10,16 @@ import struct
 import sys
 import unittest
 import os
+import shutil
+import subprocess
+import tempfile
 from unittest.mock import patch
 from pathlib import Path
 
 UF_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(UF_ROOT))
 
-from runtime.engine_execution import EngineExecutionError, _verify_m17_report_signature, execute_engine
+from runtime.engine_execution import EngineExecutionError, _canonical_hash_bytes, _verify_m17_report_signature, execute_engine
 
 
 def auth(engine, mission="UF-PROJ-9001"):
@@ -77,6 +80,44 @@ class EngineExecutionTests(unittest.TestCase):
         with patch.dict(os.environ, {"UF_M17_TRUSTED_RSA_KEYS": json.dumps({"trusted": {"n": "f" * 512, "e": 65537}})}):
             with self.assertRaisesRegex(EngineExecutionError, "not in the out-of-band trust store"):
                 _verify_m17_report_signature(report)
+
+    @unittest.skipUnless(shutil.which("openssl"), "OpenSSL CLI is required for RSA signature integration test")
+    def test_m17_verifies_real_rsa_signature_and_detects_tampering(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            private_key = root / "private.pem"
+            public_key = root / "public.pem"
+            message_path = root / "report.json"
+            signature_path = root / "report.sig"
+            subprocess.run([
+                "openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048",
+                "-out", str(private_key),
+            ], check=True, capture_output=True, timeout=20)
+            subprocess.run([
+                "openssl", "pkey", "-in", str(private_key), "-pubout", "-out", str(public_key),
+            ], check=True, capture_output=True, timeout=20)
+            modulus_output = subprocess.run([
+                "openssl", "rsa", "-pubin", "-in", str(public_key), "-modulus", "-noout",
+            ], check=True, capture_output=True, text=True, timeout=10).stdout.strip()
+            modulus = modulus_output.partition("=")[2].lower()
+            self.assertEqual(len(modulus), 512)
+            report = {"schema_version": "1.0", "mission_id": "UF-PROJ-9001"}
+            message_path.write_bytes(_canonical_hash_bytes(report))
+            subprocess.run([
+                "openssl", "dgst", "-sha256", "-sign", str(private_key),
+                "-out", str(signature_path), str(message_path),
+            ], check=True, capture_output=True, timeout=10)
+            report["report_signature"] = {
+                "algorithm": "RSA-PKCS1v1_5-SHA256",
+                "key_id": "ci-test-key",
+                "signature_base64": base64.b64encode(signature_path.read_bytes()).decode("ascii"),
+            }
+            trust = {"ci-test-key": {"n": modulus, "e": 65537}}
+            with patch.dict(os.environ, {"UF_M17_TRUSTED_RSA_KEYS": json.dumps(trust)}):
+                self.assertEqual(_verify_m17_report_signature(report), "ci-test-key")
+                report["mission_id"] = "UF-PROJ-9002"
+                with self.assertRaisesRegex(EngineExecutionError, "signature verification failed"):
+                    _verify_m17_report_signature(report)
 
     def test_m17_signature_verification_rejects_unsupported_algorithm(self):
         report = {"report_signature": {
