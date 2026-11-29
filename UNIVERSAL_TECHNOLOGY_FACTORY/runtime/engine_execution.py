@@ -868,7 +868,10 @@ def _execute_m01_semantic(payload: dict[str, Any]) -> dict[str, Any]:
         for index, item in enumerate(value):
             if isinstance(item, bool) or not isinstance(item, (int, float)):
                 raise EngineExecutionError(f"M01 {label}[{index}] must be numeric")
-            number = float(item)
+            try:
+                number = float(item)
+            except (OverflowError, ValueError) as exc:
+                raise EngineExecutionError(f"M01 {label}[{index}] is outside the supported numeric range") from exc
             if not __import__("math").isfinite(number) or abs(number) > 1.0:
                 raise EngineExecutionError(f"M01 {label}[{index}] must be finite and bounded by 1")
             numbers.append(number)
@@ -898,12 +901,13 @@ def _execute_m01_semantic(payload: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(item, dict) or set(item) != expected:
             raise EngineExecutionError(f"M01 prototypes[{index}] has an invalid schema")
         prototype_id, kind, label = item["prototype_id"], item["kind"], item["label"]
+        if item["encoder_sha256"] != encoder_digest:
+            raise EngineExecutionError(f"M01 prototypes[{index}] encoder digest does not match the declared encoder")
         if (not isinstance(prototype_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,128}", prototype_id)
-                or prototype_id in ids or kind not in groups
+                or prototype_id in ids or not isinstance(kind, str) or kind not in groups
                 or not isinstance(label, str)
                 or (kind == "intent" and label not in allowed_intents)
                 or (kind == "family" and label not in allowed_families)
-                or item["encoder_sha256"] != encoder_digest
                 or isinstance(item["source_count"], bool) or not isinstance(item["source_count"], int)
                 or not 1 <= item["source_count"] <= 100000
                 or not isinstance(item["source_sha256"], str) or not _SHA256.fullmatch(item["source_sha256"])):
