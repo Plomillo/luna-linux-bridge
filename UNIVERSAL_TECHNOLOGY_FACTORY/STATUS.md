@@ -18,12 +18,12 @@ Rama: `uf/axiomatic-foundation-v1`
 | Modalidades O01–O05 | SPECIFIED |
 | Procesadores deterministas limitados M01–M27 | IMPLEMENTED — 27/27; CI 55/55 PASS |
 | Ejecución especializada completa M01–M27 | NOT IMPLEMENTED |
-| Ejecución real de pipelines | NOT IMPLEMENTED |
+| Ejecución real de pipelines | IMPLEMENTED — 14 verticales por familia, con alcance acotado |
 | Certificación funcional de UF | NOT CERTIFIED |
 
 ## Límite de esta iteración
 
-Esta iteración crea la base documental y la estructura inicial en el repositorio. No afirma que la plataforma completa esté operativa. Las capacidades ejecutables se incorporarán por fases con adaptadores reales, pruebas y evidencias.
+La base documental permanece separada de la operación completa. UF ya contiene verticales ejecutables acotadas en las 14 familias, además del runtime común de autorización, orquestación, sellado y validación. Esto no significa que todas las capacidades especializadas de cada familia, los 27 motores completos ni la certificación funcional estén terminados.
 
 ## Registro de cambios
 
@@ -329,3 +329,16 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Successful event IDs are recorded in a workspace-local sequential replay ledger; replays are skipped. Failed/blocked runs are not marked processed and may be retried.
 - Tests cover DAG execution/reference resolution, M07 deny and retry, no-rule rejection, wrong auth, duplicate JSON keys, duplicate-event skipping and orchestration/sealing.
 - Scope: manual one-event local runner. No scheduler, webhook listener, distributed queue, cross-process exactly-once guarantee or external side effect integration.
+
+## F01 — construcción reproducible de initramfs Linux
+
+- Añadido `runtime/os_pipeline.py` y operación `BUILD_INITRAMFS` en `run-pipeline`.
+- Construye un archivo real CPIO `newc` (070701) desde un rootfs externo al workspace.
+- Requiere `/init` en forma de ELF o script con shebang; solo admite directorios y archivos regulares.
+- Rechaza enlaces simbólicos, archivos especiales, rutas inseguras, exceso de entradas/tamaño y rootfs anidado o solapado con el workspace.
+- Normaliza UID/GID, marcas de tiempo, modos y orden de entradas para reproducibilidad.
+- Reparsea el CPIO generado, valida cabeceras, alineación, límites, rutas, duplicados y trailer; confirma formato mediante M05 y empaqueta/verifica copia mediante M16.
+- Artefactos: `artifacts/os/initramfs.cpio`, `initramfs-manifest.json`, `os-build-package.zip`; evidencia `evidence/os-initramfs-receipt.json`.
+- Pruebas: archivo y contenido, reproducibilidad byte a byte, ausencia de /init, symlink, autorización y orquestación con sellado.
+- Límite: no incluye kernel, resolvedor de dependencias, construcción de EFI/ISO, arranque QEMU ni prueba de bootability. El recibo conserva `bootability_verified=false`.
+- CI de esta nueva tranche pendiente.
