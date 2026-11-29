@@ -78,6 +78,15 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         return False
     completed = lifecycle_status in {"EXECUTED", "FAIL"}
 
+    if expect == "d05-0227-invalid-state-request-rejected":
+        return completed and observed.get("case_id") == "MGL5-INF-0227" and observed.get("rejected") is True and observed.get("queried") is False
+    if expect == "d05-0227-not-found-distinguished":
+        return completed and observed.get("case_id") == "MGL5-INF-0227" and observed.get("detected_state") == "not-found" and observed.get("load_state") == "not-found" and observed.get("queried") is True
+    if expect == "d05-0229-all-dependencies-healthy":
+        return completed and observed.get("case_id") == "MGL5-INF-0229" and observed.get("missing") == [] and observed.get("dependency_broken") is False and observed.get("dependent_stage_allowed") is True and observed.get("service_healthy") is True and observed.get("side_effects") == 0
+    if expect == "d05-0229-single-missing-dependency-blocks":
+        return completed and observed.get("case_id") == "MGL5-INF-0229" and len(observed.get("missing", [])) == 1 and observed.get("dependency_broken") is True and observed.get("dependent_stage_allowed") is False and observed.get("service_healthy") is False and observed.get("side_effects") == 0
+
     if expect in {
         "d06-http-0272-negative",
         "d06-http-0272-boundary",

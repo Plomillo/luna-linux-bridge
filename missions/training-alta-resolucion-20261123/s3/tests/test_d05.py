@@ -166,4 +166,6 @@ def test_d05_systemd_state_fixture_distinguishes_all_four_states():
                "fixture": {"unit": "mgl5-inf-0227-demo.service", "state": "active", "seed": 227}}
     rejected = os_probe(**invalid)
     assert rejected["rejected"] is True and rejected["queried"] is False
-    assert os_probe_oracle(invalid, rejected)["ok"] is True
+    assert os_probe_oracle(invalid, rejected)["ok"] is False
+    assert controls.accepts("d05-0227-invalid-state-request-rejected", rejected, "EXECUTED")
+    assert _independent_control_accepts("d05-0227-invalid-state-request-rejected", rejected, "EXECUTED")

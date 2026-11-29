@@ -788,6 +788,14 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
                 and observed.get("vsz_kib") >= observed.get("rss_kib") >= 0
                 and observed.get("pid") == 1
             )
+        if case_id == "MGL5-INF-0227":
+            if variant == "negative":
+                return observed.get("rejected") is True and observed.get("queried") is False
+            return observed.get("rejected") is False and observed.get("queried") is True and observed.get("detected_state") == "not-found" and observed.get("load_state") == "not-found"
+        if case_id == "MGL5-INF-0229":
+            if variant == "negative":
+                return observed.get("dependency_broken") is False and observed.get("dependent_stage_allowed") is True and observed.get("service_healthy") is True and observed.get("missing") == [] and observed.get("side_effects") == 0
+            return observed.get("dependency_broken") is True and observed.get("dependent_stage_allowed") is False and observed.get("service_healthy") is False and len(observed.get("missing", [])) == (2 if variant == "boundary" else 1) and observed.get("side_effects") == 0
         if case_id == "MGL5-INF-0222":
             if variant == "negative":
                 return observed.get("rejected") is True and observed.get("reason") == "invalid_memory_limit" and observed.get("process_spawned") is False
