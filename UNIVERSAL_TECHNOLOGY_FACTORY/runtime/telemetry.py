@@ -122,7 +122,7 @@ def verify_events(events: Any) -> dict[str, Any]:
         counts_by_result[result] = counts_by_result.get(result, 0) + 1
         if current["duration_ms"] is not None:
             durations.append(float(current["duration_ms"]))
-        trace = traces.setdefault(current["trace_id"], {"events": [], "state": "INVALID_ORDER"})
+        trace = traces.setdefault(current["trace_id"], {"events": [], "state": "INVALID_ORDER", "failed": False})
         trace["events"].append(current)
         kinds = [item["event_type"] for item in trace["events"]]
         allowed_orders = [
@@ -144,9 +144,9 @@ def verify_events(events: Any) -> dict[str, Any]:
             3: "READBACK_VALIDATED",
             4: "INTEGRITY_VALIDATED",
         }[len(kinds)]
-        trace["state"] = state
-        if state in {"FUNCTIONAL_COMPLETED", "READBACK_VALIDATED", "INTEGRITY_VALIDATED"} and trace["events"][-1]["result"] != "PASS":
-            trace["state"] = "FAILED"
+        if event_type != "pipeline.started" and current["result"] != "PASS":
+            trace["failed"] = True
+        trace["state"] = "FAILED" if trace["failed"] else state
     durations.sort()
     trace_summaries = []
     for trace_id, trace in sorted(traces.items()):
