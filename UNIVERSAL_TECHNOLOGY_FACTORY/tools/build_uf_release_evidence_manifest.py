@@ -24,6 +24,7 @@ REPORTS = [
     "uf-m25-m27-m14-chain-acceptance.json",
     "uf-m12-m18-m14-chain-acceptance.json",
     "uf-m04-m06-m14-chain-acceptance.json",
+    "uf-m03-m10-m16-chain-acceptance.json",
     "uf-f01-f14-product-acceptance.json",
     "uf-m05-kernel-rootfs-boot.json",
     "uf-m04-software-acceptance.json",
@@ -42,6 +43,7 @@ CHAIN_ENGINES = {
     "uf-m25-m27-m14-chain-acceptance.json": ["M03", "M14", "M25", "M26", "M27"],
     "uf-m12-m18-m14-chain-acceptance.json": ["M03", "M12", "M14", "M18"],
     "uf-m04-m06-m14-chain-acceptance.json": ["M03", "M04", "M05", "M06", "M14"],
+    "uf-m03-m10-m16-chain-acceptance.json": ["M03", "M10", "M16"],
     "uf-m09-f06-integration.json": ["M09", "M24", "M16"],
 }
 CHAIN_FILES = set(CHAIN_ENGINES)
@@ -105,10 +107,7 @@ def main():
                    or "REPLAY" in str(case.get("case", "")).upper() for case in cases if isinstance(case, dict)):
                 deterministic_replay[engine_id].append(name)
 
-    # M03 live capability resolution includes the M03 -> M10 -> M16 execution graph.
-    integration["M03"].append("uf-m03-live-capability-resolution.json")
-    integration["M10"].append("uf-m03-live-capability-resolution.json")
-    integration["M16"].append("uf-m03-live-capability-resolution.json")
+    # M03 live capability resolution is not counted as execution; only the explicit M03-M10-M16 chain is.
     # M17 is deliberately treated as the G23 trust gate, not a normal downstream adapter.
     engine_gaps = []
     for engine_id in integration:
