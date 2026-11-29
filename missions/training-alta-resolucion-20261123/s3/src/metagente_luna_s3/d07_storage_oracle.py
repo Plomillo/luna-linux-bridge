@@ -35,6 +35,12 @@ def storage_oracle(arguments: dict, observed: dict) -> dict:
             checks = [observed.get("migration_rejected") is False, observed.get("columns") == ["id", "name", "created_at"], observed.get("rows") == [[1, "legacy-item", "1970-01-01"]], observed.get("legacy_rows_preserved") is True]
         else:
             checks = [observed.get("migration_rejected") is False, observed.get("columns") == ["id", "name", "created_at"], observed.get("rows") == [], observed.get("legacy_rows_preserved") is True]
+
+    if case_id == "MGL5-INF-0329":
+        if variant == "negative":
+            checks = [observed.get("authorized") is True, observed.get("dropped") is True, observed.get("table_exists") is False, observed.get("row_count") == 0]
+        else:
+            checks = [observed.get("authorized") is False, observed.get("dropped") is False, observed.get("table_exists") is True, observed.get("row_count") == 1]
     if case_id == "MGL5-INF-0325":
         expected_cycle = variant != "negative"
         expected_victim = "T2" if variant == "normal" else "T1" if variant == "boundary" else None
