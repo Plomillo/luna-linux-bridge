@@ -486,6 +486,91 @@ class EngineExecutionTests(unittest.TestCase):
         with self.assertRaises(EngineExecutionError):
             execute_engine("M01", "UF-PROJ-9001", payload, auth("M01"))
 
+    def _m01_training_payload(self):
+        samples = [
+            ("train-create-software-1", "create software program package source", "CREATE", "F02", "TRAIN"),
+            ("train-create-software-2", "build software application program code", "CREATE", "F02", "TRAIN"),
+            ("train-validate-software-1", "verify software package test results", "VALIDATE", "F02", "TRAIN"),
+            ("train-validate-software-2", "test software application correctness", "VALIDATE", "F02", "TRAIN"),
+            ("train-create-os-1", "create linux kernel boot image", "CREATE", "F01", "TRAIN"),
+            ("train-create-os-2", "build operating system kernel image", "CREATE", "F01", "TRAIN"),
+            ("train-validate-os-1", "verify linux kernel boot integrity", "VALIDATE", "F01", "TRAIN"),
+            ("train-validate-os-2", "test operating system boot image", "VALIDATE", "F01", "TRAIN"),
+            ("valid-create-software", "create software source package", "CREATE", "F02", "VALIDATION"),
+            ("valid-check-software", "verify software application tests", "VALIDATE", "F02", "VALIDATION"),
+            ("valid-create-os", "build linux kernel image", "CREATE", "F01", "VALIDATION"),
+            ("valid-check-os", "verify operating system kernel", "VALIDATE", "F01", "VALIDATION"),
+        ]
+        return {
+            "operation": "TRAIN_DISTRIBUTIONAL_ENCODER",
+            "corpus": [
+                {"sample_id": sample_id, "text": text, "intent": intent, "family": family, "split": split}
+                for sample_id, text, intent, family, split in samples
+            ],
+            "training": {
+                "dimension": 16, "window": 2, "epochs": 2, "min_count": 1,
+                "negative_samples": 1, "learning_rate": 0.025, "seed": 42,
+            },
+        }
+
+    def test_m01_trains_reproducible_distributional_encoder_and_classifies_text_locally(self):
+        training = self._m01_training_payload()
+        first = execute_engine("M01", "UF-PROJ-9001", training, auth("M01"))["result"]
+        second = execute_engine("M01", "UF-PROJ-9001", training, auth("M01"))["result"]
+        self.assertTrue(first["encoder_training_performed"])
+        self.assertEqual(first["encoder_descriptor"]["model_id"], "uf/domain-word-encoder-sgns")
+        self.assertEqual(first["model_artifact_sha256"], second["model_artifact_sha256"])
+        self.assertEqual(first["encoder_sha256"], second["encoder_sha256"])
+        self.assertGreater(first["training_metadata"]["pair_count"], 0)
+        self.assertEqual(first["validation_metrics"]["sample_count"], 4)
+        self.assertIn("joint_accuracy", first["validation_metrics"])
+        classify = {
+            "operation": "CLASSIFY_TEXT",
+            "encoder_artifact_base64": first["model_artifact_base64"],
+            "encoder_artifact_sha256": first["model_artifact_sha256"],
+            "request_text": "create software program package source",
+            "decision_thresholds": {"min_similarity": 0.0, "min_margin": 0.0},
+        }
+        result = execute_engine("M01", "UF-PROJ-9001", classify, auth("M01"))["result"]
+        self.assertTrue(result["encoder_inference_performed"])
+        self.assertEqual(result["embedding_provenance"], "LOCAL_MODEL_ARTIFACT_SHA256_VERIFIED")
+        self.assertEqual(result["encoder_architecture"], "UF-DISTRIBUTIONAL-SGNS-V1")
+        self.assertEqual(result["encoder_artifact_sha256"], first["model_artifact_sha256"])
+        self.assertGreater(result["known_token_count"], 0)
+        self.assertLess(result["out_of_vocabulary_ratio"], 1.0)
+        self.assertEqual(result["classification_status"], "CLASSIFIED")
+        self.assertEqual(result["intent"]["selected_category"], "CREATE")
+        self.assertEqual(result["family"]["selected_category"], "F02")
+        self.assertEqual(result["certification_status"], "NOT_CERTIFIED")
+
+    def test_m01_semantic_encoder_rejects_tampered_artifact_and_unseen_only_text(self):
+        trained = execute_engine("M01", "UF-PROJ-9001", self._m01_training_payload(), auth("M01"))["result"]
+        payload = {
+            "operation": "CLASSIFY_TEXT",
+            "encoder_artifact_base64": trained["model_artifact_base64"],
+            "encoder_artifact_sha256": "0" * 64,
+            "request_text": "create software package",
+            "decision_thresholds": {"min_similarity": 0.1, "min_margin": 0.05},
+        }
+        with self.assertRaisesRegex(EngineExecutionError, "SHA-256"):
+            execute_engine("M01", "UF-PROJ-9001", payload, auth("M01"))
+        payload["encoder_artifact_sha256"] = trained["model_artifact_sha256"]
+        payload["request_text"] = "qzxv blorf unmapped-token"
+        result = execute_engine("M01", "UF-PROJ-9001", payload, auth("M01"))["result"]
+        self.assertEqual(result["classification_status"], "UNCLASSIFIED")
+        self.assertEqual(result["known_token_count"], 0)
+        self.assertEqual(result["out_of_vocabulary_ratio"], 1.0)
+
+    def test_m01_semantic_encoder_requires_held_out_validation_and_strict_sample_labels(self):
+        payload = self._m01_training_payload()
+        payload["corpus"] = [item for item in payload["corpus"] if item["split"] == "TRAIN"]
+        with self.assertRaisesRegex(EngineExecutionError, "VALIDATION"):
+            execute_engine("M01", "UF-PROJ-9001", payload, auth("M01"))
+        payload = self._m01_training_payload()
+        payload["corpus"][0]["family"] = ["F02"]
+        with self.assertRaises(EngineExecutionError):
+            execute_engine("M01", "UF-PROJ-9001", payload, auth("M01"))
+
     def _m02_complete_plan(self):
         return execute_engine("M02", "UF-PROJ-9001", {
             "objective": "Design; implement; verify", "constraints": ["network disabled", "reversible changes"],
