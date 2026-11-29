@@ -25,12 +25,8 @@ class EngineRuntimeTests(unittest.TestCase):
         for item in registry:
             self.assertTrue(item["inputs"])
             self.assertTrue(item["outputs"])
-            if item["engine_id"] in {"M01", "M02", "M03"}:
-                self.assertEqual(item["adapter_status"], "DETERMINISTIC_PROCESSOR_IMPLEMENTED_LIMITED")
-                self.assertEqual(item["execution_status"], "LIMITED_DETERMINISTIC_PROCESSING")
-            else:
-                self.assertEqual(item["adapter_status"], "PLANNING_ADAPTER_IMPLEMENTED")
-                self.assertEqual(item["execution_status"], "NOT_IMPLEMENTED")
+            self.assertEqual(item["adapter_status"], "LIMITED_DETERMINISTIC_PROCESSOR_IMPLEMENTED")
+            self.assertEqual(item["execution_status"], "SPECIFICATION_PROCESSING_ONLY")
             self.assertEqual(item["certification_status"], "NOT_CERTIFIED")
 
     def test_all_27_engines_dispatch_with_contract_complete_payloads(self):
