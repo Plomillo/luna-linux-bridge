@@ -58,7 +58,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: uf-m03-live-capability-resolution
-          path: \${{ runner.temp }}/uf-m03-live-capability-resolution.json
+          path: ${{ runner.temp }}/uf-m03-live-capability-resolution.json
           if-no-files-found: error
       - name: Run live digest-pinned F02 acceptance
         run: >-
