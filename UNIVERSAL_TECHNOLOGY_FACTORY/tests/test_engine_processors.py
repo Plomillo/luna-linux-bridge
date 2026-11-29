@@ -76,8 +76,8 @@ class EngineProcessorTests(unittest.TestCase):
         self.assertEqual(len(result["semantic_model"]["artifact_sha256"]), 64)
         self.assertEqual(len(result["semantic_model"]["corpus_sha256"]), 64)
         self.assertGreaterEqual(result["semantic_model"]["validation_metrics"]["joint_accuracy"], 0.70)
-        self.assertEqual(result["semantic_model"]["training_sample_count"], 57)
-        self.assertEqual(result["semantic_model"]["validation_sample_count"], 57)
+        self.assertEqual(result["semantic_model"]["training_sample_count"], 113)
+        self.assertEqual(result["semantic_model"]["validation_sample_count"], 113)
         self.assertEqual(len(result["clause_evidence"]), 1)
 
     def test_m01_distinguishes_creation_from_integration_semantically(self):
