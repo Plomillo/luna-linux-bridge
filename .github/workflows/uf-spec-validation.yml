@@ -190,6 +190,16 @@ jobs:
           name: uf-m19-m20-cross-engine-chain-acceptance
           path: ${{ runner.temp }}/uf-m19-m20-cross-engine-chain.json
           if-no-files-found: error
+      - name: Run M21 dependency-pruning decision to M14 acceptance chain
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m21_m14_chain.py
+          --evidence-out "$RUNNER_TEMP/uf-m21-m14-chain-acceptance.json"
+      - name: Upload M21 to M14 cross-engine chain evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m21-m14-cross-engine-chain-acceptance
+          path: ${{ runner.temp }}/uf-m21-m14-chain-acceptance.json
+          if-no-files-found: error
       - name: Install M05 kernel boot test dependencies
         run: |
           sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
