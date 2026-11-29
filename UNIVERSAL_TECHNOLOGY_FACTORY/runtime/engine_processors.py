@@ -117,9 +117,40 @@ def _process_m02(payload: dict[str, Any]) -> dict[str, Any]:
         constraints = [item.strip() for item in re.split(r"[\n;]+", constraints) if item.strip()]
     if not isinstance(constraints, list) or not constraints or any(not isinstance(item, str) or not item.strip() for item in constraints):
         raise EngineDispatchError("constraints must be a list of non-empty strings or a non-empty string")
+
+    def normalize_items(field: str, required: bool = False) -> list[str]:
+        raw = payload.get(field, [])
+        if isinstance(raw, str):
+            raw = [item.strip() for item in re.split(r"[\n;]+", raw) if item.strip()]
+        if not isinstance(raw, list) or (required and not raw) or len(raw) > 128:
+            raise EngineDispatchError(f"{field} must be a list of at most 128 non-empty strings")
+        normalized = []
+        for index, item in enumerate(raw):
+            if not isinstance(item, str) or not item.strip() or len(item) > 2048:
+                raise EngineDispatchError(f"{field}[{index}] must be a non-empty string of at most 2048 characters")
+            normalized.append(re.sub(r"\s+", " ", item).strip())
+        if len(set(normalized)) != len(normalized):
+            raise EngineDispatchError(f"{field} contains duplicate items after normalization")
+        return normalized
+
+    deliverables = normalize_items("deliverables")
+    criteria = normalize_items("acceptance_criteria")
+    dependencies = normalize_items("dependencies")
+    risks = normalize_items("risks")
+    milestones = normalize_items("milestones")
+    verification_methods = normalize_items("verification_methods")
+    if verification_methods and len(verification_methods) not in {1, len(criteria)}:
+        raise EngineDispatchError("verification_methods must contain one shared method or one method per acceptance criterion")
+
     objective_steps = _split_clauses(objective)
     work_breakdown = [
-        {"step": index, "objective_fragment": fragment, "status": "PLANNED"}
+        {
+            "step_id": f"STEP-{index:03d}",
+            "step": index,
+            "objective_fragment": fragment,
+            "status": "PLANNED",
+            "execution_authorized": False,
+        }
         for index, fragment in enumerate(objective_steps, start=1)
     ]
     normalized_constraints = [re.sub(r"\s+", " ", item).strip() for item in constraints]
@@ -128,10 +159,36 @@ def _process_m02(payload: dict[str, Any]) -> dict[str, Any]:
             "gate_id": f"G{index:03d}",
             "constraint": constraint,
             "verification_required": True,
+            "verification_method": "UNSPECIFIED",
             "status": "NOT_VERIFIED",
         }
         for index, constraint in enumerate(normalized_constraints, start=1)
     ]
+    criterion_records = [
+        {
+            "criterion_id": f"AC-{index:03d}",
+            "statement": criterion,
+            "verification_method": (
+                verification_methods[0] if len(verification_methods) == 1
+                else verification_methods[index - 1] if verification_methods
+                else "UNSPECIFIED"
+            ),
+            "evidence_required": True,
+            "status": "NOT_VERIFIED",
+        }
+        for index, criterion in enumerate(criteria, start=1)
+    ]
+    plan_completeness = {
+        "objective_decomposed": bool(work_breakdown),
+        "constraints_registered": bool(gates),
+        "deliverables_defined": bool(deliverables),
+        "acceptance_criteria_defined": bool(criterion_records),
+        "verification_methods_defined": bool(verification_methods),
+        "risks_recorded": bool(risks),
+        "dependencies_recorded": bool(dependencies),
+        "milestones_defined": bool(milestones),
+    }
+    missing_plan_elements = [key for key, present in plan_completeness.items() if not present]
     return {
         "architecture_outline": {
             "objective": re.sub(r"\s+", " ", objective),
@@ -143,8 +200,23 @@ def _process_m02(payload: dict[str, Any]) -> dict[str, Any]:
             "acceptance_gates": gates,
             "execution_authorized": False,
         },
+        "delivery_plan": {
+            "deliverables": [{"deliverable_id": f"DEL-{i:03d}", "description": value} for i, value in enumerate(deliverables, 1)],
+            "acceptance_criteria": criterion_records,
+            "dependencies": dependencies,
+            "risks": risks,
+            "milestones": milestones,
+            "plan_completeness": plan_completeness,
+            "missing_plan_elements": missing_plan_elements,
+            "plan_status": "COMPLETE_DRAFT" if not missing_plan_elements else "INCOMPLETE_DRAFT",
+            "execution_authorized": False,
+        },
+        "assumptions": [
+            "Objective decomposition is deterministic clause splitting, not semantic task inference.",
+            "Acceptance criteria and constraints remain unverified until independent evidence is supplied.",
+            "Missing plan elements are reported explicitly; no missing value is inferred or silently supplied.",
+        ],
     }
-
 
 def _process_m03(payload: dict[str, Any]) -> dict[str, Any]:
     components = payload.get("components")
