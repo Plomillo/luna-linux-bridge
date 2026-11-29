@@ -63,17 +63,24 @@ class EngineProcessorTests(unittest.TestCase):
         self.assertEqual(result["normalized_request"], "Build it soon. Use Python.")
         self.assertEqual(len(result["ambiguities"]), 1)
         self.assertIn("soon", result["ambiguities"][0]["markers"])
-        self.assertTrue(result["assumptions"])
+        self.assertEqual(result["classification_status"], "AMBIGUOUS")
+        self.assertEqual(result["classification_method"], "MULTILINGUAL_SENTENCE_EMBEDDINGS_COSINE")
 
-    def test_m01_returns_evidence_backed_intent_and_family_candidates(self):
+    def test_m01_uses_semantic_embeddings_for_intent_and_family(self):
         result = process_engine("M01", {"request": "Build a Linux initramfs"})
-        self.assertEqual(result["intent_candidates"], [{
-            "category": "CREATE", "evidence_terms": ["build"],
-        }])
-        self.assertEqual(result["family_candidates"], [{
-            "category": "F01", "evidence_terms": ["linux", "initramfs"],
-        }])
-        self.assertEqual(result["classification_status"], "SINGLE_LEXICAL_CANDIDATE")
+        self.assertEqual(result["intent_candidates"][0]["category"], "CREATE")
+        self.assertEqual(result["family_candidates"][0]["category"], "F01")
+        self.assertGreaterEqual(result["intent_candidates"][0]["confidence"], 0.42)
+        self.assertGreaterEqual(result["family_candidates"][0]["confidence"], 0.42)
+        self.assertEqual(result["semantic_model"]["embedding_dimension"], 384)
+        self.assertEqual(len(result["semantic_model"]["model_sha256"]), 64)
+
+    def test_m01_classifies_spanish_paraphrase_semantically(self):
+        result = process_engine("M01", {
+            "request": "Necesito fabricar un entorno Linux que pueda iniciar desde cero",
+        })
+        self.assertEqual(result["intent_candidates"][0]["category"], "CREATE")
+        self.assertEqual(result["family_candidates"][0]["category"], "F01")
 
     def test_m01_marks_underspecified_qualifier_as_ambiguous(self):
         result = process_engine("M01", {"request": "Build a Linux initramfs soon"})
@@ -84,20 +91,22 @@ class EngineProcessorTests(unittest.TestCase):
         result = process_engine("M01", {"request": "No quiero construir un kernel"})
         self.assertEqual(result["intent_candidates"], [])
         self.assertEqual(result["family_candidates"][0]["category"], "F01")
-        self.assertEqual(result["classification_status"], "UNCLASSIFIED")
+        self.assertEqual(result["classification_status"], "NEGATED")
 
     def test_m01_preserves_ambiguity_when_intents_or_families_conflict(self):
         result = process_engine("M01", {
             "request": "Build a Linux kernel and train a neural network",
         })
         self.assertEqual(result["classification_status"], "AMBIGUOUS")
-        self.assertEqual({item["category"] for item in result["intent_candidates"]}, {"CREATE", "TRAIN"})
-        self.assertEqual({item["category"] for item in result["family_candidates"]}, {"F01", "F03"})
+        self.assertIn("CREATE", {item["category"] for item in result["intent_candidates"]})
+        self.assertIn("TRAIN", {item["category"] for item in result["intent_candidates"]})
+        self.assertIn("F01", {item["category"] for item in result["family_candidates"]})
+        self.assertIn("F03", {item["category"] for item in result["family_candidates"]})
 
     def test_m01_does_not_promote_negated_action_to_intent(self):
         result = process_engine("M01", {"request": "Do not build a Linux initramfs"})
         self.assertEqual(result["intent_candidates"], [])
-        self.assertEqual(result["classification_status"], "UNCLASSIFIED")
+        self.assertEqual(result["classification_status"], "NEGATED")
 
     def test_m01_rejects_blank_request(self):
         with self.assertRaises(EngineDispatchError):
