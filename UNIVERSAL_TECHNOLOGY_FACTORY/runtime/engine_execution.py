@@ -990,10 +990,14 @@ def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
     report = payload.get("independent_validation")
     if not isinstance(report, dict):
         raise EngineExecutionError("M17 requires the complete independent-validation report, not a boolean assertion")
+    if report.get("schema_version") != "1.0":
+        raise EngineExecutionError("M17 independent-validation report schema_version must be 1.0")
     if report.get("mission_id") != mission_id:
         raise EngineExecutionError("M17 independent-validation report mission does not match the executing mission")
     if report.get("result") != "PASS" or report.get("validator") != "UF-INDEPENDENT-READBACK-V1":
         raise EngineExecutionError("M17 independent-validation report is not a passing UF readback report")
+    if not isinstance(report.get("validation_scope"), str) or not report["validation_scope"].strip():
+        raise EngineExecutionError("M17 independent-validation report must declare its validation scope")
     if report.get("certification_status") != "NOT_CERTIFIED":
         raise EngineExecutionError("M17 readback report must not claim product certification")
     functional_result = report.get("functional_result")
@@ -1001,9 +1005,13 @@ def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
     functional_receipt = report.get("functional_receipt")
     checked_outputs = report.get("checked_outputs")
     checked_count = report.get("checked_output_count")
+    receipt_path = functional_receipt.get("path") if isinstance(functional_receipt, dict) else None
     if (not isinstance(operation, str) or not operation
             or not isinstance(functional_receipt, dict)
-            or not isinstance(functional_receipt.get("path"), str)
+            or not isinstance(receipt_path, str)
+            or receipt_path.startswith("/") or "\\" in receipt_path
+            or not receipt_path.startswith("evidence/")
+            or any(part in {"", ".", ".."} for part in receipt_path.split("/"))
             or not isinstance(functional_receipt.get("sha256"), str)
             or not _SHA256.fullmatch(functional_receipt["sha256"])
             or not isinstance(functional_receipt.get("receipt_sha256"), str)
@@ -1011,13 +1019,21 @@ def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
             or not isinstance(checked_outputs, list)
             or isinstance(checked_count, bool) or not isinstance(checked_count, int)
             or checked_count < 1 or checked_count != len(checked_outputs)):
-        raise EngineExecutionError("M17 independent-validation report lacks complete receipt/output evidence")
+        raise EngineExecutionError("M17 independent-validation report lacks complete or safely scoped receipt/output evidence")
+    output_paths = set()
     for item in checked_outputs:
-        if (not isinstance(item, dict) or not isinstance(item.get("path"), str)
+        output_path = item.get("path") if isinstance(item, dict) else None
+        if (not isinstance(item, dict) or not isinstance(output_path, str)
+                or output_path.startswith("/") or "\\" in output_path
+                or not output_path.startswith("artifacts/")
+                or any(part in {"", ".", ".."} for part in output_path.split("/"))
+                or output_path in output_paths
                 or not isinstance(item.get("sha256"), str) or not _SHA256.fullmatch(item["sha256"])
                 or isinstance(item.get("size_bytes"), bool)
-                or not isinstance(item.get("size_bytes"), int) or item["size_bytes"] < 0):
-            raise EngineExecutionError("M17 independent-validation output evidence is malformed")
+                or not isinstance(item.get("size_bytes"), int) or item["size_bytes"] < 0
+                or "format_check" not in item):
+            raise EngineExecutionError("M17 independent-validation output evidence is malformed, duplicated or outside artifacts/")
+        output_paths.add(output_path)
     report_digest = report.get("report_sha256")
     if not isinstance(report_digest, str) or not _SHA256.fullmatch(report_digest):
         raise EngineExecutionError("M17 independent-validation report SHA-256 is missing")
