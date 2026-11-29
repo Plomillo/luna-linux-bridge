@@ -1,4 +1,5 @@
 """Source-bound SQLite probes for D07 index, query and transaction cases."""
+# ruff: noqa: I001
 from __future__ import annotations
 
 import pathlib
