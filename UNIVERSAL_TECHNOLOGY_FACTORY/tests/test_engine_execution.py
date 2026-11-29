@@ -1,4 +1,5 @@
 import base64
+import json
 import hashlib
 import importlib.util
 import io
@@ -18,6 +19,35 @@ from runtime.engine_execution import EngineExecutionError, execute_engine
 
 def auth(engine, mission="UF-PROJ-9001"):
     return {"approved": True, "mission_id": mission, "engine_ids": [engine], "authorization_id": "TEST-AUTH-01"}
+
+
+def independent_report(mission="UF-PROJ-9001"):
+    report = {
+        "schema_version": "1.0",
+        "mission_id": mission,
+        "operation": "VERIFY_PYTHON_PRODUCT",
+        "validator": "UF-INDEPENDENT-READBACK-V1",
+        "validation_scope": "receipt and output readback",
+        "result": "PASS",
+        "functional_result": "PASS",
+        "functional_receipt": {
+            "path": "evidence/python-pipeline-receipt.json",
+            "sha256": "a" * 64,
+            "receipt_sha256": "b" * 64,
+        },
+        "checked_output_count": 1,
+        "checked_outputs": [{
+            "path": "artifacts/python-product.zip",
+            "size_bytes": 12,
+            "sha256": "c" * 64,
+            "format_check": "BYTE_HASH_ONLY",
+        }],
+        "certification_status": "NOT_CERTIFIED",
+        "limitations": ["Internal readback only"],
+    }
+    canonical = json.dumps(report, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    report["report_sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return report
 
 
 class EngineExecutionTests(unittest.TestCase):
@@ -303,29 +333,65 @@ class EngineExecutionTests(unittest.TestCase):
 
     def test_m17_blocks_claims_without_evidence(self):
         result = execute_engine("M17", "UF-PROJ-9001", {
+            "mission_id": "UF-PROJ-9001",
             "claims": ["reproducible"],
             "evidence": [],
-            "independent_validation": True,
+            "independent_validation": independent_report(),
         }, auth("M17"))
         self.assertEqual(result["result"]["certification_decision"], "BLOCKED")
         self.assertEqual(result["result"]["certification_status"], "NOT_CERTIFIED")
 
-    def test_m17_rejects_evidence_digest_mismatch(self):
-        with self.assertRaises(EngineExecutionError):
+    def test_m17_rejects_boolean_independent_validation_assertion(self):
+        with self.assertRaisesRegex(EngineExecutionError, "complete independent-validation report"):
             execute_engine("M17", "UF-PROJ-9001", {
+                "mission_id": "UF-PROJ-9001",
                 "claims": ["tests-pass"],
-                "evidence": [{"claim": "tests-pass", "content": "actual evidence", "sha256": "0" * 64}],
+                "evidence": [],
                 "independent_validation": True,
             }, auth("M17"))
 
-    def test_m17_only_marks_complete_evidence_eligible_for_review(self):
+    def test_m17_rejects_evidence_digest_mismatch(self):
+        with self.assertRaises(EngineExecutionError):
+            execute_engine("M17", "UF-PROJ-9001", {
+                "mission_id": "UF-PROJ-9001",
+                "claims": ["tests-pass"],
+                "evidence": [{"claim": "tests-pass", "content": "actual evidence", "sha256": "0" * 64}],
+                "independent_validation": independent_report(),
+            }, auth("M17"))
+
+    def test_m17_requires_matching_mission_and_valid_report_hash(self):
+        with self.assertRaisesRegex(EngineExecutionError, "mission does not match"):
+            execute_engine("M17", "UF-PROJ-9001", {
+                "mission_id": "UF-PROJ-9001",
+                "claims": ["tests-pass"],
+                "evidence": [],
+                "independent_validation": independent_report("UF-PROJ-9002"),
+            }, auth("M17"))
+        tampered = independent_report()
+        tampered["operation"] = "ALTERED_OPERATION"
+        with self.assertRaisesRegex(EngineExecutionError, "report SHA-256 does not verify"):
+            execute_engine("M17", "UF-PROJ-9001", {
+                "mission_id": "UF-PROJ-9001",
+                "claims": ["tests-pass"],
+                "evidence": [],
+                "independent_validation": tampered,
+            }, auth("M17"))
+
+    def test_m17_only_marks_complete_evidence_and_verified_report_eligible_for_review(self):
         result = execute_engine("M17", "UF-PROJ-9001", {
+            "mission_id": "UF-PROJ-9001",
             "claims": ["tests-pass"],
-            "evidence": [{"claim": "tests-pass", "content": "tests passed", "sha256": hashlib.sha256(b"tests passed").hexdigest()}],
-            "independent_validation": True,
+            "evidence": [{
+                "claim": "tests-pass",
+                "content": "tests passed",
+                "sha256": hashlib.sha256(b"tests passed").hexdigest(),
+            }],
+            "independent_validation": independent_report(),
         }, auth("M17"))
         self.assertEqual(result["result"]["certification_decision"], "ELIGIBLE_FOR_INDEPENDENT_REVIEW")
+        self.assertTrue(result["result"]["independent_validation_verified"])
         self.assertEqual(result["result"]["certification_status"], "NOT_CERTIFIED")
+
 
     def test_execution_rejects_malformed_engine_allowlist(self):
         malformed = {"approved": True, "mission_id": "UF-PROJ-9001", "engine_ids": [{}], "authorization_id": "TEST"}
