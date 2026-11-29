@@ -172,14 +172,14 @@ def _execute_m04(payload: dict[str, Any]) -> dict[str, Any]:
     python_sources = [{"path": x["path"], "content": x["content"]} for x in normalized if x["path"].endswith(".py")]
     compile_result = _execute_m10({"sources": python_sources}) if python_sources else None
     if compile_result and compile_result["result"] != "PASS":
-        return {"engine_id": "M04", "operation": "SOFTWARE_SOURCE_BUNDLE_BUILD", "result": "FAIL",
+        return {"engine_id": "M04", "operation": "SOFTWARE_SOURCE_BUNDLE_VALIDATION", "result": "FAIL",
                 "compile_diagnostics": compile_result["errors"], "artifacts": [], "build_completed": False}
     manifest = [{"path": x["path"], "size": len(x["content"].encode("utf-8")),
                  "sha256": hashlib.sha256(x["content"].encode("utf-8")).hexdigest()} for x in sorted(normalized, key=lambda x: x["path"])]
-    return {"engine_id": "M04", "operation": "SOFTWARE_SOURCE_BUNDLE_BUILD", "result": "PASS",
+    return {"engine_id": "M04", "operation": "SOFTWARE_SOURCE_BUNDLE_VALIDATION", "result": "PASS",
             "file_count": len(manifest), "manifest": manifest, "manifest_sha256": _canonical_hash(manifest),
             "python_compile_count": len(python_sources), "compile_diagnostics": [],
-            "build_completed": True, "product_tests_executed": False}
+            "source_bundle_validated": True, "build_completed": False, "product_tests_executed": False}
 
 def _execute_m06(payload: dict[str, Any]) -> dict[str, Any]:
     config, artifacts = payload.get("model_config"), payload.get("artifacts")
@@ -364,16 +364,17 @@ def _execute_m21(payload: dict[str, Any]) -> dict[str, Any]:
     unknown = sorted({dep for deps in graph.values() for dep in deps if dep not in graph})
     if unknown: raise EngineExecutionError("M21 unknown dependencies: " + ", ".join(unknown))
     kept = set()
-    def retain(node):
-        if node in kept: return
+    pending = list(roots)
+    while pending:
+        node = pending.pop()
+        if node in kept: continue
         kept.add(node)
-        for dep in graph[node]: retain(dep)
-    for root in roots: retain(root)
+        pending.extend(graph[node])
     pruned = sorted(set(graph) - kept)
     return {"engine_id": "M21", "operation": "DEPENDENCY_PRESERVING_COMPONENT_PRUNING",
             "retained_components": sorted(kept), "pruned_components": pruned,
             "retained_count": len(kept), "pruned_count": len(pruned),
-            "pruning_executed": True, "behavioral_equivalence_verified": False}
+            "pruning_decision_computed": True, "pruning_executed": False, "behavioral_equivalence_verified": False}
 
 def _execute_m22(payload: dict[str, Any]) -> dict[str, Any]:
     source, specs = payload.get("source"), payload.get("token_specs")
@@ -385,9 +386,9 @@ def _execute_m22(payload: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(spec, dict) or set(spec) - {"name", "pattern", "skip"}:
             raise EngineExecutionError(f"M22 token_specs[{i}] has an invalid shape")
         name, pattern = spec.get("name"), spec.get("pattern")
-        if not isinstance(name, str) or not name or name in names or not isinstance(pattern, str) or not pattern:
+        if not isinstance(name, str) or not name or name in names or not isinstance(pattern, str) or not pattern or len(pattern) > 256:
             raise EngineExecutionError("M22 token names and patterns must be non-empty and unique")
-        try: regex = re.compile(pattern)
+        if re.search(r"\([^)]*[+*][^)]*\)[+*{]", pattern) or re.search(r"\\[1-9]|\(\?[=!<]", pattern):\n            raise EngineExecutionError(f"M22 potentially unsafe regex rejected for {name}")\n        try: regex = re.compile(pattern)
         except re.error as exc: raise EngineExecutionError(f"M22 invalid regex for {name}: {exc}") from exc
         if regex.match("") is not None: raise EngineExecutionError(f"M22 token regex {name} matches empty input")
         names.add(name); compiled.append((name, regex, spec.get("skip", False)))
@@ -409,7 +410,7 @@ def _execute_m23(payload: dict[str, Any]) -> dict[str, Any]:
     expression, variables = payload.get("expression"), payload.get("variables", {})
     if not isinstance(expression, str) or not expression.strip() or len(expression) > 4096 or not isinstance(variables, dict):
         raise EngineExecutionError("M23 requires an arithmetic expression and a variables object")
-    if len(variables) > 128 or any(not isinstance(k, str) or not k or isinstance(v, bool) or not isinstance(v, (int, float)) or not __import__("math").isfinite(v) for k, v in variables.items()):
+    if len(variables) > 128 or any(not isinstance(k, str) or not k or isinstance(v, bool) or not isinstance(v, (int, float)) or abs(v) > 1e100 or not __import__("math").isfinite(v) for k, v in variables.items()):
         raise EngineExecutionError("M23 variables must be at most 128 finite numeric bindings")
     try: tree = ast.parse(expression, mode="eval")
     except SyntaxError as exc: raise EngineExecutionError(f"M23 expression syntax error: {exc.msg}") from exc
@@ -505,7 +506,7 @@ def _execute_m26(payload: dict[str, Any]) -> dict[str, Any]:
         for i in range(0, len(data) - 2, 3):
             value = int.from_bytes(data[i:i+3], "little", signed=False)
             samples.append(value - (1 << 24) if value & (1 << 23) else value)
-    peak = max((abs(x) for x in samples), default=0)
+    expected_bytes = frames * channels * width\n    if len(data) != expected_bytes: raise EngineExecutionError("M26 WAV frame payload is truncated or inconsistent")\n    peak = max((abs(x) for x in samples), default=0)
     full_scale = (1 << (8 * width - 1)) - 1
     rms = (__import__("math").sqrt(sum(x*x for x in samples) / len(samples)) if samples else 0.0)
     return {"engine_id": "M26", "operation": "PCM_WAV_SIGNAL_ANALYSIS",
@@ -533,7 +534,7 @@ def _execute_m27(payload: dict[str, Any]) -> dict[str, Any]:
         elif size == 0: size = len(raw) - pos
         if size < header or pos + size > len(raw): raise EngineExecutionError("M27 invalid MP4 box size")
         boxes.append({"type": kind, "size": size}); pos += size
-    if not boxes or boxes[0]["type"] != "ftyp": raise EngineExecutionError("M27 unsupported or malformed video container")
+    if not boxes or boxes[0]["type"] != "ftyp" or pos != len(raw): raise EngineExecutionError("M27 unsupported, truncated or malformed video container")
     kinds = {x["type"] for x in boxes}
     return {"engine_id": "M27", "operation": "VIDEO_CONTAINER_INSPECTION", "container": "MP4",
             "top_level_boxes": boxes, "has_movie_metadata": "moov" in kinds, "has_media_data": "mdat" in kinds,
