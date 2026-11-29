@@ -174,13 +174,266 @@ def _process_m03(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-_PROCESSORS = {"M01": _process_m01, "M02": _process_m02, "M03": _process_m03}
+def _record(payload: dict[str, Any], field: str) -> Any:
+    value = payload.get(field)
+    if isinstance(value, str) and value.strip():
+        return {"description": unicodedata.normalize("NFC", value.strip())}
+    if not isinstance(value, (dict, list)) or not value:
+        raise EngineDispatchError(f"{field} must be a non-empty object, array or string")
+    try:
+        import json
+        json.dumps(value, allow_nan=False)
+    except (TypeError, ValueError):
+        raise EngineDispatchError(f"{field} must contain JSON-compatible values") from None
+    return value
+
+
+def _items(payload: dict[str, Any], field: str) -> list[Any]:
+    value = payload.get(field)
+    if isinstance(value, str) and value.strip():
+        value = [value.strip()]
+    if not isinstance(value, list) or not value:
+        raise EngineDispatchError(f"{field} must be a non-empty array or string")
+    if any(not isinstance(item, (str, dict)) or (isinstance(item, str) and not item.strip()) or (isinstance(item, dict) and not item) for item in value):
+        raise EngineDispatchError(f"{field} entries must be non-empty strings or objects")
+    try:
+        import json
+        json.dumps(value, allow_nan=False)
+    except (TypeError, ValueError):
+        raise EngineDispatchError(f"{field} must contain JSON-compatible values") from None
+    return value
+
+
+def _process_m04(payload):
+    requirements = _record(payload, "software_requirements")
+    return {
+        "software_build_spec": {"requirements": requirements, "stages": ["requirements", "design", "implementation", "build", "verification"], "build_authorized": False},
+        "test_spec": {"levels": ["unit", "integration", "acceptance"], "requirements_traceability": True, "tests_executed": False},
+    }
+
+
+def _process_m05(payload):
+    targets = _items(payload, "platform_targets")
+    return {
+        "os_build_spec": {"platform_targets": targets, "stages": ["boot-chain", "kernel", "userspace", "filesystem", "image"], "build_authorized": False},
+        "image_validation_spec": {"checks": ["architecture", "bootability", "filesystem-integrity", "manifest-integrity"], "status": "NOT_RUN"},
+    }
+
+
+def _process_m06(payload):
+    requirements = _record(payload, "model_requirements")
+    return {
+        "model_build_spec": {"requirements": requirements, "stages": ["architecture", "tokenizer", "data-policy", "training-or-adaptation", "evaluation"], "training_authorized": False},
+        "artifact_spec": {"required_artifacts": ["model-config", "weights", "tokenizer", "model-card", "evaluation-report"], "status": "SPECIFIED_NOT_BUILT"},
+    }
+
+
+def _process_m07(payload):
+    requirements = _record(payload, "agent_requirements")
+    return {
+        "agent_spec": {"requirements": requirements, "lifecycle": ["interpret", "plan", "authorize", "act", "verify"], "autonomy_enabled": False},
+        "tool_policy": {"default": "DENY", "allowlist_required": True, "human_approval_for_external_side_effects": True},
+    }
+
+
+def _process_m08(payload):
+    objective = _nonempty_text(payload.get("training_objective"), "training_objective")
+    criteria = _items(payload, "evaluation_criteria")
+    return {
+        "training_plan": {"objective": objective, "stages": ["dataset-audit", "baseline", "training", "checkpoint", "evaluation"], "training_executed": False},
+        "evaluation_plan": {"criteria": criteria, "holdout_required": True, "result": "NOT_EVALUATED"},
+    }
+
+
+def _process_m09(payload):
+    requirements = _record(payload, "data_requirements")
+    return {
+        "data_model": {"requirements": requirements, "schema_status": "DRAFT"},
+        "quality_rules": ["schema-conformance", "nullability", "uniqueness", "referential-integrity", "provenance", "sensitive-data-policy"],
+    }
+
+
+def _process_m10(payload):
+    target = _nonempty_text(payload.get("language_or_target"), "language_or_target")
+    inputs = _record(payload, "build_inputs")
+    return {
+        "toolchain_plan": {"target": target, "build_inputs": inputs, "stages": ["discover-toolchain", "configure", "compile-or-interpret", "link", "verify"], "execution_authorized": False},
+        "execution_constraints": {"network": "DENY_BY_DEFAULT", "resource_limits_required": True, "commands_executed": False},
+    }
+
+
+def _process_m11(payload):
+    components = _items(payload, "components")
+    constraints = _record(payload, "integration_constraints")
+    component_ids = [item.get("id", f"component-{index:03d}") if isinstance(item, dict) else f"component-{index:03d}" for index, item in enumerate(components, 1)]
+    return {
+        "integration_graph": {"components": component_ids, "edges": [], "constraints": constraints, "graph_status": "DECLARED_NOT_RESOLVED"},
+        "interface_checks": [{"component_id": item, "checks": ["input-schema", "output-schema", "version-contract", "error-contract"], "status": "NOT_RUN"} for item in component_ids],
+    }
+
+
+def _process_m12(payload):
+    failure = _nonempty_text(payload.get("observed_failure"), "observed_failure")
+    context = _record(payload, "reproduction_context")
+    return {
+        "diagnostic_plan": {"observed_failure": failure, "reproduction_context": context, "steps": ["preserve-evidence", "reproduce", "localize", "form-hypotheses", "test-hypotheses"], "root_cause": "UNCONFIRMED"},
+        "repair_candidates": [],
+    }
+
+
+def _process_m13(payload):
+    baseline = _record(payload, "baseline_metrics")
+    target = _record(payload, "optimization_target")
+    return {
+        "optimization_plan": {"baseline_metrics": baseline, "target": target, "steps": ["baseline-reproduction", "bottleneck-identification", "candidate-change", "benchmark", "compare"], "optimization_executed": False},
+        "regression_guards": {"baseline_snapshot_required": True, "functional_tests_required": True, "performance_regression_budget": "MUST_BE_DECLARED", "rollback_required": True},
+    }
+
+
+def _process_m14(payload):
+    criteria = _items(payload, "acceptance_criteria")
+    subject = _record(payload, "test_subject")
+    return {
+        "verification_matrix": [{"criterion": criterion, "evidence_required": True, "status": "NOT_VERIFIED"} for criterion in criteria],
+        "test_plan": {"subject": subject, "levels": ["static", "unit", "integration", "system", "acceptance"], "tests_executed": False},
+    }
+
+
+def _process_m15(payload):
+    assets = _items(payload, "assets")
+    boundaries = _items(payload, "trust_boundaries")
+    threats = [{"asset": asset, "trust_boundaries": boundaries, "analysis_status": "NOT_ASSESSED"} for asset in assets]
+    return {
+        "threat_register": threats,
+        "supply_chain_controls": ["source-provenance", "dependency-pinning", "artifact-hashing", "signature-verification", "build-provenance", "secret-scanning"],
+    }
+
+
+def _process_m16(payload):
+    artifacts = _items(payload, "release_artifacts")
+    platforms = _items(payload, "target_platforms")
+    return {
+        "package_plan": {"artifacts": artifacts, "platforms": platforms, "reproducible_build_required": True, "package_created": False},
+        "distribution_checks": ["artifact-integrity", "signature", "platform-compatibility", "license-inventory", "release-manifest"],
+    }
+
+
+def _process_m17(payload):
+    claims = _items(payload, "claims")
+    scope = _record(payload, "evidence_scope")
+    return {
+        "evidence_matrix": [{"claim": claim, "scope": scope, "evidence": [], "status": "EVIDENCE_REQUIRED"} for claim in claims],
+        "certification_gates": ["source-evidence", "validation", "independent-validation", "certification", "non-regression", "rollback"],
+    }
+
+
+def _process_m18(payload):
+    objectives = _record(payload, "service_objectives")
+    context = _record(payload, "operational_context")
+    return {
+        "observability_plan": {"service_objectives": objectives, "context": context, "signals": ["logs", "metrics", "traces", "events"], "alert_thresholds": "MUST_BE_DECLARED"},
+        "maintenance_plan": {"controls": ["patching", "backup", "restore-test", "capacity-review", "incident-review"], "maintenance_authorized": False},
+    }
+
+
+def _process_m19(payload):
+    tensor = _record(payload, "model_or_tensor_spec")
+    thresholds = _record(payload, "quality_thresholds")
+    return {
+        "quantization_plan": {"model_or_tensor_spec": tensor, "methods": ["baseline-measurement", "precision-selection", "calibration", "quantize", "benchmark"], "quantization_executed": False},
+        "quality_gates": {"thresholds": thresholds, "accuracy_validation": "NOT_RUN", "performance_validation": "NOT_RUN"},
+    }
+
+
+def _process_m20(payload):
+    artifact = _record(payload, "artifact_spec")
+    constraints = _record(payload, "compression_constraints")
+    return {
+        "compression_plan": {"artifact_spec": artifact, "constraints": constraints, "steps": ["baseline-size", "select-method", "compress", "decompress-test", "benchmark"], "compression_executed": False},
+        "integrity_checks": ["source-hash", "output-hash", "round-trip-integrity", "format-conformance"],
+    }
+
+
+def _process_m21(payload):
+    inventory = _items(payload, "component_inventory")
+    retention = _record(payload, "retention_constraints")
+    return {
+        "pruning_plan": {"component_inventory": inventory, "retention_constraints": retention, "steps": ["dependency-analysis", "redundancy-analysis", "candidate-removal", "regression-test"], "pruning_executed": False},
+        "behavioral_guards": ["public-interface-preservation", "required-feature-preservation", "dependency-integrity", "rollback-point"],
+    }
+
+
+def _process_m22(payload):
+    requirements = _record(payload, "language_requirements")
+    return {
+        "language_design": {"requirements": requirements, "sections": ["lexical-structure", "syntax", "semantics", "type-system", "error-model"], "design_status": "OUTLINE_ONLY"},
+        "grammar_requirements": ["formal-grammar", "ambiguity-analysis", "conformance-corpus", "versioning-policy"],
+    }
+
+
+def _process_m23(payload):
+    language = _record(payload, "language_spec")
+    target = _record(payload, "target_architecture")
+    return {
+        "compiler_architecture": {"language_spec": language, "target_architecture": target, "stages": ["lexer", "parser", "semantic-analysis", "intermediate-representation", "optimization", "code-generation"], "compiler_built": False},
+        "conformance_plan": ["positive-corpus", "negative-corpus", "diagnostic-tests", "cross-target-tests"],
+    }
+
+
+def _process_m24(payload):
+    sources = _items(payload, "source_ecosystems")
+    targets = _items(payload, "target_ecosystems")
+    matrix = [{"source": source, "target": target, "adapter_status": "NOT_IMPLEMENTED"} for source in sources for target in targets]
+    return {
+        "interop_matrix": matrix,
+        "boundary_contracts": ["encoding", "type-mapping", "error-mapping", "lifecycle", "resource-ownership", "version-compatibility"],
+    }
+
+
+def _process_m25(payload):
+    brief = _nonempty_text(payload.get("image_brief"), "image_brief")
+    constraints = _record(payload, "image_constraints")
+    return {
+        "image_pipeline_spec": {"brief": brief, "constraints": constraints, "stages": ["input-validation", "composition", "generation-or-edit", "quality-review", "export"], "image_created": False},
+        "visual_acceptance": ["dimensions", "format", "color-profile", "composition", "content-policy", "artifact-integrity"],
+    }
+
+
+def _process_m26(payload):
+    brief = _nonempty_text(payload.get("audio_brief"), "audio_brief")
+    constraints = _record(payload, "audio_constraints")
+    return {
+        "audio_pipeline_spec": {"brief": brief, "constraints": constraints, "stages": ["input-validation", "signal-processing", "mix-or-synthesis", "quality-review", "export"], "audio_created": False},
+        "audio_acceptance": ["sample-rate", "bit-depth", "channel-layout", "duration", "clipping", "artifact-integrity"],
+    }
+
+
+def _process_m27(payload):
+    brief = _nonempty_text(payload.get("video_brief"), "video_brief")
+    constraints = _record(payload, "video_constraints")
+    return {
+        "video_pipeline_spec": {"brief": brief, "constraints": constraints, "stages": ["input-validation", "storyboard", "timeline", "render", "quality-review", "export"], "video_rendered": False},
+        "render_acceptance": ["resolution", "frame-rate", "codec", "audio-sync", "duration", "artifact-integrity"],
+    }
+
+
+_PROCESSORS = {
+    "M01": _process_m01, "M02": _process_m02, "M03": _process_m03,
+    "M04": _process_m04, "M05": _process_m05, "M06": _process_m06,
+    "M07": _process_m07, "M08": _process_m08, "M09": _process_m09,
+    "M10": _process_m10, "M11": _process_m11, "M12": _process_m12,
+    "M13": _process_m13, "M14": _process_m14, "M15": _process_m15,
+    "M16": _process_m16, "M17": _process_m17, "M18": _process_m18,
+    "M19": _process_m19, "M20": _process_m20, "M21": _process_m21,
+    "M22": _process_m22, "M23": _process_m23, "M24": _process_m24,
+    "M25": _process_m25, "M26": _process_m26, "M27": _process_m27,
+}
 
 
 def process_engine(engine_id: str, payload: Any) -> dict[str, Any]:
-    """Run one supported deterministic processor; reject all other engines."""
-    if not isinstance(engine_id, str) or engine_id not in SUPPORTED_PROCESSORS:
-        raise EngineDispatchError(f"no functional processor implemented for {engine_id!r}")
+    """Run one bounded deterministic specification processor; reject invalid inputs."""
+    if not isinstance(engine_id, str) or engine_id not in _PROCESSORS:
+        raise EngineDispatchError(f"unknown or unsupported processor {engine_id!r}")
     if not isinstance(payload, dict):
         raise EngineDispatchError("processor payload must be a JSON object")
     required = ENGINE_SPECS[engine_id]["inputs"]
