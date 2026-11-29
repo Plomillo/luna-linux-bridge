@@ -47,10 +47,6 @@ ENGINE_CAPABILITY_REGISTRY: dict[str, dict[str, Any]] = {
         "requires": {"validated-dataset": {"version": "1", "target_path_prefix": "/training_data"}},
         "required_payload_fields": ["training_data"],
     },
-        "provides": {**_GENERIC, "trained-model": {"version": "1", "source_path_prefix": "/result"}},
-        "requires": {"validated-dataset": {"version": "1", "target_path_prefix": "/training_data"}},
-        "required_payload_fields": ["training_data"],
-    },
     "M09": {
         "provides": {**_GENERIC, "validated-dataset": {"version": "1", "source_path_prefix": "/result/valid_records"}},
         "requires": {},
@@ -73,14 +69,6 @@ ENGINE_CAPABILITY_REGISTRY: dict[str, dict[str, Any]] = {
             "regression-report-digest": {"version": "1", "source_path_prefix": "/result/report_sha256"},
         },
         "requires": {"trained-model-metric": {"version": "1", "target_path_prefix": "/candidate_metrics/"}},
-        "required_payload_fields": ["baseline_metrics", "candidate_metrics"],
-    },
-        "provides": {
-            **_GENERIC,
-            "regression-report": {"version": "1", "source_path_prefix": "/result/report_content"},
-            "regression-report-digest": {"version": "1", "source_path_prefix": "/result/report_sha256"},
-        },
-        "requires": {},
         "required_payload_fields": ["baseline_metrics", "candidate_metrics"],
     },
     "M14": {
