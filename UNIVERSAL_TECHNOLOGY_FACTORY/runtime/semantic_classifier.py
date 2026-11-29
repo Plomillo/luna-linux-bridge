@@ -126,7 +126,7 @@ def _load_model(model_dir: str):
     if not {"input_ids", "attention_mask"}.issubset(input_names):
         raise SemanticClassifierError(f"M01 ONNX input contract is unsupported: {sorted(input_names)}")
     output_names = {item.name for item in session.get_outputs()}
-    output_name = "sentence_embedding" if "sentence_embedding" in output_names else None
+    output_name = "sentence_embedding" if "sentence_embedding" in output_names else ("last_hidden_state" if "last_hidden_state" in output_names else None)
     if output_name is None:
         raise SemanticClassifierError(f"M01 ONNX output contract is unsupported: {sorted(output_names)}")
     return {
@@ -166,6 +166,16 @@ def _embed_texts(texts: list[str], model: dict[str, Any]) -> list[list[float]]:
             output = model["session"].run([model["output_name"]], feed)[0]
         except Exception as exc:
             raise SemanticClassifierError(f"M01 ONNX inference failed: {exc}") from exc
+        if getattr(output, "ndim", 0) == 3:
+            if (
+                output.shape[0] != len(batch)
+                or output.shape[1] != attention_mask.shape[1]
+                or output.shape[2] != EMBEDDING_DIMENSION
+            ):
+                raise SemanticClassifierError("M01 ONNX model returned an invalid token-embedding shape")
+            mask = attention_mask.astype(np.float32)[:, :, None]
+            denominator = np.maximum(mask.sum(axis=1), 1.0)
+            output = (output.astype(np.float32, copy=False) * mask).sum(axis=1) / denominator
         if getattr(output, "ndim", 0) != 2 or output.shape[0] != len(batch) or output.shape[1] != EMBEDDING_DIMENSION:
             raise SemanticClassifierError("M01 ONNX model returned an invalid sentence-embedding shape")
         for row in output:
