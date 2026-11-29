@@ -1,9 +1,9 @@
 """Isolated SQLite-backed relational-schema and constraint probes for D07."""
 from __future__ import annotations
 
+from pathlib import Path
 import sqlite3
 import tempfile
-from pathlib import Path
 
 
 _CASES = {
@@ -228,7 +228,7 @@ def database_probe(case_id: str, variant: str, fixture: dict) -> dict:
                     raise RuntimeError("second_leg_missing")
                 db.execute("UPDATE account SET balance=balance+100 WHERE name='B'")
                 db.commit()
-            except Exception:
+            except (RuntimeError, sqlite3.IntegrityError):
                 db.rollback()
             rows = [list(row) for row in db.execute("SELECT name,balance FROM account ORDER BY name")]
             return {"case_id": case_id, "variant": variant, "balances": rows, "total": sum(row[1] for row in rows), "atomic": rows == [["A",500],["B",200]] if variant == "negative" else rows == [["A",400],["B",300]]}
