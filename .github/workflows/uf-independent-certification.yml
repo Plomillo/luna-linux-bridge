@@ -152,6 +152,9 @@ jobs:
             --m17-trust-store-out "$RUNNER_TEMP/uf-g23-m17-trust-store.json"
           rm -f "$RUNNER_TEMP/g23-private.pem"
 
+      - name: Normalize G23 artifact layout
+        run: cp "$RUNNER_TEMP/evidence/uf-release-evidence-manifest.json" "$RUNNER_TEMP/uf-release-evidence-manifest.json"
+
       - name: Publish signed G23 evidence
         uses: actions/upload-artifact@v4
         with:
