@@ -165,3 +165,7 @@ It emits `artifacts/os/initramfs.cpio`, a manifest and an evidence-bound package
 ## Evidence readback and output sealing
 
 The common `run-pipeline` coordinator validates the saved function receipt and every declared output in a separate read-only pass. It checks self-hashes, mission/authorization binding, ZIP CRC/member safety, strict JSON parsing and newc archive structure where applicable. All generated outputs are registered in the project manifest, sealed and checked by the workspace integrity validator. Review-required and idempotent duplicate outcomes are preserved rather than mislabeled as execution failures.
+
+## Functional F06 dataset profiling
+
+F06 now includes a second operation beyond ingestion: schema-validated dataset profiling with duplicate-record detection, missingness/null counts, type drift, cardinality, candidate-key heuristics, numeric summaries and privacy-preserving categorical fingerprints. M16 creates a reproducible dataset/profile package; the orchestrator records each output and verifies hashes and ZIP integrity. The profile is descriptive and does not constitute semantic quality, fairness or representativeness certification.
