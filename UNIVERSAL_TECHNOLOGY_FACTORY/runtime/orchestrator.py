@@ -107,6 +107,12 @@ def run_product_pipeline(
         from runtime.model_pipeline import train_linear_regression
         receipt = train_linear_regression(root, input_path, authorization)
         evidence_path = root / "evidence" / "model-training-receipt.json"
+    elif operation == "CREATE_HARDWARE_BOM" and family == ["F13"]:
+        if input_path is None or parameter is not None:
+            raise OrchestrationError("F13 BOM creation requires --input specification and no parameter")
+        from runtime.hardware_pipeline import create_hardware_bom
+        receipt = create_hardware_bom(root, input_path, authorization)
+        evidence_path = root / "evidence" / "hardware-bom-receipt.json"
     elif operation == "BUILD_CONTAINER_TOPOLOGY" and family == ["F08"]:
         if input_path is None or parameter is not None:
             raise OrchestrationError("F08 infrastructure topology requires --input specification and no parameter")
