@@ -333,3 +333,15 @@ After each authorized family operation, `run-pipeline` now invokes `runtime/inde
 The orchestrator also records every declared output (not just the primary ZIP) in the project manifest before sealing and workspace hash validation. Functional outcomes remain separate from evidence integrity: `REVIEW_REQUIRED` remains review-required, `FAIL` remains failure and a replayed event remains `DUPLICATE_SKIPPED`. The CLI returns success for a review gate or duplicate no-op, and a nonzero status for actual execution, evidence or integrity failure.
 
 This is a second implementation/readback pass inside UF, not an external auditor or third-party attestation. It does not establish semantic product quality, factual accuracy, security assurance or certification.
+
+## F06 dataset profiling and quality package
+
+Run a schema-validated data profile for an F06 workspace:
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
+  workspaces/UF-PROJ-0006 PROFILE_DATASET data-profile-auth.json \
+  --input ./records.json
+```
+
+The profile operation reads the project's `schemas/record.schema.json`, validates every record with M09, then calculates record/field counts, duplicate records, missing/null counts, type distributions, mixed-type flags, distinct counts, candidate keys, numeric min/max/mean and top-value fingerprints. Categorical values are represented by hashes in the profile; raw values remain in the normalized dataset artifact. M16 packages `dataset.json` and `dataset-profile.json`; output/evidence hashes are registered by the common orchestrator. Bounds: 1–100,000 object records and 10 MB input. This is descriptive profiling, not representativeness, fairness, causal or data-governance certification.
