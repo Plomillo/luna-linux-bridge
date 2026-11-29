@@ -17,6 +17,7 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertIn("workflow_run:", self.source)
         self.assertIn('workflows: ["UF specification validation"]', self.source)
         self.assertIn("types: [completed]", self.source)
+        self.assertIn("vars.UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED == 'true'", self.source)
         self.assertIn("permissions:\n  actions: read\n  contents: read", self.source)
 
     def test_g23_and_g24_use_distinct_protected_environments(self):
