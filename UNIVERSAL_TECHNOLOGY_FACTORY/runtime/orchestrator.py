@@ -380,6 +380,9 @@ def run_product_pipeline(
             "failed_trace_count": telemetry_report["failed_trace_count"],
             "current_trace_id": trace_id,
             "current_trace_state": "INTEGRITY_VALIDATED",
+            "current_trace_outcome": next(
+                item["outcome"] for item in telemetry_report["traces"] if item["trace_id"] == trace_id
+            ),
             "operational_alerts": telemetry_report["operational_alerts"],
         },
         "execution_authorized": False,
