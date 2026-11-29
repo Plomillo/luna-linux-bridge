@@ -282,6 +282,13 @@ def test_population_gate_rejects_image_id_drift_between_dossiers(tmp_path):
         environment["isolation"]["image_id"] = "sha256:" + "b" * 64
         _rewrite_run_artifact(run, tmp_path, "environment", environment)
 
+    # The evidence mutation changes the per-case evidence digest. Recompute
+    # the independent attestation so this adversarial test isolates the
+    # population-wide image-pin invariant rather than testing a stale digest.
+    rows[1]["independent_validation"] = independently_validate_case(rows[1], tmp_path)
+    assert rows[0]["independent_validation"]["status"] == "PASS"
+    assert rows[1]["independent_validation"]["status"] == "PASS"
+
     report = validate(rows, evidence_root=tmp_path)
 
     assert report["authentic_results"] == 2
