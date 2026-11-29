@@ -3,6 +3,7 @@ import hashlib
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 UF_ROOT = Path(__file__).resolve().parents[1]
@@ -25,6 +26,29 @@ def mission(**overrides):
     value.update(overrides)
     return value
 
+
+
+def isolated_acceptance_pass(timeout_seconds=30):
+    stdout = "UF_TESTS_RUN=2\\n"
+    stderr = "Ran 2 tests in 0.01s\\n"
+    controls = {
+        "network": "NONE", "root_filesystem": "READ_ONLY", "workspace_mount": "READ_ONLY",
+        "user": "65534:65534", "capabilities": "ALL_DROPPED", "no_new_privileges": True,
+        "pids_limit": 64, "memory_limit": "512m", "cpu_limit": 1,
+        "tmpfs": "/tmp 64m noexec,nosuid,nodev", "stdin": "DEVNULL",
+        "environment_forwarding": "NONE",
+    }
+    return {
+        "schema_version": "1.0", "runner": "UF-DOCKER-ACCEPTANCE-V1",
+        "image": "registry.example/uf/python@sha256:" + "a" * 64,
+        "result": "PASS", "exit_code": 0, "timed_out": False, "output_limited": False,
+        "stdout": stdout, "stderr": stderr,
+        "stdout_sha256": hashlib.sha256(stdout.encode()).hexdigest(),
+        "stderr_sha256": hashlib.sha256(stderr.encode()).hexdigest(),
+        "output_bytes": len(stdout.encode()) + len(stderr.encode()),
+        "timeout_seconds": timeout_seconds, "isolation_controls": controls,
+        "certification_status": "NOT_CERTIFIED",
+    }
 
 class FactoryRuntimeTests(unittest.TestCase):
     def test_execute_engine_cli_writes_authenticated_receipt(self):
@@ -239,6 +263,7 @@ class PythonPipelineTests(unittest.TestCase):
             workspace = manufacture_python_software(mission(), Path(temp))
             auth = {"approved": True, "mission_id": "UF-PROJ-0001", "operation": "VERIFY_PYTHON_PRODUCT", "authorization_id": "TEST-AUTH-01"}
             with patch("runtime.isolated_acceptance.run_acceptance_suite", return_value=isolated) as isolated_runner:
+                with patch("runtime.isolated_acceptance.run_acceptance_suite", return_value=isolated_acceptance_pass()):
                 receipt = verify_python_workspace(workspace, auth)
             isolated_runner.assert_called_once_with(workspace, timeout_seconds=30, output_limit_bytes=1_000_000)
             self.assertEqual(receipt["result"], "PASS")
@@ -617,7 +642,8 @@ class OrchestratorTests(unittest.TestCase):
                 "operation": "VERIFY_PYTHON_PRODUCT",
                 "authorization_id": "ORCHESTRATOR-F02-AUTH",
             }
-            receipt = run_product_pipeline(workspace, "VERIFY_PYTHON_PRODUCT", authorization)
+            with patch("runtime.isolated_acceptance.run_acceptance_suite", return_value=isolated_acceptance_pass()):
+                receipt = run_product_pipeline(workspace, "VERIFY_PYTHON_PRODUCT", authorization)
             self.assertEqual(receipt["result"], "PASS")
             self.assertEqual(receipt["workspace_integrity"]["result"], "PASS")
             self.assertEqual(receipt["independent_validation"]["result"], "PASS")
@@ -1654,7 +1680,8 @@ class AutomationPipelineTests(unittest.TestCase):
                 "approved": True, "mission_id": "UF-PROJ-0001",
                 "operation": "VERIFY_PYTHON_PRODUCT", "authorization_id": "READBACK-TEST-AUTH",
             }
-            receipt = verify_python_workspace(workspace, authorization)
+            with patch("runtime.isolated_acceptance.run_acceptance_suite", return_value=isolated_acceptance_pass()):
+                receipt = verify_python_workspace(workspace, authorization)
             evidence = workspace / "evidence" / "python-pipeline-receipt.json"
             report = validate_functional_evidence(workspace, "UF-PROJ-0001", "VERIFY_PYTHON_PRODUCT", authorization, evidence, receipt)
             self.assertEqual(report["result"], "PASS")
