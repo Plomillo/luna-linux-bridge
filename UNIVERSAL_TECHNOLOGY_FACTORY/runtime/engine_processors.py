@@ -514,7 +514,10 @@ def _process_m14(payload):
     criteria = _items(payload, "acceptance_criteria")
     subject = _record(payload, "test_subject")
     return {
-        "verification_matrix": [{"criterion": criterion, "evidence_required": True, "status": "NOT_VERIFIED"} for criterion in criteria],
+        "verification_matrix": [
+            {"criterion_id": f"AC-{index:03d}", "criterion": criterion, "evidence_required": True, "evidence_refs": [], "status": "NOT_VERIFIED"}
+            for index, criterion in enumerate(criteria, 1)
+        ],
         "test_plan": {"subject": subject, "levels": ["static", "unit", "integration", "system", "acceptance"], "tests_executed": False},
     }
 
@@ -542,7 +545,10 @@ def _process_m17(payload):
     claims = _items(payload, "claims")
     scope = _record(payload, "evidence_scope")
     return {
-        "evidence_matrix": [{"claim": claim, "scope": scope, "evidence": [], "status": "EVIDENCE_REQUIRED"} for claim in claims],
+        "evidence_matrix": [
+            {"claim_id": f"CLM-{index:03d}", "claim": claim, "scope": scope, "evidence": [], "status": "EVIDENCE_REQUIRED"}
+            for index, claim in enumerate(claims, 1)
+        ],
         "certification_gates": ["source-evidence", "validation", "independent-validation", "certification", "non-regression", "rollback"],
     }
 
