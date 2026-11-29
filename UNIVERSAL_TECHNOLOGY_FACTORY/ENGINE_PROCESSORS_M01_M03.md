@@ -2,7 +2,7 @@
 
 ## Scope
 
-The runtime exposes a bounded deterministic processor for each canonical engine M01–M27. M01 performs local multilingual embedding inference against a deterministically trained, content-addressed local model to classify intent and product family. The remaining processors retain their documented planning/specification or bounded execution scopes; none of these capabilities alone constitutes a complete domain engine.
+The runtime exposes a bounded deterministic processor for each canonical engine M01–M27. M01 performs local bilingual distributional inference using a deterministically trained, content-addressed SGNS model and held-out validation corpus to classify intent and product family. The remaining processors retain their documented planning/specification or bounded execution scopes; none of these capabilities alone constitutes a complete domain engine.
 
 | Engine | Implemented deterministic behavior | Execution boundary |
 |---|---|---|
@@ -63,7 +63,7 @@ Every processor has a dedicated input contract in `ENGINE_RUNTIME.md` and return
 - All processors produce plans, checklists, inventories or specifications; none authorizes execution.
 - Malformed dependency graphs fail closed.
 - M02 gates remain `NOT_VERIFIED`; M17 evidence rows remain `EVIDENCE_REQUIRED`.
-- M01 performs bounded local clause-aware embedding inference only; no external model download or network access is required at classification time. No product command, package installation, build, deployment, model training, media rendering or external tool is executed by this processor layer.
+- M01 performs bounded local clause-aware distributional inference only; no external model download or network access is required at classification time. No product command, package installation, build, deployment, model training, media rendering or external tool is executed by this processor layer.
 - All 27 remain `NOT_CERTIFIED`; functional product validation and independent validation are not provided by this layer.
 
 ## Tests
