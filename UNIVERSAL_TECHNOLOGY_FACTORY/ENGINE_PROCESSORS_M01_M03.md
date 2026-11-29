@@ -2,11 +2,11 @@
 
 ## Scope
 
-The runtime exposes a bounded deterministic processor for each canonical engine M01–M27. M01 performs local bilingual distributional inference using a deterministically trained, content-addressed SGNS model and held-out validation corpus to classify intent and product family. The remaining processors retain their documented planning/specification or bounded execution scopes; none of these capabilities alone constitutes a complete domain engine.
+The runtime exposes a bounded deterministic processor for each canonical engine M01–M27. M01 performs local multilingual E5 embedding inference against a bilingual labeled corpus with a strict TRAIN/VALIDATION split and content-addressed model/tokenizer hashes to classify intent and product family. The remaining processors retain their documented planning/specification or bounded execution scopes; none of these capabilities alone constitutes a complete domain engine.
 
 | Engine | Implemented deterministic behavior | Execution boundary |
 |---|---|---|
-| M01 — Semantic interpretation | Deterministic corpus-trained distributional SGNS encoder, bilingual labeled samples, held-out validation, clause-aware cosine ranking for intent and family, per-clause evidence, confidence/margin/OOV thresholds, explicit negation and ambiguity controls | Fails closed if the local corpus/model fails its held-out quality gate or request coverage is insufficient; no lexical classification fallback; no execution authorization |
+| M01 — Semantic interpretation | Quantized multilingual E5 sentence embeddings, bilingual TRAIN/VALIDATION corpus prototypes, held-out accuracy/coverage gates, clause-aware cosine ranking for intent and family, per-clause evidence, confidence/margin thresholds, explicit negation and ambiguity controls | Fails closed if the local corpus/model fails its held-out quality gate or request coverage is insufficient; no lexical classification fallback; no execution authorization |
 | M02 — Architecture and planning | Objective decomposition, baseline architecture layers, constraint-to-acceptance-gate conversion | No architecture synthesis, resource sizing or gate verification |
 | M03 — Dependency management | Component inventory, unknown/duplicate/cyclic dependency rejection, deterministic topological order, exact-match capability checks | No package manager, version solver, downloads or installation |
 | M04 — Software manufacturing | Typed build-stage and unit/integration/acceptance test specification | Does not write or compile a product |
@@ -63,7 +63,7 @@ Every processor has a dedicated input contract in `ENGINE_RUNTIME.md` and return
 - All processors produce plans, checklists, inventories or specifications; none authorizes execution.
 - Malformed dependency graphs fail closed.
 - M02 gates remain `NOT_VERIFIED`; M17 evidence rows remain `EVIDENCE_REQUIRED`.
-- M01 performs bounded local clause-aware distributional inference only; no external model download or network access is required at classification time. No product command, package installation, build, deployment, model training, media rendering or external tool is executed by this processor layer.
+- M01 performs bounded local clause-aware E5 embedding inference only; no external model download or network access is required at classification time. No product command, package installation, build, deployment, model training, media rendering or external tool is executed by this processor layer.
 - All 27 remain `NOT_CERTIFIED`; functional product validation and independent validation are not provided by this layer.
 
 ## Tests
