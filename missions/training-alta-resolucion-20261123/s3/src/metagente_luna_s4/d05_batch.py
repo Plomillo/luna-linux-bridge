@@ -44,3 +44,5 @@ CASES = [
     {"case_id":"MGL5-INF-0250","capability_id":"d05_os_probe","arguments":{"case_id":"MGL5-INF-0250","variant":"normal","fixture":{"service":"inactive","disk":"limited","dependency":"missing","seed":250}},"fixture_provenance":"Source explicitly specifies a diagnostic fixture with three independent faults; analysis is read-only and performs no destructive action."},
 ]
 
+
+    {"case_id":"MGL5-INF-0220","capability_id":"d05_os_probe","arguments":{"case_id":"MGL5-INF-0220","variant":"normal","fixture":{"seed":220,"attempt_unshare":True}},"fixture_provenance":"Source-backed read-only namespace identity and owned-child unshare attempt; no host namespace mutation."},
