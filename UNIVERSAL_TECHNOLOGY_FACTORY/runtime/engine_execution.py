@@ -1459,7 +1459,8 @@ def _execute_m12(payload: dict[str, Any]) -> dict[str, Any]:
             "observed_failure": failure, "findings": findings[:200],
             "finding_count": len(findings), "candidate_categories": categories,
             "root_cause_status": "UNCONFIRMED", "repair_applied": False,
-            "log_sha256": hashlib.sha256("\n".join(logs).encode("utf-8")).hexdigest()}, accepted=True
+            "log_sha256": hashlib.sha256("\n".join(logs).encode("utf-8")).hexdigest()}, accepted=True)
+
 def _execute_m13(payload: dict[str, Any]) -> dict[str, Any]:
     baseline = payload.get("baseline_metrics")
     candidate = payload.get("candidate_metrics")
