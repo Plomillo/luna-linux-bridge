@@ -91,26 +91,49 @@ def _process_m01(payload: dict[str, Any]) -> dict[str, Any]:
         markers = sorted({match.group(0).lower() for match in _AMBIGUITY_MARKERS.finditer(clause)})
         if markers:
             ambiguities.append({"text": clause, "markers": markers, "reason": "underspecified_qualifier"})
-    intent_candidates = _lexical_candidates(normalized, _INTENT_LEXICON)
-    family_candidates = _lexical_candidates(normalized, _FAMILY_LEXICON)
-    if ambiguities or len(intent_candidates) > 1 or len(family_candidates) > 1:
+
+    # Lexical signals are retained only for explicit negation and multi-action
+    # ambiguity controls. They never select an intent or product family.
+    lexical_intents = _lexical_candidates(normalized, _INTENT_LEXICON)
+    lexical_families = _lexical_candidates(normalized, _FAMILY_LEXICON)
+    from .semantic_classifier import SemanticClassifierError, classify_request
+    try:
+        semantic = classify_request(normalized)
+    except SemanticClassifierError as exc:
+        raise EngineDispatchError(f"M01 semantic classification unavailable: {exc}") from exc
+
+    negated_action = (
+        not lexical_intents
+        and bool(re.search(r"\b(?:no|not|never|don't|do not|sin)\b", normalized, re.IGNORECASE))
+        and bool(re.search(
+            r"\b(?:build|create|make|manufacture|generate|construct|develop|crear|construir|fabricar|desarrollar)\b",
+            normalized,
+            re.IGNORECASE,
+        ))
+    )
+    conflicting_lexical_signals = len(lexical_intents) > 1 or len(lexical_families) > 1
+    classification_status = semantic["classification_status"]
+    if negated_action:
+        classification_status = "NEGATED"
+        semantic["intent_candidates"] = []
+    elif ambiguities or conflicting_lexical_signals:
         classification_status = "AMBIGUOUS"
-    elif not intent_candidates or not family_candidates:
-        classification_status = "UNCLASSIFIED"
-    else:
-        classification_status = "SINGLE_LEXICAL_CANDIDATE"
-    assumptions = [
-        "Text normalization and candidate extraction are deterministic lexical operations; no unstated intent is inferred.",
-        "Intent and family candidates are hypotheses supported by matched terms, not semantic conclusions or execution authorization.",
-        "Lexical classification is heuristic and may produce false positives or false negatives; ambiguous or unclassified requests require clarification.",
-    ]
+
     return {
         "normalized_request": normalized,
         "ambiguities": ambiguities,
-        "intent_candidates": intent_candidates,
-        "family_candidates": family_candidates,
+        "intent_candidates": semantic["intent_candidates"],
+        "family_candidates": semantic["family_candidates"],
         "classification_status": classification_status,
-        "assumptions": assumptions,
+        "classification_method": semantic["classification_method"],
+        "semantic_model": semantic["semantic_model"],
+        "thresholds": semantic["thresholds"],
+        "assumptions": [
+            "Intent and product-family selection use pinned multilingual sentence embeddings and cosine similarity.",
+            "Lexical signals are limited to negation and conflict detection; they do not determine semantic categories.",
+            "A missing, unverified or incompatible embedding model blocks classification; no lexical fallback is permitted.",
+            "A semantic classification is not execution authorization or product certification.",
+        ],
     }
 
 
