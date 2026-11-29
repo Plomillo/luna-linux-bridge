@@ -177,3 +177,9 @@ F14 now has an MP4-specific ISO-BMFF structural probe that checks box sizes/offs
 ## Functional F03 binary classifier
 
 F03 now includes bounded binary logistic-regression training in addition to the linear-regression path. It trains deterministic batch gradient descent, evaluates a separate holdout split, emits classification metrics/confusion matrix, and packages the model plus evidence. This is a CPU-only baseline classifier; it does not imply deep learning, automatic feature engineering, GPU training or model serving.
+
+## Additional executable pipelines and evidence assurance
+
+- F03 binary logistic-regression training is available through `TRAIN_LOGISTIC_CLASSIFIER`. It produces a JSON model, a ZIP package verified through M16, holdout probabilities/predictions and accuracy, precision, recall, F1 and confusion-matrix evidence. This is a bounded CPU baseline, not a neural network or generalized model-serving stack.
+- F14 MP4 structural inspection is available through `PROBE_MP4_VIDEO`. It validates ISO-BMFF box boundaries and selected movie/track/sample tables, reports declared codec tags and timing metadata, and emits hash-bound evidence. It does not decode or render video.
+- Product orchestration now runs a second-pass readback validator over functional receipts and generated outputs, preserving functional FAIL/REVIEW_REQUIRED states while separately reporting artifact-integrity PASS. It does not imply semantic product correctness or certification.
