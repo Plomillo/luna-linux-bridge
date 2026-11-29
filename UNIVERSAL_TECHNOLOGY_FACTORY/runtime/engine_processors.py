@@ -10,7 +10,7 @@ import unicodedata
 from collections import defaultdict
 from typing import Any
 
-from runtime.engine_runtime import ENGINE_SPECS, EngineDispatchError
+from .engine_runtime import ENGINE_SPECS, EngineDispatchError
 
 SUPPORTED_PROCESSORS = {"M01", "M02", "M03"}
 _AMBIGUITY_MARKERS = re.compile(
