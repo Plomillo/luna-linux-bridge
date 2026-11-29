@@ -20,6 +20,11 @@ def _canonical(value: Any) -> bytes:
 
 
 def _atomic_write(path: Path, payload: bytes) -> None:
+    cursor = path.parent
+    while cursor != cursor.parent:
+        if cursor.exists() and cursor.is_symlink():
+            raise MediaPipelineError(f"refusing symlinked output directory: {cursor}")
+        cursor = cursor.parent
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.is_symlink():
         raise MediaPipelineError(f"refusing to replace symbolic link: {path}")
