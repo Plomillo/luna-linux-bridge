@@ -953,6 +953,7 @@ class EngineExecutionTests(unittest.TestCase):
         self.assertEqual(result["result"]["record_count"], 2)
         self.assertEqual(result["result"]["invalid"], 1)
         self.assertEqual(result["result"]["result"], "FAIL")
+        self.assertEqual(result["result"]["valid_records"], [{"id": 1, "name": "Ada"}])
         self.assertTrue(result["execution_authorized"])
         self.assertEqual(result["certification_status"], "NOT_CERTIFIED")
         self.assertEqual(len(result["receipt_sha256"]), 64)
