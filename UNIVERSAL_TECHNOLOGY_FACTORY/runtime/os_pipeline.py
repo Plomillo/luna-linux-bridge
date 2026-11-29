@@ -234,11 +234,41 @@ def build_linux_initramfs(workspace: Path, rootfs_path: Path, authorization: dic
     if not init_data.startswith(b"\x7fELF") and not init_data.startswith(b"#!"):
         raise OSPipelineError("/init must be an ELF executable or a script with a shebang")
 
+    # A syntactically valid shebang is not sufficient: the kernel must be
+    # able to find the named interpreter inside the initramfs at exec time.
+    interpreter_path = None
+    if init_data.startswith(b"#!"):
+        first_line = init_data.splitlines()[0]
+        if len(first_line) > 256:
+            raise OSPipelineError("/init shebang exceeds the Linux interpreter-line limit")
+        try:
+            shebang = first_line[2:].decode("utf-8").strip()
+        except UnicodeDecodeError as exc:
+            raise OSPipelineError("/init shebang must be valid UTF-8") from exc
+        fields = shebang.split()
+        if not fields or not fields[0].startswith("/") or fields[0] == "/":
+            raise OSPipelineError("/init shebang must name an absolute interpreter path")
+        interpreter_path = fields[0].lstrip("/")
+        validate_relative(interpreter_path)
+        available_files = {name for name, _ in files}
+        if interpreter_path not in available_files:
+            raise OSPipelineError(f"/init interpreter is missing from rootfs: {fields[0]}")
+        interpreter_source = source / interpreter_path
+        interpreter_mode = interpreter_source.stat(follow_symlinks=False).st_mode
+        if not stat.S_ISREG(interpreter_mode):
+            raise OSPipelineError("/init interpreter must be a regular file")
+        if not interpreter_mode & 0o111:
+            raise OSPipelineError("/init interpreter must have an executable source mode")
+
+    executable_paths = {"init"}
+    if interpreter_path is not None:
+        executable_paths.add(interpreter_path)
+
     entries = []
     for name in sorted(directories, key=lambda value: (value.count("/"), value)):
         entries.append((name, b"", stat.S_IFDIR | 0o755, 2))
     for name, content in sorted(files, key=lambda pair: pair[0]):
-        mode = stat.S_IFREG | (0o755 if name == "init" else 0o644)
+        mode = stat.S_IFREG | (0o755 if name in executable_paths else 0o644)
         entries.append((name, content, mode, 1))
 
     archive = bytearray()
@@ -268,7 +298,7 @@ def build_linux_initramfs(workspace: Path, rootfs_path: Path, authorization: dic
         "payload_bytes": total_bytes,
         "archive_size_bytes": len(archive_bytes),
         "archive_sha256": archive_sha,
-        "init_entry": {"path": "init", "sha256": hashlib.sha256(init_data).hexdigest(), "executable": True},
+        "init_entry": {"path": "init", "sha256": hashlib.sha256(init_data).hexdigest(), "executable": True,\n                      "interpreter": ("/" + interpreter_path) if interpreter_path else None},
         "inventory": inventory,
         "limitations": [
             "This is a newc initramfs archive, not a complete operating system image.",
