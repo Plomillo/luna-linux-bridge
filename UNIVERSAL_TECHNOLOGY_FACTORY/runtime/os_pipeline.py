@@ -298,7 +298,8 @@ def build_linux_initramfs(workspace: Path, rootfs_path: Path, authorization: dic
         "payload_bytes": total_bytes,
         "archive_size_bytes": len(archive_bytes),
         "archive_sha256": archive_sha,
-        "init_entry": {"path": "init", "sha256": hashlib.sha256(init_data).hexdigest(), "executable": True,\n                      "interpreter": ("/" + interpreter_path) if interpreter_path else None},
+        "init_entry": {"path": "init", "sha256": hashlib.sha256(init_data).hexdigest(), "executable": True,
+                      "interpreter": ("/" + interpreter_path) if interpreter_path else None},
         "inventory": inventory,
         "limitations": [
             "This is a newc initramfs archive, not a complete operating system image.",
