@@ -18,7 +18,7 @@ _BASE_IDS = {
     "MGL5-INF-0305", "MGL5-INF-0306", "MGL5-INF-0307", "MGL5-INF-0309",
 }
 _ADVANCED_IDS = {f"MGL5-INF-{number:04d}" for number in range(310, 322)}
-_STORAGE_IDS = {"MGL5-INF-0322", "MGL5-INF-0323", "MGL5-INF-0324", "MGL5-INF-0325", "MGL5-INF-0326", "MGL5-INF-0335", "MGL5-INF-0339"}
+_STORAGE_IDS = {"MGL5-INF-0322", "MGL5-INF-0323", "MGL5-INF-0324", "MGL5-INF-0325", "MGL5-INF-0327", "MGL5-INF-0326", "MGL5-INF-0335", "MGL5-INF-0339"}
 _BASE_CASES = [item for item in CASES if item["case_id"] in _BASE_IDS]
 _ADVANCED_CASES = [item for item in CASES if item["case_id"] in _ADVANCED_IDS]
 _STORAGE_CASES = [item for item in CASES if item["case_id"] in _STORAGE_IDS]
