@@ -932,6 +932,8 @@ def _execute_m01_semantic(payload: dict[str, Any]) -> dict[str, Any]:
            for item in (minimum_similarity, minimum_margin)):
         raise EngineExecutionError("M01 semantic decision thresholds must be finite values in [0, 1]")
 
+    request_has_signal = any(abs(item) > 1e-15 for item in request_vector)
+
     def classify(kind: str) -> dict[str, Any]:
         scores = []
         for label, records in groups[kind].items():
@@ -946,7 +948,7 @@ def _execute_m01_semantic(payload: dict[str, Any]) -> dict[str, Any]:
         best = scores[0]
         second = scores[1]["similarity"]
         margin = best["similarity"] - second
-        if best["similarity"] < minimum_similarity:
+        if not request_has_signal or best["similarity"] < minimum_similarity:
             decision, selected = "UNCLASSIFIED", None
         elif margin < minimum_margin:
             decision, selected = "AMBIGUOUS", None
