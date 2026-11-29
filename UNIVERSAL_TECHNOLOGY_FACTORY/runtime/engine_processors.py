@@ -397,7 +397,7 @@ def _process_m04(payload):
 def _process_m05(payload):
     targets = _items(payload, "platform_targets")
     return {
-        "os_build_spec": {"platform_targets": targets, "stages": ["boot-chain", "kernel", "userspace", "filesystem", "image"], "build_authorized": False},
+        "os_build_spec": {"platform_targets": targets, "platform_target_records": [{"target_id": f"PLAT-{index:03d}", "target": target, "status": "NOT_VALIDATED"} for index, target in enumerate(targets, 1)], "stages": ["boot-chain", "kernel", "userspace", "filesystem", "image"], "build_authorized": False},
         "image_validation_spec": {"checks": ["architecture", "bootability", "filesystem-integrity", "manifest-integrity"], "status": "NOT_RUN"},
     }
 
@@ -423,7 +423,7 @@ def _process_m08(payload):
     criteria = _items(payload, "evaluation_criteria")
     return {
         "training_plan": {"objective": objective, "stages": ["dataset-audit", "baseline", "training", "checkpoint", "evaluation"], "training_executed": False},
-        "evaluation_plan": {"criteria": criteria, "holdout_required": True, "result": "NOT_EVALUATED"},
+        "evaluation_plan": {"criteria": criteria, "criterion_records": [{"criterion_id": f"EVAL-{index:03d}", "criterion": criterion, "status": "NOT_EVALUATED"} for index, criterion in enumerate(criteria, 1)], "holdout_required": True, "result": "NOT_EVALUATED"},
     }
 
 
@@ -525,7 +525,7 @@ def _process_m14(payload):
 def _process_m15(payload):
     assets = _items(payload, "assets")
     boundaries = _items(payload, "trust_boundaries")
-    threats = [{"asset": asset, "trust_boundaries": boundaries, "analysis_status": "NOT_ASSESSED"} for asset in assets]
+    threats = [{"threat_id": f"THR-{index:03d}", "asset": asset, "trust_boundaries": boundaries, "analysis_status": "NOT_ASSESSED"} for index, asset in enumerate(assets, 1)]
     return {
         "threat_register": threats,
         "supply_chain_controls": ["source-provenance", "dependency-pinning", "artifact-hashing", "signature-verification", "build-provenance", "secret-scanning"],
