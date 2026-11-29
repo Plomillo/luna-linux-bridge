@@ -77,8 +77,8 @@ def verify_certificate(certificate: dict[str, Any], trust_store: dict[str, Any],
         raise G24CertificateError("G24 certificate is for a different candidate commit")
     if expected_manifest_sha256 is not None and manifest_sha != expected_manifest_sha256:
         raise G24CertificateError("G24 certificate is for a different release manifest")
-    for field in ("g23_report_sha256", "m17_receipt_sha256", "source_review_sha256",
-                  "g23_signer_public_key_sha256", "g24_signer_public_key_sha256"):
+    for field in ("g23_report_sha256", "m17_receipt_sha256", "m17_receipt_attestation_sha256",
+                  "source_review_sha256", "g23_signer_public_key_sha256", "g24_signer_public_key_sha256"):
         if not isinstance(certificate.get(field), str) or not re.fullmatch(r"[0-9a-f]{64}", certificate[field]):
             raise G24CertificateError(f"G24 certificate {field} is malformed")
     if certificate.get("g23_evaluator_identity") == certificate.get("g24_authority_identity"):
@@ -146,6 +146,7 @@ def verify_certificate(certificate: dict[str, Any], trust_store: dict[str, Any],
         "manifest_sha256": manifest_sha,
         "g23_report_sha256": certificate["g23_report_sha256"],
         "m17_receipt_sha256": certificate["m17_receipt_sha256"],
+        "m17_receipt_attestation_sha256": certificate["m17_receipt_attestation_sha256"],
         "g23_signer_key_id": g23_key_id,
         "g24_signer_key_id": g24_key_id,
         "key_separation_verified": True,
