@@ -41,7 +41,15 @@ jobs:
         run: python -m unittest discover -s UNIVERSAL_TECHNOLOGY_FACTORY/tests -v
       # Enforce semantic correctness and keep peak RSS below the 256 MiB ceiling.
       - name: Run M01 semantic and memory acceptance
-        run: python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m01_semantic.py
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m01_semantic.py
+          --evidence-out "$RUNNER_TEMP/uf-m01-semantic-acceptance.json"
+      - name: Upload M01 semantic acceptance evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m01-semantic-acceptance
+          path: ${{ runner.temp }}/uf-m01-semantic-acceptance.json
+          if-no-files-found: error
       - name: Run live digest-pinned F02 acceptance
         run: >-
           python UNIVERSAL_TECHNOLOGY_FACTORY/tools/run_f02_isolated_acceptance_smoke.py
