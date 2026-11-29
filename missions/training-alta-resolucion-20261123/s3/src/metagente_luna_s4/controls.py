@@ -1529,7 +1529,7 @@ def run_controls() -> list[dict]:
                     "reason": "host test runner has no eligible read-only mount; restricted Docker test is required",
                 })
                 continue
-        record = {"case_id": spec["case_id"], "controls": {}}
+        record = {"case_id": case_id, "controls": {}}
         for kind, item in controls.items():
             metadata = {
                 "definition": f"{kind.upper()} control {item['expect']}",
