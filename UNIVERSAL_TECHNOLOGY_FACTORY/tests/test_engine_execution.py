@@ -630,6 +630,79 @@ class EngineExecutionTests(unittest.TestCase):
                            [{"id": "a", "depends_on": ["b"]}, {"id": "b", "depends_on": ["a"]}]):
             with self.assertRaises(EngineExecutionError):
                 execute_engine("M03", "UF-PROJ-9001", {"components": components}, auth("M03"))
+
+    def test_m03_executes_dependency_graph_and_binds_real_outputs(self):
+        authorization = {"approved": True, "mission_id": "UF-PROJ-9001",
+                         "engine_ids": ["M03", "M10", "M16"], "authorization_id": "TEST-AUTH-01"}
+        result = execute_engine("M03", "UF-PROJ-9001", {
+            "operation": "EXECUTE_COMPONENT_GRAPH",
+            "components": [
+                {"id": "compiler", "depends_on": [], "engine_id": "M10",
+                 "provides": {"python-bytecode": "1"},
+                 "payload": {"sources": [{"path": "module.py", "content": "VALUE = 42\n"}]}},
+                {"id": "package", "depends_on": ["compiler"], "engine_id": "M16",
+                 "requires": {"python-bytecode": "1"},
+                 "payload": {"files": [{"path": "module.pyc"}]},
+                 "input_bindings": [{"from_component": "compiler",
+                                     "source_path": "/result/artifacts/0/bytecode_base64",
+                                     "target_key": "content_base64"}]},
+            ],
+        }, authorization)["result"]
+        self.assertEqual(result["result"], "PASS")
+        self.assertEqual(result["execution_order"][0]["component_id"], "compiler")
+        self.assertEqual(result["execution_order"][1]["component_id"], "package")
+        self.assertTrue(result["component_receipts"]["package"]["result"]["package_sha256"])
+        self.assertEqual(result["executed_component_count"], 2)
+        self.assertEqual(result["certification_status"], "NOT_CERTIFIED")
+
+    def test_m03_blocks_unsatisfied_capabilities_before_running_components(self):
+        authorization = {"approved": True, "mission_id": "UF-PROJ-9001",
+                         "engine_ids": ["M03", "M10"], "authorization_id": "TEST-AUTH-01"}
+        result = execute_engine("M03", "UF-PROJ-9001", {
+            "operation": "EXECUTE_COMPONENT_GRAPH",
+            "components": [{"id": "compiler", "engine_id": "M10", "payload": {"sources": [
+                {"path": "module.py", "content": "VALUE = 1\n"}]}},
+                {"id": "consumer", "depends_on": ["compiler"], "requires": {"missing": "v1"},
+                 "engine_id": "M10", "payload": {"sources": [{"path": "x.py", "content": "x=1"}]}}],
+        }, authorization)["result"]
+        self.assertEqual(result["resolution_status"], "BLOCKED")
+        self.assertFalse(result["execution_performed"])
+        self.assertEqual(result["unresolved_capabilities"][0]["status"], "UNSATISFIED")
+
+    def test_m03_rejects_bindings_from_non_ancestors_and_unapproved_engine(self):
+        authorization = {"approved": True, "mission_id": "UF-PROJ-9001",
+                         "engine_ids": ["M03", "M10", "M16"], "authorization_id": "TEST-AUTH-01"}
+        components = [
+            {"id": "compiler", "engine_id": "M10", "payload": {"sources": [{"path": "module.py", "content": "x=1"}]}},
+            {"id": "unrelated", "engine_id": "M10", "payload": {"sources": [{"path": "other.py", "content": "y=2"}]}},
+            {"id": "package", "depends_on": ["compiler"], "engine_id": "M16",
+             "payload": {"files": [{"path": "module.pyc"}]},
+             "input_bindings": [{"from_component": "unrelated", "source_path": "/result", "target_key": "content_base64"}]},
+        ]
+        with self.assertRaisesRegex(EngineExecutionError, "dependency ancestor"):
+            execute_engine("M03", "UF-PROJ-9001", {"operation": "EXECUTE_COMPONENT_GRAPH", "components": components}, authorization)
+        authorization["engine_ids"].remove("M16")
+        components[2]["input_bindings"] = []
+        with self.assertRaisesRegex(EngineExecutionError, "does not cover component engine"):
+            execute_engine("M03", "UF-PROJ-9001", {"operation": "EXECUTE_COMPONENT_GRAPH", "components": components}, authorization)
+
+    def test_m03_aborts_downstream_components_after_real_execution_failure(self):
+        authorization = {"approved": True, "mission_id": "UF-PROJ-9001",
+                         "engine_ids": ["M03", "M10", "M16"], "authorization_id": "TEST-AUTH-01"}
+        result = execute_engine("M03", "UF-PROJ-9001", {
+            "operation": "EXECUTE_COMPONENT_GRAPH",
+            "components": [
+                {"id": "compiler", "engine_id": "M10",
+                 "payload": {"sources": [{"path": "broken.py", "content": "def broken(:\n"}]},
+                {"id": "package", "depends_on": ["compiler"], "engine_id": "M16",
+                 "payload": {"files": [{"path": "out.bin", "content_base64": "YQ=="}]}},
+            ],
+        }, authorization)["result"]
+        self.assertEqual(result["result"], "FAIL")
+        self.assertEqual(result["failed_component"], "compiler")
+        self.assertEqual(result["executed_component_count"], 1)
+        self.assertTrue(result["downstream_execution_aborted"])
+        self.assertNotIn("package", result["component_receipts"])
     def test_m10_compiles_python_source_to_hash_based_bytecode(self):
         result = execute_engine("M10", "UF-PROJ-9001", {"sources": [{"path": "pkg/module.py", "content": "VALUE = 42\n"}]}, auth("M10"))
         data = result["result"]
