@@ -68,7 +68,7 @@ ENGINE_CAPABILITY_REGISTRY: dict[str, dict[str, Any]] = {
         "requires": {},
         "required_payload_fields": ["sources"],
     },
-    "M11": {"provides": {**_GENERIC, "interface-contracts": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M11": {"provides": {**_GENERIC, "interface-contracts": {"version": "1", "source_path_prefix": "/result"}, "acceptance-evidence": {"version": "1", "source_path_prefix": "/result/evidence_content"}, "acceptance-evidence-digest": {"version": "1", "source_path_prefix": "/result/evidence_sha256"}, "acceptance-status": {"version": "1", "source_path_prefix": "/result/acceptance_status"}},"requires": {}},
     "M12": {"provides": {**_GENERIC, "diagnostic-report": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
     "M13": {
         "provides": {
@@ -84,6 +84,7 @@ ENGINE_CAPABILITY_REGISTRY: dict[str, dict[str, Any]] = {
         "requires": {
             "acceptance-evidence": {"version": "1", "target_path_prefix": "/test_results/"},
             "acceptance-evidence-digest": {"version": "1", "target_path_prefix": "/test_results/"},
+            "acceptance-status": {"version": "1", "target_path_prefix": "/test_results/"},
         },
         "required_payload_fields": ["acceptance_criteria", "test_results"],
     },
