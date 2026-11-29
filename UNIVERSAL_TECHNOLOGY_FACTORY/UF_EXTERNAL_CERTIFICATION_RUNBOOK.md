@@ -24,11 +24,12 @@ Build it from the exact reviewed source revision:
 ```sh
 python UNIVERSAL_TECHNOLOGY_FACTORY/tools/package_uf_g23_validator_distribution.py \
   --root UNIVERSAL_TECHNOLOGY_FACTORY \
-  --output /secure-output/uf-g23-validator-distribution.zip
+  --output /secure-output/uf-g23-validator-distribution.zip \\
+  --source-commit <40_HEX_SOURCE_COMMIT>
 sha256sum /secure-output/uf-g23-validator-distribution.zip
 ```
 
-The builder prints the archive SHA-256, size, inventory SHA-256 and the mandatory `REQUIRES_OUT_OF_BAND_SHA256_PIN` status. The independent G23 authority must inspect the source, reproduce the archive, compare the digest through an authenticated channel, and pin that digest outside the candidate repository before relying on this distribution. A digest copied only from the candidate PR, its workflow, or its artifact metadata is not an independent trust decision. The G23 evaluator must record the pinned distribution digest and use it as `--validator-trust-root-sha`. The distribution builder itself is not the validator and its PASS does not establish trust.
+The archive inventory binds both source files to the exact `source_commit`; the evaluator must verify that it matches the reviewed commit. The builder prints the archive SHA-256, size, inventory SHA-256 and the mandatory `REQUIRES_OUT_OF_BAND_SHA256_PIN` status. The independent G23 authority must inspect the source, reproduce the archive, compare the digest through an authenticated channel, and pin that digest outside the candidate repository before relying on this distribution. A digest copied only from the candidate PR, its workflow, or its artifact metadata is not an independent trust decision. The G23 evaluator must record the pinned distribution digest and use it as `--validator-trust-root-sha`. The distribution builder itself is not the validator and its PASS does not establish trust.
 
 ## Evidence acquisition and G23
 
