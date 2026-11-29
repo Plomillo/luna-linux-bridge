@@ -43,6 +43,8 @@ jobs:
         run: python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_spec.py
       - name: Run specification tests
         run: python -m unittest discover -s UNIVERSAL_TECHNOLOGY_FACTORY/tests -v
+      - name: Run M01 semantic and memory acceptance
+        run: python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m01_semantic.py
       - name: Run live digest-pinned F02 acceptance
         run: >-
           python UNIVERSAL_TECHNOLOGY_FACTORY/tools/run_f02_isolated_acceptance_smoke.py
