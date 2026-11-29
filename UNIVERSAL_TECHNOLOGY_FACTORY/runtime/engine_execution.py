@@ -964,6 +964,9 @@ def _execute_m14(payload: dict[str, Any]) -> dict[str, Any]:
 def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
     claims = payload.get("claims")
     evidence = payload.get("evidence")
+    mission_id = payload.get("mission_id")
+    if not isinstance(mission_id, str) or not re.fullmatch(r"UF-PROJ-[0-9]{4,}", mission_id):
+        raise EngineExecutionError("M17 mission_id must bind the evidence gate to the executing mission")
     if not isinstance(claims, list) or not claims or any(not isinstance(x, str) or not x.strip() for x in claims):
         raise EngineExecutionError("M17 claims must be a non-empty array of strings")
     if len(set(claims)) != len(claims):
@@ -983,20 +986,59 @@ def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
             raise EngineExecutionError("M17 evidence SHA-256 does not match supplied content")
         evidence_by_claim[item["claim"]].append(digest)
 
+    report = payload.get("independent_validation")
+    if not isinstance(report, dict):
+        raise EngineExecutionError("M17 requires the complete independent-validation report, not a boolean assertion")
+    if report.get("mission_id") != mission_id:
+        raise EngineExecutionError("M17 independent-validation report mission does not match the executing mission")
+    if report.get("result") != "PASS" or report.get("validator") != "UF-INDEPENDENT-READBACK-V1":
+        raise EngineExecutionError("M17 independent-validation report is not a passing UF readback report")
+    if report.get("certification_status") != "NOT_CERTIFIED":
+        raise EngineExecutionError("M17 readback report must not claim product certification")
+    operation = report.get("operation")
+    functional_receipt = report.get("functional_receipt")
+    checked_outputs = report.get("checked_outputs")
+    checked_count = report.get("checked_output_count")
+    if (not isinstance(operation, str) or not operation
+            or not isinstance(functional_receipt, dict)
+            or not isinstance(functional_receipt.get("path"), str)
+            or not isinstance(functional_receipt.get("sha256"), str)
+            or not _SHA256.fullmatch(functional_receipt["sha256"])
+            or not isinstance(functional_receipt.get("receipt_sha256"), str)
+            or not _SHA256.fullmatch(functional_receipt["receipt_sha256"])
+            or not isinstance(checked_outputs, list)
+            or isinstance(checked_count, bool) or not isinstance(checked_count, int)
+            or checked_count < 1 or checked_count != len(checked_outputs)):
+        raise EngineExecutionError("M17 independent-validation report lacks complete receipt/output evidence")
+    for item in checked_outputs:
+        if (not isinstance(item, dict) or not isinstance(item.get("path"), str)
+                or not isinstance(item.get("sha256"), str) or not _SHA256.fullmatch(item["sha256"])
+                or isinstance(item.get("size_bytes"), bool)
+                or not isinstance(item.get("size_bytes"), int) or item["size_bytes"] < 0):
+            raise EngineExecutionError("M17 independent-validation output evidence is malformed")
+    report_digest = report.get("report_sha256")
+    if not isinstance(report_digest, str) or not _SHA256.fullmatch(report_digest):
+        raise EngineExecutionError("M17 independent-validation report SHA-256 is missing")
+    unhashed_report = dict(report)
+    unhashed_report.pop("report_sha256", None)
+    if _canonical_hash(unhashed_report) != report_digest:
+        raise EngineExecutionError("M17 independent-validation report SHA-256 does not verify")
+
     matrix = [
         {"claim": claim, "evidence_sha256": sorted(set(evidence_by_claim[claim])),
          "status": "SUPPORTED" if evidence_by_claim[claim] else "EVIDENCE_MISSING"}
         for claim in claims
     ]
     complete = all(row["status"] == "SUPPORTED" for row in matrix)
-    independent = payload.get("independent_validation") is True
     return {
         "engine_id": "M17",
         "operation": "EVIDENCE_GATE_EVALUATION",
         "evidence_matrix": matrix,
         "evidence_complete": complete,
-        "independent_validation_present": independent,
-        "certification_decision": "ELIGIBLE_FOR_INDEPENDENT_REVIEW" if complete and independent else "BLOCKED",
+        "independent_validation_present": True,
+        "independent_validation_verified": True,
+        "independent_validation_report_sha256": report_digest,
+        "certification_decision": "ELIGIBLE_FOR_INDEPENDENT_REVIEW" if complete else "BLOCKED",
         "certification_status": "NOT_CERTIFIED",
     }
 
@@ -1010,6 +1052,8 @@ def execute_engine(engine_id: str, mission_id: str, payload: Any, authorization:
         raise EngineExecutionError(f"no bounded execution adapter is registered for {engine_id!r}")
     authorization_id = _authorize(engine_id, mission_id, authorization)
     data = _require_json_object(payload, "payload")
+    if engine_id == "M17" and data.get("mission_id") != mission_id:
+        raise EngineExecutionError("M17 payload mission_id must match the execution request")
     result = _ADAPTERS[engine_id](data)
     receipt = {
         "schema_version": "1.0",
