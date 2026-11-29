@@ -167,7 +167,7 @@ def verify_python_workspace(workspace: Path, authorization: dict[str, Any], time
     if not isinstance(controls, dict) or any(controls.get(key) != value for key, value in required_controls.items()):
         raise PipelineError("isolated acceptance runner did not enforce the complete required policy")
     test_output = isolation["stdout"] + "\n" + isolation["stderr"]
-    test_match = re.search(r"UF_TESTS_RUN=(\\d+)", test_output)
+    test_match = re.search(r"UF_TESTS_RUN=(\d+)", test_output)
     tests_run = int(test_match.group(1)) if test_match else 0
     if (isolation["result"] != "PASS" or isolation["exit_code"] != 0
             or isolation["timed_out"] or isolation["output_limited"] or tests_run < 1):
@@ -186,7 +186,7 @@ def verify_python_workspace(workspace: Path, authorization: dict[str, Any], time
         + "\n- Compile check: PASS\n"
         + f"- Generated tests executed: {tests_run}\n"
         + "- Deterministic ZIP source bundle: created\n"
-        + "- Execution boundary: not an OS sandbox; trusted generated code only\n"
+        + "- Execution boundary: digest-pinned Docker acceptance; network and workspace writes denied\n"
         + "- Certification: NOT_CERTIFIED\n"
     )
     _atomic_write(readme_path, readme_text.encode("utf-8"))
@@ -250,8 +250,8 @@ def verify_python_workspace(workspace: Path, authorization: dict[str, Any], time
             "included_files": [path.relative_to(root).as_posix() for path in files],
         },
         "limitations": [
-            "Python isolated mode and timeout are not an OS security sandbox.",
-            "Network and host filesystem access are not blocked; execute trusted generated code only.",
+            "Docker/container isolation is constrained and does not prove resistance to daemon or host-kernel compromise.",
+            "The acceptance image must be provisioned out of band and pinned by immutable SHA-256 digest.",
             "No third-party dependencies are installed or resolved.",
             "This does not certify product requirements or independent validation.",
         ],
