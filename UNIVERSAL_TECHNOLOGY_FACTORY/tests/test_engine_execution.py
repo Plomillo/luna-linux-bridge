@@ -390,6 +390,56 @@ class EngineExecutionTests(unittest.TestCase):
                 "independent_validation": tampered,
             }, auth("M17"))
 
+    def test_m17_rejects_receipt_path_traversal(self):
+        report = independent_report()
+        report["functional_receipt"]["path"] = "evidence/../../outside.json"
+        report.pop("report_sha256")
+        canonical = json.dumps(report, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        report["report_sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        with self.assertRaisesRegex(EngineExecutionError, "safely scoped receipt/output evidence"):
+            execute_engine("M17", "UF-PROJ-9001", {
+                "mission_id": "UF-PROJ-9001",
+                "claims": ["tests-pass"],
+                "evidence": [],
+                "independent_validation": report,
+            }, auth("M17"))
+
+    def test_m17_rejects_output_path_traversal_and_duplicate_paths(self):
+        for paths in (
+            ["artifacts/../../outside.zip"],
+            ["artifacts/output.zip", "artifacts/output.zip"],
+        ):
+            report = independent_report()
+            report["checked_outputs"] = [
+                {"path": path, "size_bytes": 12, "sha256": "c" * 64, "format_check": "BYTE_HASH_ONLY"}
+                for path in paths
+            ]
+            report["checked_output_count"] = len(paths)
+            report.pop("report_sha256")
+            canonical = json.dumps(report, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+            report["report_sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+            with self.assertRaisesRegex(EngineExecutionError, "malformed, duplicated or outside artifacts"):
+                execute_engine("M17", "UF-PROJ-9001", {
+                    "mission_id": "UF-PROJ-9001",
+                    "claims": ["tests-pass"],
+                    "evidence": [],
+                    "independent_validation": report,
+                }, auth("M17"))
+
+    def test_m17_rejects_unknown_report_schema(self):
+        report = independent_report()
+        report["schema_version"] = "9.9"
+        report.pop("report_sha256")
+        canonical = json.dumps(report, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        report["report_sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        with self.assertRaisesRegex(EngineExecutionError, "schema_version must be 1.0"):
+            execute_engine("M17", "UF-PROJ-9001", {
+                "mission_id": "UF-PROJ-9001",
+                "claims": ["tests-pass"],
+                "evidence": [],
+                "independent_validation": report,
+            }, auth("M17"))
+
     def test_m17_only_marks_complete_evidence_and_verified_report_eligible_for_review(self):
         result = execute_engine("M17", "UF-PROJ-9001", {
             "mission_id": "UF-PROJ-9001",
