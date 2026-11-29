@@ -110,6 +110,16 @@ jobs:
           name: uf-m01-m27-executed-test-acceptance
           path: ${{ runner.temp }}/uf-m01-m27-executed-acceptance.json
           if-no-files-found: error
+      - name: Run M09 validated dataset to M08 training chain acceptance
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m09_m08_chain.py
+          --evidence-out "$RUNNER_TEMP/uf-m09-m08-chain-acceptance.json"
+      - name: Upload M09 to M08 cross-engine chain evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m09-m08-cross-engine-chain-acceptance
+          path: ${{ runner.temp }}/uf-m09-m08-chain-acceptance.json
+          if-no-files-found: error
       - name: Run M03 M19-to-M20 live cross-engine chain acceptance
         run: >-
           python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m19_m20_chain.py
