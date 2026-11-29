@@ -195,6 +195,26 @@ def _parse_stsz(data: bytes, box: dict[str, Any]) -> dict[str, int]:
     return {"sample_count": count, "constant_sample_size": sample_size}
 
 
+def _parse_stts(data: bytes, box: dict[str, Any]) -> dict[str, Any]:
+    payload = data[box["payload_start"]:box["end"]]
+    if len(payload) < 8:
+        raise VideoPipelineError("stts box is truncated")
+    entry_count = struct.unpack_from(">I", payload, 4)[0]
+    if len(payload) != 8 + entry_count * 8:
+        raise VideoPipelineError("stts timing table length does not match its entry count")
+    sample_count = 0
+    duration_units = 0
+    for index in range(entry_count):
+        count, delta = struct.unpack_from(">II", payload, 8 + index * 8)
+        if count == 0 or delta == 0:
+            raise VideoPipelineError("stts entries must have positive sample counts and deltas")
+        sample_count += count
+        duration_units += count * delta
+        if sample_count > 10_000_000 or duration_units > 2**64 - 1:
+            raise VideoPipelineError("stts aggregate sample count or duration exceeds parser bounds")
+    return {"sample_count": sample_count, "duration_units": duration_units, "entry_count": entry_count}
+
+
 def _parse_track(data: bytes, trak: dict[str, Any], index: int) -> dict[str, Any]:
     trak_children = _children(data, trak)
     mdia = _one(trak_children, b"mdia")
@@ -208,12 +228,19 @@ def _parse_track(data: bytes, trak: dict[str, Any], index: int) -> dict[str, Any
     stsz = _one(sample_boxes, b"stsz")
     codecs = _parse_sample_description(data, stsd)
     samples = _parse_stsz(data, stsz)
+    timing = _parse_stts(data, _one(sample_boxes, b"stts"))
+    if timing["sample_count"] != samples["sample_count"]:
+        raise VideoPipelineError("stts and stsz sample counts disagree")
+    if timing["duration_units"] != media_header["duration_units"]:
+        raise VideoPipelineError("stts aggregate duration does not match mdhd duration")
     return {
         "track_index": index,
         "handler_type": handler,
         "media_timescale": media_header["timescale"],
         "media_duration_seconds": media_header["duration_seconds"],
         "sample_count": samples["sample_count"],
+        "timing_table_entries": timing["entry_count"],
+        "sample_duration_units": timing["duration_units"],
         "constant_sample_size": samples["constant_sample_size"],
         "sample_entry_codecs": codecs,
     }
@@ -277,9 +304,16 @@ def probe_mp4_video(workspace: Path, video_path: Path, authorization: dict[str, 
             or not authorization["authorization_id"].strip() or len(authorization["authorization_id"]) > 128):
         raise VideoPipelineError("authorization must bind PROBE_MP4_VIDEO to M27")
 
-    source = video_path.expanduser()
-    if source.is_symlink() or not source.is_file():
-        raise VideoPipelineError("video input must be a regular non-symlink file")
+    source = video_path.expanduser().absolute()
+    cursor = source
+    while cursor != cursor.parent:
+        if cursor.is_symlink():
+            raise VideoPipelineError(f"video input path traverses a symbolic link: {cursor}")
+        cursor = cursor.parent
+    if not source.is_file():
+        raise VideoPipelineError("video input must be a regular file")
+    if source.stat().st_size > _MAX_VIDEO_BYTES:
+        raise VideoPipelineError("video input exceeds 100 MB")
     data = source.read_bytes()
     parsed = inspect_mp4(data)
     try:
