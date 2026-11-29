@@ -726,7 +726,7 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         parts = expect.split("-")
         if len(parts) != 4 or not control_completed:
             return False
-        case_id = f"MGL5-INF-0{parts[2]}"
+        case_id = f"MGL5-INF-{parts[2]}"
         variant = parts[3]
         if observed.get("case_id") != case_id or observed.get("variant") != variant:
             return False
