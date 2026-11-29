@@ -322,6 +322,25 @@ class EngineExecutionTests(unittest.TestCase):
         self.assertEqual(result["integrity_status"], "PASS")
         self.assertEqual(result["total_bytes"], len(raw))
 
+    def test_m06_rejects_unsafe_artifact_paths(self):
+        raw = b"weights"
+        with self.assertRaisesRegex(EngineExecutionError, "safe, relative"):
+            execute_engine("M06", "UF-PROJ-9001", {
+                "model_config": {"architecture": "test"},
+                "artifacts": [{"name": "../weights.bin", "content_base64": base64.b64encode(raw).decode(),
+                               "sha256": hashlib.sha256(raw).hexdigest()}],
+            }, auth("M06"))
+
+    def test_m07_bounds_tool_policy_lists_and_name_lengths(self):
+        with self.assertRaisesRegex(EngineExecutionError, "1..128"):
+            execute_engine("M07", "UF-PROJ-9001", {
+                "requested_tools": ["x" * 129], "allowlist": ["x" * 129],
+            }, auth("M07"))
+        with self.assertRaisesRegex(EngineExecutionError, "1..128"):
+            execute_engine("M07", "UF-PROJ-9001", {
+                "requested_tools": ["tool"] * 129, "allowlist": ["tool"],
+            }, auth("M07"))
+
     def test_m08_computes_prediction_metrics(self):
         result = execute_engine("M08", "UF-PROJ-9001", {"y_true": [1, 0, 1, 1], "y_pred": [1, 0, 0, 1]}, auth("M08"))["result"]
         self.assertEqual(result["accuracy"], 0.75)
