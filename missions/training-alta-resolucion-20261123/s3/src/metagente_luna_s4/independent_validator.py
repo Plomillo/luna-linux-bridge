@@ -72,7 +72,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         parts = expect.split("-")
         if len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}:
             return False
-        case_id = f"MGL5-INF-0{parts[2]}"
+        case_id = f"MGL5-INF-{parts[2]}"
         variant = parts[3]
         if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != variant:
             return False
