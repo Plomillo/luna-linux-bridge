@@ -196,12 +196,40 @@ def verify_m17_receipt(receipt: dict[str, Any], g23: dict[str, Any],
     return receipt_hash
 
 
-def create_review(g23_path: Path, g23_trust_path: Path, m17_path: Path,
+def verify_m17_attestation(attestation: dict[str, Any], g23: dict[str, Any],
+                           g23_trust: dict[str, Any], manifest_sha256: str,
+                           g23_key_id: str) -> tuple[str, str]:
+    if (attestation.get("schema_version") != "1.0"
+            or attestation.get("attestation_type") != "UF_G23_ATTESTED_M17_RECEIPT"
+            or attestation.get("attestation_status") != "ATTESTED"
+            or attestation.get("certification_status") != "NOT_CERTIFIED"
+            or attestation.get("candidate_commit") != g23.get("candidate_commit")
+            or attestation.get("manifest_sha256") != manifest_sha256
+            or attestation.get("g23_report_sha256") != g23.get("report_sha256")
+            or attestation.get("attestor_identity") != g23.get("distinct_evaluator_identity")
+            or attestation.get("attestor_key_id") != g23_key_id
+            or attestation.get("attestor_public_key_sha256") != sha256(canonical(g23_trust[g23_key_id]))):
+        raise G24ReviewError("M17 receipt attestation identity, candidate, manifest or G23 binding is invalid")
+    verified_key = verify_rsa_signed_object(
+        attestation, g23_trust, "attestation_signature", "attestation_sha256"
+    )
+    if verified_key != g23_key_id:
+        raise G24ReviewError("M17 receipt attestation was not signed by the G23 evaluator key")
+    m17 = attestation.get("m17_receipt")
+    if not isinstance(m17, dict):
+        raise G24ReviewError("M17 attestation does not contain a complete execution receipt")
+    receipt_sha = verify_m17_receipt(m17, g23, manifest_sha256, g23_key_id)
+    if attestation.get("m17_receipt_sha256") != receipt_sha:
+        raise G24ReviewError("M17 attestation receipt digest does not match the embedded receipt")
+    return receipt_sha, attestation["attestation_sha256"]
+
+
+def create_review(g23_path: Path, g23_trust_path: Path, m17_attestation_path: Path,
                   manifest_path: Path, authority_identity: str,
                   authority_scope: str) -> dict[str, Any]:
     g23, _ = load_json(g23_path, "G23 signed report")
     g23_trust, _ = load_json(g23_trust_path, "G23 trust store")
-    m17, _ = load_json(m17_path, "M17 execution receipt")
+    m17_attestation, _ = load_json(m17_attestation_path, "G23-attested M17 receipt")
     manifest, manifest_raw = load_json(manifest_path, "UF release manifest")
     if not isinstance(g23_trust, dict) or len(g23_trust) > 32:
         raise G24ReviewError("G23 trust store must contain at most 32 public keys")
@@ -213,7 +241,9 @@ def create_review(g23_path: Path, g23_trust_path: Path, m17_path: Path,
     if authority_identity == g23.get("distinct_evaluator_identity"):
         raise G24ReviewError("G24 authority must be distinct from the G23 evaluator")
     manifest_sha = verify_manifest_binding(manifest, manifest_raw, g23)
-    m17_receipt_sha = verify_m17_receipt(m17, g23, manifest_sha, g23_key_id)
+    m17_receipt_sha, m17_attestation_sha = verify_m17_attestation(
+        m17_attestation, g23, g23_trust, manifest_sha, g23_key_id
+    )
     review: dict[str, Any] = {
         "schema_version": "1.0",
         "review_type": "UF_G24_CERTIFICATION_REVIEW",
@@ -228,6 +258,8 @@ def create_review(g23_path: Path, g23_trust_path: Path, m17_path: Path,
         "g23_signer_public_key_sha256": sha256(canonical(g23_trust[g23_key_id])),
         "g23_evaluator_identity": g23["distinct_evaluator_identity"],
         "m17_receipt_sha256": m17_receipt_sha,
+        "m17_receipt_attestation_sha256": m17_attestation_sha,
+        "m17_attestor_key_id": g23_key_id,
         "m17_decision": "ELIGIBLE_FOR_INDEPENDENT_REVIEW",
         "canonical_mutation": False,
         "automatic_certification_propagation": False,
@@ -247,7 +279,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--g23-report", type=Path, required=True)
     parser.add_argument("--g23-trust-store", type=Path, required=True)
-    parser.add_argument("--m17-receipt", type=Path, required=True)
+    parser.add_argument("--m17-attestation", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--authority-identity", required=True)
     parser.add_argument("--authority-scope", default="UF_CANDIDATE_RELEASE")
