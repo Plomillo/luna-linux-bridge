@@ -324,32 +324,32 @@ def manufacture_data_knowledge(mission: Any, workspace_root: Path) -> Path:
             "additionalProperties": True,
         }
         (schemas / "record.schema.json").write_text(
-            json.dumps(schema, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8"
+            json.dumps(schema, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
-        (project / "data.json").write_text("[]\\n", encoding="utf-8")
+        (project / "data.json").write_text("[]\n", encoding="utf-8")
         (source / "__init__.py").write_text("", encoding="utf-8")
         (source / "validation.py").write_text(
-            "def validate_records(records):\\n"
-            "    if not isinstance(records, list):\\n"
-            "        raise ValueError('records must be a list')\\n"
-            "    if any(not isinstance(record, dict) for record in records):\\n"
-            "        raise ValueError('every record must be an object')\\n"
-            "    return True\\n",
+            "def validate_records(records):\n"
+            "    if not isinstance(records, list):\n"
+            "        raise ValueError('records must be a list')\n"
+            "    if any(not isinstance(record, dict) for record in records):\n"
+            "        raise ValueError('every record must be an object')\n"
+            "    return True\n",
             encoding="utf-8",
         )
         (tests / "test_validation.py").write_text(
-            "import sys\\n"
-            "from pathlib import Path\\n"
-            "sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\\n"
-            "from uf_data_project.validation import validate_records\\n\\n"
-            "def test_accepts_object_records():\\n"
-            "    assert validate_records([{'id': 1}]) is True\\n\\n"
-            "def test_rejects_non_object_records():\\n"
-            "    try:\\n"
-            "        validate_records(['invalid'])\\n"
-            "    except ValueError:\\n"
-            "        return\\n"
-            "    raise AssertionError('invalid record accepted')\\n",
+            "import sys\n"
+            "from pathlib import Path\n"
+            "sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))\n"
+            "from uf_data_project.validation import validate_records\n\n"
+            "def test_accepts_object_records():\n"
+            "    assert validate_records([{'id': 1}]) is True\n\n"
+            "def test_rejects_non_object_records():\n"
+            "    try:\n"
+            "        validate_records(['invalid'])\n"
+            "    except ValueError:\n"
+            "        return\n"
+            "    raise AssertionError('invalid record accepted')\n",
             encoding="utf-8",
         )
         manifest_path = project / "project.manifest.json"
@@ -361,16 +361,16 @@ def manufacture_data_knowledge(mission: Any, workspace_root: Path) -> Path:
             {"path": "src/uf_data_project/validation.py", "role": "record_validator"},
             {"path": "tests/test_validation.py", "role": "validator_tests"},
         ])
-        manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+        manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         (project / "README.md").write_text(
-            f"# {normalized['title']}\\n\\n{normalized['objective']}\\n\\n"
-            "## Data/knowledge product\\n\\n"
-            "- JSON Schema: schemas/record.schema.json\\n"
-            "- Initial dataset: data.json\\n"
-            "- Validator: src/uf_data_project/validation.py\\n"
-            "- Tests: tests/test_validation.py\\n\\n"
+            f"# {normalized['title']}\n\n{normalized['objective']}\n\n"
+            "## Data/knowledge product\n\n"
+            "- JSON Schema: schemas/record.schema.json\n"
+            "- Initial dataset: data.json\n"
+            "- Validator: src/uf_data_project/validation.py\n"
+            "- Tests: tests/test_validation.py\n\n"
             "The adapter creates a neutral record schema; domain-specific fields must be specified "
-            "before the dataset can be considered complete. Generated code is not executed or certified.\\n",
+            "before the dataset can be considered complete. Generated code is not executed or certified.\n",
             encoding="utf-8",
         )
         return project
@@ -413,14 +413,14 @@ def manufacture_family_template(mission: Any, workspace_root: Path) -> Path:
             path.parent.mkdir(parents=True, exist_ok=True)
             if relative.endswith(".md"):
                 content = (
-                    f"# {path.stem.replace('-', ' ').title()}\\n\\n"
-                    f"Product: {normalized['title']}\\n\\n"
-                    f"Objective: {normalized['objective']}\\n\\n"
-                    "## Required specification\\n\\n"
-                    "Complete this document with mission-specific requirements and attach evidence.\\n"
+                    f"# {path.stem.replace('-', ' ').title()}\n\n"
+                    f"Product: {normalized['title']}\n\n"
+                    f"Objective: {normalized['objective']}\n\n"
+                    "## Required specification\n\n"
+                    "Complete this document with mission-specific requirements and attach evidence.\n"
                 )
             elif relative.endswith(".ebnf"):
-                content = "(* Grammar starter: replace with a complete, versioned grammar. *)\\n"
+                content = "(* Grammar starter: replace with a complete, versioned grammar. *)\n"
             else:
                 content = json.dumps({
                     "schema_version": "1.0",
@@ -431,7 +431,7 @@ def manufacture_family_template(mission: Any, workspace_root: Path) -> Path:
                     "objective": normalized["objective"],
                     "status": "TEMPLATE_REQUIRES_DOMAIN_SPECIFICATION",
                     "acceptance_criteria": normalized["acceptance_criteria"],
-                }, indent=2, ensure_ascii=False) + "\\n"
+                }, indent=2, ensure_ascii=False) + "\n"
             path.write_text(content, encoding="utf-8")
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
             artifact_records.append({"path": relative, "role": product_kind + "_starter_artifact", "sha256": digest})
@@ -441,14 +441,14 @@ def manufacture_family_template(mission: Any, workspace_root: Path) -> Path:
         manifest["product_kind"] = product_kind
         manifest["artifacts"].extend(artifact_records)
         manifest["artifact_integrity"] = "SHA256_RECORDED"
-        manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+        manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         (project / "README.md").write_text(
-            f"# {normalized['title']}\\n\\n{normalized['objective']}\\n\\n"
-            f"Family: {family} — {product_kind}\\n\\n"
-            "## Generated starter artifacts\\n\\n"
-            + "".join(f"- `{item['path']}` — SHA-256: `{item['sha256']}`\\n" for item in artifact_records)
-            + "\\nThis is a family-specific starter package, not a completed product. "
-              "Domain design, implementation, execution, testing, independent validation and certification remain gated.\\n",
+            f"# {normalized['title']}\n\n{normalized['objective']}\n\n"
+            f"Family: {family} — {product_kind}\n\n"
+            "## Generated starter artifacts\n\n"
+            + "".join(f"- `{item['path']}` — SHA-256: `{item['sha256']}`\n" for item in artifact_records)
+            + "\nThis is a family-specific starter package, not a completed product. "
+              "Domain design, implementation, execution, testing, independent validation and certification remain gated.\n",
             encoding="utf-8",
         )
         return project
