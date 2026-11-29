@@ -332,3 +332,24 @@ def run(capability_id: str, arguments: dict) -> dict:
     if capability_id not in REGISTRY or capability_id not in EXECUTORS:
         raise KeyError(capability_id)
     return EXECUTORS[capability_id](**arguments)
+
+def capability_oracle_ready(capability_id: str) -> bool:
+    """Require a registered executor and a distinct, callable reference oracle."""
+    if not isinstance(capability_id, str) or not capability_id:
+        return False
+    capability = REGISTRY.get(capability_id)
+    executor = EXECUTORS.get(capability_id)
+    if capability is None or not callable(executor):
+        return False
+    oracle = ORACLES.get(capability.oracle_id)
+    if not callable(oracle):
+        return False
+    producer_module = getattr(executor, "__module__", None)
+    oracle_module = getattr(oracle, "__module__", None)
+    return (
+        isinstance(producer_module, str)
+        and bool(producer_module)
+        and isinstance(oracle_module, str)
+        and bool(oracle_module)
+        and producer_module != oracle_module
+    )
