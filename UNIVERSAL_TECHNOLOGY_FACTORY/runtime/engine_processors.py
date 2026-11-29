@@ -59,7 +59,7 @@ _FAMILY_LEXICON = {
     "F13": re.compile(r"\b(?:hardware|bill of materials|bom|circuit|electronic board|placa electrónica|lista de materiales)\b", re.IGNORECASE),
     "F14": re.compile(r"\b(?:image|audio|video|multimedia|imagen|sonido|vídeo|video)\b", re.IGNORECASE),
 }
-_NEGATION_PREFIX = re.compile(r"(?:\bno|\bnot|\bdon't|\bdo not|\bnever|\bsin)\s+$", re.IGNORECASE)
+_NEGATION_PREFIX = re.compile(r"(?:\bno\s+(?:quiero|necesito|debo|debería)|\bno|\bnot|\bdon't|\bdo not|\bnever|\bsin)\s+$", re.IGNORECASE)
 
 
 def _lexical_candidates(text: str, lexicon: dict[str, re.Pattern[str]]) -> list[dict[str, Any]]:
@@ -89,7 +89,7 @@ def _process_m01(payload: dict[str, Any]) -> dict[str, Any]:
             ambiguities.append({"text": clause, "markers": markers, "reason": "underspecified_qualifier"})
     intent_candidates = _lexical_candidates(normalized, _INTENT_LEXICON)
     family_candidates = _lexical_candidates(normalized, _FAMILY_LEXICON)
-    if len(intent_candidates) > 1 or len(family_candidates) > 1:
+    if ambiguities or len(intent_candidates) > 1 or len(family_candidates) > 1:
         classification_status = "AMBIGUOUS"
     elif not intent_candidates or not family_candidates:
         classification_status = "UNCLASSIFIED"
