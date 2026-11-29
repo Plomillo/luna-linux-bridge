@@ -171,7 +171,7 @@ def _elf64_dynamic(needed=()):
         offsets.append(cursor)
         cursor += len(item) + 1
     dynamic_offset = 176
-    string_offset = dynamic_offset + 16 * (len(needed) + 2)
+    string_offset = dynamic_offset + 16 * (len(needed) + 3)
     dynamic_entries = [(1, value) for value in offsets]
     dynamic_entries.extend([(5, string_offset), (10, len(strings)), (0, 0)])
     dynamic = b"".join(struct.pack("<qQ", tag, value) for tag, value in dynamic_entries)
