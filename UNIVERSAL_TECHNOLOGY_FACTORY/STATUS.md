@@ -539,3 +539,5 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - La prueba vuelve a abrir el CPIO con el parser independiente `_validate_newc`; no se confía solo en la cabecera generada.
 - Límite: no compila kernel, no resuelve automáticamente el userspace y no demuestra arranque. El resultado declara `bootability_verified=false`.
 - CI de esta tranche pendiente.
+
+- GitHub Actions UF specification validation #864: PASS; 256 pruebas aprobadas y validador estructural PASS. Commit probado: `3e64ec624c58358df13156645b51bd26e1e9f806`. Incluye el constructor M05 newc y su relectura independiente.
