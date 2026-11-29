@@ -455,6 +455,7 @@ class UFG23G24CertificationTests(unittest.TestCase):
             second = root / "second.zip"
             result_a = build_distribution(UF_ROOT, first, "a" * 40)
             result_b = build_distribution(UF_ROOT, second, "a" * 40)
+            self.assertEqual(result_a["source_commit"], "a" * 40)
             self.assertEqual(first.read_bytes(), second.read_bytes())
             self.assertEqual(result_a["distribution_sha256"], result_b["distribution_sha256"])
             original_bytes = first.read_bytes()
@@ -468,7 +469,8 @@ class UFG23G24CertificationTests(unittest.TestCase):
                 self.assertEqual(len(archive.namelist()), 3)
                 self.assertEqual(archive.testzip(), None)
                 manifest = json.loads(archive.read("uf-g23-validator/DISTRIBUTION-MANIFEST.json"))
-                self.assertEqual(manifest["private_keys_included"], False)
+                self.assertEqual(manifest["source_commit"], "a" * 40)
+            self.assertEqual(manifest["private_keys_included"], False)
                 self.assertEqual(manifest["candidate_code_included"], False)
                 self.assertEqual(manifest["trust_status"], "REQUIRES_OUT_OF_BAND_SHA256_PIN")
                 self.assertEqual(
@@ -486,6 +488,8 @@ class UFG23G24CertificationTests(unittest.TestCase):
             (root / "tools" / "sign_uf_g23_report.py").write_text("# signer", encoding="utf-8")
             with self.assertRaisesRegex(DistributionError, "symlink"):
                 build_distribution(root, root / "distribution.zip", "a" * 40)
+            with self.assertRaisesRegex(DistributionError, "source commit"):
+                build_distribution(UF_ROOT, root / "invalid-commit.zip", "not-a-git-sha")
 
 
 if __name__ == "__main__":
