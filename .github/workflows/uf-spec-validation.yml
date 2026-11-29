@@ -230,6 +230,16 @@ jobs:
           name: uf-m04-m06-m14-cross-engine-chain-acceptance
           path: ${{ runner.temp }}/uf-m04-m06-m14-chain-acceptance.json
           if-no-files-found: error
+      - name: Run live M03-M10-M16 compiler-to-package acceptance chain
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m03_m10_m16_chain.py
+          --evidence-out "$RUNNER_TEMP/uf-m03-m10-m16-chain-acceptance.json"
+      - name: Upload M03-M10-M16 cross-engine chain evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m03-m10-m16-cross-engine-chain-acceptance
+          path: ${{ runner.temp }}/uf-m03-m10-m16-chain-acceptance.json
+          if-no-files-found: error
       - name: Run explicit F01-F14 product functional acceptance matrix
         run: >-
           python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_f01_f14_product_acceptance.py
