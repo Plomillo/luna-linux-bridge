@@ -69,7 +69,7 @@ ENGINE_CAPABILITY_REGISTRY: dict[str, dict[str, Any]] = {
         "required_payload_fields": ["sources"],
     },
     "M11": {"provides": {**_GENERIC, "interface-contracts": {"version": "1", "source_path_prefix": "/result"}, "acceptance-evidence": {"version": "1", "source_path_prefix": "/result/evidence_content"}, "acceptance-evidence-digest": {"version": "1", "source_path_prefix": "/result/evidence_sha256"}, "acceptance-status": {"version": "1", "source_path_prefix": "/result/acceptance_status"}},"requires": {}},
-    "M12": {"provides": {**_GENERIC, "diagnostic-report": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M12": {"provides": {**_GENERIC, "diagnostic-report": {"version": "1", "source_path_prefix": "/result"}, "acceptance-evidence": {"version": "1", "source_path_prefix": "/result/evidence_content"}, "acceptance-evidence-digest": {"version": "1", "source_path_prefix": "/result/evidence_sha256"}, "acceptance-status": {"version": "1", "source_path_prefix": "/result/acceptance_status"}}, "requires": {}},
     "M13": {
         "provides": {
             **_GENERIC,
@@ -108,7 +108,7 @@ ENGINE_CAPABILITY_REGISTRY: dict[str, dict[str, Any]] = {
         "required_payload_fields": ["files"],
     },
     "M17": {"provides": {**_GENERIC, "attestation-report": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
-    "M18": {"provides": {**_GENERIC, "telemetry-report": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M18": {"provides": {**_GENERIC, "telemetry-report": {"version": "1", "source_path_prefix": "/result"}, "acceptance-evidence": {"version": "1", "source_path_prefix": "/result/evidence_content"}, "acceptance-evidence-digest": {"version": "1", "source_path_prefix": "/result/evidence_sha256"}, "acceptance-status": {"version": "1", "source_path_prefix": "/result/acceptance_status"}}, "requires": {}},
     "M19": {"provides": {**_GENERIC, "quantized-model": {"version": "1", "source_path_prefix": "/result/quantized_json_base64"}}, "requires": {}},
     "M20": {
         "provides": {**_GENERIC, "compressed-artifact": {"version": "1", "source_path_prefix": "/result"}},
