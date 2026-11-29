@@ -38,6 +38,16 @@ class EngineRuntimeTests(unittest.TestCase):
             self.assertFalse(order["execution_authorized"])
             self.assertEqual(len(order["work_order_sha256"]), 64)
 
+    def test_work_order_hash_is_stable_for_identical_inputs(self):
+        context = {"mission_id": "UF-PROJ-2703", "payload": {"request": "same request"}}
+        first = dispatch_engine("M01", context)
+        second = dispatch_engine("M01", context)
+        self.assertEqual(first["work_order_sha256"], second["work_order_sha256"])
+
+    def test_batch_rejects_non_string_ids_without_runtime_error(self):
+        with self.assertRaises(EngineDispatchError):
+            dispatch_engines([["M01"]], {"mission_id": "UF-PROJ-2704", "payload": {}})
+
     def test_dispatch_rejects_unknown_engine(self):
         with self.assertRaises(EngineDispatchError):
             dispatch_engine("M99", {"mission_id": "UF-PROJ-2700", "payload": {}})
