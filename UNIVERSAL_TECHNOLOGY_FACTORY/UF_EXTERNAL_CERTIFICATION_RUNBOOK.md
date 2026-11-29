@@ -22,7 +22,7 @@ A producer CI pass is not an independent audit. A test-generated RSA key is not 
 
 ## Reproducible G23 validator distribution
 
-The candidate repository now contains `tools/package_uf_g23_validator_distribution.py`. It builds a deterministic, standard-library-only ZIP containing exactly the standalone G23 readback validator, the separate G23 signing utility, and a machine-readable inventory with per-file SHA-256 values. It excludes candidate runtime code and all private keys. The archive is a transport package, not a trust anchor.
+The candidate repository now contains `tools/package_uf_g23_validator_distribution.py`. It builds a deterministic ZIP containing the standalone G23 readback validator, the G23 signing utility, the AWS KMS RSA signing adapter, and a machine-readable inventory with per-file SHA-256 values. The Python code uses the standard library; the KMS signing path additionally requires the AWS CLI and OpenSSL. It excludes candidate runtime code and all private keys. The archive is a transport package, not a trust anchor.
 
 Build it from the exact reviewed source revision:
 
@@ -34,7 +34,7 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/tools/package_uf_g23_validator_distribution.
 sha256sum /secure-output/uf-g23-validator-distribution.zip
 ```
 
-The archive inventory binds both source files to the exact `source_commit`; the evaluator must verify that it matches the reviewed commit. The builder prints the archive SHA-256, size, inventory SHA-256 and the mandatory `REQUIRES_OUT_OF_BAND_SHA256_PIN` status. The independent G23 authority must inspect the source, reproduce the archive, compare the digest through an authenticated channel, and pin that digest outside the candidate repository before relying on this distribution. A digest copied only from the candidate PR, its workflow, or its artifact metadata is not an independent trust decision. The G23 evaluator must record the pinned distribution digest and use it as `--validator-trust-root-sha`. The distribution builder itself is not the validator and its PASS does not establish trust.
+The archive inventory binds all three source files to the exact `source_commit`; the evaluator must verify that it matches the reviewed commit. The builder prints the archive SHA-256, size, inventory SHA-256 and the mandatory `REQUIRES_OUT_OF_BAND_SHA256_PIN` status. The independent G23 authority must inspect the source, reproduce the archive, compare the digest through an authenticated channel, and pin that digest outside the candidate repository before relying on this distribution. A digest copied only from the candidate PR, its workflow, or its artifact metadata is not an independent trust decision. The G23 evaluator must record the pinned distribution digest and use it as `--validator-trust-root-sha`. The distribution builder itself is not the validator and its PASS does not establish trust.
 
 
 ## Producer-side real-bundle preflight
