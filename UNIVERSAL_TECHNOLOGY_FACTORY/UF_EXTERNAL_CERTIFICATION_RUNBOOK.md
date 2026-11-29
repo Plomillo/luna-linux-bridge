@@ -191,6 +191,8 @@ The workflow is fail-closed and uses four isolated jobs:
 
 ### Required protected-environment configuration
 
+The privileged workflow is additionally fail-closed behind repository variable `UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED`. Leave it unset or set it to anything other than the exact string `true` while configuring the authorities. Set it to `true` only after both environments, reviewer policies, independent keys, trusted source pins, and public trust-store pins have been verified. This prevents a newly merged workflow from attempting authority jobs against incomplete configuration.
+
 A repository administrator must configure both GitHub Actions environments before activation:
 
 - `uf-g23-authority`: required reviewers for the G23 authority; prevent self-review where the repository plan/settings permit; add environment secrets `UF_G23_VALIDATOR_SOURCE_COMMIT`, `UF_G23_VALIDATOR_DISTRIBUTION_SHA256`, `UF_G23_EVALUATOR_ID`, `UF_G23_PRIVATE_KEY_PEM`, and `UF_G23_KEY_ID`.
