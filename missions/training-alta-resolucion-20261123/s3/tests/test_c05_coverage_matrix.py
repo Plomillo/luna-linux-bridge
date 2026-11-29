@@ -18,9 +18,9 @@ def test_coverage_matrix_accounts_for_every_source_case_without_promoting_missin
         f"MGL5-INF-{number:04d}" for number in range(1, 1001)
     ]
     assert summary["counts"]["source_defined"] == 1000
-    assert summary["counts"]["normal_spec_defined"] == 290
+    assert summary["counts"]["normal_spec_defined"] == 291
     assert summary["counts"]["ready_for_execution"] == 290
-    assert summary["counts"]["blocked"] == 710
+    assert summary["counts"]["blocked"] == 709
     assert summary["counts"]["interpreter_candidates"] == 16
     assert summary["counts"]["interpreter_ready"] == 16
     assert summary["counts"]["interpreter_blocked"] == 0
@@ -54,6 +54,7 @@ def test_coverage_matrix_identifies_missing_plan_and_control_reasons():
     assert by_id["MGL5-INF-0228"]["ready_for_execution"] is True
     assert by_id["MGL5-INF-0231"]["ready_for_execution"] is True
     assert by_id["MGL5-INF-0230"]["ready_for_execution"] is True
+    assert by_id["MGL5-INF-0265"]["ready_for_execution"] is True
     assert by_id["MGL5-INF-0121"]["ready_for_execution"] is True
     assert by_id["MGL5-INF-0126"]["ready_for_execution"] is True
     assert by_id["MGL5-INF-0106"]["interpreter_status"] == "READY"
