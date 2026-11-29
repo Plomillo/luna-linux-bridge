@@ -219,6 +219,7 @@ def execute_artifact_lifecycle(payload: dict[str, Any], mission_id: str, authori
         if tombstone.get("mission_id") != mission_id or tombstone.get("manifest_sha256") != manifest["manifest_sha256"]:
             raise ArtifactStoreError("tombstone identity or manifest binding mismatch")
         shutil.rmtree(loaded_store_dir)
+        shutil.rmtree(root / "restores" / store_id, ignore_errors=True)
         return {
             "operation": operation, "lifecycle_status": "PURGED", "store_id": store_id,
             "manifest_sha256": manifest["manifest_sha256"], "tombstone_sha256": tombstone["tombstone_sha256"],
