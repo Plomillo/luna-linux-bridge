@@ -8,7 +8,7 @@ def tcp_refused_oracle(arguments: dict, observed: dict) -> dict:
     if variant == "normal":
         ok = identity and isolated and observed.get("connected") is False and observed.get("connect_error") == "ECONNREFUSED"
     elif variant == "negative":
-        ok = identity and isolated and observed.get("connected") is False and observed.get("connect_error") == "ECONNREFUSED"
+        ok = identity and isolated and observed.get("connected") is True and observed.get("connect_error") is None
     elif variant == "boundary":
         ok = identity and isolated and observed.get("connected") is False and observed.get("connect_error") == "ECONNREFUSED" and observed.get("elapsed_ms", 99999) < arguments.get("fixture", {}).get("timeout_seconds", 0.2) * 1000
     else:

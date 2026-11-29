@@ -68,6 +68,16 @@ def _json(data: bytes | None) -> dict | None:
 
 
 def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_status: str | None) -> bool:
+    if expect.startswith("d06-tcp-"):
+        variant = expect.split("-")[-1]
+        if lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        if observed.get("case_id") != "MGL5-INF-0265" or observed.get("variant") != variant:
+            return False
+        if variant == "negative":
+            return observed.get("connected") is True and observed.get("connect_error") is None
+        return observed.get("connected") is False and observed.get("connect_error") == "ECONNREFUSED" and observed.get("loopback_only") is True
+
     """Independent control adjudication; unknown expectation IDs fail closed."""
     # A negative control may be rejected by the normal oracle while still
     # satisfying its own independently specified negative/boundary contract.
