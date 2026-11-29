@@ -55,8 +55,8 @@ def build_distribution(root: Path, output: Path) -> dict:
     for component in (output, *output.parents):
         if component.is_symlink():
             raise DistributionError(f"output path contains symlink: {component}")
-    if output.exists() and not output.is_file():
-        raise DistributionError("output must be a regular file when it exists")
+    if output.exists():
+        raise DistributionError("output already exists; refusing to overwrite an existing artifact")
     if output in (root, *root.parents):
         raise DistributionError("output cannot replace the source root")
 
