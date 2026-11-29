@@ -11,7 +11,7 @@ AUTH = {"approved": True, "mission_id": MISSION, "engine_ids": ["M03", "M14", "M
 CAPABILITIES = {"acceptance-evidence": "1", "acceptance-evidence-digest": "1", "acceptance-status": "1"}
 
 def media_payloads():
-    ppm = b"P6\\n2 1\\n255\\n" + bytes([255, 0, 0, 0, 255, 0])
+    ppm = b"P6\n2 1\n255\n" + bytes([255, 0, 0, 0, 255, 0])
     wav_buffer = io.BytesIO()
     with wave.open(wav_buffer, "wb") as audio:
         audio.setnchannels(1); audio.setsampwidth(2); audio.setframerate(8000)
@@ -23,7 +23,7 @@ def media_payloads():
 
 def boundary_payload(engine_id):
     if engine_id == "M25":
-        raw = b"P6\\n20000 10000\\n255\\n"
+        raw = b"P6\n20000 10000\n255\n"
         return {"image_base64": base64.b64encode(raw).decode("ascii"), "transform": "inspect"}
     if engine_id == "M26":
         buffer = io.BytesIO()
