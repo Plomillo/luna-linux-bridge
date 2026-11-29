@@ -1502,11 +1502,154 @@ def _m03_result_status(receipt: dict[str, Any]) -> str:
     return "PASS"
 
 
+def _m03_runtime_capability_resolution(
+    components: list[dict[str, Any]],
+    component_order: list[str],
+    by_id: dict[str, dict[str, Any]],
+    ancestors: dict[str, set[str]],
+) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]]]:
+    from .capability_registry import ENGINE_CAPABILITY_REGISTRY, validate_runtime_registry
+
+    try:
+        registry_summary = validate_runtime_registry(set(_ADAPTERS))
+    except ValueError as exc:
+        raise EngineExecutionError(f"M03 runtime capability registry is inconsistent: {exc}") from exc
+
+    component_checks = []
+    capability_checks = []
+    for component_id in component_order:
+        item = by_id[component_id]
+        engine_id = item.get("engine_id")
+        payload = item.get("payload")
+        provides = item.get("provides", {})
+        requires = item.get("requires", {})
+        bindings = item.get("input_bindings", [])
+        problems = []
+
+        if not isinstance(engine_id, str) or engine_id not in _ADAPTERS or engine_id == "M03":
+            problems.append({"status": "UNREGISTERED_ENGINE", "engine_id": engine_id})
+            component_checks.append({"component_id": component_id, "status": "BLOCKED", "problems": problems})
+            continue
+        registry_entry = ENGINE_CAPABILITY_REGISTRY.get(engine_id)
+        if not isinstance(payload, dict):
+            problems.append({"status": "INVALID_PAYLOAD"})
+            payload = {}
+        else:
+            _canonical_hash(payload)
+        if not isinstance(provides, dict) or not isinstance(requires, dict):
+            problems.append({"status": "INVALID_CAPABILITY_MAP"})
+            provides, requires = {}, {}
+        if not isinstance(bindings, list) or len(bindings) > 128:
+            problems.append({"status": "INVALID_INPUT_BINDINGS"})
+            bindings = []
+        required_payload_fields = registry_entry.get("required_payload_fields", [])
+        missing_fields = sorted(field for field in required_payload_fields if field not in payload)
+        if missing_fields:
+            problems.append({"status": "MISSING_RUNTIME_INPUTS", "fields": missing_fields})
+
+        for capability, version in sorted(provides.items()):
+            supported = registry_entry["provides"].get(capability)
+            if not isinstance(version, str) or supported is None or version != supported["version"]:
+                problems.append({
+                    "status": "UNSUPPORTED_PROVIDED_CAPABILITY",
+                    "capability": capability,
+                    "declared_version": version,
+                })
+        for capability, version in sorted(requires.items()):
+            supported = registry_entry["requires"].get(capability)
+            if not isinstance(version, str) or supported is None or version != supported["version"]:
+                problems.append({
+                    "status": "UNSUPPORTED_REQUIRED_CAPABILITY",
+                    "capability": capability,
+                    "declared_version": version,
+                })
+
+        if problems:
+            component_checks.append({"component_id": component_id, "engine_id": engine_id, "status": "BLOCKED", "problems": problems})
+            continue
+
+        binding_targets = set()
+        for binding in bindings:
+            if not isinstance(binding, dict) or set(binding) != {"from_component", "source_path", "target_path"}:
+                problems.append({"status": "INVALID_BINDING_SCHEMA"})
+                continue
+            target = binding["target_path"]
+            if not isinstance(target, str) or not target.startswith("/") or len(target) > 1024 or target in binding_targets:
+                problems.append({"status": "INVALID_OR_DUPLICATE_BINDING_TARGET", "target_path": target})
+                continue
+            binding_targets.add(target)
+
+        for capability, required_version in sorted(requires.items()):
+            contract = registry_entry["requires"][capability]
+            provider_candidates = sorted(
+                provider_id for provider_id in ancestors[component_id]
+                if capability in by_id[provider_id].get("provides", {})
+                and by_id[provider_id]["provides"].get(capability) == required_version
+            )
+            provider_candidates = [
+                provider_id for provider_id in provider_candidates
+                if by_id[provider_id].get("engine_id") in _ADAPTERS
+                and capability in ENGINE_CAPABILITY_REGISTRY[by_id[provider_id]["engine_id"]]["provides"]
+            ]
+            status = "UNSATISFIED"
+            matched_provider = None
+            if len(provider_candidates) > 1:
+                status = "AMBIGUOUS"
+            elif len(provider_candidates) == 1:
+                matched_provider = provider_candidates[0]
+                provider_engine = by_id[matched_provider]["engine_id"]
+                provider_contract = ENGINE_CAPABILITY_REGISTRY[provider_engine]["provides"][capability]
+                matching_bindings = [
+                    binding for binding in bindings
+                    if isinstance(binding, dict)
+                    and binding.get("from_component") == matched_provider
+                    and isinstance(binding.get("source_path"), str)
+                    and binding["source_path"].startswith(provider_contract["source_path_prefix"])
+                    and isinstance(binding.get("target_path"), str)
+                    and binding["target_path"].startswith(contract["target_path_prefix"])
+                ]
+                if len(matching_bindings) == 1:
+                    status = "SATISFIED"
+                elif not matching_bindings:
+                    status = "BINDING_MISSING"
+                else:
+                    status = "AMBIGUOUS_BINDING"
+            capability_checks.append({
+                "component_id": component_id,
+                "engine_id": engine_id,
+                "capability": capability,
+                "required_version": required_version,
+                "provider_candidates": provider_candidates,
+                "selected_provider": matched_provider,
+                "status": status,
+            })
+        if not requires and bindings:
+            problems.append({"status": "UNDECLARED_INPUT_BINDING"})
+        if any(check["component_id"] == component_id and check["status"] != "SATISFIED" for check in capability_checks):
+            problems.append({"status": "CAPABILITY_RESOLUTION_FAILED"})
+        component_checks.append({
+            "component_id": component_id,
+            "engine_id": engine_id,
+            "status": "BLOCKED" if problems else "REGISTERED_AND_RESOLVABLE",
+            "problems": problems,
+            "registered_provides": sorted(registry_entry["provides"]),
+            "registered_requires": sorted(registry_entry["requires"]),
+        })
+
+    unresolved = [
+        item for item in capability_checks if item["status"] != "SATISFIED"
+    ] + [
+        {"component_id": item["component_id"], **problem}
+        for item in component_checks for problem in item["problems"]
+    ]
+    return registry_summary, component_checks, capability_checks, unresolved
+
+
 def _execute_m03(payload: dict[str, Any], mission_id: str, authorization: Any) -> dict[str, Any]:
-    """Resolve and, when explicitly requested, execute a built-in component DAG."""
-    operation = payload.get("operation", "RESOLVE_DEPENDENCIES")
-    if operation not in {"RESOLVE_DEPENDENCIES", "EXECUTE_COMPONENT_GRAPH"}:
-        raise EngineExecutionError("M03 operation must be RESOLVE_DEPENDENCIES or EXECUTE_COMPONENT_GRAPH")
+    """Resolve registered runtime capabilities, then optionally execute a built-in component DAG."""
+    operation = payload.get("operation", "GRAPH_PREFLIGHT_ONLY")
+    if operation not in {"GRAPH_PREFLIGHT_ONLY", "RESOLVE_DEPENDENCIES", "EXECUTE_COMPONENT_GRAPH"}:
+        raise EngineExecutionError("M03 operation must be GRAPH_PREFLIGHT_ONLY, RESOLVE_DEPENDENCIES or EXECUTE_COMPONENT_GRAPH")
     graph_payload = {key: value for key, value in payload.items() if key != "operation"}
     try:
         result = process_engine("M03", graph_payload)
@@ -1517,22 +1660,23 @@ def _execute_m03(payload: dict[str, Any], mission_id: str, authorization: Any) -
     components = graph_payload["components"]
     by_id = {item["id"]: item for item in components}
     compatibility = result["compatibility_checks"]
-    unresolved = [item for item in compatibility if item["status"] != "SATISFIED"]
-    if operation == "RESOLVE_DEPENDENCIES":
-        return {"engine_id": "M03", "operation": operation,
-                "dependency_inventory": inventory, "compatibility_checks": compatibility,
-                "resolution_status": "RESOLVED", "execution_performed": False,
-                "capability_status": "SATISFIED" if not unresolved else "UNSATISFIED",
-                "unresolved_capabilities": unresolved, "certification_status": "NOT_CERTIFIED"}
-    if unresolved:
-        return {"engine_id": "M03", "operation": operation,
-                "dependency_inventory": inventory, "compatibility_checks": compatibility,
-                "resolution_status": "BLOCKED", "execution_performed": False,
-                "unresolved_capabilities": unresolved, "certification_status": "NOT_CERTIFIED"}
+
+    if operation == "GRAPH_PREFLIGHT_ONLY":
+        return {
+            "engine_id": "M03",
+            "operation": operation,
+            "dependency_inventory": inventory,
+            "compatibility_checks": compatibility,
+            "resolution_status": "GRAPH_VALIDATED_ONLY",
+            "capability_status": "NOT_EVALUATED",
+            "execution_performed": False,
+            "runtime_capability_registry": None,
+            "certification_status": "NOT_CERTIFIED",
+        }
 
     allowed = authorization.get("engine_ids") if isinstance(authorization, dict) else None
-    if not isinstance(allowed, list):
-        raise EngineExecutionError("M03 graph execution requires an explicit engine allowlist")
+    if not isinstance(allowed, list) or any(not isinstance(engine_id, str) for engine_id in allowed):
+        raise EngineExecutionError("M03 runtime resolution requires an explicit engine allowlist")
     allowed_set = set(allowed)
     ancestors: dict[str, set[str]] = {}
     for component_id in component_order:
@@ -1549,29 +1693,45 @@ def _execute_m03(payload: dict[str, Any], mission_id: str, authorization: Any) -
         item = by_id[component_id]
         if set(item) - {"id", "depends_on", "provides", "requires", "engine_id", "payload", "input_bindings"}:
             raise EngineExecutionError(f"M03 component {component_id} contains unsupported fields")
-        engine_id = item.get("engine_id")
-        if not isinstance(engine_id, str) or engine_id not in _ADAPTERS or engine_id == "M03":
-            raise EngineExecutionError(f"M03 component {component_id} must select a non-recursive registered engine")
-        if engine_id not in allowed_set:
-            raise EngineExecutionError(f"M03 authorization does not cover component engine {engine_id}")
-        component_payload = item.get("payload")
-        if not isinstance(component_payload, dict):
-            raise EngineExecutionError(f"M03 component {component_id} payload must be an object")
-        _canonical_hash(component_payload)
-        bindings = item.get("input_bindings", [])
-        if not isinstance(bindings, list) or len(bindings) > 128:
-            raise EngineExecutionError(f"M03 component {component_id} input_bindings must be an array up to 128")
-        binding_targets: set[str] = set()
-        for binding in bindings:
-            if not isinstance(binding, dict) or set(binding) != {"from_component", "source_path", "target_path"}:
-                raise EngineExecutionError(f"M03 component {component_id} binding schema is invalid")
-            source = binding["from_component"]
-            target = binding["target_path"]
-            if (not isinstance(source, str) or source not in ancestors[component_id]
-                    or not isinstance(target, str) or not target.startswith("/")
-                    or len(target) > 1024 or target in binding_targets):
-                raise EngineExecutionError(f"M03 component {component_id} binding must target a unique input from a dependency ancestor")
-            binding_targets.add(target)
+        if item.get("engine_id") not in allowed_set:
+            raise EngineExecutionError(f"M03 authorization does not cover component engine {item.get('engine_id')!r}")
+
+    registry_summary, component_checks, capability_checks, unresolved = _m03_runtime_capability_resolution(
+        components, component_order, by_id, ancestors
+    )
+    unresolved.extend(item for item in compatibility if item["status"] != "SATISFIED")
+    capability_status = "SATISFIED" if not unresolved else "UNSATISFIED"
+    if unresolved:
+        return {
+            "engine_id": "M03",
+            "operation": operation,
+            "dependency_inventory": inventory,
+            "compatibility_checks": compatibility,
+            "runtime_capability_registry": registry_summary,
+            "component_runtime_checks": component_checks,
+            "runtime_capability_checks": capability_checks,
+            "resolution_status": "BLOCKED",
+            "capability_status": capability_status,
+            "execution_performed": False,
+            "unresolved_capabilities": unresolved,
+            "certification_status": "NOT_CERTIFIED",
+        }
+
+    if operation == "RESOLVE_DEPENDENCIES":
+        return {
+            "engine_id": "M03",
+            "operation": operation,
+            "dependency_inventory": inventory,
+            "compatibility_checks": compatibility,
+            "runtime_capability_registry": registry_summary,
+            "component_runtime_checks": component_checks,
+            "runtime_capability_checks": capability_checks,
+            "resolution_status": "RESOLVED",
+            "capability_status": "SATISFIED",
+            "execution_performed": False,
+            "unresolved_capabilities": [],
+            "certification_status": "NOT_CERTIFIED",
+        }
 
     component_receipts: dict[str, dict[str, Any]] = {}
     execution_order = []
@@ -1590,7 +1750,8 @@ def _execute_m03(payload: dict[str, Any], mission_id: str, authorization: Any) -
         status = _m03_result_status(child)
         component_receipts[component_id] = child
         execution_order.append({
-            "component_id": component_id, "engine_id": engine_id,
+            "component_id": component_id,
+            "engine_id": engine_id,
             "receipt_sha256": child["receipt_sha256"],
             "result_sha256": _canonical_hash(child["result"]),
             "functional_status": status,
@@ -1602,16 +1763,26 @@ def _execute_m03(payload: dict[str, Any], mission_id: str, authorization: Any) -
     all_completed = len(execution_order) == len(component_order)
     passed = all_completed and failed_component is None
     return {
-        "engine_id": "M03", "operation": operation, "dependency_inventory": inventory,
-        "compatibility_checks": compatibility, "resolution_status": "RESOLVED",
-        "execution_performed": True, "execution_order": execution_order,
-        "executed_component_count": len(execution_order), "component_count": len(component_order),
+        "engine_id": "M03",
+        "operation": operation,
+        "dependency_inventory": inventory,
+        "compatibility_checks": compatibility,
+        "runtime_capability_registry": registry_summary,
+        "component_runtime_checks": component_checks,
+        "runtime_capability_checks": capability_checks,
+        "resolution_status": "RESOLVED",
+        "capability_status": "SATISFIED",
+        "execution_performed": True,
+        "execution_order": execution_order,
+        "executed_component_count": len(execution_order),
+        "component_count": len(component_order),
         "failed_component": failed_component,
         "result": "PASS" if passed else "FAIL",
         "downstream_execution_aborted": not all_completed,
         "component_receipts": component_receipts,
         "certification_status": "NOT_CERTIFIED",
     }
+
 
 def _execute_m10(payload: dict[str, Any]) -> dict[str, Any]:
     """Compile bounded Python sources to hash-based bytecode; never execute them."""
