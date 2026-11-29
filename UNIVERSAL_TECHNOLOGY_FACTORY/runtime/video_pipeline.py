@@ -189,14 +189,16 @@ def _parse_stsz(data: bytes, box: dict[str, Any]) -> dict[str, int]:
     if len(payload) < 12:
         raise VideoPipelineError("stsz box is truncated")
     sample_size, count = struct.unpack_from(">II", payload, 4)
+    if count > 1_000_000:
+        raise VideoPipelineError("stsz sample count exceeds one million entries")
     expected = 12 if sample_size else 12 + count * 4
     if len(payload) != expected:
         raise VideoPipelineError("stsz sample-size table length does not match its count")
     if sample_size:
         sample_payload_bytes = sample_size * count
     else:
-        sizes = struct.unpack_from(">" + "I" * count, payload, 12) if count else ()
-        sample_payload_bytes = sum(sizes)
+        sizes = struct.iter_unpack(">I", payload[12:]) if count else ()
+        sample_payload_bytes = sum(item[0] for item in sizes)
     if sample_payload_bytes > _MAX_VIDEO_BYTES:
         raise VideoPipelineError("declared sample payload exceeds MP4 parser bounds")
     return {
