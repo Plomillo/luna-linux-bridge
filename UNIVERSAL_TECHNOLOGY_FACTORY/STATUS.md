@@ -295,3 +295,14 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Emits individual outputs under `artifacts/document/`, package ZIP, and `evidence/document-render-receipt.json`.
 - Added tests for rendering/escaping/package contents/hash integrity, unresolved citation rejection, invalid URI, duplicate JSON keys, wrong engine authorization and end-to-end orchestration.
 - Scope: structured plain text and simple hyphen bullet rendering; no full CommonMark, DOCX/PDF typesetting, source retrieval or factual accuracy certification.
+
+## F08 container topology and resource-plan pipeline — implementation slice
+
+- Added `runtime/infrastructure_pipeline.py`, wired into `run-pipeline BUILD_CONTAINER_TOPOLOGY`.
+- Requires digest-pinned image references, unique service IDs and host ports, bounded port maps, CPU/memory per service and aggregate budgets.
+- M03 resolves service DAG/topological order; M11 enforces exact interface-version compatibility; M15 records heuristic threat candidates; M16 produces and verifies a deterministic ZIP.
+- Generates Compose YAML, topology descriptor and threat-screen artifact under `artifacts/infrastructure/`.
+- Rejects incompatible interfaces, unpinned images, duplicate host-port/protocol assignments, invalid ports and CPU/memory budget overruns.
+- Preserves M15 mandatory human review as `REVIEW_REQUIRED`; no automatic risk acceptance.
+- Tests cover topology/package creation, interface rejection, unpinned images, port collision, resource budget overflow, wrong authorization and orchestration/sealing.
+- Scope: topology/IaC descriptor generation only. No image pull, container start, cloud provisioning, deployment, runtime acceptance or certification.
