@@ -843,7 +843,137 @@ def _execute_m27(payload: dict[str, Any]) -> dict[str, Any]:
             "container_header_valid": "moov" in kinds and "mdat" in kinds,
             "size_bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), "video_rendered": False}
 
+def _execute_m01_semantic(payload: dict[str, Any]) -> dict[str, Any]:
+    required = {"operation", "encoder", "request", "prototypes", "decision_thresholds"}
+    if set(payload) != required or payload.get("operation") != "CLASSIFY_EMBEDDING":
+        raise EngineExecutionError("M01 semantic mode requires the exact CLASSIFY_EMBEDDING schema")
+    encoder = payload["encoder"]
+    encoder_keys = {"model_id", "revision", "artifact_sha256", "dimension", "normalization"}
+    if not isinstance(encoder, dict) or set(encoder) != encoder_keys:
+        raise EngineExecutionError("M01 encoder descriptor has an invalid schema")
+    model_id, revision, artifact_sha = encoder["model_id"], encoder["revision"], encoder["artifact_sha256"]
+    dimension = encoder["dimension"]
+    if (not isinstance(model_id, str) or not model_id.strip() or len(model_id) > 256
+            or not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40,64}", revision)
+            or not isinstance(artifact_sha, str) or not _SHA256.fullmatch(artifact_sha)
+            or isinstance(dimension, bool) or not isinstance(dimension, int) or not 2 <= dimension <= 4096
+            or encoder["normalization"] != "L2_UNIT"):
+        raise EngineExecutionError("M01 encoder model identity, digest, dimension or normalization is invalid")
+    encoder_digest = _canonical_hash(encoder)
+
+    def vector(value: Any, label: str) -> list[float]:
+        if not isinstance(value, list) or len(value) != dimension:
+            raise EngineExecutionError(f"M01 {label} must contain exactly {dimension} dimensions")
+        numbers = []
+        for index, item in enumerate(value):
+            if isinstance(item, bool) or not isinstance(item, (int, float)):
+                raise EngineExecutionError(f"M01 {label}[{index}] must be numeric")
+            number = float(item)
+            if not __import__("math").isfinite(number) or abs(number) > 1.0:
+                raise EngineExecutionError(f"M01 {label}[{index}] must be finite and bounded by 1")
+            numbers.append(number)
+        norm = __import__("math").sqrt(sum(item * item for item in numbers))
+        if abs(norm - 1.0) > 0.01:
+            raise EngineExecutionError(f"M01 {label} must be L2-normalized")
+        return numbers
+
+    request = payload["request"]
+    if not isinstance(request, dict) or set(request) != {"text", "embedding", "encoder_sha256"}:
+        raise EngineExecutionError("M01 request must contain text, embedding and encoder_sha256")
+    text_value = request["text"]
+    if not isinstance(text_value, str) or not text_value.strip() or len(text_value) > 16384:
+        raise EngineExecutionError("M01 request text must be non-empty and bounded")
+    if request["encoder_sha256"] != encoder_digest:
+        raise EngineExecutionError("M01 request embedding encoder does not match the declared encoder")
+    request_vector = vector(request["embedding"], "request embedding")
+    prototypes = payload["prototypes"]
+    if not isinstance(prototypes, list) or not 2 <= len(prototypes) <= 512:
+        raise EngineExecutionError("M01 prototypes must contain 2..512 labeled semantic vectors")
+    groups: dict[str, dict[str, list[dict[str, Any]]]] = {"intent": {}, "family": {}}
+    ids = set()
+    allowed_intents = {"CREATE", "VALIDATE", "TRANSFORM", "INTEGRATE", "DIAGNOSE", "TRAIN", "ANALYZE", "DEPLOY"}
+    allowed_families = {f"F{i:02d}" for i in range(1, 15)}
+    for index, item in enumerate(prototypes):
+        expected = {"prototype_id", "kind", "label", "embedding", "encoder_sha256", "source_count", "source_sha256"}
+        if not isinstance(item, dict) or set(item) != expected:
+            raise EngineExecutionError(f"M01 prototypes[{index}] has an invalid schema")
+        prototype_id, kind, label = item["prototype_id"], item["kind"], item["label"]
+        if (not isinstance(prototype_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,128}", prototype_id)
+                or prototype_id in ids or kind not in groups
+                or not isinstance(label, str)
+                or (kind == "intent" and label not in allowed_intents)
+                or (kind == "family" and label not in allowed_families)
+                or item["encoder_sha256"] != encoder_digest
+                or isinstance(item["source_count"], bool) or not isinstance(item["source_count"], int)
+                or not 1 <= item["source_count"] <= 100000
+                or not isinstance(item["source_sha256"], str) or not _SHA256.fullmatch(item["source_sha256"])):
+            raise EngineExecutionError(f"M01 prototypes[{index}] identity, category or provenance is invalid")
+        ids.add(prototype_id)
+        embedded = vector(item["embedding"], f"prototype {prototype_id} embedding")
+        groups[kind].setdefault(label, []).append({
+            "prototype_id": prototype_id, "vector": embedded,
+            "source_count": item["source_count"], "source_sha256": item["source_sha256"],
+        })
+    for kind, categories in groups.items():
+        if len(categories) < 2:
+            raise EngineExecutionError(f"M01 requires at least two semantic {kind} categories")
+
+    thresholds = payload["decision_thresholds"]
+    if not isinstance(thresholds, dict) or set(thresholds) != {"min_similarity", "min_margin"}:
+        raise EngineExecutionError("M01 decision_thresholds must contain min_similarity and min_margin")
+    minimum_similarity, minimum_margin = thresholds["min_similarity"], thresholds["min_margin"]
+    if any(isinstance(item, bool) or not isinstance(item, (int, float)) or not __import__("math").isfinite(item) or not 0 <= item <= 1
+           for item in (minimum_similarity, minimum_margin)):
+        raise EngineExecutionError("M01 semantic decision thresholds must be finite values in [0, 1]")
+
+    def classify(kind: str) -> dict[str, Any]:
+        scores = []
+        for label, records in groups[kind].items():
+            ranked = sorted(
+                (sum(left * right for left, right in zip(request_vector, record["vector"]))
+                 for record in records), reverse=True
+            )
+            scores.append({"label": label, "similarity": max(-1.0, min(1.0, ranked[0])),
+                           "prototype_count": len(records),
+                           "prototype_ids": sorted(record["prototype_id"] for record in records)})
+        scores.sort(key=lambda item: (-item["similarity"], item["label"]))
+        best = scores[0]
+        second = scores[1]["similarity"]
+        margin = best["similarity"] - second
+        if best["similarity"] < minimum_similarity:
+            decision, selected = "UNCLASSIFIED", None
+        elif margin < minimum_margin:
+            decision, selected = "AMBIGUOUS", None
+        else:
+            decision, selected = "CLASSIFIED", best["label"]
+        return {"decision": decision, "selected_category": selected,
+                "top_similarity": best["similarity"], "margin": margin,
+                "candidates": scores[:5]}
+
+    intent = classify("intent")
+    family = classify("family")
+    decisions = {intent["decision"], family["decision"]}
+    overall = "CLASSIFIED" if decisions == {"CLASSIFIED"} else ("AMBIGUOUS" if "AMBIGUOUS" in decisions else "UNCLASSIFIED")
+    return {
+        "engine_id": "M01", "operation": "SEMANTIC_EMBEDDING_CLASSIFICATION",
+        "normalized_request": re.sub(r"\s+", " ", text_value).strip(),
+        "encoder": {"model_id": model_id, "revision": revision, "artifact_sha256": artifact_sha,
+                    "dimension": dimension, "encoder_sha256": encoder_digest},
+        "request_embedding_sha256": _canonical_hash(request["embedding"]),
+        "prototype_manifest_sha256": _canonical_hash([
+            {key: item[key] for key in sorted(item)} for item in prototypes
+        ]),
+        "intent": intent, "family": family, "classification_status": overall,
+        "semantic_vector_inference_performed": True,
+        "encoder_inference_performed": False,
+        "embedding_provenance": "UPSTREAM_DECLARED_NOT_ATTESTED",
+        "execution_authorized": False, "certification_status": "NOT_CERTIFIED",
+    }
+
+
 def _execute_m01(payload: dict[str, Any]) -> dict[str, Any]:
+    if payload.get("operation") == "CLASSIFY_EMBEDDING":
+        return _execute_m01_semantic(payload)
     from .engine_processors import process_engine
     try:
         result = process_engine("M01", payload)
