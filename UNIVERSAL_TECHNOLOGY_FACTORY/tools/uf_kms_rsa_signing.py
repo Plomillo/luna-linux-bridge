@@ -31,7 +31,7 @@ def _aws_json(arguments: list[str]) -> dict[str, Any]:
     return value
 
 
-def _public_numbers(public_der: bytes) -> tuple[str, int, Path]:
+def _public_numbers(public_der: bytes) -> tuple[str, int]:
     with tempfile.TemporaryDirectory(prefix="uf-kms-public-") as directory:
         der_path = Path(directory) / "kms-public.der"
         pem_path = Path(directory) / "kms-public.pem"
@@ -60,7 +60,7 @@ def _public_numbers(public_der: bytes) -> tuple[str, int, Path]:
             raise KmsSigningError("KMS RSA key must be 2048..8192 bits with an odd exponent >= 3")
         # The temporary PEM is consumed by the verification function before
         # this context exits; return only the public numbers here.
-        return modulus, exponent, pem_path
+        return modulus, exponent
 
 
 def kms_public_key(key_id: str) -> tuple[dict[str, Any], bytes]:
@@ -80,7 +80,7 @@ def kms_public_key(key_id: str) -> tuple[dict[str, Any], bytes]:
         der = base64.b64decode(encoded, validate=True)
     except (ValueError, TypeError) as exc:
         raise KmsSigningError("KMS public key is not valid base64") from exc
-    modulus, exponent, _ = _public_numbers(der)
+    modulus, exponent = _public_numbers(der)
     return {"n": modulus, "e": exponent}, der
 
 
