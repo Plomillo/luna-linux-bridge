@@ -23,6 +23,7 @@ AUTH = {
 TOKEN_SPECS = [
     {"name": "NUMBER", "pattern": r"\d+"},
     {"name": "PLUS", "pattern": r"\+"},
+    {"name": "STAR", "pattern": r"\*"},
     {"name": "SLASH", "pattern": r"/"},
 ]
 
