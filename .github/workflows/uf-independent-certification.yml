@@ -238,7 +238,7 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \
+          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \
             --output "$RUNNER_TEMP/uf-authority-environment-policy.json"
 
       - name: Obtain short-lived G23 KMS credentials through GitHub OIDC
@@ -407,7 +407,7 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \
+          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \
             --output "$RUNNER_TEMP/uf-g24-environment-reviewer-policy.json"
 
       - name: Independently review the exact candidate chain
