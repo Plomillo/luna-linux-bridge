@@ -23,17 +23,17 @@ LSA es un método de semántica distribucional, no un LLM ni un generador. Su co
 
 ## Evidencia funcional registrada
 
-Última ejecución aceptada: GitHub Actions run **#1199**, source commit `96e069798bce172012d1ddc070b32dc4f2e9040c` (branch head `0b647dd5e443e00b8996133d0f0f0dbf077dc1c7`).
+Última ejecución aceptada: GitHub Actions run **#1209**, branch head `76bfe377be07a9f3dfc2206793f2ff9c30a6149c`.
 
 - Suite: **297/297 pruebas aprobadas**.
 - Corpus held-out: **114 muestras**.
 - Exactitud conjunta intención/familia: **73,6842 %**.
 - Cobertura de intención: **92,1053 %**.
 - Cobertura de familia: **85,9649 %**.
-- Pico RSS: **46.514.176 bytes**, límite: **268.435.456 bytes**.
-- Artefacto semántico SHA-256: `09ca46304e7f6afd039975ac704e2505d3f9d0762433bf3bc73c5a57915817c8`.
+- Pico RSS: **47.558.656 bytes**, límite: **268.435.456 bytes**.
+- Artefacto semántico SHA-256: `c4daa60adfd0a4fd23e126a6c3c46d9c773edaf35077e12c169368b510cd1fce`.
 - Corpus SHA-256: `72b0abc39440182f19af8c76b45cc50fd0b9f0477604e84b03e575ac23e3fa1c`.
 
 Esta evidencia demuestra aceptación funcional interna del clasificador y su presupuesto de memoria. No constituye validación independiente, atestación externa ni certificación de M01 o de UF completo.
 
-Artefacto de evidencia del run #1199: `uf-m01-semantic-acceptance`, SHA-256 `c92374083199a490aa1b2829b5462ff2e5db2888c183052bc5b74865be96cac0`.
+Artefacto de evidencia del run #1199: `uf-m01-semantic-acceptance`, SHA-256 `9dd24caae8506eb4b5428df9fc53444b3fe7c9da5bd41e0baf83e64f9060d8af`.
