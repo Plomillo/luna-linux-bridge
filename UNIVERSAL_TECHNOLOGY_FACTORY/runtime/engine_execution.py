@@ -1405,11 +1405,24 @@ def _execute_m13(payload: dict[str, Any]) -> dict[str, Any]:
                         "status": "UNCOMPARABLE_ZERO_BASELINE" if change is None else ("REGRESSION" if regression else "WITHIN_BUDGET")})
     regressions = [x for x in metrics if x["status"] == "REGRESSION"]
     incomparable = [x for x in metrics if x["change_percent"] is None]
-    return {"engine_id": "M13", "operation": "METRIC_REGRESSION_COMPARISON",
-            "metrics": metrics, "regression_budget_percent": budget,
-            "regression_count": len(regressions), "incomparable_count": len(incomparable),
-            "result": "FAIL" if regressions else ("INCOMPLETE" if incomparable else "PASS"),
-            "optimization_applied": False}
+    result_status = "FAIL" if regressions or incomparable else "PASS"
+    report = {
+        "schema_version": "1.0",
+        "engine_id": "M13",
+        "operation": "METRIC_REGRESSION_COMPARISON",
+        "metrics": metrics,
+        "regression_budget_percent": budget,
+        "regression_count": len(regressions),
+        "incomparable_count": len(incomparable),
+        "result": result_status,
+        "optimization_applied": False,
+    }
+    report_content = json.dumps(report, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    return {
+        **report,
+        "report_content": report_content,
+        "report_sha256": hashlib.sha256(report_content.encode("utf-8")).hexdigest(),
+    }
 
 def _execute_m15(payload: dict[str, Any]) -> dict[str, Any]:
     assets, boundaries = payload.get("assets"), payload.get("trust_boundaries")
@@ -1537,8 +1550,8 @@ def _m03_result_status(receipt: dict[str, Any]) -> str:
     if not isinstance(result, dict):
         return "PASS"
     explicit = result.get("result")
-    if explicit in {"PASS", "FAIL"}:
-        return explicit
+    if explicit is not None:
+        return "PASS" if explicit == "PASS" else "FAIL"
     for key, passing, failing in (
         ("integrity_status", {"PASS"}, {"FAIL"}),
         ("quality_gate", {"PASS"}, {"FAIL"}),
