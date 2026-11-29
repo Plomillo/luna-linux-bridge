@@ -51,10 +51,16 @@ def run(evidence_out: Path) -> dict[str, Any]:
     busybox_source = Path(shutil.which("busybox") or "/bin/busybox")
     if not busybox_source.is_file():
         raise RuntimeError("busybox-static is required for the M05 rootfs boot witness")
-    kernels = sorted(Path("/boot").glob("vmlinuz-*"))
-    if not kernels:
-        raise RuntimeError("no installed Linux kernel image found under /boot")
-    kernel = kernels[-1]
+    configured_kernel = os.environ.get("UF_M05_KERNEL_PATH")
+    if configured_kernel:
+        kernel = Path(configured_kernel)
+    else:
+        kernels = sorted(Path("/boot").glob("vmlinuz-*"))
+        if not kernels:
+            raise RuntimeError("no installed Linux kernel image found under /boot")
+        kernel = kernels[-1]
+    if not kernel.is_file() or not os.access(kernel, os.R_OK):
+        raise RuntimeError("M05 kernel image is missing or unreadable")
     qemu = shutil.which("qemu-system-x86_64")
     if not qemu:
         raise RuntimeError("qemu-system-x86_64 is required for a real M05 boot test")
