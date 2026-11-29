@@ -192,8 +192,8 @@ def _execute_m04(payload: dict[str, Any]) -> dict[str, Any]:
     python_sources = [{"path": x["path"], "content": x["content"]} for x in normalized if x["path"].endswith(".py")]
     compile_result = _execute_m10({"sources": python_sources}) if python_sources else None
     if compile_result and compile_result["result"] != "PASS":
-        return {"engine_id": "M04", "operation": "SOFTWARE_SOURCE_BUNDLE_VALIDATION", "result": "FAIL",
-                "compile_diagnostics": compile_result["errors"], "artifacts": [], "build_completed": False}
+        return _attach_acceptance_evidence({"engine_id": "M04", "operation": "SOFTWARE_SOURCE_BUNDLE_VALIDATION", "result": "FAIL",
+                "compile_diagnostics": compile_result["errors"], "artifacts": [], "build_completed": False}, accepted=False)
     manifest = [{"path": x["path"], "size": len(x["content"].encode("utf-8")),
                  "sha256": hashlib.sha256(x["content"].encode("utf-8")).hexdigest()} for x in sorted(normalized, key=lambda x: x["path"])]
     buffer = io.BytesIO()
@@ -204,14 +204,14 @@ def _execute_m04(payload: dict[str, Any]) -> dict[str, Any]:
             info.external_attr = 0o100644 << 16
             archive.writestr(info, item["content"].encode("utf-8"))
     bundle = buffer.getvalue()
-    return {"engine_id": "M04", "operation": "SOFTWARE_SOURCE_BUNDLE_BUILD", "result": "PASS",
+    return _attach_acceptance_evidence({"engine_id": "M04", "operation": "SOFTWARE_SOURCE_BUNDLE_BUILD", "result": "PASS",
             "file_count": len(manifest), "manifest": manifest, "manifest_sha256": _canonical_hash(manifest),
             "python_compile_count": len(python_sources), "compile_diagnostics": [],
             "bundle_base64": base64.b64encode(bundle).decode("ascii"),
             "bundle_sha256": hashlib.sha256(bundle).hexdigest(), "bundle_size": len(bundle),
             "source_bundle_validated": True, "source_bundle_created": True,
             "build_completed": True, "build_scope": "DETERMINISTIC_SOURCE_BUNDLE_AND_M10_PYTHON_COMPILATION",
-            "product_tests_executed": False, "acceptance_status": "PENDING_ISOLATED_PRODUCT_ACCEPTANCE"}
+            "product_tests_executed": False, "acceptance_status": "PENDING_ISOLATED_PRODUCT_ACCEPTANCE"}, accepted=True)
 
 def _execute_m06(payload: dict[str, Any], mission_id: str = None, authorization: Any = None) -> dict[str, Any]:
     operation = payload.get("operation", "VALIDATE_ARTIFACT_INTEGRITY")
@@ -247,10 +247,10 @@ def _execute_m06(payload: dict[str, Any], mission_id: str = None, authorization:
         actual = hashlib.sha256(raw).hexdigest()
         if actual != digest: raise EngineExecutionError(f"M06 SHA-256 mismatch for {name}")
         checked.append({"name": name, "size": len(raw), "sha256": actual})
-    return {"engine_id": "M06", "operation": "MODEL_ARTIFACT_INTEGRITY_VALIDATION",
+    return _attach_acceptance_evidence({"engine_id": "M06", "operation": "MODEL_ARTIFACT_INTEGRITY_VALIDATION",
             "model_config_sha256": _canonical_hash(config), "artifact_count": len(checked),
             "total_bytes": total, "artifacts": checked, "manifest_sha256": _canonical_hash(checked),
-            "integrity_status": "PASS", "training_performed": False, "model_quality_validated": False}
+            "integrity_status": "PASS", "training_performed": False, "model_quality_validated": False}, accepted=True)
 
 def _execute_m08(payload: dict[str, Any]) -> dict[str, Any]:
     if payload.get("operation") == "EVALUATE_REGRESSION":
@@ -460,7 +460,7 @@ def _execute_m05(payload: dict[str, Any]) -> dict[str, Any]:
         archive = bytes(buffer)
         if len(archive) > 48_000_000:
             raise EngineExecutionError("M05 generated initramfs exceeds 48 MB")
-        return {
+        return _attach_acceptance_evidence({
             "engine_id": "M05", "operation": "BUILD_NEWC_INITRAMFS", "result": "PASS",
             "detected_format": "NEWC_INITRAMFS", "entry_count": len(manifest),
             "file_count": sum(entry["type"] == "file" for entry in manifest),
@@ -470,7 +470,7 @@ def _execute_m05(payload: dict[str, Any]) -> dict[str, Any]:
             "image_size_bytes": len(archive), "image_sha256": hashlib.sha256(archive).hexdigest(),
             "init_present": True, "init_executable": True, "bootability_verified": False,
             "os_image_built": True, "kernel_boot_tested": False,
-        }
+        }, accepted=True)
     encoded = payload.get("image_base64")
     expected = payload.get("expected_format")
     if not isinstance(encoded, str): raise EngineExecutionError("M05 image_base64 is required")
@@ -487,11 +487,11 @@ def _execute_m05(payload: dict[str, Any]) -> dict[str, Any]:
     if expected is not None and expected not in {"NEWC_INITRAMFS", "SQUASHFS", "ISO9660", "GZIP_COMPRESSED_IMAGE", "XZ_COMPRESSED_IMAGE", "MBR_DISK_IMAGE"}:
         raise EngineExecutionError("M05 expected_format is unsupported")
     match = expected is None or expected == detected
-    return {"engine_id": "M05", "operation": "OS_IMAGE_FORMAT_AND_INTEGRITY_INSPECTION",
+    return _attach_acceptance_evidence({"engine_id": "M05", "operation": "OS_IMAGE_FORMAT_AND_INTEGRITY_INSPECTION",
             "detected_format": detected, "expected_format": expected, "format_match": match,
             "size_bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
             "image_validation": "PASS" if match and detected != "UNKNOWN" else "FAIL",
-            "os_image_built": False, "bootability_verified": False}
+            "os_image_built": False, "bootability_verified": False}, accepted=match and detected != "UNKNOWN")
 
 def _execute_m19(payload: dict[str, Any]) -> dict[str, Any]:
     values = payload.get("values")
