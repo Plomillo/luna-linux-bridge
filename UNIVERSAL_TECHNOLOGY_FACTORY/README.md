@@ -124,3 +124,7 @@ F09 now provides a bounded static scanner producing SARIF 2.1.0 and a hash-bound
 ## Functional F12 composite integration
 
 F12 now resolves declared component dependencies through M03, checks exact-version interface requirements through M11, and builds a deterministic ZIP containing component descriptors and a resolved integration manifest through M16. Unresolved dependencies or interface incompatibilities block package publication. This is descriptor-level integration, not binary linking, executable service deployment, runtime acceptance or certification.
+
+## Functional F04 deterministic agent workflows
+
+F04 now supports declarative multi-step workflows using a closed registry of six in-process UF engine tools. M07 evaluates a default-deny tool policy, M03 resolves step order, and declared step dependencies support constrained output references. Only tools explicitly allowlisted and authorized for the mission can run. This is not an LLM-driven autonomous agent and cannot invoke external tools, shell, network or arbitrary code.
