@@ -20,6 +20,7 @@ UF_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(UF_ROOT))
 
 from runtime.engine_execution import EngineExecutionError, _verify_m17_report_signature, execute_engine
+from runtime.independent_validation import _validate_newc
 from tools.attest_independent_report import attest_report
 
 
@@ -204,6 +205,13 @@ class EngineExecutionTests(unittest.TestCase):
         raw = base64.b64decode(first["image_base64"])
         self.assertEqual(raw[:6], b"070701")
         self.assertEqual(raw, base64.b64decode(second["image_base64"]))
+        with tempfile.TemporaryDirectory() as directory:
+            archive_path = Path(directory) / "initramfs.cpio"
+            archive_path.write_bytes(raw)
+            readback = _validate_newc(archive_path)
+        self.assertTrue(readback["init_present"])
+        self.assertTrue(readback["init_executable"])
+        self.assertEqual(readback["entry_count"], 3)
         self.assertEqual(first["image_sha256"], hashlib.sha256(raw).hexdigest())
         self.assertEqual(first["entry_count"], 3)
         self.assertTrue(first["os_image_built"])
