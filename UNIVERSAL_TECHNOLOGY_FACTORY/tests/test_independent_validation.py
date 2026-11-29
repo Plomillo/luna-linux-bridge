@@ -76,6 +76,12 @@ class IndependentNewcValidationTests(unittest.TestCase):
                 ("bin/sh", b"", stat.S_IFDIR | 0o755),
             ])
 
+    def test_second_pass_rejects_executable_init_with_unknown_format(self):
+        with self.assertRaisesRegex(IndependentValidationError, "neither an ELF executable nor a shebang script"):
+            self._validate([
+                ("init", b"not-an-executable-format", stat.S_IFREG | 0o755),
+            ])
+
 
 class F01IndependentReadbackIntegrationTests(unittest.TestCase):
     def test_orchestrator_report_contains_interpreter_check_from_persisted_cpio(self):
