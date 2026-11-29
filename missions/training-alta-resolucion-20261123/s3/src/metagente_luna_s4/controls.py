@@ -1534,7 +1534,7 @@ def run_controls() -> list[dict]:
             metadata = {
                 "definition": f"{kind.upper()} control {item['expect']}",
                 "expected_behavior": f"accepts({item['expect']!r}, observed, lifecycle_status) is true",
-                "source": f"{__file__}:{spec['case_id']}:{kind}",
+                "source": f"{__file__}:{case_id}:{kind}",
             }
             result = execute(
                 item["capability_id"], item["arguments"], case_id,
