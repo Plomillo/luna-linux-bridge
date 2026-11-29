@@ -183,7 +183,8 @@ def test_d05_environment_variable_is_child_scoped_and_secret_free():
         assert observed["completed"] is True
         assert observed["value"] == expected
         assert observed["secret_leaked"] is False
-        assert os_probe_oracle(arguments, observed)["ok"] is True
+        oracle = os_probe_oracle(arguments, observed)
+        assert oracle["ok"] is (variant != "negative")
         if variant != "normal":
             expectation = f"d05-0233-{variant}"
             assert controls.accepts(expectation, observed, "EXECUTED")
