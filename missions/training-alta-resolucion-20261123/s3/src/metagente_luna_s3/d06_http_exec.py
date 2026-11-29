@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 def http_probe(case_id: str, variant: str, fixture: dict) -> dict:
     allowed = {
         "MGL5-INF-0272", "MGL5-INF-0273", "MGL5-INF-0274",
-        "MGL5-INF-0275", "MGL5-INF-0277", "MGL5-INF-0278", "MGL5-INF-0279",
+        "MGL5-INF-0275", "MGL5-INF-0276", "MGL5-INF-0277", "MGL5-INF-0278", "MGL5-INF-0279",
         "MGL5-INF-0280",
     }
     if case_id not in allowed or variant not in {"normal", "negative", "boundary"}:
@@ -163,7 +163,25 @@ def http_probe(case_id: str, variant: str, fixture: dict) -> dict:
         return result
 
     try:
-        if case_id == "MGL5-INF-0277":
+        if case_id == "MGL5-INF-0276":
+            import socket
+            declared, payload = {"normal": (5, b"abc"), "negative": (2, b"abc"), "boundary": (0, b"")}[variant]
+            raw_request = b"POST /length HTTP/1.1\\r\\nHost: 127.0.0.1\\r\\nContent-Length: " + str(declared).encode() + b"\\r\\nConnection: close\\r\\n\\r\\n" + payload
+            client = socket.create_connection((host, port), timeout=float(fixture.get("timeout_seconds", 2)))
+            client.sendall(raw_request)
+            client.shutdown(socket.SHUT_WR)
+            response_data = bytearray()
+            while True:
+                chunk = client.recv(4096)
+                if not chunk:
+                    break
+                response_data.extend(chunk)
+            client.close()
+            response_head, _, response_body = bytes(response_data).partition(b"\\r\\n\\r\\n")
+            status_line = response_head.split(b"\\r\\n", 1)[0].decode("ascii", "replace")
+            status = int(status_line.split()[1]) if len(status_line.split()) > 1 else 0
+            observed.update({"status": status, "declared_length": declared, "actual_length": len(payload), "length_mismatch": declared != len(payload), "body_hex": response_body.hex(), "raw_request_hex": raw_request.hex()})
+        elif case_id == "MGL5-INF-0277":
             status, headers, body = request("GET", "/chunked")
             observed.update({"status": status, "headers": headers, "body_hex": body.hex(), "decoded": body.decode("utf-8", "replace"), "chunked_header": headers.get("transfer-encoding") == "chunked", "three_chunks_fixture": True, "trailer_fixture": "X-Fixture-Checksum"})
         elif case_id == "MGL5-INF-0272":
