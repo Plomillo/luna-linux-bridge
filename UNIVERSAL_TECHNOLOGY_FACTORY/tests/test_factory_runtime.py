@@ -7,7 +7,7 @@ from pathlib import Path
 UF_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(UF_ROOT))
 
-from runtime.uf_factory import MissionError, create_plan, manufacture_data_knowledge, manufacture_python_software, scaffold_project, validate_mission, verify_plan
+from runtime.uf_factory import MissionError, create_plan, manufacture_data_knowledge, manufacture_family_template, manufacture_python_software, scaffold_project, validate_mission, verify_plan
 
 
 def mission(**overrides):
@@ -133,6 +133,36 @@ class FactoryRuntimeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             with self.assertRaises(MissionError):
                 manufacture_data_knowledge(mission(), Path(temp))
+            self.assertEqual(list(Path(temp).iterdir()), [])
+
+
+    def test_family_template_adapters_cover_remaining_twelve_families(self):
+        families = ["F01", "F03", "F04", "F05", "F07", "F08", "F09", "F10", "F11", "F12", "F13", "F14"]
+        with tempfile.TemporaryDirectory() as temp:
+            for index, family in enumerate(families, start=10):
+                request = mission(
+                    mission_id=f"UF-PROJ-{index:04d}",
+                    product_families=[family],
+                    knowledge_domains=["D01"] if family not in {"F10", "F14"} else ["D07"],
+                )
+                project = manufacture_family_template(request, Path(temp))
+                manifest = json.loads((project / "project.manifest.json").read_text(encoding="utf-8"))
+                self.assertEqual(manifest["factory_adapter"], "family-template-v1")
+                self.assertTrue(manifest["artifacts"])
+                for artifact in manifest["artifacts"]:
+                    artifact_path = project / artifact["path"]
+                    self.assertTrue(artifact_path.is_file())
+                    if "sha256" in artifact:
+                        import hashlib
+                        self.assertEqual(hashlib.sha256(artifact_path.read_bytes()).hexdigest(), artifact["sha256"])
+                self.assertFalse(manifest["execution_authorized"])
+
+    def test_family_template_adapter_rejects_f02_and_multi_family_missions(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaises(MissionError):
+                manufacture_family_template(mission(), Path(temp))
+            with self.assertRaises(MissionError):
+                manufacture_family_template(mission(product_families=["F01", "F03"]), Path(temp))
             self.assertEqual(list(Path(temp).iterdir()), [])
 
 
