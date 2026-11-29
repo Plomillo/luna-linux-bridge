@@ -1034,6 +1034,54 @@ except MemoryError:
             "service_path": service_path, "state_path": state_path,
             "logs": logs, "logs_sha256": log_sha256,
         }
+    if case_id == "MGL5-INF-0231":
+        delay_ms = fixture.get("delay_ms", 250)
+        task_id = fixture.get("task_id", "mgl5-inf-0231")
+        task_exit_code = fixture.get("task_exit_code", 0)
+        valid_task_id = isinstance(task_id, str) and re.fullmatch(r"[a-z0-9][a-z0-9_.-]{0,63}", task_id) is not None
+        if (not isinstance(delay_ms, int) or isinstance(delay_ms, bool)
+                or not 100 <= delay_ms <= 2000 or not valid_task_id or task_exit_code != 0):
+            return {"case_id": case_id, "variant": variant, "rejected": True, "reason": "invalid_schedule_window", "task_spawned": False}
+        state_path = "/tmp/mgl5-inf-0231-state.json"
+        Path(state_path).unlink(missing_ok=True)
+        scheduled_at = time.time()
+        child = (
+            "import json,sys,time\n"
+            "delay=float(sys.argv[1])\n"
+            "scheduled=float(sys.argv[2])\n"
+            "exit_code=int(sys.argv[3])\n"
+            "task_id=sys.argv[4]\n"
+            "state_path=sys.argv[5]\n"
+            "time.sleep(delay)\n"
+            "started=time.time()\n"
+            "finished=time.time()\n"
+            "state={'task_id':task_id,'scheduled_at':scheduled,'started_at':started,'finished_at':finished,'run_count':1,'exit_code':exit_code}\n"
+            "with open(state_path,'w',encoding='utf-8') as stream: json.dump(state,stream,sort_keys=True)\n"
+            "sys.exit(exit_code)\n"
+        )
+        try:
+            result = subprocess.run(
+                [sys.executable, "-c", child, str(delay_ms / 1000), str(scheduled_at), str(task_exit_code), task_id, state_path],
+                check=False, capture_output=True, text=True, timeout=5,
+            )
+        except subprocess.TimeoutExpired:
+            return {"case_id": case_id, "variant": variant, "rejected": False, "task_spawned": True, "task_id": task_id, "run_count": 0, "exit_code": None, "within_window": False, "state_path": state_path, "logs": ["TASK_SCHEDULED", "TASK_TIMEOUT"], "logs_sha256": None}
+        try:
+            state = json.loads(Path(state_path).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            state = {}
+        started_at = state.get("started_at")
+        start_delay = started_at - scheduled_at if isinstance(started_at, (int, float)) else None
+        within_window = start_delay is not None and delay_ms / 1000 <= start_delay <= delay_ms / 1000 + 2
+        logs = ["TASK_SCHEDULED", "TASK_EXECUTED", "TASK_EXIT_0"] if result.returncode == 0 else ["TASK_SCHEDULED", "TASK_EXECUTED", "TASK_EXIT_NONZERO"]
+        log_sha256 = hashlib.sha256(("\n".join(logs) + "\n").encode("utf-8")).hexdigest()
+        return {
+            "case_id": case_id, "variant": variant, "rejected": False,
+            "task_spawned": True, "task_id": task_id,
+            "schedule_delay_ms": delay_ms, "run_count": state.get("run_count", 0),
+            "exit_code": result.returncode, "within_window": within_window,
+            "state_path": state_path, "logs": logs, "logs_sha256": log_sha256,
+        }
     if case_id == "MGL5-INF-0235":
         libraries = fixture.get("libraries", ["libc.so.6", "libmgl5-absent.so"])
         def valid_name(name: object) -> bool:

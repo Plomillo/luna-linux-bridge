@@ -283,6 +283,37 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
         Path(state_path).unlink(missing_ok=True)
         Path(service_path).unlink(missing_ok=True)
         return {"ok": ok, "method": "independent process-liveness, Unix-socket health check, and restart-log hash"}
+    if case_id == "MGL5-INF-0231":
+        import hashlib
+        import json
+        delay_ms = arguments.get("fixture", {}).get("delay_ms", 250)
+        state_path = observed.get("state_path")
+        try:
+            state = json.loads(Path(state_path).read_text(encoding="utf-8"))
+            start_delay = state["started_at"] - state["scheduled_at"]
+            duration = state["finished_at"] - state["started_at"]
+            within_window = delay_ms / 1000 <= start_delay <= delay_ms / 1000 + 2
+            logs = observed.get("logs", [])
+            log_hash = hashlib.sha256(("\n".join(logs) + "\n").encode("utf-8")).hexdigest()
+            expected_logs = ["TASK_SCHEDULED", "TASK_EXECUTED", "TASK_EXIT_0"]
+            ok = (
+                observed.get("rejected") is False
+                and observed.get("task_spawned") is True
+                and observed.get("task_id") == state.get("task_id")
+                and state.get("run_count") == 1
+                and observed.get("run_count") == 1
+                and state.get("exit_code") == observed.get("exit_code") == 0
+                and state.get("finished_at") >= state.get("started_at")
+                and 0 <= duration <= 1
+                and within_window is True
+                and observed.get("within_window") is True
+                and logs == expected_logs
+                and log_hash == observed.get("logs_sha256")
+            )
+        except (OSError, ValueError, KeyError, TypeError):
+            ok = False
+        Path(state_path).unlink(missing_ok=True)
+        return {"ok": ok, "method": "independent scheduled-task timestamp, single-run, exit-code, and log-hash verification"}
     if case_id == "MGL5-INF-0235":
         import ctypes
         libraries = arguments.get("fixture", {}).get("libraries", [])
