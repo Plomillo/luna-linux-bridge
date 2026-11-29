@@ -606,7 +606,8 @@ def process_engine(engine_id: str, payload: Any) -> dict[str, Any]:
         raise EngineDispatchError(f"{engine_id} missing required input fields: {', '.join(missing)}")
     result = _PROCESSORS[engine_id](payload)
     expected_outputs = ENGINE_SPECS[engine_id]["outputs"]
-    if not isinstance(result, dict) or set(result) != set(expected_outputs):
+    processor_outputs = [field for field in expected_outputs if field != "work_order"]
+    if not isinstance(result, dict) or set(result) != set(processor_outputs):
         raise EngineDispatchError(f"{engine_id} processor violated its declared output contract")
     if engine_id not in {"M01", "M02", "M03"}:
         canonical_input = json.dumps(payload, ensure_ascii=False, allow_nan=False, sort_keys=True, separators=(",", ":"))
