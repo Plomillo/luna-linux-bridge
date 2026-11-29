@@ -232,3 +232,12 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Produces `evidence/orchestrator-receipt.json`; returns FAIL if functional execution fails, even when workspace integrity passes.
 - End-to-end tests cover successful F02 package/test/seal/validate and F06 rejected data with no dataset publication.
 - Does not imply coverage of F01, F04–F05, F07–F13, full M01–M27 specialization, independent certification or automatic certification propagation. CI validation pending.
+
+## F07 arithmetic-language toolchain — implementation slice
+
+- Added `runtime/language_pipeline.py` for F07.
+- M22 performs lexical analysis with bounded token definitions; M23 compiles accepted AST nodes into restricted arithmetic bytecode and evaluates expressions.
+- Accepts bounded program JSON with numeric variables and 1–256 expressions; rejects calls and unsupported AST nodes, unrecognized tokens, invalid authorization and unsupported engine scope.
+- Emits `artifacts/language/compiled-program.json` and SHA-256 evidence `evidence/language-pipeline-receipt.json`.
+- Added direct positive/negative tests and an orchestrated end-to-end F07 test.
+- Scope: arithmetic DSL only, not a general-purpose language/compiler or general program execution. CI validation pending.
