@@ -500,3 +500,9 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Rechaza duplicados normalizados y cardinalidad incompatible entre criterios y métodos de verificación. La ejecución permanece siempre no autorizada.
 - Pruebas de aceptación añadidas para plan completo, plan incompleto, cardinalidad y duplicados.
 - GitHub Actions UF specification validation #793: PASS; las 237 pruebas de la suite y el validador estructural aprobaron. El contrato conserva `objective` y `constraints` como entradas obligatorias y declara los campos adicionales como opcionales.
+## M03 — resolución de capacidades restringida al grafo de dependencias
+
+- M03 ya no acepta como proveedor a cualquier componente que casualmente declare una capacidad compatible.
+- Para satisfacer `requires`, el proveedor debe pertenecer a la clausura transitiva de `depends_on` del consumidor.
+- Los proveedores ajenos al grafo se exponen como `unrelated_provider_candidates` pero no satisfacen el requisito. Más de un proveedor compatible dentro de los ancestros produce `AMBIGUOUS`, no una selección arbitraria.
+- Pruebas añadidas para proveedor no relacionado, proveedor transitivo y múltiples proveedores compatibles. CI de esta tranche pendiente.
