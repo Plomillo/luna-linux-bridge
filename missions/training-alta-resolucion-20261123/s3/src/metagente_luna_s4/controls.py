@@ -890,6 +890,9 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
             return observed.get("enospc") is False and observed.get("entries_created") == (1 if variant == "boundary" else 3) and observed.get("byte_space_remaining") > 0
         if case_id == "MGL5-INF-0219":
             return observed.get("path_rejected") is True if variant == "negative" else observed.get("total_consistent") is True and observed.get("free_consistent") is True
+        if case_id == "MGL5-INF-0220":
+            if variant == "negative": return observed.get("invalid_option_rejected") is True
+            return observed.get("proc_readable") is True and observed.get("self_namespace","").startswith("mnt:[")
         if case_id == "MGL5-INF-0218":
             if variant == "negative":
                 return observed.get("write_succeeded") is True and observed.get("cleanup") is True and observed.get("target_under_tmp") is True
