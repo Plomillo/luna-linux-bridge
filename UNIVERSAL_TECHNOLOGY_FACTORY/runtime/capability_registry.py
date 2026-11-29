@@ -1,0 +1,86 @@
+"""Versioned runtime capability registry consumed by M03.
+
+Capabilities are executable-adapter contracts, not user-created labels. A
+component may provide or require only a capability declared for its registered
+engine. The registry is deliberately conservative: the M10 -> M16 bytecode
+handoff is the first field-level executable edge; other adapters expose only
+their opaque receipt capability until a typed handoff is implemented.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from typing import Any
+
+CAPABILITY_REGISTRY_VERSION = "UF-RUNTIME-CAPABILITIES-1"
+
+_GENERIC = {"engine-result": {"version": "1", "source_path_prefix": "/result"}}
+
+ENGINE_CAPABILITY_REGISTRY: dict[str, dict[str, Any]] = {
+    "M01": {"provides": {**_GENERIC, "semantic-classification": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M02": {"provides": {**_GENERIC, "validated-plan": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M03": {"provides": {**_GENERIC, "resolved-component-graph": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M04": {"provides": {**_GENERIC, "software-build": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M05": {"provides": {**_GENERIC, "operating-system-build": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M06": {"provides": {**_GENERIC, "artifact-lifecycle": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M07": {"provides": {**_GENERIC, "isolated-execution": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M08": {"provides": {**_GENERIC, "trained-model": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M09": {"provides": {**_GENERIC, "validated-dataset": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M10": {
+        "provides": {
+            **_GENERIC,
+            "python-bytecode": {"version": "1", "source_path_prefix": "/result/artifacts/"},
+        },
+        "requires": {},
+        "required_payload_fields": ["sources"],
+    },
+    "M11": {"provides": {**_GENERIC, "interface-contracts": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M12": {"provides": {**_GENERIC, "diagnostic-report": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M13": {"provides": {**_GENERIC, "regression-report": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M14": {"provides": {**_GENERIC, "acceptance-report": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M15": {"provides": {**_GENERIC, "security-report": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M16": {
+        "provides": {
+            **_GENERIC,
+            "package-artifact": {"version": "1", "source_path_prefix": "/result/package_base64"},
+        },
+        "requires": {
+            "python-bytecode": {"version": "1", "target_path_prefix": "/files/"},
+        },
+        "required_payload_fields": ["files"],
+    },
+    "M17": {"provides": {**_GENERIC, "attestation-report": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M18": {"provides": {**_GENERIC, "telemetry-report": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M19": {"provides": {**_GENERIC, "quantized-model": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M20": {"provides": {**_GENERIC, "compressed-artifact": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M21": {"provides": {**_GENERIC, "pruned-model": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M22": {"provides": {**_GENERIC, "compiler-output": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M23": {"provides": {**_GENERIC, "interop-contract": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M24": {"provides": {**_GENERIC, "transformed-artifact": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M25": {"provides": {**_GENERIC, "image-artifact": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M26": {"provides": {**_GENERIC, "audio-artifact": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M27": {"provides": {**_GENERIC, "video-artifact": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+}
+
+
+def validate_runtime_registry(adapter_ids: set[str]) -> dict[str, Any]:
+    if set(ENGINE_CAPABILITY_REGISTRY) != adapter_ids:
+        missing = sorted(adapter_ids - set(ENGINE_CAPABILITY_REGISTRY))
+        stale = sorted(set(ENGINE_CAPABILITY_REGISTRY) - adapter_ids)
+        raise ValueError(f"capability registry/runtime adapter mismatch: missing={missing}, stale={stale}")
+    canonical = json.dumps(
+        {"version": CAPABILITY_REGISTRY_VERSION, "engines": ENGINE_CAPABILITY_REGISTRY},
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        allow_nan=False,
+    ).encode("utf-8")
+    return {
+        "version": CAPABILITY_REGISTRY_VERSION,
+        "registered_engine_count": len(ENGINE_CAPABILITY_REGISTRY),
+        "registered_capability_count": sum(
+            len(item["provides"]) + len(item["requires"])
+            for item in ENGINE_CAPABILITY_REGISTRY.values()
+        ),
+        "registry_sha256": hashlib.sha256(canonical).hexdigest(),
+    }
