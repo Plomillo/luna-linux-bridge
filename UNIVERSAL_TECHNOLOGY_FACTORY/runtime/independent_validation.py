@@ -76,6 +76,128 @@ def _validate_zip(path: Path) -> dict[str, Any]:
         raise IndependentValidationError(f"ZIP cannot be reopened or verified: {path.name}") from exc
 
 
+def _elf_metadata(payload: bytes) -> dict[str, Any]:
+    """Extract bounded ELF dynamic dependencies and search paths."""
+    elf_class, encoding = payload[4], payload[5]
+    endian = "<" if encoding == 1 else ">"
+    header_format = endian + ("HHIIIIIHHHHHH" if elf_class == 1 else "HHIQQQIHHHHHH")
+    fields = struct.unpack_from(header_format, payload, 16)
+    phoff, phentsize, phnum = fields[4], fields[8], fields[9]
+    phfmt = endian + ("IIIIIIII" if elf_class == 1 else "IIQQQQQQ")
+    minimum = struct.calcsize(phfmt)
+    if phentsize < minimum or phnum > 1024 or phoff + phentsize * phnum > len(payload):
+        raise IndependentValidationError("ELF program-header table is invalid or truncated")
+    loads, dynamics = [], []
+    for i in range(phnum):
+        v = struct.unpack_from(phfmt, payload, phoff + i * phentsize)
+        if elf_class == 1:
+            kind, off, addr, filesz = v[0], v[1], v[2], v[4]
+        else:
+            kind, off, addr, filesz = v[0], v[2], v[3], v[5]
+        if off + filesz > len(payload):
+            raise IndependentValidationError("ELF program segment exceeds file bounds")
+        if kind == 1:
+            loads.append((off, addr, filesz))
+        elif kind == 2:
+            dynamics.append((off, filesz))
+    if len(dynamics) > 1:
+        raise IndependentValidationError("ELF contains multiple PT_DYNAMIC segments")
+    needed, rpath, runpath = [], [], []
+    if not dynamics:
+        return {"needed_libraries": needed, "rpath": rpath, "runpath": runpath}
+    off, size = dynamics[0]
+    fmt = endian + ("iI" if elf_class == 1 else "qQ")
+    step = struct.calcsize(fmt)
+    if size % step or size // step > 65536:
+        raise IndependentValidationError("ELF dynamic table has invalid size")
+    tags, terminated = [], False
+    for pos in range(off, off + size, step):
+        tag, value = struct.unpack_from(fmt, payload, pos)
+        if tag == 0:
+            terminated = True
+            break
+        tags.append((tag, value))
+    if not terminated:
+        raise IndependentValidationError("ELF dynamic table has no DT_NULL terminator")
+    straddr = next((v for t, v in tags if t == 5), None)
+    strsize = next((v for t, v in tags if t == 10), None)
+    offsets = [(t, v) for t, v in tags if t in {1, 15, 29}]
+    if offsets:
+        if straddr is None or strsize is None or strsize > 1_048_576:
+            raise IndependentValidationError("ELF dynamic string table is missing or oversized")
+        stroff = None
+        for fileoff, vaddr, filesz in loads:
+            delta = straddr - vaddr
+            if 0 <= delta and delta + strsize <= filesz:
+                stroff = fileoff + delta
+                break
+        if stroff is None or stroff + strsize > len(payload):
+            raise IndependentValidationError("ELF dynamic string table cannot be mapped into file")
+        strings = payload[stroff:stroff + strsize]
+        for tag, index in offsets:
+            if index >= len(strings):
+                raise IndependentValidationError("ELF dynamic string offset is out of range")
+            finish = strings.find(b"\x00", index)
+            if finish < 0:
+                raise IndependentValidationError("ELF dynamic string is unterminated")
+            try:
+                value = strings[index:finish].decode("utf-8")
+            except UnicodeDecodeError as exc:
+                raise IndependentValidationError("ELF dynamic string is not UTF-8") from exc
+            if not value:
+                raise IndependentValidationError("ELF dynamic dependency/search path is empty")
+            if tag == 1:
+                if "/" in value or value in {".", ".."}:
+                    raise IndependentValidationError("ELF DT_NEEDED must be a library basename")
+                needed.append(value)
+            else:
+                target = rpath if tag == 15 else runpath
+                for component in value.split(":"):
+                    if not component:
+                        raise IndependentValidationError("ELF RPATH/RUNPATH contains an empty component")
+                    target.append(component)
+    return {"needed_libraries": needed, "rpath": rpath, "runpath": runpath}
+
+
+def _resolve_elf_dependency_closure(root_payload: bytes, root_path: str, by_path: dict[str, dict[str, Any]], max_objects: int = 512) -> dict[str, Any]:
+    """Resolve direct and transitive DT_NEEDED entries within the persisted archive."""
+    visited: set[str] = set()
+    edges = []
+    queue = [(root_path, root_payload)]
+    defaults = ("lib", "lib64", "usr/lib", "usr/lib64")
+    while queue:
+        object_path, payload = queue.pop(0)
+        if object_path in visited:
+            continue
+        if len(visited) >= max_objects:
+            raise IndependentValidationError("ELF dependency closure exceeds the 512-object safety limit")
+        visited.add(object_path)
+        dynamic = _elf_metadata(payload)
+        parent = str(Path(object_path).parent)
+        if parent == ".":
+            parent = ""
+        search = []
+        for raw in dynamic["runpath"] or dynamic["rpath"]:
+            expanded = raw.replace("$" + "ORIGIN", parent).replace("$" + "{ORIGIN}", parent)
+            if "$" in expanded:
+                raise IndependentValidationError(f"unsupported ELF search token in {object_path}: {raw}")
+            if expanded.startswith("/"):
+                expanded = expanded.lstrip("/")
+            if any(part in {"", ".", ".."} for part in expanded.split("/")):
+                raise IndependentValidationError(f"unsafe ELF search path in {object_path}: {raw}")
+            search.append(expanded)
+        search.extend(defaults)
+        for needed in dynamic["needed_libraries"]:
+            candidates = [f"{d}/{needed}" if d else needed for d in search]
+            resolved = next((p for p in candidates if p in by_path and by_path[p]["type"] == "file"), None)
+            if resolved is None:
+                raise IndependentValidationError(f"ELF dependency is unresolved: {object_path} needs {needed}; searched {candidates}")
+            edges.append({"object": object_path, "needed": needed, "resolved_path": resolved})
+            if resolved not in visited:
+                queue.append((resolved, by_path[resolved]["payload"]))
+    return {"object_count": len(visited), "dependency_count": len(edges), "objects": sorted(visited), "dependencies": edges, "complete": True}
+
+
 def _inspect_elf_interpreter(payload: bytes, by_path: dict[str, dict[str, Any]]) -> dict[str, Any]:
     """Validate ELF headers and resolve PT_INTERP against regular executable CPIO members."""
     if len(payload) < 16 or payload[:4] != b"\x7fELF":
@@ -223,6 +345,7 @@ def _validate_newc(path: Path) -> dict[str, Any]:
     elf_report = None
     if init_payload.startswith(b"\x7fELF"):
         elf_report = _inspect_elf_interpreter(init_payload, by_path)
+        elf_report["dependency_closure"] = _resolve_elf_dependency_closure(init_payload, "init", by_path)
         interpreter_path = elf_report["interpreter_path"]
     if init_payload.startswith(b"#!"):
         first_line = init_payload.splitlines()[0]
