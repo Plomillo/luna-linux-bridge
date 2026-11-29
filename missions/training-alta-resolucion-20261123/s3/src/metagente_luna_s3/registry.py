@@ -43,6 +43,8 @@ from metagente_luna_s3 import (
     d06_tcp_oracle,
     d07_database_exec,
     d07_database_oracle,
+    d07_advanced_exec,
+    d07_advanced_oracle,
     d10_git_exec,
     d10_git_oracle,
     format_exec,
@@ -882,3 +884,21 @@ REGISTRY["d07_database_probe"] = _cap(
 EXECUTORS["d07_database_probe"] = d07_database_exec.database_probe
 ORACLES["d07_database_probe_independent"] = d07_database_oracle.database_probe_oracle
 ORACLES["d07_database_probe"] = d07_database_oracle.database_probe_oracle
+
+
+_D07_ADVANCED_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-03(1[0-9]|20|21)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d07_advanced_probe"] = _cap(
+    "d07_advanced_probe", "d07_advanced_probe_independent", _D07_ADVANCED_SCHEMA
+)
+EXECUTORS["d07_advanced_probe"] = d07_advanced_exec.advanced_database_probe
+ORACLES["d07_advanced_probe_independent"] = d07_advanced_oracle.advanced_database_oracle
+ORACLES["d07_advanced_probe"] = d07_advanced_oracle.advanced_database_oracle
