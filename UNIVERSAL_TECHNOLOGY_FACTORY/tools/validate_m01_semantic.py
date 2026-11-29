@@ -25,7 +25,7 @@ def main() -> int:
         "family_validation_coverage": result["semantic_model"]["validation_metrics"]["family_coverage"],
         "peak_rss_bytes": peak_rss_bytes,
         "memory_limit_bytes": 256 * 1024 * 1024,
-        "model_sha256": result["semantic_model"]["model_sha256"],
+        "artifact_sha256": result["semantic_model"]["artifact_sha256"],
         "corpus_sha256": result["semantic_model"]["corpus_sha256"],
     }
     print(json.dumps(report, sort_keys=True))
