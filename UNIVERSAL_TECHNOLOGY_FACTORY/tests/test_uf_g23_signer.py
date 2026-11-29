@@ -46,13 +46,21 @@ class UFExternalG23SignerTests(unittest.TestCase):
                 "sha256": "c" * 64,
                 "receipt_sha256": "c" * 64,
             },
-            "checked_output_count": 1,
-            "checked_outputs": [{
-                "path": "artifacts/uf-release-evidence-manifest.json",
-                "size_bytes": 4096,
-                "sha256": "c" * 64,
-                "format_check": "PASS",
-            }],
+            "checked_output_count": 2,
+            "checked_outputs": [
+                {
+                    "path": "artifacts/uf-release-evidence-manifest.json",
+                    "size_bytes": 4096,
+                    "sha256": "c" * 64,
+                    "format_check": "PASS",
+                },
+                {
+                    "path": "artifacts/uf-f01-f14-product-acceptance.json",
+                    "size_bytes": 2048,
+                    "sha256": "d" * 64,
+                    "format_check": "PASS",
+                },
+            ],
             "certification_status": "NOT_CERTIFIED",
             "attestation_status": "UNATTESTED",
         }
