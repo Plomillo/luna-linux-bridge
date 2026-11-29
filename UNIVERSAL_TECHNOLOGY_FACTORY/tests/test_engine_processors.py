@@ -271,6 +271,29 @@ class EngineProcessorTests(unittest.TestCase):
         self.assertFalse(first["execution_authorized"])
         self.assertEqual(first["acceptance_status"], "NOT_VERIFIED")
 
+    def test_m11_builds_declared_integration_edges(self):
+        result = process_engine("M11", {"components": [
+            {"id": "core"},
+            {"id": "api", "depends_on": ["core"]},
+        ], "integration_constraints": {"network": "disabled"}})
+        self.assertEqual(result["integration_graph"]["edges"], [
+            {"from": "core", "to": "api", "status": "DECLARED_NOT_VERIFIED"},
+        ])
+        self.assertEqual(result["integration_graph"]["graph_status"], "DECLARED_NOT_VERIFIED")
+
+    def test_m11_rejects_unknown_component_dependency(self):
+        with self.assertRaisesRegex(EngineDispatchError, "unknown dependency"):
+            process_engine("M11", {"components": [
+                {"id": "api", "depends_on": ["missing"]},
+            ], "integration_constraints": {"network": "disabled"}})
+
+    def test_m11_rejects_dependency_cycle(self):
+        with self.assertRaisesRegex(EngineDispatchError, "dependency cycle"):
+            process_engine("M11", {"components": [
+                {"id": "a", "depends_on": ["b"]},
+                {"id": "b", "depends_on": ["a"]},
+            ], "integration_constraints": {"network": "disabled"}})
+
     def test_processor_rejects_non_json_values(self):
         with self.assertRaises(EngineDispatchError):
             process_engine("M01", {"request": object()})
