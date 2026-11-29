@@ -1,4 +1,5 @@
 """Independent readback regression tests for generated F01 newc initramfs artifacts."""
+import hashlib
 import json
 import stat
 import sys
@@ -9,7 +10,7 @@ from pathlib import Path
 UF_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(UF_ROOT))
 
-from runtime.independent_validation import IndependentValidationError, _contained_regular_file, _validate_newc
+from runtime.independent_validation import IndependentValidationError, _canonical, _contained_regular_file, _validate_newc, validate_functional_evidence
 from runtime.orchestrator import run_product_pipeline
 from runtime.uf_factory import manufacture_family_template
 
@@ -69,6 +70,53 @@ class IndependentPathConfinementTests(unittest.TestCase):
             (root / "artifacts").write_text("not-a-directory", encoding="utf-8")
             with self.assertRaisesRegex(IndependentValidationError, "parent is not a directory"):
                 _contained_regular_file(root, Path("artifacts/output.bin"), "functional output")
+
+
+class IndependentReceiptBindingTests(unittest.TestCase):
+    def _workspace(self, operation="BUILD_A", include_authorization=True):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+        (root / "evidence").mkdir()
+        (root / "project.manifest.json").write_text(
+            json.dumps({"project_id": "UF-PROJ-0991"}), encoding="utf-8"
+        )
+        receipt = {
+            "mission_id": "UF-PROJ-0991",
+            "operation": operation,
+            "result": "PASS",
+            "outputs": {},
+        }
+        if include_authorization:
+            receipt["authorization_id"] = "AUTH-0991"
+        receipt["receipt_sha256"] = hashlib.sha256(_canonical(receipt)).hexdigest()
+        evidence = root / "evidence" / "functional-receipt.json"
+        evidence.write_text(json.dumps(receipt), encoding="utf-8")
+        return root, evidence, receipt
+
+    def test_rejects_receipt_for_different_operation(self):
+        root, evidence, receipt = self._workspace(operation="BUILD_A")
+        authorization = {
+            "mission_id": "UF-PROJ-0991",
+            "operation": "BUILD_B",
+            "authorization_id": "AUTH-0991",
+        }
+        with self.assertRaisesRegex(IndependentValidationError, "operation binding"):
+            validate_functional_evidence(
+                root, "UF-PROJ-0991", "BUILD_B", authorization, evidence, receipt
+            )
+
+    def test_rejects_receipt_without_exact_authorization_id(self):
+        root, evidence, receipt = self._workspace(include_authorization=False)
+        authorization = {
+            "mission_id": "UF-PROJ-0991",
+            "operation": "BUILD_A",
+            "authorization_id": "AUTH-0991",
+        }
+        with self.assertRaisesRegex(IndependentValidationError, "authorization does not exactly match"):
+            validate_functional_evidence(
+                root, "UF-PROJ-0991", "BUILD_A", authorization, evidence, receipt
+            )
 
 
 class IndependentNewcValidationTests(unittest.TestCase):
