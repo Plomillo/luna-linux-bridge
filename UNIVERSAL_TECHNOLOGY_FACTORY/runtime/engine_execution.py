@@ -157,7 +157,7 @@ def _execute_m04(payload: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(item, dict) or set(item) != {"path", "content"}:
             raise EngineExecutionError(f"M04 files[{i}] requires exactly path and content")
         path, content = item["path"], item["content"]
-        if (not isinstance(path, str) or not path or path.startswith("/") or "\\\\" in path
+        if (not isinstance(path, str) or not path or path.startswith("/") or "\\" in path
                 or any(part in {"", ".", ".."} for part in path.split("/")) or len(path) > 240):
             raise EngineExecutionError("M04 file path must be safe and relative")
         if path in seen or not isinstance(content, str) or len(content.encode("utf-8")) > 262144:
@@ -243,7 +243,7 @@ def _execute_m16(payload: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(item, dict) or set(item) != {"path", "content_base64"}:
             raise EngineExecutionError(f"M16 files[{i}] requires path and content_base64")
         path, encoded = item["path"], item["content_base64"]
-        if (not isinstance(path, str) or not path or path.startswith("/") or "\\\\" in path
+        if (not isinstance(path, str) or not path or path.startswith("/") or "\\" in path
                 or any(part in {"", ".", ".."} for part in path.split("/")) or path in seen):
             raise EngineExecutionError("M16 package paths must be safe, relative and unique")
         if not isinstance(encoded, str): raise EngineExecutionError("M16 content_base64 must be text")
@@ -289,7 +289,7 @@ def _execute_m01(payload: dict[str, Any]) -> dict[str, Any]:
     except EngineDispatchError as exc:
         raise EngineExecutionError(str(exc)) from exc
     text = result["normalized_request"]
-    words = re.findall(r"[\\w]+(?:['’-][\\w]+)*", text.casefold(), flags=re.UNICODE)
+    words = re.findall(r"[\w]+(?:['’-][\w]+)*", text.casefold(), flags=re.UNICODE)
     return {"engine_id": "M01", "operation": "NORMALIZE_AND_ANALYZE_REQUEST",
             **result, "token_count": len(words), "unique_token_count": len(set(words)),
             "normalized_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
@@ -322,8 +322,6 @@ def _execute_m07(payload: dict[str, Any]) -> dict[str, Any]:
         raise EngineExecutionError("M07 denied_tools must be an array of tool names")
     if len(set(requested)) != len(requested) or len(set(allowlist)) != len(allowlist) or len(set(denied)) != len(denied):
         raise EngineExecutionError("M07 tool lists must not contain duplicates")
-    if set(allowlist) & set(denied):
-        raise EngineExecutionError("M07 tool cannot be both allowed and denied")
     decisions = [{"tool": tool, "decision": "DENY" if tool in denied or tool not in allowlist else "ALLOW",
                   "reason": "explicit_deny" if tool in denied else ("not_allowlisted" if tool not in allowlist else "explicit_allowlist")}
                  for tool in requested]

@@ -20,7 +20,7 @@ def auth(engine, mission="UF-PROJ-9001"):
 
 class EngineExecutionTests(unittest.TestCase):
     def test_m04_builds_manifest_and_compiles_python_sources(self):
-        result = execute_engine("M04", "UF-PROJ-9001", {"files": [{"path": "src/app.py", "content": "VALUE = 7\\n"}, {"path": "README.md", "content": "hello"}]}, auth("M04"))["result"]
+        result = execute_engine("M04", "UF-PROJ-9001", {"files": [{"path": "src/app.py", "content": "VALUE = 7\n"}, {"path": "README.md", "content": "hello"}]}, auth("M04"))["result"]
         self.assertEqual(result["result"], "PASS")
         self.assertEqual(result["file_count"], 2)
         self.assertEqual(result["python_compile_count"], 1)
