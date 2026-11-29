@@ -26,4 +26,4 @@ La decisión `ELIGIBLE_FOR_INDEPENDENT_REVIEW` solo se emite cuando todas las cl
 - El SHA-256 del informe detecta divergencias respecto del contenido suministrado, pero no autentica por sí solo quién produjo el informe ni sustituye una firma, una atestación externa o una auditoría independiente. Por tanto, la comprobación de M17 es de integridad estructural del expediente, no autenticación de procedencia.
 - La lectura interna de artefactos no demuestra calidad semántica, seguridad, idoneidad operacional ni arranque de un producto.
 
-Estado: IMPLEMENTED — bounded evidence gate; NOT CERTIFIED.
+Estado: IMPLEMENTED — bounded evidence gate with external RSA trust-anchor verification; NOT CERTIFIED. La integración operativa del servicio externo de atestación y la provisión segura de claves siguen siendo gates separados.
