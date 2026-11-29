@@ -120,8 +120,17 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
                 return observed.get("status") == 200 and observed.get("length_mismatch") is True and observed.get("declared_length") < observed.get("actual_length")
             return observed.get("status") == 200 and observed.get("length_mismatch") is False and observed.get("actual_length") == 0
         if case_id == "MGL5-INF-0277":
-            expected = {"negative": "Wikipedia corrupted.", "boundary": ""}[variant]
-            return observed.get("status") == 200 and observed.get("decoded") == expected and observed.get("headers", {}).get("transfer-encoding") == "chunked" and observed.get("three_chunks_fixture") is True
+            expected = {"negative": "Wikipedia corrupted.", "boundary": "abc"}[variant]
+            sizes = {"negative": [4, 5, 11], "boundary": [1, 1, 1]}[variant]
+            return (
+                observed.get("status") == 200
+                and observed.get("decoded") == expected
+                and observed.get("headers", {}).get("transfer-encoding") == "chunked"
+                and observed.get("three_chunks_fixture") is True
+                and observed.get("chunk_sizes") == sizes
+                and observed.get("framing_valid") is True
+                and observed.get("trailers", {}).get("x-fixture-checksum") == "fixture-sha256"
+            )
         if case_id == "MGL5-INF-0278":
             return observed.get("decompress_ok") is True and (observed.get("decompressed_hex") != observed.get("reference_hex") if variant == "negative" else observed.get("decompressed_hex") == "")
         if case_id == "MGL5-INF-0279":
