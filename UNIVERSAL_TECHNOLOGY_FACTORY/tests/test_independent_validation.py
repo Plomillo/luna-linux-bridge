@@ -9,7 +9,7 @@ from pathlib import Path
 UF_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(UF_ROOT))
 
-from runtime.independent_validation import IndependentValidationError, _validate_newc
+from runtime.independent_validation import IndependentValidationError, _contained_regular_file, _validate_newc
 from runtime.orchestrator import run_product_pipeline
 from runtime.uf_factory import manufacture_family_template
 
@@ -34,6 +34,41 @@ def _newc(entries):
         archive.extend(_newc_record(name, payload, mode, inode))
     archive.extend(_newc_record("TRAILER!!!", b"", 0, len(entries) + 1))
     return bytes(archive)
+
+
+class IndependentPathConfinementTests(unittest.TestCase):
+    def test_rejects_symlinked_parent_that_escapes_workspace(self):
+        with tempfile.TemporaryDirectory() as temporary, tempfile.TemporaryDirectory() as outside:
+            root = Path(temporary)
+            external = Path(outside)
+            (external / "receipt.json").write_text("{}", encoding="utf-8")
+            (root / "evidence").symlink_to(external, target_is_directory=True)
+            with self.assertRaisesRegex(IndependentValidationError, "symbolic-link component"):
+                _contained_regular_file(root, Path("evidence/receipt.json"), "functional evidence")
+
+    def test_rejects_symlinked_leaf_file(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "evidence").mkdir()
+            target = root / "target.json"
+            target.write_text("{}", encoding="utf-8")
+            (root / "evidence" / "receipt.json").symlink_to(target)
+            with self.assertRaisesRegex(IndependentValidationError, "symbolic-link component"):
+                _contained_regular_file(root, Path("evidence/receipt.json"), "functional evidence")
+
+    def test_rejects_non_regular_leaf(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "artifacts").mkdir()
+            with self.assertRaisesRegex(IndependentValidationError, "not a regular file"):
+                _contained_regular_file(root, Path("artifacts"), "functional output")
+
+    def test_rejects_parent_that_is_not_a_directory(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "artifacts").write_text("not-a-directory", encoding="utf-8")
+            with self.assertRaisesRegex(IndependentValidationError, "parent is not a directory"):
+                _contained_regular_file(root, Path("artifacts/output.bin"), "functional output")
 
 
 class IndependentNewcValidationTests(unittest.TestCase):
