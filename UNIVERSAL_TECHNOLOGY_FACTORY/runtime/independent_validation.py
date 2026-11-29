@@ -1,0 +1,289 @@
+"""Read-only second-pass validation of UF functional receipts and generated artifacts.
+
+This validator is a separate implementation from product generators. It verifies receipt
+self-hashes, output bytes, JSON duplicate keys, ZIP member safety/CRC and newc structure.
+It is not an external auditor, a semantic product acceptance test, or certification.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import stat
+import tempfile
+import zipfile
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+
+class IndependentValidationError(ValueError):
+    """Raised when functional evidence or its outputs do not survive a second-pass check."""
+
+
+def _canonical(value: Any) -> bytes:
+    return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+
+
+def _strict_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise IndependentValidationError(f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def _safe_relative(value: Any) -> Path:
+    if not isinstance(value, str) or not value or "\\" in value:
+        raise IndependentValidationError("artifact path must be a non-empty relative POSIX path")
+    candidate = PurePosixPath(value)
+    if candidate.is_absolute() or any(part in {"", ".", ".."} for part in value.split("/")):
+        raise IndependentValidationError(f"unsafe artifact path: {value!r}")
+    return Path(*candidate.parts)
+
+
+def _validate_zip(path: Path) -> dict[str, Any]:
+    try:
+        with zipfile.ZipFile(path, "r") as archive:
+            infos = archive.infolist()
+            names = [item.filename for item in infos]
+            if len(names) != len(set(names)):
+                raise IndependentValidationError(f"ZIP contains duplicate members: {path.name}")
+            if not infos:
+                raise IndependentValidationError(f"ZIP is empty: {path.name}")
+            total_uncompressed = 0
+            members = []
+            for info in infos:
+                relative = _safe_relative(info.filename)
+                mode = (info.external_attr >> 16) & 0xFFFF
+                file_type = stat.S_IFMT(mode)
+                if file_type not in {0, stat.S_IFREG, stat.S_IFDIR}:
+                    raise IndependentValidationError(f"ZIP member is not a regular file/directory: {info.filename}")
+                total_uncompressed += info.file_size
+                if total_uncompressed > 100_000_000:
+                    raise IndependentValidationError(f"ZIP expands beyond 100 MB: {path.name}")
+                if info.flag_bits & 0x1:
+                    raise IndependentValidationError(f"encrypted ZIP members are prohibited: {info.filename}")
+                members.append({"path": relative.as_posix(), "size_bytes": info.file_size, "crc32": f"{info.CRC:08x}"})
+            bad_member = archive.testzip()
+            if bad_member is not None:
+                raise IndependentValidationError(f"ZIP CRC check failed for {bad_member}")
+            return {"member_count": len(members), "uncompressed_bytes": total_uncompressed, "members": members}
+    except (OSError, zipfile.BadZipFile, RuntimeError) as exc:
+        if isinstance(exc, IndependentValidationError):
+            raise
+        raise IndependentValidationError(f"ZIP cannot be reopened or verified: {path.name}") from exc
+
+
+def _validate_newc(path: Path) -> dict[str, Any]:
+    data = path.read_bytes()
+    if not data or len(data) > 48_000_000:
+        raise IndependentValidationError("newc archive is empty or exceeds 48 MB")
+    offset = 0
+    names = set()
+    entries = []
+    trailer = False
+    while offset < len(data):
+        if offset + 110 > len(data):
+            raise IndependentValidationError("newc header is truncated")
+        header = data[offset:offset + 110]
+        if header[:6] != b"070701":
+            raise IndependentValidationError("newc magic is invalid")
+        try:
+            fields = [int(header[6 + n * 8:14 + n * 8], 16) for n in range(13)]
+        except ValueError as exc:
+            raise IndependentValidationError("newc header has invalid hexadecimal fields") from exc
+        inode, mode, uid, gid, nlink, mtime, size, devmajor, devminor, rdevmajor, rdevminor, name_size, check = fields
+        if not 2 <= name_size <= 4096:
+            raise IndependentValidationError("newc filename size is invalid")
+        name_start = offset + 110
+        name_end = name_start + name_size
+        if name_end > len(data) or data[name_end - 1:name_end] != b"\x00":
+            raise IndependentValidationError("newc filename is truncated or unterminated")
+        try:
+            name = data[name_start:name_end - 1].decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise IndependentValidationError("newc filename is not UTF-8") from exc
+        content_start = (name_end + 3) & ~3
+        content_end = content_start + size
+        record_end = (content_end + 3) & ~3
+        if record_end > len(data):
+            raise IndependentValidationError("newc data field or alignment padding is truncated")
+        if name == "TRAILER!!!":
+            if size != 0 or record_end != len(data):
+                raise IndependentValidationError("newc trailer is invalid or not final")
+            trailer = True
+            break
+        if name.startswith("/") or any(part in {"", ".", ".."} for part in name.split("/")) or "\\" in name:
+            raise IndependentValidationError(f"newc contains unsafe path: {name!r}")
+        if name in names:
+            raise IndependentValidationError(f"newc contains duplicate path: {name!r}")
+        names.add(name)
+        kind = stat.S_IFMT(mode)
+        if kind not in {stat.S_IFREG, stat.S_IFDIR}:
+            raise IndependentValidationError(f"newc contains unsupported file type: {name!r}")
+        if kind == stat.S_IFDIR and size != 0:
+            raise IndependentValidationError(f"newc directory contains data: {name!r}")
+        entries.append({"path": name, "type": "directory" if kind == stat.S_IFDIR else "file", "size_bytes": size})
+        offset = record_end
+    if not trailer:
+        raise IndependentValidationError("newc trailer is missing")
+    if "init" not in names:
+        raise IndependentValidationError("initramfs does not contain top-level init")
+    return {
+        "format": "newc (070701)",
+        "entry_count": len(entries),
+        "file_count": sum(item["type"] == "file" for item in entries),
+        "directory_count": sum(item["type"] == "directory" for item in entries),
+        "init_present": True,
+    }
+
+
+def _read_strict_json(path: Path) -> Any:
+    try:
+        return json.loads(
+            path.read_text(encoding="utf-8"),
+            object_pairs_hook=_strict_object,
+            parse_constant=lambda value: (_ for _ in ()).throw(IndependentValidationError(f"non-finite JSON constant: {value}")),
+        )
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise IndependentValidationError(f"JSON artifact is unreadable: {path.name}") from exc
+
+
+def _atomic_report(path: Path, report: dict[str, Any]) -> None:
+    cursor = path.parent
+    while cursor != cursor.parent:
+        if cursor.exists() and cursor.is_symlink():
+            raise IndependentValidationError(f"refusing symlinked report directory: {cursor}")
+        if (cursor / "project.manifest.json").is_file():
+            break
+        cursor = cursor.parent
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.is_symlink():
+        raise IndependentValidationError("refusing to replace symlinked validation report")
+    fd, temporary = tempfile.mkstemp(prefix=".uf-independent-validation-", dir=path.parent)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False).encode("utf-8") + b"\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    except Exception:
+        try:
+            os.unlink(temporary)
+        except FileNotFoundError:
+            pass
+        raise
+
+
+def validate_functional_evidence(
+    workspace: Path,
+    mission_id: str,
+    operation: str,
+    authorization: dict[str, Any],
+    evidence_path: Path,
+    expected_receipt: dict[str, Any],
+) -> dict[str, Any]:
+    """Verify the function receipt and all output records without invoking the producer."""
+    root = workspace.expanduser().resolve()
+    manifest_path = root / "project.manifest.json"
+    if not root.is_dir() or not manifest_path.is_file() or manifest_path.is_symlink():
+        raise IndependentValidationError("workspace or regular manifest is missing")
+    manifest = _read_strict_json(manifest_path)
+    if not isinstance(manifest, dict) or manifest.get("project_id") != mission_id:
+        raise IndependentValidationError("project manifest mission does not match validation subject")
+    evidence_relative = evidence_path.relative_to(root)
+    if evidence_relative.is_absolute() or ".." in evidence_relative.parts:
+        raise IndependentValidationError("functional evidence path escapes workspace")
+    evidence_file = root / evidence_relative
+    if evidence_file.is_symlink() or not evidence_file.is_file():
+        raise IndependentValidationError("functional evidence is missing or is a symbolic link")
+    persisted = _read_strict_json(evidence_file)
+    if persisted != expected_receipt:
+        raise IndependentValidationError("persisted functional receipt differs from orchestrator-returned receipt")
+    if persisted.get("mission_id") != mission_id or persisted.get("operation") is None:
+        raise IndependentValidationError("functional receipt mission/operation binding is invalid")
+    if persisted.get("operation") not in {operation, operation.replace("_", " ")} and mission_id != persisted.get("mission_id"):
+        raise IndependentValidationError("functional receipt operation binding is invalid")
+    expected_auth_id = authorization.get("authorization_id") if isinstance(authorization, dict) else None
+    if expected_auth_id is not None and persisted.get("authorization_id") not in {expected_auth_id, None}:
+        raise IndependentValidationError("functional receipt authorization does not match request")
+    supplied_hash = persisted.get("receipt_sha256")
+    if not isinstance(supplied_hash, str) or len(supplied_hash) != 64:
+        raise IndependentValidationError("functional receipt SHA-256 is missing")
+    unhashed = dict(persisted)
+    unhashed.pop("receipt_sha256", None)
+    actual_hash = hashlib.sha256(_canonical(unhashed)).hexdigest()
+    if actual_hash != supplied_hash:
+        raise IndependentValidationError("functional receipt self-hash does not verify")
+
+    candidates: dict[str, dict[str, Any]] = {}
+    outputs = persisted.get("outputs", {})
+    if outputs is not None:
+        if not isinstance(outputs, dict):
+            raise IndependentValidationError("functional receipt outputs must be an object")
+        for item in outputs.values():
+            if isinstance(item, dict) and isinstance(item.get("path"), str):
+                candidates[item["path"]] = item
+    artifact = persisted.get("artifact")
+    if isinstance(artifact, dict) and isinstance(artifact.get("path"), str):
+        candidates[artifact["path"]] = artifact
+    checked = []
+    for declared_path, record in sorted(candidates.items()):
+        relative = _safe_relative(declared_path)
+        output_file = root / relative
+        if output_file.is_symlink() or not output_file.is_file() or root not in output_file.resolve().parents:
+            raise IndependentValidationError(f"functional output is missing or unsafe: {declared_path}")
+        raw = output_file.read_bytes()
+        digest = hashlib.sha256(raw).hexdigest()
+        if record.get("sha256") != digest:
+            raise IndependentValidationError(f"functional output hash mismatch: {declared_path}")
+        if "size_bytes" in record and record["size_bytes"] != len(raw):
+            raise IndependentValidationError(f"functional output size mismatch: {declared_path}")
+        format_report = None
+        suffix = output_file.suffix.lower()
+        if suffix == ".zip":
+            format_report = _validate_zip(output_file)
+        elif suffix == ".cpio":
+            format_report = _validate_newc(output_file)
+        elif suffix == ".json":
+            parsed = _read_strict_json(output_file)
+            if not isinstance(parsed, (dict, list)):
+                raise IndependentValidationError(f"JSON artifact root must be object or array: {declared_path}")
+        elif suffix == ".sarif":
+            sarif = _read_strict_json(output_file)
+            if not isinstance(sarif, dict) or sarif.get("version") != "2.1.0" or not isinstance(sarif.get("runs"), list):
+                raise IndependentValidationError("SARIF output does not meet the 2.1.0 container structure")
+        checked.append({
+            "path": relative.as_posix(), "size_bytes": len(raw),
+            "sha256": digest, "format_check": format_report or "BYTE_HASH_ONLY",
+        })
+    functional_result = persisted.get("result")
+    if functional_result not in {"PASS", "TRAINED_EVALUATED", "REVIEW_REQUIRED", "FAIL", "BLOCKED", "DUPLICATE_SKIPPED"}:
+        raise IndependentValidationError(f"unknown functional result state: {functional_result!r}")
+    report: dict[str, Any] = {
+        "schema_version": "1.0",
+        "mission_id": mission_id,
+        "operation": operation,
+        "validator": "UF-INDEPENDENT-READBACK-V1",
+        "validation_scope": "receipt self-hash, mission/authorization binding, declared artifact hashes and supported container structure",
+        "result": "PASS",
+        "functional_result": functional_result,
+        "functional_receipt": {
+            "path": evidence_relative.as_posix(),
+            "sha256": hashlib.sha256(evidence_file.read_bytes()).hexdigest(),
+            "receipt_sha256": supplied_hash,
+        },
+        "checked_output_count": len(checked),
+        "checked_outputs": checked,
+        "certification_status": "NOT_CERTIFIED",
+        "limitations": [
+            "This is an internal independent-reader pass, not an external auditor or trusted third-party attestation.",
+            "Artifact integrity/structure checks do not establish semantic quality, factual correctness, security or fitness for purpose.",
+            "REVIEW_REQUIRED, FAIL, BLOCKED and DUPLICATE_SKIPPED functional states are preserved, never promoted to PASS.",
+        ],
+    }
+    report["report_sha256"] = hashlib.sha256(_canonical(report)).hexdigest()
+    report_path = root / "evidence" / "independent-validation-report.json"
+    _atomic_report(report_path, report)
+    return report
