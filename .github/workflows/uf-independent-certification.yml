@@ -14,7 +14,89 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  authority-chain-preflight:
+    if: >-
+      ${{ github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.head_repository.full_name == github.repository &&
+          github.event.workflow_run.head_branch == 'main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Inspect activation, protected reviewers and required environment variables
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          UF_CHAIN_ENABLED: ${{ vars.UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/uf-authority-preflight"
+          set +e
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \
+            --output "$RUNNER_TEMP/uf-authority-preflight/reviewer-policy.json" >/dev/null 2>&1
+          reviewer_rc=$?
+          set -e
+          g23_names="$(gh api "repos/$GITHUB_REPOSITORY/environments/uf-g23-authority/variables" --jq '.variables[].name' 2>/dev/null || true)"
+          g24_names="$(gh api "repos/$GITHUB_REPOSITORY/environments/uf-g24-authority/variables" --jq '.variables[].name' 2>/dev/null || true)"
+          export G23_NAMES="$g23_names" G24_NAMES="$g24_names"
+          python - "$RUNNER_TEMP/uf-authority-preflight" "$UF_CHAIN_ENABLED" "$reviewer_rc" <<'PY'
+          import json, os, pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          activation = sys.argv[2] == "true"
+          reviewer_rc = int(sys.argv[3])
+          required = {
+              "uf-g23-authority": [
+                  "UF_AWS_REGION", "UF_G23_AWS_ROLE_ARN", "UF_G23_KMS_KEY_ARN",
+                  "UF_G23_KEY_ID", "UF_G23_EVALUATOR_ID",
+                  "UF_G23_VALIDATOR_SOURCE_COMMIT",
+                  "UF_G23_VALIDATOR_DISTRIBUTION_SHA256", "UF_G23_TRUST_STORE_SHA256"
+              ],
+              "uf-g24-authority": [
+                  "UF_AWS_REGION", "UF_G24_AWS_ROLE_ARN", "UF_G24_KMS_KEY_ARN",
+                  "UF_G24_KEY_ID", "UF_G24_AUTHORITY_ID",
+                  "UF_G24_VALIDATOR_SOURCE_COMMIT", "UF_G24_TRUST_STORE_SHA256"
+              ],
+          }
+          actual = {
+              "uf-g23-authority": set(filter(None, os.environ.get("G23_NAMES", "").splitlines())),
+              "uf-g24-authority": set(filter(None, os.environ.get("G24_NAMES", "").splitlines())),
+          }
+          missing = {name: sorted(set(keys) - actual[name]) for name, keys in required.items()}
+          policy_path = root / "reviewer-policy.json"
+          try:
+              policy = json.loads(policy_path.read_text(encoding="utf-8"))
+          except (OSError, json.JSONDecodeError):
+              policy = {"status": "UNAVAILABLE"}
+          ready = activation and reviewer_rc == 0 and policy.get("status") == "PASS" and not any(missing.values())
+          report = {
+              "schema_version": 1,
+              "status": "READY_FOR_G23" if ready else "BLOCKED",
+              "activation_variable": "true" if activation else "unset_or_not_true",
+              "reviewer_policy_status": policy.get("status", "UNAVAILABLE"),
+              "reviewer_policy_exit_code": reviewer_rc,
+              "missing_environment_variables": missing,
+              "secret_values_read": False,
+              "private_keys_accessed": False,
+              "certification_status": "NOT_CERTIFIED",
+          }
+          (root / "authority-chain-preflight.json").write_text(
+              json.dumps(report, sort_keys=True, indent=2) + "\n", encoding="utf-8"
+          )
+          print(json.dumps(report, sort_keys=True))
+          PY
+      - name: Preserve authority-chain preflight evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-authority-chain-preflight
+          path: ${{ runner.temp }}/uf-authority-preflight/
+          if-no-files-found: error
+          retention-days: 30
+
   g23-independent-readback:
+    needs: authority-chain-preflight
     if: >-
       ${{ vars.UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED == 'true' &&
           github.event.workflow_run.conclusion == 'success' &&
