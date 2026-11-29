@@ -550,3 +550,9 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Pruebas añadidas para traversal M06, límites M07, regresión de precisión y validación de dirección M13. CI de esta tanda pendiente.
 
 - GitHub Actions UF specification validation #878: PASS; 260 pruebas aprobadas y validador estructural PASS. Commit probado: `c20a15010723cc5cea34d46fce90856da009f9e5`. Incluye M05 builder, M06 artifact path hardening, M07 policy bounds y M13 direction-aware regression.
+
+## M21 y M22 — límites de análisis
+
+- M21 ahora rechaza ciclos antes de calcular el conjunto alcanzable; usa DFS iterativo para soportar cadenas de dependencias profundas sin depender del límite de recursión de Python.
+- M22 endurece el filtro de expresiones regulares: rechaza grupos cuantificados con alternancia, lookarounds/backreferences y patrones con más de 32 cuantificadores. El lexer continúa limitado a 1 MB de fuente, 128 reglas y 50 000 tokens.
+- Pruebas añadidas para ciclo M21, cadena de 1200 nodos, alternancia cuantificada y complejidad excesiva de regex. CI de esta tanda pendiente.
