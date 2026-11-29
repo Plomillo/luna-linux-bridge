@@ -6,6 +6,16 @@ def storage_oracle(arguments: dict, observed: dict) -> dict:
     case_id, variant = arguments.get("case_id"), arguments.get("variant")
     if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != variant:
         return {"ok": False, "method": "independent storage invariant adjudication"}
+
+    if case_id == "MGL5-INF-0322":
+        expected = 20 if variant == "negative" else 10
+        checks = [observed.get("reader_value") == expected, observed.get("writer_uncommitted_during_read") is (variant == "normal"), observed.get("dirty_read") is False]
+    elif case_id == "MGL5-INF-0323":
+        expected_second = 20 if variant == "negative" else 10
+        checks = [observed.get("first_read") == 10, observed.get("second_read") == expected_second, observed.get("repeatable") is (variant != "negative"), observed.get("writer_committed") is True]
+    elif case_id == "MGL5-INF-0324":
+        expected_after = 2 if variant == "negative" else 1
+        checks = [observed.get("before_count") == 1, observed.get("after_count") == expected_after, observed.get("phantom_visible") is (variant == "negative")]
     if case_id == "MGL5-INF-0325":
         expected_cycle = variant != "negative"
         expected_victim = "T2" if variant == "normal" else "T1" if variant == "boundary" else None
