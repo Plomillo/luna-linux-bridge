@@ -7,12 +7,22 @@ import base64
 import hashlib
 import json
 import re
+import os
 from pathlib import Path
 from typing import Any
 
 
 class G24CertificateError(ValueError):
     pass
+
+
+def reject_symlink_components(path: Path, label: str) -> Path:
+    """Reject symlinks in the supplied path and every existing parent."""
+    absolute = Path(os.path.abspath(path))
+    for component in (absolute, *absolute.parents):
+        if component.is_symlink():
+            raise G24CertificateError(f"{label} contains a symlink path component: {component}")
+    return absolute
 
 
 def canonical(value: Any) -> bytes:
@@ -37,7 +47,8 @@ def strict_object(pairs):
 
 
 def load_object(path: Path, label: str) -> dict[str, Any]:
-    if path.is_symlink() or not path.is_file():
+    path = reject_symlink_components(path, label)
+    if not path.is_file():
         raise G24CertificateError(f"{label} must be a regular non-symlink file")
     raw = path.read_bytes()
     if not raw or len(raw) > 2_000_000:
@@ -167,6 +178,10 @@ def main() -> int:
     args = parser.parse_args()
     if not re.fullmatch(r"[0-9a-f]{64}", args.expected_trust_store_sha256):
         raise SystemExit("expected G24 trust-store SHA-256 must be a full lowercase 64-character digest pinned out-of-band")
+    args.certificate = reject_symlink_components(args.certificate, "G24 certificate")
+    args.trust_store = reject_symlink_components(args.trust_store, "G24 trust store")
+    if args.out:
+        args.out = reject_symlink_components(args.out, "G24 verification output")
     trust_store_raw = args.trust_store.read_bytes()
     if sha256(trust_store_raw) != args.expected_trust_store_sha256:
         raise SystemExit("G24 trust-store digest does not match the out-of-band pinned SHA-256")
@@ -179,8 +194,8 @@ def main() -> int:
     result["g24_trust_store_sha256"] = args.expected_trust_store_sha256
     result["g24_trust_store_pin_verified"] = True
     if args.out:
-        if args.out.is_symlink():
-            raise SystemExit("G24 verification output cannot be a symlink")
+        if args.out.exists() and not args.out.is_file():
+            raise SystemExit("G24 verification output must be a regular file")
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(result, sort_keys=True, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, sort_keys=True))
