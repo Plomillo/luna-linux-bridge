@@ -60,6 +60,16 @@ jobs:
           name: uf-m03-live-capability-resolution
           path: ${{ runner.temp }}/uf-m03-live-capability-resolution.json
           if-no-files-found: error
+      - name: Run M04 complete software manufacturing acceptance
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m04_software.py
+          --evidence-out "$RUNNER_TEMP/uf-m04-software-acceptance.json"
+      - name: Upload M04 software manufacturing evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m04-software-manufacturing-acceptance
+          path: ${{ runner.temp }}/uf-m04-software-acceptance.json
+          if-no-files-found: error
       - name: Run live digest-pinned F02 acceptance
         run: >-
           python UNIVERSAL_TECHNOLOGY_FACTORY/tools/run_f02_isolated_acceptance_smoke.py
