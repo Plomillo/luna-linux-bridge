@@ -70,10 +70,10 @@ def _json(data: bytes | None) -> dict | None:
 def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_status: str | None) -> bool:
     if expect.startswith("d07-adv-"):
         parts = expect.split("-")
-        if len(parts) != 5 or lifecycle_status not in {"EXECUTED", "FAIL"}:
+        if len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}:
             return False
         case_id = f"MGL5-INF-{parts[2]}"
-        variant = parts[4]
+        variant = parts[3]
         if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != variant:
             return False
         from metagente_luna_s3.d07_advanced_oracle import advanced_database_oracle
