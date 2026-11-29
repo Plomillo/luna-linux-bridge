@@ -582,6 +582,10 @@ class OrchestratorTests(unittest.TestCase):
             receipt = run_product_pipeline(workspace, "VERIFY_PYTHON_PRODUCT", authorization)
             self.assertEqual(receipt["result"], "PASS")
             self.assertEqual(receipt["workspace_integrity"]["result"], "PASS")
+            self.assertEqual(receipt["independent_validation"]["result"], "PASS")
+            self.assertEqual(receipt["independent_validation"]["validator"], "UF-INDEPENDENT-READBACK-V1")
+            self.assertGreaterEqual(receipt["independent_validation"]["checked_output_count"], 1)
+            self.assertTrue((workspace / "evidence" / "independent-validation-report.json").is_file())
             manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
             self.assertIn("artifacts/python-product.zip", manifest["artifact_hashes"])
             self.assertTrue(any(item.get("path") == "artifacts/python-product.zip" for item in manifest["artifacts"]))
@@ -611,6 +615,7 @@ class OrchestratorTests(unittest.TestCase):
             self.assertEqual(receipt["result"], "FAIL")
             self.assertEqual(receipt["functional_result"], "FAIL")
             self.assertEqual(receipt["workspace_integrity"]["result"], "PASS")
+            self.assertEqual(receipt["independent_validation"]["result"], "PASS")
             self.assertFalse((workspace / "artifacts" / "records.json").exists())
             manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(manifest["pipeline_executions"][-1]["result"], "FAIL")
@@ -1588,6 +1593,31 @@ class AutomationPipelineTests(unittest.TestCase):
             self.assertEqual(second["workspace_integrity"]["result"], "PASS")
             manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(manifest["pipeline_executions"][-1]["result"], "DUPLICATE_SKIPPED")
+    def test_independent_validator_rejects_tampered_output_and_receipt(self):
+        from runtime.software_pipeline import verify_python_workspace
+        from runtime.independent_validation import validate_functional_evidence, IndependentValidationError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = manufacture_python_software(mission(), root / "workspaces")
+            authorization = {
+                "approved": True, "mission_id": "UF-PROJ-0001",
+                "operation": "VERIFY_PYTHON_PRODUCT", "authorization_id": "READBACK-TEST-AUTH",
+            }
+            receipt = verify_python_workspace(workspace, authorization)
+            evidence = workspace / "evidence" / "python-pipeline-receipt.json"
+            report = validate_functional_evidence(workspace, "UF-PROJ-0001", "VERIFY_PYTHON_PRODUCT", authorization, evidence, receipt)
+            self.assertEqual(report["result"], "PASS")
+            package = workspace / receipt["artifact"]["path"]
+            package.write_bytes(package.read_bytes() + b"tamper")
+            with self.assertRaises(IndependentValidationError):
+                validate_functional_evidence(workspace, "UF-PROJ-0001", "VERIFY_PYTHON_PRODUCT", authorization, evidence, receipt)
+            package.write_bytes(b"restore")
+            saved = json.loads(evidence.read_text(encoding="utf-8"))
+            saved["result"] = "PASS_WITH_TAMPER"
+            evidence.write_text(json.dumps(saved), encoding="utf-8")
+            with self.assertRaises(IndependentValidationError):
+                validate_functional_evidence(workspace, "UF-PROJ-0001", "VERIFY_PYTHON_PRODUCT", authorization, evidence, receipt)
+
     def test_f11_rejects_no_rule_match_wrong_engine_scope_and_duplicate_keys(self):
         from runtime.automation_pipeline import run_automation, AutomationPipelineError
         with tempfile.TemporaryDirectory() as temp:
@@ -1759,6 +1789,7 @@ class OSPipelineTests(unittest.TestCase):
             receipt = run_product_pipeline(workspace, "BUILD_INITRAMFS", self._authorization(), rootfs)
             self.assertEqual(receipt["result"], "PASS")
             self.assertEqual(receipt["workspace_integrity"]["result"], "PASS")
+            self.assertEqual(receipt["independent_validation"]["result"], "PASS")
             manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
             self.assertIn("artifacts/os/initramfs.cpio", manifest["artifact_hashes"])
             self.assertIn("artifacts/os/initramfs-manifest.json", manifest["artifact_hashes"])
