@@ -107,6 +107,12 @@ def run_product_pipeline(
         from runtime.model_pipeline import train_linear_regression
         receipt = train_linear_regression(root, input_path, authorization)
         evidence_path = root / "evidence" / "model-training-receipt.json"
+    elif operation == "BUILD_CONTAINER_TOPOLOGY" and family == ["F08"]:
+        if input_path is None or parameter is not None:
+            raise OrchestrationError("F08 infrastructure topology requires --input specification and no parameter")
+        from runtime.infrastructure_pipeline import build_container_topology
+        receipt = build_container_topology(root, input_path, authorization)
+        evidence_path = root / "evidence" / "infrastructure-receipt.json"
     elif operation == "RENDER_DOCUMENT" and family == ["F10"]:
         if input_path is None or parameter is not None:
             raise OrchestrationError("F10 document rendering requires --input specification and no parameter")
