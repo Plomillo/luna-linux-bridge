@@ -156,8 +156,8 @@ class IndependentReceiptBindingTests(unittest.TestCase):
 
 
 def _elf64_with_interpreter(interpreter="/lib64/ld-linux-x86-64.so.2"):
-    encoded_path = interpreter.encode("utf-8") + b"\\x00"
-    ident = b"\\x7fELF" + bytes([2, 1, 1]) + b"\\x00" * 9
+    encoded_path = interpreter.encode("utf-8") + b"\x00"
+    ident = b"\x7fELF" + bytes([2, 1, 1]) + b"\x00" * 9
     header = struct.pack("<HHIQQQIHHHHHH", 2, 62, 1, 0, 64, 0, 0, 64, 56, 1, 0, 0, 0)
     program_header = struct.pack("<IIQQQQQQ", 3, 0, 120, 0, 0, len(encoded_path), len(encoded_path), 1)
     return ident + header + program_header + encoded_path
