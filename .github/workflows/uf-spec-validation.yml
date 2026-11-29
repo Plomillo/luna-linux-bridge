@@ -320,6 +320,23 @@ jobs:
           --root UNIVERSAL_TECHNOLOGY_FACTORY
           --output "$RUNNER_TEMP/uf-g23-validator-distribution.zip"
           --source-commit "$GITHUB_SHA"
+      - name: Execute G23 producer preflight readback (not independent)
+        run: |
+          validator_sha="$(sha256sum "$RUNNER_TEMP/uf-g23-validator-distribution.zip" | cut -d ' ' -f 1)"
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_uf_g23_release.py
+          --manifest "$RUNNER_TEMP/uf-release-evidence-manifest.json"
+          --evidence-root "$RUNNER_TEMP"
+          --bundle-archive "$RUNNER_TEMP/uf-g23-independent-review-bundle.zip"
+          --candidate-commit "$GITHUB_SHA"
+          --evaluator-identity "UF_PRODUCER_CI_PREFLIGHT_NOT_INDEPENDENT"
+          --validator-trust-root-sha "$validator_sha"
+          --out "$RUNNER_TEMP/uf-g23-producer-preflight-unattested.json"
+      - name: Upload G23 producer preflight (unattested, not independent)
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-g23-producer-preflight-unattested
+          path: ${{ runner.temp }}/uf-g23-producer-preflight-unattested.json
+          if-no-files-found: error
       - name: Upload G23 validator distribution for independent pinning
         uses: actions/upload-artifact@v4
         with:
