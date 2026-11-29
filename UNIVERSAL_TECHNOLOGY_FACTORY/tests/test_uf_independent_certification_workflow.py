@@ -36,6 +36,9 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertIn("persist-credentials: false", preflight)
         self.assertIn("uf-authority-chain-preflight", preflight)
         self.assertIn('"certification_status": "NOT_CERTIFIED"', preflight)
+        self.assertIn('"reviewer_policy_errors":', preflight)
+        self.assertIn("outputs:\n      ready: ${{ steps.preflight.outputs.ready }}", self.source)
+        self.assertIn("needs.authority-chain-preflight.outputs.ready == 'true'", self.source)
         self.assertIn("needs: authority-chain-preflight", self.source)
 
     def test_authority_jobs_verify_distinct_protected_environment_reviewers(self):
@@ -46,6 +49,7 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         for job in (g23, g24):
             self.assertIn("actions: read", job)
             self.assertIn("verify_uf_github_authority_environments.py", job)
+            self.assertIn("python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py", job)
         self.assertIn("uf-authority-environment-policy.json", g23)
         self.assertIn("uf-g24-environment-reviewer-policy.json", g24)
 
