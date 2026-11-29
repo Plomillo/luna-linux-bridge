@@ -90,6 +90,16 @@ jobs:
           name: uf-m08-training-evaluation-acceptance
           path: ${{ runner.temp }}/uf-m08-training-evaluation.json
           if-no-files-found: error
+      - name: Run M09 F06 data ingestion and cross-engine integration acceptance
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m09_f06_integration.py
+          --evidence-out "$RUNNER_TEMP/uf-m09-f06-integration.json"
+      - name: Upload M09 data integration evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m09-f06-integration-acceptance
+          path: ${{ runner.temp }}/uf-m09-f06-integration.json
+          if-no-files-found: error
       - name: Install M05 kernel boot test dependencies
         run: |
           sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
