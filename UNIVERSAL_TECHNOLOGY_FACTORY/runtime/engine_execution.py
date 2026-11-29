@@ -177,12 +177,19 @@ def _execute_m14(payload: dict[str, Any]) -> dict[str, Any]:
             raise EngineExecutionError("each M14 test result must be an object")
         criterion = item.get("criterion")
         status = item.get("status")
+        evidence_content = item.get("evidence_content")
         digest = item.get("evidence_sha256")
         if criterion not in criteria or criterion in by_criterion:
             raise EngineExecutionError("M14 test result has an unknown or duplicate criterion")
-        if not isinstance(status, str) or status not in {"PASS", "FAIL"} or not isinstance(digest, str) or not _SHA256.fullmatch(digest):
-            raise EngineExecutionError("M14 test result requires PASS/FAIL and a valid evidence SHA-256")
+        if (not isinstance(status, str) or status not in {"PASS", "FAIL"}
+                or not isinstance(evidence_content, str) or len(evidence_content.encode("utf-8")) > 1_000_000
+                or not isinstance(digest, str) or not _SHA256.fullmatch(digest)):
+            raise EngineExecutionError("M14 test result requires PASS/FAIL and bounded UTF-8 evidence content with SHA-256")
+        actual_digest = hashlib.sha256(evidence_content.encode("utf-8")).hexdigest()
+        if actual_digest != digest:
+            raise EngineExecutionError("M14 evidence SHA-256 does not match supplied evidence content")
         by_criterion[criterion] = {"criterion": criterion, "status": status, "evidence_sha256": digest}
+
     matrix = [
         by_criterion.get(c, {"criterion": c, "status": "MISSING", "evidence_sha256": None})
         for c in criteria
@@ -216,6 +223,7 @@ def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(item, dict) or item.get("claim") not in evidence_by_claim:
             raise EngineExecutionError("M17 evidence references an unknown claim")
         evidence_content = item.get("content")
+        evidence_content = item.get("content")
         digest = item.get("sha256")
         if (not isinstance(evidence_content, str) or len(evidence_content.encode("utf-8")) > 1_000_000
                 or not isinstance(digest, str) or not _SHA256.fullmatch(digest)):
@@ -223,6 +231,7 @@ def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
         if hashlib.sha256(evidence_content.encode("utf-8")).hexdigest() != digest:
             raise EngineExecutionError("M17 evidence SHA-256 does not match supplied content")
         evidence_by_claim[item["claim"]].append(digest)
+
     matrix = [
         {"claim": claim, "evidence_sha256": sorted(set(evidence_by_claim[claim])),
          "status": "SUPPORTED" if evidence_by_claim[claim] else "EVIDENCE_MISSING"}
