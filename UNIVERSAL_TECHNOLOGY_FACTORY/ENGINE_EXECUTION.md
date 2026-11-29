@@ -49,6 +49,21 @@ The modulus must be an odd integer of 2048–8192 bits. The report must include 
 
 Provision trust keys through protected runtime configuration, not repository payloads, mission files or PR-controlled inputs. Key custody, rotation/revocation, signer separation and external review are operational responsibilities and remain required before certification. RSA verification proves that the signature matches the configured public key; it does not establish semantic correctness or organizational independence by itself.
 
+## M17 external report attestation
+
+M17 does not trust a public key supplied in the mission payload or report. The verifier reads a JSON trust store from `UF_M17_TRUSTED_RSA_KEYS`, mapping key IDs to RSA public parameters (`n` as hexadecimal modulus and `e` as integer exponent). The modulus must be odd and 2048–8192 bits. The report must declare `attestation_status=ATTESTED` and contain `report_signature` with `algorithm=RSA-PKCS1v1_5-SHA256`, a trusted `key_id` and base64 signature bytes. The signature covers canonical JSON for the complete report with only `report_signature` removed, including `report_sha256`.
+
+The internal readback process deliberately emits `attestation_status=UNATTESTED` and never signs its own report. A separately controlled signer may use `tools/attest_independent_report.py` after reviewing the report:
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/tools/attest_independent_report.py \
+  --report workspace/evidence/independent-validation-report.json \
+  --private-key /secure/attestation/private.pem \
+  --key-id independent-validator-2026
+```
+
+Keep the private key outside the UF runtime and outside untrusted pull-request execution. Provision the matching public key through protected runtime configuration, never through mission payloads or repository-controlled input. Key custody, rotation/revocation, signer separation and external review remain operational gates. A valid signature proves correspondence with the configured key, not semantic correctness or organizational independence by itself.
+
 ## Authorization and safety boundary
 
 Every call requires an explicit authorization object with `approved=true`, a matching `mission_id`, an explicit engine allowlist and a bounded `authorization_id`. Authorization is scoped to one mission and one or more named engines.
