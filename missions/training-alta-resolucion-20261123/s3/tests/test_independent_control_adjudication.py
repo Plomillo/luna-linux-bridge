@@ -14,8 +14,44 @@ def test_independent_validator_covers_every_authored_control_expectation():
         for control in pair.values()
     }
     source = inspect.getsource(_independent_control_accepts)
-    missing = sorted(expectation for expectation in expectations if f'"{expectation}"' not in source)
+    # D06 TCP expectations are intentionally handled by a typed prefix
+    # dispatcher; verify those two variants behaviorally below rather than
+    # requiring redundant literal branches in the implementation.
+    dynamic_tcp = {"d06-tcp-0265-negative", "d06-tcp-0265-boundary"}
+    missing = sorted(
+        expectation
+        for expectation in expectations - dynamic_tcp
+        if f'"{expectation}"' not in source
+    )
     assert not missing, f"independent adjudicator lacks authored expectations: {missing}"
+
+
+def test_d06_tcp_negative_and_boundary_controls_are_independently_adjudicated():
+    cases = [
+        (
+            "d06-tcp-0265-negative",
+            {
+                "case_id": "MGL5-INF-0265",
+                "variant": "negative",
+                "connected": True,
+                "connect_error": None,
+                "loopback_only": True,
+            },
+        ),
+        (
+            "d06-tcp-0265-boundary",
+            {
+                "case_id": "MGL5-INF-0265",
+                "variant": "boundary",
+                "connected": False,
+                "connect_error": "ECONNREFUSED",
+                "loopback_only": True,
+            },
+        ),
+    ]
+    for expectation, observed in cases:
+        assert _independent_control_accepts(expectation, observed, "EXECUTED") is True
+        assert _independent_control_accepts(expectation, observed, "BLOCKED") is False
 
 
 def test_independent_negative_and_boundary_controls_accept_oracle_rejection_when_semantics_hold():
