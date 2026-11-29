@@ -221,3 +221,14 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Added tests for pixel-order correctness, WAV post-transform peak measurement, cross-mission authorization rejection, unsupported transform and invalid WAV.
 - Output writes reject symlinked ancestor directories and use temporary-file replacement.
 - Scope limits: PNG/JPEG transformation, video render/transcode, loudness mastering and perceptual-quality scoring remain unimplemented. No independent validation or certification is claimed. CI validation pending.
+
+## Cross-family product orchestration — implementation slice
+
+- Added `runtime/orchestrator.py` and CLI `run-pipeline`.
+- Preflight: validates mission contract, plan hash, plan-to-mission binding, manifest identity/family, execution lock and certification state.
+- Dispatches only implemented, explicitly authorized operations for F02, F03, F06 and F14.
+- Records the function receipt hash, artifact path/hash and pipeline history in `project.manifest.json`.
+- Seals the resulting workspace and invokes non-executing hash validation after the functional operation.
+- Produces `evidence/orchestrator-receipt.json`; returns FAIL if functional execution fails, even when workspace integrity passes.
+- End-to-end tests cover successful F02 package/test/seal/validate and F06 rejected data with no dataset publication.
+- Does not imply coverage of F01, F04–F05, F07–F13, full M01–M27 specialization, independent certification or automatic certification propagation. CI validation pending.
