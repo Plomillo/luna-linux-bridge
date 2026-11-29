@@ -110,6 +110,51 @@ class EngineProcessorTests(unittest.TestCase):
         result = process_engine("M02", {"objective": "Deliver safely", "constraints": "No execution\nNo secrets"})
         self.assertEqual(len(result["work_breakdown"]["acceptance_gates"]), 2)
 
+    def test_m02_builds_explicit_delivery_plan_and_completeness_gates(self):
+        result = process_engine("M02", {
+            "objective": "Design API. Add tests.",
+            "constraints": ["No network access"],
+            "deliverables": ["API specification", "Test report"],
+            "acceptance_criteria": ["API contract passes", "All tests pass"],
+            "verification_methods": ["Independent contract tests", "CI run"],
+            "dependencies": ["Approved schema"],
+            "risks": ["Schema drift"],
+            "milestones": ["Design review", "Acceptance"],
+        })
+        plan = result["delivery_plan"]
+        self.assertEqual(plan["plan_status"], "COMPLETE_DRAFT")
+        self.assertEqual(plan["missing_plan_elements"], [])
+        self.assertEqual(len(plan["deliverables"]), 2)
+        self.assertEqual(plan["acceptance_criteria"][1]["verification_method"], "CI run")
+        self.assertTrue(all(item["status"] == "NOT_VERIFIED" for item in plan["acceptance_criteria"]))
+        self.assertFalse(plan["execution_authorized"])
+
+    def test_m02_marks_underspecified_plan_without_inventing_elements(self):
+        result = process_engine("M02", {
+            "objective": "Build a service",
+            "constraints": ["No external network"],
+        })
+        plan = result["delivery_plan"]
+        self.assertEqual(plan["plan_status"], "INCOMPLETE_DRAFT")
+        self.assertIn("deliverables_defined", plan["missing_plan_elements"])
+        self.assertIn("acceptance_criteria_defined", plan["missing_plan_elements"])
+        self.assertEqual(plan["deliverables"], [])
+        self.assertEqual(plan["acceptance_criteria"], [])
+
+    def test_m02_rejects_verification_method_count_mismatch(self):
+        with self.assertRaisesRegex(EngineDispatchError, "one shared method or one method per"):
+            process_engine("M02", {
+                "objective": "Build service", "constraints": ["No network"],
+                "acceptance_criteria": ["A", "B"], "verification_methods": ["Test A", "Test B", "Test C"],
+            })
+
+    def test_m02_rejects_duplicate_normalized_deliverables(self):
+        with self.assertRaisesRegex(EngineDispatchError, "duplicate items"):
+            process_engine("M02", {
+                "objective": "Build service", "constraints": ["No network"],
+                "deliverables": ["API report", " API   report "],
+            })
+
     def test_m02_rejects_invalid_constraints(self):
         with self.assertRaises(EngineDispatchError):
             process_engine("M02", {"objective": "Deliver", "constraints": [""]})
