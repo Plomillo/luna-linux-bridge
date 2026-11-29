@@ -68,6 +68,18 @@ def _json(data: bytes | None) -> dict | None:
 
 
 def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_status: str | None) -> bool:
+    if expect.startswith("d07-db-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}:
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        variant = parts[3]
+        if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        from metagente_luna_s3.d07_database_oracle import database_probe_oracle
+        arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(parts[2])}}
+        return database_probe_oracle(arguments, observed).get("ok") is True
+
     if expect.startswith("d06-tcp-"):
         variant = expect.split("-")[-1]
         if lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
