@@ -3,6 +3,7 @@ name: UF specification validation
 on:
   push:
     branches:
+      - main
       - uf/axiomatic-foundation-v1
     paths:
       - "UNIVERSAL_TECHNOLOGY_FACTORY/**"
