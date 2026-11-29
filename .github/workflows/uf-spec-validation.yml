@@ -230,6 +230,16 @@ jobs:
           name: uf-m04-m06-m14-cross-engine-chain-acceptance
           path: ${{ runner.temp }}/uf-m04-m06-m14-chain-acceptance.json
           if-no-files-found: error
+      - name: Run explicit F01-F14 product functional acceptance matrix
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_f01_f14_product_acceptance.py
+          --evidence-out "$RUNNER_TEMP/uf-f01-f14-product-acceptance.json"
+      - name: Upload F01-F14 product acceptance evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-f01-f14-product-functional-acceptance
+          path: ${{ runner.temp }}/uf-f01-f14-product-acceptance.json
+          if-no-files-found: error
       - name: Install M05 kernel boot test dependencies
         run: |
           sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
