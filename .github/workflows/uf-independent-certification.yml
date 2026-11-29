@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   g23-independent-readback:
+    needs: [authority-configuration-preflight]
     if: >-
       ${{ vars.UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED == 'true' &&
           github.event.workflow_run.conclusion == 'success' &&
@@ -24,6 +25,7 @@ jobs:
     environment: uf-g23-authority
     permissions:
       actions: read
+      administration: read
       contents: read
       id-token: write
     outputs:
@@ -144,6 +146,16 @@ jobs:
             --validator-trust-root-sha "$VALIDATOR_DISTRIBUTION_SHA256" \
             --out "$RUNNER_TEMP/uf-g23-readback.json"
 
+      - name: Verify independent G23 and G24 environment reviewer controls
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \
+            --output "$RUNNER_TEMP/uf-authority-environment-policy.json"
+
       - name: Obtain short-lived G23 KMS credentials through GitHub OIDC
         uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502
         with:
@@ -180,6 +192,7 @@ jobs:
           path: |
             ${{ runner.temp }}/uf-g23-readback-signed.json
             ${{ runner.temp }}/uf-g23-m17-trust-store.json
+            ${{ runner.temp }}/uf-authority-environment-policy.json
             ${{ runner.temp }}/evidence/uf-release-evidence-manifest.json
           if-no-files-found: error
           retention-days: 30
@@ -285,6 +298,7 @@ jobs:
     environment: uf-g24-authority
     permissions:
       actions: read
+      administration: read
       contents: read
       id-token: write
     steps:
@@ -301,6 +315,16 @@ jobs:
           pattern: uf-*-*
           path: ${{ runner.temp }}/chain
           merge-multiple: true
+
+      - name: Recheck independent G23 and G24 environment reviewer controls
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \
+            --output "$RUNNER_TEMP/uf-g24-environment-reviewer-policy.json"
 
       - name: Independently review the exact candidate chain
         env:
@@ -365,5 +389,6 @@ jobs:
             ${{ runner.temp }}/uf-g24-certificate.json
             ${{ runner.temp }}/uf-g24-public-trust-store.json
             ${{ runner.temp }}/uf-g24-verification.json
+            ${{ runner.temp }}/uf-g24-environment-reviewer-policy.json
           if-no-files-found: error
           retention-days: 90
