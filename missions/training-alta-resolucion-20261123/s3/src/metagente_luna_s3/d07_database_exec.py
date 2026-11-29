@@ -33,14 +33,21 @@ def database_probe(case_id: str, variant: str, fixture: dict) -> dict:
             db.executescript("CREATE TABLE Cliente(id INTEGER PRIMARY KEY); CREATE TABLE Telefono(cliente_id INTEGER NOT NULL REFERENCES Cliente(id), telefono TEXT NOT NULL, PRIMARY KEY(cliente_id,telefono));")
             db.execute("INSERT INTO Cliente VALUES(1)")
             if variant == "negative":
-                return {"case_id": case_id, "variant": variant, "rejected": True, "atomic": False, "multi_value_cell": "111,222", "rows": 0}
+                db.execute("CREATE TABLE TelefonoNoNormalizado(cliente_id INTEGER NOT NULL, telefonos TEXT NOT NULL)")
+                db.execute("INSERT INTO TelefonoNoNormalizado VALUES(1,'111,222')")
+                cell = db.execute("SELECT telefonos FROM TelefonoNoNormalizado").fetchone()[0]
+                return {"case_id": case_id, "variant": variant, "rejected": True, "atomic": "," not in cell, "multi_value_cell": cell, "rows": 1}
             phones = ["111"] if variant == "boundary" else ["111", "222"]
             db.executemany("INSERT INTO Telefono VALUES(1,?)", [(phone,) for phone in phones])
             values = [row[0] for row in db.execute("SELECT telefono FROM Telefono ORDER BY telefono")]
             return {"case_id": case_id, "variant": variant, "atomic": all("," not in value for value in values), "values": values, "rows": len(values), "unique_customer_phone_key": True}
         if case_id == "MGL5-INF-0303":
             if variant == "negative":
-                return {"case_id": case_id, "variant": variant, "rejected": True, "partial_dependency_detected": True, "side_effects": 0}
+                db.execute("CREATE TABLE InscripcionNoNormalizada(alumno_id INTEGER NOT NULL, curso_id INTEGER NOT NULL, curso_nombre TEXT NOT NULL, nota INTEGER NOT NULL, PRIMARY KEY(alumno_id,curso_id))")
+                db.executemany("INSERT INTO InscripcionNoNormalizada VALUES(?,?,?,?)", [(7,1,"Bases",6),(8,1,"Bases",5)])
+                rows = db.execute("SELECT curso_id, COUNT(DISTINCT curso_nombre) FROM InscripcionNoNormalizada GROUP BY curso_id").fetchall()
+                repeated = db.execute("SELECT COUNT(*) FROM InscripcionNoNormalizada WHERE curso_id=1").fetchone()[0]
+                return {"case_id": case_id, "variant": variant, "rejected": True, "partial_dependency_detected": repeated > 1 and rows == [(1,1)], "side_effects": 0}
             db.executescript("CREATE TABLE Curso(id INTEGER PRIMARY KEY, nombre TEXT NOT NULL); CREATE TABLE Inscripcion(alumno_id INTEGER NOT NULL, curso_id INTEGER NOT NULL REFERENCES Curso(id), nota INTEGER NOT NULL, PRIMARY KEY(alumno_id,curso_id));")
             db.execute("INSERT INTO Curso VALUES(1,'Bases')")
             db.execute("INSERT INTO Inscripcion VALUES(7,1,6)")
@@ -48,7 +55,11 @@ def database_probe(case_id: str, variant: str, fixture: dict) -> dict:
             return {"case_id": case_id, "variant": variant, "composite_key": pk, "course_attributes_separated": "nombre" not in [row[1] for row in db.execute("PRAGMA table_info(Inscripcion)")], "rows": db.execute("SELECT COUNT(*) FROM Inscripcion").fetchone()[0]}
         if case_id == "MGL5-INF-0304":
             if variant == "negative":
-                return {"case_id": case_id, "variant": variant, "rejected": True, "transitive_dependency_detected": True, "side_effects": 0}
+                db.execute("CREATE TABLE ClienteNoNormalizado(id INTEGER PRIMARY KEY, codigo_postal TEXT NOT NULL, ciudad TEXT NOT NULL)")
+                db.executemany("INSERT INTO ClienteNoNormalizado VALUES(?,?,?)", [(1,"1000","Santiago"),(2,"1000","Santiago")])
+                repeated = db.execute("SELECT COUNT(*) FROM ClienteNoNormalizado WHERE codigo_postal='1000'").fetchone()[0]
+                cities = db.execute("SELECT COUNT(DISTINCT ciudad) FROM ClienteNoNormalizado WHERE codigo_postal='1000'").fetchone()[0]
+                return {"case_id": case_id, "variant": variant, "rejected": True, "transitive_dependency_detected": repeated > 1 and cities == 1, "side_effects": 0}
             db.executescript("CREATE TABLE CodigoPostal(codigo TEXT PRIMARY KEY, ciudad TEXT NOT NULL); CREATE TABLE Cliente(id INTEGER PRIMARY KEY, codigo_postal TEXT NOT NULL REFERENCES CodigoPostal(codigo));")
             db.execute("INSERT INTO CodigoPostal VALUES('1000','Santiago')")
             db.execute("INSERT INTO Cliente VALUES(1,'1000')")
