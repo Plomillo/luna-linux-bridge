@@ -68,8 +68,8 @@ class EngineProcessorTests(unittest.TestCase):
 
     def test_m01_uses_semantic_embeddings_for_intent_and_family(self):
         result = process_engine("M01", {"request": "Build a Linux initramfs"})
-        self.assertEqual(result["intent_candidates"][0]["category"], "CREATE")
-        self.assertEqual(result["family_candidates"][0]["category"], "F01")
+        self.assertEqual(result["intent_candidates"][0]["category"], "CREATE", msg=str(result))
+        self.assertEqual(result["family_candidates"][0]["category"], "F01", msg=str(result))
         self.assertGreaterEqual(result["intent_candidates"][0]["confidence"], 0.42)
         self.assertGreaterEqual(result["family_candidates"][0]["confidence"], 0.42)
         self.assertEqual(result["semantic_model"]["embedding_dimension"], 384)
