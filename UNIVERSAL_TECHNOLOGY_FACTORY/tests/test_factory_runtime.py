@@ -350,5 +350,102 @@ class DataPipelineTests(unittest.TestCase):
                 ingest_and_validate_dataset(workspace, source, self._authorization())
 
 
+
+class ModelPipelineTests(unittest.TestCase):
+    @staticmethod
+    def _workspace(root):
+        request = mission(
+            mission_id="UF-PROJ-0030",
+            title="Train a linear regression model",
+            objective="Train and hold out evaluate a bounded regression model",
+            product_families=["F03"],
+            knowledge_domains=["D01", "D02", "D04"],
+        )
+        return manufacture_family_template(request, root)
+
+    @staticmethod
+    def _authorization():
+        return {
+            "approved": True,
+            "mission_id": "UF-PROJ-0030",
+            "operation": "TRAIN_LINEAR_REGRESSION",
+            "engine_ids": ["M08"],
+            "authorization_id": "F03-TEST-AUTH",
+        }
+
+    @staticmethod
+    def _dataset():
+        return {
+            "training_data": [
+                {"features": [0], "target": 1},
+                {"features": [1], "target": 3},
+                {"features": [2], "target": 5},
+                {"features": [3], "target": 7},
+                {"features": [4], "target": 9},
+            ],
+            "validation_data": [
+                {"features": [5], "target": 11},
+                {"features": [6], "target": 13},
+            ],
+            "epochs": 500,
+            "learning_rate": 0.01,
+        }
+
+    def test_f03_pipeline_trains_model_and_evaluates_disjoint_holdout(self):
+        from runtime.model_pipeline import train_linear_regression
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            dataset_path = root / "dataset.json"
+            dataset_path.write_text(json.dumps(self._dataset()), encoding="utf-8")
+            receipt = train_linear_regression(workspace, dataset_path, self._authorization())
+            self.assertEqual(receipt["result"], "TRAINED_EVALUATED")
+            self.assertTrue(receipt["validation_split_disjoint"])
+            self.assertEqual(receipt["validation_sample_count"], 2)
+            model_path = workspace / "artifacts" / "linear-regression-model.json"
+            self.assertTrue(model_path.is_file())
+            self.assertEqual(receipt["model_sha256"], hashlib.sha256(model_path.read_bytes()).hexdigest())
+            model = json.loads(model_path.read_text(encoding="utf-8"))
+            self.assertEqual(model["model_type"], "bounded_linear_regression")
+            self.assertEqual(model["certification_status"], "NOT_CERTIFIED")
+            self.assertTrue((workspace / "evidence" / "model-training-receipt.json").is_file())
+
+    def test_f03_pipeline_rejects_training_holdout_leakage(self):
+        from runtime.model_pipeline import train_linear_regression, ModelPipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            dataset = self._dataset()
+            dataset["validation_data"][0] = dict(dataset["training_data"][0])
+            dataset_path = root / "dataset.json"
+            dataset_path.write_text(json.dumps(dataset), encoding="utf-8")
+            with self.assertRaises(ModelPipelineError):
+                train_linear_regression(workspace, dataset_path, self._authorization())
+            self.assertFalse((workspace / "artifacts" / "linear-regression-model.json").exists())
+
+    def test_f03_pipeline_rejects_wrong_engine_authorization(self):
+        from runtime.model_pipeline import train_linear_regression, ModelPipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            dataset_path = root / "dataset.json"
+            dataset_path.write_text(json.dumps(self._dataset()), encoding="utf-8")
+            bad_auth = dict(self._authorization(), engine_ids=["M19"])
+            with self.assertRaises(ModelPipelineError):
+                train_linear_regression(workspace, dataset_path, bad_auth)
+
+    def test_f03_pipeline_rejects_invalid_holdout_dimensions(self):
+        from runtime.model_pipeline import train_linear_regression, ModelPipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            dataset = self._dataset()
+            dataset["validation_data"][0]["features"] = [1, 2]
+            dataset_path = root / "dataset.json"
+            dataset_path.write_text(json.dumps(dataset), encoding="utf-8")
+            with self.assertRaises(ModelPipelineError):
+                train_linear_regression(workspace, dataset_path, self._authorization())
+
+
 if __name__ == "__main__":
     unittest.main()
