@@ -7,7 +7,7 @@ from pathlib import Path
 UF_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(UF_ROOT))
 
-from runtime.uf_factory import MissionError, create_plan, manufacture_python_software, scaffold_project, validate_mission, verify_plan
+from runtime.uf_factory import MissionError, create_plan, manufacture_data_knowledge, manufacture_python_software, scaffold_project, validate_mission, verify_plan
 
 
 def mission(**overrides):
@@ -108,6 +108,31 @@ class FactoryRuntimeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             with self.assertRaises(MissionError):
                 manufacture_python_software(mission(product_families=["F14"], knowledge_domains=["D07"]), Path(temp))
+            self.assertEqual(list(Path(temp).iterdir()), [])
+
+
+    def test_data_knowledge_adapter_generates_schema_dataset_and_validator(self):
+        request = mission(
+            mission_id="UF-PROJ-0002",
+            title="Create a research dataset",
+            objective="Create a structured dataset with record validation",
+            product_families=["F06"],
+            knowledge_domains=["D01", "D08"],
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            project = manufacture_data_knowledge(request, Path(temp))
+            self.assertTrue((project / "schemas" / "record.schema.json").is_file())
+            self.assertTrue((project / "data.json").is_file())
+            self.assertTrue((project / "src" / "uf_data_project" / "validation.py").is_file())
+            self.assertTrue((project / "tests" / "test_validation.py").is_file())
+            manifest = json.loads((project / "project.manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["factory_adapter"], "data-knowledge-v1")
+            self.assertFalse(manifest["execution_authorized"])
+
+    def test_data_adapter_rejects_unsupported_family(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaises(MissionError):
+                manufacture_data_knowledge(mission(), Path(temp))
             self.assertEqual(list(Path(temp).iterdir()), [])
 
 
