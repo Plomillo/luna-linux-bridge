@@ -122,7 +122,7 @@ def advanced_database_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 reopened = sqlite3.connect(path)
                 rows = [list(row) for row in reopened.execute("SELECT id,value FROM item ORDER BY id")]
                 reopened.close()
-            return {"case_id": case_id, "variant": variant, "rows": rows, "committed": len(rows) == (0 if variant == "negative" else 1 if variant == "boundary" else 2)}
+            return {"case_id": case_id, "variant": variant, "rows": rows, "committed": variant != "negative" and len(rows) == (1 if variant == "boundary" else 2)}
         if case_id == "MGL5-INF-0320":
             db.execute("CREATE TABLE item(id INTEGER PRIMARY KEY,value TEXT NOT NULL UNIQUE)")
             db.execute("BEGIN")
