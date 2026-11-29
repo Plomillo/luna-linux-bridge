@@ -103,7 +103,9 @@ def build_distribution(root: Path, output: Path) -> dict:
             for relative, data in payloads.items():
                 if archive.read(ARCHIVE_PREFIX + relative) != data:
                     raise DistributionError(f"generated distribution readback mismatch: {relative}")
-        os.replace(temp, output)
+        # Hard-link publication is atomic and refuses an existing destination.
+        os.link(temp, output)
+        temp.unlink()
     finally:
         if temp.exists():
             temp.unlink()
