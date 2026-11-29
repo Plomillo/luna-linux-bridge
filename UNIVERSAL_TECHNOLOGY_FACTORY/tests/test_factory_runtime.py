@@ -257,6 +257,18 @@ class PythonPipelineTests(unittest.TestCase):
             self.assertTrue((workspace / "evidence" / "python-pipeline-receipt.json").is_file())
             self.assertIn("Docker/container isolation", receipt["limitations"][0])
 
+    def test_f02_refuses_host_fallback_when_isolated_runner_is_unavailable(self):
+        from runtime.software_pipeline import verify_python_workspace, PipelineError
+        from runtime.isolated_acceptance import IsolationError
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = manufacture_python_software(mission(), Path(temp))
+            auth = {"approved": True, "mission_id": "UF-PROJ-0001", "operation": "VERIFY_PYTHON_PRODUCT", "authorization_id": "NO-DOCKER"}
+            with patch("runtime.isolated_acceptance.run_acceptance_suite", side_effect=IsolationError("Docker unavailable")):
+                with self.assertRaisesRegex(PipelineError, "refusing host execution"):
+                    verify_python_workspace(workspace, auth)
+            self.assertFalse((workspace / "artifacts" / "python-product.zip").exists())
+            self.assertFalse((workspace / "evidence" / "python-pipeline-receipt.json").exists())
+
     def test_pipeline_rejects_missing_or_wrong_authorization(self):
         from runtime.software_pipeline import verify_python_workspace, PipelineError
         with tempfile.TemporaryDirectory() as temp:
