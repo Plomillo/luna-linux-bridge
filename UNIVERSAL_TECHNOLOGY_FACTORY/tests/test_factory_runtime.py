@@ -224,6 +224,10 @@ class PythonPipelineTests(unittest.TestCase):
             self.assertGreaterEqual(receipt["tests_run"], 1)
             self.assertIn("pyproject.toml", receipt["artifact"]["included_files"])
             self.assertEqual(receipt["artifact"]["sha256"], hashlib.sha256((workspace / "artifacts" / "python-product.zip").read_bytes()).hexdigest())
+            import zipfile
+            with zipfile.ZipFile(workspace / "artifacts" / "python-product.zip") as package:
+                packaged_readme = package.read("README.md").decode("utf-8")
+                self.assertIn("UF authorized pipeline verification", packaged_readme)
             self.assertTrue((workspace / "evidence" / "python-pipeline-receipt.json").is_file())
             self.assertIn("not an OS security sandbox", receipt["limitations"][0])
 
@@ -600,6 +604,33 @@ class OrchestratorTests(unittest.TestCase):
             manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(manifest["pipeline_executions"][-1]["result"], "FAIL")
             self.assertFalse(manifest["execution_authorized"])
+
+
+
+    def test_run_pipeline_integrates_f14_image_output_and_integrity_seal(self):
+        from runtime.orchestrator import run_product_pipeline
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            request = mission(
+                mission_id="UF-PROJ-0015", title="Image transformation mission",
+                objective="Flip a two-pixel PPM image horizontally",
+                product_families=["F14"], knowledge_domains=["D07"],
+            )
+            workspace = manufacture_family_template(request, root / "workspaces")
+            source = root / "pixels.ppm"
+            header = b"P6\\n2 1\\n255\\n"
+            source.write_bytes(header + bytes([255, 0, 0, 0, 255, 0]))
+            authorization = {
+                "approved": True, "mission_id": "UF-PROJ-0015",
+                "operation": "TRANSFORM_IMAGE", "engine_ids": ["M25"],
+                "authorization_id": "ORCHESTRATOR-F14-AUTH",
+            }
+            receipt = run_product_pipeline(workspace, "TRANSFORM_IMAGE", authorization, source, "flip_horizontal")
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["workspace_integrity"]["result"], "PASS")
+            manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
+            self.assertIn("artifacts/media/pixels-flip_horizontal.ppm", manifest["artifact_hashes"])
+            self.assertTrue((workspace / "evidence" / "orchestrator-receipt.json").is_file())
 
 
 if __name__ == "__main__":
