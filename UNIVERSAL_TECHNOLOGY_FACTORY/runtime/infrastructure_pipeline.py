@@ -220,12 +220,13 @@ def build_container_topology(workspace: Path, specification_path: Path, authoriz
             compose.append("    ports:")
             for port in item["ports"]:
                 compose.append(f"      - {json.dumps(port)}")
+        cpu_limit = f"{item['cpu_millicores'] / 1000:.3f}".rstrip("0").rstrip(".")
         compose.extend([
             "    deploy:",
             "      resources:",
             "        limits:",
-            f"          cpus: {json.dumps(f'{item['cpu_millicores'] / 1000:.3f}'.rstrip('0').rstrip('.'))}",
-            f"          memory: {json.dumps(str(item['memory_mb']) + 'M')}",
+            "          cpus: " + json.dumps(cpu_limit),
+            "          memory: " + json.dumps(str(item["memory_mb"]) + "M"),
         ])
     compose_bytes = ("\n".join(compose) + "\n").encode("utf-8")
     topology = {
