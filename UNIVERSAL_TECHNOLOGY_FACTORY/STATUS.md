@@ -421,3 +421,14 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Rechaza intérpretes ausentes, no ejecutables, rutas inseguras, shebang no UTF-8 y líneas por encima del límite de 256 bytes.
 - Se añadieron pruebas positivas y negativas para presencia, ausencia y permisos del intérprete, además del permiso ejecutable de `/init`.
 - Esta verificación es una segunda lectura independiente del artefacto; no resuelve dependencias ELF/transitivas ni demuestra arranque del kernel. CI: GitHub Actions [run 46222867886](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46222867886), ejecución #598, PASS (valida el commit de implementación/pruebas `0502429e5e86171b3402fee0a329836fb8915120`; los commits posteriores `6ec87af` y `bd56875` solo actualizan documentación).
+
+## M17 — endurecimiento del gate de evidencia y revisión
+
+- Se eliminó la aceptación de `independent_validation=true` como prueba suficiente. M17 exige el informe completo `UF-INDEPENDENT-READBACK-V1`.
+- El informe debe corresponder a la misma misión, declarar lectura `PASS` y estado `NOT_CERTIFIED`, incluir recibo funcional y outputs comprobados, mantener coherente el recuento y verificar su SHA-256 canónico.
+- La elegibilidad `ELIGIBLE_FOR_INDEPENDENT_REVIEW` exige evidencia no vacía para todas las claims y `functional_result=PASS`; resultados funcionales fallidos o evidencia incompleta quedan bloqueados.
+- Se añadieron controles negativos para booleanos, misión cruzada, hash alterado, evidencia vacía y resultado funcional fallido.
+- Se conserva la separación de autoridad: M17 no certifica. El hash propio del informe no autentica su origen ni sustituye una firma o auditoría externa.
+- GitHub Actions `UF specification validation` [run 46223495460](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46223495460), ejecución #627: PASS; validador de especificación PASS; 199 pruebas aprobadas.
+- C05 no fue modificado. Sus workflows pueden ejecutarse automáticamente al sincronizar la PR; no forman parte de esta implementación.
+- Estado global UF: NOT CERTIFIED. Persisten pendientes la ejecución especializada completa de M01–M27, toolchains controlados, pruebas de aceptación por producto, aislamiento operacional, rollback y revisión externa independiente.
