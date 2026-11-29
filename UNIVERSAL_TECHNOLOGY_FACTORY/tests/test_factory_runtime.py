@@ -629,7 +629,7 @@ class OrchestratorTests(unittest.TestCase):
             )
             workspace = manufacture_family_template(request, root / "workspaces")
             source = root / "pixels.ppm"
-            header = b"P6\\n2 1\\n255\\n"
+            header = b"P6\n2 1\n255\n"
             source.write_bytes(header + bytes([255, 0, 0, 0, 255, 0]))
             authorization = {
                 "approved": True, "mission_id": "UF-PROJ-0015",
