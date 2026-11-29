@@ -26,12 +26,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install pinned M01 semantic runtime
-        run: python -m pip install --disable-pip-version-check "onnxruntime==1.22.0" "tokenizers==0.22.1" "huggingface-hub==0.36.0"
-      - name: Provision pinned M01 semantic model
-        run: |
-          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/provision_m01_model.py --model-dir "$RUNNER_TEMP/uf-m01-model"
-          echo "UF_M01_MODEL_DIR=$RUNNER_TEMP/uf-m01-model" >> "$GITHUB_ENV"
+      - name: Install bounded M01 LSA runtime
+        run: python -m pip install --disable-pip-version-check "numpy==2.5.5"
       - name: Provision digest-pinned Docker acceptance image
         env:
           UF_ACCEPTANCE_SANDBOX_IMAGE: python:3.12.16-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
