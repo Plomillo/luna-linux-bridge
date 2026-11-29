@@ -1,4 +1,5 @@
 from __future__ import annotations
+# ruff: noqa: I001
 
 from metagente_luna_s3.d07_advanced_exec import advanced_database_probe
 from metagente_luna_s3.d07_advanced_oracle import advanced_database_oracle
