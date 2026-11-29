@@ -76,7 +76,8 @@ def _atomic_write(path: Path, data: bytes) -> None:
 
 
 def _load_manifest(root: Path, store_id: str, mission_id: str) -> tuple[dict[str, Any], Path]:
-    store_dir = root / "stores" / store_id
+    stores_dir = _ensure_real_directory(root / "stores")
+    store_dir = stores_dir / store_id
     manifest_path = store_dir / "manifest.json"
     if store_dir.is_symlink() or manifest_path.is_symlink() or not manifest_path.is_file():
         raise ArtifactStoreError("artifact store manifest is missing or unsafe")
@@ -210,6 +211,8 @@ def execute_artifact_lifecycle(payload: dict[str, Any], mission_id: str, authori
         reason = payload.get("reason")
         if not isinstance(reason, str) or not reason.strip() or len(reason) > 500:
             raise ArtifactStoreError("tombstone reason is required and bounded")
+        tombstones_dir = _ensure_real_directory(root / "tombstones")
+        tombstone_path = tombstones_dir / f"{store_id}.json"
         if tombstone_path.exists() or tombstone_path.is_symlink():
             raise ArtifactStoreError("artifact store is already tombstoned")
         tombstone = {
@@ -238,9 +241,10 @@ def execute_artifact_lifecycle(payload: dict[str, Any], mission_id: str, authori
             raise ArtifactStoreError("tombstone SHA-256 mismatch")
         shutil.rmtree(loaded_store_dir)
         restore_parent = root / "restores"
-        if restore_parent.exists() and restore_parent.is_symlink():
-            raise ArtifactStoreError("restore directory symlink rejected during purge")
-        shutil.rmtree(restore_parent / store_id, ignore_errors=True)
+        if restore_parent.exists():
+            if restore_parent.is_symlink() or (restore_parent / store_id).is_symlink():
+                raise ArtifactStoreError("restore directory symlink rejected during purge")
+            shutil.rmtree(restore_parent / store_id, ignore_errors=True)
         return {
             "operation": operation, "lifecycle_status": "PURGED", "store_id": store_id,
             "manifest_sha256": manifest["manifest_sha256"], "tombstone_sha256": tombstone["tombstone_sha256"],
