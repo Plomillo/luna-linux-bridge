@@ -23,6 +23,14 @@ class IsolationError(ValueError):
 _IMAGE_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9./:_-]*@sha256:[0-9a-f]{64}$")
 _MAX_TIMEOUT_SECONDS = 900
 _MAX_OUTPUT_BYTES = 2_000_000
+_RUNNER_SCRIPT = (
+    "import sys,unittest; "
+    "sys.path.insert(0,'/workspace/src'); "
+    "suite=unittest.defaultTestLoader.discover('/workspace/tests',pattern='test*.py'); "
+    "result=unittest.TextTestRunner(verbosity=2).run(suite); "
+    "print('UF_TESTS_RUN='+str(result.testsRun)); "
+    "sys.exit(0 if result.wasSuccessful() and result.testsRun>0 else 1)"
+)
 
 
 def _resolve_image() -> str:
@@ -51,8 +59,7 @@ def _build_command(docker: str, workspace: Path, image: str) -> list[str]:
         "--workdir=/workspace",
         "--entrypoint=python",
         image,
-        "-I", "-B", "-m", "unittest", "discover",
-        "-s", "/workspace/tests", "-p", "test_*.py", "-v",
+        "-I", "-B", "-c", _RUNNER_SCRIPT,
     ]
 
 
@@ -93,19 +100,7 @@ def run_acceptance_suite(
     if not docker:
         raise IsolationError("Docker CLI is unavailable; refusing non-isolated test execution")
     image = _resolve_image()
-    # Use a fixed wrapper so product tests can import only the staged source tree.
-    # -I prevents ambient PYTHONPATH/site configuration; the single explicit src
-    # insertion is the product under test, not an ambient host dependency.
-    runner = (
-        "import sys,unittest; "
-        "sys.path.insert(0,'/workspace/src'); "
-        "suite=unittest.defaultTestLoader.discover('/workspace/tests',pattern='test*.py'); "
-        "result=unittest.TextTestRunner(verbosity=2).run(suite); "
-        "print('UF_TESTS_RUN='+str(result.testsRun)); "
-        "sys.exit(0 if result.wasSuccessful() and result.testsRun>0 else 1)"
-    )
     command = _build_command(docker, root, image)
-    command = command[:command.index("-I")] + ["-I", "-B", "-c", runner]
     try:
         process = subprocess.Popen(
             command,
