@@ -1668,6 +1668,19 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
 
 
 
+    _add("MGL5-INF-0019","negative","text_unicode_probe",{"mode":"emoji_preserve","text":"👩‍💻"},"modifier-loss-detection")
+    _add("MGL5-INF-0019","boundary","text_unicode_probe",{"mode":"emoji_preserve","text":"👩🏽‍💻"},"zwj-modifier-sequence-preserved")
+    _add("MGL5-INF-0020","negative","text_unicode_probe",{"mode":"graphemes","text":"e"},"single-codepoint-count")
+    _add("MGL5-INF-0020","boundary","text_unicode_probe",{"mode":"graphemes","text":"e\\u0301"},"combining-mark-cluster")
+    _add("MGL5-INF-0021","negative","text_unicode_probe",{"mode":"crlf_roundtrip","text":"x\\n"},"lf-normalized-to-crlf")
+    _add("MGL5-INF-0021","boundary","text_unicode_probe",{"mode":"crlf_roundtrip","text":""},"empty-text")
+    _add("MGL5-INF-0022","negative","text_unicode_probe",{"mode":"lf_normalize","text":"x\\r"},"bare-cr-normalized")
+    _add("MGL5-INF-0022","boundary","text_unicode_probe",{"mode":"lf_normalize","text":""},"empty-text")
+    _add("MGL5-INF-0023","negative","text_unicode_probe",{"mode":"csv_roundtrip","text":"plain"},"plain-field")
+    _add("MGL5-INF-0023","boundary","text_unicode_probe",{"mode":"csv_roundtrip","text":"\\\""},"quote-field")
+    _add("MGL5-INF-0024","negative","text_unicode_probe",{"mode":"csv_multiline","text":"single line"},"single-line-field")
+    _add("MGL5-INF-0024","boundary","text_unicode_probe",{"mode":"csv_multiline","text":"\\n"},"newline-only-field")
+
 def run_controls() -> list[dict]:
     _build()
     rows = []
