@@ -83,12 +83,13 @@ def analyze_text(text: str, source: str = "<memory>") -> list[Finding]:
             continue
         if line.startswith("Traceback (most recent call last):"):
             traceback_active = True
-        match = classify(line)
-        if match is None and traceback_active and (line.startswith("File ") or line[:1].isspace()):
+        if traceback_active and (line.startswith("File ") or line[:1].isspace()):
             continue
-        if match is None and traceback_active and re.match(r"^[A-Za-z_][\w.]*(: .+)?$", line):
+        if traceback_active and re.match(r"^[A-Za-z_][\w.]*(: .+)?$", line):
             match = ("python_traceback", "critical")
             traceback_active = False
+        else:
+            match = classify(line)
         if match is None:
             continue
         category, severity = match
