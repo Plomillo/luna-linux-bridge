@@ -84,3 +84,6 @@ El planificador valida identificadores y criterios de aceptación, selecciona mo
 Además del fabricante Python F02 y del fabricante de datos/conocimiento F06, el runtime incorpora `manufacture-template` para F01, F03–F05 y F07–F14. Genera artefactos de ingeniería específicos por familia (por ejemplo, arquitectura de SO, model card de IA, especificación de agente, gramática de lenguaje, topología de infraestructura, modelo de amenazas, workflow, BOM de hardware y storyboard multimedia), registra sus hashes SHA-256 y conserva ejecución bloqueada.
 
 Esto proporciona un punto de partida manufacturable y trazable para las 14 familias, no significa que las 14 clases de producto estén completas ni que los 27 motores dispongan de ejecución especializada completa. La implementación de cada producto requiere completar sus especificaciones, herramientas, construcción, pruebas y validación independiente.
+## Bounded engine execution
+
+UF now includes real, in-process data validation (M09), acceptance-evidence evaluation (M14) and evidence-gate evaluation (M17). Calls require mission-scoped explicit authorization and produce SHA-256-bound receipts. These bounded adapters do not execute caller code, spawn processes, install packages, access networks or certify products. See [ENGINE_EXECUTION.md](ENGINE_EXECUTION.md).

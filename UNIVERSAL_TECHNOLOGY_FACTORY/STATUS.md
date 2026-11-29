@@ -160,3 +160,12 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Commit validado: `6f03e2b21acf4d93fd6df062eee3d0ee92c8cf68`.
 - PR: [#206](https://github.com/Plomillo/luna-linux-bridge/pull/206), abierta, draft, sin fusionar.
 - Límite: estos procesadores no constituyen motores de ejecución especializados completos. Construcción de SO, entrenamiento de modelos, compilación, instalación, reparación, despliegue, render multimedia, aislamiento, validación funcional de productos y certificación siguen pendientes.
+
+## Bounded execution tranche — M09, M14, M17
+
+- Added `runtime/engine_execution.py` with actual deterministic in-process JSON record validation (M09), acceptance/evidence evaluation (M14), and claim/evidence gating (M17).
+- Every call requires explicit approval scoped to a matching mission ID and engine allowlist; outputs include SHA-256-bound execution receipts.
+- Safety boundary: built-in functions only; no caller-code execution, subprocess, shell, package installation, network access, workspace mutation or product certification.
+- Unsupported engine execution fails closed. No secure sandbox for arbitrary workloads is claimed.
+- Tests: `tests/test_engine_execution.py` covers valid/invalid records, bounds, missing evidence, authorization failures and unsupported engines.
+- Status: partial execution capability implemented for 3/27 engines; 24/27 still specification-processing-only. P05 remains OPEN; product validation and independent certification remain NOT IMPLEMENTED.

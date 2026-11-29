@@ -1,0 +1,112 @@
+import hashlib
+import sys
+import unittest
+from pathlib import Path
+
+UF_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(UF_ROOT))
+
+from runtime.engine_execution import EngineExecutionError, execute_engine
+
+
+def auth(engine, mission="UF-PROJ-9001"):
+    return {"approved": True, "mission_id": mission, "engine_ids": [engine], "authorization_id": "TEST-AUTH-01"}
+
+
+class EngineExecutionTests(unittest.TestCase):
+    def test_m09_validates_real_records_and_returns_structured_results(self):
+        result = execute_engine("M09", "UF-PROJ-9001", {
+            "schema": {"type": "object", "required": ["id", "name"],
+                       "properties": {"id": {"type": "integer"}, "name": {"type": "string", "minLength": 1}},
+                       "additionalProperties": False},
+            "records": [{"id": 1, "name": "Ada"}, {"id": "bad", "name": ""}],
+        }, auth("M09"))
+        self.assertEqual(result["result"]["record_count"], 2)
+        self.assertEqual(result["result"]["invalid"], 1)
+        self.assertEqual(result["result"]["result"], "FAIL")
+        self.assertTrue(result["execution_authorized"])
+        self.assertEqual(result["certification_status"], "NOT_CERTIFIED")
+        self.assertEqual(len(result["receipt_sha256"]), 64)
+
+    def test_m09_rejects_oversized_record_sets(self):
+        with self.assertRaises(EngineExecutionError):
+            execute_engine("M09", "UF-PROJ-9001", {"schema": {}, "records": [{}] * 10001}, auth("M09"))
+
+    def test_m09_rejects_unsupported_schema_keywords_by_type(self):
+        with self.assertRaises(EngineExecutionError):
+            execute_engine("M09", "UF-PROJ-9001", {"schema": {"type": "not-a-type"}, "records": [{}]}, auth("M09"))
+
+    def test_m09_rejects_non_finite_json_values(self):
+        with self.assertRaises(EngineExecutionError):
+            execute_engine("M09", "UF-PROJ-9001", {"schema": {}, "records": [float("nan")]}, auth("M09"))
+
+    def test_m14_requires_evidence_for_every_acceptance_criterion(self):
+        digest = hashlib.sha256(b"test-log").hexdigest()
+        result = execute_engine("M14", "UF-PROJ-9001", {
+            "acceptance_criteria": ["starts", "handles-invalid"],
+            "test_results": [{"criterion": "starts", "status": "PASS", "evidence_sha256": digest}],
+        }, auth("M14"))
+        self.assertEqual(result["result"]["missing"], 1)
+        self.assertEqual(result["result"]["result"], "FAIL")
+        self.assertEqual(result["result"]["verification_matrix"][1]["status"], "MISSING")
+
+    def test_m14_passes_only_when_all_criteria_have_valid_evidence(self):
+        digest = hashlib.sha256(b"ok").hexdigest()
+        result = execute_engine("M14", "UF-PROJ-9001", {
+            "acceptance_criteria": ["starts"],
+            "test_results": [{"criterion": "starts", "status": "PASS", "evidence_sha256": digest}],
+        }, auth("M14"))
+        self.assertEqual(result["result"]["result"], "PASS")
+        self.assertEqual(result["result"]["certification_status"], "NOT_CERTIFIED")
+
+    def test_m14_rejects_duplicate_or_unknown_criteria(self):
+        with self.assertRaises(EngineExecutionError):
+            execute_engine("M14", "UF-PROJ-9001", {
+                "acceptance_criteria": ["starts"],
+                "test_results": [
+                    {"criterion": "starts", "status": "PASS", "evidence_sha256": "a" * 64},
+                    {"criterion": "starts", "status": "PASS", "evidence_sha256": "b" * 64},
+                ],
+            }, auth("M14"))
+
+    def test_m17_blocks_claims_without_evidence(self):
+        result = execute_engine("M17", "UF-PROJ-9001", {
+            "claims": ["reproducible"],
+            "evidence": [],
+            "independent_validation": True,
+        }, auth("M17"))
+        self.assertEqual(result["result"]["certification_decision"], "BLOCKED")
+        self.assertEqual(result["result"]["certification_status"], "NOT_CERTIFIED")
+
+    def test_m17_only_marks_complete_evidence_eligible_for_review(self):
+        result = execute_engine("M17", "UF-PROJ-9001", {
+            "claims": ["tests-pass"],
+            "evidence": [{"claim": "tests-pass", "sha256": "c" * 64}],
+            "independent_validation": True,
+        }, auth("M17"))
+        self.assertEqual(result["result"]["certification_decision"], "ELIGIBLE_FOR_INDEPENDENT_REVIEW")
+        self.assertEqual(result["result"]["certification_status"], "NOT_CERTIFIED")
+
+    def test_execution_requires_explicit_approval(self):
+        with self.assertRaises(EngineExecutionError):
+            execute_engine("M09", "UF-PROJ-9001", {"schema": {}, "records": []},
+                           {"approved": False, "mission_id": "UF-PROJ-9001",
+                            "engine_ids": ["M09"], "authorization_id": "TEST"})
+
+    def test_execution_authorization_is_mission_and_engine_scoped(self):
+        with self.assertRaises(EngineExecutionError):
+            execute_engine("M09", "UF-PROJ-9001", {"schema": {}, "records": []}, auth("M09", "UF-PROJ-9002"))
+        with self.assertRaises(EngineExecutionError):
+            execute_engine("M09", "UF-PROJ-9001", {"schema": {}, "records": []}, auth("M14"))
+
+    def test_unsupported_engine_execution_fails_closed(self):
+        with self.assertRaises(EngineExecutionError):
+            execute_engine("M04", "UF-PROJ-9001", {}, auth("M04"))
+
+    def test_payload_must_be_json_object(self):
+        with self.assertRaises(EngineExecutionError):
+            execute_engine("M09", "UF-PROJ-9001", [], auth("M09"))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -31,3 +31,7 @@ P05 tiene una primera entrega verificable: los 27 IDs disponen de contratos de d
 **No equivale al cierre completo de P05.** Para completar la fase todavía se requiere, por cada motor, implementación de ejecución especializada, toolchain controlado, límites de recursos, evidencia de salida, pruebas funcionales de dominio, validación independiente y rollback cuando corresponda.
 
 Evidencia de la primera capa: [UF specification validation #151](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46209195892), validador PASS y 55/55 pruebas PASS.
+
+## P05 — bounded execution tranche
+
+The first execution tranche implements real in-process operations for M09 (bounded JSON record validation), M14 (acceptance-criterion/evidence matrix evaluation) and M17 (claim/evidence gate evaluation). Each call requires explicit mission- and engine-scoped authorization and produces a SHA-256-bound receipt. Unsupported execution adapters fail closed. This is a partial P05 implementation, not closure: 24 engines still lack domain execution adapters, and all engines still require appropriate toolchains, functional product tests, independent validation and rollback controls. The implementation does not run arbitrary user code or claim OS-level sandboxing.

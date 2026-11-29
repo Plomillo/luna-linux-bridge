@@ -1,0 +1,45 @@
+# UF bounded engine execution adapters
+
+## Scope of this implementation slice
+
+`runtime/engine_execution.py` adds actual, deterministic, in-process execution for three bounded engine operations:
+
+- **M09 — Data and knowledge:** validates up to 10,000 JSON records against a deliberately bounded JSON Schema subset (types, required properties, properties, additionalProperties=false, enum, string length, array length, object property count and numeric bounds).
+- **M14 — Testing and validation:** evaluates a complete acceptance-criterion matrix. Every criterion must have exactly one PASS/FAIL result and a syntactically valid SHA-256 evidence digest. Missing results fail closed.
+- **M17 — Evidence and certification:** checks claim-to-evidence coverage and the presence of an independent-validation declaration. Complete evidence can become eligible for independent review; it can never certify the product.
+
+## Authorization and safety boundary
+
+Every call requires an explicit authorization object with `approved=true`, a matching `mission_id`, an explicit engine allowlist and a bounded `authorization_id`. Authorization is scoped to one mission and one or more named engines.
+
+The adapters run built-in Python functions only. They do not evaluate caller-supplied code, invoke a shell, spawn subprocesses, install dependencies, access a network, modify a workspace or issue a product certificate. Unsupported engine execution is rejected. These adapters are not a secure sandbox for arbitrary workloads and do not claim operating-system-level isolation.
+
+## API
+
+```python
+from UNIVERSAL_TECHNOLOGY_FACTORY.runtime.engine_execution import execute_engine
+
+receipt = execute_engine(
+    "M09",
+    "UF-PROJ-9001",
+    {"schema": {"type": "object"}, "records": [{"id": 1}]},
+    {
+        "approved": True,
+        "mission_id": "UF-PROJ-9001",
+        "engine_ids": ["M09"],
+        "authorization_id": "CHANGE-CONTROL-0001",
+    },
+)
+```
+
+The returned receipt binds the input hash, authorization identity, engine, mission and structured result with SHA-256. A receipt is execution evidence, not independent validation or certification.
+
+## Verification
+
+Run:
+
+```bash
+python -m unittest UNIVERSAL_TECHNOLOGY_FACTORY.tests.test_engine_execution -v
+```
+
+The tests cover successful and failed data validation, bounded input size, invalid schemas, non-finite JSON, missing acceptance evidence, evidence-gate behavior, authorization mismatch and unsupported execution paths.
