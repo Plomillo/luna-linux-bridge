@@ -1379,6 +1379,25 @@ def _execute_m15(payload: dict[str, Any]) -> dict[str, Any]:
             "security_review_required": True, "risk_acceptance_performed": False}
 
 def _execute_m18(payload: dict[str, Any]) -> dict[str, Any]:
+    if payload.get("operation") == "VERIFY_OPERATIONAL_LEDGER":
+        if set(payload) != {"operation", "events"}:
+            raise EngineExecutionError("M18 VERIFY_OPERATIONAL_LEDGER accepts exactly operation and events")
+        from .telemetry import TelemetryError, verify_events
+        try:
+            report = verify_events(payload["events"])
+        except TelemetryError as exc:
+            raise EngineExecutionError(f"M18 operational ledger verification failed: {exc}") from exc
+        return {
+            "engine_id": "M18",
+            "operation": "OPERATIONAL_LEDGER_VERIFICATION",
+            **report,
+            "alerting_performed": True,
+            "certification_status": "NOT_CERTIFIED",
+        }
+    if payload.get("operation") not in {None, "TELEMETRY_EVENT_AGGREGATION"}:
+        raise EngineExecutionError("M18 operation must be TELEMETRY_EVENT_AGGREGATION or VERIFY_OPERATIONAL_LEDGER")
+    if set(payload) not in ({"events"}, {"operation", "events"}):
+        raise EngineExecutionError("M18 telemetry aggregation accepts only events and optional operation")
     events = payload.get("events")
     if not isinstance(events, list) or not events or len(events) > 10000:
         raise EngineExecutionError("M18 events must contain 1..10000 telemetry records")
