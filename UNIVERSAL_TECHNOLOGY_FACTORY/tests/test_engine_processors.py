@@ -196,9 +196,37 @@ class EngineProcessorTests(unittest.TestCase):
     def test_m03_checks_declared_capability_compatibility(self):
         result = process_engine("M03", {"components": [
             {"id": "provider", "provides": {"python": "3.12"}},
-            {"id": "consumer", "requires": {"python": "3.12"}},
+            {"id": "consumer", "depends_on": ["provider"], "requires": {"python": "3.12"}},
         ]})
         self.assertEqual(result["compatibility_checks"][0]["status"], "SATISFIED")
+
+    def test_m03_does_not_accept_unrelated_capability_provider(self):
+        result = process_engine("M03", {"components": [
+            {"id": "provider", "provides": {"python": "3.12"}},
+            {"id": "consumer", "requires": {"python": "3.12"}},
+        ]})
+        check = result["compatibility_checks"][0]
+        self.assertEqual(check["status"], "UNSATISFIED")
+        self.assertEqual(check["compatible_providers"], [])
+        self.assertEqual(check["unrelated_provider_candidates"], ["provider"])
+
+    def test_m03_accepts_transitive_dependency_provider(self):
+        result = process_engine("M03", {"components": [
+            {"id": "provider", "provides": {"python": "3.12"}},
+            {"id": "adapter", "depends_on": ["provider"]},
+            {"id": "consumer", "depends_on": ["adapter"], "requires": {"python": "3.12"}},
+        ]})
+        self.assertEqual(result["compatibility_checks"][0]["status"], "SATISFIED")
+        self.assertEqual(result["compatibility_checks"][0]["compatible_providers"], ["provider"])
+
+    def test_m03_marks_multiple_compatible_ancestor_providers_ambiguous(self):
+        result = process_engine("M03", {"components": [
+            {"id": "provider-a", "provides": {"python": "3.12"}},
+            {"id": "provider-b", "provides": {"python": "3.12"}},
+            {"id": "consumer", "depends_on": ["provider-a", "provider-b"], "requires": {"python": "3.12"}},
+        ]})
+        self.assertEqual(result["compatibility_checks"][0]["status"], "AMBIGUOUS")
+        self.assertEqual(result["compatibility_checks"][0]["compatible_providers"], ["provider-a", "provider-b"])
 
     def test_m03_reports_unsatisfied_capability(self):
         result = process_engine("M03", {"components": [
