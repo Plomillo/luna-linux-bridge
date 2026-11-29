@@ -37,7 +37,7 @@ def storage_probe(case_id: str, variant: str, fixture: dict) -> dict:
             "victim": victim, "survivor": ("T1" if victim == "T2" else "T2") if cycle else None,
             "released_locks": ["row-B" if victim == "T2" else "row-A"] if cycle else [],
             "waits_remaining": waits,
-            "all_locks_released": cycle and not waits,
+            "deadlock_resolved": cycle and not waits,
         }
 
     if case_id == "MGL5-INF-0339":
