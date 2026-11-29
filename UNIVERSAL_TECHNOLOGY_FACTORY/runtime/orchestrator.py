@@ -179,6 +179,12 @@ def run_product_pipeline(
         from runtime.media_pipeline import transform_ppm_image
         receipt = transform_ppm_image(root, input_path, parameter, authorization)
         evidence_path = root / "evidence" / "image-transform-receipt.json"
+    elif operation == "PROBE_MP4_VIDEO" and family == ["F14"]:
+        if input_path is None or parameter is not None:
+            raise OrchestrationError("F14 MP4 probe requires --input video file and no parameter")
+        from runtime.video_pipeline import probe_mp4_video
+        receipt = probe_mp4_video(root, input_path, authorization)
+        evidence_path = root / "evidence" / "video-probe-receipt.json"
     elif operation == "NORMALIZE_AUDIO" and family == ["F14"]:
         if input_path is None or isinstance(parameter, bool) or not isinstance(parameter, (int, float)):
             raise OrchestrationError("F14 audio normalization requires --input and a numeric target peak")
