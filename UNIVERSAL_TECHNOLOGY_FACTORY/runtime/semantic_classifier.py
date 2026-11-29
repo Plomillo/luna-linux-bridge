@@ -185,7 +185,7 @@ def _load_model(model_dir: str):
             "FastEmbed is required for M01; install the pinned semantic runtime"
         ) from exc
 
-    registered = {item.model.lower() for item in TextEmbedding.list_supported_models()}
+    registered = {item["model"].lower() for item in TextEmbedding.list_supported_models()}
     if MODEL_NAME.lower() not in registered:
         TextEmbedding.add_custom_model(
             model=MODEL_NAME,
