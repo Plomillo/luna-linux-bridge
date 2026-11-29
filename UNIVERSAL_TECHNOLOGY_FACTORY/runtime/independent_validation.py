@@ -78,7 +78,7 @@ def _validate_zip(path: Path) -> dict[str, Any]:
 
 def _inspect_elf_interpreter(payload: bytes, by_path: dict[str, dict[str, Any]]) -> dict[str, Any]:
     """Validate ELF headers and resolve PT_INTERP against regular executable CPIO members."""
-    if len(payload) < 16 or payload[:4] != b"\\x7fELF":
+    if len(payload) < 16 or payload[:4] != b"\x7fELF":
         raise IndependentValidationError("initramfs /init ELF identification is truncated or invalid")
     elf_class, data_encoding, ident_version = payload[4], payload[5], payload[6]
     if elf_class not in {1, 2} or data_encoding not in {1, 2} or ident_version != 1:
@@ -115,7 +115,7 @@ def _inspect_elf_interpreter(payload: bytes, by_path: dict[str, dict[str, Any]])
         if file_size < 2 or file_size > 4096 or file_offset + file_size > len(payload):
             raise IndependentValidationError("initramfs /init ELF PT_INTERP range is invalid")
         raw_path = payload[file_offset:file_offset + file_size]
-        if raw_path[-1:] != b"\\x00" or b"\\x00" in raw_path[:-1]:
+        if raw_path[-1:] != b"\x00" or b"\x00" in raw_path[:-1]:
             raise IndependentValidationError("initramfs /init ELF PT_INTERP path is not singly NUL-terminated")
         try:
             interpreter = raw_path[:-1].decode("utf-8")
@@ -221,7 +221,7 @@ def _validate_newc(path: Path) -> dict[str, Any]:
         raise IndependentValidationError("initramfs /init is neither an ELF executable nor a shebang script")
     interpreter_path = None
     elf_report = None
-    if init_payload.startswith(b"\\x7fELF"):
+    if init_payload.startswith(b"\x7fELF"):
         elf_report = _inspect_elf_interpreter(init_payload, by_path)
         interpreter_path = elf_report["interpreter_path"]
     if init_payload.startswith(b"#!"):
