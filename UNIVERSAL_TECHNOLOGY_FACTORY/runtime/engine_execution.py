@@ -49,6 +49,25 @@ def _require_json_object(value: Any, label: str) -> dict[str, Any]:
     return value
 
 
+def _attach_acceptance_evidence(result: dict[str, Any], accepted: bool | None = None) -> dict[str, Any]:
+    """Expose bounded, canonical engine evidence for a downstream M14 gate."""
+    evidence_result = {key: value for key, value in result.items() if not key.endswith("_base64")}
+    if accepted is None:
+        if "inspection_status" in result:
+            accepted = result.get("inspection_status") == "PASS"
+        elif "container_header_valid" in result:
+            accepted = result.get("container_header_valid") is True
+        else:
+            # M26 reaches this function only after complete RIFF/WAVE and PCM checks.
+            accepted = result.get("engine_id") == "M26"
+    content = json.dumps(evidence_result, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    enriched = dict(result)
+    enriched["acceptance_status"] = "PASS" if accepted else "FAIL"
+    enriched["evidence_content"] = content
+    enriched["evidence_sha256"] = hashlib.sha256(content.encode("utf-8")).hexdigest()
+    return enriched
+
+
 def _authorize(engine_id: str, mission_id: Any, authorization: Any) -> str:
     auth = _require_json_object(authorization, "authorization")
     if auth.get("approved") is not True:
@@ -173,8 +192,8 @@ def _execute_m04(payload: dict[str, Any]) -> dict[str, Any]:
     python_sources = [{"path": x["path"], "content": x["content"]} for x in normalized if x["path"].endswith(".py")]
     compile_result = _execute_m10({"sources": python_sources}) if python_sources else None
     if compile_result and compile_result["result"] != "PASS":
-        return {"engine_id": "M04", "operation": "SOFTWARE_SOURCE_BUNDLE_VALIDATION", "result": "FAIL",
-                "compile_diagnostics": compile_result["errors"], "artifacts": [], "build_completed": False}
+        return _attach_acceptance_evidence({"engine_id": "M04", "operation": "SOFTWARE_SOURCE_BUNDLE_VALIDATION", "result": "FAIL",
+                "compile_diagnostics": compile_result["errors"], "artifacts": [], "build_completed": False}, accepted=False)
     manifest = [{"path": x["path"], "size": len(x["content"].encode("utf-8")),
                  "sha256": hashlib.sha256(x["content"].encode("utf-8")).hexdigest()} for x in sorted(normalized, key=lambda x: x["path"])]
     buffer = io.BytesIO()
@@ -185,14 +204,17 @@ def _execute_m04(payload: dict[str, Any]) -> dict[str, Any]:
             info.external_attr = 0o100644 << 16
             archive.writestr(info, item["content"].encode("utf-8"))
     bundle = buffer.getvalue()
-    return {"engine_id": "M04", "operation": "SOFTWARE_SOURCE_BUNDLE_BUILD", "result": "PASS",
+    built = _attach_acceptance_evidence({"engine_id": "M04", "operation": "SOFTWARE_SOURCE_BUNDLE_BUILD", "result": "PASS",
             "file_count": len(manifest), "manifest": manifest, "manifest_sha256": _canonical_hash(manifest),
             "python_compile_count": len(python_sources), "compile_diagnostics": [],
             "bundle_base64": base64.b64encode(bundle).decode("ascii"),
             "bundle_sha256": hashlib.sha256(bundle).hexdigest(), "bundle_size": len(bundle),
             "source_bundle_validated": True, "source_bundle_created": True,
             "build_completed": True, "build_scope": "DETERMINISTIC_SOURCE_BUNDLE_AND_M10_PYTHON_COMPILATION",
-            "product_tests_executed": False, "acceptance_status": "PENDING_ISOLATED_PRODUCT_ACCEPTANCE"}
+            "product_tests_executed": False, "acceptance_status": "PENDING_ISOLATED_PRODUCT_ACCEPTANCE"}, accepted=True)
+    built["chain_acceptance_status"] = built["acceptance_status"]
+    built["acceptance_status"] = "PENDING_ISOLATED_PRODUCT_ACCEPTANCE"
+    return built
 
 def _execute_m06(payload: dict[str, Any], mission_id: str = None, authorization: Any = None) -> dict[str, Any]:
     operation = payload.get("operation", "VALIDATE_ARTIFACT_INTEGRITY")
@@ -228,10 +250,10 @@ def _execute_m06(payload: dict[str, Any], mission_id: str = None, authorization:
         actual = hashlib.sha256(raw).hexdigest()
         if actual != digest: raise EngineExecutionError(f"M06 SHA-256 mismatch for {name}")
         checked.append({"name": name, "size": len(raw), "sha256": actual})
-    return {"engine_id": "M06", "operation": "MODEL_ARTIFACT_INTEGRITY_VALIDATION",
+    return _attach_acceptance_evidence({"engine_id": "M06", "operation": "MODEL_ARTIFACT_INTEGRITY_VALIDATION",
             "model_config_sha256": _canonical_hash(config), "artifact_count": len(checked),
             "total_bytes": total, "artifacts": checked, "manifest_sha256": _canonical_hash(checked),
-            "integrity_status": "PASS", "training_performed": False, "model_quality_validated": False}
+            "integrity_status": "PASS", "training_performed": False, "model_quality_validated": False}, accepted=True)
 
 def _execute_m08(payload: dict[str, Any]) -> dict[str, Any]:
     if payload.get("operation") == "EVALUATE_REGRESSION":
@@ -441,7 +463,7 @@ def _execute_m05(payload: dict[str, Any]) -> dict[str, Any]:
         archive = bytes(buffer)
         if len(archive) > 48_000_000:
             raise EngineExecutionError("M05 generated initramfs exceeds 48 MB")
-        return {
+        return _attach_acceptance_evidence({
             "engine_id": "M05", "operation": "BUILD_NEWC_INITRAMFS", "result": "PASS",
             "detected_format": "NEWC_INITRAMFS", "entry_count": len(manifest),
             "file_count": sum(entry["type"] == "file" for entry in manifest),
@@ -451,7 +473,7 @@ def _execute_m05(payload: dict[str, Any]) -> dict[str, Any]:
             "image_size_bytes": len(archive), "image_sha256": hashlib.sha256(archive).hexdigest(),
             "init_present": True, "init_executable": True, "bootability_verified": False,
             "os_image_built": True, "kernel_boot_tested": False,
-        }
+        }, accepted=True)
     encoded = payload.get("image_base64")
     expected = payload.get("expected_format")
     if not isinstance(encoded, str): raise EngineExecutionError("M05 image_base64 is required")
@@ -468,11 +490,11 @@ def _execute_m05(payload: dict[str, Any]) -> dict[str, Any]:
     if expected is not None and expected not in {"NEWC_INITRAMFS", "SQUASHFS", "ISO9660", "GZIP_COMPRESSED_IMAGE", "XZ_COMPRESSED_IMAGE", "MBR_DISK_IMAGE"}:
         raise EngineExecutionError("M05 expected_format is unsupported")
     match = expected is None or expected == detected
-    return {"engine_id": "M05", "operation": "OS_IMAGE_FORMAT_AND_INTEGRITY_INSPECTION",
+    return _attach_acceptance_evidence({"engine_id": "M05", "operation": "OS_IMAGE_FORMAT_AND_INTEGRITY_INSPECTION",
             "detected_format": detected, "expected_format": expected, "format_match": match,
             "size_bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
             "image_validation": "PASS" if match and detected != "UNKNOWN" else "FAIL",
-            "os_image_built": False, "bootability_verified": False}
+            "os_image_built": False, "bootability_verified": False}, accepted=match and detected != "UNKNOWN")
 
 def _execute_m19(payload: dict[str, Any]) -> dict[str, Any]:
     values = payload.get("values")
@@ -724,18 +746,18 @@ def _execute_m25(payload: dict[str, Any]) -> dict[str, Any]:
                     pixels = [pixels[(height-1-y)*width+x] for x in range(width) for y in range(height)]
                     width, height = height, width
                 transformed = f"P6\n{width} {height}\n255\n".encode("ascii") + b"".join(pixels)
-                return {"engine_id": "M25", "operation": "PPM_PIXEL_TRANSFORMATION",
+                return _attach_acceptance_evidence({"engine_id": "M25", "operation": "PPM_PIXEL_TRANSFORMATION",
                         "format": "PPM", "width": width, "height": height, "transform": transform,
                         "image_base64": base64.b64encode(transformed).decode("ascii"),
                         "output_sha256": hashlib.sha256(transformed).hexdigest(),
-                        "inspection_status": "PASS", "image_transformed": True}
+                        "inspection_status": "PASS", "image_transformed": True})
             elif transform != "inspect":
                 raise EngineExecutionError("M25 requested transform requires a valid P6 PPM with maxval 255")
     valid = fmt is not None and width is not None and height is not None and 0 < width <= 50000 and 0 < height <= 50000 and width * height <= 200_000_000
-    return {"engine_id": "M25", "operation": "IMAGE_HEADER_AND_DIMENSION_INSPECTION",
+    return _attach_acceptance_evidence({"engine_id": "M25", "operation": "IMAGE_HEADER_AND_DIMENSION_INSPECTION",
             "format": fmt, "width": width, "height": height, "dimensions_valid": valid,
             "size_bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
-            "inspection_status": "PASS" if valid else "FAIL", "image_transformed": False}
+            "inspection_status": "PASS" if valid else "FAIL", "image_transformed": False})
 
 def _execute_m26(payload: dict[str, Any]) -> dict[str, Any]:
     encoded = payload.get("wav_base64")
@@ -823,7 +845,7 @@ def _execute_m26(payload: dict[str, Any]) -> dict[str, Any]:
         result["normalized_wav_base64"] = base64.b64encode(output.getvalue()).decode("ascii")
         result["normalization_gain"] = gain
         result["audio_transformed"] = True
-    return result
+    return _attach_acceptance_evidence(result)
 
 def _execute_m27(payload: dict[str, Any]) -> dict[str, Any]:
     encoded = payload.get("video_base64")
@@ -872,10 +894,10 @@ def _execute_m27(payload: dict[str, Any]) -> dict[str, Any]:
         segment_size, segment_data_pos, segment_unknown = read_ebml_vint(raw, segment_pos, keep_marker=False)
         if not segment_unknown and segment_data_pos + segment_size != len(raw):
             raise EngineExecutionError("M27 WebM segment size does not match container bounds")
-        return {"engine_id": "M27", "operation": "VIDEO_CONTAINER_INSPECTION", "container": "WEBM_EBML",
+        return _attach_acceptance_evidence({"engine_id": "M27", "operation": "VIDEO_CONTAINER_INSPECTION", "container": "WEBM_EBML",
                 "ebml_header_valid": True, "doc_type": doc_type, "segment_size_unknown": segment_unknown,
                 "size_bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
-                "container_header_valid": True, "video_rendered": False}
+                "container_header_valid": True, "video_rendered": False})
     boxes, pos = [], 0
     while pos + 8 <= len(raw) and len(boxes) < 10000:
         size = int.from_bytes(raw[pos:pos+4], "big"); kind = raw[pos+4:pos+8].decode("latin-1"); header = 8
@@ -887,10 +909,10 @@ def _execute_m27(payload: dict[str, Any]) -> dict[str, Any]:
         boxes.append({"type": kind, "size": size}); pos += size
     if not boxes or boxes[0]["type"] != "ftyp" or pos != len(raw): raise EngineExecutionError("M27 unsupported, truncated or malformed video container")
     kinds = {x["type"] for x in boxes}
-    return {"engine_id": "M27", "operation": "VIDEO_CONTAINER_INSPECTION", "container": "MP4",
+    return _attach_acceptance_evidence({"engine_id": "M27", "operation": "VIDEO_CONTAINER_INSPECTION", "container": "MP4",
             "top_level_boxes": boxes, "has_movie_metadata": "moov" in kinds, "has_media_data": "mdat" in kinds,
             "container_header_valid": "moov" in kinds and "mdat" in kinds,
-            "size_bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), "video_rendered": False}
+            "size_bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), "video_rendered": False})
 
 def _execute_m01_semantic(payload: dict[str, Any]) -> dict[str, Any]:
     required = {"operation", "encoder", "request", "prototypes", "decision_thresholds"}
@@ -1436,11 +1458,11 @@ def _execute_m12(payload: dict[str, Any]) -> dict[str, Any]:
                 findings.append({"line": index + 1, "category": code, "evidence": line[:500]})
                 break
     categories = sorted({x["category"] for x in findings})
-    return {"engine_id": "M12", "operation": "READ_ONLY_LOG_TRIAGE",
+    return _attach_acceptance_evidence({"engine_id": "M12", "operation": "READ_ONLY_LOG_TRIAGE",
             "observed_failure": failure, "findings": findings[:200],
             "finding_count": len(findings), "candidate_categories": categories,
             "root_cause_status": "UNCONFIRMED", "repair_applied": False,
-            "log_sha256": hashlib.sha256("\n".join(logs).encode("utf-8")).hexdigest()}
+            "log_sha256": hashlib.sha256("\n".join(logs).encode("utf-8")).hexdigest()}, accepted=True)
 
 def _execute_m13(payload: dict[str, Any]) -> dict[str, Any]:
     baseline = payload.get("baseline_metrics")
@@ -1530,13 +1552,13 @@ def _execute_m18(payload: dict[str, Any]) -> dict[str, Any]:
             report = verify_events(payload["events"])
         except TelemetryError as exc:
             raise EngineExecutionError(f"M18 operational ledger verification failed: {exc}") from exc
-        return {
+        return _attach_acceptance_evidence({
             "engine_id": "M18",
             "operation": "OPERATIONAL_LEDGER_VERIFICATION",
             **report,
             "alerting_performed": True,
             "certification_status": "NOT_CERTIFIED",
-        }
+        }, accepted=True)
     if payload.get("operation") not in {None, "TELEMETRY_EVENT_AGGREGATION"}:
         raise EngineExecutionError("M18 operation must be TELEMETRY_EVENT_AGGREGATION or VERIFY_OPERATIONAL_LEDGER")
     if set(payload) not in ({"events"}, {"operation", "events"}):
@@ -1563,12 +1585,12 @@ def _execute_m18(payload: dict[str, Any]) -> dict[str, Any]:
             durations.append(float(duration))
     durations.sort()
     percentile = lambda p: durations[min(len(durations)-1, max(0, int((len(durations)-1)*p)))] if durations else None
-    return {"engine_id": "M18", "operation": "TELEMETRY_EVENT_AGGREGATION",
+    return _attach_acceptance_evidence({"engine_id": "M18", "operation": "TELEMETRY_EVENT_AGGREGATION",
             "event_count": len(events), "counts_by_name": dict(sorted(counts.items())),
             "counts_by_severity": dict(sorted(severities.items())),
             "duration_ms": {"count": len(durations), "min": durations[0] if durations else None,
                             "max": durations[-1] if durations else None, "p50": percentile(0.50), "p95": percentile(0.95)},
-            "telemetry_sha256": _canonical_hash(events), "alerting_performed": False}
+            "telemetry_sha256": _canonical_hash(events), "alerting_performed": False}, accepted=True)
 def _m03_pointer(document: Any, pointer: str) -> Any:
     if not isinstance(pointer, str) or not pointer.startswith("/") or len(pointer) > 1024:
         raise EngineExecutionError("M03 source_path must be a bounded JSON Pointer")

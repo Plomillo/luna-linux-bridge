@@ -1,0 +1,339 @@
+name: UF independent G23-M17-G24 certification
+
+on:
+  workflow_run:
+    workflows: ["UF specification validation"]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: uf-independent-certification-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  g23-independent-readback:
+    if: >-
+      ${{ vars.UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED == 'true' &&
+          github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.head_repository.full_name == github.repository &&
+          github.event.workflow_run.head_branch == 'uf/certification-chain-v1' }}
+    runs-on: ubuntu-latest
+    environment: uf-g23-authority
+    outputs:
+      candidate_commit: ${{ steps.input.outputs.candidate_commit }}
+    steps:
+      - name: Checkout pinned trusted validator source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ secrets.UF_G23_VALIDATOR_SOURCE_COMMIT }}
+          path: trusted-validator
+          persist-credentials: false
+
+      - name: Download and authenticate exact producer artifact archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          record="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" \
+            --jq '.artifacts[] | select(.name == "uf-g23-independent-review-bundle" and .expired == false) | [.id,.digest] | @tsv')"
+          test -n "$record"
+          test "$(printf '%s\n' "$record" | wc -l)" -eq 1
+          read -r artifact_id expected_digest <<< "$record"
+          [[ "$artifact_id" =~ ^[0-9]+$ ]]
+          [[ "$expected_digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          mkdir -p "$RUNNER_TEMP/producer"
+          curl --fail --silent --show-error --location \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" \
+            --output "$RUNNER_TEMP/producer/github-artifact.zip"
+          actual_digest="sha256:$(sha256sum "$RUNNER_TEMP/producer/github-artifact.zip" | cut -d ' ' -f 1)"
+          test "$actual_digest" = "$expected_digest"
+          unzip -q "$RUNNER_TEMP/producer/github-artifact.zip" -d "$RUNNER_TEMP/producer"
+          test -s "$RUNNER_TEMP/producer/uf-g23-independent-review-bundle.zip"
+
+      - name: Safely unpack the evidence bundle as data
+        run: |
+          set -euo pipefail
+          python - "$RUNNER_TEMP/producer/uf-g23-independent-review-bundle.zip" "$RUNNER_TEMP/evidence" <<'PY'
+          import pathlib, stat, sys, zipfile
+          archive_path, target = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+          expected = {"uf-release-evidence-manifest.json", "bundle-index.json"}
+          with zipfile.ZipFile(archive_path) as archive:
+              infos = archive.infolist()
+              names = [item.filename for item in infos]
+              if len(names) != 26 or len(set(names)) != 26:
+                  raise SystemExit("bundle must contain exactly 26 unique members")
+              for item in infos:
+                  path = pathlib.PurePosixPath(item.filename)
+                  mode = item.external_attr >> 16
+                  if path.is_absolute() or ".." in path.parts or "\\" in item.filename:
+                      raise SystemExit("unsafe bundle member path")
+                  if not stat.S_ISREG(mode):
+                      raise SystemExit("bundle member is not a regular file")
+                  if item.file_size <= 0 or item.file_size > 10_000_000:
+                      raise SystemExit("bundle member size outside policy")
+                  if item.filename in expected:
+                      continue
+                  if len(path.parts) != 2 or path.parts[0] != "evidence-reports":
+                      raise SystemExit("unexpected bundle member")
+                  expected.add(item.filename)
+              if set(names) != expected:
+                  raise SystemExit("bundle member inventory mismatch")
+              archive.extractall(target)
+          reports = target / "evidence-reports"
+          for report in reports.iterdir():
+              if report.is_symlink() or not report.is_file():
+                  raise SystemExit("extracted evidence contains non-regular file")
+              report.replace(target / report.name)
+          reports.rmdir()
+          PY
+
+      - name: Bind candidate to the completed producer run
+        id: input
+        run: |
+          set -euo pipefail
+          candidate="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["candidate_commit"])' "$RUNNER_TEMP/evidence/uf-release-evidence-manifest.json")"
+          [[ "$candidate" =~ ^[0-9a-f]{40}$ ]]
+          # The workflow_run ID is the provenance boundary; the manifest and bundle
+          # bind every byte to this candidate commit. For PR runs, head_sha may
+          # identify the source branch commit rather than the synthetic merge SHA.
+          echo "candidate_commit=$candidate" >> "$GITHUB_OUTPUT"
+
+      - name: Rebuild and verify the independently pinned validator distribution
+        env:
+          VALIDATOR_SOURCE_COMMIT: ${{ secrets.UF_G23_VALIDATOR_SOURCE_COMMIT }}
+          VALIDATOR_DISTRIBUTION_SHA256: ${{ secrets.UF_G23_VALIDATOR_DISTRIBUTION_SHA256 }}
+        run: |
+          set -euo pipefail
+          [[ "$VALIDATOR_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$VALIDATOR_DISTRIBUTION_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/package_uf_g23_validator_distribution.py \
+            --root trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY \
+            --output "$RUNNER_TEMP/trusted-g23-validator.zip" \
+            --source-commit "$VALIDATOR_SOURCE_COMMIT"
+          echo "$VALIDATOR_DISTRIBUTION_SHA256  $RUNNER_TEMP/trusted-g23-validator.zip" | sha256sum --check -
+          mkdir "$RUNNER_TEMP/trusted-validator"
+          python -m zipfile -e "$RUNNER_TEMP/trusted-g23-validator.zip" "$RUNNER_TEMP/trusted-validator"
+          test -s "$RUNNER_TEMP/trusted-validator/uf-g23-validator/tools/validate_uf_g23_release.py"
+
+      - name: Execute read-only G23 against the exact run artifacts
+        env:
+          G23_EVALUATOR_ID: ${{ secrets.UF_G23_EVALUATOR_ID }}
+          VALIDATOR_DISTRIBUTION_SHA256: ${{ secrets.UF_G23_VALIDATOR_DISTRIBUTION_SHA256 }}
+        run: |
+          set -euo pipefail
+          test -n "$G23_EVALUATOR_ID"
+          python "$RUNNER_TEMP/trusted-validator/uf-g23-validator/tools/validate_uf_g23_release.py" \
+            --manifest "$RUNNER_TEMP/evidence/uf-release-evidence-manifest.json" \
+            --evidence-root "$RUNNER_TEMP/evidence" \
+            --bundle-archive "$RUNNER_TEMP/producer/uf-g23-independent-review-bundle.zip" \
+            --candidate-commit "${{ steps.input.outputs.candidate_commit }}" \
+            --evaluator-identity "$G23_EVALUATOR_ID" \
+            --validator-trust-root-sha "$VALIDATOR_DISTRIBUTION_SHA256" \
+            --out "$RUNNER_TEMP/uf-g23-readback.json"
+
+      - name: Sign G23 readback with the protected G23 authority
+        env:
+          G23_PRIVATE_KEY_PEM: ${{ secrets.UF_G23_PRIVATE_KEY_PEM }}
+          G23_KEY_ID: ${{ secrets.UF_G23_KEY_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$G23_PRIVATE_KEY_PEM"
+          test -n "$G23_KEY_ID"
+          umask 077
+          printf '%s\n' "$G23_PRIVATE_KEY_PEM" > "$RUNNER_TEMP/g23-private.pem"
+          chmod 0600 "$RUNNER_TEMP/g23-private.pem"
+          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/sign_uf_g23_report.py \
+            --report "$RUNNER_TEMP/uf-g23-readback.json" \
+            --private-key "$RUNNER_TEMP/g23-private.pem" \
+            --key-id "$G23_KEY_ID" \
+            --signed-report-out "$RUNNER_TEMP/uf-g23-readback-signed.json" \
+            --m17-trust-store-out "$RUNNER_TEMP/uf-g23-m17-trust-store.json"
+          rm -f "$RUNNER_TEMP/g23-private.pem"
+
+      - name: Normalize G23 artifact layout
+        run: cp "$RUNNER_TEMP/evidence/uf-release-evidence-manifest.json" "$RUNNER_TEMP/uf-release-evidence-manifest.json"
+
+      - name: Publish signed G23 evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-g23-authority-output
+          path: |
+            ${{ runner.temp }}/uf-g23-readback-signed.json
+            ${{ runner.temp }}/uf-g23-m17-trust-store.json
+            ${{ runner.temp }}/evidence/uf-release-evidence-manifest.json
+          if-no-files-found: error
+          retention-days: 30
+
+  m17-verify:
+    needs: g23-independent-readback
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Download signed G23 evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: uf-g23-authority-output
+          path: ${{ runner.temp }}/g23
+
+      - name: Checkout the exact candidate without credentials
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.g23-independent-readback.outputs.candidate_commit }}
+          persist-credentials: false
+
+      - name: Set up isolated M17 runtime
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned M17 runtime dependency
+        run: python -m pip install --disable-pip-version-check "numpy==2.5.5"
+
+      - name: Execute M17 with public G23 trust only
+        run: |
+          set -euo pipefail
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_g23_with_m17.py \
+            --g23-report "$RUNNER_TEMP/g23/uf-g23-readback-signed.json" \
+            --g23-trust-store "$RUNNER_TEMP/g23/uf-g23-m17-trust-store.json" \
+            --out "$RUNNER_TEMP/uf-m17-verification-receipt.json"
+
+      - name: Publish M17 receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m17-verification-receipt
+          path: ${{ runner.temp }}/uf-m17-verification-receipt.json
+          if-no-files-found: error
+          retention-days: 30
+
+  g23-receipt-attestation:
+    needs: [g23-independent-readback, m17-verify]
+    runs-on: ubuntu-latest
+    environment: uf-g23-authority
+    steps:
+      - name: Checkout pinned trusted attestor
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ secrets.UF_G23_VALIDATOR_SOURCE_COMMIT }}
+          path: trusted-validator
+          persist-credentials: false
+
+      - name: Download G23 and M17 evidence
+        uses: actions/download-artifact@v4
+        with:
+          pattern: uf-*-*
+          path: ${{ runner.temp }}/chain
+          merge-multiple: true
+
+      - name: Attest the completed M17 receipt after its job terminated
+        env:
+          G23_PRIVATE_KEY_PEM: ${{ secrets.UF_G23_PRIVATE_KEY_PEM }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$G23_PRIVATE_KEY_PEM" > "$RUNNER_TEMP/g23-private.pem"
+          chmod 0600 "$RUNNER_TEMP/g23-private.pem"
+          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/attest_uf_m17_receipt.py \
+            --g23-report "$RUNNER_TEMP/chain/uf-g23-readback-signed.json" \
+            --g23-trust-store "$RUNNER_TEMP/chain/uf-g23-m17-trust-store.json" \
+            --m17-receipt "$RUNNER_TEMP/chain/uf-m17-verification-receipt.json" \
+            --manifest "$RUNNER_TEMP/chain/uf-release-evidence-manifest.json" \
+            --private-key "$RUNNER_TEMP/g23-private.pem" \
+            --out "$RUNNER_TEMP/uf-m17-verification-receipt-attested.json"
+          rm -f "$RUNNER_TEMP/g23-private.pem"
+
+      - name: Publish G23-attested M17 receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-g23-attested-m17-receipt
+          path: ${{ runner.temp }}/uf-m17-verification-receipt-attested.json
+          if-no-files-found: error
+          retention-days: 30
+
+  g24-independent-certification:
+    needs: [g23-independent-readback, m17-verify, g23-receipt-attestation]
+    runs-on: ubuntu-latest
+    environment: uf-g24-authority
+    steps:
+      - name: Checkout independently pinned trusted G24 authority tools
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ secrets.UF_G24_VALIDATOR_SOURCE_COMMIT }}
+          path: trusted-validator
+          persist-credentials: false
+
+      - name: Download complete G23-M17 evidence chain
+        uses: actions/download-artifact@v4
+        with:
+          pattern: uf-*-*
+          path: ${{ runner.temp }}/chain
+          merge-multiple: true
+
+      - name: Independently review the exact candidate chain
+        env:
+          G24_AUTHORITY_ID: ${{ secrets.UF_G24_AUTHORITY_ID }}
+          G24_VALIDATOR_SOURCE_COMMIT: ${{ secrets.UF_G24_VALIDATOR_SOURCE_COMMIT }}
+        run: |
+          set -euo pipefail
+          test -n "$G24_AUTHORITY_ID"
+          [[ "$G24_VALIDATOR_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/review_uf_g24_certification.py \
+            --g23-report "$RUNNER_TEMP/chain/uf-g23-readback-signed.json" \
+            --g23-trust-store "$RUNNER_TEMP/chain/uf-g23-m17-trust-store.json" \
+            --m17-attestation "$RUNNER_TEMP/chain/uf-m17-verification-receipt-attested.json" \
+            --manifest "$RUNNER_TEMP/chain/uf-release-evidence-manifest.json" \
+            --authority-identity "$G24_AUTHORITY_ID" \
+            --authority-scope UF_CANDIDATE_RELEASE \
+            --out "$RUNNER_TEMP/uf-g24-review.json"
+
+      - name: Sign scoped G24 certificate with the distinct protected key
+        env:
+          G24_PRIVATE_KEY_PEM: ${{ secrets.UF_G24_PRIVATE_KEY_PEM }}
+          G24_KEY_ID: ${{ secrets.UF_G24_KEY_ID }}
+          G24_TRUST_STORE_SHA256: ${{ secrets.UF_G24_TRUST_STORE_SHA256 }}
+        run: |
+          set -euo pipefail
+          test -n "$G24_PRIVATE_KEY_PEM"
+          [[ "$G24_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          umask 077
+          printf '%s\n' "$G24_PRIVATE_KEY_PEM" > "$RUNNER_TEMP/g24-private.pem"
+          chmod 0600 "$RUNNER_TEMP/g24-private.pem"
+          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/sign_uf_g24_certificate.py \
+            --review "$RUNNER_TEMP/uf-g24-review.json" \
+            --g23-report "$RUNNER_TEMP/chain/uf-g23-readback-signed.json" \
+            --g23-trust-store "$RUNNER_TEMP/chain/uf-g23-m17-trust-store.json" \
+            --m17-attestation "$RUNNER_TEMP/chain/uf-m17-verification-receipt-attested.json" \
+            --manifest "$RUNNER_TEMP/chain/uf-release-evidence-manifest.json" \
+            --private-key "$RUNNER_TEMP/g24-private.pem" \
+            --key-id "$G24_KEY_ID" \
+            --certificate-out "$RUNNER_TEMP/uf-g24-certificate.json" \
+            --trust-store-out "$RUNNER_TEMP/uf-g24-public-trust-store.json"
+          rm -f "$RUNNER_TEMP/g24-private.pem"
+          actual="$(sha256sum "$RUNNER_TEMP/uf-g24-public-trust-store.json" | cut -d ' ' -f 1)"
+          test "$actual" = "$G24_TRUST_STORE_SHA256"
+          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_g24_certificate.py \
+            --certificate "$RUNNER_TEMP/uf-g24-certificate.json" \
+            --trust-store "$RUNNER_TEMP/uf-g24-public-trust-store.json" \
+            --expected-trust-store-sha256 "$G24_TRUST_STORE_SHA256" \
+            --expected-candidate-commit "${{ needs.g23-independent-readback.outputs.candidate_commit }}" \
+            --expected-manifest-sha256 "$(sha256sum "$RUNNER_TEMP/chain/uf-release-evidence-manifest.json" | cut -d ' ' -f 1)" \
+            --out "$RUNNER_TEMP/uf-g24-verification.json"
+
+      - name: Publish scoped G24 certificate and verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-g24-certified-release-chain
+          path: |
+            ${{ runner.temp }}/uf-g24-review.json
+            ${{ runner.temp }}/uf-g24-certificate.json
+            ${{ runner.temp }}/uf-g24-public-trust-store.json
+            ${{ runner.temp }}/uf-g24-verification.json
+          if-no-files-found: error
+          retention-days: 90

@@ -1,0 +1,213 @@
+# UF external certification runbook — G23 / M17 / G24
+
+## Current producer evidence baseline
+
+For each candidate release, select one completed UF specification workflow run and use only its artifacts. The release manifest and G23 bundle bind the exact candidate merge commit; never mix artifacts across runs or substitute the PR branch HEAD for the workflow candidate SHA. PR #207 records the latest observed run and artifact references as an operational snapshot.
+
+The producer acceptance contract currently requires:
+
+- Product families: F01-F14, 14/14 passing.
+- Engine adapters with executed tests: M01-M27, 27/27.
+- Cross-engine integration: 26/27; M17 is reserved for the signed external-readback gate.
+- Evidence reports: 24/24.
+- Manifest and G23 bundle: PASS and exact candidate-bound inventories.
+- G23 and G24 remain NOT_PERFORMED until the external authority chain completes.
+- Certification remains NOT_CERTIFIED until the exact G23/M17/G24 evidence chain is independently verified.
+
+A producer CI pass is not an independent audit. A test-generated RSA key is not a production trust root. The producer workflow must never receive the G23 or G24 private keys.
+
+## Reproducible G23 validator distribution
+
+The candidate repository now contains `tools/package_uf_g23_validator_distribution.py`. It builds a deterministic, standard-library-only ZIP containing exactly the standalone G23 readback validator, the separate G23 signing utility, and a machine-readable inventory with per-file SHA-256 values. It excludes candidate runtime code and all private keys. The archive is a transport package, not a trust anchor.
+
+Build it from the exact reviewed source revision:
+
+```sh
+python UNIVERSAL_TECHNOLOGY_FACTORY/tools/package_uf_g23_validator_distribution.py \
+  --root UNIVERSAL_TECHNOLOGY_FACTORY \
+  --output /secure-output/uf-g23-validator-distribution.zip \
+  --source-commit <40_HEX_SOURCE_COMMIT>
+sha256sum /secure-output/uf-g23-validator-distribution.zip
+```
+
+The archive inventory binds both source files to the exact `source_commit`; the evaluator must verify that it matches the reviewed commit. The builder prints the archive SHA-256, size, inventory SHA-256 and the mandatory `REQUIRES_OUT_OF_BAND_SHA256_PIN` status. The independent G23 authority must inspect the source, reproduce the archive, compare the digest through an authenticated channel, and pin that digest outside the candidate repository before relying on this distribution. A digest copied only from the candidate PR, its workflow, or its artifact metadata is not an independent trust decision. The G23 evaluator must record the pinned distribution digest and use it as `--validator-trust-root-sha`. The distribution builder itself is not the validator and its PASS does not establish trust.
+
+
+## Producer-side real-bundle preflight
+
+The producer workflow now runs `validate_uf_g23_release.py` against the actual manifest, 24 report files and generated ZIP bundle after building the validator distribution. It records a separate `uf-g23-producer-preflight-unattested` artifact. This catches path, inventory, byte-binding and validator-operability defects against real workflow output rather than fixtures alone.
+
+This preflight is explicitly **not independent G23**: it executes code from the candidate workflow and uses the candidate-built distribution digest. It remains `UNATTESTED` and `NOT_CERTIFIED`. The external G23 evaluator must still reproduce the distribution, pin its digest out of band, independently obtain the candidate evidence, and rerun the validator in a separately controlled read-only environment before signing.
+
+
+## Evidence acquisition and G23
+
+1. Select the exact completed UF specification workflow run for the candidate commit under review. Do not mix evidence from different runs or commits.
+2. Download the `uf-g23-independent-review-bundle` artifact from that run. Verify the downloaded ZIP SHA-256 against the artifact digest in the GitHub Actions artifact metadata before extraction.
+3. Extract the ZIP into a clean, access-controlled directory. It must contain:
+   - `uf-release-evidence-manifest.json`
+   - `bundle-index.json`
+   - `evidence-reports/` containing exactly the 24 canonical report files.
+4. Verify the bundle-index self-hash, candidate commit, manifest digest, and 24 raw report hashes. The G23 validator independently repeats the critical raw-file checks against the manifest.
+5. Obtain the reproducible validator distribution described above through a separately trusted channel. Do not rely only on a copy supplied by the candidate branch. Record the independently pinned distribution SHA-256 as the out-of-band validator trust-root value.
+6. Run the G23 readback without checking out, importing or executing the candidate repository:
+
+```sh
+python validate_uf_g23_release.py \
+  --manifest /readonly/uf-release-evidence-manifest.json \
+  --evidence-root /readonly/evidence-reports \
+  --bundle-archive /readonly/uf-g23-independent-review-bundle.zip \
+  --candidate-commit <40_HEX_CANDIDATE_COMMIT> \
+  --evaluator-identity <DISTINCT_EXTERNAL_G23_EVALUATOR_ID> \
+  --validator-trust-root-sha <64_HEX_PINNED_VALIDATOR_DISTRIBUTION_SHA> \
+  --out /secure-output/uf-g23-readback.json
+```
+
+7. Review the exact candidate SHA, manifest digest, all 24 raw report hashes, product and engine matrices, 26 integration chains, replay evidence, security/isolation receipts, limitations and G23 output. A PASS readback remains `UNATTESTED`; it is not a G23 attestation until signed.
+8. Use a G23 RSA private key held only by the independent evaluator in a protected keystore. The key file must be mode 0600 and must not be copied into Git, repository secrets, Actions artifacts, or the producer workflow. Sign the report and export only the public M17 trust store:
+
+```sh
+python sign_uf_g23_report.py \
+  --report /secure-output/uf-g23-readback.json \
+  --private-key /secure-keystore/uf-g23-private.pem \
+  --key-id <G23_KEY_ID> \
+  --signed-report-out /secure-output/uf-g23-readback-signed.json \
+  --m17-trust-store-out /secure-output/m17-g23-trust-store.json
+```
+
+9. Preserve the signed report and public trust store in the controlled evidence vault. Never upload the G23 private key.
+
+## M17 verification receipt
+
+M17 verifies the signed G23 report using the G23 public key configured out-of-band. It does not issue a certificate; the maximum positive result is `ELIGIBLE_FOR_INDEPENDENT_REVIEW`.
+
+Run the M17 verifier in the trusted UF runtime corresponding to the exact candidate:
+
+```sh
+python verify_uf_g23_with_m17.py \
+  --g23-report /secure-input/uf-g23-readback-signed.json \
+  --g23-trust-store /secure-input/m17-g23-trust-store.json \
+  --out /secure-output/uf-m17-verification-receipt.json
+```
+
+The resulting receipt must state all of the following:
+- engine `M17`;
+- `ELIGIBLE_FOR_INDEPENDENT_REVIEW`;
+- G23 report hash verified;
+- G23 report signature verified;
+- trusted G23 key ID matches the signed report;
+- `certification_status=NOT_CERTIFIED`.
+
+The raw receipt has only a self-hash. A self-hash does not prove who executed M17. After the M17 runtime has terminated and no longer has access to the G23 private key, the G23 evaluator must attest the receipt in a separate signing step using the same G23 identity and key:
+
+```sh
+python attest_uf_m17_receipt.py \
+  --g23-report /secure-input/uf-g23-readback-signed.json \
+  --g23-trust-store /secure-input/m17-g23-trust-store.json \
+  --m17-receipt /secure-input/uf-m17-verification-receipt.json \
+  --manifest /secure-input/uf-release-evidence-manifest.json \
+  --private-key /secure-keystore/uf-g23-private.pem \
+  --out /secure-output/uf-m17-verification-receipt-attested.json
+```
+
+The attestor verifies the G23 signature, candidate/manifest binding, M17 input hash, M17 receipt self-hash and key correspondence before signing. Keep the G23 private key away from the M17 execution environment. G24 consumes only the G23-signed M17 attestation; it does not infer provenance from an unsigned receipt.
+
+## G24 independent review and separate certification
+
+G24 must be performed by a distinct certification authority. The G24 authority identity must differ from the G23 evaluator identity. Its signing key must also be cryptographically distinct from the G23 signing key; the tooling checks key IDs and public-key fingerprints.
+
+1. The G24 authority independently obtains the signed G23 report, G23 public trust store, M17 receipt and raw release manifest from the controlled evidence vault.
+2. Run the G24 review. It re-verifies the G23 RSA signature against the supplied G23 trust store, checks the report self-hash, compares the signed candidate SHA and raw manifest digest, validates the release-manifest self-hash, reconstructs the expected M17 input binding and validates the M17 receipt self-hash and decision:
+
+```sh
+python review_uf_g24_certification.py \
+  --g23-report /secure-input/uf-g23-readback-signed.json \
+  --g23-trust-store /secure-input/m17-g23-trust-store.json \
+  --m17-attestation /secure-input/uf-m17-verification-receipt-attested.json \
+  --manifest /secure-input/uf-release-evidence-manifest.json \
+  --authority-identity <DISTINCT_G24_CERTIFICATION_AUTHORITY_ID> \
+  --authority-scope UF_CANDIDATE_RELEASE \
+  --out /secure-output/uf-g24-review.json
+```
+
+3. The review must return `review_status=PASS`, recommendation `CERTIFY_EXACT_CANDIDATE_SCOPE`, and `certification_status=NOT_CERTIFIED`. This is a review recommendation, not the certificate.
+4. A separately controlled G24 authority signs that exact review with its own private RSA key. This key must not be the G23 private key and must remain outside the repository and all producer workflows:
+
+```sh
+python sign_uf_g24_certificate.py \
+  --review /secure-output/uf-g24-review.json \
+  --g23-report /secure-input/uf-g23-readback-signed.json \
+  --g23-trust-store /secure-input/m17-g23-trust-store.json \
+  --m17-attestation /secure-input/uf-m17-verification-receipt-attested.json \
+  --manifest /secure-input/uf-release-evidence-manifest.json \
+  --private-key /secure-keystore/uf-g24-private.pem \
+  --key-id <G24_AUTHORITY_KEY_ID> \
+  --certificate-out /secure-output/uf-g24-certificate.json \
+  --trust-store-out /secure-output/uf-g24-public-trust-store.json
+```
+
+5. Export the G24 public trust store through an independently authenticated channel and calculate its digest. Do not trust the trust store merely because it accompanies the certificate:
+
+```sh
+sha256sum /secure-output/uf-g24-public-trust-store.json
+```
+
+The expected digest must be pinned by the relying party outside the certificate delivery channel. Verify the signed G24 certificate using that out-of-band pin, and pin the expected candidate and manifest:
+
+```sh
+python verify_uf_g24_certificate.py \
+  --certificate /secure-output/uf-g24-certificate.json \
+  --trust-store /secure-output/uf-g24-public-trust-store.json \
+  --expected-trust-store-sha256 <64_HEX_OUT_OF_BAND_G24_TRUST_STORE_DIGEST> \
+  --expected-candidate-commit <40_HEX_CANDIDATE_COMMIT> \
+  --expected-manifest-sha256 <64_HEX_RAW_MANIFEST_SHA256> \
+  --out /secure-output/uf-g24-verification.json
+```
+
+A valid signed G24 decision yields `certification_status=CERTIFIED` only for the named UF candidate release scope, exact commit and exact manifest digest. It does not authorize runtime activation, production deployment, external provider claims, or automatic certification propagation. The certificate, both signed reports, the M17 receipt and public trust stores must be retained together as the release evidence chain.
+
+## Fail-closed rules
+
+- Missing reports, non-canonical or duplicate-key JSON, a candidate SHA mismatch, raw evidence digest drift, incomplete product coverage, a missing integration chain, failed or skipped tests, a false M17 decision, an untrusted G23 key, an invalid RSA signature, or a mismatched receipt denies progression.
+- G23 and G24 identities and RSA public-key fingerprints must be distinct.
+- Never generate a test key and use it as a production G23 or G24 trust root.
+- Never place any G23 or G24 private key in Git, repository variables, pull-request artifacts, or a producer job.
+- Do not use M14 or M17 as a substitute for G23 or G24.
+- Do not mutate canonical authority, activate the runtime, or propagate certification automatically.
+- G23/G24 signatures and certificates are external release evidence; do not add their private material or secrets to the source repository.
+- No C05 files or workflows are part of this procedure.
+
+
+## Automated protected GitHub authority chain
+
+The repository now includes `.github/workflows/uf-independent-certification.yml`. It is deliberately a privileged `workflow_run` workflow: GitHub only loads this trigger from the repository default branch. It must therefore be present on `main` before any producer completion can activate G23/M17/G24. A copy on a pull-request branch is testable source, not an active authority.
+
+The workflow is fail-closed and uses four isolated jobs:
+
+1. `g23-independent-readback` runs in protected environment `uf-g23-authority`. It downloads the exact producer run's G23 bundle, authenticates the GitHub artifact ZIP digest, safely extracts only the expected regular-file inventory, rebuilds the validator distribution from a separately pinned trusted source commit, verifies its out-of-band SHA-256 pin, performs read-only G23, and signs the report.
+2. `m17-verify` checks out only the candidate commit and receives the signed G23 report plus public trust store. It has no protected environment and no G23/G24 private key. Its job is isolated from both signing jobs.
+3. `g23-receipt-attestation` runs only after M17 terminates, in `uf-g23-authority`, and signs the exact M17 receipt with the G23 identity.
+4. `g24-independent-certification` runs in separate protected environment `uf-g24-authority`. It revalidates the full chain, signs a scope-limited G24 certificate with a distinct key, checks the out-of-band G24 trust-store digest, and verifies the certificate before publishing the final evidence artifact.
+
+### Required protected-environment configuration
+
+The privileged workflow is additionally fail-closed behind repository variable `UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED`. Leave it unset or set it to anything other than the exact string `true` while configuring the authorities. Set it to `true` only after both environments, reviewer policies, independent keys, trusted source pins, and public trust-store pins have been verified. This prevents a newly merged workflow from attempting authority jobs against incomplete configuration.
+
+A repository administrator must configure both GitHub Actions environments before activation:
+
+- `uf-g23-authority`: required reviewers for the G23 authority; prevent self-review where the repository plan/settings permit; add environment secrets `UF_G23_VALIDATOR_SOURCE_COMMIT`, `UF_G23_VALIDATOR_DISTRIBUTION_SHA256`, `UF_G23_EVALUATOR_ID`, `UF_G23_PRIVATE_KEY_PEM`, and `UF_G23_KEY_ID`.
+- `uf-g24-authority`: a different required-reviewer set/approval path; add environment secrets `UF_G24_VALIDATOR_SOURCE_COMMIT`, `UF_G24_AUTHORITY_ID`, `UF_G24_PRIVATE_KEY_PEM`, `UF_G24_KEY_ID`, and `UF_G24_TRUST_STORE_SHA256`. The G24 source commit pin is configured independently in this environment; environment-scoped G23 secrets are not visible to G24 jobs.
+
+Do not put signing keys in ordinary repository secrets or variables. The private keys must be generated and retained by their respective authority owners. The G23 and G24 RSA public keys must be different. The G24 trust-store SHA-256 must be calculated from the exact canonical public trust-store bytes expected from the G24 key and pinned out of band before the workflow is enabled.
+
+For the G23 validator pin, choose a reviewed commit already present on the protected default branch and containing the validator, signer, M17 attestor and G24 tools. Build the distribution from that exact commit using the documented builder and independently record the resulting ZIP SHA-256. Set both values as environment secrets; do not copy values from a candidate-controlled artifact as the trust decision.
+
+### Activation and acceptance boundary
+
+The workflow is intentionally not activated by `pull_request` or `workflow_dispatch`. This prevents candidate-controlled workflow code from receiving protected authority credentials. After the workflow has been reviewed and admitted to the default branch, a successful producer run on `uf/certification-chain-v1` triggers the privileged chain. Environment reviewers must approve G23 and G24 independently. The workflow fails if artifacts are expired/missing, hashes differ, source pins are absent, the keys are not provisioned, M17 fails, authority identities/keys collide, or the G24 trust-store pin differs.
+
+A successful G23/M17/G24 chain creates artifact `uf-g24-certified-release-chain` for the exact candidate commit and raw manifest digest. This certificate is scoped to that release only; it does not merge the PR, activate deployment, or mutate canonical authority. The producer manifest remains an immutable historical record of the pre-certification state. The signed G24 certificate is the separate terminal authority evidence; no automatic rewrite or propagation of the producer manifest is performed.
+
+### PR validation
+
+The PR-side regression test `tests/test_uf_independent_certification_workflow.py` checks the trigger, permission boundary, environment separation, M17 key isolation, post-M17 attestation order, and G24 verification chain. These tests validate the workflow contract as source. They do not prove protected environment configuration or execute the privileged workflow while it remains outside the default branch.

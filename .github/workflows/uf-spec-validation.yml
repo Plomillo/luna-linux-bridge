@@ -200,6 +200,56 @@ jobs:
           name: uf-m21-m14-cross-engine-chain-acceptance
           path: ${{ runner.temp }}/uf-m21-m14-chain-acceptance.json
           if-no-files-found: error
+      - name: Run M25-M27 media engines to M14 acceptance chains
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m25_m27_m14_chain.py
+          --evidence-out "$RUNNER_TEMP/uf-m25-m27-m14-chain-acceptance.json"
+      - name: Upload M25-M27 to M14 cross-engine chain evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m25-m27-m14-cross-engine-chain-acceptance
+          path: ${{ runner.temp }}/uf-m25-m27-m14-chain-acceptance.json
+          if-no-files-found: error
+      - name: Run M12-M18 diagnostic engines to M14 acceptance chains
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m12_m18_m14_chain.py
+          --evidence-out "$RUNNER_TEMP/uf-m12-m18-m14-chain-acceptance.json"
+      - name: Upload M12-M18 to M14 cross-engine chain evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m12-m18-m14-cross-engine-chain-acceptance
+          path: ${{ runner.temp }}/uf-m12-m18-m14-chain-acceptance.json
+          if-no-files-found: error
+      - name: Run M04-M06 build and integrity engines to M14 acceptance chains
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m04_m06_m14_chain.py
+          --evidence-out "$RUNNER_TEMP/uf-m04-m06-m14-chain-acceptance.json"
+      - name: Upload M04-M06 to M14 cross-engine chain evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m04-m06-m14-cross-engine-chain-acceptance
+          path: ${{ runner.temp }}/uf-m04-m06-m14-chain-acceptance.json
+          if-no-files-found: error
+      - name: Run live M03-M10-M16 compiler-to-package acceptance chain
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m03_m10_m16_chain.py
+          --evidence-out "$RUNNER_TEMP/uf-m03-m10-m16-chain-acceptance.json"
+      - name: Upload M03-M10-M16 cross-engine chain evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m03-m10-m16-cross-engine-chain-acceptance
+          path: ${{ runner.temp }}/uf-m03-m10-m16-chain-acceptance.json
+          if-no-files-found: error
+      - name: Run explicit F01-F14 product functional acceptance matrix
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_f01_f14_product_acceptance.py
+          --evidence-out "$RUNNER_TEMP/uf-f01-f14-product-acceptance.json"
+      - name: Upload F01-F14 product acceptance evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-f01-f14-product-functional-acceptance
+          path: ${{ runner.temp }}/uf-f01-f14-product-acceptance.json
+          if-no-files-found: error
       - name: Install M05 kernel boot test dependencies
         run: |
           sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
@@ -239,4 +289,57 @@ jobs:
         with:
           name: uf-live-digest-pinned-f02-acceptance
           path: ${{ runner.temp }}/uf-live-f02-acceptance.json
+          if-no-files-found: error
+      - name: Build hash-bound UF release evidence manifest
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/build_uf_release_evidence_manifest.py
+          --root "$RUNNER_TEMP"
+          --output "$RUNNER_TEMP/uf-release-evidence-manifest.json"
+          --commit "$GITHUB_SHA"
+      - name: Upload UF release evidence manifest for independent G23 review
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-release-evidence-manifest
+          path: ${{ runner.temp }}/uf-release-evidence-manifest.json
+          if-no-files-found: error
+      - name: Package exact UF evidence bundle for G23 review
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/package_uf_g23_review_bundle.py
+          --root "$RUNNER_TEMP"
+          --output "$RUNNER_TEMP/uf-g23-independent-review-bundle.zip"
+          --commit "$GITHUB_SHA"
+      - name: Upload UF independent G23 review bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-g23-independent-review-bundle
+          path: ${{ runner.temp }}/uf-g23-independent-review-bundle.zip
+          if-no-files-found: error
+      - name: Build reproducible G23 validator distribution
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/package_uf_g23_validator_distribution.py
+          --root UNIVERSAL_TECHNOLOGY_FACTORY
+          --output "$RUNNER_TEMP/uf-g23-validator-distribution.zip"
+          --source-commit "$GITHUB_SHA"
+      - name: Execute G23 producer preflight readback (not independent)
+        run: |
+          validator_sha="$(sha256sum "$RUNNER_TEMP/uf-g23-validator-distribution.zip" | cut -d ' ' -f 1)"
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_uf_g23_release.py \
+            --manifest "$RUNNER_TEMP/uf-release-evidence-manifest.json" \
+            --evidence-root "$RUNNER_TEMP" \
+            --bundle-archive "$RUNNER_TEMP/uf-g23-independent-review-bundle.zip" \
+            --candidate-commit "$GITHUB_SHA" \
+            --evaluator-identity "UF_PRODUCER_CI_PREFLIGHT_NOT_INDEPENDENT" \
+            --validator-trust-root-sha "$validator_sha" \
+            --out "$RUNNER_TEMP/uf-g23-producer-preflight-unattested.json"
+      - name: Upload G23 producer preflight (unattested, not independent)
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-g23-producer-preflight-unattested
+          path: ${{ runner.temp }}/uf-g23-producer-preflight-unattested.json
+          if-no-files-found: error
+      - name: Upload G23 validator distribution for independent pinning
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-g23-validator-distribution
+          path: ${{ runner.temp }}/uf-g23-validator-distribution.zip
           if-no-files-found: error
