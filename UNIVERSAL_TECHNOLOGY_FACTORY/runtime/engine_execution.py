@@ -1020,7 +1020,7 @@ def _execute_m01(payload: dict[str, Any]) -> dict[str, Any]:
     except EngineDispatchError as exc:
         raise EngineExecutionError(str(exc)) from exc
     text = result["normalized_request"]
-    words = re.findall(r"[\\w]+(?:['’-][\\w]+)*", text.casefold(), flags=re.UNICODE)
+    words = re.findall(r"[\w]+(?:['’-][\w]+)*", text.casefold(), flags=re.UNICODE)
     return {"engine_id": "M01", "operation": "NORMALIZE_AND_ANALYZE_REQUEST",
             **result, "token_count": len(words), "unique_token_count": len(set(words)),
             "normalized_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
