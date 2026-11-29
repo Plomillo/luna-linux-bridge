@@ -19,6 +19,7 @@ from tools.review_uf_g24_certification import G24ReviewError, create_review
 from tools.attest_uf_m17_receipt import attest as attest_m17_receipt
 from tools.verify_uf_g24_certificate import G24CertificateError, verify_certificate
 from tools.package_uf_g23_review_bundle import build_bundle
+from tools.package_uf_g23_validator_distribution import build_distribution, DistributionError
 from tools.sign_uf_g23_report import reject_symlink_components as reject_g23_signer_symlinks
 from tools.verify_uf_g24_certificate import reject_symlink_components as reject_g24_verifier_symlinks
 
@@ -445,6 +446,42 @@ class UFG23G24CertificationTests(unittest.TestCase):
             linked.symlink_to(real, target_is_directory=True)
             with self.assertRaisesRegex(G24CertificateError, "symlink path component"):
                 reject_g24_verifier_symlinks(linked / "trust-store.json", "G24 trust store")
+
+
+    def test_g23_validator_distribution_is_deterministic_and_self_describing(self):
+        with tempfile.TemporaryDirectory(prefix="uf-g23-validator-dist-") as directory:
+            root = Path(directory)
+            first = root / "first.zip"
+            second = root / "second.zip"
+            result_a = build_distribution(UF_ROOT, first)
+            result_b = build_distribution(UF_ROOT, second)
+            self.assertEqual(first.read_bytes(), second.read_bytes())
+            self.assertEqual(result_a["distribution_sha256"], result_b["distribution_sha256"])
+            self.assertEqual(result_a["result"], "PASS")
+            self.assertEqual(result_a["file_count"], 2)
+            self.assertEqual(result_a["trust_status"], "REQUIRES_OUT_OF_BAND_SHA256_PIN")
+            with __import__("zipfile").ZipFile(first, "r") as archive:
+                self.assertEqual(len(archive.namelist()), 3)
+                self.assertEqual(archive.testzip(), None)
+                manifest = json.loads(archive.read("uf-g23-validator/DISTRIBUTION-MANIFEST.json"))
+                self.assertEqual(manifest["private_keys_included"], False)
+                self.assertEqual(manifest["candidate_code_included"], False)
+                self.assertEqual(manifest["trust_status"], "REQUIRES_OUT_OF_BAND_SHA256_PIN")
+                self.assertEqual(
+                    {item["path"] for item in manifest["files"]},
+                    {"tools/validate_uf_g23_release.py", "tools/sign_uf_g23_report.py"},
+                )
+
+    def test_g23_validator_distribution_rejects_symlinked_source(self):
+        with tempfile.TemporaryDirectory(prefix="uf-g23-validator-symlink-") as directory:
+            root = Path(directory)
+            (root / "tools").mkdir()
+            outside = root / "outside.py"
+            outside.write_text("not trusted", encoding="utf-8")
+            (root / "tools" / "validate_uf_g23_release.py").symlink_to(outside)
+            (root / "tools" / "sign_uf_g23_report.py").write_text("# signer", encoding="utf-8")
+            with self.assertRaisesRegex(DistributionError, "symlink"):
+                build_distribution(root, root / "distribution.zip")
 
 
 if __name__ == "__main__":
