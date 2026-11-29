@@ -807,5 +807,110 @@ class SecurityPipelineTests(unittest.TestCase):
             self.assertTrue((workspace / "evidence" / "orchestrator-receipt.json").is_file())
 
 
+
+class IntegrationPipelineTests(unittest.TestCase):
+    @staticmethod
+    def _workspace(root, mission_id="UF-PROJ-0012"):
+        request = mission(
+            mission_id=mission_id, title="Composite integration",
+            objective="Resolve dependencies, verify interface versions and package components",
+            product_families=["F12"], knowledge_domains=["D01", "D03"],
+        )
+        return manufacture_family_template(request, root)
+
+    @staticmethod
+    def _authorization(mission_id="UF-PROJ-0012"):
+        return {
+            "approved": True, "mission_id": mission_id,
+            "operation": "INTEGRATE_COMPONENTS",
+            "engine_ids": ["M03", "M11", "M16"],
+            "authorization_id": "F12-TEST-AUTH",
+        }
+
+    @staticmethod
+    def _specification():
+        return {
+            "components": [
+                {"id": "db", "depends_on": [], "provides": {"storage": "1.0"}, "requires": {}},
+                {"id": "api", "depends_on": ["db"], "provides": {"api": "2.0"}, "requires": {"storage": "1.0"}},
+                {"id": "app", "depends_on": ["api"], "provides": {}, "requires": {"api": "2.0"}},
+            ]
+        }
+
+    def test_f12_integrates_dependencies_interfaces_and_deterministic_package(self):
+        import zipfile
+        from runtime.integration_pipeline import integrate_components
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "components.json"
+            source.write_text(json.dumps(self._specification()), encoding="utf-8")
+            receipt = integrate_components(workspace, source, self._authorization())
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["dependency_order"], ["db", "api", "app"])
+            self.assertEqual(receipt["interface_status"], "COMPATIBLE")
+            artifact = workspace / receipt["artifact"]["path"]
+            with zipfile.ZipFile(artifact) as package:
+                self.assertEqual(sorted(package.namelist()), [
+                    "components/api.json", "components/app.json", "components/db.json",
+                    "integration-manifest.json",
+                ])
+                manifest = json.loads(package.read("integration-manifest.json"))
+                self.assertEqual(manifest["dependency_order"], ["db", "api", "app"])
+            self.assertEqual(receipt["artifact"]["sha256"], hashlib.sha256(artifact.read_bytes()).hexdigest())
+            self.assertTrue((workspace / "evidence" / "integration-receipt.json").is_file())
+
+    def test_f12_blocks_incompatible_interface_versions_without_package(self):
+        from runtime.integration_pipeline import integrate_components
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            spec = self._specification()
+            spec["components"][1]["requires"]["storage"] = "9.0"
+            source = root / "components.json"
+            source.write_text(json.dumps(spec), encoding="utf-8")
+            receipt = integrate_components(workspace, source, self._authorization())
+            self.assertEqual(receipt["result"], "FAIL")
+            self.assertEqual(receipt["interface_status"], "BLOCKED")
+            self.assertFalse(receipt["package_created"])
+            self.assertFalse((workspace / "artifacts" / "integration" / "integration-bundle.zip").exists())
+            self.assertTrue((workspace / "evidence" / "integration-receipt.json").is_file())
+
+    def test_f12_rejects_cycle_duplicate_keys_and_wrong_engine_scope(self):
+        from runtime.integration_pipeline import integrate_components, IntegrationPipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "components.json"
+            cycle = {"components": [
+                {"id": "a", "depends_on": ["b"]},
+                {"id": "b", "depends_on": ["a"]},
+            ]}
+            source.write_text(json.dumps(cycle), encoding="utf-8")
+            with self.assertRaises(IntegrationPipelineError):
+                integrate_components(workspace, source, self._authorization())
+            source.write_text('{"components":[],"components":[]}', encoding="utf-8")
+            with self.assertRaises(IntegrationPipelineError):
+                integrate_components(workspace, source, self._authorization())
+            source.write_text(json.dumps(self._specification()), encoding="utf-8")
+            bad_auth = dict(self._authorization(), engine_ids=["M03", "M11"])
+            with self.assertRaises(IntegrationPipelineError):
+                integrate_components(workspace, source, bad_auth)
+
+    def test_run_pipeline_orchestrates_f12_package_manifest_and_integrity_seal(self):
+        from runtime.orchestrator import run_product_pipeline
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "components.json"
+            source.write_text(json.dumps(self._specification()), encoding="utf-8")
+            receipt = run_product_pipeline(workspace, "INTEGRATE_COMPONENTS", self._authorization(), source)
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["workspace_integrity"]["result"], "PASS")
+            manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
+            self.assertIn("artifacts/integration/integration-bundle.zip", manifest["artifact_hashes"])
+            self.assertEqual(manifest["pipeline_executions"][-1]["operation"], "INTEGRATE_COMPONENTS")
+
+
 if __name__ == "__main__":
     unittest.main()
