@@ -60,6 +60,16 @@ jobs:
           name: uf-m03-live-capability-resolution
           path: ${{ runner.temp }}/uf-m03-live-capability-resolution.json
           if-no-files-found: error
+      - name: Run M06 real artifact lifecycle acceptance
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m06_lifecycle.py
+          --evidence-out "$RUNNER_TEMP/uf-m06-artifact-lifecycle.json"
+      - name: Upload M06 artifact lifecycle evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m06-artifact-lifecycle-acceptance
+          path: ${{ runner.temp }}/uf-m06-artifact-lifecycle.json
+          if-no-files-found: error
       - name: Install M05 kernel boot test dependencies
         run: |
           sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
