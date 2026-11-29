@@ -413,3 +413,12 @@ Controls applied to the container include `--network=none`, read-only root files
 Use `run_acceptance_suite(workspace)` only from a host with a trusted, preloaded, digest-pinned test image. A missing Docker runtime or missing image configuration is a hard failure; the runner never executes tests directly on the host.
 
 This is a constrained Docker execution boundary, not a proof against Docker daemon, container-runtime or host-kernel compromise. For hostile workloads, use rootless Docker or a disposable dedicated VM and keep signer credentials outside the test container. Acceptance PASS remains evidence for the executed suite only; it is not certification.
+
+Run the same gate through the factory CLI after provisioning the digest-pinned image:
+
+```bash
+export UF_ACCEPTANCE_SANDBOX_IMAGE='registry.example/uf/python@sha256:<64-hex-digest>'
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py isolated-acceptance workspaces/UF-PROJ-9001 --timeout 300
+```
+
+The command prints a JSON evidence record with the container policy, image digest, exit status, bounded stdout/stderr and their SHA-256 hashes. A non-PASS result returns exit code 3; missing isolation prerequisites return the factory's fail-closed error code.
