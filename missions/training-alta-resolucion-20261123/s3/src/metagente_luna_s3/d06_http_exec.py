@@ -50,7 +50,7 @@ def http_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 self.send_header("Trailer", "X-Fixture-Checksum")
                 self.send_header("Connection", "close")
                 self.end_headers()
-                chunks = {"normal": (b"Wiki", b"pedia", b" in chunks."), "negative": (b"Wiki", b"pedia", b" corrupted."), "boundary": (b"", b"", b"")}[variant]
+                chunks = {"normal": (b"Wiki", b"pedia", b" in chunks."), "negative": (b"Wiki", b"pedia", b" corrupted."), "boundary": (b"a", b"b", b"c")}[variant]
                 for chunk in chunks:
                     self.wfile.write(format(len(chunk), "X").encode("ascii") + bytes([13, 10]))
                     self.wfile.write(chunk + bytes([13, 10]))
