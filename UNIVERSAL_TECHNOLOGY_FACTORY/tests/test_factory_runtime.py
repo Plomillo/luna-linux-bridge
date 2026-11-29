@@ -1691,9 +1691,11 @@ class OSPipelineTests(unittest.TestCase):
     def _rootfs(path):
         (path / "bin").mkdir(parents=True)
         (path / "etc").mkdir()
-        (path / "init").write_text("#!/bin/sh\\necho booted\\n", encoding="utf-8")
-        (path / "bin" / "sh").write_bytes(b"\\x7fELF" + b"\\x00" * 32)\n        (path / "bin" / "sh").chmod(0o755)\n        (path / "bin" / "busybox").write_bytes(b"\\x7fELF" + b"\\x00" * 32)
-        (path / "etc" / "hostname").write_text("uf-test\\n", encoding="utf-8")
+        (path / "init").write_text("#!/bin/sh\n echo booted\n", encoding="utf-8")
+        (path / "bin" / "sh").write_bytes(b"\x7fELF" + b"\x00" * 32)
+        (path / "bin" / "sh").chmod(0o755)
+        (path / "bin" / "busybox").write_bytes(b"\x7fELF" + b"\x00" * 32)
+        (path / "etc" / "hostname").write_text("uf-test\n", encoding="utf-8")
 
     def test_f01_builds_reproducible_newc_initramfs_and_package(self):
         import zipfile
