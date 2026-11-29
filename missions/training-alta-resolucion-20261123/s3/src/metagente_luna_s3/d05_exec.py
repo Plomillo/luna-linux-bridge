@@ -831,6 +831,8 @@ def os_probe(case_id: str, variant: str, fixture: dict) -> dict:
     """Execute one D05 case with real OS calls and isolated temporary resources."""
     if variant not in {"normal", "negative", "boundary"} or not isinstance(fixture, dict):
         return {"case_id": case_id, "variant": variant, "rejected": True, "reason": "invalid_fixture"}
+    if case_id == "MGL5-INF-0220":
+        return {"case_id":case_id,"variant":variant,**_mount_namespace_probe(variant)}
     if case_id == "MGL5-INF-0201":
         source = Path(fixture.get("os_release_path", "/etc/os-release"))
         if variant == "negative":
