@@ -469,3 +469,9 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Límite: el runner no demuestra inmunidad ante escape del daemon/runtime/kernel. Para workloads hostiles se requiere Docker rootless o VM desechable; no se ha afirmado aislamiento certificado ni se ha conectado aún a todos los pipelines de producto.
 - CI: la política y la interfaz CLI del runner quedaron cubiertas dentro de las 221 pruebas aprobadas en el run #724. No se ejecutó un contenedor real de aceptación en ese run; la ejecución operacional con una imagen digest-pinned provisionada sigue pendiente.
 - `main` y workflows C05 permanecen sin modificación. UF sigue NOT CERTIFIED.
+## M01 — clasificación léxica controlada
+
+- M01 ahora genera candidatos de intención (crear, validar, transformar, integrar, diagnosticar, entrenar, analizar y desplegar) y de familia F01–F14 a partir de términos explícitos presentes en la solicitud.
+- Cada candidato conserva los términos que lo sustentan. Se distinguen `SINGLE_LEXICAL_CANDIDATE`, `AMBIGUOUS` y `UNCLASSIFIED`; una negación inmediata no se convierte en intención positiva.
+- Se amplió el contrato de salida declarado de M01 y se añadieron pruebas de candidato F01, conflicto de intención/familia y negación.
+- Límite: clasificador léxico heurístico, no NLU semántico ni LLM. No autoriza ejecución; ambigüedad/no clasificación exige aclaración. CI de esta tranche pendiente.
