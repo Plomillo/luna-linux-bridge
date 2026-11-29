@@ -19,12 +19,12 @@ def main() -> int:
     parser.add_argument("--evidence-out", type=Path)
     args = parser.parse_args()
 
-    mission_id = "UF-M03-CI-ACCEPTANCE"
+    mission_id = "UF-PROJ-9301"
     authorization = {
         "approved": True,
         "mission_id": mission_id,
         "engine_ids": ["M03", "M10", "M16"],
-        "authorization_id": "UF-M03-CI-AUTH-001",
+        "authorization_id": "UF-M03-CI-AUTH-9301",
     }
     components = [
         {
