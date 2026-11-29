@@ -1,6 +1,7 @@
 """Isolated SQLite storage and transaction-contention probes for D07."""
 from __future__ import annotations
 
+import concurrent.futures
 import hashlib
 import pathlib
 import shutil
