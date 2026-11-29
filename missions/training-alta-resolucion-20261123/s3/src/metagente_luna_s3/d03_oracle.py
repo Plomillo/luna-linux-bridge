@@ -166,7 +166,7 @@ def typed_assignment_oracle(arguments: dict, observed: dict) -> dict:
     match = re.fullmatch(r'let\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(int|string|bool)\s*=\s*(.+?)\s*;', source.strip())
     if not match:
         return {"ok": observed.get("accepted") is False and observed.get("diagnostic_code") == "SYNTAX_ERROR", "method": "independent grammar rejection"}
-    name, declared, token = match.groups()
+    _name, declared, token = match.groups()
     if re.fullmatch(r"-?[0-9]+", token): actual = "int"
     elif re.fullmatch(r'"(?:[^"\\]|\\.)*"', token): actual = "string"
     elif token in {"true", "false"}: actual = "bool"
