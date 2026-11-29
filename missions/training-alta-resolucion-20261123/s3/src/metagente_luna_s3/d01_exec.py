@@ -225,3 +225,31 @@ def yaml_types(text: str) -> dict:
     types = {key: type(item).__name__ for key, item in value.items()}
     print(types)
     return {"rejected": False, "parsed": value, "types": types}
+
+
+def text_unicode_probe(mode: str, text: str) -> dict:
+    """Text/CSV operation probes for source cases INF-0019..0024."""
+    import csv, io, unicodedata
+    if mode == "emoji_preserve":
+        return {"text": text, "codepoints": len(text), "utf8_hex": text.encode().hex()}
+    if mode == "graphemes":
+        count=0; joined=False
+        for ch in text:
+            if ch == "\\u200d": joined=True
+            elif ch == "\\ufe0f" or 0x1F3FB <= ord(ch) <= 0x1F3FF or unicodedata.combining(ch): continue
+            elif joined: joined=False
+            else: count+=1
+        return {"bytes":len(text.encode()),"codepoints":len(text),"graphemes":count}
+    if mode == "crlf_roundtrip":
+        out=text.replace("\\r\\n","\\n").replace("\\n","\\r\\n")
+        stripped=out.replace("\\r\\n","")
+        return {"text":out,"crlf_count":out.count("\\r\\n"),"bare_lf":stripped.count("\\n"),"bare_cr":stripped.count("\\r")}
+    if mode == "lf_normalize":
+        out=text.replace("\\r\\n","\\n").replace("\\r","\\n")
+        return {"text":out,"lf_count":out.count("\\n"),"cr_count":out.count("\\r")}
+    if mode in {"csv_roundtrip","csv_multiline"}:
+        stream=io.StringIO(newline=""); rows=[[text,"second,field",'quote " safely']]
+        csv.writer(stream,lineterminator="\\r\\n").writerows(rows); encoded=stream.getvalue()
+        decoded=list(csv.reader(io.StringIO(encoded,newline="")))
+        return {"serialized":encoded,"rows":decoded,"row_count":len(decoded),"column_count":len(decoded[0]) if decoded else 0}
+    raise ValueError("unsupported text mode")
