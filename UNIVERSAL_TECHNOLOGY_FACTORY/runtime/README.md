@@ -112,3 +112,20 @@ Authorization JSON must bind the exact mission and operation:
 ```
 
 The pipeline writes `artifacts/python-product.zip` and `evidence/python-pipeline-receipt.json`. It fails closed on wrong adapter, malformed authorization, symlinks/path escapes, syntax errors, test failures, and timeout. This executes trusted generated code in isolated-mode Python, but **is not a security sandbox**: network and host-resource access are not blocked. No dependencies are installed. It is a product verification step, not independent validation or certification.
+
+## Authorized F06 dataset ingestion
+
+The F06 data/knowledge adapter now has an executable ingestion route backed by bounded engine M09:
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py ingest-data \
+  workspaces/UF-PROJ-0060 records.json authorization.json
+```
+
+Authorization must bind the exact mission, operation and M09 allowlist:
+
+```json
+{"approved":true,"mission_id":"UF-PROJ-0060","operation":"INGEST_DATASET","engine_ids":["M09"],"authorization_id":"DATA-AUTH-001"}
+```
+
+The workspace schema is `schemas/record.schema.json`. Input must be a UTF-8 JSON array with at most 10,000 records and 2 MB. Duplicate object keys and non-standard numeric constants are rejected. The pipeline records the source/schema hashes and the M09 execution receipt. It atomically publishes canonical `artifacts/records.json` only when every record validates; a failed validation writes a failure receipt and does not publish or overwrite the dataset. Schema validation does not establish semantic correctness, data provenance, representativeness or privacy compliance.
