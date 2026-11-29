@@ -432,3 +432,12 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - GitHub Actions `UF specification validation` [run 46223495460](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46223495460), ejecución #627: PASS; validador de especificación PASS; 199 pruebas aprobadas.
 - C05 no fue modificado. Sus workflows pueden ejecutarse automáticamente al sincronizar la PR; no forman parte de esta implementación.
 - Estado global UF: NOT CERTIFIED. Persisten pendientes la ejecución especializada completa de M01–M27, toolchains controlados, pruebas de aceptación por producto, aislamiento operacional, rollback y revisión externa independiente.
+
+## M17 — validación de esquema y confinamiento de rutas
+
+- M17 exige `schema_version=1.0` y un alcance de validación declarado en el informe de lectura independiente.
+- El recibo debe residir bajo `evidence/`; los outputs deben residir bajo `artifacts/`. Se rechazan rutas absolutas, traversal (`..`), separadores inversos y outputs duplicados.
+- Cada output debe incluir `format_check`, tamaño no negativo y SHA-256 válido. El recuento debe coincidir exactamente con la lista.
+- Añadidos controles negativos para traversal del recibo, traversal/duplicación de outputs y versión de esquema desconocida.
+- Estos controles reducen ambigüedad y riesgo de referencias fuera del workspace; no autentican al emisor del informe. M17 sigue siendo un gate de expediente, no un certificador ni una autoridad de confianza externa.
+- Código y pruebas en rama `uf/axiomatic-foundation-v1`; CI de esta tranche pendiente.
