@@ -457,6 +457,10 @@ class UFG23G24CertificationTests(unittest.TestCase):
             result_b = build_distribution(UF_ROOT, second)
             self.assertEqual(first.read_bytes(), second.read_bytes())
             self.assertEqual(result_a["distribution_sha256"], result_b["distribution_sha256"])
+            original_bytes = first.read_bytes()
+            with self.assertRaisesRegex(DistributionError, "refusing to overwrite"):
+                build_distribution(UF_ROOT, first)
+            self.assertEqual(first.read_bytes(), original_bytes)
             self.assertEqual(result_a["result"], "PASS")
             self.assertEqual(result_a["file_count"], 2)
             self.assertEqual(result_a["trust_status"], "REQUIRES_OUT_OF_BAND_SHA256_PIN")
