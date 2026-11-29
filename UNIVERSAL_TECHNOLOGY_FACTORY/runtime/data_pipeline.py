@@ -73,7 +73,7 @@ def ingest_and_validate_dataset(workspace: Path, source: Path, authorization: di
     if (authorization.get("approved") is not True
             or authorization.get("mission_id") != mission_id
             or authorization.get("operation") != "INGEST_DATASET"
-            or "M09" not in authorization.get("engine_ids", [])
+            or authorization.get("engine_ids") != ["M09"]
             or not isinstance(authorization.get("authorization_id"), str)
             or not authorization["authorization_id"].strip()
             or len(authorization["authorization_id"]) > 128):
