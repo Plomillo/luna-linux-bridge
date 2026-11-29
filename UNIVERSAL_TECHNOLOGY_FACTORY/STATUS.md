@@ -441,3 +441,14 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Añadidos controles negativos para traversal del recibo, traversal/duplicación de outputs y versión de esquema desconocida.
 - Estos controles reducen ambigüedad y riesgo de referencias fuera del workspace; no autentican al emisor del informe. M17 sigue siendo un gate de expediente, no un certificador ni una autoridad de confianza externa.
 - Código y pruebas en rama `uf/axiomatic-foundation-v1`; CI de esta tranche pendiente.
+## M17 — autenticación criptográfica de procedencia (tranche RSA)
+
+- M17 ya no considera suficiente el hash propio del informe: exige `attestation_status=ATTESTED` y una firma RSA PKCS#1 v1.5/SHA-256 verificable.
+- La clave pública se obtiene exclusivamente del trust store externo `UF_M17_TRUSTED_RSA_KEYS`; no se acepta una clave proporcionada por el payload, misión o propio informe.
+- Se validan identificador de clave, algoritmo exacto, codificación Base64, longitud de firma, módulo RSA impar de 2048–8192 bits y firma sobre JSON canónico que incluye `report_sha256`.
+- El lector interno genera informes `UNATTESTED` y no firma su propia salida. Se añadió `tools/attest_independent_report.py` para que un servicio/operador separado revise, marque `ATTESTED`, recalcule el hash y firme con una clave privada fuera del runtime.
+- Se añadieron pruebas para ausencia de trust store, firmante no confiable, algoritmo no soportado, estado no atestado y verificación RSA real con OpenSSL (incluida detección de manipulación).
+- Límite: la verificación criptográfica aún depende de provisionamiento seguro, custodia/rotación/revocación de claves y separación real del servicio firmante. La utilidad de firma no convierte por sí sola al firmante en auditor independiente ni certifica UF.
+- Estado CI de esta tranche: pendiente de completar la ejecución `UF specification validation` iniciada por sincronización de PR. No se declara PASS anticipadamente.
+- C05 workflows y `main` no se modificaron.
+- Estado UF: NOT CERTIFIED.
