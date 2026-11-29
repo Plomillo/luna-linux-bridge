@@ -856,20 +856,226 @@ def _execute_m01(payload: dict[str, Any]) -> dict[str, Any]:
             "normalized_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
             "analysis_status": "COMPLETED", "intent_inferred": False}
 
-def _execute_m02(payload: dict[str, Any]) -> dict[str, Any]:
-    from .engine_processors import process_engine
+def _m02_timestamp(value: Any, label: str):
+    from datetime import datetime
+    if not isinstance(value, str) or len(value) > 64:
+        raise EngineExecutionError(f"M02 {label} must be an RFC3339 timestamp")
     try:
-        result = process_engine("M02", payload)
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise EngineExecutionError(f"M02 {label} must be an RFC3339 timestamp") from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise EngineExecutionError(f"M02 {label} must include a timezone")
+    return parsed
+
+
+def _m02_evidence(record: Any, label: str) -> str:
+    if not isinstance(record, dict) or set(record) != {"content", "sha256"}:
+        raise EngineExecutionError(f"M02 {label} must contain exactly content and sha256")
+    content, digest = record["content"], record["sha256"]
+    if (not isinstance(content, str) or not content.strip() or len(content.encode("utf-8")) > 1_000_000
+            or not isinstance(digest, str) or not _SHA256.fullmatch(digest)):
+        raise EngineExecutionError(f"M02 {label} requires non-empty bounded content and a SHA-256 digest")
+    actual = hashlib.sha256(content.encode("utf-8")).hexdigest()
+    if actual != digest:
+        raise EngineExecutionError(f"M02 {label} SHA-256 does not match its content")
+    return actual
+
+
+def _validate_m02_execution(payload: dict[str, Any], mission_id: str, authorization_id: str) -> dict[str, Any]:
+    if set(payload) != {"operation", "plan", "execution_receipt"}:
+        raise EngineExecutionError("M02 VALIDATE_EXECUTION accepts exactly operation, plan and execution_receipt")
+    plan = payload["plan"]
+    if not isinstance(plan, dict) or plan.get("engine_id") != "M02" or plan.get("operation") != "DECOMPOSE_OBJECTIVE_AND_GATE_CONSTRAINTS":
+        raise EngineExecutionError("M02 plan is malformed or was not produced by the M02 planner")
+    if (plan.get("mission_id") != mission_id or plan.get("authorization_id") != authorization_id
+            or plan.get("execution_authorized") is not False):
+        raise EngineExecutionError("M02 plan mission, authorization or execution-lock binding is invalid")
+    supplied_plan_hash = plan.get("plan_sha256")
+    unhashed_plan = dict(plan)
+    unhashed_plan.pop("plan_sha256", None)
+    if not isinstance(supplied_plan_hash, str) or not _SHA256.fullmatch(supplied_plan_hash) or _canonical_hash(unhashed_plan) != supplied_plan_hash:
+        raise EngineExecutionError("M02 plan SHA-256 does not verify")
+    work, delivery = plan.get("work_breakdown"), plan.get("delivery_plan")
+    if not isinstance(work, dict) or work.get("execution_authorized") is not False or not isinstance(delivery, dict):
+        raise EngineExecutionError("M02 plan execution lock or delivery plan is malformed")
+    steps, gates = work.get("steps"), work.get("acceptance_gates")
+    deliverables, criteria = delivery.get("deliverables"), delivery.get("acceptance_criteria")
+    completeness = delivery.get("plan_completeness")
+    if (delivery.get("plan_status") != "COMPLETE_DRAFT" or not isinstance(completeness, dict)
+            or not completeness or any(value is not True for value in completeness.values())
+            or not isinstance(steps, list) or not steps or not isinstance(gates, list) or not gates
+            or not isinstance(deliverables, list) or not deliverables
+            or not isinstance(criteria, list) or not criteria):
+        raise EngineExecutionError("M02 refuses to validate execution against an incomplete plan")
+
+    expected_steps = [item.get("step_id") for item in steps if isinstance(item, dict)]
+    expected_gates = [item.get("gate_id") for item in gates if isinstance(item, dict)]
+    expected_deliverables = [item.get("deliverable_id") for item in deliverables if isinstance(item, dict)]
+    expected_criteria = [item.get("criterion_id") for item in criteria if isinstance(item, dict)]
+    for label, values, count in (("step", expected_steps, len(steps)), ("gate", expected_gates, len(gates)),
+                                 ("deliverable", expected_deliverables, len(deliverables)),
+                                 ("criterion", expected_criteria, len(criteria))):
+        if len(values) != count or any(not isinstance(value, str) or not value for value in values) or len(values) != len(set(values)):
+            raise EngineExecutionError(f"M02 plan contains malformed or duplicate {label} identifiers")
+
+    receipt = payload["execution_receipt"]
+    required = {"schema_version", "receipt_type", "mission_id", "authorization_id", "plan_sha256",
+                "execution_id", "result", "started_at", "finished_at", "runner", "steps",
+                "gate_results", "acceptance_results", "outputs"}
+    if not isinstance(receipt, dict) or set(receipt) != required:
+        raise EngineExecutionError("M02 execution_receipt has an invalid or incomplete schema")
+    if (receipt.get("schema_version") != "1.0" or receipt.get("receipt_type") != "UF-M02-EXECUTION-RESULT-V1"
+            or receipt.get("mission_id") != mission_id or receipt.get("authorization_id") != authorization_id
+            or receipt.get("plan_sha256") != supplied_plan_hash
+            or not isinstance(receipt.get("execution_id"), str)
+            or not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", receipt["execution_id"])
+            or receipt.get("result") not in {"PASS", "FAIL"}):
+        raise EngineExecutionError("M02 execution receipt identity or plan binding is invalid")
+    started = _m02_timestamp(receipt.get("started_at"), "started_at")
+    finished = _m02_timestamp(receipt.get("finished_at"), "finished_at")
+    if finished < started:
+        raise EngineExecutionError("M02 execution receipt finished_at precedes started_at")
+
+    runner = receipt.get("runner")
+    runner_keys = {"runner", "image", "result", "exit_code", "timed_out", "output_limited", "stdout", "stderr",
+                   "stdout_sha256", "stderr_sha256", "output_bytes", "isolation_controls"}
+    if not isinstance(runner, dict) or set(runner) != runner_keys:
+        raise EngineExecutionError("M02 runner result is missing required fields")
+    image = runner.get("image")
+    if (runner.get("runner") != "UF-DOCKER-ACCEPTANCE-V1" or not isinstance(image, str)
+            or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9./:_-]*@sha256:[0-9a-f]{64}", image)):
+        raise EngineExecutionError("M02 execution must come from the digest-pinned UF Docker acceptance runner")
+    exit_code = runner.get("exit_code")
+    if isinstance(exit_code, bool) or not isinstance(exit_code, int):
+        raise EngineExecutionError("M02 runner exit_code must be an integer")
+    if (not isinstance(runner.get("timed_out"), bool) or not isinstance(runner.get("output_limited"), bool)
+            or not isinstance(runner.get("stdout"), str) or not isinstance(runner.get("stderr"), str)
+            or len(runner["stdout"].encode("utf-8")) + len(runner["stderr"].encode("utf-8")) > 2_000_000):
+        raise EngineExecutionError("M02 runner output or terminal status is malformed")
+    stdout_hash = hashlib.sha256(runner["stdout"].encode("utf-8")).hexdigest()
+    stderr_hash = hashlib.sha256(runner["stderr"].encode("utf-8")).hexdigest()
+    if (runner.get("stdout_sha256") != stdout_hash or runner.get("stderr_sha256") != stderr_hash
+            or runner.get("output_bytes") != len(runner["stdout"].encode("utf-8")) + len(runner["stderr"].encode("utf-8"))):
+        raise EngineExecutionError("M02 runner output digest or byte count does not verify")
+    controls = runner.get("isolation_controls")
+    policy = {"network": "NONE", "root_filesystem": "READ_ONLY", "workspace_mount": "READ_ONLY",
+              "user": "65534:65534", "capabilities": "ALL_DROPPED", "no_new_privileges": True,
+              "pids_limit": 64, "memory_limit": "512m", "cpu_limit": 1,
+              "tmpfs": "/tmp 64m noexec,nosuid,nodev", "stdin": "DEVNULL", "environment_forwarding": "NONE"}
+    if not isinstance(controls, dict) or any(controls.get(key) != value for key, value in policy.items()):
+        raise EngineExecutionError("M02 runner isolation controls do not meet the required policy")
+    runner_pass = runner.get("result") == "PASS" and exit_code == 0 and not runner["timed_out"] and not runner["output_limited"]
+    runner_fail = runner.get("result") == "FAIL" and (exit_code != 0 or runner["timed_out"] or runner["output_limited"])
+    if not (runner_pass or runner_fail):
+        raise EngineExecutionError("M02 runner result conflicts with exit code, timeout or output limit")
+
+    def records(field: str, identifiers: list[str], id_key: str, label: str) -> list[dict[str, Any]]:
+        values = receipt.get(field)
+        if not isinstance(values, list) or len(values) != len(identifiers):
+            raise EngineExecutionError(f"M02 {field} must cover every planned {label} exactly once")
+        found: dict[str, dict[str, Any]] = {}
+        for index, item in enumerate(values):
+            if not isinstance(item, dict) or item.get(id_key) not in identifiers or item[id_key] in found:
+                raise EngineExecutionError(f"M02 {field}[{index}] has an unknown or duplicate {label}")
+            if item.get("status") not in {"PASS", "FAIL"}:
+                raise EngineExecutionError(f"M02 {field}[{index}] status must be PASS or FAIL")
+            if label == "step":
+                if set(item) != {id_key, "status", "started_at", "finished_at", "evidence"}:
+                    raise EngineExecutionError(f"M02 {field}[{index}] has an invalid step evidence schema")
+                a = _m02_timestamp(item["started_at"], f"{field}[{index}].started_at")
+                b = _m02_timestamp(item["finished_at"], f"{field}[{index}].finished_at")
+                if b < a or a < started or b > finished:
+                    raise EngineExecutionError(f"M02 {field}[{index}] timestamps fall outside the execution interval")
+            else:
+                if set(item) != {id_key, "status", "evidence"}:
+                    raise EngineExecutionError(f"M02 {field}[{index}] has an invalid evidence schema")
+            _m02_evidence(item["evidence"], f"{field}[{index}] evidence")
+            found[item[id_key]] = item
+        if set(found) != set(identifiers):
+            raise EngineExecutionError(f"M02 {field} does not exactly match planned {label} IDs")
+        return [found[key] for key in identifiers]
+
+    step_records = records("steps", expected_steps, "step_id", "step")
+    gate_records = records("gate_results", expected_gates, "gate_id", "gate")
+    criterion_records = records("acceptance_results", expected_criteria, "criterion_id", "criterion")
+    outputs = receipt.get("outputs")
+    if not isinstance(outputs, list) or len(outputs) != len(expected_deliverables):
+        raise EngineExecutionError("M02 outputs must cover every planned deliverable exactly once")
+    mapped: dict[str, Any] = {}
+    paths: set[str] = set()
+    total = 0
+    verified = []
+    for index, item in enumerate(outputs):
+        if not isinstance(item, dict) or set(item) != {"deliverable_id", "path", "content_base64", "sha256"}:
+            raise EngineExecutionError(f"M02 outputs[{index}] has an invalid schema")
+        deliverable_id, path, encoded, digest = item["deliverable_id"], item["path"], item["content_base64"], item["sha256"]
+        if (deliverable_id not in expected_deliverables or deliverable_id in mapped
+                or not isinstance(path, str) or not path.startswith("artifacts/") or "\\" in path
+                or path.startswith("/") or any(part in {"", ".", ".."} for part in path.split("/"))
+                or not isinstance(encoded, str) or not isinstance(digest, str) or not _SHA256.fullmatch(digest)
+                or path in paths):
+            raise EngineExecutionError("M02 output path, deliverable binding or digest metadata is invalid")
+        try:
+            raw = base64.b64decode(encoded, validate=True)
+        except (ValueError, TypeError) as exc:
+            raise EngineExecutionError(f"M02 output {path} has invalid base64") from exc
+        total += len(raw)
+        if total > 50_000_000:
+            raise EngineExecutionError("M02 execution outputs exceed 50 MB")
+        actual = hashlib.sha256(raw).hexdigest()
+        if actual != digest:
+            raise EngineExecutionError(f"M02 output SHA-256 does not match content: {path}")
+        mapped[deliverable_id] = item
+        paths.add(path)
+        verified.append({"deliverable_id": deliverable_id, "path": path, "size_bytes": len(raw), "sha256": actual})
+    if set(mapped) != set(expected_deliverables):
+        raise EngineExecutionError("M02 outputs do not exactly match planned deliverables")
+    passed = (runner_pass and receipt["result"] == "PASS"
+              and all(item["status"] == "PASS" for item in step_records)
+              and all(item["status"] == "PASS" for item in gate_records)
+              and all(item["status"] == "PASS" for item in criterion_records))
+    return {
+        "engine_id": "M02", "operation": "EXECUTION_RESULT_VALIDATION",
+        "mission_id": mission_id, "authorization_id": authorization_id,
+        "execution_id": receipt["execution_id"], "plan_sha256": supplied_plan_hash,
+        "runner_image": image, "runner_exit_code": exit_code, "runner_result": runner["result"],
+        "runner_isolation_policy_verified": True, "runner_output_hashes_verified": True,
+        "step_count": len(step_records), "steps_passed": sum(x["status"] == "PASS" for x in step_records),
+        "gate_count": len(gate_records), "gates_passed": sum(x["status"] == "PASS" for x in gate_records),
+        "acceptance_criterion_count": len(criterion_records),
+        "acceptance_criteria_passed": sum(x["status"] == "PASS" for x in criterion_records),
+        "deliverable_count": len(verified), "verified_outputs": verified,
+        "result": "PASS" if passed else "FAIL",
+        "execution_receipt_hash_consistent": True, "execution_provenance": "HASH_VERIFIED_UNATTESTED",
+        "external_attestation_required": True, "certification_status": "NOT_CERTIFIED",
+    }
+
+
+def _execute_m02(payload: dict[str, Any], mission_id: str, authorization_id: str) -> dict[str, Any]:
+    operation = payload.get("operation", "BUILD_PLAN")
+    if operation == "VALIDATE_EXECUTION":
+        return _validate_m02_execution(payload, mission_id, authorization_id)
+    if operation != "BUILD_PLAN":
+        raise EngineExecutionError("M02 operation must be BUILD_PLAN or VALIDATE_EXECUTION")
+    from .engine_processors import process_engine
+    plan_input = {key: value for key, value in payload.items() if key != "operation"}
+    try:
+        result = process_engine("M02", plan_input)
     except EngineDispatchError as exc:
         raise EngineExecutionError(str(exc)) from exc
-    steps = result["work_breakdown"]["steps"]
-    gates = result["work_breakdown"]["acceptance_gates"]
-    return {"engine_id": "M02", "operation": "DECOMPOSE_OBJECTIVE_AND_GATE_CONSTRAINTS",
-            "architecture_outline": result["architecture_outline"],
-            "work_breakdown": result["work_breakdown"],
-            "step_count": len(steps), "gate_count": len(gates),
-            "plan_sha256": _canonical_hash({"steps": steps, "gates": gates}),
-            "execution_authorized": False}
+    steps, gates = result["work_breakdown"]["steps"], result["work_breakdown"]["acceptance_gates"]
+    plan = {
+        "engine_id": "M02", "operation": "DECOMPOSE_OBJECTIVE_AND_GATE_CONSTRAINTS",
+        "mission_id": mission_id, "authorization_id": authorization_id,
+        "architecture_outline": result["architecture_outline"],
+        "work_breakdown": result["work_breakdown"], "delivery_plan": result["delivery_plan"],
+        "assumptions": result["assumptions"], "step_count": len(steps), "gate_count": len(gates),
+        "execution_authorized": False,
+    }
+    plan["plan_sha256"] = _canonical_hash(plan)
+    return plan
+
 
 def _execute_m07(payload: dict[str, Any]) -> dict[str, Any]:
     requested = payload.get("requested_tools")
@@ -1357,7 +1563,7 @@ def execute_engine(engine_id: str, mission_id: str, payload: Any, authorization:
     data = _require_json_object(payload, "payload")
     if engine_id == "M17" and data.get("mission_id") != mission_id:
         raise EngineExecutionError("M17 payload mission_id must match the execution request")
-    result = _ADAPTERS[engine_id](data)
+    result = _execute_m02(data, mission_id, authorization_id) if engine_id == "M02" else _ADAPTERS[engine_id](data)
     receipt = {
         "schema_version": "1.0",
         "mission_id": mission_id,
