@@ -78,7 +78,9 @@ The F06 adapter generates a JSON Schema record template, an empty dataset, a Pyt
 Run:
 
 ```bash
-python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py manufacture-template mission.json --workspace-root workspaces
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py manufacture-template \\
+  UNIVERSAL_TECHNOLOGY_FACTORY/examples/family_template_mission.json \\
+  --workspace-root workspaces
 ```
 
 This adapter creates a typed starter package for OS, AI, agents, chatbots, programming languages, infrastructure, security, documentary products, automation, composite products, specialized hardware and multimedia. It emits family-specific specification artifacts and SHA-256 records. These are structured starting points, not complete implementations: family-specific engineering, external toolchains, execution, verification and certification remain gated. F02 and F06 retain their dedicated adapters.
