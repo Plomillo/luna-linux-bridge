@@ -564,3 +564,5 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - M25 ya no considera suficiente la firma PNG y las dimensiones del encabezado. Valida longitud exacta del chunk IHDR, CRC-32 del tipo+contenido y combinaciones admitidas de bit depth/color type, compresión, filtro e interlace.
 - El alcance sigue siendo inspección de cabecera/dimensiones; no decodifica IDAT ni certifica la imagen completa.
 - Se actualizó el fixture PNG con CRC correcto y se añadió prueba negativa para CRC alterado. CI de esta tranche pendiente.
+
+- GitHub Actions UF specification validation #902: PASS; 265 pruebas aprobadas y validador estructural PASS. Commit probado: `3dbb3a2c289044098917c1bc68f6d9529f7b3b40`. Incluye validación CRC/estructura IHDR PNG de M25.
