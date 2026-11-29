@@ -591,6 +591,14 @@ class OrchestratorTests(unittest.TestCase):
             self.assertTrue(any(item.get("path") == "artifacts/python-product.zip" for item in manifest["artifacts"]))
             self.assertEqual(manifest["pipeline_executions"][-1]["operation"], "VERIFY_PYTHON_PRODUCT")
             self.assertTrue((workspace / "evidence" / "orchestrator-receipt.json").is_file())
+            from runtime.independent_validation import validate_functional_evidence, IndependentValidationError
+            functional_receipt_path = workspace / "evidence" / "python-pipeline-receipt.json"
+            functional_receipt = json.loads(functional_receipt_path.read_text(encoding="utf-8"))
+            with self.assertRaises(IndependentValidationError):
+                validate_functional_evidence(
+                    workspace, "UF-PROJ-0001", "RUN_AUTOMATION", authorization,
+                    functional_receipt_path, functional_receipt,
+                )
 
     def test_run_pipeline_preserves_f06_failure_without_publishing_dataset(self):
         from runtime.orchestrator import run_product_pipeline
