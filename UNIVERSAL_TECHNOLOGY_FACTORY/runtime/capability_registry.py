@@ -25,7 +25,6 @@ ENGINE_CAPABILITY_REGISTRY: dict[str, dict[str, Any]] = {
             "classified-planning-deliverable": {"version": "1", "source_path_prefix": "/result/planning_deliverable"},
         },
         "requires": {},
-        "required_payload_fields": ["operation", "encoder", "request", "prototypes", "decision_thresholds"],
     },
     "M02": {
         "provides": {**_GENERIC, "validated-plan": {"version": "1", "source_path_prefix": "/result"}},
@@ -33,7 +32,6 @@ ENGINE_CAPABILITY_REGISTRY: dict[str, dict[str, Any]] = {
             "classified-planning-objective": {"version": "1", "target_path_prefix": "/objective"},
             "classified-planning-deliverable": {"version": "1", "target_path_prefix": "/deliverables/"},
         },
-        "required_payload_fields": ["objective", "constraints", "deliverables", "acceptance_criteria"],
     },
     "M03": {"provides": {**_GENERIC, "resolved-component-graph": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
     "M04": {"provides": {**_GENERIC, "software-build": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
