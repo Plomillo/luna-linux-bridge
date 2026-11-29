@@ -17,6 +17,16 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py plan \\
   --out build/uf-plan.json
 \`\`\`
 
+Manufacture an initial Python CLI product (family F02):
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py manufacture-python \
+  UNIVERSAL_TECHNOLOGY_FACTORY/examples/python_software_mission.json \
+  --workspace-root workspaces
+```
+
+This adapter generates a Python package, CLI and module entry point, `pyproject.toml`, generated metadata smoke test, manifest and README. It accepts only a new F02 manufacture mission. The generated code is not executed by the manufacturing command; execution and certification remain locked.
+
 Create a project workspace (the destination must not already exist):
 
 ```bash
@@ -49,4 +59,4 @@ Required fields: \`mission_id\` (UF-PROJ-NNNN), \`title\`, \`objective\`, \`oper
 
 ## Current boundary
 
-This runtime implements mission validation and planning, not the 27 engine implementations. It is the initial operational control plane and workspace bootstrapper. Actual product manufacturing, execution adapters, resource scheduling, checkpoints/rollback and independent certification remain subsequent implementation milestones.
+This runtime implements mission validation, planning, project scaffolding and the first concrete F02 Python software manufacturing adapter, not the 27 engine implementations. It is the initial operational control plane and workspace bootstrapper. Actual product manufacturing, execution adapters, resource scheduling, checkpoints/rollback and independent certification remain subsequent implementation milestones.
