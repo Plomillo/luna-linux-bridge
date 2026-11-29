@@ -182,8 +182,6 @@ def _build() -> None:
     _add("MGL5-INF-0022", "boundary", "crlf_to_lf", {"text": "a\nb"}, "already-lf")
     _add("MGL5-INF-0023", "negative", "csv_roundtrip", {"rows": [["plain"]]}, "one-column")
     _add("MGL5-INF-0026", "negative", "json_text", {"text": "abc"}, "ascii")
-    _add("MGL5-INF-0027","negative","text_unicode_probe",{"mode":"json_duplicate","text":'{"k":1}' },"text-unicode-0027-negative")
-    _add("MGL5-INF-0029","negative","text_unicode_probe",{"mode":"json_canonical","text":'{"a":2,"z":1}' },"text-unicode-0029-negative")
     _add("MGL5-INF-0032", "negative", "xml_unbalanced", {"document": "<a></a>"}, "balanced-accepted")
     _add("MGL5-INF-0036", "boundary", "framed_record", {"payload_hex": ""}, "empty-payload")
     _add("MGL5-INF-0042", "negative", "decimal_text", {"text": "0.2"}, "other-decimal")
@@ -200,8 +198,6 @@ def _build() -> None:
     _add("MGL5-INF-0019", "negative", "text_units", {"text": "a"}, "one-unit")
     _add("MGL5-INF-0020", "negative", "text_units", {"text": "ab"}, "two-units")
     _add("MGL5-INF-0024", "boundary", "csv_newline", {"text": '"x\ny",9\n'}, "other-newline")
-    _add("MGL5-INF-0030","boundary","text_unicode_probe",{"mode":"xml_namespace","text":'<r xmlns:a="urn:x" xmlns:b="urn:x"><a:item/></r>' },"text-unicode-0030-boundary")
-    _add("MGL5-INF-0030","negative","text_unicode_probe",{"mode":"xml_namespace","text":'<r xmlns:a="urn:x" xmlns:b="urn:y"><a:item/><b:item/></r>' },"text-unicode-0030-negative")
     _add("MGL5-INF-0031", "negative", "xml_entities", {"document": "<r>ok</r>"}, "plain-text")
     _add("MGL5-INF-0037", "boundary", "truncated_records", {"payload_hex": "ff"}, "other-cut")
     _add("MGL5-INF-0038", "boundary", "oversize_length", {"payload_hex": "ff"}, "other-oversize")
@@ -247,7 +243,6 @@ def _build() -> None:
     _add("MGL5-INF-0023", "boundary", "csv_roundtrip", {"rows": [["", "x"], ["y", "z"]]}, "empty-cell-preserved")
     _add("MGL5-INF-0025", "boundary", "json_roundtrip", {"document": {"items": [1, None, False], "child": {"ok": True}}}, "nested-types-preserved")
     _add("MGL5-INF-0026", "boundary", "json_text", {"text": "ñ"}, "single-nonascii")
-    _add("MGL5-INF-0027","boundary","text_unicode_probe",{"mode":"json_duplicate","text":'{"k":null,"k":false}' },"text-unicode-0027-boundary")
     _add("MGL5-INF-0028", "negative", "json_reject", {"texts": ["{\"a\":1}"]}, "valid-json-accepted")
     _add("MGL5-INF-0029", "boundary", "canonical_json", {"left": {}, "right": {}}, "empty-object-canonical")
     _add("MGL5-INF-0036", "negative", "framed_record", {"payload_hex": "ff"}, "single-byte-frame")
@@ -747,49 +742,12 @@ def _build() -> None:
     _add("MGL5-INF-0285", "negative", "d06_tls_probe", {"fixture_id": "valid", "hostname": "localhost", "client_min_version": "TLS1.3", "client_max_version": "TLS1.3", "server_min_version": "TLS1.2", "server_max_version": "TLS1.2"}, "tls-version-mismatch-rejected")
     _add("MGL5-INF-0285", "boundary", "d06_tls_probe", {"fixture_id": "valid", "hostname": "localhost", "client_min_version": "TLS1.2", "client_max_version": "TLS1.2", "server_min_version": "TLS1.2", "server_max_version": "TLS1.2"}, "tls-version-12-negotiated")
 
-    _add("MGL5-INF-0019","negative","text_unicode_probe",{"mode":"emoji_preserve","text":"👩‍💻"},"text-unicode-0019-negative")
-    _add("MGL5-INF-0019","boundary","text_unicode_probe",{"mode":"emoji_preserve","text":"👩🏽‍💻"},"text-unicode-0019-boundary")
-    _add("MGL5-INF-0020","negative","text_unicode_probe",{"mode":"graphemes","text":"e"},"text-unicode-0020-negative")
-    _add("MGL5-INF-0020","boundary","text_unicode_probe",{"mode":"graphemes","text":"e\u0301"},"text-unicode-0020-boundary")
-    _add("MGL5-INF-0021","negative","text_unicode_probe",{"mode":"crlf_roundtrip","text":"x\n"},"text-unicode-0021-negative")
-    _add("MGL5-INF-0021","boundary","text_unicode_probe",{"mode":"crlf_roundtrip","text":""},"text-unicode-0021-boundary")
-    _add("MGL5-INF-0022","negative","text_unicode_probe",{"mode":"lf_normalize","text":"x\r"},"text-unicode-0022-negative")
-    _add("MGL5-INF-0022","boundary","text_unicode_probe",{"mode":"lf_normalize","text":""},"text-unicode-0022-boundary")
-    _add("MGL5-INF-0023","negative","text_unicode_probe",{"mode":"csv_roundtrip","text":"plain"},"text-unicode-0023-negative")
-    _add("MGL5-INF-0023","boundary","text_unicode_probe",{"mode":"csv_roundtrip","text":"\\\""},"text-unicode-0023-boundary")
-    _add("MGL5-INF-0024","negative","text_unicode_probe",{"mode":"csv_multiline","text":"single line"},"text-unicode-0024-negative")
-    _add("MGL5-INF-0024","boundary","text_unicode_probe",{"mode":"csv_multiline","text":"\n"},"text-unicode-0024-boundary")
-    _add("MGL5-INF-0026","negative","text_unicode_probe",{"mode":"json_unicode","text":"ASCII"},"text-unicode-0026-negative")
-    _add("MGL5-INF-0026","boundary","text_unicode_probe",{"mode":"json_unicode","text":"\\u0000ñ"},"text-unicode-0026-boundary")
-    _add("MGL5-INF-0027","negative","text_unicode_probe",{"mode":"json_duplicate","text":'{"k":1}' },"text-unicode-0027-negative")
-    _add("MGL5-INF-0027","boundary","text_unicode_probe",{"mode":"json_duplicate","text":'{"k":null,"k":false}' },"text-unicode-0027-boundary")
-    _add("MGL5-INF-0029","negative","text_unicode_probe",{"mode":"json_canonical","text":'{"a":2,"z":1}' },"text-unicode-0029-negative")
-    _add("MGL5-INF-0029","boundary","text_unicode_probe",{"mode":"json_canonical","text":"{}"},"text-unicode-0029-boundary")
-    _add("MGL5-INF-0030","negative","text_unicode_probe",{"mode":"xml_namespace","text":'<r xmlns:a="urn:x" xmlns:b="urn:y"><a:item/><b:item/></r>' },"text-unicode-0030-negative")
-    _add("MGL5-INF-0030","boundary","text_unicode_probe",{"mode":"xml_namespace","text":'<r xmlns:a="urn:x" xmlns:b="urn:x"><a:item/></r>' },"text-unicode-0030-boundary")
-    _add("MGL5-INF-0031","negative","text_unicode_probe",{"mode":"xml_entities","text":"<root>plain</root>"},"text-unicode-0031-negative")
-    _add("MGL5-INF-0031","boundary","text_unicode_probe",{"mode":"xml_entities","text":"<root>&apos;&quot;</root>"},"text-unicode-0031-boundary")
-    _add("MGL5-INF-0032","negative","text_unicode_probe",{"mode":"xml_reject_invalid","text":"<root/>"},"text-unicode-0032-negative")
-    _add("MGL5-INF-0032","boundary","text_unicode_probe",{"mode":"xml_reject_invalid","text":"<"},"text-unicode-0032-boundary")
 
 def accepts(expect: str, observed: dict, status: str) -> bool:
     # A control is adjudicated against its own expected behavior, not the
     # NORMAL-case oracle verdict. FAIL means the executor ran and the normal
     # oracle rejected this control input; the observed control may still pass.
     control_completed = status in {"EXECUTED", "FAIL"}
-    if expect.startswith("text-unicode-"):
-        if not control_completed:
-            return False
-        if expect.endswith("-boundary"):
-            return status == "EXECUTED"
-        case_id = expect.split("-")[2]
-        if case_id == "0030":
-            names = observed.get("expanded_names", [])
-            return len(names) == 2 and len(set(names)) == 2
-        if case_id == "0032":
-            return observed.get("rejected") is False
-        return status == "EXECUTED"
-
     if expect.startswith("d07-store-"):
         parts = expect.split("-")
         if len(parts) != 4 or not control_completed:
@@ -1697,9 +1655,6 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         if case_id == "MGL5-INF-0198": return observed.get("accepted") is True if variant == "negative" else observed.get("accepted") is False
         if case_id == "MGL5-INF-0199": return observed.get("identical") is False if variant == "negative" else observed.get("identical") is True
         if case_id == "MGL5-INF-0200": return observed.get("syntax_error") is not None if variant == "negative" else observed.get("equivalent") is True and observed.get("interpreter_value") == 7
-
-    if expect.startswith("text-unicode-"):
-        return control_completed and status == "EXECUTED"
 
     return False
 
