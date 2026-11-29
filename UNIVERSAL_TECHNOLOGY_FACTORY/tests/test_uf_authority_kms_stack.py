@@ -32,8 +32,8 @@ class UFAuthorityKmsStackContractTests(unittest.TestCase):
 
     def test_oidc_roles_are_environment_scoped_and_separate(self):
         expected = {
-            "G23Role": "repo:Plomillo/luna-linux-bridge:environment:uf-g23-authority",
-            "G24Role": "repo:Plomillo/luna-linux-bridge:environment:uf-g24-authority",
+            "G23Role": "repo:${GitHubOwner}/${GitHubRepository}:environment:uf-g23-authority",
+            "G24Role": "repo:${GitHubOwner}/${GitHubRepository}:environment:uf-g24-authority",
         }
         for name, subject in expected.items():
             role = self.resources[name]
@@ -44,6 +44,8 @@ class UFAuthorityKmsStackContractTests(unittest.TestCase):
             self.assertEqual(trust["Condition"]["StringEquals"]["token.actions.githubusercontent.com:aud"], "sts.amazonaws.com")
             self.assertEqual(trust["Condition"]["StringEquals"]["token.actions.githubusercontent.com:sub"], {"Fn::Sub": subject})
         self.assertNotEqual(expected["G23Role"], expected["G24Role"])
+        self.assertEqual(self.template["Parameters"]["GitHubOwner"]["Default"], "Plomillo")
+        self.assertEqual(self.template["Parameters"]["GitHubRepository"]["Default"], "luna-linux-bridge")
 
     def test_each_role_can_sign_only_with_its_own_kms_key(self):
         for role_name, key_name in (("G23Role", "G23Key"), ("G24Role", "G24Key")):
