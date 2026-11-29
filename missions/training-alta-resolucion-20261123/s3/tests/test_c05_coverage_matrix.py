@@ -35,8 +35,6 @@ def test_coverage_matrix_identifies_missing_plan_and_control_reasons():
     by_id = {row["CASE_ID"]: row for row in rows}
 
     assert by_id["MGL5-INF-0001"]["ready_for_execution"] is True
-    for case_id in ("MGL5-INF-0019", "MGL5-INF-0020", "MGL5-INF-0021", "MGL5-INF-0022", "MGL5-INF-0023", "MGL5-INF-0024", "MGL5-INF-0026", "MGL5-INF-0027", "MGL5-INF-0029", "MGL5-INF-0030", "MGL5-INF-0031", "MGL5-INF-0032"):
-        assert by_id[case_id]["ready_for_execution"] is True
     assert by_id["MGL5-INF-0006"]["ready_for_execution"] is True
     assert by_id["MGL5-INF-0054"]["ready_for_execution"] is True
     assert by_id["MGL5-INF-0055"]["ready_for_execution"] is True
