@@ -275,3 +275,13 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Emits a workflow artifact and hash-bound receipt; tool invocations remain inside the UF in-process engine registry.
 - Tests cover multi-step execution/reference resolution, explicit deny, external tool rejection, authorization rejection and orchestrated sealing.
 - Scope: deterministic declarative workflow runner, not LLM reasoning/autonomous agent, external integrations, shell/network execution or certification.
+
+## F05 deterministic chatbot runtime — implementation slice
+
+- Added `runtime/chatbot_pipeline.py`, wired into `run-pipeline RUN_CHAT_SESSION`.
+- Implements bounded literal phrase matching, longest-match intent selection, ambiguity/fallback behavior, explicit required-slot collection and fixed response templates.
+- Enforces slot-template consistency and scalar slot values; conversation input is bounded and strict JSON parsing rejects duplicate keys/non-standard numbers.
+- M07 default-deny policy gates the only internal action `chat.respond`; external tools are not registered or callable.
+- Emits `artifacts/chatbot/session.json` and `evidence/chat-session-receipt.json`.
+- Tests cover intent resolution, missing-slot follow-up, fallback, default-deny block, malformed template/auth and orchestrated workspace sealing.
+- Scope: deterministic finite-intent chatbot, not LLM, embeddings, semantic intent classification, entity extraction, persistent session store, external tools or generative output.
