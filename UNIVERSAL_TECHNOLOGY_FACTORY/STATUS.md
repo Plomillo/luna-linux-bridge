@@ -476,3 +476,10 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Se amplió el contrato de salida declarado de M01 y se añadieron pruebas de candidato F01, conflicto de intención/familia y negación.
 - Límite: clasificador léxico heurístico, no NLU semántico ni LLM. No autoriza ejecución; ambigüedad/no clasificación exige aclaración.
 - GitHub Actions UF specification validation #744: PASS; 226 pruebas aprobadas y validador estructural PASS. Commit validado: `7e0ae662f1f155f230caee8b59d76c27318c6897`.
+## F01 — segunda pasada ELF y resolución de PT_INTERP
+
+- El lector independiente de newc ahora analiza ELF32/ELF64: clase, endianness, máquina, límites de cabecera y tabla de program headers.
+- Si `/init` contiene `PT_INTERP`, valida ruta absoluta segura, terminación NUL, presencia dentro del CPIO como archivo regular y permiso ejecutable del dynamic loader.
+- ELF sin `PT_INTERP` queda distinguido como imagen sin intérprete declarado; no se equipara a prueba de arranque.
+- Pruebas añadidas: ELF64 con loader presente, loader ausente y tabla de program headers truncada.
+- Pendiente: resolución `DT_NEEDED`, RPATH/RUNPATH, dependencias transitivas, ABI/kernel y arranque QEMU. CI de esta tranche pendiente.
