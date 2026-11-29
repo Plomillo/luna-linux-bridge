@@ -197,7 +197,7 @@ The workflow is fail-closed and uses four isolated jobs:
 
 The automated authority chain uses AWS KMS asymmetric RSA keys through GitHub OIDC. Private signing keys remain non-exportable inside KMS; no PEM private key is stored in GitHub, Actions secrets, variables, artifacts, or the repository. The workflow obtains short-lived AWS credentials only after the corresponding protected GitHub Environment approval.
 
-Configure two distinct GitHub Actions environments, each with required reviewers and no self-approval where supported:
+Configure two distinct GitHub Actions environments. Each must have a required-reviewers protection rule with `prevent_self_review=true`. Use direct GitHub user reviewers (not teams) so the workflow can verify reviewer identity separation, and ensure the G23 and G24 reviewer ID sets are disjoint. The workflow calls `tools/verify_uf_github_authority_environments.py` before each authority signing phase and preserves the resulting reviewer-policy evidence in the G23 and G24 artifacts. The check fails closed if either environment is missing its reviewer rule, self-review prevention is disabled, a reviewer is duplicated, or the G23/G24 user sets overlap. Configure:
 
 - `uf-g23-authority`: G23 reviewers and a dedicated AWS IAM role/key.
 - `uf-g24-authority`: a different reviewer set/approval path and a different AWS IAM role/key.

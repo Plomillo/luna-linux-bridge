@@ -99,13 +99,16 @@ jobs:
 
       - name: Bind candidate to the completed producer run
         id: input
+        env:
+          PRODUCER_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
           candidate="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["candidate_commit"])' "$RUNNER_TEMP/evidence/uf-release-evidence-manifest.json")"
           [[ "$candidate" =~ ^[0-9a-f]{40}$ ]]
-          # The workflow_run ID is the provenance boundary; the manifest and bundle
-          # bind every byte to this candidate commit. For PR runs, head_sha may
-          # identify the source branch commit rather than the synthetic merge SHA.
+          [[ "$PRODUCER_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+          # The manifest candidate must be the exact commit that emitted this
+          # workflow_run event; an artifact from another commit/run is rejected.
+          test "$candidate" = "$PRODUCER_HEAD_SHA"
           echo "candidate_commit=$candidate" >> "$GITHUB_OUTPUT"
 
       - name: Rebuild and verify the independently pinned validator distribution
@@ -140,6 +143,16 @@ jobs:
             --evaluator-identity "$G23_EVALUATOR_ID" \
             --validator-trust-root-sha "$VALIDATOR_DISTRIBUTION_SHA256" \
             --out "$RUNNER_TEMP/uf-g23-readback.json"
+
+      - name: Verify independent G23 and G24 environment reviewer controls
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \
+            --output "$RUNNER_TEMP/uf-authority-environment-policy.json"
 
       - name: Obtain short-lived G23 KMS credentials through GitHub OIDC
         uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502
@@ -177,6 +190,7 @@ jobs:
           path: |
             ${{ runner.temp }}/uf-g23-readback-signed.json
             ${{ runner.temp }}/uf-g23-m17-trust-store.json
+            ${{ runner.temp }}/uf-authority-environment-policy.json
             ${{ runner.temp }}/evidence/uf-release-evidence-manifest.json
           if-no-files-found: error
           retention-days: 30
@@ -299,6 +313,16 @@ jobs:
           path: ${{ runner.temp }}/chain
           merge-multiple: true
 
+      - name: Recheck independent G23 and G24 environment reviewer controls
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \
+            --output "$RUNNER_TEMP/uf-g24-environment-reviewer-policy.json"
+
       - name: Independently review the exact candidate chain
         env:
           G24_AUTHORITY_ID: ${{ vars.UF_G24_AUTHORITY_ID }}
@@ -362,5 +386,6 @@ jobs:
             ${{ runner.temp }}/uf-g24-certificate.json
             ${{ runner.temp }}/uf-g24-public-trust-store.json
             ${{ runner.temp }}/uf-g24-verification.json
+            ${{ runner.temp }}/uf-g24-environment-reviewer-policy.json
           if-no-files-found: error
           retention-days: 90
