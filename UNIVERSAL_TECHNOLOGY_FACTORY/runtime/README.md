@@ -398,3 +398,8 @@ After each registered family operation, orchestration reopens the persisted func
 ### F01 script-interpreter preflight hardening
 
 The initramfs builder parses a script `/init` shebang, enforces the Linux 256-byte interpreter-line bound, requires an absolute interpreter path, verifies that the interpreter is present as a regular rootfs file with an executable source mode, and preserves its executable bit in the archive. The manifest records the interpreter path. This closes the prior false-positive where a script with `#!/bin/sh` could pass despite `/bin/sh` being absent. It does not resolve the interpreter's own shared-library or runtime dependencies and does not establish bootability.
+
+
+### F01 independent initramfs interpreter readback
+
+The independent CPIO reader now reopens the persisted archive, verifies that top-level `/init` is a regular executable file, parses its shebang independently, and confirms that the named absolute interpreter is present as a regular executable archive member. It also rejects overlong/non-UTF-8 shebangs and unsafe interpreter paths. This second-pass check is independent of the builder's source-rootfs preflight; it still does not resolve ELF shared-library dependencies or prove kernel bootability.
