@@ -31,7 +31,7 @@ def advanced_database_oracle(arguments: dict, observed: dict) -> dict:
         checks = [observed.get("rolled_back") is True, observed.get("rows") == [], observed.get("error_variant") == ("unique" if variant == "normal" else "not_null" if variant == "negative" else None)] if variant != "boundary" else [observed.get("committed_boundary") is True, observed.get("rows") == [[1,"a"],[2,"b"]]]
     elif case_id == "MGL5-INF-0321":
         expected = [["A",500],["B",200]] if variant == "negative" else [["A",400],["B",300]] if variant == "normal" else [["A",0],["B",100]]
-        checks = [observed.get("balances") == expected, observed.get("total") == 700, observed.get("atomic") is True]
+        checks = [observed.get("balances") == expected, observed.get("total") == (100 if variant == "boundary" else 700), observed.get("atomic") is True]
     else:
         return {"ok": False, "method": "independent relational result recomputation", "reason": "unknown_case"}
     return {"ok": all(checks), "checks": checks, "method": "independent recomputation from relational invariants"}
