@@ -7,6 +7,7 @@ It is intentionally domain-trained and is not represented as a general LLM.
 from __future__ import annotations
 
 import base64
+import binascii
 import bisect
 import hashlib
 import json
@@ -83,7 +84,9 @@ def _validate_training_payload(payload: Any) -> tuple[list[dict[str, Any]], dict
         sample_id, text, intent, family, split = (item[key] for key in ("sample_id", "text", "intent", "family", "split"))
         if (not isinstance(sample_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,96}", sample_id)
                 or sample_id in ids or not isinstance(text, str) or not text.strip() or len(text) > 2048
-                or intent not in _INTENTS or family not in _FAMILIES or split not in {"TRAIN", "VALIDATION"}):
+                or not isinstance(intent, str) or intent not in _INTENTS
+                or not isinstance(family, str) or family not in _FAMILIES
+                or not isinstance(split, str) or split not in {"TRAIN", "VALIDATION"}):
             raise SemanticEncoderError(f"M01 corpus[{index}] has invalid identity, text, label or split")
         ids.add(sample_id)
         total_chars += len(text)
@@ -364,7 +367,7 @@ def classify_text_with_encoder(payload: Any) -> dict[str, Any]:
         raise SemanticEncoderError("M01 encoder artifact base64 is missing or exceeds the 2 MB input limit")
     try:
         artifact = base64.b64decode(encoded, validate=True)
-    except (ValueError, base64.binascii.Error) as exc:
+    except (ValueError, binascii.Error) as exc:
         raise SemanticEncoderError("M01 encoder artifact is not valid base64") from exc
     if len(artifact) > MAX_ARTIFACT_BYTES or not isinstance(supplied_sha, str) or _sha(artifact) != supplied_sha:
         raise SemanticEncoderError("M01 encoder artifact size or SHA-256 verification failed")
@@ -389,7 +392,7 @@ def classify_text_with_encoder(payload: Any) -> dict[str, Any]:
         raise SemanticEncoderError("M01 encoder model identity or architecture is invalid")
     words, vectors = model["vocabulary"], model["embeddings"]
     if (not isinstance(words, list) or not 4 <= len(words) <= MAX_VOCAB
-            or len(set(words)) != len(words) or any(not isinstance(word, str) or not word for word in words)
+            or any(not isinstance(word, str) or not word for word in words) or len(set(words)) != len(words)
             or not isinstance(vectors, list) or len(vectors) != len(words)):
         raise SemanticEncoderError("M01 encoder vocabulary or embedding table is malformed")
     checked_vectors: list[list[float]] = []
