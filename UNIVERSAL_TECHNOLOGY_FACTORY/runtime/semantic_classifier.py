@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -23,9 +24,9 @@ MINIMUM_MARGIN = 0.035
 
 INTENT_PROTOTYPES = {
     "CREATE": [
-        "Create, build, manufacture or develop a new digital product or system.",
-        "Construir, crear o fabricar un producto tecnológico desde cero.",
-        "Implement a new application, service, component or artifact.",
+        "Create a new artifact from scratch; author its first implementation rather than connecting existing modules.",
+        "Crear desde cero un producto o artefacto nuevo, escribir su primera implementación y generar sus archivos iniciales.",
+        "Build a new operating-system image, software tool or application that did not exist before.",
     ],
     "VALIDATE": [
         "Check whether a product meets requirements by running tests and verifying evidence.",
@@ -38,9 +39,9 @@ INTENT_PROTOTYPES = {
         "Change media or data from one representation to another.",
     ],
     "INTEGRATE": [
-        "Connect multiple components into a functioning combined system.",
-        "Integrar componentes, conectar servicios y resolver compatibilidad entre interfaces.",
-        "Assemble independent modules so they work together.",
+        "Connect already existing software modules, APIs and services so their interfaces interoperate.",
+        "Conectar módulos, APIs y servicios que ya existen para que intercambien datos y funcionen juntos.",
+        "Integrate pre-existing components into an existing product without creating a new artifact from scratch.",
     ],
     "DIAGNOSE": [
         "Find the root cause of a failure and repair the defective component.",
@@ -58,9 +59,9 @@ INTENT_PROTOTYPES = {
         "Extract findings and metrics from an existing artifact.",
     ],
     "DEPLOY": [
-        "Provision and release a system into a target runtime environment.",
-        "Desplegar, aprovisionar o publicar un servicio en un entorno de ejecución.",
-        "Launch an application or infrastructure in production.",
+        "Release an already built and tested application to a production server or runtime environment.",
+        "Publicar una aplicación ya construida y probada en un servidor o entorno de producción.",
+        "Deploy an existing finished product so users can access it in its target environment.",
     ],
 }
 
@@ -268,8 +269,19 @@ def _rank(query_vector: Any, prototypes: dict[str, list[Any]]) -> list[dict[str,
     return ranked
 
 
+def _split_request_clauses(request: str) -> list[str]:
+    clauses = [
+        part.strip(" \t,;:")
+        for part in re.split(r"\s+\b(?:and|y|also|además)\b\s+", request, flags=re.IGNORECASE)
+        if part.strip(" \t,;:")
+    ]
+    if not clauses or len(clauses) > 8:
+        return [request.strip()]
+    return clauses
+
+
 def classify_request(request: str) -> dict[str, Any]:
-    """Classify a request with multilingual sentence embeddings and cosine similarity."""
+    """Classify each coordinated clause with multilingual embeddings and cosine similarity."""
     if not isinstance(request, str) or not request.strip():
         raise SemanticClassifierError("M01 request must be non-empty text")
     if len(request) > 16384:
@@ -277,15 +289,59 @@ def classify_request(request: str) -> dict[str, Any]:
     model_dir = _model_directory()
     model = _load_model(str(model_dir))
     intent_prototypes, family_prototypes = _prototype_vectors(str(model_dir))
+    clauses = _split_request_clauses(request.strip())
     try:
-        query_vectors = list(model.embed([f"query: {request.strip()}"], batch_size=1))
+        query_vectors = list(model.embed(
+            [f"query: {clause}" for clause in clauses],
+            batch_size=4,
+        ))
     except Exception as exc:
         raise SemanticClassifierError(f"M01 request embedding failed: {exc}") from exc
-    if len(query_vectors) != 1 or len(query_vectors[0]) != EMBEDDING_DIMENSION:
-        raise SemanticClassifierError("M01 request embedding has an invalid shape")
+    if len(query_vectors) != len(clauses) or any(
+        len(vector) != EMBEDDING_DIMENSION for vector in query_vectors
+    ):
+        raise SemanticClassifierError("M01 request embeddings have an invalid shape")
 
-    intent_ranked = _rank(query_vectors[0], intent_prototypes)
-    family_ranked = _rank(query_vectors[0], family_prototypes)
+    clause_intents = []
+    clause_families = []
+    clause_evidence = []
+    intent_scores: dict[str, float] = {}
+    family_scores: dict[str, float] = {}
+    for clause, vector in zip(clauses, query_vectors):
+        intent_ranked = _rank(vector, intent_prototypes)
+        family_ranked = _rank(vector, family_prototypes)
+        clause_intents.append(intent_ranked)
+        clause_families.append(family_ranked)
+        for item in intent_ranked:
+            intent_scores[item["category"]] = max(
+                intent_scores.get(item["category"], float("-inf")),
+                item["confidence"],
+            )
+        for item in family_ranked:
+            family_scores[item["category"]] = max(
+                family_scores.get(item["category"], float("-inf")),
+                item["confidence"],
+            )
+        clause_evidence.append({
+            "clause": clause,
+            "intent_top": intent_ranked[0],
+            "intent_margin": round(
+                intent_ranked[0]["confidence"] - intent_ranked[1]["confidence"], 6
+            ),
+            "family_top": family_ranked[0],
+            "family_margin": round(
+                family_ranked[0]["confidence"] - family_ranked[1]["confidence"], 6
+            ),
+        })
+
+    intent_ranked = sorted(
+        [{"category": key, "confidence": value} for key, value in intent_scores.items()],
+        key=lambda item: (-item["confidence"], item["category"]),
+    )
+    family_ranked = sorted(
+        [{"category": key, "confidence": value} for key, value in family_scores.items()],
+        key=lambda item: (-item["confidence"], item["category"]),
+    )
 
     def accepted(ranked: list[dict[str, Any]]) -> bool:
         return (
@@ -293,17 +349,34 @@ def classify_request(request: str) -> dict[str, Any]:
             and (len(ranked) == 1 or ranked[0]["confidence"] - ranked[1]["confidence"] >= MINIMUM_MARGIN)
         )
 
-    intent_ok = accepted(intent_ranked)
-    family_ok = accepted(family_ranked)
-    status = "SEMANTIC_CLASSIFIED" if intent_ok and family_ok else (
-        "AMBIGUOUS" if intent_ranked[0]["confidence"] >= MINIMUM_SCORE
-        and family_ranked[0]["confidence"] >= MINIMUM_SCORE else "UNCLASSIFIED"
+    distinct_intents = {
+        ranked[0]["category"] for ranked in clause_intents
+        if ranked[0]["confidence"] >= MINIMUM_SCORE
+    }
+    distinct_families = {
+        ranked[0]["category"] for ranked in clause_families
+        if ranked[0]["confidence"] >= MINIMUM_SCORE
+    }
+    multi_action = len(distinct_intents) > 1 or len(distinct_families) > 1
+    clause_confidence = all(
+        accepted(intents) and accepted(families)
+        for intents, families in zip(clause_intents, clause_families)
     )
+    if multi_action:
+        status = "AMBIGUOUS"
+    elif clause_confidence:
+        status = "SEMANTIC_CLASSIFIED"
+    elif intent_ranked[0]["confidence"] >= MINIMUM_SCORE and family_ranked[0]["confidence"] >= MINIMUM_SCORE:
+        status = "AMBIGUOUS"
+    else:
+        status = "UNCLASSIFIED"
+
     return {
-        "intent_candidates": intent_ranked[:3],
-        "family_candidates": family_ranked[:3],
+        "intent_candidates": intent_ranked[:5],
+        "family_candidates": family_ranked[:5],
+        "clause_evidence": clause_evidence,
         "classification_status": status,
-        "classification_method": "MULTILINGUAL_SENTENCE_EMBEDDINGS_COSINE",
+        "classification_method": "MULTILINGUAL_SENTENCE_EMBEDDINGS_COSINE_CLAUSE_AWARE",
         "semantic_model": {
             "repository": MODEL_REPOSITORY,
             "revision": MODEL_REVISION,
