@@ -7,7 +7,7 @@ from pathlib import Path
 UF_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(UF_ROOT))
 
-from runtime.uf_factory import MissionError, create_plan, scaffold_project, validate_mission, verify_plan
+from runtime.uf_factory import MissionError, create_plan, manufacture_python_software, scaffold_project, validate_mission, verify_plan
 
 
 def mission(**overrides):
@@ -90,6 +90,24 @@ class FactoryRuntimeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             with self.assertRaises(MissionError):
                 scaffold_project(mission(mission_id="../escape"), Path(temp))
+            self.assertEqual(list(Path(temp).iterdir()), [])
+
+    def test_python_adapter_generates_a_real_package_and_test_suite(self):
+        with tempfile.TemporaryDirectory() as temp:
+            project = manufacture_python_software(mission(), Path(temp))
+            package = project / "src" / "uf_uf_proj_0001"
+            self.assertTrue((package / "cli.py").is_file())
+            self.assertTrue((package / "__main__.py").is_file())
+            self.assertTrue((project / "pyproject.toml").is_file())
+            self.assertTrue((project / "tests" / "test_generated_project.py").is_file())
+            manifest = json.loads((project / "project.manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["factory_adapter"], "python-software-v1")
+            self.assertFalse(manifest["execution_authorized"])
+
+    def test_python_adapter_rejects_non_software_family(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaises(MissionError):
+                manufacture_python_software(mission(product_families=["F14"], knowledge_domains=["D07"]), Path(temp))
             self.assertEqual(list(Path(temp).iterdir()), [])
 
 
