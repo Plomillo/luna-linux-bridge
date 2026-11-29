@@ -104,3 +104,7 @@ F06 now includes a mission-authorized ingestion pipeline backed by M09. It accep
 ## Functional F03 model-training pipeline
 
 F03 now supports mission-authorized bounded linear-regression training via M08, a disjoint holdout evaluation, deterministic model artifact output and a SHA-256 evidence receipt. The pipeline rejects holdout leakage, malformed feature dimensions and invalid numeric data. It does not claim neural-network training, GPU support, generalized model serving, or automatic quality approval. See [runtime instructions](runtime/README.md).
+
+## Functional F14 image/audio operations
+
+F14 now performs real P6 PPM pixel transforms through M25 and PCM WAV peak normalization through M26. Each operation requires a mission-bound, engine-scoped approval, validates the returned bytes/hash, writes an actual media artifact and emits a receipt. This is not a full multimedia suite: PNG/JPEG transformation, video rendering/transcoding, loudness mastering and perceptual quality assurance are not implemented.
