@@ -359,6 +359,19 @@ class EngineExecutionTests(unittest.TestCase):
                 "independent_validation": independent_report(),
             }, auth("M17"))
 
+    def test_m17_rejects_empty_evidence_content(self):
+        with self.assertRaisesRegex(EngineExecutionError, "non-empty bounded UTF-8 content"):
+            execute_engine("M17", "UF-PROJ-9001", {
+                "mission_id": "UF-PROJ-9001",
+                "claims": ["tests-pass"],
+                "evidence": [{
+                    "claim": "tests-pass",
+                    "content": "",
+                    "sha256": hashlib.sha256(b"").hexdigest(),
+                }],
+                "independent_validation": independent_report(),
+            }, auth("M17"))
+
     def test_m17_requires_matching_mission_and_valid_report_hash(self):
         with self.assertRaisesRegex(EngineExecutionError, "mission does not match"):
             execute_engine("M17", "UF-PROJ-9001", {
