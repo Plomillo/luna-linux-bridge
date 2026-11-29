@@ -82,8 +82,8 @@ def http_probe_oracle(arguments: dict, observed: dict) -> dict:
         else:
             ok = observed.get("status") == 200 and observed.get("length_mismatch") is False and observed.get("declared_length") == observed.get("actual_length") == 0
     elif case_id == "MGL5-INF-0277":
-        expected = {"normal": "Wikipedia in chunks.", "negative": "Wikipedia corrupted.", "boundary": ""}[variant]
-        expected_sizes = {"normal": [4, 5, 11], "negative": [4, 5, 11], "boundary": [0, 0, 0]}[variant]
+        expected = {"normal": "Wikipedia in chunks.", "negative": "Wikipedia corrupted.", "boundary": "abc"}[variant]
+        expected_sizes = {"normal": [4, 5, 11], "negative": [4, 5, 11], "boundary": [1, 1, 1]}[variant]
         ok = (
             observed.get("status") == 200
             and observed.get("decoded") == expected
