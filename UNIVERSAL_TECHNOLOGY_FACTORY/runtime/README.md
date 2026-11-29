@@ -129,3 +129,25 @@ Authorization must bind the exact mission, operation and M09 allowlist:
 ```
 
 The workspace schema is `schemas/record.schema.json`. Input must be a UTF-8 JSON array with at most 10,000 records and 2 MB. Duplicate object keys and non-standard numeric constants are rejected. The pipeline records the source/schema hashes and the M09 execution receipt. It atomically publishes canonical `artifacts/records.json` only when every record validates; a failed validation writes a failure receipt and does not publish or overwrite the dataset. Schema validation does not establish semantic correctness, data provenance, representativeness or privacy compliance.
+
+## Authorized F03 linear-regression training
+
+An F03 starter workspace can execute a bounded M08 regression-training pipeline:
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py train-model \
+  workspaces/UF-PROJ-0030 training-dataset.json authorization.json
+```
+
+Dataset JSON contract:
+
+```json
+{
+  "training_data": [{"features":[0.0],"target":1.0},{"features":[1.0],"target":3.0}],
+  "validation_data": [{"features":[2.0],"target":5.0}],
+  "epochs": 200,
+  "learning_rate": 0.03
+}
+```
+
+Authorization is mission-scoped to operation `TRAIN_LINEAR_REGRESSION` and engine allowlist `["M08"]`. Training and validation rows must be disjoint, feature widths consistent, values finite and bounded, and the dataset must remain within the engine's row/iteration limits. The output is `artifacts/linear-regression-model.json` plus `evidence/model-training-receipt.json`, with training and holdout MSE and SHA-256 binding. This supports bounded full-batch linear regression only. Holdout metrics are recorded without automatic quality approval or certification.
