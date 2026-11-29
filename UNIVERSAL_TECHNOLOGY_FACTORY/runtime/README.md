@@ -1,6 +1,6 @@
-# UF runtime V1 — mission planner
+# UF runtime V1 — mission intake, planning and project scaffolding
 
-This is the first executable control-plane slice of the Universal Technology Factory. It validates a mission request, selects relevant engines/domains/contracts and emits a content-hashed plan. It does **not** execute arbitrary project code or claim product certification.
+This is the first executable control-plane slice of the Universal Technology Factory. It validates a mission request, selects relevant engines/domains/contracts and emits a content-hashed plan. It can also create a new, isolated project workspace containing the validated mission, plan, manifest and acceptance checklist. It does **not** execute arbitrary project code or claim product certification.
 
 ## Requirements
 
@@ -17,6 +17,16 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py plan \\
   --out build/uf-plan.json
 \`\`\`
 
+Create a project workspace (the destination must not already exist):
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py scaffold \
+  UNIVERSAL_TECHNOLOGY_FACTORY/examples/multimedia_mission.json \
+  --workspace-root workspaces
+```
+
+This creates `workspaces/UF-PROJ-0001/` with `mission.json`, `plan.json`, `project.manifest.json` and `README.md`. Creation is staged and finalized with a same-filesystem rename; an existing project is never overwritten. The manifest starts at `SPECIFIED`, with execution locked and certification `NOT_APPLICABLE`.
+
 Verify integrity and the execution lock:
 
 \`\`\`bash
@@ -32,9 +42,11 @@ Required fields: \`mission_id\` (UF-PROJ-NNNN), \`title\`, \`objective\`, \`oper
 - Unknown IDs, missing requirements and malformed input fail closed.
 - Engine selection is deterministic for the same mission.
 - Plans are SHA-256 integrity checked.
-- Planning never grants execution authority.
+- Planning and scaffolding never grant execution authority.
+- Workspace creation refuses collisions and derives its directory name only from the validated mission ID.
+- A failed scaffold is cleaned up; it does not silently overwrite an existing project.
 - Certification remains \`NOT_APPLICABLE\` until later evidence and independent validation stages exist.
 
 ## Current boundary
 
-This runtime implements mission validation and planning, not the 27 engine implementations. It is the initial operational control plane; execution adapters, resource scheduling, isolated workspaces, checkpoint/rollback and independent certification are subsequent implementation milestones.
+This runtime implements mission validation and planning, not the 27 engine implementations. It is the initial operational control plane and workspace bootstrapper. Actual product manufacturing, execution adapters, resource scheduling, checkpoints/rollback and independent certification remain subsequent implementation milestones.
