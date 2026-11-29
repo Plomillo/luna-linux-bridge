@@ -682,6 +682,27 @@ def process_engine(engine_id: str, payload: Any) -> dict[str, Any]:
     if engine_id not in {"M01", "M02", "M03"}:
         canonical_input = json.dumps(payload, ensure_ascii=False, allow_nan=False, sort_keys=True, separators=(",", ":"))
         input_hash = hashlib.sha256(canonical_input.encode("utf-8")).hexdigest()
+        stage_records = []
+        def collect_stages(value, path="$"):
+            if isinstance(value, dict):
+                stages = value.get("stages")
+                if isinstance(stages, list):
+                    for index, stage in enumerate(stages, 1):
+                        if isinstance(stage, str) and stage.strip():
+                            stage_records.append({
+                                "stage_id": f"STG-{len(stage_records) + 1:03d}",
+                                "source_path": path + ".stages",
+                                "sequence": index,
+                                "stage": stage,
+                                "status": "NOT_STARTED",
+                                "execution_authorized": False,
+                            })
+                for key, child in value.items():
+                    collect_stages(child, path + "." + key)
+            elif isinstance(value, list):
+                for index, child in enumerate(value):
+                    collect_stages(child, path + f"[{index}]")
+        collect_stages(result)
         result["work_order"] = {
             "work_order_id": hashlib.sha256((engine_id + ":" + input_hash).encode("ascii")).hexdigest()[:24],
             "engine_id": engine_id,
@@ -689,6 +710,7 @@ def process_engine(engine_id: str, payload: Any) -> dict[str, Any]:
             "input_sha256": input_hash,
             "input_fields": sorted(payload),
             "declared_outputs": list(expected_outputs),
+            "stage_records": stage_records,
             "status": "SPECIFICATION_ONLY",
             "execution_authorized": False,
             "acceptance_status": "NOT_VERIFIED",
