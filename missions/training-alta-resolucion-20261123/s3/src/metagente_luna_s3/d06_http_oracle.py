@@ -74,6 +74,15 @@ def http_probe_oracle(arguments: dict, observed: dict) -> dict:
                 and observed.get("final_status") == 200
                 and [row["path"] for row in chain] == ["/start", "/final"]
             )
+    elif case_id == "MGL5-INF-0277":
+        expected = {"normal": "Wikipedia in chunks.", "negative": "Wikipedia corrupted.", "boundary": ""}[variant]
+        ok = (
+            observed.get("status") == 200
+            and observed.get("headers", {}).get("transfer-encoding") == "chunked"
+            and observed.get("decoded") == expected
+            and observed.get("three_chunks_fixture") is True
+            and observed.get("trailer_fixture") == "X-Fixture-Checksum"
+        )
     elif case_id == "MGL5-INF-0278":
         try:
             decompressed = gzip.decompress(bytes.fromhex(observed.get("body_hex", "")))
