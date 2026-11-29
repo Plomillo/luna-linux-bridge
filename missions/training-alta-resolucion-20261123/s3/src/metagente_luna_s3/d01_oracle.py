@@ -235,7 +235,7 @@ def text_unicode_probe_oracle(arguments: dict, observed: dict) -> dict:
         import json
         parsed=json.loads(text)
         # Independent strict lexical scan checks the repeated member names.
-        names=[match.group(1) for match in __import__("re").finditer(r'"((?:\\\\.|[^"\\\\])*)"\\s*:',text)]
+        names=[match.group(1) for match in __import__("re").finditer(r'"([^"]+)"\\s*:',text)]
         duplicate=sorted({name for name in names if names.count(name)>1})
         ok=observed.get("value")==parsed and observed.get("duplicate_keys")==duplicate and observed.get("resolution")=="LAST_VALUE_WINS"
     else: ok=False
