@@ -1205,6 +1205,62 @@ class EngineExecutionTests(unittest.TestCase):
         self.assertEqual(result["image_validation"], "PASS")
         self.assertFalse(result["bootability_verified"])
 
+    def test_m03_records_engine_input_rejection_and_aborts_downstream(self):
+        mission = "UF-PROJ-9001"
+        authorization = {
+            "approved": True,
+            "mission_id": mission,
+            "engine_ids": ["M03", "M22", "M23", "M24"],
+            "authorization_id": "TEST-M03-ENGINE-REJECTION",
+        }
+        components = [
+            {
+                "id": "lex",
+                "engine_id": "M22",
+                "provides": {"lexical-source": "1"},
+                "payload": {
+                    "source": "1/0",
+                    "token_specs": [
+                        {"name": "NUMBER", "pattern": r"\d+"},
+                        {"name": "SLASH", "pattern": r"/"},
+                    ],
+                },
+            },
+            {
+                "id": "evaluate",
+                "depends_on": ["lex"],
+                "engine_id": "M23",
+                "requires": {"lexical-source": "1"},
+                "payload": {"expression": None, "variables": {}},
+                "input_bindings": [{
+                    "from_component": "lex",
+                    "source_path": "/result/source_text",
+                    "target_path": "/expression",
+                }],
+            },
+            {
+                "id": "transform",
+                "depends_on": ["evaluate"],
+                "engine_id": "M24",
+                "provides": {"transformed-artifact": "1"},
+                "payload": {
+                    "records": [{"value": 1}],
+                    "field_mappings": {"value": "value"},
+                },
+            },
+        ]
+        result = execute_engine(
+            "M03", mission,
+            {"operation": "EXECUTE_COMPONENT_GRAPH", "components": components},
+            authorization,
+        )["result"]
+        self.assertEqual(result["result"], "FAIL")
+        self.assertEqual(result["failed_component"], "evaluate")
+        self.assertTrue(result["downstream_execution_aborted"])
+        self.assertEqual(result["component_receipts"]["evaluate"]["result"]["error_type"],
+                         "ENGINE_EXECUTION_REJECTED")
+        self.assertNotIn("transform", result["component_receipts"])
+
     def test_all_27_engine_adapters_reject_unauthorized_engine_scope(self):
         mission = "UF-PROJ-9001"
         denied = {
