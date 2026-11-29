@@ -107,6 +107,12 @@ def run_product_pipeline(
         from runtime.model_pipeline import train_linear_regression
         receipt = train_linear_regression(root, input_path, authorization)
         evidence_path = root / "evidence" / "model-training-receipt.json"
+    elif operation == "STATIC_SECURITY_SCAN" and family == ["F09"]:
+        if input_path is None or parameter is not None:
+            raise OrchestrationError("F09 security scan requires --input directory and no parameter")
+        from runtime.security_pipeline import scan_f09_workspace
+        receipt = scan_f09_workspace(root, input_path, authorization)
+        evidence_path = root / "evidence" / "security-scan-receipt.json"
     elif operation == "COMPILE_EVALUATE_PROGRAM" and family == ["F07"]:
         if input_path is None or parameter is not None:
             raise OrchestrationError("F07 toolchain requires --input and no parameter")
@@ -178,7 +184,14 @@ def run_product_pipeline(
     integrity = validate_workspace(root)
     integrity_path = root / "evidence" / "workspace-validation.json"
     integrity_sha = hashlib.sha256(integrity_path.read_bytes()).hexdigest()
-    overall = "PASS" if receipt.get("result") in {"PASS", "TRAINED_EVALUATED"} and integrity.get("result") == "PASS" else "FAIL"
+    if integrity.get("result") != "PASS":
+        overall = "FAIL"
+    elif receipt.get("result") == "REVIEW_REQUIRED":
+        overall = "REVIEW_REQUIRED"
+    elif receipt.get("result") in {"PASS", "TRAINED_EVALUATED"}:
+        overall = "PASS"
+    else:
+        overall = "FAIL"
     orchestrator_receipt: dict[str, Any] = {
         "schema_version": "1.0",
         "mission_id": mission_id,
