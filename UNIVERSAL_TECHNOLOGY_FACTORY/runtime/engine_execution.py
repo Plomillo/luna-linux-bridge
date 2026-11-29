@@ -1571,12 +1571,21 @@ def _m03_runtime_capability_resolution(
         binding_targets = set()
         for binding in bindings:
             if not isinstance(binding, dict) or set(binding) != {"from_component", "source_path", "target_path"}:
-                problems.append({"status": "INVALID_BINDING_SCHEMA"})
-                continue
+                raise EngineExecutionError(f"M03 component {component_id} binding schema is invalid")
+            source = binding["from_component"]
+            source_path = binding["source_path"]
             target = binding["target_path"]
-            if not isinstance(target, str) or not target.startswith("/") or len(target) > 1024 or target in binding_targets:
-                problems.append({"status": "INVALID_OR_DUPLICATE_BINDING_TARGET", "target_path": target})
-                continue
+            if not isinstance(source, str) or source not in ancestors[component_id]:
+                raise EngineExecutionError(f"M03 component {component_id} binding source must be a dependency ancestor")
+            for pointer, field_name in ((source_path, "source_path"), (target, "target_path")):
+                if (
+                    not isinstance(pointer, str) or not pointer.startswith("/")
+                    or len(pointer) > 1024
+                    or any(re.search(r"~(?![01])", token) for token in pointer[1:].split("/"))
+                ):
+                    raise EngineExecutionError(f"M03 component {component_id} {field_name} is not a valid bounded JSON Pointer")
+            if target in binding_targets:
+                raise EngineExecutionError(f"M03 component {component_id} contains duplicate binding targets")
             binding_targets.add(target)
 
         for capability, required_version in sorted(requires.items()):
