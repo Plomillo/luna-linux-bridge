@@ -201,3 +201,13 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Receipt binds source SHA-256, schema SHA-256 and M09 execution receipt SHA-256.
 - Added positive and negative tests for valid ingestion, invalid records, wrong mission/engine scope, duplicate keys and symlinked schema.
 - CI validation pending for this tranche. Scope is local dataset schema validation; semantic quality, provenance, privacy review and certification remain outside this operation.
+
+## F03 authorized model training and holdout evaluation — implementation slice
+
+- Added `runtime/model_pipeline.py` and CLI `train-model`.
+- Uses M08's actual bounded full-batch linear-regression trainer; computes holdout MSE using a disjoint validation split.
+- Authorization binds project mission, `TRAIN_LINEAR_REGRESSION` and the exact M08 allowlist.
+- Rejects overlapping training/validation rows, inconsistent feature widths, non-finite or excessive values, malformed splits and inputs beyond size/iteration bounds.
+- Emits `artifacts/linear-regression-model.json` and `evidence/model-training-receipt.json`; receipts bind input, model and M08 execution hashes.
+- Adds positive tests and negative tests for split leakage, authorization and validation dimensions.
+- Scope: one transparent linear-regression algorithm. This is not general AI training, neural-network/GPU support, model registry, model quality approval or certification. CI validation pending.
