@@ -243,7 +243,7 @@ def run_agent_workflow(workspace: Path, workflow_path: Path, authorization: dict
         ],
     }
     artifact_path = root / "artifacts" / "agent" / "agent-run.json"
-    artifact_bytes = json.dumps(result, ensure_ascii=False, indent=2).encode("utf-8") + b"\\n"
+    artifact_bytes = json.dumps(result, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
     _atomic_write(artifact_path, artifact_bytes)
     result["artifact"] = {
         "path": "artifacts/agent/agent-run.json",
@@ -251,7 +251,7 @@ def run_agent_workflow(workspace: Path, workflow_path: Path, authorization: dict
         "sha256": hashlib.sha256(artifact_bytes).hexdigest(),
     }
     result["receipt_sha256"] = hashlib.sha256(_canonical(result)).hexdigest()
-    _atomic_write(root / "evidence" / "agent-run-receipt.json", json.dumps(result, ensure_ascii=False, indent=2).encode("utf-8") + b"\\n")
+    _atomic_write(root / "evidence" / "agent-run-receipt.json", json.dumps(result, ensure_ascii=False, indent=2).encode("utf-8") + b"\n")
     return result
 
 
