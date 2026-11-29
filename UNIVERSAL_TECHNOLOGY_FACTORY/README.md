@@ -120,3 +120,7 @@ F07 now has a narrow but executable arithmetic-language path: M22 tokenizes sour
 ## Functional F09 static security scanning
 
 F09 now provides a bounded static scanner producing SARIF 2.1.0 and a hash-bound evidence receipt. It uses Python AST checks and secret-pattern screening on supported source/configuration files and invokes M15 for a heuristic trust-boundary pre-screen. Findings preserve a `REVIEW_REQUIRED` state; UF does not accept the risk or certify security automatically. The tool is not a complete SAST/DAST or dependency scanner.
+
+## Functional F12 composite integration
+
+F12 now resolves declared component dependencies through M03, checks exact-version interface requirements through M11, and builds a deterministic ZIP containing component descriptors and a resolved integration manifest through M16. Unresolved dependencies or interface incompatibilities block package publication. This is descriptor-level integration, not binary linking, executable service deployment, runtime acceptance or certification.
