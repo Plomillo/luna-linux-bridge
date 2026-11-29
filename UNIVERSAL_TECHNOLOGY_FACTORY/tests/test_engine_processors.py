@@ -64,7 +64,7 @@ class EngineProcessorTests(unittest.TestCase):
         self.assertEqual(len(result["ambiguities"]), 1)
         self.assertIn("soon", result["ambiguities"][0]["markers"])
         self.assertEqual(result["classification_status"], "AMBIGUOUS")
-        self.assertEqual(result["classification_method"], "LOCAL_DISTRIBUTIONAL_SGNS_COSINE")
+        self.assertEqual(result["classification_method"], "MULTILINGUAL_E5_CORPUS_PROTOTYPE_COSINE")
 
     def test_m01_uses_semantic_embeddings_for_intent_and_family(self):
         result = process_engine("M01", {"request": "Build a Linux initramfs"})
@@ -72,11 +72,20 @@ class EngineProcessorTests(unittest.TestCase):
         self.assertEqual(result["family_candidates"][0]["category"], "F01", msg=str(result))
         self.assertGreaterEqual(result["intent_candidates"][0]["confidence"], 0.10)
         self.assertGreaterEqual(result["family_candidates"][0]["confidence"], 0.10)
-        self.assertEqual(result["semantic_model"]["dimension"], 64)
-        self.assertEqual(result["semantic_model"]["architecture"], "UF-DISTRIBUTIONAL-SGNS-V1")
-        self.assertEqual(len(result["semantic_model"]["artifact_sha256"]), 64)
+        self.assertEqual(result["semantic_model"]["embedding_dimension"], 384)
+        self.assertEqual(len(result["semantic_model"]["model_sha256"]), 64)
+        self.assertEqual(len(result["semantic_model"]["corpus_sha256"]), 64)
         self.assertGreaterEqual(result["semantic_model"]["validation_metrics"]["joint_accuracy"], 0.70)
+        self.assertEqual(result["semantic_model"]["training_sample_count"], 57)
+        self.assertEqual(result["semantic_model"]["validation_sample_count"], 57)
         self.assertEqual(len(result["clause_evidence"]), 1)
+
+    def test_m01_distinguishes_creation_from_integration_semantically(self):
+        result = process_engine("M01", {
+            "request": "Connect existing API services and software modules into one working system",
+        })
+        self.assertEqual(result["intent_candidates"][0]["category"], "INTEGRATE", msg=str(result))
+        self.assertEqual(result["family_candidates"][0]["category"], "F12", msg=str(result))
 
     def test_m01_classifies_spanish_paraphrase_semantically(self):
         result = process_engine("M01", {
@@ -105,6 +114,7 @@ class EngineProcessorTests(unittest.TestCase):
         self.assertIn("TRAIN", {item["category"] for item in result["intent_candidates"]})
         self.assertIn("F01", {item["category"] for item in result["family_candidates"]}, msg=str(result))
         self.assertIn("F03", {item["category"] for item in result["family_candidates"]}, msg=str(result))
+        self.assertEqual(len(result["clause_evidence"]), 2)
 
     def test_m01_does_not_promote_negated_action_to_intent(self):
         result = process_engine("M01", {"request": "Do not build a Linux initramfs"})
