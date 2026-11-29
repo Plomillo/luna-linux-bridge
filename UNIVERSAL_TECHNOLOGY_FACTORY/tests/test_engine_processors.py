@@ -68,6 +68,17 @@ class EngineProcessorTests(unittest.TestCase):
         }])
         self.assertEqual(result["classification_status"], "SINGLE_LEXICAL_CANDIDATE")
 
+    def test_m01_marks_underspecified_qualifier_as_ambiguous(self):
+        result = process_engine("M01", {"request": "Build a Linux initramfs soon"})
+        self.assertEqual(result["classification_status"], "AMBIGUOUS")
+        self.assertIn("soon", result["ambiguities"][0]["markers"])
+
+    def test_m01_handles_spanish_negated_action(self):
+        result = process_engine("M01", {"request": "No quiero construir un kernel"})
+        self.assertEqual(result["intent_candidates"], [])
+        self.assertEqual(result["family_candidates"][0]["category"], "F01")
+        self.assertEqual(result["classification_status"], "UNCLASSIFIED")
+
     def test_m01_preserves_ambiguity_when_intents_or_families_conflict(self):
         result = process_engine("M01", {
             "request": "Build a Linux kernel and train a neural network",
