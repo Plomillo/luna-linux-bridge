@@ -49,7 +49,7 @@ El estado `SPECIFIED` de la tabla anterior conserva su significado de registro a
 - M01–M27: procesador determinista de especificaciones implementado para cada motor.
 - Cada procesador valida entradas JSON y devuelve exactamente los campos de salida declarados en `runtime/engine_runtime.py`.
 - Los resultados son planes, inventarios, matrices, checklists y especificaciones; no son artefactos de producto terminados.
-- M09, M14 y M17 disponen de adaptadores de ejecución acotada en proceso: validación de registros JSON, evaluación de criterios con evidencia verificable y compuerta de evidencia.
-- Los otros 24 motores permanecen en `SPECIFICATION_PROCESSING_ONLY`; M09/M14/M17 se identifican como `BOUNDED_IN_PROCESS_EXECUTION_AVAILABLE`.
+- M09, M10, M14 y M17 disponen de adaptadores de ejecución acotada en proceso: validación JSON, compilación de bytecode CPython sin ejecutar el código, evaluación de criterios con evidencia verificable y compuerta de evidencia.
+- Los otros 23 motores permanecen en `SPECIFICATION_PROCESSING_ONLY`; M09/M10/M14/M17 se identifican como `BOUNDED_IN_PROCESS_EXECUTION_AVAILABLE`.
 - Los 27 permanecen `NOT_CERTIFIED`. Toolchains especializados, ejecución de productos, aislamiento seguro de cargas arbitrarias, validación independiente y certificación: pendientes.
 - Evidencia de conformidad: CI [run 46209195892](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46209195892), 55/55 pruebas aprobadas.

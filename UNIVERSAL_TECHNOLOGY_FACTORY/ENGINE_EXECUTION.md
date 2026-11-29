@@ -2,8 +2,9 @@
 
 ## Scope of this implementation slice
 
-`runtime/engine_execution.py` adds actual, deterministic, in-process execution for three bounded engine operations:
+`runtime/engine_execution.py` adds actual, deterministic, in-process execution for four bounded engine operations:
 
+- **M10 — Compilation and execution:** compiles up to 32 bounded Python source files into hash-based CPython bytecode artifacts. It rejects unsafe relative paths, caps each file at 64 KiB and total input at 512 KiB, reports syntax diagnostics, and discards all partial artifacts on failure. Compilation does not import or execute the resulting bytecode; artifacts are CPython-version-specific.
 - **M09 — Data and knowledge:** validates up to 10,000 JSON records against a deliberately bounded JSON Schema subset (types, required properties, properties, additionalProperties=false, enum, string length, array length, object property count and numeric bounds).
 - **M14 — Testing and validation:** evaluates a complete acceptance-criterion matrix. Every criterion must have exactly one PASS/FAIL result, bounded UTF-8 evidence content (maximum 1 MB per result), and a SHA-256 digest that is recomputed and matched against that content. Missing results fail closed.
 - **M17 — Evidence and certification:** checks claim-to-evidence coverage, recomputes every supplied UTF-8 evidence-content SHA-256 (maximum 1 MB per item), and checks the presence of an independent-validation declaration. Complete evidence can become eligible for independent review; it can never certify the product.
@@ -12,7 +13,7 @@
 
 Every call requires an explicit authorization object with `approved=true`, a matching `mission_id`, an explicit engine allowlist and a bounded `authorization_id`. Authorization is scoped to one mission and one or more named engines.
 
-The adapters run built-in Python functions only. They do not evaluate caller-supplied code, invoke a shell, spawn subprocesses, install dependencies, access a network, modify a workspace or issue a product certificate. Unsupported engine execution is rejected. These adapters are not a secure sandbox for arbitrary workloads and do not claim operating-system-level isolation.
+The adapters run built-in Python functions only. M10 parses and compiles caller-supplied source but never imports or executes it. No adapter invokes a shell, spawns subprocesses, installs dependencies, accesses a network, modifies a workspace or issues a product certificate. Unsupported engine execution is rejected. These adapters are not a secure sandbox for arbitrary workloads and do not claim operating-system-level isolation.
 
 ## API
 
@@ -42,4 +43,4 @@ Run:
 python -m unittest UNIVERSAL_TECHNOLOGY_FACTORY.tests.test_engine_execution -v
 ```
 
-The tests cover successful and failed data validation, bounded input size, invalid schemas, non-finite JSON, missing acceptance evidence, evidence-gate behavior, authorization mismatch and unsupported execution paths.
+The tests cover Python bytecode compilation and syntax/path/size failures, successful and failed data validation, bounded input size, invalid schemas, non-finite JSON, missing acceptance evidence, evidence-gate behavior, authorization mismatch and unsupported execution paths.
