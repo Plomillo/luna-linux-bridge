@@ -188,3 +188,24 @@ def test_d07_mvcc_single_row_boundary_and_independent_control_recomputation(monk
     assert _independent_control_accepts(
         expect, {**boundary, "latest_committed": False}, "EXECUTED"
     ) is False
+
+
+
+def test_d07_reversible_migration_normal_negative_and_empty_boundary():
+    from metagente_luna_s3.d07_storage_exec import storage_probe
+    from metagente_luna_s3.d07_storage_oracle import storage_oracle
+    from metagente_luna_s4.independent_validator import _independent_control_accepts
+
+    variants = {
+        "normal": {"seed": 330, "migration": "add_then_drop", "column": "lifecycle"},
+        "negative": {"seed": 330},
+        "boundary": {"seed": 330},
+    }
+    for variant, fixture in variants.items():
+        args = {"case_id": "MGL5-INF-0330", "variant": variant, "fixture": fixture}
+        observed = storage_probe(args["case_id"], variant, fixture)
+        assert storage_oracle(args, observed)["ok"] is True
+        if variant != "normal":
+            expect = f"d07-store-0330-{variant}"
+            assert accepts(expect, observed, "EXECUTED") is True
+            assert _independent_control_accepts(expect, observed, "EXECUTED") is True
