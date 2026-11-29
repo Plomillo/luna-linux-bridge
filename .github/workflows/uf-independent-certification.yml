@@ -261,10 +261,10 @@ jobs:
     runs-on: ubuntu-latest
     environment: uf-g24-authority
     steps:
-      - name: Checkout pinned trusted G24 authority tools
+      - name: Checkout independently pinned trusted G24 authority tools
         uses: actions/checkout@v4
         with:
-          ref: ${{ secrets.UF_G23_VALIDATOR_SOURCE_COMMIT }}
+          ref: ${{ secrets.UF_G24_VALIDATOR_SOURCE_COMMIT }}
           path: trusted-validator
           persist-credentials: false
 
@@ -278,9 +278,11 @@ jobs:
       - name: Independently review the exact candidate chain
         env:
           G24_AUTHORITY_ID: ${{ secrets.UF_G24_AUTHORITY_ID }}
+          G24_VALIDATOR_SOURCE_COMMIT: ${{ secrets.UF_G24_VALIDATOR_SOURCE_COMMIT }}
         run: |
           set -euo pipefail
           test -n "$G24_AUTHORITY_ID"
+          [[ "$G24_VALIDATOR_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
           python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/review_uf_g24_certification.py \
             --g23-report "$RUNNER_TEMP/chain/uf-g23-readback-signed.json" \
             --g23-trust-store "$RUNNER_TEMP/chain/uf-g23-m17-trust-store.json" \
