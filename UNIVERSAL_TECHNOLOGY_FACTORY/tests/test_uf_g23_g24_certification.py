@@ -182,8 +182,11 @@ def generate_key(path: Path):
 class UFG23G24CertificationTests(unittest.TestCase):
     def prepare_g23(self, root: Path):
         manifest, evidence, candidate, manifest_raw_sha = make_release_fixture(root)
+        bundle = root / "uf-g23-independent-review-bundle.zip"
+        bundle_info = build_bundle(evidence, bundle, candidate)
+        self.assertEqual(bundle_info["manifest_sha256"], manifest_raw_sha)
         g23 = verify_release(
-            manifest, evidence, candidate, "independent-evaluator:test-01", "d" * 64
+            manifest, evidence, candidate, "independent-evaluator:test-01", "d" * 64, bundle
         )
         g23_path = root / "g23-unsigned.json"
         write_json(g23_path, g23)
@@ -312,10 +315,12 @@ class UFG23G24CertificationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="uf-g23-readback-negative-") as directory:
             root = Path(directory)
             manifest, evidence, candidate, _ = make_release_fixture(root)
+            bundle = root / "uf-g23-independent-review-bundle.zip"
+            build_bundle(evidence, bundle, candidate)
             report_path = evidence / "uf-m03-live-capability-resolution.json"
             report_path.write_bytes(report_path.read_bytes() + b" ")
             with self.assertRaisesRegex(G23ValidationError, "raw evidence bytes"):
-                verify_release(manifest, evidence, candidate, "external-evaluator:test", "e" * 64)
+                verify_release(manifest, evidence, candidate, "external-evaluator:test", "e" * 64, bundle)
 
 
 if __name__ == "__main__":
