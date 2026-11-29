@@ -590,3 +590,12 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - La validación exige cobertura exacta de cada paso, restricción/gate, criterio de aceptación y entregable. Cada evidencia tiene contenido acotado cuyo SHA-256 se recalcula; cada artefacto se decodifica desde Base64 y su hash se vuelve a calcular.
 - Rechaza elementos omitidos, duplicados o desconocidos, planes incompletos, timestamps sin zona horaria, resultados contradictorios, imágenes mutables, aislamiento insuficiente y contenido alterado.
 - Distingue integridad de procedencia: `HASH_VERIFIED_UNATTESTED`, requiere atestación externa posterior y conserva `NOT_CERTIFIED`. Un recibo coherente no demuestra por sí solo quién ejecutó el runner ni sustituye M17.
+
+## M03 — ejecución de DAG con transferencia tipada de salidas (2026-11-29)
+
+- Se separó `RESOLVE_DEPENDENCIES` de `EXECUTE_COMPONENT_GRAPH`; resolver orden y capacidades ya no se presenta como ejecución de componentes.
+- La ejecución admite únicamente motores registrados no recursivos, exige autorización explícita por cada motor y ejecuta en orden topológico.
+- Los consumidores reciben outputs previos por JSON Pointer acotado, solo desde ancestros declarados; los bindings no pueden sobrescribir claves de entrada ni repetirse.
+- Las capacidades requeridas deben estar satisfechas antes de iniciar cualquier nodo. Un resultado funcional FAIL aborta la ejecución de nodos posteriores.
+- Cada nodo conserva el recibo de ejecución y hashes de resultado/recibo. No hay shell, llamadas de red ni ejecución arbitraria: la composición se limita a los adaptadores built-in.
+- El resultado permanece `NOT_CERTIFIED`; M03 no sustituye aceptación integral, ejecución aislada externa ni atestación de procedencia.
