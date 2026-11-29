@@ -1609,5 +1609,116 @@ class AutomationPipelineTests(unittest.TestCase):
             self.assertIn("state/automation-event-ledger.json", manifest["artifact_hashes"])
 
 
+
+class OSPipelineTests(unittest.TestCase):
+    @staticmethod
+    def _workspace(root):
+        request = mission(
+            mission_id="UF-PROJ-0001", title="Linux initramfs build",
+            objective="Construct and verify a reproducible newc initramfs",
+            product_families=["F01"], knowledge_domains=["D01", "D03"],
+        )
+        return manufacture_family_template(request, root)
+
+    @staticmethod
+    def _authorization():
+        return {
+            "approved": True, "mission_id": "UF-PROJ-0001",
+            "operation": "BUILD_INITRAMFS",
+            "engine_ids": ["M05", "M16"],
+            "authorization_id": "F01-TEST-AUTH",
+        }
+
+    @staticmethod
+    def _rootfs(path):
+        (path / "bin").mkdir(parents=True)
+        (path / "etc").mkdir()
+        (path / "init").write_text("#!/bin/sh\\necho booted\\n", encoding="utf-8")
+        (path / "bin" / "busybox").write_bytes(b"\\x7fELF" + b"\\x00" * 32)
+        (path / "etc" / "hostname").write_text("uf-test\\n", encoding="utf-8")
+
+    def test_f01_builds_reproducible_newc_initramfs_and_package(self):
+        import zipfile
+        from runtime.os_pipeline import build_linux_initramfs, _parse_newc
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            rootfs = root / "rootfs"
+            rootfs.mkdir()
+            self._rootfs(rootfs)
+            receipt = build_linux_initramfs(workspace, rootfs, self._authorization())
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["format"], "newc (070701)")
+            archive_path = workspace / "artifacts" / "os" / "initramfs.cpio"
+            archive = archive_path.read_bytes()
+            self.assertTrue(archive.startswith(b"070701"))
+            entries = _parse_newc(archive)
+            self.assertEqual({item["path"] for item in entries}, {"bin", "etc", "init", "bin/busybox", "etc/hostname"})
+            init_record = next(item for item in entries if item["path"] == "init")
+            self.assertTrue(init_record["mode"] & 0o111)
+            self.assertFalse(receipt["bootability_verified"])
+            package_path = workspace / receipt["artifact"]["path"]
+            with zipfile.ZipFile(package_path) as package:
+                self.assertEqual(sorted(package.namelist()), ["initramfs-manifest.json", "initramfs.cpio"])
+                self.assertEqual(package.read("initramfs.cpio"), archive)
+            self.assertEqual(receipt["artifact"]["sha256"], hashlib.sha256(package_path.read_bytes()).hexdigest())
+            self.assertTrue((workspace / "evidence" / "os-initramfs-receipt.json").is_file())
+
+    def test_f01_initramfs_is_reproducible_for_same_rootfs(self):
+        from runtime.os_pipeline import build_linux_initramfs
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            rootfs = root / "rootfs"
+            rootfs.mkdir()
+            self._rootfs(rootfs)
+            one = build_linux_initramfs(workspace, rootfs, self._authorization())
+            archive_one = (workspace / "artifacts" / "os" / "initramfs.cpio").read_bytes()
+            two = build_linux_initramfs(workspace, rootfs, self._authorization())
+            archive_two = (workspace / "artifacts" / "os" / "initramfs.cpio").read_bytes()
+            self.assertEqual(one["archive_sha256"], two["archive_sha256"])
+            self.assertEqual(archive_one, archive_two)
+
+    def test_f01_rejects_missing_init_symlink_and_wrong_scope(self):
+        from runtime.os_pipeline import build_linux_initramfs, OSPipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            rootfs = root / "rootfs"
+            rootfs.mkdir()
+            (rootfs / "etc").mkdir()
+            (rootfs / "etc" / "hostname").write_text("missing init", encoding="utf-8")
+            with self.assertRaises(OSPipelineError):
+                build_linux_initramfs(workspace, rootfs, self._authorization())
+            (rootfs / "init").write_text("#!/bin/sh\\ntrue\\n", encoding="utf-8")
+            outside = root / "outside"
+            outside.write_text("unsafe", encoding="utf-8")
+            (rootfs / "unsafe-link").symlink_to(outside)
+            with self.assertRaises(OSPipelineError):
+                build_linux_initramfs(workspace, rootfs, self._authorization())
+            clean = root / "clean"
+            clean.mkdir()
+            (clean / "init").write_text("#!/bin/sh\\ntrue\\n", encoding="utf-8")
+            bad_auth = dict(self._authorization(), engine_ids=["M16"])
+            with self.assertRaises(OSPipelineError):
+                build_linux_initramfs(workspace, clean, bad_auth)
+
+    def test_run_pipeline_orchestrates_f01_initramfs_and_seals_every_output(self):
+        from runtime.orchestrator import run_product_pipeline
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            rootfs = root / "rootfs"
+            rootfs.mkdir()
+            self._rootfs(rootfs)
+            receipt = run_product_pipeline(workspace, "BUILD_INITRAMFS", self._authorization(), rootfs)
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["workspace_integrity"]["result"], "PASS")
+            manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
+            self.assertIn("artifacts/os/initramfs.cpio", manifest["artifact_hashes"])
+            self.assertIn("artifacts/os/os-build-package.zip", manifest["artifact_hashes"])
+            self.assertFalse(manifest["execution_authorized"])
+
+
 if __name__ == "__main__":
     unittest.main()
