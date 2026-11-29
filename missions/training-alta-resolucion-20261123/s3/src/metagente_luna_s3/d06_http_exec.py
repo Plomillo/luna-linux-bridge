@@ -1,4 +1,4 @@
-"""Loopback HTTP protocol probes for INF-0272..0275 and INF-0278..0280."""
+"""Loopback HTTP protocol probes for INF-0272..0280 (excluding INF-0276/0277 gaps, now implemented)."""
 from __future__ import annotations
 
 import gzip
