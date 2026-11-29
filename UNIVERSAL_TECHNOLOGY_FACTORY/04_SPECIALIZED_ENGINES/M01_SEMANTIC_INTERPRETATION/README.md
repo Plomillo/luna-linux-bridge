@@ -7,14 +7,14 @@ Estado de certificación: **NOT_CERTIFIED**
 
 ## Implementación
 
-- Modelo multilingual E5-small cuantizado QUINT8 en ONNX, ejecutado localmente por FastEmbed.
+- Modelo hs-embed-1 multilingüe en ONNX con tabla de embeddings INT8, ejecutado localmente por ONNX Runtime.
 - Identidad de modelo y tokenizer fijada por revisión y SHA-256.
 - Corpus bilingüe inglés/español con particiones TRAIN y VALIDATION sin solapamiento.
 - Prototipos semánticos construidos exclusivamente con ejemplos TRAIN; validación held-out sobre ejemplos excluidos.
 - Cobertura de las ocho intenciones y las catorce familias F01–F14.
 - Clasificación por similitud coseno, confianza, margen y evidencia por cláusula.
 - Umbrales de exactitud conjunta y cobertura; si no se alcanzan, M01 falla cerrado.
-- Inferencia CPU con un hilo, lotes pequeños y arena de memoria deshabilitada.
+- Inferencia CPU con un hilo, lotes pequeños, optimización básica y arenas/patrones de memoria deshabilitados; límite de pico RSS de 256 MiB.
 
 ## Límites
 
