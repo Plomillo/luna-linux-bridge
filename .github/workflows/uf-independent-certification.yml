@@ -45,7 +45,10 @@ jobs:
           [[ "$artifact_id" =~ ^[0-9]+$ ]]
           [[ "$expected_digest" =~ ^sha256:[0-9a-f]{64}$ ]]
           mkdir -p "$RUNNER_TEMP/producer"
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" \
+          curl --fail --silent --show-error --location \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" \
             --output "$RUNNER_TEMP/producer/github-artifact.zip"
           actual_digest="sha256:$(sha256sum "$RUNNER_TEMP/producer/github-artifact.zip" | cut -d ' ' -f 1)"
           test "$actual_digest" = "$expected_digest"
