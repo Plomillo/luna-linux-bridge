@@ -958,7 +958,7 @@ except MemoryError:
             return {"case_id": case_id, "variant": variant, "rejected": True, "reason": "invalid_package_names", "tool_available": False, "records": [], "missing_packages": packages if isinstance(packages, list) else []}
         try:
             result = subprocess.run(
-                ["dpkg-query", "-W", "-f=%P%\\t%V%\\t%A%\\n", *packages],
+                ["dpkg-query", "-W", "-f=${Package}\\t${Version}\\t${Architecture}\\n", *packages],
                 check=False, capture_output=True, text=True, timeout=10,
             )
         except FileNotFoundError:
