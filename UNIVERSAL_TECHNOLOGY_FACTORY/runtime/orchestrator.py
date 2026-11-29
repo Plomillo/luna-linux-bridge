@@ -60,6 +60,8 @@ def _preflight(root: Path) -> tuple[dict[str, Any], dict[str, Any]]:
             or manifest.get("execution_authorized") is not False
             or manifest.get("certification_status") not in {"NOT_APPLICABLE", "NOT_CERTIFIED"}):
         raise OrchestrationError("manifest identity, family, execution lock or certification state is invalid")
+    if not isinstance(manifest.get("artifacts"), list):
+        raise OrchestrationError("manifest artifacts registry must be an array")
     return manifest, normalized
 
 
@@ -116,6 +118,47 @@ def run_product_pipeline(
     if not evidence_path.is_file() or evidence_path.is_symlink():
         raise OrchestrationError("functional pipeline did not produce its required evidence receipt")
     functional_evidence_sha = hashlib.sha256(evidence_path.read_bytes()).hexdigest()
+
+    # Bind the concrete product artifact and run record into the canonical project manifest.
+    artifact = receipt.get("artifact")
+    if isinstance(artifact, dict) and isinstance(artifact.get("path"), str):
+        relative = Path(artifact["path"])
+        if relative.is_absolute() or ".." in relative.parts:
+            raise OrchestrationError("functional pipeline returned an unsafe artifact path")
+        artifact_path = root / relative
+        if artifact_path.is_symlink() or not artifact_path.is_file() or root not in artifact_path.resolve().parents:
+            raise OrchestrationError("functional pipeline artifact is missing or unsafe")
+        retained = [item for item in manifest["artifacts"] if not isinstance(item, dict) or item.get("path") != relative.as_posix()]
+        retained.append({
+            "path": relative.as_posix(),
+            "role": operation.lower() + "_output",
+            "sha256": hashlib.sha256(artifact_path.read_bytes()).hexdigest(),
+        })
+        manifest["artifacts"] = retained
+    history = manifest.setdefault("pipeline_executions", [])
+    if not isinstance(history, list):
+        raise OrchestrationError("manifest pipeline_executions registry is malformed")
+    history.append({
+        "operation": operation,
+        "result": receipt.get("result"),
+        "authorization_id": receipt.get("authorization_id"),
+        "functional_receipt_sha256": receipt.get("receipt_sha256"),
+        "artifact_path": artifact.get("path") if isinstance(artifact, dict) else None,
+    })
+    manifest_path = root / "project.manifest.json"
+    fd, temporary_manifest = tempfile.mkstemp(prefix=".uf-manifest-", dir=root)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8") + b"\\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary_manifest, manifest_path)
+    except Exception:
+        try:
+            os.unlink(temporary_manifest)
+        except FileNotFoundError:
+            pass
+        raise
 
     # Seal the final workspace state after artifacts have been emitted, then verify every sealed file.
     sealed = seal_workspace(root)
