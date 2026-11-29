@@ -18,6 +18,15 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
     if variant not in {"normal", "boundary"}:
         return {"ok": False, "method": "unknown variant fails closed"}
 
+    if case_id == "MGL5-INF-0220":
+        if variant == "negative":
+            ok=observed.get("invalid_option_rejected") is True and observed.get("exit_code")!=0
+            return {"ok":ok,"method":"unshare invalid-option rejection"}
+        if variant == "boundary":
+            ok=observed.get("proc_readable") is True and isinstance(observed.get("self_namespace"),str) and observed.get("self_namespace").startswith("mnt:[")
+            return {"ok":ok,"method":"read-only namespace inode identity"}
+        ok=observed.get("namespace_diff_verified") is True and observed.get("child_namespace")!=observed.get("self_namespace")
+        return {"ok":ok,"method":"parent/child mount namespace inode comparison; no privileged changes to host"}
     if case_id == "MGL5-INF-0201":
         uname = platform.uname()
         source = Path(arguments.get("fixture", {}).get("os_release_path", "/etc/os-release"))
