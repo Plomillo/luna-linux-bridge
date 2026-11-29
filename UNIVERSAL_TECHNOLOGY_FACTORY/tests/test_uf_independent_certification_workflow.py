@@ -24,6 +24,17 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertNotIn("head_branch == 'uf/certification-chain-v1'", self.source)
         self.assertIn("permissions:\n  actions: read\n  contents: read", self.source)
 
+    def test_authority_jobs_verify_distinct_protected_environment_reviewers(self):
+        g23 = self.source.split("  g23-independent-readback:", 1)[1].split(
+            "  m17-verify:", 1
+        )[0]
+        g24 = self.source.split("  g24-independent-certification:", 1)[1]
+        for job in (g23, g24):
+            self.assertIn("administration: read", job)
+            self.assertIn("verify_uf_github_authority_environments.py", job)
+        self.assertIn("uf-authority-environment-policy.json", g23)
+        self.assertIn("uf-g24-environment-reviewer-policy.json", g24)
+
     def test_candidate_commit_is_bound_to_the_exact_producer_run(self):
         binding = self.source.split(
             "      - name: Bind candidate to the completed producer run", 1
