@@ -169,3 +169,7 @@ The common `run-pipeline` coordinator validates the saved function receipt and e
 ## Functional F06 dataset profiling
 
 F06 now includes a second operation beyond ingestion: schema-validated dataset profiling with duplicate-record detection, missingness/null counts, type drift, cardinality, candidate-key heuristics, numeric summaries and privacy-preserving categorical fingerprints. M16 creates a reproducible dataset/profile package; the orchestrator records each output and verifies hashes and ZIP integrity. The profile is descriptive and does not constitute semantic quality, fairness or representativeness certification.
+
+## Functional F14 MP4 inspection
+
+F14 now has an MP4-specific ISO-BMFF structural probe that checks box sizes/offsets and extracts movie duration, track handlers, declared sample-entry codec tags and sample counts. M27 supplies the container preflight and a separate hash-bound report is generated. This is not video decoding, frame rendering or general transcoding; WebM is not handled by this MP4-specific parser.
