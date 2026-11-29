@@ -582,3 +582,11 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - M19 now rejects tensor magnitudes and error thresholds above 1e100 before float conversion, preventing oversized JSON integers from escaping as uncaught conversion overflows.
 - Added negative tests for 1,000-digit integer inputs, oversized finite floats and oversized error thresholds.
 - CI evidence pending. This is input-safety hardening, not evidence of model quality or certification.
+
+## M02 — ejecución contrastada contra plan y artefactos (2026-11-29)
+
+- La planificación M02 devuelve el plan de entrega completo, vinculado a misión e ID de autorización; su SHA-256 cubre toda la estructura, no solo pasos y gates.
+- Se añadió `VALIDATE_EXECUTION`: verifica que el plan no haya cambiado, que el recibo pertenezca a la misma misión/autorización, que el runner sea el de aceptación UF y use una imagen fijada por digest, y que sus controles declarados coincidan con la política configurada.
+- La validación exige cobertura exacta de cada paso, restricción/gate, criterio de aceptación y entregable. Cada evidencia tiene contenido acotado cuyo SHA-256 se recalcula; cada artefacto se decodifica desde Base64 y su hash se vuelve a calcular.
+- Rechaza elementos omitidos, duplicados o desconocidos, planes incompletos, timestamps sin zona horaria, resultados contradictorios, imágenes mutables, aislamiento insuficiente y contenido alterado.
+- Distingue integridad de procedencia: `HASH_VERIFIED_UNATTESTED`, requiere atestación externa posterior y conserva `NOT_CERTIFIED`. Un recibo coherente no demuestra por sí solo quién ejecutó el runner ni sustituye M17.
