@@ -285,3 +285,15 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
 ```
 
 Each service declares a unique ID, a container image pinned by `@sha256:`, dependencies, host/container ports, CPU millicores, memory MB, and provided/required interface versions. The input also declares aggregate CPU/memory budgets. M03 resolves dependency order, M11 checks exact interface versions, M15 performs heuristic threat screening, and M16 packages Compose YAML, topology and threat-screen artifacts. The pipeline blocks invalid images, duplicate host ports, budget overruns and incompatible interfaces. It writes a package under `artifacts/infrastructure/` and evidence receipt. M15's security review is always retained as `REVIEW_REQUIRED`. No image is pulled, no cluster is contacted and no infrastructure is provisioned.
+
+## F13 hardware bill of materials
+
+Generate a dependency-aware, costed BOM package:
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
+  workspaces/UF-PROJ-0013 CREATE_HARDWARE_BOM hardware-auth.json \
+  --input hardware-bom.json
+```
+
+The input provides product name/revision, a USD budget and 1–256 component line items. Each line item includes reference, part number, manufacturer, description, quantity, unit cost, lead-time estimate, assembly dependencies and interface versions. M03 computes the assembly order, M11 checks exact interface versions, M15 screens third-party supply labels heuristically, and M16 packages the BOM CSV/JSON plus supply-chain screen. CSV formula-injection prefixes are neutralized. Output appears in `artifacts/hardware/`; evidence is recorded separately. The pipeline never purchases parts or validates electrical/mechanical/thermal safety.
