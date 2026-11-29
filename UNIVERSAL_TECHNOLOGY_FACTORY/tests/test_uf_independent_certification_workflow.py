@@ -30,7 +30,7 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         )[0]
         g24 = self.source.split("  g24-independent-certification:", 1)[1]
         for job in (g23, g24):
-            self.assertIn("administration: read", job)
+            self.assertIn("actions: read", job)
             self.assertIn("verify_uf_github_authority_environments.py", job)
         self.assertIn("uf-authority-environment-policy.json", g23)
         self.assertIn("uf-g24-environment-reviewer-policy.json", g24)
