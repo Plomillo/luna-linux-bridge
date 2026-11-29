@@ -356,3 +356,16 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Pruebas añadidas para detección de manipulación de salida/recibo, outputs múltiples y replay idempotente.
 - Límite: verificador interno separado del productor, no auditor externo, no prueba semántica del producto ni certificación.
 - Validación CI de esta tranche pendiente.
+
+## F06 dataset quality profiling — implementation slice
+
+- Added `runtime/data_profiling_pipeline.py`, wired into `run-pipeline PROFILE_DATASET`.
+- Loads workspace record schema and validates the supplied JSON-object dataset with M09 under exact M09/M16 authorization.
+- Computes row/field counts, duplicate-record count, missing/null counts, non-null distinct counts, type distributions, type drift, candidate-key heuristics, numeric min/max/mean and top-value frequency fingerprints.
+- Raw top categorical values are not copied into the profile; only SHA-256 fingerprints/frequencies are emitted.
+- M16 packages canonical dataset JSON plus profile; package members, content and hash are verified before publication.
+- Outputs: `artifacts/data/dataset.json`, `dataset-profile.json`, `dataset-profile-package.zip`; evidence `evidence/dataset-profile-receipt.json`.
+- Bounds: 1–100,000 records, 10 MB input, at most 256 fields. Duplicate keys and non-finite JSON values fail closed.
+- Tests cover schema validation, numeric summaries, candidate key, categorical redaction, package integrity, invalid data, duplicate keys, wrong authorization and end-to-end orchestrator sealing.
+- Scope: bounded single-file JSON profiling, not streaming/distributed ingestion, statistical representativeness/fairness or domain quality certification.
+- CI validation pending.
