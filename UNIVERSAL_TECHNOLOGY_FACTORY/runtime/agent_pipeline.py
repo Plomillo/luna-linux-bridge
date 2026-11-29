@@ -137,7 +137,7 @@ def run_agent_workflow(workspace: Path, workflow_path: Path, authorization: dict
             raise AgentPipelineError(f"steps[{index}].id is invalid")
         if step_id in by_id:
             raise AgentPipelineError(f"duplicate step id: {step_id}")
-        if tool not in _TOOL_ENGINES:
+        if not isinstance(tool, str) or tool not in _TOOL_ENGINES:
             raise AgentPipelineError(f"step {step_id} requests an unregistered tool")
         if not isinstance(payload, dict):
             raise AgentPipelineError(f"step {step_id} input must be an object")
@@ -242,9 +242,16 @@ def run_agent_workflow(workspace: Path, workflow_path: Path, authorization: dict
             "This receipt does not certify task correctness, safety or independent agent quality.",
         ],
     }
+    artifact_path = root / "artifacts" / "agent" / "agent-run.json"
+    artifact_bytes = json.dumps(result, ensure_ascii=False, indent=2).encode("utf-8") + b"\\n"
+    _atomic_write(artifact_path, artifact_bytes)
+    result["artifact"] = {
+        "path": "artifacts/agent/agent-run.json",
+        "size_bytes": len(artifact_bytes),
+        "sha256": hashlib.sha256(artifact_bytes).hexdigest(),
+    }
     result["receipt_sha256"] = hashlib.sha256(_canonical(result)).hexdigest()
-    _atomic_write(root / "artifacts" / "agent" / "agent-run.json", json.dumps(result, ensure_ascii=False, indent=2).encode("utf-8") + b"\n")
-    _atomic_write(root / "evidence" / "agent-run-receipt.json", json.dumps(result, ensure_ascii=False, indent=2).encode("utf-8") + b"\n")
+    _atomic_write(root / "evidence" / "agent-run-receipt.json", json.dumps(result, ensure_ascii=False, indent=2).encode("utf-8") + b"\\n")
     return result
 
 
