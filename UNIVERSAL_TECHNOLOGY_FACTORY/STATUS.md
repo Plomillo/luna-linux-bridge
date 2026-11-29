@@ -134,3 +134,13 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Controles: rechaza enlaces simbólicos al sellar, rutas relativas inseguras, artefactos ausentes, hashes divergentes y planes no vinculados a la misión.
 - La validación no ejecuta el producto, no evalúa criterios funcionales del dominio y no certifica.
 - Pruebas añadidas: sellado y validación, detección de manipulación y rechazo de workspace no sellado. Ejecución CI posterior pendiente.
+
+
+## Evidencia CI posterior a la ampliación de adaptadores y validación
+
+- GitHub Actions: [run 46207801135](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46207801135).
+- Resultado: PASS.
+- Validador de especificación: PASS.
+- Suite completa: 25 pruebas ejecutadas, 25 aprobadas.
+- Incluye cobertura de los doce adaptadores de arranque adicionales, sellado SHA-256, validación de workspace y detección de manipulación.
+- Alcance: valida integridad de especificación y comportamiento de los adaptadores/control de workspace cubiertos por las pruebas; no certifica los 27 motores ni productos finales de todas las familias.
