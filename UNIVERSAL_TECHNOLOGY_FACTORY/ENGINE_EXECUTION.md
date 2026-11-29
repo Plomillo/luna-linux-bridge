@@ -10,7 +10,7 @@
 - **M16 — Packaging:** creates deterministic ZIP packages from bounded base64 file inputs, with fixed timestamps and a content manifest; packages remain unsigned.
 - **M24 — Interoperability:** maps structured records using explicit field mappings and rejects missing fields or target collisions.
 - **M05 — OS image construction and inspection:** in addition to bounded image signature inspection, `BUILD_NEWC_INITRAMFS` creates deterministic `newc` CPIO archives from bounded file/directory entries, requires a safe executable top-level `/init`, and emits a content manifest plus image hash. The generated archive is re-opened by the independent `newc` parser in tests. Kernel bootability remains unverified; no OS kernel or userspace is built by this operation.
-- **M19 — Quantization:** performs symmetric signed-int8 quantization of supplied finite numeric tensors and measures reconstruction error against a caller-declared threshold.
+- **M19 — Quantization:** performs symmetric signed-int8 quantization of supplied finite numeric tensors bounded to magnitude 1e100 and measures reconstruction error against a finite, non-negative, bounded caller-declared threshold.
 - **M20 — Compression:** performs zlib lossless compression and verifies decompression round-trip integrity.
 - **M21 — Pruning:** computes the root-reachable component set and reports unreachable components as pruning candidates; no files are removed and behavioral equivalence is not asserted.
 - **M22 — Language engineering:** performs ordered-regex lexical analysis with bounded token rules and source offsets; potentially unsafe regex constructs are rejected.
