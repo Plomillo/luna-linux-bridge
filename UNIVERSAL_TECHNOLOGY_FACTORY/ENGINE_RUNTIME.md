@@ -29,7 +29,7 @@ work_order = dispatch_engine(
 print(work_order["work_order_sha256"])
 ```
 
-Every engine has a distinct contract. The dispatcher produces an auditable work order; it does not perform domain execution. Separately, M01's `process_engine` adapter uses a pinned quantized hs-embed-1 multilingual ONNX model with a checked-in bilingual labeled corpus, excludes held-out validation records from its prototypes, applies accuracy/coverage gates, and performs local clause-aware cosine classification with per-clause ranking evidence. Model and tokenizer digests are verified before inference. That inference is not execution authorization.
+Every engine has a distinct contract. The dispatcher produces an auditable work order; it does not perform domain execution. Separately, M01's `process_engine` adapter uses a local TF-IDF/LSA distributional model trained from the checked-in bilingual corpus with a checked-in bilingual labeled corpus, excludes held-out validation records from its prototypes, applies accuracy/coverage gates, and performs local clause-aware cosine classification with per-clause ranking evidence. Model and tokenizer digests are verified before inference. That inference is not execution authorization.
 
 ## State and safety boundary
 
@@ -38,7 +38,7 @@ Every engine has a distinct contract. The dispatcher produces an auditable work 
 | Registered engine contracts | 27/27 |
 | Planning/dispatch adapters | 27/27 implemented |
 | Limited deterministic specification processors | 27/27 implemented |
-| Bounded semantic inference | M01 only; pinned hs-embed-1 INT8 model with held-out corpus validation |
+| Bounded semantic inference | M01 only; local LSA model with held-out corpus validation and no pretrained weights |
 | Bounded in-process operations | 27/27 authenticated engine adapters; operations remain domain-bounded |
 | General domain execution engines | Not implemented |
 | Arbitrary command execution | Not authorized |
