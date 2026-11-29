@@ -294,6 +294,26 @@ class EngineProcessorTests(unittest.TestCase):
                 {"id": "b", "depends_on": ["a"]},
             ], "integration_constraints": {"network": "disabled"}})
 
+    def test_m14_assigns_stable_ids_and_keeps_criteria_unverified(self):
+        result = process_engine("M14", {
+            "acceptance_criteria": ["API responds 200", "No data loss"],
+            "test_subject": {"service": "api"},
+        })
+        matrix = result["verification_matrix"]
+        self.assertEqual([item["criterion_id"] for item in matrix], ["AC-001", "AC-002"])
+        self.assertTrue(all(item["status"] == "NOT_VERIFIED" for item in matrix))
+        self.assertTrue(all(item["evidence_refs"] == [] for item in matrix))
+
+    def test_m17_assigns_claim_ids_without_inventing_evidence(self):
+        result = process_engine("M17", {
+            "claims": ["Reproducible build", "No network access"],
+            "evidence_scope": {"release": "1.0"},
+        })
+        matrix = result["evidence_matrix"]
+        self.assertEqual([item["claim_id"] for item in matrix], ["CLM-001", "CLM-002"])
+        self.assertTrue(all(item["evidence"] == [] for item in matrix))
+        self.assertTrue(all(item["status"] == "EVIDENCE_REQUIRED" for item in matrix))
+
     def test_processor_rejects_non_json_values(self):
         with self.assertRaises(EngineDispatchError):
             process_engine("M01", {"request": object()})
