@@ -1,5 +1,9 @@
 # UF external certification runbook — G23 / M17 / G24
 
+## Main-branch producer trigger
+
+The producer workflow runs on pushes to `main` as well as the retained `uf/axiomatic-foundation-v1` maintenance branch. This is required because the privileged consumer accepts only successful producer runs whose `workflow_run.head_branch` is `main`. Pull-request validation remains separate: the merge commit pushed to `main` must receive its own producer run, and that completed run is the only event eligible to enter the protected G23/M17/G24 chain. `workflow_dispatch` remains available for a deliberate, authorized main-branch producer run.
+
 ## Current producer evidence baseline
 
 For each candidate release, select one completed UF specification workflow run and use only its artifacts. The release manifest and G23 bundle bind the exact candidate merge commit; never mix artifacts across runs or substitute the PR branch HEAD for the workflow candidate SHA. PR #207 records the latest observed run and artifact references as an operational snapshot.

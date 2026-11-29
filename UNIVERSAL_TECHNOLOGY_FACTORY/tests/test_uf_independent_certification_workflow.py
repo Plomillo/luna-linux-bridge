@@ -6,12 +6,14 @@ from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = REPOSITORY_ROOT / ".github" / "workflows" / "uf-independent-certification.yml"
+PRODUCER_WORKFLOW = REPOSITORY_ROOT / ".github" / "workflows" / "uf-spec-validation.yml"
 
 
 class IndependentCertificationWorkflowContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.source = WORKFLOW.read_text(encoding="utf-8")
+        cls.producer_source = PRODUCER_WORKFLOW.read_text(encoding="utf-8")
 
     def test_privileged_workflow_is_workflow_run_only(self):
         self.assertIn("workflow_run:", self.source)
@@ -21,6 +23,9 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertIn("github.event.workflow_run.head_branch == 'main'", self.source)
         self.assertNotIn("head_branch == 'uf/certification-chain-v1'", self.source)
         self.assertIn("permissions:\n  actions: read\n  contents: read", self.source)
+
+    def test_producer_runs_on_main_push(self):
+        self.assertIn("  push:\n    branches:\n      - main\n      - uf/axiomatic-foundation-v1", self.producer_source)
 
     def test_g23_and_g24_use_distinct_protected_environments(self):
         self.assertIn("environment: uf-g23-authority", self.source)
