@@ -515,3 +515,15 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Se añadió límite de 4096 elementos para colecciones especializadas y se conserva el límite global de 2 MB por payload.
 - Pruebas añadidas para trazabilidad M04, orden canónico, límites, hash determinista y ausencia de autorización.
 - Alcance honesto: esto fortalece planificación y trazabilidad para M04-M27; no completa por sí solo las implementaciones especializadas ni sustituye sus gates de ejecución/aceptación. CI de esta tranche pendiente.
+
+### Extensión M05, M08, M11, M14, M15 y M17
+
+- M05 asigna IDs estables a objetivos de plataforma y mantiene cada validación como `NOT_VALIDATED`.
+- M08 asigna IDs a criterios de evaluación; no declara entrenamiento ni evaluación completados.
+- M11 materializa aristas `depends_on`, rechaza referencias desconocidas y ciclos; cada arista permanece `DECLARED_NOT_VERIFIED`.
+- M14 asigna IDs `AC-NNN`, exige evidencia por criterio y conserva `NOT_VERIFIED`.
+- M15 asigna IDs `THR-NNN`; las amenazas quedan `NOT_ASSESSED`.
+- M17 asigna IDs `CLM-NNN`; no inventa evidencia y cada claim queda `EVIDENCE_REQUIRED`.
+- M04-M27 ahora materializan además `stage_records` con IDs estables, secuencia, ruta de procedencia, `NOT_STARTED` y autorización falsa.
+- Pruebas negativas y de invariantes añadidas para dependencias desconocidas/cíclicas, ausencia de evidencia, estados no verificados y etapas no ejecutadas.
+- La validación CI de la última tanda sigue pendiente.
