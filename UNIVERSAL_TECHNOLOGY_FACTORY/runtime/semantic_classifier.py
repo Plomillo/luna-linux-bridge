@@ -114,7 +114,7 @@ def _load_model(model_dir: str):
         tokenizer = Tokenizer.from_file(str(root / TOKENIZER_FILE))
     except Exception as exc:
         raise SemanticClassifierError(f"could not initialize pinned M01 ONNX model: {exc}") from exc
-    padding = tokenizer.get_padding()
+    padding = tokenizer.padding
     if padding is None:
         pad_token = "[PAD]" if tokenizer.token_to_id("[PAD]") is not None else "<pad>"
         pad_id = tokenizer.token_to_id(pad_token)
