@@ -215,7 +215,7 @@ def validate_functional_evidence(
     unhashed.pop("receipt_sha256", None)
     actual_hash = hashlib.sha256(_canonical(unhashed)).hexdigest()
     if actual_hash != supplied_hash:
-        raise IndependentValidationError("functional receipt self-hash does not verify")
+        raise IndependentValidationError(f"functional receipt self-hash does not verify (declared={supplied_hash}, computed={actual_hash})")
 
     candidates: dict[str, dict[str, Any]] = {}
     outputs = persisted.get("outputs", {})
