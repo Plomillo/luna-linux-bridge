@@ -194,7 +194,7 @@ The workflow is fail-closed and uses four isolated jobs:
 A repository administrator must configure both GitHub Actions environments before activation:
 
 - `uf-g23-authority`: required reviewers for the G23 authority; prevent self-review where the repository plan/settings permit; add environment secrets `UF_G23_VALIDATOR_SOURCE_COMMIT`, `UF_G23_VALIDATOR_DISTRIBUTION_SHA256`, `UF_G23_EVALUATOR_ID`, `UF_G23_PRIVATE_KEY_PEM`, and `UF_G23_KEY_ID`.
-- `uf-g24-authority`: a different required-reviewer set/approval path; add environment secrets `UF_G24_AUTHORITY_ID`, `UF_G24_PRIVATE_KEY_PEM`, `UF_G24_KEY_ID`, and `UF_G24_TRUST_STORE_SHA256`.
+- `uf-g24-authority`: a different required-reviewer set/approval path; add environment secrets `UF_G24_VALIDATOR_SOURCE_COMMIT`, `UF_G24_AUTHORITY_ID`, `UF_G24_PRIVATE_KEY_PEM`, `UF_G24_KEY_ID`, and `UF_G24_TRUST_STORE_SHA256`. The G24 source commit pin is configured independently in this environment; environment-scoped G23 secrets are not visible to G24 jobs.
 
 Do not put signing keys in ordinary repository secrets or variables. The private keys must be generated and retained by their respective authority owners. The G23 and G24 RSA public keys must be different. The G24 trust-store SHA-256 must be calculated from the exact canonical public trust-store bytes expected from the G24 key and pinned out of band before the workflow is enabled.
 
