@@ -60,3 +60,14 @@ Required fields: \`mission_id\` (UF-PROJ-NNNN), \`title\`, \`objective\`, \`oper
 ## Current boundary
 
 This runtime implements mission validation, planning, project scaffolding and the first concrete F02 Python software manufacturing adapter, not the 27 engine implementations. It is the initial operational control plane and workspace bootstrapper. Actual product manufacturing, execution adapters, resource scheduling, checkpoints/rollback and independent certification remain subsequent implementation milestones.
+
+
+## F06 data/knowledge manufacturing adapter
+
+Run:
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py manufacture-data UNIVERSAL_TECHNOLOGY_FACTORY/examples/data_knowledge_mission.json --workspace-root workspaces
+```
+
+The F06 adapter generates a JSON Schema record template, an empty dataset, a Python record validator, and validator tests. It rejects missions outside the F06 manufacturing scope. It does not infer domain-specific fields, execute generated code, ingest external data, or certify the product.
