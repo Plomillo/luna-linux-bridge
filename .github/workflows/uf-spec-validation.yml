@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install pinned M01 semantic runtime
-        run: python -m pip install --disable-pip-version-check "fastembed==0.9.1"
+        run: python -m pip install --disable-pip-version-check "onnxruntime==1.22.0" "tokenizers==0.22.1" "huggingface-hub==0.36.0"
       - name: Provision pinned M01 semantic model
         run: |
           python UNIVERSAL_TECHNOLOGY_FACTORY/tools/provision_m01_model.py --model-dir "$RUNNER_TEMP/uf-m01-model"
