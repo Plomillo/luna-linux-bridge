@@ -1770,7 +1770,7 @@ class OSPipelineTests(unittest.TestCase):
             workspace = self._workspace(root / "workspaces")
             rootfs = root / "rootfs"
             rootfs.mkdir()
-            (rootfs / "init").write_text("#!/bin/sh\\ntrue\\n", encoding="utf-8")
+            (rootfs / "init").write_text("#!/bin/sh\ntrue\n", encoding="utf-8")
             with self.assertRaisesRegex(OSPipelineError, "interpreter is missing"):
                 build_linux_initramfs(workspace, rootfs, self._authorization())
             (rootfs / "bin").mkdir()
