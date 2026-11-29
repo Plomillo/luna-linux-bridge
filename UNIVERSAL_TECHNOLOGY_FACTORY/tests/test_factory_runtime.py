@@ -1222,6 +1222,11 @@ class DocumentPipelineTests(unittest.TestCase):
             source.write_text(json.dumps(spec), encoding="utf-8")
             with self.assertRaises(DocumentPipelineError):
                 render_document(workspace, source, self._authorization())
+            spec = self._specification()
+            spec["sources"][0]["uri"] = "https://user:secret@example.org/reference"
+            source.write_text(json.dumps(spec), encoding="utf-8")
+            with self.assertRaises(DocumentPipelineError):
+                render_document(workspace, source, self._authorization())
             source.write_text('{"title":"x","title":"y"}', encoding="utf-8")
             with self.assertRaises(DocumentPipelineError):
                 render_document(workspace, source, self._authorization())
