@@ -112,6 +112,14 @@ def http_probe(case_id: str, variant: str, fixture: dict) -> dict:
             self._send(404, b"")
 
         def do_POST(self):
+            if case_id == "MGL5-INF-0276":
+                declared = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(declared)
+                if len(raw) != declared:
+                    self._send(400, b"length-mismatch-rejected", {"Content-Type": "text/plain"})
+                else:
+                    self._send(200, b"length-valid", {"Content-Type": "text/plain"})
+                return
             if case_id != "MGL5-INF-0273":
                 self._send(405, b"")
                 return
