@@ -290,6 +290,20 @@ class EngineExecutionTests(unittest.TestCase):
         result = execute_engine("M22", "UF-PROJ-9001", {"source": "12 + 30", "token_specs": specs}, auth("M22"))["result"]
         self.assertEqual([x["type"] for x in result["tokens"]], ["NUMBER", "PLUS", "NUMBER"])
 
+    def test_m22_rejects_quantified_alternation_groups(self):
+        with self.assertRaisesRegex(EngineExecutionError, "unsafe or overly complex"):
+            execute_engine("M22", "UF-PROJ-9001", {
+                "source": "a" * 1000,
+                "token_specs": [{"name": "AMBIGUOUS", "pattern": "(a|aa)+$"}],
+            }, auth("M22"))
+
+    def test_m22_rejects_excessive_quantifier_complexity(self):
+        with self.assertRaisesRegex(EngineExecutionError, "unsafe or overly complex"):
+            execute_engine("M22", "UF-PROJ-9001", {
+                "source": "a",
+                "token_specs": [{"name": "COMPLEX", "pattern": "a" + "?" * 33}],
+            }, auth("M22"))
+
     def test_m23_compiles_and_executes_safe_arithmetic_bytecode(self):
         result = execute_engine("M23", "UF-PROJ-9001", {"expression": "(x + 2) * 3", "variables": {"x": 4}}, auth("M23"))["result"]
         self.assertEqual(result["result_value"], 18)
