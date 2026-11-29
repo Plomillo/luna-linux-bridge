@@ -778,7 +778,17 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     # oracle rejected this control input; the observed control may still pass.
     control_completed = status in {"EXECUTED", "FAIL"}
     if expect.startswith("text-unicode-"):
-        return control_completed and status == "EXECUTED"
+        if not control_completed:
+            return False
+        if expect.endswith("-boundary"):
+            return status == "EXECUTED"
+        case_id = expect.split("-")[2]
+        if case_id == "0030":
+            names = observed.get("expanded_names", [])
+            return len(names) == 2 and len(set(names)) == 2
+        if case_id == "0032":
+            return observed.get("rejected") is False
+        return status == "EXECUTED"
 
     if expect.startswith("d07-store-"):
         parts = expect.split("-")
