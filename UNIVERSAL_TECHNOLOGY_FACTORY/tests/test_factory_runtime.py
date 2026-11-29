@@ -1,0 +1,68 @@
+import sys
+import unittest
+from pathlib import Path
+
+UF_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(UF_ROOT))
+
+from runtime.uf_factory import MissionError, create_plan, validate_mission, verify_plan
+
+
+def mission(**overrides):
+    value = {
+        "mission_id": "UF-PROJ-0001",
+        "title": "Create a cross-platform utility",
+        "objective": "Manufacture a tested software utility",
+        "operation": "manufacture",
+        "product_families": ["F02"],
+        "knowledge_domains": ["D01"],
+        "acceptance_criteria": ["CLI starts", "Unit tests pass"],
+        "constraints": ["No modification outside project workspace"],
+    }
+    value.update(overrides)
+    return value
+
+
+class FactoryRuntimeTests(unittest.TestCase):
+    def test_valid_mission_generates_deterministic_engine_selection(self):
+        plan = create_plan(mission())
+        self.assertIn("M04", plan["selected_engines"])
+        self.assertIn("M14", plan["selected_engines"])
+        self.assertFalse(plan["execution_authorized"])
+        self.assertEqual(plan["certification_status"], "NOT_APPLICABLE")
+        self.assertTrue(verify_plan(plan))
+
+    def test_multimedia_selects_media_engines_and_contract(self):
+        plan = create_plan(mission(product_families=["F14"], knowledge_domains=["D07"]))
+        self.assertTrue({"M25", "M26", "M27"}.issubset(plan["selected_engines"]))
+        self.assertIn("C11", plan["contracts"])
+
+    def test_repair_requires_versioned_source_artifact(self):
+        with self.assertRaises(MissionError):
+            validate_mission(mission(operation="repair"))
+        valid = mission(operation="repair", source_artifact={"uri": "workspace/app", "version": "1.0.0"})
+        self.assertEqual(validate_mission(valid)["operation_id"], "O02")
+
+    def test_unknown_identifier_fails_closed(self):
+        with self.assertRaises(MissionError):
+            validate_mission(mission(product_families=["F99"]))
+
+    def test_acceptance_criteria_are_mandatory(self):
+        with self.assertRaises(MissionError):
+            validate_mission(mission(acceptance_criteria=[]))
+
+    def test_plan_tampering_is_detected(self):
+        plan = create_plan(mission())
+        plan["selected_engines"].append("M27")
+        with self.assertRaises(MissionError):
+            verify_plan(plan)
+
+    def test_planner_never_authorizes_execution(self):
+        plan = create_plan(mission())
+        plan["execution_authorized"] = True
+        with self.assertRaises(MissionError):
+            verify_plan(plan)
+
+
+if __name__ == "__main__":
+    unittest.main()
