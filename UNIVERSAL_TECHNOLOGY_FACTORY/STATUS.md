@@ -16,7 +16,8 @@ Rama: `uf/axiomatic-foundation-v1`
 | Dominios D01–D08 | SPECIFIED |
 | Contratos C01–C12 | SPECIFIED |
 | Modalidades O01–O05 | SPECIFIED |
-| Implementación de motores | NOT IMPLEMENTED |
+| Procesadores deterministas limitados M01–M27 | IMPLEMENTED — 27/27; CI 55/55 PASS |
+| Ejecución especializada completa M01–M27 | NOT IMPLEMENTED |
 | Ejecución real de pipelines | NOT IMPLEMENTED |
 | Certificación funcional de UF | NOT CERTIFIED |
 
@@ -144,3 +145,18 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Suite completa: 25 pruebas ejecutadas, 25 aprobadas.
 - Incluye cobertura de los doce adaptadores de arranque adicionales, sellado SHA-256, validación de workspace y detección de manipulación.
 - Alcance: valida integridad de especificación y comportamiento de los adaptadores/control de workspace cubiertos por las pruebas; no certifica los 27 motores ni productos finales de todas las familias.
+
+
+## Implementación de procesadores deterministas M01–M27 — V1 inicial
+
+- Registro canónico: 27/27 contratos preservados.
+- Procesadores: `runtime/engine_processors.py`, con una ruta de procesamiento limitada por cada ID M01–M27.
+- Despacho: `runtime/engine_runtime.py`, con órdenes de trabajo hash-bound y autorización de ejecución bloqueada.
+- Resultados: especificaciones, planes, matrices, inventarios y controles tipados; no ejecución especializada de productos.
+- Controles: payload JSON de máximo 2 MB; rechazo de entradas no serializables; detección de dependencias desconocidas, duplicadas y cíclicas; orden topológico determinista; matriz M24 limitada a 4096 pares.
+- Evidencia automatizada: GitHub Actions [UF specification validation #151](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46209195892), PASS.
+- Validador de especificación: PASS.
+- Suite completa: 55 pruebas ejecutadas, 55 aprobadas.
+- Commit validado: `6f03e2b21acf4d93fd6df062eee3d0ee92c8cf68`.
+- PR: [#206](https://github.com/Plomillo/luna-linux-bridge/pull/206), abierta, draft, sin fusionar.
+- Límite: estos procesadores no constituyen motores de ejecución especializados completos. Construcción de SO, entrenamiento de modelos, compilación, instalación, reparación, despliegue, render multimedia, aislamiento, validación funcional de productos y certificación siguen pendientes.
