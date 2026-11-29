@@ -81,8 +81,7 @@ def write_json(path: Path, value):
 
 
 def make_release_fixture(root: Path) -> tuple[Path, Path, str, str]:
-    evidence = root / "evidence-reports"
-    evidence.mkdir()
+    evidence = root
     candidate = "a" * 40
     parsed = {}
     entries = []
