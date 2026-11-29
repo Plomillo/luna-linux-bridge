@@ -10,7 +10,7 @@ import sqlite3
 import tempfile
 
 
-_CASES = {"MGL5-INF-0322", "MGL5-INF-0323", "MGL5-INF-0324", "MGL5-INF-0325", "MGL5-INF-0326", "MGL5-INF-0335", "MGL5-INF-0339"}
+_CASES = {"MGL5-INF-0322", "MGL5-INF-0323", "MGL5-INF-0324", "MGL5-INF-0325", "MGL5-INF-0326", "MGL5-INF-0327", "MGL5-INF-0328", "MGL5-INF-0329", "MGL5-INF-0335", "MGL5-INF-0339"}
 
 
 def storage_probe(case_id: str, variant: str, fixture: dict) -> dict:
