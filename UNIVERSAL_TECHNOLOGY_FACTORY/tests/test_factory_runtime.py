@@ -213,3 +213,35 @@ class FactoryRuntimeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PythonPipelineTests(unittest.TestCase):
+    def test_authorized_pipeline_compiles_tests_and_emits_zip_receipt(self):
+        from runtime.software_pipeline import verify_python_workspace
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = manufacture_python_software(mission(), Path(temp))
+            auth = {"approved": True, "mission_id": "UF-PROJ-0001", "operation": "VERIFY_PYTHON_PRODUCT", "authorization_id": "TEST-AUTH-01"}
+            receipt = verify_python_workspace(workspace, auth)
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertTrue(receipt["tests_executed"])
+            self.assertEqual(receipt["artifact"]["sha256"], hashlib.sha256((workspace / "artifacts" / "python-product.zip").read_bytes()).hexdigest())
+            self.assertTrue((workspace / "evidence" / "python-pipeline-receipt.json").is_file())
+            self.assertIn("not OS sandboxed", receipt["limitations"][0])
+
+    def test_pipeline_rejects_missing_or_wrong_authorization(self):
+        from runtime.software_pipeline import verify_python_workspace, PipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = manufacture_python_software(mission(), Path(temp))
+            with self.assertRaises(PipelineError):
+                verify_python_workspace(workspace, {"approved": False, "mission_id": "UF-PROJ-0001", "operation": "VERIFY_PYTHON_PRODUCT", "authorization_id": "NO"})
+            with self.assertRaises(PipelineError):
+                verify_python_workspace(workspace, {"approved": True, "mission_id": "UF-PROJ-9999", "operation": "VERIFY_PYTHON_PRODUCT", "authorization_id": "WRONG"})
+
+    def test_pipeline_rejects_non_python_adapter(self):
+        from runtime.software_pipeline import verify_python_workspace, PipelineError
+        request = mission(mission_id="UF-PROJ-0002", product_families=["F06"], knowledge_domains=["D01", "D08"])
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = manufacture_data_knowledge(request, Path(temp))
+            auth = {"approved": True, "mission_id": "UF-PROJ-0002", "operation": "VERIFY_PYTHON_PRODUCT", "authorization_id": "TEST-AUTH-02"}
+            with self.assertRaises(PipelineError):
+                verify_python_workspace(workspace, auth)
