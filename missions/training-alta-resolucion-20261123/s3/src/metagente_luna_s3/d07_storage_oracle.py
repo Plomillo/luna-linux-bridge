@@ -58,6 +58,25 @@ def storage_oracle(arguments: dict, observed: dict) -> dict:
     elif case_id == "MGL5-INF-0335":
         expected_corrupt = variant != "negative"
         checks = [observed.get("copy_only") is True, observed.get("source_unchanged") is True, observed.get("corruption_applied") is expected_corrupt, observed.get("integrity_failed") is expected_corrupt, bool(observed.get("messages")), observed.get("source_hash_stable") is True, observed.get("corruption_offset") == (None if variant == "negative" else 100 if variant == "boundary" else 4096)]
+    elif case_id == "MGL5-INF-0330":
+        expected_rows = [[1, "legacy"]] if variant != "boundary" else []
+        if variant == "negative":
+            checks = [
+                observed.get("rejected") is True,
+                observed.get("migration_reversed") is False,
+                observed.get("columns") == ["id", "name"],
+                observed.get("rows") == expected_rows,
+                observed.get("legacy_preserved") is True,
+            ]
+        else:
+            checks = [
+                observed.get("rejected") is False,
+                observed.get("migration_reversed") is True,
+                observed.get("columns") == ["id", "name"],
+                observed.get("rows") == expected_rows,
+                observed.get("row_count") == len(expected_rows),
+                observed.get("legacy_preserved") is True,
+            ]
     elif case_id == "MGL5-INF-0339":
         expected_divergence = variant == "normal"
         expected_values = ["alpha", "beta"] if expected_divergence else ["", ""] if variant == "boundary" else ["alpha", "alpha"]
