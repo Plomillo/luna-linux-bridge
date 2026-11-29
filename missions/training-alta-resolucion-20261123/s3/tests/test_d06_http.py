@@ -7,14 +7,14 @@ from metagente_luna_s4.runner import execute
 
 
 def test_http_normal_cases_have_three_stable_loopback_runs():
-    assert len(CASES) == 8
+    assert len(CASES) == 9
     stable_fields = (
         "status", "body_hex", "parsed_json", "contract_ok",
         "resource_count", "resources", "statuses", "final_value", "version",
         "write_requests", "redirect_chain", "redirect_hops", "cycle_detected",
         "final_status", "decompressed_hex", "decompress_ok", "accept_encoding_sent", "first_status",
         "second_status", "cached_body_reused", "reused_body_hex", "range_header", "body_length",
-        "expected_body_hex", "decoded", "chunked_header", "three_chunks_fixture",
+        "expected_body_hex", "decoded", "chunked_header", "three_chunks_fixture", "declared_length", "actual_length", "length_mismatch",
     )
     for spec in CASES:
         snapshots = []
