@@ -76,7 +76,8 @@ def main() -> int:
     cases: list[dict] = []
 
     first = run_graph(graph("2+3*4"))
-    assert first["result"] == "PASS" and first["execution_performed"] is True
+    if first.get("result") != "PASS" or first.get("execution_performed") is not True:
+        raise AssertionError("positive M22-M23-M24 chain did not execute: " + json.dumps(first, sort_keys=True))
     assert [item["engine_id"] for item in first["execution_order"]] == ["M22", "M23", "M24"]
     lexical = first["component_receipts"]["lex-source"]["result"]
     compiled = first["component_receipts"]["compile-expression"]["result"]
