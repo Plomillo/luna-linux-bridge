@@ -32,6 +32,8 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertIn("UF_G23_VALIDATOR_DISTRIBUTION_SHA256", preflight)
         self.assertIn("UF_G24_TRUST_STORE_SHA256", preflight)
         self.assertIn("verify_uf_github_authority_environments.py", preflight)
+        self.assertIn("Checkout trusted main-branch policy verifier", preflight)
+        self.assertIn("persist-credentials: false", preflight)
         self.assertIn("uf-authority-chain-preflight", preflight)
         self.assertIn('"certification_status": "NOT_CERTIFIED"', preflight)
         self.assertIn("needs: authority-chain-preflight", self.source)
