@@ -144,3 +144,7 @@ F08 now creates a reproducible, digest-pinned Docker Compose topology and infras
 ## Functional F13 hardware BOM manufacturing package
 
 F13 now validates component references, quantities, unit costs, extended totals, budget ceiling, assembly dependencies and exact interface versions. It emits a CSV/JSON BOM and deterministic ZIP manufacturing package, with M15 supply-chain screening retained as a human review gate. This does not purchase, fabricate, assemble or physically certify hardware.
+
+## Functional F11 event automation
+
+F11 now evaluates a supplied event against exact-match rules, runs an authorized dependency DAG through five built-in UF engine actions, and records successful event IDs in a local replay ledger. M07 gates tools and M03 determines order; blocked and failed runs remain retryable. This does not provide a scheduler, external webhook listener, distributed queue or external side effects.
