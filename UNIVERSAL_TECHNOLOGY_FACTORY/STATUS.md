@@ -123,3 +123,14 @@ Se incorporó `manufacture-template` para las doce familias que no tenían adapt
 - F14 multimedia: storyboard, registro de activos y especificación de render.
 
 Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paquetes de arranque tipados; no afirma que un SO, modelo IA, agente, lenguaje, hardware o pieza multimedia esté terminado. La ingeniería específica, ejecución, pruebas de producto y certificación siguen siendo gates separados.
+
+
+## Sellado e integridad de artefactos — V1
+
+- Comandos: `seal-workspace` y `validate-workspace`.
+- Sellado: registra SHA-256 de misión, plan, README y artefactos generados en el manifiesto.
+- Validación: verifica correspondencia misión-plan, hash del plan, bloqueo de ejecución, presencia de artefactos esenciales e integridad de cada archivo sellado.
+- Evidencia: `evidence/workspace-validation.json`, con alcance y limitaciones explícitas.
+- Controles: rechaza enlaces simbólicos al sellar, rutas relativas inseguras, artefactos ausentes, hashes divergentes y planes no vinculados a la misión.
+- La validación no ejecuta el producto, no evalúa criterios funcionales del dominio y no certifica.
+- Pruebas añadidas: sellado y validación, detección de manipulación y rechazo de workspace no sellado. Ejecución CI posterior pendiente.
