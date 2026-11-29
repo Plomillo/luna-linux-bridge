@@ -45,8 +45,49 @@
       "remediation_status": "COMMITTED_PENDING_EXACT_HEAD_CI_AND_RESTRICTED_VALIDATION",
       "execution_credit_from_prior_run": 0,
       "next_gate": "Exact-head unit/adversarial + restricted population + independent validation"
+    },
+    {
+      "case_id": "MGL5-INF-0265",
+      "domain": "D06",
+      "source_operation": "Probar puerto TCP cerrado en loopback y clasificar ECONNREFUSED.",
+      "normal_plan": "AUTHORED_AND_COVERAGE_READY",
+      "negative_control": "AUTHORED",
+      "boundary_control": "AUTHORED",
+      "independent_oracle": "REGISTERED",
+      "prior_compiler_status": "OMITTED_FROM_CASE_SPECS",
+      "remediation": "Include D06_TCP in executable-plan compiler and compare exact compiler IDs to coverage-ready IDs.",
+      "remediation_status": "COMMITTED_PENDING_EXACT_HEAD_VALIDATION",
+      "execution_credit_from_prior_run": 0,
+      "next_gate": "Exact-head compiler output must include INF-0265; restricted execution and independent validation must accept its evidence."
     }
   ],
   "c05_status": "NOT_PASSED",
-  "certification_claimed": false
+  "certification_claimed": false,
+  "compiler_reconciliation": {
+    "inspected_parent_head": "df667e1a778fe4324d71b46a31662f25ad8b40d5",
+    "coverage_matrix": {
+      "ready_for_execution": 321,
+      "blocked": 679,
+      "status": "SOURCE_BOUND_COVERAGE_INVENTORY_NOT_EXECUTION"
+    },
+    "prior_executable_compiler": {
+      "compiled_executable_plans": 320,
+      "not_in_plan_set": 680,
+      "run_id": 46228987587
+    },
+    "divergence_case_id": "MGL5-INF-0265",
+    "root_cause": "D06_TCP was present in the coverage matrix but omitted from build_c05_executable_plans.py CASE_SPECS.",
+    "remediation": "Import d06_tcp_batch.CASES as D06_TCP, add it to CASE_SPECS, and assert exact compiler/matrix case-ID equality.",
+    "remediation_status": "COMMITTED_PENDING_EXACT_HEAD_CI_AND_RESTRICTED_VALIDATION",
+    "unit_ci_parent_runs": [
+      46280155271,
+      46280162456
+    ],
+    "unit_ci_result": "205 passed; Ruff passed",
+    "restricted_parent_runs_in_progress": [
+      46280155219,
+      46280162545
+    ],
+    "execution_credit_for_inf_0265": 0
+  }
 }

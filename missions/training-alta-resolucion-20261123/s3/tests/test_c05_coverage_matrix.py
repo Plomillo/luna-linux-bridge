@@ -68,3 +68,22 @@ def test_coverage_matrix_identifies_missing_plan_and_control_reasons():
 def test_require_complete_gate_fails_closed_for_incomplete_population(monkeypatch):
     monkeypatch.setattr("sys.argv", ["build_c05_coverage_matrix.py", "--require-complete"])
     assert coverage.main() == 1
+
+
+def test_executable_plan_compiler_matches_all_coverage_ready_case_ids():
+    plan_script = Path(__file__).parents[1] / "scripts" / "build_c05_executable_plans.py"
+    plan_spec = importlib.util.spec_from_file_location("build_c05_executable_plans", plan_script)
+    assert plan_spec is not None and plan_spec.loader is not None
+    plan_compiler = importlib.util.module_from_spec(plan_spec)
+    plan_spec.loader.exec_module(plan_compiler)
+
+    plans, report = plan_compiler.compile_plans()
+    rows, _ = coverage.build()
+    expected_ids = {row["CASE_ID"] for row in rows if row["ready_for_execution"]}
+    compiled_ids = {plan["CASE_ID"] for plan in plans}
+
+    assert compiled_ids == expected_ids
+    assert "MGL5-INF-0265" in compiled_ids
+    assert report["compiled_executable_plans"] == 321
+    assert report["not_in_plan_set"] == 679
+    assert report["skipped_specs"] == 0

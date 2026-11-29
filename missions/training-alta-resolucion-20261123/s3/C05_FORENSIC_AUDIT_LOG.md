@@ -44,3 +44,13 @@ Expand the executable-plan backlog with the next source-bound case(s), including
 - Remediation in this commit: make INF-0327's boundary fixture a one-row zero-value case; derive the executor's expected committed row from its typed fixture; correct the normal oracle's MVCC expectations; independently recompute all D07 storage control expectations inside `independent_validator.py` without importing the primary storage oracle; add regression tests including a monkeypatched oracle-dependency guard.
 - No new case ID was added in this repair. The compiler count remains 320 until an exact-head workflow confirms otherwise. No execution credit is assigned to INF-0327 from the prior failed run. C05 remains `NOT_PASSED`.
 - Evidence: [restricted run](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46228987587), [independent validation](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46228987613), [PR #205](https://github.com/Plomillo/luna-linux-bridge/pull/205).
+
+
+## Audit entry: 2026-11-29T12:48:30-03:00 — reconcile coverage matrix and executable-plan compiler
+
+- Exact candidate inspected: `df667e1a778fe4324d71b46a31662f25ad8b40d5` on PR #205 branch `work/c05-animal-inf0065-apk-inventory-20261128`.
+- Unit/adversarial CI runs `46280155271` and `46280162456` completed successfully: Ruff passed and `205 passed, 9 warnings`. The coverage matrix artifact/log reports 321 ready plans and 679 blocked cases.
+- Forensic comparison found the reason the prior restricted compiler census was 320 while the coverage matrix was 321: `build_c05_coverage_matrix.py` included `D06_TCP`, but `build_c05_executable_plans.py` omitted both the `d06_tcp_batch.CASES` import and that list from `CASE_SPECS`. The missing compiler case is `MGL5-INF-0265` (loopback TCP refusal); its normal plan, capability, negative control, boundary control and independent oracle are already authored.
+- Corrective change in this commit: add `D06_TCP` to the executable compiler and add a regression that compares the compiler's exact case-ID set with all coverage-matrix `ready_for_execution` IDs. The test pins 321 compiled IDs, 679 outside the plan set, and requires INF-0265 to be present. Any future compiler/matrix drift now fails CI.
+- The previous 320-plan restricted result remains historical evidence only. Restricted runs `46280155219` and `46280162545` for parent commit `df667e1` were still in progress when this audit delta was recorded; they are not evidence for the new compiler fix. New exact-head hosted execution and independent validation are required.
+- No new source case was authored in this delta; one already-ready plan was omitted by the compiler. No NOT_RUN case receives execution credit. C05 remains `NOT_PASSED`.

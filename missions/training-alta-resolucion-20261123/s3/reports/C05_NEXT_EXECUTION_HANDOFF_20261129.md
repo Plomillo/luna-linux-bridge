@@ -31,3 +31,9 @@
 - Reconcile the PR description's candidate count against the compiler artifact; the last completed compiler log said 320, not the 321 claimed in the PR narrative.
 - Continue the highest-risk unplanned domain from the generated per-case blocker inventory after the INF-0327 gate is clean. Do not merge or certify C05.
 
+
+## Additional compiler/matrix divergence found on 2026-11-29
+
+The parent-head unit CI completed with **205 tests passed** and Ruff clean. The coverage matrix reported **321 ready / 679 blocked**, but the previous restricted compiler run reported only 320 plans. Root cause: the coverage script included `D06_TCP`, while the executable-plan compiler omitted it. This excluded the already-authored case **INF-0265**.
+
+The next commit adds D06_TCP to `CASE_SPECS` and a regression test requiring exact equality between coverage-ready IDs and compiled plan IDs (321 expected, 679 outside the plan set). The current restricted run on parent commit `df667e1` is not evidence for this compiler fix. Require a fresh exact-head compiler result and hosted restricted run before counting INF-0265.
