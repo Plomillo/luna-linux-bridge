@@ -652,6 +652,8 @@ def _build() -> None:
     _add("MGL5-INF-0274", "boundary", "d06_http_probe", {"case_id":"MGL5-INF-0274","variant":"boundary","fixture":{"timeout_seconds":2.0}}, "d06-http-0274-boundary")
     _add("MGL5-INF-0275", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0275","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0275-negative")
     _add("MGL5-INF-0275", "boundary", "d06_http_probe", {"case_id":"MGL5-INF-0275","variant":"boundary","fixture":{"timeout_seconds":2.0}}, "d06-http-0275-boundary")
+    _add("MGL5-INF-0276", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0276","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0276-negative")
+    _add("MGL5-INF-0276", "boundary", "d06_http_probe", {"case_id":"MGL5-INF-0276","variant":"boundary","fixture":{"timeout_seconds":2.0}}, "d06-http-0276-boundary")
     _add("MGL5-INF-0277", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0277","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0277-negative")
     _add("MGL5-INF-0277", "boundary", "d06_http_probe", {"case_id":"MGL5-INF-0277","variant":"boundary","fixture":{"timeout_seconds":2.0}}, "d06-http-0277-boundary")
     _add("MGL5-INF-0278", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0278","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0278-negative")
