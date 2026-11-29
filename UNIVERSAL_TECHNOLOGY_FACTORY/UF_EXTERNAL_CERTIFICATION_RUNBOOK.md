@@ -32,6 +32,14 @@ sha256sum /secure-output/uf-g23-validator-distribution.zip
 
 The archive inventory binds both source files to the exact `source_commit`; the evaluator must verify that it matches the reviewed commit. The builder prints the archive SHA-256, size, inventory SHA-256 and the mandatory `REQUIRES_OUT_OF_BAND_SHA256_PIN` status. The independent G23 authority must inspect the source, reproduce the archive, compare the digest through an authenticated channel, and pin that digest outside the candidate repository before relying on this distribution. A digest copied only from the candidate PR, its workflow, or its artifact metadata is not an independent trust decision. The G23 evaluator must record the pinned distribution digest and use it as `--validator-trust-root-sha`. The distribution builder itself is not the validator and its PASS does not establish trust.
 
+
+## Producer-side real-bundle preflight
+
+The producer workflow now runs `validate_uf_g23_release.py` against the actual manifest, 24 report files and generated ZIP bundle after building the validator distribution. It records a separate `uf-g23-producer-preflight-unattested` artifact. This catches path, inventory, byte-binding and validator-operability defects against real workflow output rather than fixtures alone.
+
+This preflight is explicitly **not independent G23**: it executes code from the candidate workflow and uses the candidate-built distribution digest. It remains `UNATTESTED` and `NOT_CERTIFIED`. The external G23 evaluator must still reproduce the distribution, pin its digest out of band, independently obtain the candidate evidence, and rerun the validator in a separately controlled read-only environment before signing.
+
+
 ## Evidence acquisition and G23
 
 1. Select the exact completed UF specification workflow run for the candidate commit under review. Do not mix evidence from different runs or commits.
