@@ -85,7 +85,7 @@ Seven additional plans were appended for INF-0257–0263. They use a local UDP D
 
 ## D06 HTTP implementation appended
 
-Seven additional HTTP plans were appended for INF-0272–0275 and INF-0278–0280. A local server binds only to 127.0.0.1. The cases cover JSON GET contract, POST exactly-one-resource semantics, PUT idempotence, redirect-chain/cycle handling, gzip decompression, ETag/304 cache reuse, and byte-range 206 responses. Each has a normal plan and distinct negative/boundary controls with an independent oracle. HTTP Content-Length mismatch and chunked transfer/trailer cases INF-0276–0277 remain unimplemented and are explicitly not counted in the 277 plans.
+Seven additional HTTP plans were appended for INF-0272–0275 and INF-0278–0280. A local server binds only to 127.0.0.1. The cases cover JSON GET contract, POST exactly-one-resource semantics, PUT idempotence, redirect-chain/cycle handling, gzip decompression, ETag/304 cache reuse, and byte-range 206 responses. Each has a normal plan and distinct negative/boundary controls with an independent oracle. HTTP Content-Length mismatch (INF-0276) and chunked transfer/trailer reconstruction (INF-0277) have since been added to the typed D06 batch, controls, executor, independent oracle, and regression suite. Their authored-plan census and execution evidence are pending exact-head validation; do not count them as certified.
 
 ## D10 Git initialization plan
 
@@ -110,3 +110,8 @@ The exact candidate validation identified two Ruff-only issues before tests ran:
 ## Execution-session note
 
 This audit is not certification evidence. INF-0276 and INF-0277 remain pending plan materialization and execution evidence; no implementation or run is claimed by this note.
+
+
+## Latest append-only D06 delta
+
+INF-0276 and INF-0277 were implemented on the PR branch in the HTTP executor, typed batch, control catalog, case oracle, independent control adjudicator, and three-repeat regression tests. The HTTP regression suite now declares nine normal cases (the prior seven plus these two). Exact-head CI/status checks remain absent from the GitHub integration response, so neither the plan census nor test/population status is updated on this basis. C05 remains NOT_PASSED.
