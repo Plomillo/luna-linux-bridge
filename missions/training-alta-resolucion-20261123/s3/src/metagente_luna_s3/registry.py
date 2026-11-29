@@ -45,6 +45,8 @@ from metagente_luna_s3 import (
     d07_advanced_oracle,
     d07_database_exec,
     d07_database_oracle,
+    d07_storage_exec,
+    d07_storage_oracle,
     d10_git_exec,
     d10_git_oracle,
     format_exec,
