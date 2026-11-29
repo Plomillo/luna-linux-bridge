@@ -3,6 +3,8 @@ import hashlib
 import importlib.util
 import io
 import zipfile
+import zlib
+import wave
 import struct
 import sys
 import unittest
@@ -19,6 +21,64 @@ def auth(engine, mission="UF-PROJ-9001"):
 
 
 class EngineExecutionTests(unittest.TestCase):
+    def test_m05_inspects_squashfs_image_signature_and_hash(self):
+        raw = b"hsqs" + b"\\x00" * 32
+        result = execute_engine("M05", "UF-PROJ-9001", {"image_base64": base64.b64encode(raw).decode(), "expected_format": "SQUASHFS"}, auth("M05"))["result"]
+        self.assertEqual(result["image_validation"], "PASS")
+        self.assertFalse(result["bootability_verified"])
+
+    def test_m19_quantizes_numeric_tensor_and_applies_error_gate(self):
+        result = execute_engine("M19", "UF-PROJ-9001", {"values": [-1.0, 0.0, 1.0], "max_abs_error": 0.01}, auth("M19"))["result"]
+        self.assertEqual(result["quantized_values"], [-127, 0, 127])
+        self.assertEqual(result["quality_gate"], "PASS")
+
+    def test_m20_compresses_and_round_trips_bytes(self):
+        raw = b"repeat-me" * 100
+        result = execute_engine("M20", "UF-PROJ-9001", {"content_base64": base64.b64encode(raw).decode()}, auth("M20"))["result"]
+        self.assertTrue(result["round_trip_integrity"])
+        self.assertEqual(base64.b64decode(result["compressed_base64"]), zlib.compress(raw, 9))
+
+    def test_m21_prunes_unreachable_components_but_retains_dependencies(self):
+        result = execute_engine("M21", "UF-PROJ-9001", {"components": [{"id": "app", "depends_on": ["lib"]}, {"id": "lib", "depends_on": []}, {"id": "unused", "depends_on": []}], "roots": ["app"]}, auth("M21"))["result"]
+        self.assertEqual(result["retained_components"], ["app", "lib"])
+        self.assertEqual(result["pruned_components"], ["unused"])
+
+    def test_m22_tokenizes_source_using_ordered_patterns(self):
+        specs = [{"name": "NUMBER", "pattern": r"\\d+"}, {"name": "PLUS", "pattern": r"\\+"}, {"name": "WS", "pattern": r"\\s+", "skip": True}]
+        result = execute_engine("M22", "UF-PROJ-9001", {"source": "12 + 30", "token_specs": specs}, auth("M22"))["result"]
+        self.assertEqual([x["type"] for x in result["tokens"]], ["NUMBER", "PLUS", "NUMBER"])
+
+    def test_m23_compiles_and_executes_safe_arithmetic_bytecode(self):
+        result = execute_engine("M23", "UF-PROJ-9001", {"expression": "(x + 2) * 3", "variables": {"x": 4}}, auth("M23"))["result"]
+        self.assertEqual(result["result_value"], 18)
+        self.assertTrue(result["execution_performed"])
+
+    def test_m23_rejects_function_calls(self):
+        with self.assertRaises(EngineExecutionError):
+            execute_engine("M23", "UF-PROJ-9001", {"expression": "__import__('os')", "variables": {}}, auth("M23"))
+
+    def test_m25_inspects_png_dimensions(self):
+        raw = b"\\x89PNG\\r\\n\\x1a\\n" + b"\\x00\\x00\\x00\\x0dIHDR" + struct.pack(">II", 2, 3) + b"\\x08\\x02\\x00\\x00\\x00"
+        result = execute_engine("M25", "UF-PROJ-9001", {"image_base64": base64.b64encode(raw).decode()}, auth("M25"))["result"]
+        self.assertEqual((result["format"], result["width"], result["height"]), ("PNG", 2, 3))
+        self.assertEqual(result["inspection_status"], "PASS")
+
+    def test_m26_analyzes_pcm_wav_samples(self):
+        buffer = io.BytesIO()
+        with wave.open(buffer, "wb") as wav:
+            wav.setnchannels(1); wav.setsampwidth(2); wav.setframerate(8000); wav.writeframes(struct.pack("<hhhh", 0, 1000, -1000, 0))
+        result = execute_engine("M26", "UF-PROJ-9001", {"wav_base64": base64.b64encode(buffer.getvalue()).decode()}, auth("M26"))["result"]
+        self.assertEqual(result["frame_count"], 4)
+        self.assertEqual(result["peak_amplitude"], 1000)
+
+    def test_m27_inspects_mp4_top_level_boxes(self):
+        ftyp = struct.pack(">I", 12) + b"ftyp" + b"isom"
+        moov = struct.pack(">I", 8) + b"moov"
+        mdat = struct.pack(">I", 8) + b"mdat"
+        raw = ftyp + moov + mdat
+        result = execute_engine("M27", "UF-PROJ-9001", {"video_base64": base64.b64encode(raw).decode()}, auth("M27"))["result"]
+        self.assertTrue(result["container_header_valid"])
+        self.assertEqual(result["container"], "MP4")
     def test_m04_builds_manifest_and_compiles_python_sources(self):
         result = execute_engine("M04", "UF-PROJ-9001", {"files": [{"path": "src/app.py", "content": "VALUE = 7\n"}, {"path": "README.md", "content": "hello"}]}, auth("M04"))["result"]
         self.assertEqual(result["result"], "PASS")

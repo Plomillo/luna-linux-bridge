@@ -2,13 +2,22 @@
 
 ## Scope of this implementation slice
 
-`runtime/engine_execution.py` adds actual, deterministic, in-process execution for eighteen bounded engine operations:
+`runtime/engine_execution.py` adds actual, deterministic, in-process execution for twenty-seven bounded engine operations:
 
 - **M04 — Software manufacturing:** validates a bounded source bundle, compiles included Python sources without executing them, and emits a SHA-256 file manifest.
 - **M06 — AI manufacturing:** validates model configuration and verifies bounded base64-encoded model artifact bytes against SHA-256; it does not train or assess model quality.
 - **M08 — Training and evaluation:** computes accuracy, per-class precision/recall/F1 and a confusion matrix from supplied labels and predictions; it does not train a model.
 - **M16 — Packaging:** creates deterministic ZIP packages from bounded base64 file inputs, with fixed timestamps and a content manifest; packages remain unsigned.
 - **M24 — Interoperability:** maps structured records using explicit field mappings and rejects missing fields or target collisions.
+- **M05 — OS image inspection:** identifies common SquashFS, ISO9660, gzip, XZ and MBR signatures and hashes supplied image bytes; it does not build an OS or prove bootability.
+- **M19 — Quantization:** performs symmetric signed-int8 quantization of supplied finite numeric tensors and measures reconstruction error against a caller-declared threshold.
+- **M20 — Compression:** performs zlib lossless compression and verifies decompression round-trip integrity.
+- **M21 — Pruning:** retains root components and transitive dependencies, reporting unreachable components for pruning; behavioral equivalence is not asserted.
+- **M22 — Language engineering:** performs ordered-regex lexical analysis with bounded token rules and source offsets.
+- **M23 — Compiler engineering:** compiles a restricted arithmetic expression AST into a small stack instruction set and safely evaluates it; calls and general Python syntax are rejected.
+- **M25 — Image engineering:** inspects PNG/JPEG/PPM headers and validates dimensions; no image transformation is performed.
+- **M26 — Audio engineering:** parses uncompressed PCM WAV and computes duration, peak and RMS metrics; no audio rendering or editing is performed.
+- **M27 — Video engineering:** inspects MP4 top-level boxes or WebM EBML signature; no video decoding or rendering is performed.
 - **M01 — Semantic interpretation:** normalizes request text, reports lexical ambiguity markers, token counts and a content digest; it does not infer intent.
 - **M02 — Architecture and planning:** decomposes objective clauses into work items and explicit constraint gates; it does not authorize execution.
 - **M07 — Agent manufacturing:** evaluates requested tools against an explicit allowlist and denylist, with default-deny behavior; it never invokes tools.
@@ -27,7 +36,7 @@
 
 Every call requires an explicit authorization object with `approved=true`, a matching `mission_id`, an explicit engine allowlist and a bounded `authorization_id`. Authorization is scoped to one mission and one or more named engines.
 
-All adapters are bounded built-in Python operations only. M10 parses and compiles caller-supplied source but never imports or executes it. M07 only evaluates policy; it never invokes tools. M04 only builds a source manifest and compile-checks Python; M06 only verifies supplied model artifacts; M08 only evaluates supplied predictions; M16 creates unsigned ZIP packages; M24 maps records using explicit field mappings. M12 only triages supplied logs; it never repairs. M13 only compares metrics; it never optimizes. M15 produces heuristic candidates, not a security assessment. M18 only aggregates supplied telemetry. No adapter invokes a shell, spawns subprocesses, installs dependencies, accesses a network, modifies a workspace or issues a product certificate. Unsupported engine execution is rejected. These adapters are not a secure sandbox for arbitrary workloads and do not claim operating-system-level isolation.
+All adapters are bounded built-in Python operations only. M10 parses and compiles caller-supplied source but never imports or executes it. M07 only evaluates policy; it never invokes tools. M04 only builds a source manifest and compile-checks Python; M06 only verifies supplied model artifacts; M08 only evaluates supplied predictions; M16 creates unsigned ZIP packages; M24 maps records using explicit field mappings. M05 inspects image signatures only; M19 quantizes numeric tensors; M20 compresses bytes losslessly; M21 prunes unreachable graph nodes; M22 tokenizes with regex rules; M23 compiles/evaluates a restricted arithmetic language; M25 inspects image headers; M26 analyzes PCM WAV; M27 inspects MP4/WebM container structure. M12 only triages supplied logs; it never repairs. M13 only compares metrics; it never optimizes. M15 produces heuristic candidates, not a security assessment. M18 only aggregates supplied telemetry. No adapter invokes a shell, spawns subprocesses, installs dependencies, accesses a network, modifies a workspace or issues a product certificate. Unsupported engine execution is rejected. These adapters are not a secure sandbox for arbitrary workloads and do not claim operating-system-level isolation.
 
 ## API
 

@@ -26,7 +26,7 @@ class EngineRuntimeTests(unittest.TestCase):
             self.assertTrue(item["inputs"])
             self.assertTrue(item["outputs"])
             self.assertEqual(item["adapter_status"], "LIMITED_DETERMINISTIC_PROCESSOR_IMPLEMENTED")
-            expected = "BOUNDED_IN_PROCESS_EXECUTION_AVAILABLE" if item["engine_id"] in {"M01", "M02", "M03", "M04", "M06", "M07", "M08", "M09", "M10", "M11", "M12", "M13", "M14", "M15", "M16", "M17", "M18", "M24"} else "SPECIFICATION_PROCESSING_ONLY"
+            expected = "BOUNDED_IN_PROCESS_EXECUTION_AVAILABLE" if item["engine_id"] in {"M01", "M02", "M03", "M04", "M05", "M06", "M07", "M08", "M09", "M10", "M11", "M12", "M13", "M14", "M15", "M16", "M17", "M18", "M19", "M20", "M21", "M22", "M23", "M24", "M25", "M26", "M27"} else "SPECIFICATION_PROCESSING_ONLY"
             self.assertEqual(item["execution_status"], expected)
             self.assertEqual(item["certification_status"], "NOT_CERTIFIED")
 

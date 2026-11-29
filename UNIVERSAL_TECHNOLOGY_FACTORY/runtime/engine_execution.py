@@ -6,6 +6,7 @@ or certifies products. Every call requires a mission-scoped authorization.
 """
 from __future__ import annotations
 
+import ast
 import base64
 import hashlib
 import importlib.util
@@ -16,6 +17,8 @@ import struct
 import sys
 import io
 import zipfile
+import zlib
+import wave
 from typing import Any
 
 from .engine_processors import process_engine
@@ -282,6 +285,260 @@ def _execute_m24(payload: dict[str, Any]) -> dict[str, Any]:
             "mapped_records": output if not errors else [], "record_count": len(records),
             "mapped_count": len(output), "errors": errors,
             "result": "PASS" if not errors else "FAIL", "mapping_sha256": _canonical_hash(mappings)}
+def _execute_m05(payload: dict[str, Any]) -> dict[str, Any]:
+    encoded = payload.get("image_base64")
+    expected = payload.get("expected_format")
+    if not isinstance(encoded, str): raise EngineExecutionError("M05 image_base64 is required")
+    try: raw = base64.b64decode(encoded, validate=True)
+    except (ValueError, TypeError) as exc: raise EngineExecutionError("M05 image_base64 is invalid") from exc
+    if not raw or len(raw) > 100_000_000: raise EngineExecutionError("M05 image must contain 1..100000000 bytes")
+    if raw.startswith(b"hsqs"): detected = "SQUASHFS"
+    elif len(raw) >= 32774 and raw[32769:32774] == b"CD001": detected = "ISO9660"
+    elif raw.startswith(b"\\x1f\\x8b"): detected = "GZIP_COMPRESSED_IMAGE"
+    elif raw.startswith(b"\\xfd7zXZ\\x00"): detected = "XZ_COMPRESSED_IMAGE"
+    elif len(raw) >= 512 and raw[510:512] == b"\\x55\\xaa": detected = "MBR_DISK_IMAGE"
+    else: detected = "UNKNOWN"
+    if expected is not None and expected not in {"SQUASHFS", "ISO9660", "GZIP_COMPRESSED_IMAGE", "XZ_COMPRESSED_IMAGE", "MBR_DISK_IMAGE"}:
+        raise EngineExecutionError("M05 expected_format is unsupported")
+    match = expected is None or expected == detected
+    return {"engine_id": "M05", "operation": "OS_IMAGE_FORMAT_AND_INTEGRITY_INSPECTION",
+            "detected_format": detected, "expected_format": expected, "format_match": match,
+            "size_bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "image_validation": "PASS" if match and detected != "UNKNOWN" else "FAIL",
+            "os_image_built": False, "bootability_verified": False}
+
+def _execute_m19(payload: dict[str, Any]) -> dict[str, Any]:
+    values = payload.get("values")
+    max_error = payload.get("max_abs_error", float("inf"))
+    if not isinstance(values, list) or not values or len(values) > 1_000_000:
+        raise EngineExecutionError("M19 values must contain 1..1000000 numbers")
+    if any(isinstance(x, bool) or not isinstance(x, (int, float)) or not __import__("math").isfinite(x) for x in values):
+        raise EngineExecutionError("M19 tensor values must be finite numbers")
+    if isinstance(max_error, bool) or not isinstance(max_error, (int, float)) or max_error < 0 or not __import__("math").isfinite(max_error):
+        raise EngineExecutionError("M19 max_abs_error must be finite and non-negative")
+    peak = max(abs(float(x)) for x in values)
+    scale = peak / 127.0 if peak else 1.0
+    quantized = [max(-127, min(127, int(round(float(x) / scale)))) for x in values]
+    restored = [x * scale for x in quantized]
+    errors = [abs(float(a) - b) for a, b in zip(values, restored)]
+    max_observed = max(errors) if errors else 0.0
+    return {"engine_id": "M19", "operation": "SYMMETRIC_INT8_TENSOR_QUANTIZATION",
+            "quantized_values": quantized, "scale": scale, "zero_point": 0,
+            "max_abs_error": max_observed, "mean_abs_error": sum(errors) / len(errors),
+            "quality_gate": "PASS" if max_observed <= max_error else "FAIL",
+            "source_sha256": _canonical_hash(values), "quantization_executed": True}
+
+def _execute_m20(payload: dict[str, Any]) -> dict[str, Any]:
+    encoded = payload.get("content_base64")
+    level = payload.get("compression_level", 9)
+    if not isinstance(encoded, str): raise EngineExecutionError("M20 content_base64 is required")
+    if isinstance(level, bool) or not isinstance(level, int) or not 0 <= level <= 9:
+        raise EngineExecutionError("M20 compression_level must be an integer from 0 to 9")
+    try: raw = base64.b64decode(encoded, validate=True)
+    except (ValueError, TypeError) as exc: raise EngineExecutionError("M20 content_base64 is invalid") from exc
+    if len(raw) > 50_000_000: raise EngineExecutionError("M20 input exceeds 50 MB")
+    compressed = zlib.compress(raw, level)
+    restored = zlib.decompress(compressed)
+    return {"engine_id": "M20", "operation": "ZLIB_LOSSLESS_COMPRESSION",
+            "compressed_base64": base64.b64encode(compressed).decode("ascii"),
+            "source_size": len(raw), "compressed_size": len(compressed),
+            "compression_ratio": (len(compressed) / len(raw)) if raw else 1.0,
+            "source_sha256": hashlib.sha256(raw).hexdigest(),
+            "restored_sha256": hashlib.sha256(restored).hexdigest(),
+            "round_trip_integrity": restored == raw}
+
+def _execute_m21(payload: dict[str, Any]) -> dict[str, Any]:
+    components, roots = payload.get("components"), payload.get("roots")
+    if not isinstance(components, list) or not components or len(components) > 10000 or not isinstance(roots, list) or not roots:
+        raise EngineExecutionError("M21 requires 1..10000 components and a non-empty roots array")
+    graph = {}
+    for i, item in enumerate(components):
+        if not isinstance(item, dict) or not isinstance(item.get("id"), str) or not item["id"].strip():
+            raise EngineExecutionError(f"M21 components[{i}] requires an id")
+        cid = item["id"].strip(); deps = item.get("depends_on", [])
+        if cid in graph or not isinstance(deps, list) or any(not isinstance(x, str) or not x for x in deps) or len(set(deps)) != len(deps):
+            raise EngineExecutionError("M21 component IDs/dependencies are invalid or duplicated")
+        graph[cid] = deps
+    if any(not isinstance(x, str) or x not in graph for x in roots) or len(set(roots)) != len(roots):
+        raise EngineExecutionError("M21 roots must be unique known component IDs")
+    unknown = sorted({dep for deps in graph.values() for dep in deps if dep not in graph})
+    if unknown: raise EngineExecutionError("M21 unknown dependencies: " + ", ".join(unknown))
+    kept = set()
+    def retain(node):
+        if node in kept: return
+        kept.add(node)
+        for dep in graph[node]: retain(dep)
+    for root in roots: retain(root)
+    pruned = sorted(set(graph) - kept)
+    return {"engine_id": "M21", "operation": "DEPENDENCY_PRESERVING_COMPONENT_PRUNING",
+            "retained_components": sorted(kept), "pruned_components": pruned,
+            "retained_count": len(kept), "pruned_count": len(pruned),
+            "pruning_executed": True, "behavioral_equivalence_verified": False}
+
+def _execute_m22(payload: dict[str, Any]) -> dict[str, Any]:
+    source, specs = payload.get("source"), payload.get("token_specs")
+    if not isinstance(source, str) or len(source) > 1_000_000 or not isinstance(specs, list) or not specs or len(specs) > 128:
+        raise EngineExecutionError("M22 requires source text up to 1 MB and 1..128 token_specs")
+    compiled = []
+    names = set()
+    for i, spec in enumerate(specs):
+        if not isinstance(spec, dict) or set(spec) - {"name", "pattern", "skip"}:
+            raise EngineExecutionError(f"M22 token_specs[{i}] has an invalid shape")
+        name, pattern = spec.get("name"), spec.get("pattern")
+        if not isinstance(name, str) or not name or name in names or not isinstance(pattern, str) or not pattern:
+            raise EngineExecutionError("M22 token names and patterns must be non-empty and unique")
+        try: regex = re.compile(pattern)
+        except re.error as exc: raise EngineExecutionError(f"M22 invalid regex for {name}: {exc}") from exc
+        if regex.match("") is not None: raise EngineExecutionError(f"M22 token regex {name} matches empty input")
+        names.add(name); compiled.append((name, regex, spec.get("skip", False)))
+    tokens, pos = [], 0
+    while pos < len(source):
+        for name, regex, skip in compiled:
+            match = regex.match(source, pos)
+            if match:
+                if match.end() == pos: raise EngineExecutionError("M22 zero-length token match rejected")
+                if not skip: tokens.append({"type": name, "value": match.group(0), "start": pos, "end": match.end()})
+                pos = match.end(); break
+        else: raise EngineExecutionError(f"M22 unrecognized character at offset {pos}")
+        if len(tokens) > 50000: raise EngineExecutionError("M22 token output exceeds 50000 entries")
+    return {"engine_id": "M22", "operation": "REGEX_DRIVEN_LEXICAL_ANALYSIS",
+            "tokens": tokens, "token_count": len(tokens), "source_sha256": hashlib.sha256(source.encode("utf-8")).hexdigest(),
+            "lexical_analysis": "PASS"}
+
+def _execute_m23(payload: dict[str, Any]) -> dict[str, Any]:
+    expression, variables = payload.get("expression"), payload.get("variables", {})
+    if not isinstance(expression, str) or not expression.strip() or len(expression) > 4096 or not isinstance(variables, dict):
+        raise EngineExecutionError("M23 requires an arithmetic expression and a variables object")
+    if len(variables) > 128 or any(not isinstance(k, str) or not k or isinstance(v, bool) or not isinstance(v, (int, float)) or not __import__("math").isfinite(v) for k, v in variables.items()):
+        raise EngineExecutionError("M23 variables must be at most 128 finite numeric bindings")
+    try: tree = ast.parse(expression, mode="eval")
+    except SyntaxError as exc: raise EngineExecutionError(f"M23 expression syntax error: {exc.msg}") from exc
+    instructions = []
+    operators = {ast.Add: "ADD", ast.Sub: "SUB", ast.Mult: "MUL", ast.Div: "DIV", ast.FloorDiv: "FLOORDIV", ast.Mod: "MOD", ast.Pow: "POW"}
+    unary = {ast.UAdd: "POS", ast.USub: "NEG"}
+    def emit(node):
+        if isinstance(node, ast.Expression): emit(node.body)
+        elif isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+            instructions.append(["PUSH", node.value])
+        elif isinstance(node, ast.Name):
+            if node.id not in variables: raise EngineExecutionError(f"M23 missing variable: {node.id}")
+            instructions.append(["LOAD", node.id])
+        elif isinstance(node, ast.BinOp) and type(node.op) in operators:
+            emit(node.left); emit(node.right); instructions.append([operators[type(node.op)]])
+        elif isinstance(node, ast.UnaryOp) and type(node.op) in unary:
+            emit(node.operand); instructions.append([unary[type(node.op)]])
+        else: raise EngineExecutionError(f"M23 unsupported syntax node: {type(node).__name__}")
+        if len(instructions) > 512: raise EngineExecutionError("M23 bytecode exceeds 512 instructions")
+    emit(tree)
+    stack = []
+    for ins in instructions:
+        op = ins[0]
+        if op == "PUSH": stack.append(ins[1])
+        elif op == "LOAD": stack.append(variables[ins[1]])
+        elif op in {"POS", "NEG"}:
+            if not stack: raise EngineExecutionError("M23 invalid unary stack")
+            value = stack.pop(); stack.append(value if op == "POS" else -value)
+        else:
+            if len(stack) < 2: raise EngineExecutionError("M23 invalid binary stack")
+            right, left = stack.pop(), stack.pop()
+            try:
+                value = {"ADD": lambda: left + right, "SUB": lambda: left - right, "MUL": lambda: left * right,
+                         "DIV": lambda: left / right, "FLOORDIV": lambda: left // right, "MOD": lambda: left % right,
+                         "POW": lambda: left ** right}[op]()
+            except (ZeroDivisionError, OverflowError) as exc: raise EngineExecutionError(f"M23 arithmetic failure: {exc}") from exc
+            stack.append(value)
+        if stack and (isinstance(stack[-1], complex) or not __import__("math").isfinite(stack[-1])):
+            raise EngineExecutionError("M23 arithmetic produced a non-finite or complex value")
+    if len(stack) != 1: raise EngineExecutionError("M23 invalid final stack")
+    return {"engine_id": "M23", "operation": "SAFE_ARITHMETIC_EXPRESSION_COMPILATION",
+            "bytecode": instructions, "result_value": stack[0],
+            "expression_sha256": hashlib.sha256(expression.encode("utf-8")).hexdigest(),
+            "execution_performed": True, "arbitrary_code_execution": False}
+
+def _execute_m25(payload: dict[str, Any]) -> dict[str, Any]:
+    encoded = payload.get("image_base64")
+    if not isinstance(encoded, str): raise EngineExecutionError("M25 image_base64 is required")
+    try: raw = base64.b64decode(encoded, validate=True)
+    except (ValueError, TypeError) as exc: raise EngineExecutionError("M25 invalid image_base64") from exc
+    if not raw or len(raw) > 50_000_000: raise EngineExecutionError("M25 image must contain 1..50 MB")
+    fmt, width, height = None, None, None
+    if raw.startswith(b"\\x89PNG\\r\\n\\x1a\\n") and len(raw) >= 24 and raw[12:16] == b"IHDR":
+        fmt = "PNG"; width, height = struct.unpack(">II", raw[16:24])
+    elif raw.startswith(b"\\xff\\xd8"):
+        fmt = "JPEG"; pos = 2
+        while pos + 4 <= len(raw):
+            if raw[pos] != 0xFF: pos += 1; continue
+            marker = raw[pos + 1]; pos += 2
+            if marker in {0xD8, 0xD9} or 0xD0 <= marker <= 0xD7: continue
+            if pos + 2 > len(raw): break
+            size = int.from_bytes(raw[pos:pos+2], "big")
+            if size < 2 or pos + size > len(raw): break
+            if marker in {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}:
+                height, width = struct.unpack(">HH", raw[pos+3:pos+7]); break
+            pos += size
+    elif raw.startswith(b"P6\\n"):
+        match = re.match(rb"P6\\s+(?:#.*?\\s+)?(\\d+)\\s+(\\d+)\\s+(\\d+)\\s", raw)
+        if match: fmt = "PPM"; width, height = int(match.group(1)), int(match.group(2))
+    valid = fmt is not None and width is not None and height is not None and 0 < width <= 50000 and 0 < height <= 50000 and width * height <= 200_000_000
+    return {"engine_id": "M25", "operation": "IMAGE_HEADER_AND_DIMENSION_INSPECTION",
+            "format": fmt, "width": width, "height": height, "dimensions_valid": valid,
+            "size_bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "inspection_status": "PASS" if valid else "FAIL", "image_transformed": False}
+
+def _execute_m26(payload: dict[str, Any]) -> dict[str, Any]:
+    encoded = payload.get("wav_base64")
+    if not isinstance(encoded, str): raise EngineExecutionError("M26 wav_base64 is required")
+    try: raw = base64.b64decode(encoded, validate=True)
+    except (ValueError, TypeError) as exc: raise EngineExecutionError("M26 invalid wav_base64") from exc
+    if not raw or len(raw) > 50_000_000: raise EngineExecutionError("M26 WAV must contain 1..50 MB")
+    try:
+        with wave.open(io.BytesIO(raw), "rb") as wav:
+            channels, width, rate, frames = wav.getnchannels(), wav.getsampwidth(), wav.getframerate(), wav.getnframes()
+            if wav.getcomptype() != "NONE" or channels < 1 or channels > 8 or width not in {1, 2, 3, 4} or rate < 1 or frames > 10_000_000:
+                raise EngineExecutionError("M26 unsupported WAV encoding or dimensions")
+            data = wav.readframes(frames)
+    except (wave.Error, EOFError) as exc: raise EngineExecutionError(f"M26 invalid WAV container: {exc}") from exc
+    if width == 1: samples = [x - 128 for x in data]
+    elif width in {2, 4}: samples = [x[0] for x in struct.iter_unpack("<h" if width == 2 else "<i", data)]
+    else:
+        samples = []
+        for i in range(0, len(data) - 2, 3):
+            value = int.from_bytes(data[i:i+3], "little", signed=False)
+            samples.append(value - (1 << 24) if value & (1 << 23) else value)
+    peak = max((abs(x) for x in samples), default=0)
+    full_scale = (1 << (8 * width - 1)) - 1
+    rms = (__import__("math").sqrt(sum(x*x for x in samples) / len(samples)) if samples else 0.0)
+    return {"engine_id": "M26", "operation": "PCM_WAV_SIGNAL_ANALYSIS",
+            "channels": channels, "sample_width_bytes": width, "sample_rate_hz": rate,
+            "frame_count": frames, "duration_seconds": frames / rate,
+            "peak_amplitude": peak, "peak_normalized": peak / full_scale,
+            "rms_amplitude": rms, "rms_normalized": rms / full_scale,
+            "source_sha256": hashlib.sha256(raw).hexdigest(), "audio_rendered": False}
+
+def _execute_m27(payload: dict[str, Any]) -> dict[str, Any]:
+    encoded = payload.get("video_base64")
+    if not isinstance(encoded, str): raise EngineExecutionError("M27 video_base64 is required")
+    try: raw = base64.b64decode(encoded, validate=True)
+    except (ValueError, TypeError) as exc: raise EngineExecutionError("M27 invalid video_base64") from exc
+    if not raw or len(raw) > 100_000_000: raise EngineExecutionError("M27 video container must contain 1..100 MB")
+    if raw.startswith(b"\\x1a\\x45\\xdf\\xa3"):
+        return {"engine_id": "M27", "operation": "VIDEO_CONTAINER_INSPECTION", "container": "WEBM_EBML",
+                "size_bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), "container_header_valid": True, "video_rendered": False}
+    boxes, pos = [], 0
+    while pos + 8 <= len(raw) and len(boxes) < 10000:
+        size = int.from_bytes(raw[pos:pos+4], "big"); kind = raw[pos+4:pos+8].decode("latin-1"); header = 8
+        if size == 1:
+            if pos + 16 > len(raw): raise EngineExecutionError("M27 truncated extended MP4 box")
+            size = int.from_bytes(raw[pos+8:pos+16], "big"); header = 16
+        elif size == 0: size = len(raw) - pos
+        if size < header or pos + size > len(raw): raise EngineExecutionError("M27 invalid MP4 box size")
+        boxes.append({"type": kind, "size": size}); pos += size
+    if not boxes or boxes[0]["type"] != "ftyp": raise EngineExecutionError("M27 unsupported or malformed video container")
+    kinds = {x["type"] for x in boxes}
+    return {"engine_id": "M27", "operation": "VIDEO_CONTAINER_INSPECTION", "container": "MP4",
+            "top_level_boxes": boxes, "has_movie_metadata": "moov" in kinds, "has_media_data": "mdat" in kinds,
+            "container_header_valid": "moov" in kinds and "mdat" in kinds,
+            "size_bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), "video_rendered": False}
 def _execute_m01(payload: dict[str, Any]) -> dict[str, Any]:
     from .engine_processors import process_engine
     try:
@@ -633,7 +890,7 @@ def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-_ADAPTERS = {"M01": _execute_m01, "M02": _execute_m02, "M03": _execute_m03, "M04": _execute_m04, "M06": _execute_m06, "M07": _execute_m07, "M08": _execute_m08, "M09": _execute_m09, "M10": _execute_m10, "M11": _execute_m11, "M12": _execute_m12, "M13": _execute_m13, "M14": _execute_m14, "M15": _execute_m15, "M16": _execute_m16, "M17": _execute_m17, "M18": _execute_m18, "M24": _execute_m24}
+_ADAPTERS = {"M01": _execute_m01, "M02": _execute_m02, "M03": _execute_m03, "M04": _execute_m04, "M05": _execute_m05, "M06": _execute_m06, "M07": _execute_m07, "M08": _execute_m08, "M09": _execute_m09, "M10": _execute_m10, "M11": _execute_m11, "M12": _execute_m12, "M13": _execute_m13, "M14": _execute_m14, "M15": _execute_m15, "M16": _execute_m16, "M17": _execute_m17, "M18": _execute_m18, "M19": _execute_m19, "M20": _execute_m20, "M21": _execute_m21, "M22": _execute_m22, "M23": _execute_m23, "M24": _execute_m24, "M25": _execute_m25, "M26": _execute_m26, "M27": _execute_m27}
 
 
 def execute_engine(engine_id: str, mission_id: str, payload: Any, authorization: Any) -> dict[str, Any]:
