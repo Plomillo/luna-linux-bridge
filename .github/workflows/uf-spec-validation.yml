@@ -290,3 +290,15 @@ jobs:
           name: uf-live-digest-pinned-f02-acceptance
           path: ${{ runner.temp }}/uf-live-f02-acceptance.json
           if-no-files-found: error
+      - name: Build hash-bound UF release evidence manifest
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/build_uf_release_evidence_manifest.py
+          --root "$RUNNER_TEMP"
+          --output "$RUNNER_TEMP/uf-release-evidence-manifest.json"
+          --commit "$GITHUB_SHA"
+      - name: Upload UF release evidence manifest for independent G23 review
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-release-evidence-manifest
+          path: ${{ runner.temp }}/uf-release-evidence-manifest.json
+          if-no-files-found: error
