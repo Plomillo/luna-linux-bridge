@@ -107,6 +107,12 @@ def run_product_pipeline(
         from runtime.model_pipeline import train_linear_regression
         receipt = train_linear_regression(root, input_path, authorization)
         evidence_path = root / "evidence" / "model-training-receipt.json"
+    elif operation == "RUN_CHAT_SESSION" and family == ["F05"]:
+        if input_path is None or parameter is not None:
+            raise OrchestrationError("F05 chatbot requires --input conversation JSON and no parameter")
+        from runtime.chatbot_pipeline import run_chat_session
+        receipt = run_chat_session(root, input_path, authorization)
+        evidence_path = root / "evidence" / "chat-session-receipt.json"
     elif operation == "RUN_AGENT_WORKFLOW" and family == ["F04"]:
         if input_path is None or parameter is not None:
             raise OrchestrationError("F04 agent workflow requires --input JSON and no parameter")
