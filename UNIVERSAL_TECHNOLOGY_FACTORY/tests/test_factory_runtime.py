@@ -553,5 +553,54 @@ class MediaPipelineTests(unittest.TestCase):
                 normalize_wav_audio(workspace, audio, 0.8, audio_auth)
 
 
+
+class OrchestratorTests(unittest.TestCase):
+    def test_run_pipeline_integrates_f02_test_package_manifest_seal_and_validation(self):
+        from runtime.orchestrator import run_product_pipeline
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = manufacture_python_software(mission(), Path(temp))
+            authorization = {
+                "approved": True, "mission_id": "UF-PROJ-0001",
+                "operation": "VERIFY_PYTHON_PRODUCT",
+                "authorization_id": "ORCHESTRATOR-F02-AUTH",
+            }
+            receipt = run_product_pipeline(workspace, "VERIFY_PYTHON_PRODUCT", authorization)
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["workspace_integrity"]["result"], "PASS")
+            manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
+            self.assertIn("artifacts/python-product.zip", manifest["artifact_hashes"])
+            self.assertTrue(any(item.get("path") == "artifacts/python-product.zip" for item in manifest["artifacts"]))
+            self.assertEqual(manifest["pipeline_executions"][-1]["operation"], "VERIFY_PYTHON_PRODUCT")
+            self.assertTrue((workspace / "evidence" / "orchestrator-receipt.json").is_file())
+
+    def test_run_pipeline_preserves_f06_failure_without_publishing_dataset(self):
+        from runtime.orchestrator import run_product_pipeline
+        request = mission(
+            mission_id="UF-PROJ-0061", title="Reject invalid data",
+            objective="Prove dataset rejection is non-publishing",
+            product_families=["F06"], knowledge_domains=["D01", "D08"],
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = manufacture_data_knowledge(request, root / "workspaces")
+            schema = {"type": "string"}
+            (workspace / "schemas" / "record.schema.json").write_text(json.dumps(schema), encoding="utf-8")
+            source = root / "records.json"
+            source.write_text('[{"value":"object"}]', encoding="utf-8")
+            authorization = {
+                "approved": True, "mission_id": "UF-PROJ-0061",
+                "operation": "INGEST_DATASET", "engine_ids": ["M09"],
+                "authorization_id": "ORCHESTRATOR-F06-AUTH",
+            }
+            receipt = run_product_pipeline(workspace, "INGEST_DATASET", authorization, source)
+            self.assertEqual(receipt["result"], "FAIL")
+            self.assertEqual(receipt["functional_result"], "FAIL")
+            self.assertEqual(receipt["workspace_integrity"]["result"], "PASS")
+            self.assertFalse((workspace / "artifacts" / "records.json").exists())
+            manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["pipeline_executions"][-1]["result"], "FAIL")
+            self.assertFalse(manifest["execution_authorized"])
+
+
 if __name__ == "__main__":
     unittest.main()
