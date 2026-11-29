@@ -179,6 +179,32 @@ def storage_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 contender.close()
                 holder.close()
 
+
+    if case_id == "MGL5-INF-0328":
+        with tempfile.TemporaryDirectory(prefix="c05-d07-migration-") as directory:
+            path = pathlib.Path(directory) / "migration.sqlite"
+            db = sqlite3.connect(path)
+            try:
+                db.execute("CREATE TABLE product(id INTEGER PRIMARY KEY, name TEXT NOT NULL)")
+                if variant != "boundary":
+                    db.execute("INSERT INTO product VALUES(1, 'legacy-item')")
+                db.commit()
+                if variant == "negative":
+                    try:
+                        db.execute("ALTER TABLE product ADD COLUMN name TEXT")
+                        migration_rejected = False
+                    except sqlite3.OperationalError:
+                        migration_rejected = True
+                else:
+                    db.execute("ALTER TABLE product ADD COLUMN created_at TEXT NOT NULL DEFAULT '1970-01-01'")
+                    migration_rejected = False
+                columns = [row[1] for row in db.execute("PRAGMA table_info(product)")]
+                rows = [list(row) for row in db.execute("SELECT * FROM product ORDER BY id")]
+                db.commit()
+                return {"case_id": case_id, "variant": variant, "columns": columns, "rows": rows, "migration_rejected": migration_rejected, "legacy_rows_preserved": variant == "negative" and rows == [[1, "legacy-item"]] or variant == "normal" and rows == [[1, "legacy-item", "1970-01-01"]] or variant == "boundary" and rows == []}
+            finally:
+                db.close()
+
     if case_id == "MGL5-INF-0339":
         with tempfile.TemporaryDirectory(prefix="c05-d07-nodes-") as directory:
             paths = [pathlib.Path(directory) / "node-a.sqlite", pathlib.Path(directory) / "node-b.sqlite"]
