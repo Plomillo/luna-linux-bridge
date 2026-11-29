@@ -285,3 +285,13 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Emits `artifacts/chatbot/session.json` and `evidence/chat-session-receipt.json`.
 - Tests cover intent resolution, missing-slot follow-up, fallback, default-deny block, malformed template/auth and orchestrated workspace sealing.
 - Scope: deterministic finite-intent chatbot, not LLM, embeddings, semantic intent classification, entity extraction, persistent session store, external tools or generative output.
+
+## F10 document rendering and packaging — implementation slice
+
+- Added `runtime/document_pipeline.py`, wired into `run-pipeline RENDER_DOCUMENT`.
+- M09 validates the structured document schema; custom gates validate section/source IDs, citation resolution, and absolute HTTP(S) source URIs.
+- Generates Markdown and HTML; HTML output escapes all user-authored content and does not interpret raw HTML.
+- M16 deterministically packages Markdown, HTML, cited source register and output manifest; package member content and SHA-256 are verified before output publication.
+- Emits individual outputs under `artifacts/document/`, package ZIP, and `evidence/document-render-receipt.json`.
+- Added tests for rendering/escaping/package contents/hash integrity, unresolved citation rejection, invalid URI, duplicate JSON keys, wrong engine authorization and end-to-end orchestration.
+- Scope: structured plain text and simple hyphen bullet rendering; no full CommonMark, DOCX/PDF typesetting, source retrieval or factual accuracy certification.
