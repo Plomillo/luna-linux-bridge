@@ -16,6 +16,10 @@ def storage_oracle(arguments: dict, observed: dict) -> dict:
     elif case_id == "MGL5-INF-0324":
         expected_after = 2 if variant == "negative" else 1
         checks = [observed.get("before_count") == 1, observed.get("after_count") == expected_after, observed.get("phantom_visible") is (variant == "negative")]
+
+    if case_id == "MGL5-INF-0327":
+        expected_snapshot = [10, 20] if variant != "negative" else [11, 21]
+        checks = [observed.get("before") == ([10, 20] if variant != "negative" else [10, 20]), observed.get("snapshot") == expected_snapshot, observed.get("latest") == [11, 21], observed.get("snapshot_stable") is (variant != "negative"), observed.get("latest_committed") is True]
     if case_id == "MGL5-INF-0325":
         expected_cycle = variant != "negative"
         expected_victim = "T2" if variant == "normal" else "T1" if variant == "boundary" else None
