@@ -195,7 +195,7 @@ class EngineExecutionTests(unittest.TestCase):
     def test_m05_builds_deterministic_newc_initramfs_with_manifest(self):
         entries = [
             {"path": "init", "type": "file", "mode": 0o755,
-             "content_base64": base64.b64encode(b"#!/bin/sh\\necho boot\\n").decode()},
+             "content_base64": base64.b64encode(b"#!/bin/busybox\necho boot\n").decode()},
             {"path": "bin", "type": "directory", "mode": 0o755},
             {"path": "bin/busybox", "type": "file", "mode": 0o755,
              "content_base64": base64.b64encode(b"busybox").decode()},
