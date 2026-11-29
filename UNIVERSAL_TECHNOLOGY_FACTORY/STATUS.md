@@ -40,3 +40,16 @@ Esta iteración crea la base documental y la estructura inicial en el repositori
 - Rama: `uf/axiomatic-foundation-v1`.
 
 La aprobación de estas comprobaciones no certifica los motores ni la operación funcional de UF.
+
+## Capacidad de diagnóstico y depuración — V1 inicial
+
+- Herramienta: `tools/diagnose.py`.
+- Documentación: `DEBUGGING_AND_REPAIR.md`.
+- Pruebas: `tests/test_diagnose.py`.
+- Función disponible: triage de logs de solo lectura para trazas Python, excepciones, fallos de pruebas, compilación/linker, OOM, dependencias ausentes, permisos, red y warnings.
+- Salida: severidad, línea de evidencia, fingerprint, hipótesis y siguiente comprobación; admite reporte JSON.
+- Seguridad: no ejecuta ni modifica el objetivo; no aplica reparaciones automáticas.
+- Validación GitHub Actions: [46205241678](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46205241678), PASS.
+- Pruebas: 6 ejecutadas, 6 aprobadas.
+- Límite: triage heurístico; la causa raíz, reproducción, reparación y certificación funcional siguen requiriendo etapas y adaptadores adicionales.
+
