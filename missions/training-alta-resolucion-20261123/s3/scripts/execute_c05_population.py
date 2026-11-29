@@ -42,6 +42,7 @@ from metagente_luna_s4.controls import accepts as control_accepts
 from metagente_luna_s4.evidence import assemble_case_record
 from metagente_luna_s4.independent_validator import independently_validate_case
 from metagente_luna_s4.runner import execute_isolated
+from metagente_luna_s3.registry import EXECUTORS, REGISTRY, capability_oracle_ready
 
 EXPECTED = [f"MGL5-INF-{number:04d}" for number in range(1, 1001)]
 
@@ -106,6 +107,12 @@ def plan_errors(plan: dict, case_id: str) -> list[str]:
         item = plan.get(name)
         if not isinstance(item, dict) or not isinstance(item.get("capability_id"), str) or not isinstance(item.get("arguments"), dict):
             errors.append(f"{name}-execution-plan-incomplete")
+            continue
+        capability_id = item["capability_id"]
+        if capability_id not in REGISTRY or capability_id not in EXECUTORS:
+            errors.append(f"{name}-capability-or-executor-unregistered")
+        elif not capability_oracle_ready(capability_id):
+            errors.append(f"{name}-independent-oracle-unavailable")
     for name in ("negative", "boundary"):
         item = plan.get(name)
         control = item.get("control_metadata") if isinstance(item, dict) else None
