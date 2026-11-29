@@ -314,3 +314,14 @@ jobs:
           name: uf-g23-independent-review-bundle
           path: ${{ runner.temp }}/uf-g23-independent-review-bundle.zip
           if-no-files-found: error
+      - name: Build reproducible G23 validator distribution
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/package_uf_g23_validator_distribution.py
+          --root UNIVERSAL_TECHNOLOGY_FACTORY
+          --output "$RUNNER_TEMP/uf-g23-validator-distribution.zip"
+      - name: Upload G23 validator distribution for independent pinning
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-g23-validator-distribution
+          path: ${{ runner.temp }}/uf-g23-validator-distribution.zip
+          if-no-files-found: error
