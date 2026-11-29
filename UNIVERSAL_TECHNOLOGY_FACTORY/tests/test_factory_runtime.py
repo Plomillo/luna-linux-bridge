@@ -29,8 +29,8 @@ def mission(**overrides):
 
 
 def isolated_acceptance_pass(timeout_seconds=30):
-    stdout = "UF_TESTS_RUN=2\\n"
-    stderr = "Ran 2 tests in 0.01s\\n"
+    stdout = "UF_TESTS_RUN=2\n"
+    stderr = "Ran 2 tests in 0.01s\n"
     controls = {
         "network": "NONE", "root_filesystem": "READ_ONLY", "workspace_mount": "READ_ONLY",
         "user": "65534:65534", "capabilities": "ALL_DROPPED", "no_new_privileges": True,
@@ -225,7 +225,7 @@ class FactoryRuntimeTests(unittest.TestCase):
             project = manufacture_python_software(mission(), Path(temp))
             seal_workspace(project)
             target = project / "README.md"
-            target.write_text(target.read_text(encoding="utf-8") + "tampered\\n", encoding="utf-8")
+            target.write_text(target.read_text(encoding="utf-8") + "tampered\n", encoding="utf-8")
             with self.assertRaises(MissionError):
                 validate_workspace(project)
 
@@ -239,8 +239,8 @@ class FactoryRuntimeTests(unittest.TestCase):
 class PythonPipelineTests(unittest.TestCase):
     def test_authorized_pipeline_compiles_tests_and_emits_zip_receipt(self):
         from runtime.software_pipeline import verify_python_workspace
-        stdout = "UF_TESTS_RUN=2\\n"
-        stderr = "Ran 2 tests in 0.01s\\n"
+        stdout = "UF_TESTS_RUN=2\n"
+        stderr = "Ran 2 tests in 0.01s\n"
         controls = {
             "network": "NONE", "root_filesystem": "READ_ONLY", "workspace_mount": "READ_ONLY",
             "user": "65534:65534", "capabilities": "ALL_DROPPED", "no_new_privileges": True,
@@ -303,7 +303,7 @@ class PythonPipelineTests(unittest.TestCase):
             with self.assertRaises(PipelineError):
                 verify_python_workspace(workspace, {"approved": True, "mission_id": "UF-PROJ-9999", "operation": "VERIFY_PYTHON_PRODUCT", "authorization_id": "WRONG"})
             test_file = workspace / "tests" / "test_generated_project.py"
-            test_file.write_text("# no tests discovered\\n", encoding="utf-8")
+            test_file.write_text("# no tests discovered\n", encoding="utf-8")
             with self.assertRaises(PipelineError):
                 verify_python_workspace(workspace, {"approved": True, "mission_id": "UF-PROJ-0001", "operation": "VERIFY_PYTHON_PRODUCT", "authorization_id": "EMPTY-TESTS"})
 
@@ -1823,7 +1823,7 @@ class OSPipelineTests(unittest.TestCase):
                 build_linux_initramfs(workspace, rootfs, self._authorization())
             clean = root / "clean"
             clean.mkdir()
-            (clean / "init").write_text("#!/bin/sh\\ntrue\\n", encoding="utf-8")
+            (clean / "init").write_text("#!/bin/sh\ntrue\n", encoding="utf-8")
             bad_auth = dict(self._authorization(), engine_ids=["M16"])
             with self.assertRaises(OSPipelineError):
                 build_linux_initramfs(workspace, clean, bad_auth)
