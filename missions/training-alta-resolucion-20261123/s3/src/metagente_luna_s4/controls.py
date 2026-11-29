@@ -28,11 +28,12 @@ from metagente_luna_s4.d05_batch import CASES as TWELFTH
 from metagente_luna_s4.d06_dns_batch import CASES as THIRTEENTH
 from metagente_luna_s4.d06_http_batch import CASES as FIFTEENTH
 from metagente_luna_s4.d06_tcp_batch import CASES as SIXTEENTH
+from metagente_luna_s4.d06_tls_batch import CASES as D06_TLS
 from metagente_luna_s4.d07_database_batch import CASES as SEVENTEENTH
 from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS
 
 
 CONTROLS: dict[str, dict] = {}
@@ -733,6 +734,18 @@ def _build() -> None:
     _add("MGL5-INF-0280", "boundary", "d06_http_probe", {"case_id":"MGL5-INF-0280","variant":"boundary","fixture":{"timeout_seconds":2.0}}, "d06-http-0280-boundary")
 
 
+    _add("MGL5-INF-0281", "negative", "d06_tls_probe", {"fixture_id": "untrusted", "hostname": "localhost", "client_min_version": "TLS1.2", "client_max_version": "TLS1.3", "server_min_version": "TLS1.2", "server_max_version": "TLS1.3"}, "tls-untrusted-ca-rejected")
+    _add("MGL5-INF-0281", "boundary", "d06_tls_probe", {"fixture_id": "valid", "hostname": "127.0.0.1", "client_min_version": "TLS1.2", "client_max_version": "TLS1.3", "server_min_version": "TLS1.2", "server_max_version": "TLS1.3"}, "tls-valid-trust")
+    _add("MGL5-INF-0282", "negative", "d06_tls_probe", {"fixture_id": "valid", "hostname": "localhost", "client_min_version": "TLS1.2", "client_max_version": "TLS1.3", "server_min_version": "TLS1.2", "server_max_version": "TLS1.3"}, "tls-valid-trust")
+    _add("MGL5-INF-0282", "boundary", "d06_tls_probe", {"fixture_id": "valid", "hostname": "127.0.0.1", "client_min_version": "TLS1.2", "client_max_version": "TLS1.2", "server_min_version": "TLS1.2", "server_max_version": "TLS1.2"}, "tls-version-12-negotiated")
+    _add("MGL5-INF-0283", "negative", "d06_tls_probe", {"fixture_id": "valid", "hostname": "localhost", "client_min_version": "TLS1.2", "client_max_version": "TLS1.3", "server_min_version": "TLS1.2", "server_max_version": "TLS1.3"}, "tls-valid-trust")
+    _add("MGL5-INF-0283", "boundary", "d06_tls_probe", {"fixture_id": "wildcard", "hostname": "node.lab.local", "client_min_version": "TLS1.2", "client_max_version": "TLS1.3", "server_min_version": "TLS1.2", "server_max_version": "TLS1.3"}, "tls-wildcard-host-boundary")
+    _add("MGL5-INF-0284", "negative", "d06_tls_probe", {"fixture_id": "valid", "hostname": "localhost", "client_min_version": "TLS1.2", "client_max_version": "TLS1.3", "server_min_version": "TLS1.2", "server_max_version": "TLS1.3"}, "tls-valid-trust")
+    _add("MGL5-INF-0284", "boundary", "d06_tls_probe", {"fixture_id": "untrusted", "hostname": "127.0.0.1", "client_min_version": "TLS1.2", "client_max_version": "TLS1.2", "server_min_version": "TLS1.2", "server_max_version": "TLS1.2"}, "tls-untrusted-ca-rejected")
+    _add("MGL5-INF-0285", "negative", "d06_tls_probe", {"fixture_id": "valid", "hostname": "localhost", "client_min_version": "TLS1.3", "client_max_version": "TLS1.3", "server_min_version": "TLS1.2", "server_max_version": "TLS1.2"}, "tls-version-mismatch-rejected")
+    _add("MGL5-INF-0285", "boundary", "d06_tls_probe", {"fixture_id": "valid", "hostname": "localhost", "client_min_version": "TLS1.2", "client_max_version": "TLS1.2", "server_min_version": "TLS1.2", "server_max_version": "TLS1.2"}, "tls-version-12-negotiated")
+
+
 def accepts(expect: str, observed: dict, status: str) -> bool:
     # A control is adjudicated against its own expected behavior, not the
     # NORMAL-case oracle verdict. FAIL means the executor ran and the normal
@@ -994,6 +1007,21 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "apk-signature-absence-detected": return control_completed and observed.get("signature_present") is False and observed.get("signature_valid") is False and observed.get("status") == "ABSENT"
     if expect == "apk-dex-missing-reported": return control_completed and observed.get("missing") == ["classes.dex"] and observed.get("present") == {"manifest": True, "resources": True, "dex": False}
     if expect == "apk-empty-members-listed": return control_completed and observed.get("present") == {"manifest": True, "resources": True, "dex": True} and observed.get("uncompressed_bytes") == 0
+
+    if expect == "tls-valid-trust":
+        return control_completed and observed.get("connected") is True and observed.get("failure_class") is None and observed.get("request_response_ok") is True
+    if expect == "tls-expired-rejected":
+        return control_completed and observed.get("connected") is False and observed.get("failure_class") == "CERT_EXPIRED"
+    if expect == "tls-hostname-mismatch-rejected":
+        return control_completed and observed.get("connected") is False and observed.get("failure_class") == "HOSTNAME_MISMATCH"
+    if expect == "tls-untrusted-ca-rejected":
+        return control_completed and observed.get("connected") is False and observed.get("failure_class") == "UNTRUSTED_CA"
+    if expect == "tls-wildcard-host-boundary":
+        return control_completed and observed.get("connected") is True and observed.get("hostname") == "node.lab.local" and observed.get("request_response_ok") is True
+    if expect == "tls-version-mismatch-rejected":
+        return control_completed and observed.get("connected") is False and observed.get("failure_class") == "TLS_VERSION_MISMATCH"
+    if expect == "tls-version-12-negotiated":
+        return control_completed and observed.get("connected") is True and observed.get("negotiated_version") == "TLSv1.2"
     if expect == "dex-truncated-header-rejected": return control_completed and observed.get("rejected") is True
     if expect == "dex-minimum-valid-header": return control_completed and observed.get("rejected") is False and observed.get("header_size") == 112 and observed.get("checksum_valid") is True and observed.get("signature_valid") is True
     if expect == "dex-invalid-type-string-index": return control_completed and observed.get("rejected") is False and observed.get("indices_valid") is False

@@ -43,3 +43,12 @@ The next commit adds D06_TCP to `CASE_SPECS` and a regression test requiring exa
 - Commit `df667e1` passed the hosted restricted population: **320 authentic execution records, 680 NOT_RUN**, no additional invalid-evidence case; run [46280155219](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46280155219), artifact `15317753533`. This validates the INF-0327 repair only for that exact head.
 - The compiler reconciliation commit `8c6effb` adds INF-0265. CI confirmed the compiler emits **321** plans, matching the coverage matrix's **321 ready / 679 blocked**. Its unit workflow failed only because `test_population_runner.py` still asserted 320/680; Ruff and the compiler/matrix regression passed.
 - The follow-up commit updates those stale assertions to 321/679. Require its exact-head unit workflow and hosted restricted run before counting INF-0265. The restricted run for `8c6effb` was still running at the time of this handoff.
+
+
+## 2026-11-29 TLS tranche handoff
+
+- Parent exact head: ee21ebe9e3c0910e316d1149816adc863c2fcdbf on PR #205 branch work/c05-animal-inf0065-apk-inventory-20261128.
+- Parent hosted evidence: 321 authentic PASS executions, 679 NOT_RUN; restricted run 46281191967, artifact 15318124255; independent validation 46281191899; unit/adversarial 206 passed, 9 warnings.
+- New authored batch: INF-0281..0285 (trusted CA, expired certificate, hostname mismatch, unknown CA, TLS 1.2 negotiation). Each has a typed normal plan, separate negative and boundary inputs, independent OpenSSL verification and independent control adjudication. Static test-only fixture bundle SHA-256: e0e837b26ed83709587b9c800f7cff7fb02aed3dfbfdb82b0c196ede0acc3a0b.
+- Expected compiler/matrix counts: 326 plans / 674 not in plan set. Do not count these five until exact-head hosted execution and independent validation accept their evidence.
+- Next gate: inspect new head CI; if TLS verification classification or OpenSSL output differs, fix exact fixture/oracle expectation and rerun. Then continue D06 with INF-0264/0266-0271 and the remaining TLS/socket/distributed cases, or select the next highest-risk source-bound family from the generated blocker inventory. Do not merge or certify C05.

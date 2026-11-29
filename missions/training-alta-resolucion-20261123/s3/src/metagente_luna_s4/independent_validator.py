@@ -634,6 +634,21 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         return completed and observed.get("missing") == ["classes.dex"] and observed.get("present") == {"manifest": True, "resources": True, "dex": False}
     if expect == "apk-empty-members-listed":
         return completed and observed.get("present") == {"manifest": True, "resources": True, "dex": True} and observed.get("uncompressed_bytes") == 0
+
+    if expect == "tls-valid-trust":
+        return completed and observed.get("connected") is True and observed.get("failure_class") is None and observed.get("request_response_ok") is True
+    if expect == "tls-expired-rejected":
+        return completed and observed.get("connected") is False and observed.get("failure_class") == "CERT_EXPIRED"
+    if expect == "tls-hostname-mismatch-rejected":
+        return completed and observed.get("connected") is False and observed.get("failure_class") == "HOSTNAME_MISMATCH"
+    if expect == "tls-untrusted-ca-rejected":
+        return completed and observed.get("connected") is False and observed.get("failure_class") == "UNTRUSTED_CA"
+    if expect == "tls-wildcard-host-boundary":
+        return completed and observed.get("connected") is True and observed.get("hostname") == "node.lab.local" and observed.get("request_response_ok") is True
+    if expect == "tls-version-mismatch-rejected":
+        return completed and observed.get("connected") is False and observed.get("failure_class") == "TLS_VERSION_MISMATCH"
+    if expect == "tls-version-12-negotiated":
+        return completed and observed.get("connected") is True and observed.get("negotiated_version") == "TLSv1.2"
     if expect == "dex-truncated-header-rejected": return completed and observed.get("rejected") is True
     if expect == "dex-minimum-valid-header": return completed and observed.get("rejected") is False and observed.get("header_size") == 112 and observed.get("checksum_valid") is True and observed.get("signature_valid") is True
     if expect == "dex-invalid-type-string-index": return completed and observed.get("rejected") is False and observed.get("indices_valid") is False
