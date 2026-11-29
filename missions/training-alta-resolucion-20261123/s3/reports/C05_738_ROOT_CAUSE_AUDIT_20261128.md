@@ -17,7 +17,7 @@ The source corpus contains exactly 1,000 unique ordered INF cases. The initial a
 
 ## Root-cause classification of the current 723
 
-The historical `CASE_ROOT_CAUSE_REGISTER.jsonl` was joined by exact `CASE_ID` against the initial 262 plan IDs. Fifteen original missing cases (INF-0257–0263, INF-0272–0275, INF-0278–0280, and INF-0451) have since received source-bound plans. Twelve were classified as `NO_REGISTERED_CAPABILITY`; INF-0260 was historically artifact-classified but its source authorizes a new fixture, and INF-0451 was historically marked as an underspecified action despite an explicit operation and acceptance criterion. The current remaining population is therefore:
+The historical `CASE_ROOT_CAUSE_REGISTER.jsonl` was joined by exact `CASE_ID` against the initial 262 plan IDs. Fifteen original missing cases (INF-0257–0263, INF-0272–0275, INF-0278–0280, and INF-0451) have since received source-bound plans. Twelve were classified as `NO_REGISTERED_CAPABILITY`; INF-0260 and INF-0273 were historically artifact-classified, but both source blocks explicitly authorize creating a typed minimal fixture; INF-0451 was historically marked as an underspecified action despite an explicit operation and acceptance criterion. The current remaining population is therefore:
 
 | Historical reason | Missing cases | Interpretation |
 |---|---:|---|
