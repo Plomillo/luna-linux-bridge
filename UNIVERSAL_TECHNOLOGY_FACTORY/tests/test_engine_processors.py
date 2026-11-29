@@ -234,6 +234,36 @@ class EngineProcessorTests(unittest.TestCase):
         ]})
         self.assertEqual(result["compatibility_checks"][0]["status"], "UNSATISFIED")
 
+    def test_m04_maps_each_requirement_to_a_verification_record(self):
+        result = process_engine("M04", {"software_requirements": {
+            "language": "Python", "runtime": "3.12", "network": "disabled",
+        }})
+        trace = result["test_spec"]["requirements_traceability"]
+        self.assertEqual([item["requirement_id"] for item in trace], ["SWR-001", "SWR-002", "SWR-003"])
+        self.assertEqual([item["source_key"] for item in trace], ["language", "network", "runtime"])
+        self.assertTrue(all(item["status"] == "NOT_VERIFIED" for item in trace))
+        self.assertFalse(result["software_build_spec"]["build_authorized"])
+
+    def test_m04_requirement_traceability_is_stable_for_mapping_key_order(self):
+        left = process_engine("M04", {"software_requirements": {"language": "Python", "runtime": "3.12"}})
+        right = process_engine("M04", {"software_requirements": {"runtime": "3.12", "language": "Python"}})
+        self.assertEqual(left["test_spec"]["requirements_traceability"], right["test_spec"]["requirements_traceability"])
+
+    def test_m04_rejects_oversized_requirement_collections(self):
+        with self.assertRaisesRegex(EngineDispatchError, "4096 entries"):
+            process_engine("M04", {"software_requirements": [f"R{i}" for i in range(4097)]})
+
+    def test_specialized_work_orders_are_deterministic_and_non_authorizing(self):
+        payload = {"software_requirements": {"language": "Python"}}
+        first = process_engine("M04", payload)["work_order"]
+        second = process_engine("M04", payload)["work_order"]
+        changed = process_engine("M04", {"software_requirements": {"language": "Rust"}})["work_order"]
+        self.assertEqual(first, second)
+        self.assertNotEqual(first["input_sha256"], changed["input_sha256"])
+        self.assertNotEqual(first["work_order_id"], changed["work_order_id"])
+        self.assertFalse(first["execution_authorized"])
+        self.assertEqual(first["acceptance_status"], "NOT_VERIFIED")
+
     def test_processor_rejects_non_json_values(self):
         with self.assertRaises(EngineDispatchError):
             process_engine("M01", {"request": object()})
