@@ -1,61 +1,212 @@
-"""Authorized, bounded F02 project verification pipeline (not a security sandbox)."""
+"""Authorized F02 compile, test and deterministic package pipeline.
+
+This is a bounded local runner, not an operating-system security sandbox.
+Only trusted generated workspaces may be executed.
+"""
 from __future__ import annotations
-import hashlib, json, os, shutil, subprocess, sys, tempfile, time, zipfile
+
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
 from pathlib import Path
+from typing import Any
 
-class PipelineError(ValueError): pass
 
-def _hash(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+class PipelineError(ValueError):
+    """Raised when a software verification pipeline cannot complete safely."""
 
-def verify_python_workspace(workspace: Path, authorization: dict, timeout_seconds: int = 30) -> dict:
-    """Compile, execute generated tests in isolated-mode Python, and produce a deterministic artifact.
 
-    This is NOT OS sandboxing: generated code can still access host resources/network.
-    Explicit authorization is required; caller must only use this on trusted workspaces.
-    """
-    root=workspace.expanduser().resolve()
-    manifest_path=root/"project.manifest.json"
-    if not root.is_dir() or not manifest_path.is_file(): raise PipelineError("workspace/manifest missing")
-    manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
-    if not isinstance(authorization, dict): raise PipelineError("authorization must be a JSON object")
-    mission_id=manifest.get("project_id")
-    if authorization != {"approved":True,"mission_id":mission_id,"operation":"VERIFY_PYTHON_PRODUCT","authorization_id":authorization.get("authorization_id")} or not isinstance(authorization.get("authorization_id"),str) or not authorization["authorization_id"].strip():
-        raise PipelineError("authorization must explicitly bind mission, operation and non-empty authorization_id")
-    if manifest.get("factory_adapter")!="python-software-v1": raise PipelineError("only python-software-v1 workspaces are supported")
-    if manifest.get("execution_authorized") is not False: raise PipelineError("workspace manifest must remain execution-locked")
-    src=root/"src"; tests=root/"tests"
-    if not src.is_dir() or not tests.is_dir(): raise PipelineError("generated src/tests directories missing")
-    entries=list(src.rglob("*"))+list(tests.rglob("*"))
-    if any(p.is_symlink() for p in entries): raise PipelineError("symlinks are prohibited in source/test trees")
-    if sum(p.stat().st_size for p in entries if p.is_file()) > 2_000_000: raise PipelineError("source/test trees exceed 2 MB limit")
-    pyfiles=sorted([p for p in entries if p.is_file() and p.suffix==".py"])
-    if not pyfiles: raise PipelineError("no Python sources or tests")
-    for p in pyfiles:
-        if root not in p.resolve().parents: raise PipelineError("path escape detected")
-    compile_errors=[]
-    for p in pyfiles:
-        try: compile(p.read_text(encoding="utf-8"),str(p.relative_to(root)),"exec")
-        except (SyntaxError,UnicodeError) as e: compile_errors.append({"file":str(p.relative_to(root)),"error":str(e)})
-    if compile_errors: raise PipelineError(json.dumps(compile_errors))
-    # Copy only source and tests to a clean staging directory, avoiding workspace-controlled config.
-    with tempfile.TemporaryDirectory(prefix="uf-verify-") as tmp:
-        stage=Path(tmp); shutil.copytree(src,stage/"src"); shutil.copytree(tests,stage/"tests")
-        env={"PATH":os.environ.get("PATH",""),"PYTHONIOENCODING":"utf-8","PYTHONHASHSEED":"0","PYTHONNOUSERSITE":"1"}
-        start=time.monotonic()
-        # -I excludes cwd/site packages; the staged source path is inserted explicitly by the runner.
-        cmd=[sys.executable,"-I","-c","import sys,unittest; sys.path.insert(0,sys.argv[1]); suite=unittest.defaultTestLoader.discover(sys.argv[2]); r=unittest.TextTestRunner(verbosity=2).run(suite); sys.exit(0 if r.wasSuccessful() else 1)",str(stage/"src"),str(stage/"tests")]
-        try: proc=subprocess.run(cmd,cwd=str(stage),env=env,text=True,capture_output=True,timeout=max(1,min(int(timeout_seconds),120)),check=False)
-        except subprocess.TimeoutExpired as e: raise PipelineError("test execution timed out") from e
-        duration=round(time.monotonic()-start,3)
-        if proc.returncode!=0: raise PipelineError("tests failed: "+(proc.stdout+proc.stderr)[-6000:])
-        archive=root/"artifacts"/"python-product.zip"; archive.parent.mkdir(parents=True,exist_ok=True)
-        files=sorted(p for p in src.rglob("*") if p.is_file())
-        with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
-            for p in files:
-                rel=p.relative_to(src).as_posix(); info=zipfile.ZipInfo(rel,(1980,1,1,0,0,0)); info.compress_type=zipfile.ZIP_DEFLATED; info.external_attr=0o100644<<16
-                z.writestr(info,p.read_bytes())
-        receipt={"schema_version":"1.0","mission_id":mission_id,"operation":"F02_PYTHON_COMPILE_TEST_PACKAGE","authorization_id":authorization["authorization_id"],"result":"PASS","compiled_files":[str(p.relative_to(root)) for p in pyfiles],"tests_executed":True,"test_command":"isolated-mode Python unittest discovery","duration_seconds":duration,"artifact":{"path":"artifacts/python-product.zip","size_bytes":archive.stat().st_size,"sha256":_hash(archive)},"limitations":["Execution is not OS sandboxed; only trusted generated code should be run.","Network and host resource access are not blocked.","No external dependencies are installed.","This does not certify product requirements or independent validation."]}
-        receipt["receipt_sha256"]=hashlib.sha256(json.dumps(receipt,sort_keys=True,separators=(",",":")).encode()).hexdigest()
-        evidence=root/"evidence"; evidence.mkdir(exist_ok=True); out=evidence/"python-pipeline-receipt.json"; out.write_text(json.dumps(receipt,indent=2)+"\n",encoding="utf-8")
-        return receipt
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _canonical(value: Any) -> bytes:
+    return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+
+
+def _atomic_write(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.is_symlink():
+        raise PipelineError(f"refusing to replace symbolic link: {path}")
+    fd, temporary = tempfile.mkstemp(prefix=".uf-write-", dir=path.parent)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    except Exception:
+        try:
+            os.unlink(temporary)
+        except FileNotFoundError:
+            pass
+        raise
+
+
+def verify_python_workspace(workspace: Path, authorization: dict[str, Any], timeout_seconds: int = 30) -> dict[str, Any]:
+    """Compile, run discovered unittest cases and emit an installable source package receipt."""
+    if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, int) or not 1 <= timeout_seconds <= 120:
+        raise PipelineError("timeout_seconds must be an integer between 1 and 120")
+    root = workspace.expanduser().resolve()
+    manifest_path = root / "project.manifest.json"
+    if not root.is_dir() or not manifest_path.is_file() or manifest_path.is_symlink():
+        raise PipelineError("workspace or regular project manifest is missing")
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise PipelineError("project manifest is unreadable") from exc
+    if not isinstance(manifest, dict):
+        raise PipelineError("project manifest root must be an object")
+    mission_id = manifest.get("project_id")
+    if not isinstance(authorization, dict):
+        raise PipelineError("authorization must be a JSON object")
+    required = {"approved", "mission_id", "operation", "authorization_id"}
+    if (set(authorization) != required
+            or authorization.get("approved") is not True
+            or authorization.get("mission_id") != mission_id
+            or authorization.get("operation") != "VERIFY_PYTHON_PRODUCT"
+            or not isinstance(authorization.get("authorization_id"), str)
+            or not authorization["authorization_id"].strip()
+            or len(authorization["authorization_id"]) > 128):
+        raise PipelineError("authorization must exactly bind approval, mission, operation and authorization_id")
+    if manifest.get("factory_adapter") != "python-software-v1":
+        raise PipelineError("only python-software-v1 workspaces are supported")
+    if manifest.get("execution_authorized") is not False:
+        raise PipelineError("workspace manifest must remain execution-locked")
+
+    src, tests = root / "src", root / "tests"
+    if not src.is_dir() or not tests.is_dir() or src.is_symlink() or tests.is_symlink():
+        raise PipelineError("regular src and tests directories are required")
+    entries = list(src.rglob("*")) + list(tests.rglob("*"))
+    if len(entries) > 256:
+        raise PipelineError("source/test tree exceeds 256 filesystem entries")
+    if any(path.is_symlink() for path in entries):
+        raise PipelineError("symlinks are prohibited in source/test trees")
+    total_size = sum(path.stat().st_size for path in entries if path.is_file())
+    if total_size > 2_000_000:
+        raise PipelineError("source/test trees exceed 2 MB")
+    pyfiles = sorted(path for path in entries if path.is_file() and path.suffix == ".py")
+    if not pyfiles:
+        raise PipelineError("no Python sources or tests were found")
+    for path in pyfiles:
+        if root not in path.resolve().parents:
+            raise PipelineError("source path escapes workspace")
+    build_files = [root / "pyproject.toml", root / "README.md"]
+    for path in build_files:
+        if path.is_symlink() or not path.is_file() or root not in path.resolve().parents:
+            raise PipelineError(f"required regular build file missing or unsafe: {path.name}")
+
+    compile_errors = []
+    for path in pyfiles:
+        try:
+            compile(path.read_text(encoding="utf-8"), path.relative_to(root).as_posix(), "exec")
+        except (SyntaxError, UnicodeError) as exc:
+            compile_errors.append({"file": path.relative_to(root).as_posix(), "error": str(exc)})
+    if compile_errors:
+        raise PipelineError("Python compile checks failed: " + json.dumps(compile_errors, ensure_ascii=False))
+
+    with tempfile.TemporaryDirectory(prefix="uf-verify-") as temporary:
+        stage = Path(temporary)
+        staged_src, staged_tests = stage / "src", stage / "tests"
+        shutil.copytree(src, staged_src)
+        shutil.copytree(tests, staged_tests)
+        (stage / "home").mkdir()
+        (stage / "tmp").mkdir()
+        env = {
+            "PATH": os.defpath,
+            "HOME": str(stage / "home"),
+            "TMPDIR": str(stage / "tmp"),
+            "LANG": "C.UTF-8",
+            "PYTHONIOENCODING": "utf-8",
+            "PYTHONHASHSEED": "0",
+            "PYTHONNOUSERSITE": "1",
+        }
+        runner = (
+            "import sys,unittest; "
+            "sys.path.insert(0,sys.argv[1]); "
+            "suite=unittest.defaultTestLoader.discover(sys.argv[2],pattern='test*.py'); "
+            "r=unittest.TextTestRunner(verbosity=2).run(suite); "
+            "print('UF_TESTS_RUN='+str(r.testsRun)); "
+            "sys.exit(0 if r.wasSuccessful() and r.testsRun>0 else 1)"
+        )
+        command = [sys.executable, "-I", "-c", runner, str(staged_src), str(staged_tests)]
+        started = time.monotonic()
+        try:
+            process = subprocess.run(
+                command, cwd=stage, env=env, text=True, capture_output=True,
+                timeout=timeout_seconds, check=False,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise PipelineError(f"generated tests exceeded {timeout_seconds}s timeout") from exc
+        duration = round(time.monotonic() - started, 3)
+        test_match = re.search(r"UF_TESTS_RUN=(\d+)", process.stdout)
+        tests_run = int(test_match.group(1)) if test_match else 0
+        if process.returncode != 0 or tests_run < 1:
+            raise PipelineError(
+                "generated tests failed or no tests were discovered: "
+                + (process.stdout + process.stderr)[-6000:]
+            )
+
+    artifact_dir = root / "artifacts"
+    artifact_dir.mkdir(parents=True, exist_ok=True)
+    archive = artifact_dir / "python-product.zip"
+    if archive.is_symlink():
+        raise PipelineError("refusing to replace symbolic link artifact")
+    files = sorted(
+        [path for path in src.rglob("*") if path.is_file()] + build_files,
+        key=lambda path: path.relative_to(root).as_posix(),
+    )
+    fd, temporary_archive = tempfile.mkstemp(prefix=".python-product-", suffix=".zip", dir=artifact_dir)
+    os.close(fd)
+    try:
+        with zipfile.ZipFile(temporary_archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as package:
+            for path in files:
+                relative = path.relative_to(root).as_posix()
+                info = zipfile.ZipInfo(relative, date_time=(1980, 1, 1, 0, 0, 0))
+                info.compress_type = zipfile.ZIP_DEFLATED
+                info.external_attr = 0o100644 << 16
+                package.writestr(info, path.read_bytes())
+        os.replace(temporary_archive, archive)
+    except Exception:
+        try:
+            os.unlink(temporary_archive)
+        except FileNotFoundError:
+            pass
+        raise
+
+    archive_bytes = archive.read_bytes()
+    receipt: dict[str, Any] = {
+        "schema_version": "1.0",
+        "mission_id": mission_id,
+        "operation": "F02_PYTHON_COMPILE_TEST_PACKAGE",
+        "authorization_id": authorization["authorization_id"],
+        "result": "PASS",
+        "compiled_files": [path.relative_to(root).as_posix() for path in pyfiles],
+        "tests_executed": True,
+        "tests_run": tests_run,
+        "test_command": "isolated-mode Python unittest discovery",
+        "duration_seconds": duration,
+        "artifact": {
+            "path": "artifacts/python-product.zip",
+            "size_bytes": len(archive_bytes),
+            "sha256": _sha256(archive_bytes),
+            "included_files": [path.relative_to(root).as_posix() for path in files],
+        },
+        "limitations": [
+            "Python isolated mode and timeout are not an OS security sandbox.",
+            "Network and host filesystem access are not blocked; execute trusted generated code only.",
+            "No third-party dependencies are installed or resolved.",
+            "This does not certify product requirements or independent validation.",
+        ],
+    }
+    receipt["receipt_sha256"] = _sha256(_canonical(receipt))
+    evidence = root / "evidence" / "python-pipeline-receipt.json"
+    _atomic_write(evidence, json.dumps(receipt, ensure_ascii=False, indent=2, allow_nan=False).encode("utf-8") + b"\n")
+    return receipt
