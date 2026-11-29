@@ -386,6 +386,33 @@ class UFG23G24CertificationTests(unittest.TestCase):
                     manifest_sha,
                 )
 
+    def test_g23_readback_rejects_symlinked_evidence_root_and_parent(self):
+        with tempfile.TemporaryDirectory(prefix="uf-g23-symlink-root-") as directory:
+            root = Path(directory)
+            manifest, evidence, candidate, _ = make_release_fixture(root)
+            bundle = root / "uf-g23-independent-review-bundle.zip"
+            build_bundle(evidence, bundle, candidate)
+
+            linked_root = root / "evidence-root-link"
+            linked_root.symlink_to(evidence, target_is_directory=True)
+            with self.assertRaisesRegex(G23ValidationError, "evidence root contains a symlink component"):
+                verify_release(
+                    manifest, linked_root, candidate, "external-evaluator:test",
+                    "f" * 64, bundle,
+                )
+
+            real_parent = root / "real-parent"
+            real_evidence = real_parent / "evidence"
+            real_evidence.mkdir(parents=True)
+            linked_parent = root / "parent-link"
+            linked_parent.symlink_to(real_parent, target_is_directory=True)
+            linked_evidence = linked_parent / "evidence"
+            with self.assertRaisesRegex(G23ValidationError, "evidence root contains a symlink component"):
+                verify_release(
+                    manifest, linked_evidence, candidate, "external-evaluator:test",
+                    "f" * 64, bundle,
+                )
+
     def test_g23_readback_rejects_raw_evidence_digest_drift(self):
         with tempfile.TemporaryDirectory(prefix="uf-g23-readback-negative-") as directory:
             root = Path(directory)
