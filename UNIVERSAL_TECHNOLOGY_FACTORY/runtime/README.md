@@ -99,11 +99,14 @@ Sealing records SHA-256 for the mission, plan, README and generated files. Valid
 
 ## Authorized F02 verification pipeline
 
-For a trusted generated F02 workspace, run compile checks, its generated `unittest` suite, and deterministic ZIP packaging with a receipt:
+For an authorized F02 workspace, compile-check the Python source without executing it on the host, run the generated `unittest` suite in the digest-pinned Docker acceptance runner, and create the deterministic ZIP only after an isolated PASS:
 
 ```bash
+export UF_ACCEPTANCE_SANDBOX_IMAGE='registry.example/uf/python@sha256:<64-hex-digest>'
 python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py verify-python-product workspaces/UF-PROJ-0001 authorization.json --timeout 30
 ```
+
+The image must already be present locally under the exact digest reference. The runner uses `--pull=never`; no mutable tag or implicit image download is accepted.
 
 Authorization JSON must bind the exact mission and operation:
 
@@ -111,7 +114,7 @@ Authorization JSON must bind the exact mission and operation:
 {"approved":true,"mission_id":"UF-PROJ-0001","operation":"VERIFY_PYTHON_PRODUCT","authorization_id":"AUTH-EXAMPLE"}
 ```
 
-The pipeline writes `artifacts/python-product.zip` and `evidence/python-pipeline-receipt.json`. It fails closed on wrong adapter, malformed authorization, symlinks/path escapes, syntax errors, test failures, and timeout. This executes trusted generated code in isolated-mode Python, but **is not a security sandbox**: network and host-resource access are not blocked. No dependencies are installed. It is a product verification step, not independent validation or certification.
+The pipeline writes `artifacts/python-product.zip` and `evidence/python-pipeline-receipt.json`. Python syntax compilation runs without executing source; the product test suite runs only in `UF-DOCKER-ACCEPTANCE-V1` with network disabled, read-only rootfs/workspace, all Linux capabilities dropped, non-root UID/GID, no-new-privileges and bounded CPU/memory/PIDs/output/time. The receipt binds the immutable image reference, isolation controls, stdout/stderr digests and test count. Missing Docker, missing digest-pinned image, failed tests or incomplete isolation controls abort the pipeline; there is no host fallback and no package is published after failed acceptance. The boundary does not prove resistance to Docker daemon/container-runtime or host-kernel compromise. No third-party dependencies are installed or resolved. This is product acceptance evidence, not independent validation or certification.
 
 ## Authorized F06 dataset ingestion
 
