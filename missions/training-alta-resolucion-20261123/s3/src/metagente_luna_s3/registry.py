@@ -648,6 +648,8 @@ ORACLES.update({
     "read_cleanup": d03_oracle.cleanup_oracle,
     "finally_once": d03_oracle.finally_oracle,
     "raii_release": d03_oracle.raii_oracle,
+    "nested_depth": d03_oracle.nested_depth_oracle,
+    "typed_assignment": d03_oracle.typed_assignment_oracle,
     "fibonacci_independent": d03_oracle.fibonacci_oracle,
     "knapsack_independent": d03_oracle.knapsack_oracle,
     "email_syntax_independent": d03_oracle.email_oracle,
