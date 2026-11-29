@@ -37,6 +37,7 @@ Cada capacidad deberá declarar su estado: propuesta, especificada, implementada
 - [Taxonomía de productos](PRODUCT_TAXONOMY.md)
 - [Registro de motores](ENGINE_REGISTRY.md)
 - [Runtime de despacho M01–M27](ENGINE_RUNTIME.md)
+- [Procesadores funcionales limitados M01–M03](ENGINE_PROCESSORS_M01_M03.md)
 - [Dominios de conocimiento](KNOWLEDGE_DOMAINS.md)
 - [Contratos universales](UNIVERSAL_CONTRACTS.md)
 - [Ciclo de vida](LIFECYCLE.md)
