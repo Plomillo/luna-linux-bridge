@@ -34,9 +34,9 @@ ENGINE_CAPABILITY_REGISTRY: dict[str, dict[str, Any]] = {
         },
     },
     "M03": {"provides": {**_GENERIC, "resolved-component-graph": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
-    "M04": {"provides": {**_GENERIC, "software-build": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
-    "M05": {"provides": {**_GENERIC, "operating-system-build": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
-    "M06": {"provides": {**_GENERIC, "artifact-lifecycle": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M04": {"provides": {**_GENERIC, "software-build": {"version": "1", "source_path_prefix": "/result"}},"provides": {**_GENERIC, "software-build": {"version": "1", "source_path_prefix": "/result"}, "acceptance-evidence": {"version": "1", "source_path_prefix": "/result/evidence_content"}, "acceptance-evidence-digest": {"version": "1", "source_path_prefix": "/result/evidence_sha256"}, "acceptance-status": {"version": "1", "source_path_prefix": "/result/acceptance_status"}}, "requires": {}},
+    "M05": {"provides": {**_GENERIC, "operating-system-build": {"version": "1", "source_path_prefix": "/result"}},"provides": {**_GENERIC, "operating-system-build": {"version": "1", "source_path_prefix": "/result"}, "acceptance-evidence": {"version": "1", "source_path_prefix": "/result/evidence_content"}, "acceptance-evidence-digest": {"version": "1", "source_path_prefix": "/result/evidence_sha256"}, "acceptance-status": {"version": "1", "source_path_prefix": "/result/acceptance_status"}}, "requires": {}},
+    "M06": {"provides": {**_GENERIC, "artifact-lifecycle": {"version": "1", "source_path_prefix": "/result"}},"provides": {**_GENERIC, "artifact-lifecycle": {"version": "1", "source_path_prefix": "/result"}, "acceptance-evidence": {"version": "1", "source_path_prefix": "/result/evidence_content"}, "acceptance-evidence-digest": {"version": "1", "source_path_prefix": "/result/evidence_sha256"}, "acceptance-status": {"version": "1", "source_path_prefix": "/result/acceptance_status"}}, "requires": {}},
     "M07": {
         "provides": {
             **_GENERIC,
