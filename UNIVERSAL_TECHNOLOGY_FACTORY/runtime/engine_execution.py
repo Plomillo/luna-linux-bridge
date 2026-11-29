@@ -1233,18 +1233,159 @@ def _execute_m18(payload: dict[str, Any]) -> dict[str, Any]:
             "duration_ms": {"count": len(durations), "min": durations[0] if durations else None,
                             "max": durations[-1] if durations else None, "p50": percentile(0.50), "p95": percentile(0.95)},
             "telemetry_sha256": _canonical_hash(events), "alerting_performed": False}
-def _execute_m03(payload: dict[str, Any]) -> dict[str, Any]:
-    """Resolve a dependency graph and return a deterministic topological order."""
+def _m03_pointer(document: Any, pointer: str) -> Any:
+    if not isinstance(pointer, str) or not pointer.startswith("/") or len(pointer) > 1024:
+        raise EngineExecutionError("M03 source_path must be a bounded JSON Pointer")
+    current = document
+    for raw_token in pointer[1:].split("/"):
+        if re.search(r"~(?![01])", raw_token):
+            raise EngineExecutionError("M03 JSON Pointer contains an invalid escape")
+        token = raw_token.replace("~1", "/").replace("~0", "~")
+        if isinstance(current, dict) and token in current:
+            current = current[token]
+        elif isinstance(current, list) and re.fullmatch(r"0|[1-9][0-9]*", token) and int(token) < len(current):
+            current = current[int(token)]
+        else:
+            raise EngineExecutionError(f"M03 JSON Pointer does not resolve: {pointer}")
     try:
-        result = process_engine("M03", payload)
+        _canonical_hash(current)
+    except EngineExecutionError:
+        raise EngineExecutionError("M03 binding source must resolve to a finite JSON value") from None
+    return current
+
+
+def _m03_result_status(receipt: dict[str, Any]) -> str:
+    result = receipt.get("result")
+    if not isinstance(result, dict):
+        return "PASS"
+    explicit = result.get("result")
+    if explicit in {"PASS", "FAIL"}:
+        return explicit
+    for key, passing, failing in (
+        ("integrity_status", {"PASS"}, {"FAIL"}),
+        ("quality_gate", {"PASS"}, {"FAIL"}),
+        ("image_validation", {"PASS"}, {"FAIL"}),
+        ("integration_status", {"COMPATIBLE", "RESOLVED"}, {"BLOCKED", "INCOMPATIBLE"}),
+        ("resolution_status", {"RESOLVED"}, {"BLOCKED", "UNRESOLVED"}),
+    ):
+        if key in result:
+            value = result[key]
+            if value in failing:
+                return "FAIL"
+            if value in passing:
+                continue
+    return "PASS"
+
+
+def _execute_m03(payload: dict[str, Any], mission_id: str, authorization: Any) -> dict[str, Any]:
+    """Resolve and, when explicitly requested, execute a built-in component DAG."""
+    operation = payload.get("operation", "RESOLVE_DEPENDENCIES")
+    if operation not in {"RESOLVE_DEPENDENCIES", "EXECUTE_COMPONENT_GRAPH"}:
+        raise EngineExecutionError("M03 operation must be RESOLVE_DEPENDENCIES or EXECUTE_COMPONENT_GRAPH")
+    graph_payload = {key: value for key, value in payload.items() if key != "operation"}
+    try:
+        result = process_engine("M03", graph_payload)
     except EngineDispatchError as exc:
         raise EngineExecutionError(f"M03 dependency resolution failed: {exc}") from exc
     inventory = result["dependency_inventory"]
-    return {"engine_id": "M03", "operation": "DEPENDENCY_GRAPH_RESOLUTION",
-            "dependency_inventory": inventory,
-            "compatibility_checks": result["compatibility_checks"],
-            "resolution_status": "RESOLVED", "execution_performed": True,
-            "certification_status": "NOT_CERTIFIED"}
+    component_order = inventory["topological_order"]
+    components = graph_payload["components"]
+    by_id = {item["id"]: item for item in components}
+    compatibility = result["compatibility_checks"]
+    unresolved = [item for item in compatibility if item["status"] != "SATISFIED"]
+    if unresolved:
+        return {"engine_id": "M03", "operation": operation,
+                "dependency_inventory": inventory, "compatibility_checks": compatibility,
+                "resolution_status": "BLOCKED", "execution_performed": False,
+                "unresolved_capabilities": unresolved, "certification_status": "NOT_CERTIFIED"}
+    if operation == "RESOLVE_DEPENDENCIES":
+        return {"engine_id": "M03", "operation": operation,
+                "dependency_inventory": inventory, "compatibility_checks": compatibility,
+                "resolution_status": "RESOLVED", "execution_performed": False,
+                "certification_status": "NOT_CERTIFIED"}
+
+    allowed = authorization.get("engine_ids") if isinstance(authorization, dict) else None
+    if not isinstance(allowed, list):
+        raise EngineExecutionError("M03 graph execution requires an explicit engine allowlist")
+    allowed_set = set(allowed)
+    ancestors: dict[str, set[str]] = {}
+    for component_id in component_order:
+        seen: set[str] = set()
+        pending = list(by_id[component_id].get("depends_on", []))
+        while pending:
+            parent = pending.pop()
+            if parent not in seen:
+                seen.add(parent)
+                pending.extend(by_id[parent].get("depends_on", []))
+        ancestors[component_id] = seen
+
+    for component_id in component_order:
+        item = by_id[component_id]
+        if set(item) - {"id", "depends_on", "provides", "requires", "engine_id", "payload", "input_bindings"}:
+            raise EngineExecutionError(f"M03 component {component_id} contains unsupported fields")
+        engine_id = item.get("engine_id")
+        if not isinstance(engine_id, str) or engine_id not in _ADAPTERS or engine_id == "M03":
+            raise EngineExecutionError(f"M03 component {component_id} must select a non-recursive registered engine")
+        if engine_id not in allowed_set:
+            raise EngineExecutionError(f"M03 authorization does not cover component engine {engine_id}")
+        component_payload = item.get("payload")
+        if not isinstance(component_payload, dict):
+            raise EngineExecutionError(f"M03 component {component_id} payload must be an object")
+        _canonical_hash(component_payload)
+        bindings = item.get("input_bindings", [])
+        if not isinstance(bindings, list) or len(bindings) > 128:
+            raise EngineExecutionError(f"M03 component {component_id} input_bindings must be an array up to 128")
+        binding_targets: set[str] = set()
+        for binding in bindings:
+            if not isinstance(binding, dict) or set(binding) != {"from_component", "source_path", "target_key"}:
+                raise EngineExecutionError(f"M03 component {component_id} binding schema is invalid")
+            source = binding["from_component"]
+            target = binding["target_key"]
+            if (not isinstance(source, str) or source not in ancestors[component_id]
+                    or not isinstance(target, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}", target)
+                    or target in component_payload or target in binding_targets):
+                raise EngineExecutionError(f"M03 component {component_id} binding must target a unique input from a dependency ancestor")
+            binding_targets.add(target)
+
+    component_receipts: dict[str, dict[str, Any]] = {}
+    execution_order = []
+    failed_component = None
+    for component_id in component_order:
+        item = by_id[component_id]
+        engine_id = item["engine_id"]
+        component_payload = dict(item["payload"])
+        for binding in item.get("input_bindings", []):
+            source_receipt = component_receipts.get(binding["from_component"])
+            if source_receipt is None:
+                raise EngineExecutionError("M03 binding source has not executed in dependency order")
+            component_payload[binding["target_key"]] = _m03_pointer(source_receipt, binding["source_path"])
+        child = execute_engine(engine_id, mission_id, component_payload, authorization)
+        status = _m03_result_status(child)
+        component_receipts[component_id] = child
+        execution_order.append({
+            "component_id": component_id, "engine_id": engine_id,
+            "receipt_sha256": child["receipt_sha256"],
+            "result_sha256": _canonical_hash(child["result"]),
+            "functional_status": status,
+        })
+        if status != "PASS":
+            failed_component = component_id
+            break
+
+    all_completed = len(execution_order) == len(component_order)
+    passed = all_completed and failed_component is None
+    return {
+        "engine_id": "M03", "operation": operation, "dependency_inventory": inventory,
+        "compatibility_checks": compatibility, "resolution_status": "RESOLVED",
+        "execution_performed": True, "execution_order": execution_order,
+        "executed_component_count": len(execution_order), "component_count": len(component_order),
+        "failed_component": failed_component,
+        "result": "PASS" if passed else "FAIL",
+        "downstream_execution_aborted": not all_completed,
+        "component_receipts": component_receipts,
+        "certification_status": "NOT_CERTIFIED",
+    }
+
 def _execute_m10(payload: dict[str, Any]) -> dict[str, Any]:
     """Compile bounded Python sources to hash-based bytecode; never execute them."""
     sources = payload.get("sources")
@@ -1563,7 +1704,8 @@ def execute_engine(engine_id: str, mission_id: str, payload: Any, authorization:
     data = _require_json_object(payload, "payload")
     if engine_id == "M17" and data.get("mission_id") != mission_id:
         raise EngineExecutionError("M17 payload mission_id must match the execution request")
-    result = _execute_m02(data, mission_id, authorization_id) if engine_id == "M02" else _ADAPTERS[engine_id](data)
+    result = (_execute_m02(data, mission_id, authorization_id) if engine_id == "M02" else
+              _execute_m03(data, mission_id, authorization) if engine_id == "M03" else _ADAPTERS[engine_id](data))
     receipt = {
         "schema_version": "1.0",
         "mission_id": mission_id,
