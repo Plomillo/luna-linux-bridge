@@ -7,13 +7,49 @@ sys.path.insert(0, str(UF_ROOT))
 
 from runtime.engine_processors import process_engine
 from UNIVERSAL_TECHNOLOGY_FACTORY.runtime.engine_processors import process_engine as package_process_engine
-from runtime.engine_runtime import EngineDispatchError
+from runtime.engine_runtime import ENGINE_SPECS, EngineDispatchError
 
 
 class EngineProcessorTests(unittest.TestCase):
     def test_processor_imports_through_repository_package_path(self):
         result = package_process_engine("M01", {"request": "Package import works"})
         self.assertEqual(result["normalized_request"], "Package import works")
+
+    def test_all_27_processors_return_their_declared_output_contracts(self):
+        payloads = {
+            "M01": {"request": "Normalize this request"},
+            "M02": {"objective": "Design. Verify.", "constraints": ["No execution"]},
+            "M03": {"components": [{"id": "core"}]},
+            "M04": {"software_requirements": {"language": "Python"}},
+            "M05": {"platform_targets": ["x86_64-linux"]},
+            "M06": {"model_requirements": {"family": "transformer"}},
+            "M07": {"agent_requirements": {"purpose": "triage"}},
+            "M08": {"training_objective": "Classify documents", "evaluation_criteria": ["F1 >= 0.9"]},
+            "M09": {"data_requirements": {"format": "JSONL"}},
+            "M10": {"language_or_target": "python3.12", "build_inputs": {"entry": "main.py"}},
+            "M11": {"components": [{"id": "api"}], "integration_constraints": {"network": "disabled"}},
+            "M12": {"observed_failure": "ImportError", "reproduction_context": {"step": "import"}},
+            "M13": {"baseline_metrics": {"latency_ms": 100}, "optimization_target": {"latency_ms": 80}},
+            "M14": {"acceptance_criteria": ["returns 200"], "test_subject": {"service": "api"}},
+            "M15": {"assets": ["binary"], "trust_boundaries": ["host/container"]},
+            "M16": {"release_artifacts": ["app.tar"], "target_platforms": ["linux-x86_64"]},
+            "M17": {"claims": ["reproducible build"], "evidence_scope": {"release": "1.0"}},
+            "M18": {"service_objectives": {"availability": "99.9%"}, "operational_context": {"tier": "production"}},
+            "M19": {"model_or_tensor_spec": {"dtype": "fp16"}, "quality_thresholds": {"accuracy_drop": 0.01}},
+            "M20": {"artifact_spec": {"format": "tar"}, "compression_constraints": {"lossless": True}},
+            "M21": {"component_inventory": ["unused-module"], "retention_constraints": {"public_api": True}},
+            "M22": {"language_requirements": {"typing": "static"}},
+            "M23": {"language_spec": {"name": "L"}, "target_architecture": {"isa": "x86_64"}},
+            "M24": {"source_ecosystems": ["Python"], "target_ecosystems": ["WASM"]},
+            "M25": {"image_brief": "Icon", "image_constraints": {"format": "PNG"}},
+            "M26": {"audio_brief": "Narration", "audio_constraints": {"sample_rate": 48000}},
+            "M27": {"video_brief": "Demo", "video_constraints": {"fps": 30}},
+        }
+        self.assertEqual(set(payloads), set(ENGINE_SPECS))
+        for engine_id, payload in payloads.items():
+            with self.subTest(engine_id=engine_id):
+                result = process_engine(engine_id, payload)
+                self.assertEqual(set(result), set(ENGINE_SPECS[engine_id]["outputs"]))
 
     def test_m01_normalizes_text_and_flags_underspecified_qualifiers(self):
         result = process_engine("M01", {"request": "  Build   it soon.\nUse Python. "})
