@@ -302,6 +302,45 @@ class UFG23G24CertificationTests(unittest.TestCase):
                     "g24-authority:different", "UF_CANDIDATE_RELEASE",
                 )
 
+    def test_g24_signer_rejects_reusing_g23_private_key_under_a_different_key_id(self):
+        with tempfile.TemporaryDirectory(prefix="uf-g23-g24-key-separation-") as directory:
+            root = Path(directory)
+            manifest, candidate, _manifest_sha, g23_signed_path, g23_trust_path, g23_private = self.prepare_g23(root)
+            g23 = json.loads(g23_signed_path.read_text(encoding="utf-8"))
+            g23_trust = json.loads(g23_trust_path.read_text(encoding="utf-8"))
+            m17 = verify_g23_with_m17(g23, g23_trust)
+            m17_path = root / "m17.json"
+            write_json(m17_path, m17)
+            m17_attestation = attest_m17_receipt(
+                g23_signed_path, g23_trust_path, m17_path, manifest, g23_private
+            )
+            attested_path = root / "m17-attested.json"
+            write_json(attested_path, m17_attestation)
+            review = create_review(
+                g23_signed_path, g23_trust_path, attested_path, manifest,
+                "g24-authority:separate-identity", "UF_CANDIDATE_RELEASE",
+            )
+            review_path = root / "g24-review.json"
+            write_json(review_path, review)
+            certificate_path = root / "unexpected-certificate.json"
+            trust_path = root / "unexpected-g24-trust.json"
+            result = subprocess.run([
+                sys.executable, str(G24_SIGNER),
+                "--review", str(review_path),
+                "--g23-report", str(g23_signed_path),
+                "--g23-trust-store", str(g23_trust_path),
+                "--m17-attestation", str(attested_path),
+                "--manifest", str(manifest),
+                "--private-key", str(g23_private),
+                "--key-id", "different-g24-key-id",
+                "--certificate-out", str(certificate_path),
+                "--trust-store-out", str(trust_path),
+            ], capture_output=True, text=True, timeout=45)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("distinct RSA public key", result.stdout + result.stderr)
+            self.assertFalse(certificate_path.exists())
+            self.assertFalse(trust_path.exists())
+
     def test_g23_review_bundle_contains_exact_manifest_and_24_raw_reports(self):
         with tempfile.TemporaryDirectory(prefix="uf-g23-bundle-") as directory:
             root = Path(directory)
