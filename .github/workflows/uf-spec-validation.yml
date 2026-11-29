@@ -70,6 +70,16 @@ jobs:
           name: uf-m06-artifact-lifecycle-acceptance
           path: ${{ runner.temp }}/uf-m06-artifact-lifecycle.json
           if-no-files-found: error
+      - name: Run M07 live isolated registered-tool acceptance
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m07_isolated_tool.py
+          --evidence-out "$RUNNER_TEMP/uf-m07-isolated-tool.json"
+      - name: Upload M07 isolated-tool evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m07-isolated-tool-acceptance
+          path: ${{ runner.temp }}/uf-m07-isolated-tool.json
+          if-no-files-found: error
       - name: Install M05 kernel boot test dependencies
         run: |
           sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
