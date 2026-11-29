@@ -20,3 +20,18 @@ Estado de certificación: **NOT_CERTIFIED**
 ## Límites
 
 LSA es un método de semántica distribucional, no un LLM ni un generador. Su cobertura depende del corpus bilingüe y del vocabulario conocido; las solicitudes con cobertura insuficiente quedan UNCLASSIFIED. La validación interna no equivale a atestación independiente. M01 no autoriza ejecución ni certificación de productos.
+
+## Evidencia funcional registrada
+
+Última ejecución aceptada: GitHub Actions run **#1168**, commit `2c0bda4095c985678b0b3d85fc4d3dbe709380a9`.
+
+- Suite: **297/297 pruebas aprobadas**.
+- Corpus held-out: **114 muestras**.
+- Exactitud conjunta intención/familia: **73,6842 %**.
+- Cobertura de intención: **92,1053 %**.
+- Cobertura de familia: **85,9649 %**.
+- Pico RSS: **46.526.464 bytes**, límite: **268.435.456 bytes**.
+- Artefacto semántico SHA-256: `c4daa60adfd0a4fd23e126a6c3c46d9c773edaf35077e12c169368b510cd1fce`.
+- Corpus SHA-256: `72b0abc39440182f19af8c76b45cc50fd0b9f0477604e84b03e575ac23e3fa1c`.
+
+Esta evidencia demuestra aceptación funcional interna del clasificador y su presupuesto de memoria. No constituye validación independiente, atestación externa ni certificación de M01 o de UF completo.
