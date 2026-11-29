@@ -241,3 +241,15 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Emits `artifacts/language/compiled-program.json` and SHA-256 evidence `evidence/language-pipeline-receipt.json`.
 - Added direct positive/negative tests and an orchestrated end-to-end F07 test.
 - Scope: arithmetic DSL only, not a general-purpose language/compiler or general program execution. CI validation pending.
+
+## F09 static security scanning — implementation slice
+
+- Added `runtime/security_pipeline.py`, integrated with `run-pipeline STATIC_SECURITY_SCAN`.
+- Requires an F09 project and mission-scoped M15 authorization.
+- Bounded scan: ≤200 supported files, ≤10 MB, rejects symbolic links and never executes or modifies scanned source.
+- Python AST detections: dynamic execution, process/shell invocation, unsafe deserialization and direct network calls; selected config/text scans for likely hard-coded credentials.
+- Secret contents are redacted from SARIF/evidence; the scan stores location and a digest only.
+- Runs M15 heuristic trust-boundary/asset pre-screen and binds its execution receipt.
+- Emits SARIF 2.1.0 at `security/scan-results.sarif` plus `evidence/security-scan-receipt.json`.
+- Functional findings return `REVIEW_REQUIRED`; orchestrator preserves review-required state while still sealing and validating the workspace. This is not a complete SAST/DAST suite, risk acceptance, independent validation or security certification.
+- Added clean-scan, finding/redaction, invalid authorization, symlink source and end-to-end orchestration tests. CI validation pending.
