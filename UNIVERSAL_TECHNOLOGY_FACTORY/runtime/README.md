@@ -428,3 +428,11 @@ The command prints a JSON evidence record with the container policy, image diges
 The persisted newc second-pass reader now parses ELF32/ELF64 identification, byte order, ELF machine, program-header bounds and `PT_INTERP`. If a dynamic loader is declared, the reader requires its absolute safe path to resolve inside the same CPIO archive to a regular executable file. Static/no-`PT_INTERP` ELF images are distinguished from dynamically interpreted images.
 
 This check does not yet resolve `DT_NEEDED` shared-library closure, RPATH/RUNPATH, symbol versions, kernel ABI compatibility or bootability. A passing interpreter check is not a successful boot test.
+
+### F01 ELF dynamic dependency closure
+
+The persisted newc reader extracts `DT_NEEDED`, `DT_RPATH` and `DT_RUNPATH` from bounded ELF dynamic tables, maps `DT_STRTAB` through a file-backed `PT_LOAD` segment, and recursively resolves required library basenames inside the archive. The closure includes `/init`, its `PT_INTERP` loader, and transitively required shared objects. Resolution is bounded to 512 ELF objects.
+
+The current offline search policy uses object `RUNPATH` or `RPATH`, then `/lib`, `/lib64`, `/usr/lib` and `/usr/lib64` inside the archive. `$ORIGIN` is expanded relative to the containing object. Unsupported dynamic tokens, unsafe/empty search components and unresolved dependencies fail closed.
+
+Scope limitation: this is a conservative archive-closure check, not a complete emulation of `ld.so`. It does not consult host `ld.so.cache`, environment variables, hardware-capability directories, linker namespaces, symbol-version compatibility, or arbitrary symlink chains; unsupported symlinked library layouts fail closed. A successful closure does not establish kernel ABI compatibility or bootability.
