@@ -28,6 +28,17 @@ Esta iteración crea la base documental y la estructura inicial en el repositori
 
 - V1.0 — creación inicial de la especificación axiomatizada y estructura raíz.
 
+
+## Manufactura de espacios de proyecto — V1.1
+
+- Comando ejecutable: `runtime/uf_factory.py scaffold`.
+- Entrada: misión validada con identificador estable `UF-PROJ-NNNN`.
+- Salida: workspace nuevo con `mission.json`, `plan.json`, `project.manifest.json` y `README.md`.
+- Estado inicial del producto: `SPECIFIED`; ejecución bloqueada; certificación `NOT_APPLICABLE`.
+- Integridad operacional: creación por staging y renombrado atómico; rechaza colisiones y no sobrescribe proyectos existentes; limpia staging ante fallos.
+- Pruebas añadidas: creación de artefactos, bloqueo de ejecución, protección contra sobrescritura y rechazo de traversal en el identificador.
+- Límite: esto implementa admisión y bootstrap de proyectos; todavía no fabrica el producto final ni ejecuta los 27 motores.
+
 ## Evidencia de la primera validación
 
 - GitHub Actions: `UF specification validation`.
@@ -41,7 +52,7 @@ Esta iteración crea la base documental y la estructura inicial en el repositori
 
 La aprobación de estas comprobaciones no certifica los motores ni la operación funcional de UF.
 
-## Capacidad de diagnóstico y depuración — V1 inicial
+## Capacidad auxiliar de diagnóstico y depuración — V1 inicial
 
 - Herramienta: `tools/diagnose.py`.
 - Documentación: `DEBUGGING_AND_REPAIR.md`.
@@ -64,3 +75,5 @@ La aprobación de estas comprobaciones no certifica los motores ni la operación
 - Documentación: `runtime/README.md`.
 - Estado de esta ampliación: validación CI PASS en [run 46205651613](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46205651613); 13 pruebas aprobadas.
 - Límite: primer plano de control operativo, no implementación funcional de los 27 motores ni certificación de productos.
+
+La capacidad de diagnóstico es auxiliar y no constituye la fábrica. La ruta funcional prioritaria es admisión de misiones → planificación → workspace de proyecto → ejecución controlada → pruebas/evidencias → validación independiente → decisión de certificación.
