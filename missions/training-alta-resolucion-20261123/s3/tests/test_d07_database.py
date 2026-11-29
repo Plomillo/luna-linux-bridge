@@ -82,7 +82,7 @@ def test_d07_database_negative_and_boundary_controls_are_distinct_and_adjudicate
 
 
 def test_d07_database_executor_rejects_unknown_case_and_wrong_seed():
-    assert database_probe("MGL5-INF-0310", "normal", {"seed": 310})["rejected"] is True
+    assert database_probe("MGL5-INF-0999", "normal", {"seed": 999})["rejected"] is True
     assert database_probe("MGL5-INF-0301", "normal", {"seed": 302})["rejected"] is True
 
 
