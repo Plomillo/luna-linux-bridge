@@ -25,7 +25,7 @@ def verify_python_workspace(workspace: Path, authorization: dict, timeout_second
     if manifest.get("execution_authorized") is not False: raise PipelineError("workspace manifest must remain execution-locked")
     src=root/"src"; tests=root/"tests"
     if not src.is_dir() or not tests.is_dir(): raise PipelineError("generated src/tests directories missing")
-    pyfiles=sorted([p for p in src.rglob("*.py")+tests.rglob("*.py") if p.is_file()])
+    pyfiles=sorted([p for p in list(src.rglob("*.py"))+list(tests.rglob("*.py")) if p.is_file()])
     if not pyfiles: raise PipelineError("no Python sources or tests")
     for p in pyfiles:
         if p.is_symlink() or root not in p.resolve().parents: raise PipelineError("symlink or path escape detected")
