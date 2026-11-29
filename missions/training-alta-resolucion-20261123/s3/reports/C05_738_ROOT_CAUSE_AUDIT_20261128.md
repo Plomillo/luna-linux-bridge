@@ -13,18 +13,18 @@
 
 The current plan compiler materializes only cases that already have a typed normal specification, both authored controls, and registered capabilities. It does not author plans. The interpreter is intentionally not allowed to promote a candidate to an executable normal plan. This is a fail-closed control, not a plan-generation mechanism.
 
-The source corpus contains exactly 1,000 unique ordered INF cases. The initial audited plan set contained 262 unique IDs (738 missing). Seven source-bound DNS plans for INF-0257–0263 and one D10 Git plan for INF-0451 have since been appended, bringing the current plan count to 277 and reducing the current unplanned population to 723. The arithmetic is independently reproducible from the source IDs and the plan-module inventory.
+The source corpus contains exactly 1,000 unique ordered INF cases. The initial audited plan set contained 262 unique IDs (738 missing). Seven source-bound DNS plans for INF-0257–0263 and one D10 Git plan for INF-0451 have since been appended, bringing the current plan count to 286 and reducing the current unplanned population to 714. The arithmetic is independently reproducible from the source IDs and the plan-module inventory.
 
-## Root-cause classification of the current 723
+## Root-cause classification of the current 714
 
-The historical `CASE_ROOT_CAUSE_REGISTER.jsonl` was joined by exact `CASE_ID` against the initial 262 plan IDs. Fifteen original missing cases (INF-0257–0263, INF-0272–0275, INF-0278–0280, and INF-0451) have since received source-bound plans. Twelve were classified as `NO_REGISTERED_CAPABILITY`; INF-0260 and INF-0273 were historically artifact-classified, but both source blocks explicitly authorize creating a typed minimal fixture; INF-0451 was historically marked as an underspecified action despite an explicit operation and acceptance criterion. The current remaining population is therefore:
+The historical `CASE_ROOT_CAUSE_REGISTER.jsonl` was joined by exact `CASE_ID` against the initial 262 plan IDs. Fifteen original missing cases (INF-0257–0263, INF-0272–0275, INF-0278–0280, and INF-0451) have since received source-bound plans. Twelve were classified as `NO_REGISTERED_CAPABILITY`; INF-0260 and INF-0273 were historically artifact-classified, but both source blocks explicitly authorize creating a typed minimal fixture; INF-0451 was historically marked as an underspecified action despite an explicit operation and acceptance criterion. After the later append-only additions, the current remaining population is therefore:
 
 | Historical reason | Missing cases | Interpretation |
 |---|---:|---|
-| `NO_REGISTERED_CAPABILITY` | 693 | No executor capability was registered for the case in the historical investigation. |
+| `NO_REGISTERED_CAPABILITY` | 684 | No executor capability was registered for the case in the historical investigation. |
 | `SOURCE_AUTHORIZED_FIXTURE_NOT_MATERIALIZED` | 30 | The source explicitly authorizes creating a typed minimal fixture; the fixture has not yet been authored. |
 
-| **Total** | **723** | **All remain without a compiled normal plan.** |
+| **Total** | **714** | **All remain without a compiled normal plan.** |
 
 The 30 currently unresolved source-authorized fixture IDs are: `INF-0222, INF-0227, INF-0229, INF-0232, INF-0264, INF-0270, INF-0281, INF-0289, INF-0294, INF-0325, INF-0335, INF-0339, INF-0366, INF-0367, INF-0370, INF-0375, INF-0385, INF-0390, INF-0398, INF-0471, INF-0525, INF-0529, INF-0536, INF-0541, INF-0569, INF-0760, INF-0853, INF-0855, INF-0868, INF-0956`. `INF-0451` is no longer in the backlog; it is materialized as a typed Git plan: create a local Git repository, commit README, require HEAD to point to the commit and a clean worktree, and use Git plumbing/object hashes as the independent oracle.
 
@@ -40,9 +40,9 @@ The corpus contains 20 domains with 50 cases each. Current materialization is hi
 |---|---:|---:|
 | D01 | 50 | 0 |
 | D02 | 50 | 0 |
-| D03 | 48 | 2 |
+| D03 | 50 | 0 |
 | D04 | 50 | 0 |
-| D05 | 31 | 19 |
+| D05 | 38 | 12 |
 | D06 | 20 | 30 |
 | D07 | 1 | 49 |
 | D08 | 0 | 50 |
@@ -55,9 +55,9 @@ The corpus contains 20 domains with 50 cases each. Current materialization is hi
 | D15 | 0 | 50 |
 | D16 | 3 | 47 |
 | D17–D20 | 0 | 200 |
-| **Total** | **277** | **723** |
+| **Total** | **286** | **714** |
 
-This is not a uniform 723-case execution failure. It is predominantly an authoring/capability coverage gap concentrated in D06–D20, with 37 missing cases remaining in D06.
+This is not a uniform 723-case execution failure. It is predominantly an authoring/capability coverage gap concentrated in D06–D20, with 30 missing cases remaining in D06.
 
 ## Specific source-grounded example: D06
 
@@ -81,7 +81,7 @@ The latest unit/adversarial run failed INF-0218 because its read-only target dis
 
 ## D06 DNS implementation appended after the initial audit
 
-Seven additional plans were appended for INF-0257–0263. They use a local UDP DNS fixture bound to 127.0.0.1 only, decode the wire response independently, and include negative/boundary controls for A, AAAA, CNAME chains/cycles, NXDOMAIN versus timeout, TTL reporting, and cache reuse/expiry. The restricted population workflow executes the DNS cases inside the pinned Docker worker with `--network none`; this is intended to ensure the fixture does not rely on external network access. The updated plan census is 277/1,000, with 723 still unplanned. This append is pending the current CI and restricted-container results.
+Seven additional plans were appended for INF-0257–0263. They use a local UDP DNS fixture bound to 127.0.0.1 only, decode the wire response independently, and include negative/boundary controls for A, AAAA, CNAME chains/cycles, NXDOMAIN versus timeout, TTL reporting, and cache reuse/expiry. The restricted population workflow executes the DNS cases inside the pinned Docker worker with `--network none`; this is intended to ensure the fixture does not rely on external network access. The updated plan census is 286/1,000, with 714 still unplanned. This append is pending the current CI and restricted-container results.
 
 ## D06 HTTP implementation appended
 
@@ -94,7 +94,14 @@ INF-0451 was not semantically underspecified. Its source explicitly requires a l
 ## Status
 
 - Unique source cases: **1,000**
-- Materialized typed plans with both controls: **277** (seven DNS plans, seven HTTP plans, and one D10 Git plan; current CI pending)
+- Materialized typed plans with both controls: **286** (append-only implementation batches through INF-0230, INF-0231, INF-0235, INF-0246, INF-0248, INF-0222, D03, D06, D10, and INF-0065; exact-head CI pending)
 - Cases without compiled executable plans: **723**
 - C05: **NOT_PASSED / NOT_CERTIFIED**
 - This report is a source-grounded diagnosis and remediation queue; it is not execution evidence and does not claim any of the remaining 723 cases have been completed.
+
+
+## 2026-11-28 exact-head update
+
+The PR #205 candidate has since advanced from this audit's historical 277-plan snapshot to **286/1,000** authored normal plans with both controls; **714** remain unplanned. The current source-domain census is D01–D04 complete (200), D05 38/50, D06 20/50, D07 1/50, D08 0/50, D09 2/50, D10 1/50, D11 1/50, D12 2/50, D13 18/50, D14–D15 0/50, D16 3/50, and D17–D20 0/200. Root-cause join: 684 no registered capability, 30 source-authorized fixtures not yet materialized, 0 underspecified cases. C05 remains NOT_PASSED.
+
+The exact candidate validation identified two Ruff-only issues before tests ran: an unused `hashlib` import in `d06_http_exec.py` and import-order violations in `controls.py`. Both were corrected on the PR branch. This report update does not treat CI or population validation as passed; the correction commits must be validated at exact head.
