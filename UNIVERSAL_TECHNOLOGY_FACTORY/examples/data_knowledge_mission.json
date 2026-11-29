@@ -1,0 +1,22 @@
+{
+  "mission_id": "UF-PROJ-0002",
+  "title": "Research dataset foundation",
+  "objective": "Create a structured research dataset with a JSON record schema and validation tests",
+  "operation": "manufacture",
+  "product_families": [
+    "F06"
+  ],
+  "knowledge_domains": [
+    "D01",
+    "D08"
+  ],
+  "acceptance_criteria": [
+    "JSON Schema is present",
+    "Dataset starts as an empty JSON array",
+    "Record validator rejects non-object entries"
+  ],
+  "constraints": [
+    "Do not execute generated code",
+    "Domain-specific fields require explicit specification"
+  ]
+}
