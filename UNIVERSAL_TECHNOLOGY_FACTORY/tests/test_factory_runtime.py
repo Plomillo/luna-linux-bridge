@@ -1750,7 +1750,7 @@ class OSPipelineTests(unittest.TestCase):
             (rootfs / "etc" / "hostname").write_text("missing init", encoding="utf-8")
             with self.assertRaises(OSPipelineError):
                 build_linux_initramfs(workspace, rootfs, self._authorization())
-            (rootfs / "init").write_text("#!/bin/sh\\ntrue\\n", encoding="utf-8")
+            (rootfs / "init").write_text("#!/bin/sh\ntrue\n", encoding="utf-8")
             outside = root / "outside"
             outside.write_text("unsafe", encoding="utf-8")
             (rootfs / "unsafe-link").symlink_to(outside)
@@ -1775,7 +1775,7 @@ class OSPipelineTests(unittest.TestCase):
                 build_linux_initramfs(workspace, rootfs, self._authorization())
             (rootfs / "bin").mkdir()
             shell = rootfs / "bin" / "sh"
-            shell.write_text("placeholder interpreter\\n", encoding="utf-8")
+            shell.write_text("placeholder interpreter", encoding="utf-8")
             shell.chmod(0o644)
             with self.assertRaisesRegex(OSPipelineError, "executable source mode"):
                 build_linux_initramfs(workspace, rootfs, self._authorization())
