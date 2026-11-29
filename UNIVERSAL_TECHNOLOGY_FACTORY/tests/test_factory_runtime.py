@@ -2045,6 +2045,23 @@ class ClassificationPipelineTests(unittest.TestCase):
             self.assertEqual(receipt["artifact"]["sha256"], hashlib.sha256(package_path.read_bytes()).hexdigest())
             self.assertTrue((workspace / "evidence" / "classifier-training-receipt.json").is_file())
 
+    def test_f03_classifier_honors_epoch_bound_and_rejects_huge_numeric_values(self):
+        from runtime.classification_pipeline import train_logistic_classifier, ClassificationPipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            dataset = root / "dataset.json"
+            spec = self._dataset()
+            spec["max_epochs"] = 3
+            dataset.write_text(json.dumps(spec), encoding="utf-8")
+            receipt = train_logistic_classifier(workspace, dataset, self._authorization())
+            self.assertLessEqual(receipt["epochs_executed"], 3)
+            huge = self._dataset()
+            huge["training_features"][0][0] = 10 ** 1000
+            dataset.write_text(json.dumps(huge), encoding="utf-8")
+            with self.assertRaises(ClassificationPipelineError):
+                train_logistic_classifier(workspace, dataset, self._authorization())
+
     def test_f03_classifier_rejects_non_binary_labels_and_inconsistent_dimensions(self):
         from runtime.classification_pipeline import train_logistic_classifier, ClassificationPipelineError
         with tempfile.TemporaryDirectory() as temp:
