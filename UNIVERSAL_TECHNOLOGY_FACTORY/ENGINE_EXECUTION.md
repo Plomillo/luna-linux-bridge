@@ -4,9 +4,9 @@
 
 `runtime/engine_execution.py` adds actual, deterministic, in-process execution for twenty-seven bounded engine operations:
 
-- **M04 — Software manufacturing:** validates a bounded source bundle, compiles included Python sources without executing them, and emits a SHA-256 file manifest. This is source validation, not a complete application build.
+- **M04 — Software manufacturing:** validates a bounded source bundle, compiles included Python sources without executing them, and emits a SHA-256 file manifest. The operation creates a deterministic ZIP source bundle and validates Python syntax. This is not a complete application build.
 - **M06 — AI manufacturing:** validates model configuration and verifies bounded base64-encoded model artifact bytes against SHA-256; it does not train or assess model quality.
-- **M08 — Training and evaluation:** computes accuracy, per-class precision/recall/F1 and a confusion matrix from supplied labels and predictions; it does not train a model.
+- **M08 — Training and evaluation:** trains a bounded deterministic linear-regression model with gradient descent or computes accuracy, per-class precision/recall/F1 and a confusion matrix from supplied predictions; it does not train neural networks.
 - **M16 — Packaging:** creates deterministic ZIP packages from bounded base64 file inputs, with fixed timestamps and a content manifest; packages remain unsigned.
 - **M24 — Interoperability:** maps structured records using explicit field mappings and rejects missing fields or target collisions.
 - **M05 — OS image inspection:** identifies common SquashFS, ISO9660, gzip, XZ and MBR signatures and hashes supplied image bytes; it does not build an OS or prove bootability.
@@ -15,8 +15,8 @@
 - **M21 — Pruning:** computes the root-reachable component set and reports unreachable components as pruning candidates; no files are removed and behavioral equivalence is not asserted.
 - **M22 — Language engineering:** performs ordered-regex lexical analysis with bounded token rules and source offsets; potentially unsafe regex constructs are rejected.
 - **M23 — Compiler engineering:** compiles a restricted arithmetic expression AST into a small stack instruction set and safely evaluates it with numeric/exponent bounds; calls and general Python syntax are rejected.
-- **M25 — Image engineering:** inspects PNG/JPEG/PPM headers and validates dimensions; no image transformation is performed.
-- **M26 — Audio engineering:** parses uncompressed PCM WAV, verifies frame payload length, and computes duration, peak and RMS metrics; no audio rendering or editing is performed.
+- **M25 — Image engineering:** inspects PNG/JPEG/PPM headers and can flip/rotate bounded P6 PPM pixel buffers; PNG/JPEG transformations remain unsupported.
+- **M26 — Audio engineering:** parses uncompressed PCM WAV, verifies frame payload length, computes duration/peak/RMS and can normalize peak amplitude while preserving PCM format.
 - **M27 — Video engineering:** inspects MP4 top-level boxes or WebM EBML signature and rejects truncated MP4 boxes; no video decoding or rendering is performed.
 - **M01 — Semantic interpretation:** normalizes request text, reports lexical ambiguity markers, token counts and a content digest; it does not infer intent.
 - **M02 — Architecture and planning:** decomposes objective clauses into work items and explicit constraint gates; it does not authorize execution.

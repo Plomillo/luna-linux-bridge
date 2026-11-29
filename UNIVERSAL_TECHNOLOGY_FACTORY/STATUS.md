@@ -179,3 +179,5 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Commit validado por esa ejecución: `14186a963f5a7d363c3cd5806a7c42771a16ad10`.
 - Las modificaciones posteriores de integración CLI y documentación requieren su propia ejecución CI.
 - Límite: 27/27 adaptadores de operaciones acotadas no equivalen a 27/27 motores especializados completos ni a certificación funcional de UF.
+
+- Incremental domain operations added after run 46213248995: deterministic source ZIP creation (M04), bounded linear-regression training (M08), PPM pixel transforms (M25), and PCM WAV peak normalization (M26). These changes require CI revalidation.

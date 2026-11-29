@@ -176,10 +176,21 @@ def _execute_m04(payload: dict[str, Any]) -> dict[str, Any]:
                 "compile_diagnostics": compile_result["errors"], "artifacts": [], "build_completed": False}
     manifest = [{"path": x["path"], "size": len(x["content"].encode("utf-8")),
                  "sha256": hashlib.sha256(x["content"].encode("utf-8")).hexdigest()} for x in sorted(normalized, key=lambda x: x["path"])]
-    return {"engine_id": "M04", "operation": "SOFTWARE_SOURCE_BUNDLE_VALIDATION", "result": "PASS",
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        for item in sorted(normalized, key=lambda x: x["path"]):
+            info = zipfile.ZipInfo(item["path"], date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o100644 << 16
+            archive.writestr(info, item["content"].encode("utf-8"))
+    bundle = buffer.getvalue()
+    return {"engine_id": "M04", "operation": "SOFTWARE_SOURCE_BUNDLE_BUILD", "result": "PASS",
             "file_count": len(manifest), "manifest": manifest, "manifest_sha256": _canonical_hash(manifest),
             "python_compile_count": len(python_sources), "compile_diagnostics": [],
-            "source_bundle_validated": True, "build_completed": False, "product_tests_executed": False}
+            "bundle_base64": base64.b64encode(bundle).decode("ascii"),
+            "bundle_sha256": hashlib.sha256(bundle).hexdigest(), "bundle_size": len(bundle),
+            "source_bundle_validated": True, "source_bundle_created": True,
+            "build_completed": False, "product_tests_executed": False}
 
 def _execute_m06(payload: dict[str, Any]) -> dict[str, Any]:
     config, artifacts = payload.get("model_config"), payload.get("artifacts")
@@ -208,6 +219,50 @@ def _execute_m06(payload: dict[str, Any]) -> dict[str, Any]:
             "integrity_status": "PASS", "training_performed": False, "model_quality_validated": False}
 
 def _execute_m08(payload: dict[str, Any]) -> dict[str, Any]:
+    if "training_data" in payload:
+        rows = payload.get("training_data")
+        epochs = payload.get("epochs", 200)
+        learning_rate = payload.get("learning_rate", 0.03)
+        if not isinstance(rows, list) or not rows or len(rows) > 10000:
+            raise EngineExecutionError("M08 training_data must contain 1..10000 rows")
+        if isinstance(epochs, bool) or not isinstance(epochs, int) or not 1 <= epochs <= 1000:
+            raise EngineExecutionError("M08 epochs must be an integer from 1 to 1000")
+        if isinstance(learning_rate, bool) or not isinstance(learning_rate, (int, float)) or not 0 < learning_rate <= 0.1:
+            raise EngineExecutionError("M08 learning_rate must be in (0, 0.1]")
+        features = [row.get("features") for row in rows if isinstance(row, dict)]
+        targets = [row.get("target") for row in rows if isinstance(row, dict)]
+        if len(features) != len(rows) or len(targets) != len(rows):
+            raise EngineExecutionError("M08 each training row requires features and target")
+        width = len(features[0]) if isinstance(features[0], list) else 0
+        if not 1 <= width <= 64 or len(rows) * width * epochs > 2_000_000:
+            raise EngineExecutionError("M08 feature/iteration budget exceeded")
+        if any(not isinstance(row, list) or len(row) != width for row in features):
+            raise EngineExecutionError("M08 feature vectors must have a consistent width")
+        numbers = [value for row in features for value in row] + targets
+        if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not __import__("math").isfinite(value) or abs(value) > 1e6 for value in numbers):
+            raise EngineExecutionError("M08 training values must be finite and bounded by 1e6")
+        weights = [0.0] * width
+        bias = 0.0
+        for _ in range(epochs):
+            grad_w = [0.0] * width
+            grad_b = 0.0
+            for vector, target in zip(features, targets):
+                error = sum(w * x for w, x in zip(weights, vector)) + bias - target
+                grad_b += error
+                for j, value in enumerate(vector):
+                    grad_w[j] += error * value
+            factor = 2.0 / len(rows)
+            weights = [w - learning_rate * factor * g for w, g in zip(weights, grad_w)]
+            bias -= learning_rate * factor * grad_b
+            if any(not __import__("math").isfinite(value) or abs(value) > 1e12 for value in weights + [bias]):
+                raise EngineExecutionError("M08 training diverged; numeric guard triggered")
+        predictions = [sum(w * x for w, x in zip(weights, vector)) + bias for vector in features]
+        mse = sum((prediction - target) ** 2 for prediction, target in zip(predictions, targets)) / len(rows)
+        model = {"weights": weights, "bias": bias, "feature_count": width}
+        return {"engine_id": "M08", "operation": "BOUNDED_LINEAR_REGRESSION_TRAINING",
+                "model": model, "model_sha256": _canonical_hash(model), "epochs": epochs,
+                "sample_count": len(rows), "mean_squared_error": mse,
+                "training_performed": True, "generalization_validated": False}
     actual, predicted = payload.get("y_true"), payload.get("y_pred")
     if not isinstance(actual, list) or not actual or not isinstance(predicted, list) or len(actual) != len(predicted) or len(actual) > 100000:
         raise EngineExecutionError("M08 y_true and y_pred must be non-empty equal-length arrays up to 100000")
@@ -490,7 +545,27 @@ def _execute_m25(payload: dict[str, Any]) -> dict[str, Any]:
             pos += size
     elif raw.startswith(b"P6\n"):
         match = re.match(rb"P6\s+(?:#.*?\s+)?(\d+)\s+(\d+)\s+(\d+)\s", raw)
-        if match: fmt = "PPM"; width, height = int(match.group(1)), int(match.group(2))
+        if match:
+            fmt = "PPM"; width, height, maxval = int(match.group(1)), int(match.group(2)), int(match.group(3))
+            header_end = match.end()
+            transform = payload.get("transform", "inspect")
+            if maxval == 255 and width * height <= 20_000_000 and len(raw) - header_end == width * height * 3 and transform in {"flip_horizontal", "flip_vertical", "rotate_90_cw"}:
+                pixels = [raw[p:p+3] for p in range(header_end, len(raw), 3)]
+                if transform == "flip_horizontal":
+                    pixels = [pixels[y*width+x] for y in range(height) for x in range(width-1, -1, -1)]
+                elif transform == "flip_vertical":
+                    pixels = [pixels[y*width+x] for y in range(height-1, -1, -1) for x in range(width)]
+                else:
+                    pixels = [pixels[(height-1-y)*width+x] for x in range(width) for y in range(height)]
+                    width, height = height, width
+                transformed = f"P6\n{width} {height}\n255\n".encode("ascii") + b"".join(pixels)
+                return {"engine_id": "M25", "operation": "PPM_PIXEL_TRANSFORMATION",
+                        "format": "PPM", "width": width, "height": height, "transform": transform,
+                        "image_base64": base64.b64encode(transformed).decode("ascii"),
+                        "output_sha256": hashlib.sha256(transformed).hexdigest(),
+                        "inspection_status": "PASS", "image_transformed": True}
+            elif transform != "inspect":
+                raise EngineExecutionError("M25 requested transform requires a valid P6 PPM with maxval 255")
     valid = fmt is not None and width is not None and height is not None and 0 < width <= 50000 and 0 < height <= 50000 and width * height <= 200_000_000
     return {"engine_id": "M25", "operation": "IMAGE_HEADER_AND_DIMENSION_INSPECTION",
             "format": fmt, "width": width, "height": height, "dimensions_valid": valid,
@@ -522,12 +597,33 @@ def _execute_m26(payload: dict[str, Any]) -> dict[str, Any]:
     peak = max((abs(x) for x in samples), default=0)
     full_scale = (1 << (8 * width - 1)) - 1
     rms = (__import__("math").sqrt(sum(x*x for x in samples) / len(samples)) if samples else 0.0)
-    return {"engine_id": "M26", "operation": "PCM_WAV_SIGNAL_ANALYSIS",
-            "channels": channels, "sample_width_bytes": width, "sample_rate_hz": rate,
-            "frame_count": frames, "duration_seconds": frames / rate,
-            "peak_amplitude": peak, "peak_normalized": peak / full_scale,
-            "rms_amplitude": rms, "rms_normalized": rms / full_scale,
-            "source_sha256": hashlib.sha256(raw).hexdigest(), "audio_rendered": False}
+    result = {"engine_id": "M26", "operation": "PCM_WAV_SIGNAL_ANALYSIS",
+              "channels": channels, "sample_width_bytes": width, "sample_rate_hz": rate,
+              "frame_count": frames, "duration_seconds": frames / rate,
+              "peak_amplitude": peak, "peak_normalized": peak / full_scale,
+              "rms_amplitude": rms, "rms_normalized": rms / full_scale,
+              "source_sha256": hashlib.sha256(raw).hexdigest(), "audio_rendered": False}
+    if payload.get("normalize_peak") is True:
+        target = payload.get("target_peak", 0.95)
+        if isinstance(target, bool) or not isinstance(target, (int, float)) or not 0 < target <= 1:
+            raise EngineExecutionError("M26 target_peak must be in (0, 1]")
+        gain = (target * full_scale / peak) if peak else 1.0
+        normalized = [max(-full_scale-1, min(full_scale, int(round(sample * gain)))) for sample in samples]
+        output_bytes = bytearray()
+        if width == 1:
+            output_bytes.extend(max(0, min(255, sample + 128)) for sample in normalized)
+        elif width in {2, 4}:
+            fmt_code = "<h" if width == 2 else "<i"
+            for sample in normalized: output_bytes.extend(struct.pack(fmt_code, sample))
+        else:
+            for sample in normalized: output_bytes.extend(int(sample).to_bytes(3, "little", signed=True))
+        output = io.BytesIO()
+        with wave.open(output, "wb") as wav:
+            wav.setnchannels(channels); wav.setsampwidth(width); wav.setframerate(rate); wav.writeframes(bytes(output_bytes))
+        result["normalized_wav_base64"] = base64.b64encode(output.getvalue()).decode("ascii")
+        result["normalization_gain"] = gain
+        result["audio_rendered"] = True
+    return result
 
 def _execute_m27(payload: dict[str, Any]) -> dict[str, Any]:
     encoded = payload.get("video_base64")

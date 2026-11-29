@@ -21,6 +21,41 @@ def auth(engine, mission="UF-PROJ-9001"):
 
 
 class EngineExecutionTests(unittest.TestCase):
+    def test_m04_creates_deterministic_source_bundle_archive(self):
+        result = execute_engine("M04", "UF-PROJ-9001", {"files": [{"path": "src/app.py", "content": "VALUE = 7\n"}]}, auth("M04"))["result"]
+        archive = zipfile.ZipFile(io.BytesIO(base64.b64decode(result["bundle_base64"])))
+        self.assertEqual(archive.namelist(), ["src/app.py"])
+        self.assertTrue(result["source_bundle_created"])
+        self.assertFalse(result["build_completed"])
+
+    def test_m08_trains_bounded_linear_regression(self):
+        result = execute_engine("M08", "UF-PROJ-9001", {"training_data": [
+            {"features": [0.0], "target": 1.0},
+            {"features": [1.0], "target": 3.0},
+            {"features": [2.0], "target": 5.0},
+        ], "epochs": 300, "learning_rate": 0.05}, auth("M08"))["result"]
+        self.assertTrue(result["training_performed"])
+        self.assertAlmostEqual(result["model"]["weights"][0], 2.0, delta=0.1)
+        self.assertAlmostEqual(result["model"]["bias"], 1.0, delta=0.1)
+
+    def test_m25_transforms_ppm_pixels(self):
+        raw = b"P6\n2 1\n255\n" + bytes([255, 0, 0, 0, 255, 0])
+        result = execute_engine("M25", "UF-PROJ-9001", {"image_base64": base64.b64encode(raw).decode(), "transform": "flip_horizontal"}, auth("M25"))["result"]
+        transformed = base64.b64decode(result["image_base64"])
+        self.assertEqual(transformed[-6:], bytes([0, 255, 0, 255, 0, 0]))
+        self.assertTrue(result["image_transformed"])
+
+    def test_m26_normalizes_wav_peak(self):
+        buffer = io.BytesIO()
+        with wave.open(buffer, "wb") as wav:
+            wav.setnchannels(1); wav.setsampwidth(2); wav.setframerate(8000); wav.writeframes(struct.pack("<hhhh", 0, 1000, -1000, 0))
+        result = execute_engine("M26", "UF-PROJ-9001", {"wav_base64": base64.b64encode(buffer.getvalue()).decode(), "normalize_peak": True}, auth("M26"))["result"]
+        normalized = base64.b64decode(result["normalized_wav_base64"])
+        with wave.open(io.BytesIO(normalized), "rb") as wav:
+            samples = [x[0] for x in struct.iter_unpack("<h", wav.readframes(wav.getnframes()))]
+        self.assertGreater(max(abs(x) for x in samples), 30000)
+        self.assertTrue(result["audio_rendered"])
+
     def test_m05_inspects_squashfs_image_signature_and_hash(self):
         raw = b"hsqs" + b"\x00" * 32
         result = execute_engine("M05", "UF-PROJ-9001", {"image_base64": base64.b64encode(raw).decode(), "expected_format": "SQUASHFS"}, auth("M05"))["result"]
