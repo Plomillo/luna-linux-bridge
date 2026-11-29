@@ -239,8 +239,8 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
         )
         return {"ok": ok, "method": "independent dynamic-loader resolution via ctypes.CDLL"}
     if case_id == "MGL5-INF-0246":
-        import os
         import errno
+        import os
         source = arguments.get("fixture", {}).get("source", "/proc/kmsg")
         try:
             descriptor = os.open(source, os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_CLOEXEC", 0))

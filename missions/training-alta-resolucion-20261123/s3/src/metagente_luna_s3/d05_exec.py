@@ -958,7 +958,7 @@ except MemoryError:
                 available.setdefault(match.group(1), []).append(match.group(3))
         found = [name for name in libraries if name in available]
         missing = [name for name in libraries if name not in available]
-        resolved = {name: sorted(available[name])[0] for name in found}
+        resolved = {name: min(available[name]) for name in found}
         return {
             "case_id": case_id, "variant": variant, "rejected": False,
             "tool_available": result.returncode == 0, "tool": "ldconfig -p",
