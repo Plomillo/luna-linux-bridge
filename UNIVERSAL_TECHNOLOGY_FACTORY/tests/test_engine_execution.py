@@ -549,7 +549,9 @@ class EngineExecutionTests(unittest.TestCase):
             "independent_validation": independent_report(),
         }, auth("M17"))
         self.assertEqual(result["result"]["certification_decision"], "ELIGIBLE_FOR_INDEPENDENT_REVIEW")
-        self.assertTrue(result["result"]["independent_validation_report_hash_verified"])\n        self.assertTrue(result["result"]["independent_validation_report_signature_verified"])\n        self.assertEqual(result["result"]["independent_validation_trusted_key_id"], "TEST-KEY")
+        self.assertTrue(result["result"]["independent_validation_report_hash_verified"])
+        self.assertTrue(result["result"]["independent_validation_report_signature_verified"])
+        self.assertEqual(result["result"]["independent_validation_trusted_key_id"], "TEST-KEY")
         self.assertEqual(result["result"]["certification_status"], "NOT_CERTIFIED")
 
 
