@@ -7,7 +7,7 @@ from pathlib import Path
 UF_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(UF_ROOT))
 
-from runtime.uf_factory import MissionError, create_plan, manufacture_data_knowledge, manufacture_family_template, manufacture_python_software, scaffold_project, validate_mission, verify_plan
+from runtime.uf_factory import MissionError, create_plan, manufacture_data_knowledge, manufacture_family_template, manufacture_python_software, scaffold_project, seal_workspace, validate_mission, validate_workspace, verify_plan
 
 
 def mission(**overrides):
@@ -164,6 +164,33 @@ class FactoryRuntimeTests(unittest.TestCase):
             with self.assertRaises(MissionError):
                 manufacture_family_template(mission(product_families=["F01", "F03"]), Path(temp))
             self.assertEqual(list(Path(temp).iterdir()), [])
+
+
+    def test_workspace_seal_and_validation_capture_integrity_evidence(self):
+        with tempfile.TemporaryDirectory() as temp:
+            project = manufacture_python_software(mission(), Path(temp))
+            hashes = seal_workspace(project)
+            self.assertIn("mission.json", hashes)
+            report = validate_workspace(project)
+            self.assertEqual(report["result"], "PASS")
+            self.assertFalse(report["execution_authorized"])
+            self.assertEqual(report["certification_status"], "NOT_CERTIFIED")
+            self.assertTrue((project / "evidence" / "workspace-validation.json").is_file())
+
+    def test_workspace_validation_detects_artifact_tampering(self):
+        with tempfile.TemporaryDirectory() as temp:
+            project = manufacture_python_software(mission(), Path(temp))
+            seal_workspace(project)
+            target = project / "README.md"
+            target.write_text(target.read_text(encoding="utf-8") + "tampered\\n", encoding="utf-8")
+            with self.assertRaises(MissionError):
+                validate_workspace(project)
+
+    def test_workspace_validation_requires_sealing(self):
+        with tempfile.TemporaryDirectory() as temp:
+            project = scaffold_project(mission(), Path(temp))
+            with self.assertRaises(MissionError):
+                validate_workspace(project)
 
 
 if __name__ == "__main__":
