@@ -976,7 +976,7 @@ def _verify_m17_report_signature(report: dict[str, Any]) -> str:
     if not configured:
         raise EngineExecutionError("M17 trusted public keys are not configured out-of-band")
     try:
-        trusted_keys = json.loads(configured)
+        trusted_keys = json.loads(configured, object_pairs_hook=lambda pairs: _unique_key_object(pairs))
     except (TypeError, json.JSONDecodeError) as exc:
         raise EngineExecutionError("M17 trusted public-key configuration is invalid JSON") from exc
     if not isinstance(trusted_keys, dict) or key_id not in trusted_keys:
@@ -1015,9 +1015,18 @@ def _verify_m17_report_signature(report: dict[str, Any]) -> str:
         raise EngineExecutionError("M17 trusted RSA modulus is too short for SHA-256")
     expected = b"\\x00\\x01" + (b"\\xff" * padding_length) + b"\\x00" + digest_info
     actual = pow(signature_integer, exponent, modulus).to_bytes(width, "big")
-    if not hashlib.sha256(actual).digest() == hashlib.sha256(expected).digest() or actual != expected:
+    if actual != expected:
         raise EngineExecutionError("M17 independent-validation report signature verification failed")
     return key_id
+
+
+def _unique_key_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise EngineExecutionError(f"M17 trusted-key configuration contains duplicate key: {key}")
+        result[key] = value
+    return result
 
 
 def _canonical_hash_bytes(value: Any) -> bytes:
