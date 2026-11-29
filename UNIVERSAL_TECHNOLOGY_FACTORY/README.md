@@ -128,3 +128,7 @@ F12 now resolves declared component dependencies through M03, checks exact-versi
 ## Functional F04 deterministic agent workflows
 
 F04 now supports declarative multi-step workflows using a closed registry of six in-process UF engine tools. M07 evaluates a default-deny tool policy, M03 resolves step order, and declared step dependencies support constrained output references. Only tools explicitly allowlisted and authorized for the mission can run. This is not an LLM-driven autonomous agent and cannot invoke external tools, shell, network or arbitrary code.
+
+## Functional F05 deterministic chatbot
+
+F05 now has a runnable finite-intent chatbot with phrase matching, slot collection, follow-up prompts, fallback responses and a default-deny M07 policy gate around its internal response action. The session transcript is emitted as a real artifact with hash-bound evidence. This is deterministic rule-based dialogue, not an LLM chatbot or general natural-language understanding system.
