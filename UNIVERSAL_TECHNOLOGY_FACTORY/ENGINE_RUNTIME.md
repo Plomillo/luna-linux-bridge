@@ -29,7 +29,7 @@ work_order = dispatch_engine(
 print(work_order["work_order_sha256"])
 ```
 
-Every engine has a distinct contract. The dispatcher produces an auditable work order; it does not perform domain execution. Separately, M01's `process_engine` adapter trains a bounded deterministic SGNS distributional encoder from a checked-in bilingual corpus, applies held-out validation gates, and performs local clause-aware cosine classification with per-clause ranking evidence. It does not download or load a pretrained transformer. That inference is not execution authorization.
+Every engine has a distinct contract. The dispatcher produces an auditable work order; it does not perform domain execution. Separately, M01's `process_engine` adapter uses a pinned quantized multilingual E5 ONNX model with a checked-in bilingual labeled corpus, excludes held-out validation records from its prototypes, applies accuracy/coverage gates, and performs local clause-aware cosine classification with per-clause ranking evidence. Model and tokenizer digests are verified before inference. That inference is not execution authorization.
 
 ## State and safety boundary
 
@@ -38,7 +38,7 @@ Every engine has a distinct contract. The dispatcher produces an auditable work 
 | Registered engine contracts | 27/27 |
 | Planning/dispatch adapters | 27/27 implemented |
 | Limited deterministic specification processors | 27/27 implemented |
-| Bounded semantic inference | M01 only; local content-addressed SGNS model with held-out validation |
+| Bounded semantic inference | M01 only; pinned quantized E5 model with held-out corpus validation |
 | Bounded in-process operations | 27/27 authenticated engine adapters; operations remain domain-bounded |
 | General domain execution engines | Not implemented |
 | Arbitrary command execution | Not authorized |
@@ -52,7 +52,7 @@ Every work order has dispatch_mode=WORK_ORDER_ONLY, execution_authorized=false a
 
 tests/test_engine_runtime.py checks exact M01–M27 registry coverage; input/output contracts and lifecycle states; dispatch for all 27 engines; rejection of unknown IDs, invalid mission IDs and missing/empty fields; deterministic ordering and fail-closed batch validation.
 
-All M01–M27 expose bounded processors documented in [ENGINE_PROCESSORS_M01_M03.md](ENGINE_PROCESSORS_M01_M03.md). M01 additionally performs local bilingual distributional semantic inference; all 27 engine IDs have authenticated bounded in-process adapters, with operation scope explicitly limited. The remaining outputs are typed plans, checklists, inventories and specifications. None of these adapters constitutes a full execution engine or certifies a product.
+All M01–M27 expose bounded processors documented in [ENGINE_PROCESSORS_M01_M03.md](ENGINE_PROCESSORS_M01_M03.md). M01 additionally performs local multilingual embedding-based semantic inference; all 27 engine IDs have authenticated bounded in-process adapters, with operation scope explicitly limited. The remaining outputs are typed plans, checklists, inventories and specifications. None of these adapters constitutes a full execution engine or certifies a product.
 
 The next implementation layer is full domain execution behind these bounded processors: controlled toolchains, isolated execution, resource limits, evidence capture, reproducible outputs and independent validation. No processor may authorize execution or certification by itself. No engine may transition to operational/certified solely because its dispatch adapter exists.
 ## Bounded execution layer
