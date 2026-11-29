@@ -58,7 +58,7 @@ class EngineExecutionTests(unittest.TestCase):
         digest = hashlib.sha256(b"ok").hexdigest()
         result = execute_engine("M14", "UF-PROJ-9001", {
             "acceptance_criteria": ["starts"],
-            "test_results": [{"criterion": "starts", "status": "PASS", "evidence_sha256": digest}],
+            "test_results": [{"criterion": "starts", "status": "PASS", "evidence_content": "ok", "evidence_sha256": digest}],
         }, auth("M14"))
         self.assertEqual(result["result"]["result"], "PASS")
         self.assertEqual(result["result"]["certification_status"], "NOT_CERTIFIED")

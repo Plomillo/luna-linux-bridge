@@ -5,8 +5,8 @@
 `runtime/engine_execution.py` adds actual, deterministic, in-process execution for three bounded engine operations:
 
 - **M09 — Data and knowledge:** validates up to 10,000 JSON records against a deliberately bounded JSON Schema subset (types, required properties, properties, additionalProperties=false, enum, string length, array length, object property count and numeric bounds).
-- **M14 — Testing and validation:** evaluates a complete acceptance-criterion matrix. Every criterion must have exactly one PASS/FAIL result and a syntactically valid SHA-256 evidence digest. Missing results fail closed.
-- **M17 — Evidence and certification:** checks claim-to-evidence coverage and the presence of an independent-validation declaration. Complete evidence can become eligible for independent review; it can never certify the product.
+- **M14 — Testing and validation:** evaluates a complete acceptance-criterion matrix. Every criterion must have exactly one PASS/FAIL result, bounded UTF-8 evidence content (maximum 1 MB per result), and a SHA-256 digest that is recomputed and matched against that content. Missing results fail closed.
+- **M17 — Evidence and certification:** checks claim-to-evidence coverage, recomputes every supplied UTF-8 evidence-content SHA-256 (maximum 1 MB per item), and checks the presence of an independent-validation declaration. Complete evidence can become eligible for independent review; it can never certify the product.
 
 ## Authorization and safety boundary
 
