@@ -232,6 +232,38 @@ Set only non-secret GitHub Environment variables:
 - `UF_G24_VALIDATOR_SOURCE_COMMIT`
 - `UF_G24_TRUST_STORE_SHA256`
 
+### Reproducible AWS KMS authority provisioning
+
+The repository also provides `security/uf-authority-kms-stack.template.json`, a CloudFormation stack for the AWS side of the automated route. It creates two separate RSA_2048 `SIGN_VERIFY` KMS keys, retained against accidental stack deletion/replacement, two aliases, and two IAM roles. Each role trusts only its matching GitHub Environment OIDC subject and receives only `kms:DescribeKey`, `kms:GetPublicKey`, and `kms:Sign` on its own key. The stack intentionally requires an existing GitHub OIDC provider ARN; it does not create a duplicate provider or guess a certificate thumbprint.
+
+Run only from an AWS administrator session authorized to create IAM roles/policies and KMS keys. First verify the target account and that the OIDC provider exists with `sts.amazonaws.com` as a client audience:
+
+```sh
+aws sts get-caller-identity
+aws iam list-open-id-connect-providers
+```
+
+Validate and deploy the stack, substituting the verified 12-digit account ID and region:
+
+```sh
+aws cloudformation validate-template \
+  --template-body file://UNIVERSAL_TECHNOLOGY_FACTORY/security/uf-authority-kms-stack.template.json
+
+aws cloudformation deploy \
+  --template-file UNIVERSAL_TECHNOLOGY_FACTORY/security/uf-authority-kms-stack.template.json \
+  --stack-name uf-independent-authorities \
+  --region <AWS_REGION> \
+  --parameter-overrides \
+    OidcProviderArn=arn:aws:iam::<ACCOUNT_ID>:oidc-provider/token.actions.githubusercontent.com \
+    GitHubOwner=Plomillo \
+    GitHubRepository=luna-linux-bridge \
+  --capabilities CAPABILITY_NAMED_IAM
+```
+
+Read the six stack outputs and map them to the protected environment variables: `G23RoleArn` → `UF_G23_AWS_ROLE_ARN`; `G23KmsKeyArn` → `UF_G23_KMS_KEY_ARN`; `G23KmsKeyId` → `UF_G23_KEY_ID`; and the corresponding G24 outputs to `UF_G24_AWS_ROLE_ARN`, `UF_G24_KMS_KEY_ARN`, and `UF_G24_KEY_ID`. Set `UF_AWS_REGION` in both environments. The stack does not create GitHub environments, reviewers, variables, or trust-store pins.
+
+Before enabling the chain, independently verify each role's trust policy and effective permissions, both KMS key descriptions (`KeySpec=RSA_2048`, `KeyUsage=SIGN_VERIFY`, `Enabled=true`), and distinct public-key fingerprints. Export each public trust store using `tools/export_uf_kms_public_trust_store.py`; authenticate its SHA-256 through a channel independent of GitHub and the repository, then set the corresponding `UF_G23_TRUST_STORE_SHA256` and `UF_G24_TRUST_STORE_SHA256`. Do not set the repository activation variable until GitHub environment policy, all required variables, AWS OIDC assumptions, key separation, and out-of-band pins have been verified.
+
 Repository policy templates are provided at:
 - `security/uf-g23-oidc-trust-policy.template.json`
 - `security/uf-g24-oidc-trust-policy.template.json`
