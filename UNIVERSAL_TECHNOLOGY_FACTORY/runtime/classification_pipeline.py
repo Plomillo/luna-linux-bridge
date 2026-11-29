@@ -143,7 +143,10 @@ def train_logistic_classifier(workspace: Path, dataset_path: Path, authorization
             for value in row:
                 if isinstance(value, bool) or not isinstance(value, (int, float)):
                     raise ClassificationPipelineError(f"{label} contains a non-numeric feature")
-                numeric = float(value)
+                try:
+                    numeric = float(value)
+                except (OverflowError, ValueError) as exc:
+                    raise ClassificationPipelineError(f"{label} contains an out-of-range feature") from exc
                 if not math.isfinite(numeric) or abs(numeric) > 1_000_000_000:
                     raise ClassificationPipelineError(f"{label} contains a non-finite or out-of-range feature")
                 converted.append(numeric)
