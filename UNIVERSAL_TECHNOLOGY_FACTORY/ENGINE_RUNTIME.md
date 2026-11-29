@@ -52,4 +52,4 @@ tests/test_engine_runtime.py checks exact M01–M27 registry coverage; input/out
 
 All M01–M27 now expose bounded deterministic specification processors documented in [ENGINE_PROCESSORS_M01_M03.md](ENGINE_PROCESSORS_M01_M03.md). Their outputs are typed plans, checklists, inventories and specifications. They are not full execution engines: they do not build, train, compile, install, repair, package, deploy, render, or certify products.
 
-The next implementation layer is to deepen M01–M03 with stronger domain semantics and implement M04–M27 processors, each with isolated toolchains where needed, resource controls, evidence capture and independent validation. No engine may transition to operational/certified solely because its dispatch adapter exists.
+The next implementation layer is full domain execution behind these bounded processors: controlled toolchains, isolated execution, resource limits, evidence capture, reproducible outputs and independent validation. No processor may authorize execution or certification by itself. No engine may transition to operational/certified solely because its dispatch adapter exists.
