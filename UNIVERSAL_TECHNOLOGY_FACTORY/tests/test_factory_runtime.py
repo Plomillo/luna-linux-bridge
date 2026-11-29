@@ -246,3 +246,103 @@ class PythonPipelineTests(unittest.TestCase):
             auth = {"approved": True, "mission_id": "UF-PROJ-0002", "operation": "VERIFY_PYTHON_PRODUCT", "authorization_id": "TEST-AUTH-02"}
             with self.assertRaises(PipelineError):
                 verify_python_workspace(workspace, auth)
+
+
+class DataPipelineTests(unittest.TestCase):
+    @staticmethod
+    def _workspace(root):
+        request = mission(mission_id="UF-PROJ-0060", product_families=["F06"], knowledge_domains=["D01", "D08"])
+        workspace = manufacture_data_knowledge(request, root)
+        schema = {
+            "type": "object",
+            "required": ["id", "score"],
+            "properties": {
+                "id": {"type": "integer", "minimum": 1},
+                "score": {"type": "number", "minimum": 0, "maximum": 100},
+            },
+            "additionalProperties": False,
+        }
+        (workspace / "schemas" / "record.schema.json").write_text(json.dumps(schema), encoding="utf-8")
+        return workspace
+
+    @staticmethod
+    def _authorization():
+        return {
+            "approved": True,
+            "mission_id": "UF-PROJ-0060",
+            "operation": "INGEST_DATASET",
+            "engine_ids": ["M09"],
+            "authorization_id": "F06-TEST-AUTH",
+        }
+
+    def test_f06_pipeline_validates_and_atomically_publishes_dataset(self):
+        from runtime.data_pipeline import ingest_and_validate_dataset
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "records.json"
+            source.write_text('[{"id":1,"score":99.5},{"id":2,"score":0}]', encoding="utf-8")
+            receipt = ingest_and_validate_dataset(workspace, source, self._authorization())
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["valid_records"], 2)
+            self.assertEqual(receipt["invalid_records"], 0)
+            self.assertTrue(receipt["dataset_published"])
+            output = workspace / "artifacts" / "records.json"
+            self.assertTrue(output.is_file())
+            self.assertEqual(json.loads(output.read_text(encoding="utf-8")), [{"id": 1, "score": 99.5}, {"id": 2, "score": 0}])
+            self.assertEqual(receipt["artifact"]["sha256"], hashlib.sha256(output.read_bytes()).hexdigest())
+            self.assertTrue((workspace / "evidence" / "data-ingestion-receipt.json").is_file())
+
+    def test_f06_pipeline_rejects_invalid_records_without_publishing(self):
+        from runtime.data_pipeline import ingest_and_validate_dataset
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "records.json"
+            source.write_text('[{"id":1,"score":101}]', encoding="utf-8")
+            receipt = ingest_and_validate_dataset(workspace, source, self._authorization())
+            self.assertEqual(receipt["result"], "FAIL")
+            self.assertFalse(receipt["dataset_published"])
+            self.assertFalse((workspace / "artifacts" / "records.json").exists())
+            self.assertEqual(receipt["invalid_records"], 1)
+            self.assertTrue((workspace / "evidence" / "data-ingestion-receipt.json").is_file())
+
+    def test_f06_pipeline_requires_exact_mission_operation_and_engine_authorization(self):
+        from runtime.data_pipeline import ingest_and_validate_dataset, DataPipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "records.json"
+            source.write_text('[]', encoding="utf-8")
+            bad = dict(self._authorization(), mission_id="UF-PROJ-9999")
+            with self.assertRaises(DataPipelineError):
+                ingest_and_validate_dataset(workspace, source, bad)
+            bad = dict(self._authorization(), engine_ids=["M09", "M14"])
+            with self.assertRaises(DataPipelineError):
+                ingest_and_validate_dataset(workspace, source, bad)
+
+    def test_f06_pipeline_rejects_duplicate_json_keys(self):
+        from runtime.data_pipeline import ingest_and_validate_dataset, DataPipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "records.json"
+            source.write_text('[{"id":1,"id":2,"score":4}]', encoding="utf-8")
+            with self.assertRaises(DataPipelineError):
+                ingest_and_validate_dataset(workspace, source, self._authorization())
+            self.assertFalse((workspace / "artifacts" / "records.json").exists())
+
+    def test_f06_pipeline_rejects_symlinked_schema(self):
+        from runtime.data_pipeline import ingest_and_validate_dataset, DataPipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            schema = workspace / "schemas" / "record.schema.json"
+            schema.unlink()
+            external = root / "external-schema.json"
+            external.write_text('{"type":"object"}', encoding="utf-8")
+            schema.symlink_to(external)
+            source = root / "records.json"
+            source.write_text('[]', encoding="utf-8")
+            with self.assertRaises(DataPipelineError):
+                ingest_and_validate_dataset(workspace, source, self._authorization())
