@@ -105,3 +105,8 @@ INF-0451 was not semantically underspecified. Its source explicitly requires a l
 The PR #205 candidate has since advanced from this audit's historical 277-plan snapshot to **286/1,000** authored normal plans with both controls; **714** remain unplanned. The current source-domain census is D01–D04 complete (200), D05 38/50, D06 20/50, D07 1/50, D08 0/50, D09 2/50, D10 1/50, D11 1/50, D12 2/50, D13 18/50, D14–D15 0/50, D16 3/50, and D17–D20 0/200. Root-cause join: 684 no registered capability, 30 source-authorized fixtures not yet materialized, 0 underspecified cases. C05 remains NOT_PASSED.
 
 The exact candidate validation identified two Ruff-only issues before tests ran: an unused `hashlib` import in `d06_http_exec.py` and import-order violations in `controls.py`. Both were corrected on the PR branch. This report update does not treat CI or population validation as passed; the correction commits must be validated at exact head.
+
+
+## Execution-session note
+
+This audit is not certification evidence. INF-0276 and INF-0277 remain pending plan materialization and execution evidence; no implementation or run is claimed by this note.
