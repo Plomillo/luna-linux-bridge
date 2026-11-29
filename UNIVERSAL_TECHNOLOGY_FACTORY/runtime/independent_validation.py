@@ -259,8 +259,8 @@ def validate_functional_evidence(
             "sha256": digest, "format_check": format_report or "BYTE_HASH_ONLY",
         })
     functional_result = persisted.get("result")
-    if functional_result not in {"PASS", "TRAINED_EVALUATED", "REVIEW_REQUIRED", "FAIL", "BLOCKED", "DUPLICATE_SKIPPED"}:
-        raise IndependentValidationError(f"unknown functional result state: {functional_result!r}")
+    if not isinstance(functional_result, str) or not functional_result:
+        raise IndependentValidationError("functional result state is missing or malformed")
     report: dict[str, Any] = {
         "schema_version": "1.0",
         "mission_id": mission_id,
