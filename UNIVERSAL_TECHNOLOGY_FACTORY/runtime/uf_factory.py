@@ -583,6 +583,10 @@ def main(argv: list[str] | None = None) -> int:
     ingest_cmd.add_argument("workspace", type=Path)
     ingest_cmd.add_argument("source", type=Path)
     ingest_cmd.add_argument("authorization", type=Path)
+    model_cmd = sub.add_parser("train-model", help="authorized F03 bounded linear regression training and holdout evaluation")
+    model_cmd.add_argument("workspace", type=Path)
+    model_cmd.add_argument("dataset", type=Path)
+    model_cmd.add_argument("authorization", type=Path)
     validate_cmd = sub.add_parser("validate-workspace", help="verify workspace structure, plan and artifact hashes without executing code")
     validate_cmd.add_argument("workspace", type=Path)
     args = parser.parse_args(argv)
@@ -646,6 +650,12 @@ def main(argv: list[str] | None = None) -> int:
             print("UF F06 DATA PIPELINE: " + receipt["result"] + " | records=" + str(receipt["record_count"]) + " | published=" + str(receipt["dataset_published"]))
             if receipt["result"] != "PASS":
                 return 3
+        elif args.command == "train-model":
+            sys.path.insert(0, str(ROOT))
+            from runtime.model_pipeline import train_linear_regression
+            authorization = json.loads(args.authorization.read_text(encoding="utf-8"))
+            receipt = train_linear_regression(args.workspace, args.dataset, authorization)
+            print("UF F03 MODEL PIPELINE: " + receipt["result"] + " | validation MSE=" + str(receipt["validation_mse"]) + " | model SHA-256=" + receipt["model_sha256"])
         elif args.command == "seal-workspace":
             hashes = seal_workspace(args.workspace)
             print(f"UF WORKSPACE SEALED: {len(hashes)} artifacts")
