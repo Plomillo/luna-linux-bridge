@@ -163,6 +163,26 @@ def _elf64_with_interpreter(interpreter="/lib64/ld-linux-x86-64.so.2"):
     return ident + header + program_header + encoded_path
 
 
+def _elf64_dynamic(needed=()):
+    strings = b"\x00" + b"\x00".join(item.encode("ascii") for item in needed) + (b"\x00" if needed else b"")
+    offsets = []
+    cursor = 1
+    for item in needed:
+        offsets.append(cursor)
+        cursor += len(item) + 1
+    dynamic_offset = 176
+    string_offset = dynamic_offset + 16 * (len(needed) + 2)
+    dynamic_entries = [(1, value) for value in offsets]
+    dynamic_entries.extend([(5, string_offset), (10, len(strings)), (0, 0)])
+    dynamic = b"".join(struct.pack("<qQ", tag, value) for tag, value in dynamic_entries)
+    total_size = string_offset + len(strings)
+    ident = b"\x7fELF" + bytes([2, 1, 1]) + b"\x00" * 9
+    header = struct.pack("<HHIQQQIHHHHHH", 2, 62, 1, 0, 64, 0, 0, 64, 56, 2, 0, 0, 0)
+    load = struct.pack("<IIQQQQQQ", 1, 0, 0, 0, 0, total_size, total_size, 4096)
+    dyn = struct.pack("<IIQQQQQQ", 2, 0, dynamic_offset, dynamic_offset, 0, len(dynamic), len(dynamic), 8)
+    return ident + header + load + dyn + dynamic + strings
+
+
 class IndependentNewcValidationTests(unittest.TestCase):
     def _validate(self, entries):
         temporary = tempfile.TemporaryDirectory()
@@ -170,6 +190,37 @@ class IndependentNewcValidationTests(unittest.TestCase):
         archive = Path(temporary.name) / "initramfs.cpio"
         archive.write_bytes(_newc(entries))
         return _validate_newc(archive)
+
+    def test_second_pass_resolves_direct_elf_dt_needed_dependency(self):
+        report = self._validate([
+            ("init", _elf64_dynamic(["libfoo.so"]), stat.S_IFREG | 0o755),
+            ("lib", b"", stat.S_IFDIR | 0o755),
+            ("lib/libfoo.so", _elf64_dynamic(), stat.S_IFREG | 0o755),
+        ])
+        closure = report["elf"]["dependency_closure"]
+        self.assertTrue(closure["complete"])
+        self.assertEqual(closure["object_count"], 2)
+        self.assertEqual(closure["dependencies"][0]["resolved_path"], "lib/libfoo.so")
+
+    def test_second_pass_resolves_transitive_elf_dt_needed_dependencies(self):
+        report = self._validate([
+            ("init", _elf64_dynamic(["libfoo.so"]), stat.S_IFREG | 0o755),
+            ("lib", b"", stat.S_IFDIR | 0o755),
+            ("lib/libfoo.so", _elf64_dynamic(["libbar.so"]), stat.S_IFREG | 0o755),
+            ("lib/libbar.so", _elf64_dynamic(), stat.S_IFREG | 0o755),
+        ])
+        closure = report["elf"]["dependency_closure"]
+        self.assertEqual(closure["object_count"], 3)
+        self.assertEqual(closure["dependency_count"], 2)
+        self.assertEqual(set(closure["objects"]), {"init", "lib/libfoo.so", "lib/libbar.so"})
+
+    def test_second_pass_rejects_unresolved_transitive_elf_dependency(self):
+        with self.assertRaisesRegex(IndependentValidationError, "lib/libfoo.so needs libbar.so"):
+            self._validate([
+                ("init", _elf64_dynamic(["libfoo.so"]), stat.S_IFREG | 0o755),
+                ("lib", b"", stat.S_IFDIR | 0o755),
+                ("lib/libfoo.so", _elf64_dynamic(["libbar.so"]), stat.S_IFREG | 0o755),
+            ])
 
     def test_second_pass_validates_elf64_dynamic_loader_inside_archive(self):
         report = self._validate([
