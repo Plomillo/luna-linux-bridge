@@ -73,8 +73,24 @@ def main():
             report = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise SystemExit(f"invalid evidence report {name}: {exc}") from exc
-        if not isinstance(report, dict) or report.get("result") != "PASS":
-            raise SystemExit(f"evidence report is not passing: {name}")
+        if not isinstance(report, dict):
+            raise SystemExit(f"evidence report is not a JSON object: {name}")
+        status = report.get("result", report.get("acceptance_status"))
+        if status != "PASS":
+            # M01 emits a measurement report without a synthetic result field;
+            # its own validator exits zero only after these explicit predicates.
+            if name == "uf-m01-semantic-acceptance.json":
+                if (report.get("classification_status") != "SEMANTIC_CLASSIFIED"
+                        or report.get("intent") != "CREATE"
+                        or report.get("family") != "F01"
+                        or isinstance(report.get("peak_rss_bytes"), bool)
+                        or not isinstance(report.get("peak_rss_bytes"), int)
+                        or report["peak_rss_bytes"] > report.get("memory_limit_bytes", 0)
+                        or len(report.get("artifact_sha256", "")) != 64
+                        or len(report.get("corpus_sha256", "")) != 64):
+                    raise SystemExit("M01 semantic measurement report failed its validator-specific acceptance predicates")
+            else:
+                raise SystemExit(f"evidence report is not passing: {name}")
         parsed[name] = report
         entries.append({"name": name, "sha256": hashlib.sha256(raw).hexdigest(),
                         "size_bytes": len(raw), "result": report["result"],
