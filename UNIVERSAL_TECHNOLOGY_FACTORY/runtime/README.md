@@ -165,3 +165,29 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py normalize-audio \
 ```
 
 The image operation requires `TRANSFORM_IMAGE` plus engine allowlist `["M25"]`, and transforms binary P6 PPM pixels (horizontal/vertical flip or 90-degree clockwise rotation). The audio operation requires `NORMALIZE_AUDIO` plus `["M26"]`, normalizes uncompressed PCM WAV peak amplitude, then re-inspects the produced WAV with M26. Both create real files under `artifacts/media/` and SHA-256 evidence under `evidence/`. PNG/JPEG are not transformed, video is not rendered/transcoded, and audio peak normalization is not loudness mastering or perceptual-quality assurance.
+
+## Integrated product-pipeline orchestration
+
+The `run-pipeline` command coordinates one implemented family operation from a project workspace:
+
+```bash
+# F02: execute generated tests and package software
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
+  workspaces/UF-PROJ-0001 VERIFY_PYTHON_PRODUCT f02-auth.json
+
+# F06: ingest and validate a data file
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
+  workspaces/UF-PROJ-0060 INGEST_DATASET f06-auth.json --input records.json
+
+# F03: train and holdout-evaluate linear regression
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
+  workspaces/UF-PROJ-0030 TRAIN_LINEAR_REGRESSION f03-auth.json --input training-dataset.json
+
+# F14: transform an image
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
+  workspaces/UF-PROJ-0014 TRANSFORM_IMAGE image-auth.json --input image.ppm --parameter flip_horizontal
+```
+
+For audio use operation `NORMALIZE_AUDIO`, `--input sound.wav` and `--parameter 0.95`.
+
+The orchestrator verifies mission/plan/manifest binding before execution, dispatches only the operation implemented for that product family, records the generated functional evidence, updates the project manifest with output hashes and pipeline history, seals the workspace, and runs the non-executing workspace integrity validator. It emits `evidence/orchestrator-receipt.json`. The overall result is FAIL when functional validation fails even if workspace hashes are intact. The coordinator does not promote certification state.
