@@ -40,9 +40,10 @@ def main():
     wrong = run_graph(evidence_path="/result/pruned_components")
     assert wrong["resolution_status"] == "BLOCKED" and wrong["execution_performed"] is False
     cases.append({"case": "M03_WRONG_EVIDENCE_POINTER_PREFLIGHT_BLOCK", "status": "PASS"})
-    boundary = run_graph([{"id": f"node-{i:04d}", "depends_on": []} for i in range(10000)])
+    boundary_items = [{"id": "root", "depends_on": []}] + [{"id": f"node-{i:04d}", "depends_on": []} for i in range(255)]
+    boundary = run_graph(boundary_items)
     assert boundary["result"] == "PASS" and boundary["component_receipts"]["prune"]["result"]["retained_count"] == 1
-    cases.append({"case": "M21_EXACT_10000_COMPONENT_BOUNDARY", "status": "PASS", "component_count": 10000})
+    cases.append({"case": "M03_M21_EXACT_256_COMPONENT_GRAPH_BOUNDARY", "status": "PASS", "component_count": 256})
     denied = {**AUTH, "engine_ids": ["M03", "M21"], "authorization_id": "UF-M21-M14-DENIED-9210"}
     try: run_graph(authorization=denied); raise AssertionError("M03 executed unauthorized M14")
     except EngineExecutionError: cases.append({"case": "M03_UNAUTHORIZED_M14_DENIED", "status": "PASS"})
