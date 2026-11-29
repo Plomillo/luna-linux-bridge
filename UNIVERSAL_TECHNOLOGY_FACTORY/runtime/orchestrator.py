@@ -107,6 +107,12 @@ def run_product_pipeline(
         from runtime.model_pipeline import train_linear_regression
         receipt = train_linear_regression(root, input_path, authorization)
         evidence_path = root / "evidence" / "model-training-receipt.json"
+    elif operation == "INTEGRATE_COMPONENTS" and family == ["F12"]:
+        if input_path is None or parameter is not None:
+            raise OrchestrationError("F12 integration requires --input specification and no parameter")
+        from runtime.integration_pipeline import integrate_components
+        receipt = integrate_components(root, input_path, authorization)
+        evidence_path = root / "evidence" / "integration-receipt.json"
     elif operation == "STATIC_SECURITY_SCAN" and family == ["F09"]:
         if input_path is None or parameter is not None:
             raise OrchestrationError("F09 security scan requires --input directory and no parameter")
