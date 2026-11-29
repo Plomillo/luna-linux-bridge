@@ -100,7 +100,9 @@ def dispatch_engine(engine_id: str, context: Any) -> dict[str, Any]:
         "certification_status": "NOT_CERTIFIED",
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
-    body["work_order_sha256"] = _canonical_hash(body)
+    hashable_body = dict(body)
+    hashable_body.pop("created_at")
+    body["work_order_sha256"] = _canonical_hash(hashable_body)
     return body
 
 
@@ -108,10 +110,10 @@ def dispatch_engines(engine_ids: Any, context: Any) -> dict[str, Any]:
     """Validate and dispatch a unique set of engine IDs as one auditable batch."""
     if not isinstance(engine_ids, list) or not engine_ids:
         raise EngineDispatchError("engine_ids must be a non-empty array")
-    if len(set(engine_ids)) != len(engine_ids):
-        raise EngineDispatchError("engine_ids contains duplicates")
     if any(not isinstance(item, str) or item not in ENGINE_SPECS for item in engine_ids):
         raise EngineDispatchError("engine_ids contains unknown identifiers")
+    if len(set(engine_ids)) != len(engine_ids):
+        raise EngineDispatchError("engine_ids contains duplicates")
     orders = [dispatch_engine(engine_id, context) for engine_id in sorted(engine_ids)]
     batch = {
         "schema_version": "1.0",
