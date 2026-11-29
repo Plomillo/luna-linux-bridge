@@ -262,6 +262,27 @@ class UFG23G24CertificationTests(unittest.TestCase):
             self.assertFalse(verified["automatic_certification_propagation"])
             self.assertFalse(verified["activation_authorized"])
 
+            g24_trust_sha = sha(g24_trust_path.read_bytes())
+            verifier_run = subprocess.run([
+                sys.executable, str(TOOLS / "verify_uf_g24_certificate.py"),
+                "--certificate", str(g24_cert),
+                "--trust-store", str(g24_trust_path),
+                "--expected-trust-store-sha256", g24_trust_sha,
+                "--expected-candidate-commit", candidate,
+                "--expected-manifest-sha256", manifest_sha,
+            ], capture_output=True, text=True, timeout=45)
+            self.assertEqual(verifier_run.returncode, 0, verifier_run.stdout + verifier_run.stderr)
+            self.assertIn('"g24_trust_store_pin_verified": true', verifier_run.stdout)
+
+            wrong_pin = subprocess.run([
+                sys.executable, str(TOOLS / "verify_uf_g24_certificate.py"),
+                "--certificate", str(g24_cert),
+                "--trust-store", str(g24_trust_path),
+                "--expected-trust-store-sha256", "0" * 64,
+            ], capture_output=True, text=True, timeout=45)
+            self.assertNotEqual(wrong_pin.returncode, 0)
+            self.assertIn("out-of-band pinned SHA-256", wrong_pin.stdout + wrong_pin.stderr)
+
             with self.assertRaisesRegex(G24CertificateError, "different candidate"):
                 verify_certificate(certificate, public_trust, "f" * 40, manifest_sha)
             altered = dict(certificate)
