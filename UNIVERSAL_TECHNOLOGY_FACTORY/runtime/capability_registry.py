@@ -17,8 +17,24 @@ CAPABILITY_REGISTRY_VERSION = "UF-RUNTIME-CAPABILITIES-1"
 _GENERIC = {"engine-result": {"version": "1", "source_path_prefix": "/result"}}
 
 ENGINE_CAPABILITY_REGISTRY: dict[str, dict[str, Any]] = {
-    "M01": {"provides": {**_GENERIC, "semantic-classification": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
-    "M02": {"provides": {**_GENERIC, "validated-plan": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M01": {
+        "provides": {
+            **_GENERIC,
+            "semantic-classification": {"version": "1", "source_path_prefix": "/result"},
+            "classified-planning-objective": {"version": "1", "source_path_prefix": "/result/planning_objective"},
+            "classified-planning-deliverable": {"version": "1", "source_path_prefix": "/result/planning_deliverable"},
+        },
+        "requires": {},
+        "required_payload_fields": ["operation", "encoder", "request", "prototypes", "decision_thresholds"],
+    },
+    "M02": {
+        "provides": {**_GENERIC, "validated-plan": {"version": "1", "source_path_prefix": "/result"}},
+        "requires": {
+            "classified-planning-objective": {"version": "1", "target_path_prefix": "/objective"},
+            "classified-planning-deliverable": {"version": "1", "target_path_prefix": "/deliverables/"},
+        },
+        "required_payload_fields": ["objective", "constraints", "deliverables", "acceptance_criteria"],
+    },
     "M03": {"provides": {**_GENERIC, "resolved-component-graph": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
     "M04": {"provides": {**_GENERIC, "software-build": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
     "M05": {"provides": {**_GENERIC, "operating-system-build": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
