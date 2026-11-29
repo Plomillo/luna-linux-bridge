@@ -34,7 +34,7 @@ def main():
     cases = []
     first = run_graph(sources())
     assert first["result"] == "PASS" and first["execution_performed"] is True
-    assert [item["engine_id"] for item in first["execution_order"]] == ["M10", "M16"]
+    assert [item["component_id"] for item in first["execution_order"]] == ["compiler", "package"]
     compiler = first["component_receipts"]["compiler"]["result"]
     package = first["component_receipts"]["package"]["result"]
     assert compiler["result"] == "PASS" and compiler["compiled_count"] == 1
