@@ -52,6 +52,15 @@ def _root() -> Path:
     return root.resolve()
 
 
+def _ensure_real_directory(path: Path) -> Path:
+    if path.is_symlink():
+        raise ArtifactStoreError(f"symlink directory rejected: {path}")
+    path.mkdir(parents=True, exist_ok=True)
+    if path.is_symlink() or not path.is_dir():
+        raise ArtifactStoreError(f"artifact directory is not a real directory: {path}")
+    return path
+
+
 def _atomic_write(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.parent.is_symlink() or path.exists() or path.is_symlink():
@@ -128,7 +137,9 @@ def execute_artifact_lifecycle(payload: dict[str, Any], mission_id: str, authori
             records.append({"name": name, "size_bytes": len(data), "sha256": _sha(data), "_bytes": data})
         if len({item["name"] for item in records}) != len(records):
             raise ArtifactStoreError("duplicate artifact names are forbidden")
-        store_dir.mkdir(parents=True, exist_ok=False)
+        stores_dir = _ensure_real_directory(root / "stores")
+        store_dir = stores_dir / store_id
+        store_dir.mkdir(parents=False, exist_ok=False)
         try:
             for item in records:
                 _atomic_write(store_dir / item["name"], item["_bytes"])
@@ -174,7 +185,9 @@ def execute_artifact_lifecycle(payload: dict[str, Any], mission_id: str, authori
         checks = _verify_files(loaded_store_dir, manifest)
         if not all(item["status"] == "PASS" for item in checks):
             raise ArtifactStoreError("restore denied because source integrity verification failed")
-        restore_dir = root / "restores" / store_id / restore_id
+        restores_dir = _ensure_real_directory(root / "restores")
+        restore_store_dir = _ensure_real_directory(restores_dir / store_id)
+        restore_dir = restore_store_dir / restore_id
         if restore_dir.exists() or restore_dir.is_symlink():
             raise ArtifactStoreError("restore_id already exists; overwrite is forbidden")
         restore_dir.mkdir(parents=True, exist_ok=False)
@@ -206,6 +219,8 @@ def execute_artifact_lifecycle(payload: dict[str, Any], mission_id: str, authori
             "manifest_sha256": manifest["manifest_sha256"],
         }
         tombstone["tombstone_sha256"] = _sha(_canonical(tombstone))
+        tombstones_dir = _ensure_real_directory(root / "tombstones")
+        tombstone_path = tombstones_dir / f"{store_id}.json"
         _atomic_write(tombstone_path, _canonical(tombstone))
         return {"operation": operation, "lifecycle_status": "TOMBSTONED", "store_id": store_id, "tombstone_sha256": tombstone["tombstone_sha256"]}
 
@@ -218,8 +233,14 @@ def execute_artifact_lifecycle(payload: dict[str, Any], mission_id: str, authori
         tombstone = json.loads(tombstone_path.read_text(encoding="utf-8"))
         if tombstone.get("mission_id") != mission_id or tombstone.get("manifest_sha256") != manifest["manifest_sha256"]:
             raise ArtifactStoreError("tombstone identity or manifest binding mismatch")
+        expected_tombstone_sha = _sha(_canonical({key: value for key, value in tombstone.items() if key != "tombstone_sha256"}))
+        if expected_tombstone_sha != tombstone.get("tombstone_sha256"):
+            raise ArtifactStoreError("tombstone SHA-256 mismatch")
         shutil.rmtree(loaded_store_dir)
-        shutil.rmtree(root / "restores" / store_id, ignore_errors=True)
+        restore_parent = root / "restores"
+        if restore_parent.exists() and restore_parent.is_symlink():
+            raise ArtifactStoreError("restore directory symlink rejected during purge")
+        shutil.rmtree(restore_parent / store_id, ignore_errors=True)
         return {
             "operation": operation, "lifecycle_status": "PURGED", "store_id": store_id,
             "manifest_sha256": manifest["manifest_sha256"], "tombstone_sha256": tombstone["tombstone_sha256"],
