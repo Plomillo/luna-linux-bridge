@@ -62,8 +62,9 @@ jobs:
           if-no-files-found: error
       - name: Install M05 kernel boot test dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y qemu-system-x86 busybox-static linux-image-generic
+          sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends qemu-system-x86 busybox-static
+          ls -lh /boot/vmlinuz-*
       - name: Run M05 kernel and initramfs boot acceptance
         run: >-
           python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m05_boot.py
