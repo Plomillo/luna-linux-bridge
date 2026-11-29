@@ -39,6 +39,17 @@ Esta iteración crea la base documental y la estructura inicial en el repositori
 - Pruebas añadidas: creación de artefactos, bloqueo de ejecución, protección contra sobrescritura y rechazo de traversal en el identificador.
 - Límite: esto implementa admisión y bootstrap de proyectos; todavía no fabrica el producto final ni ejecuta los 27 motores.
 
+
+## Primer adaptador de manufactura de productos — F02 Python
+
+- Comando: `runtime/uf_factory.py manufacture-python`.
+- Misión reproducible: `examples/python_software_mission.json`.
+- Artefactos generados: paquete Python bajo `src/`, CLI, entry point `python -m`, `pyproject.toml`, prueba smoke, README y manifiesto.
+- Adaptador: `python-software-v1`; restringido a misiones `manufacture` de la familia F02.
+- El generador no ejecuta el código producido, no instala dependencias y no certifica el producto.
+- Pruebas nuevas: generación de estructura/artefactos y rechazo de familias no soportadas.
+- Alcance: primera vertical real de manufactura de software; no equivale a implementación de las 14 familias ni de los 27 motores.
+
 ## Evidencia de la primera validación
 
 - GitHub Actions: `UF specification validation`.
@@ -77,3 +88,9 @@ La aprobación de estas comprobaciones no certifica los motores ni la operación
 - Límite: primer plano de control operativo, no implementación funcional de los 27 motores ni certificación de productos.
 
 La capacidad de diagnóstico es auxiliar y no constituye la fábrica. La ruta funcional prioritaria es admisión de misiones → planificación → workspace de proyecto → ejecución controlada → pruebas/evidencias → validación independiente → decisión de certificación.
+
+## Validación de scaffolding y adaptador F02
+
+- GitHub Actions: [run 46206705535](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46206705535).
+- Resultado: PASS; 16 pruebas ejecutadas, 16 aprobadas. Incluye creación de workspace, protección contra sobrescritura, rechazo de traversal y validación del adaptador de software Python.
+- Esta ejecución corresponde al commit de scaffolding previo a incorporar el adaptador F02; la nueva suite ampliada queda pendiente de la ejecución CI posterior.
