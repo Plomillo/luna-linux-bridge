@@ -599,3 +599,10 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Las capacidades requeridas deben estar satisfechas antes de iniciar cualquier nodo. Un resultado funcional FAIL aborta la ejecución de nodos posteriores.
 - Cada nodo conserva el recibo de ejecución y hashes de resultado/recibo. No hay shell, llamadas de red ni ejecución arbitraria: la composición se limita a los adaptadores built-in.
 - El resultado permanece `NOT_CERTIFIED`; M03 no sustituye aceptación integral, ejecución aislada externa ni atestación de procedencia.
+
+## M01 — clasificación semántica mediante vectores densos (2026-11-29)
+
+- Se añadió `CLASSIFY_EMBEDDING`: clasifica intención y familia por similitud coseno entre embedding de solicitud y prototipos semánticos etiquetados, con umbral mínimo, margen de separación, top candidatos y estados `CLASSIFIED`, `AMBIGUOUS` y `UNCLASSIFIED`.
+- Exige descriptor de encoder con revisión, digest de artefacto, dimensionalidad, normalización L2; todos los vectores deben compartir identidad de encoder, dimensión y normalización. Los prototipos se asocian a manifiestos de fuentes mediante SHA-256 y conteos.
+- La modalidad léxica anterior se conserva como fallback explícito, sin presentarla como inferencia semántica.
+- Límite todavía abierto: M01 valida y clasifica embeddings entregados por un encoder upstream; no ejecuta por sí mismo el modelo de embeddings, no verifica el contenido de pesos con el digest declarado ni certifica la procedencia del encoder. Esa provisión/ejecución del encoder y su atestación siguen pendientes para cerrar M01 de extremo a extremo.
