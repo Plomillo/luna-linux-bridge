@@ -395,6 +395,8 @@ def validate_workspace(workspace: Path) -> dict[str, Any]:
     plan = json.loads(plan_path.read_text(encoding="utf-8"))
     normalized = validate_mission(mission)
     verify_plan(plan)
+    if plan.get("mission") != normalized or plan.get("plan_id") != f"{normalized['mission_id']}-PLAN-001":
+        raise MissionError("plan mission does not match workspace mission")
     if manifest.get("project_id") != normalized["mission_id"]:
         raise MissionError("manifest project_id does not match mission")
     if manifest.get("execution_authorized") is not False:
@@ -402,8 +404,8 @@ def validate_workspace(workspace: Path) -> dict[str, Any]:
     if manifest.get("certification_status") not in {"NOT_APPLICABLE", "NOT_CERTIFIED"}:
         raise MissionError("workspace has an invalid or prematurely advanced certification state")
     recorded = manifest.get("artifact_hashes")
-    if not isinstance(recorded, dict) or not recorded:
-        raise MissionError("workspace has no sealed artifact_hashes; run seal-workspace first")
+    if not isinstance(recorded, dict) or not {"mission.json", "plan.json", "README.md"}.issubset(recorded):
+        raise MissionError("workspace is not sealed with the required core artifacts; run seal-workspace first")
     checked = []
     for relative, expected in sorted(recorded.items()):
         rel = Path(relative)
@@ -449,6 +451,8 @@ def seal_workspace(workspace: Path) -> dict[str, str]:
         raise MissionError("cannot seal a workspace without its execution lock")
     hashes = {}
     for path in sorted(root.rglob("*")):
+        if path.is_symlink():
+            raise MissionError(f"refusing to seal a symbolic link: {path.relative_to(root)}")
         if not path.is_file() or path == manifest_path or "evidence" in path.relative_to(root).parts:
             continue
         relative = path.relative_to(root).as_posix()
