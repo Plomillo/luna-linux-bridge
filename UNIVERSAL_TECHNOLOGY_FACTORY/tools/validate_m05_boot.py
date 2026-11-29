@@ -129,7 +129,7 @@ def run(evidence_out: Path) -> dict[str, Any]:
         initramfs_sha = _sha256(initramfs)
         qemu_version = subprocess.run([qemu, "--version"], capture_output=True, text=True, timeout=10, check=True).stdout.splitlines()[0]
         command = [
-            qemu, "-machine", "accel=tcg", "-m", "256M", "-smp", "1",
+            qemu, "-machine", "accel=tcg", "-cpu", "max", "-m", "256M", "-smp", "1",
             "-kernel", str(kernel), "-initrd", str(initramfs),
             "-append", "console=ttyS0 rdinit=/init panic=-1",
             "-nographic", "-monitor", "none", "-no-reboot",
