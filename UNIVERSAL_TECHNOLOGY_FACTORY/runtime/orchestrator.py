@@ -101,6 +101,12 @@ def run_product_pipeline(
         from runtime.data_pipeline import ingest_and_validate_dataset
         receipt = ingest_and_validate_dataset(root, input_path, authorization)
         evidence_path = root / "evidence" / "data-ingestion-receipt.json"
+    elif operation == "TRAIN_LOGISTIC_CLASSIFIER" and family == ["F03"]:
+        if input_path is None or parameter is not None:
+            raise OrchestrationError("F03 logistic classifier requires --input dataset JSON and no parameter")
+        from runtime.classification_pipeline import train_logistic_classifier
+        receipt = train_logistic_classifier(root, input_path, authorization)
+        evidence_path = root / "evidence" / "classifier-training-receipt.json"
     elif operation == "TRAIN_LINEAR_REGRESSION" and family == ["F03"]:
         if input_path is None or parameter is not None:
             raise OrchestrationError("F03 training requires --input and no parameter")
