@@ -78,6 +78,10 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         return False
     completed = lifecycle_status in {"EXECUTED", "FAIL"}
 
+    if expect == "d05-0233-negative":
+        return completed and observed.get("case_id") == "MGL5-INF-0233" and observed.get("completed") is True and observed.get("value") is None and observed.get("secret_leaked") is False
+    if expect == "d05-0233-boundary":
+        return completed and observed.get("case_id") == "MGL5-INF-0233" and observed.get("completed") is True and observed.get("value") == "" and observed.get("secret_leaked") is False
     if expect == "d05-0227-invalid-state-request-rejected":
         return completed and observed.get("case_id") == "MGL5-INF-0227" and observed.get("rejected") is True and observed.get("queried") is False
     if expect == "d05-0227-not-found-distinguished":

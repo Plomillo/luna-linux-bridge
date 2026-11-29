@@ -7,7 +7,7 @@ from metagente_luna_s4.runner import execute
 
 
 def test_d05_operating_system_cases_have_three_identical_normal_runs_and_independent_oracles():
-    assert len(CASES) == 36
+    assert len(CASES) == 37
     for spec in CASES:
         case_id = spec["case_id"]
         if case_id == "MGL5-INF-0218":
@@ -169,3 +169,22 @@ def test_d05_systemd_state_fixture_distinguishes_all_four_states():
     assert os_probe_oracle(invalid, rejected)["ok"] is False
     assert controls.accepts("d05-0227-invalid-state-request-rejected", rejected, "EXECUTED")
     assert _independent_control_accepts("d05-0227-invalid-state-request-rejected", rejected, "EXECUTED")
+
+
+def test_d05_environment_variable_is_child_scoped_and_secret_free():
+    from metagente_luna_s3.d05_exec import os_probe
+    from metagente_luna_s3.d05_oracle import os_probe_oracle
+
+    variants = {"normal": "123", "negative": None, "boundary": ""}
+    for variant, expected in variants.items():
+        arguments = {"case_id": "MGL5-INF-0233", "variant": variant,
+                     "fixture": {"seed": 233, "key": "test", "value": expected}}
+        observed = os_probe(**arguments)
+        assert observed["completed"] is True
+        assert observed["value"] == expected
+        assert observed["secret_leaked"] is False
+        assert os_probe_oracle(arguments, observed)["ok"] is True
+        if variant != "normal":
+            expectation = f"d05-0233-{variant}"
+            assert controls.accepts(expectation, observed, "EXECUTED")
+            assert _independent_control_accepts(expectation, observed, "EXECUTED")
