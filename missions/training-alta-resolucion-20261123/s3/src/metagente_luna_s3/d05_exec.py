@@ -9,8 +9,8 @@ import hashlib
 import json
 import os
 import platform
-import re
 import pwd
+import re
 import shutil
 import signal
 import stat
