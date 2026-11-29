@@ -16,7 +16,7 @@ BOUNDED_EXECUTION_ENGINES = {"M01", "M02", "M03", "M04", "M05", "M06", "M07", "M
 
 
 ENGINE_SPECS: dict[str, dict[str, Any]] = {
-    "M01": {"name": "Semantic interpretation", "responsibility": "Understand requests, terminology and context", "inputs": ["request"], "outputs": ["normalized_request", "ambiguities", "assumptions"]},
+    "M01": {"name": "Semantic interpretation", "responsibility": "Understand requests, terminology and context", "inputs": ["request"], "outputs": ["normalized_request", "ambiguities", "intent_candidates", "family_candidates", "classification_status", "assumptions"]},
     "M02": {"name": "Architecture and planning", "responsibility": "Design a solution and decompose work", "inputs": ["objective", "constraints"], "outputs": ["architecture_outline", "work_breakdown"]},
     "M03": {"name": "Dependency management", "responsibility": "Inventory dependencies and compatibility constraints", "inputs": ["components"], "outputs": ["dependency_inventory", "compatibility_checks"]},
     "M04": {"name": "Software manufacturing", "responsibility": "Specify software implementation work", "inputs": ["software_requirements"], "outputs": ["software_build_spec", "test_spec"]},
