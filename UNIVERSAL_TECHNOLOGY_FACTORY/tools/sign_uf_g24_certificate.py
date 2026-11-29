@@ -20,7 +20,9 @@ from typing import Any
 from review_uf_g24_certification import create_review
 
 try:
-    from tools.uf_kms_rsa_signing import sign_with_kms
+    from tools.uf_kms_rsa_signing import kms_public_key, sign_with_kms
+except ModuleNotFoundError:
+    from uf_kms_rsa_signing import kms_public_key, sign_with_kms
 except ModuleNotFoundError:
     from uf_kms_rsa_signing import sign_with_kms
 
@@ -124,7 +126,7 @@ def main() -> int:
     if args.key_id == review["g23_signer_key_id"]:
         raise SystemExit("G24 key ID must not reuse the G23 signer key ID")
     if args.kms_key_id:
-        public_key, _ = __import__("tools.uf_kms_rsa_signing", fromlist=["kms_public_key"]).kms_public_key(args.kms_key_id)
+        public_key, _ = kms_public_key(args.kms_key_id)
         modulus_hex, exponent = public_key["n"], public_key["e"]
     else:
         modulus_hex, exponent = extract_public_key(args.private_key)
