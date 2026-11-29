@@ -260,10 +260,12 @@ def manufacture_python_software(mission: Any, workspace_root: Path) -> Path:
             encoding="utf-8",
         )
         (tests_dir / "test_generated_project.py").write_text(
-            "from " + package + ".cli import PROJECT_TITLE, PROJECT_OBJECTIVE\n\n"
-            "def test_generated_project_metadata():\n"
-            "    assert PROJECT_TITLE == " + title_literal + "\n"
-            "    assert PROJECT_OBJECTIVE == " + objective_literal + "\n",
+            "import unittest\\n"
+            "from " + package + ".cli import PROJECT_TITLE, PROJECT_OBJECTIVE\\n\\n"
+            "class GeneratedProjectTests(unittest.TestCase):\\n"
+            "    def test_generated_project_metadata(self):\\n"
+            "        self.assertEqual(PROJECT_TITLE, " + title_literal + ")\\n"
+            "        self.assertEqual(PROJECT_OBJECTIVE, " + objective_literal + ")\\n",
             encoding="utf-8",
         )
         (project / "pyproject.toml").write_text(
