@@ -232,6 +232,25 @@ Set only non-secret GitHub Environment variables:
 - `UF_G24_VALIDATOR_SOURCE_COMMIT`
 - `UF_G24_TRUST_STORE_SHA256`
 
+Repository policy templates are provided at:
+- `security/uf-g23-oidc-trust-policy.template.json`
+- `security/uf-g24-oidc-trust-policy.template.json`
+- `security/uf-g23-kms-signing-permissions.template.json`
+- `security/uf-g24-kms-signing-permissions.template.json`
+
+Replace only the documented account/key ARN placeholders before creating the two roles and attaching each role's matching single-key permission policy. Create each key as a KMS asymmetric RSA `SIGN_VERIFY` key (for example, `aws kms create-key --key-spec RSA_2048 --key-usage SIGN_VERIFY`). Create separate aliases and retain the returned key ARNs as environment variables. Do not enable key-material export.
+
+After assuming each environment's OIDC role, export its public trust store and calculate the digest with:
+
+```sh
+python UNIVERSAL_TECHNOLOGY_FACTORY/tools/export_uf_kms_public_trust_store.py \
+  --kms-key-id <KMS_KEY_ARN> \
+  --key-id <AUTHORITY_KEY_ID> \
+  --out /secure-output/uf-authority-public-trust-store.json
+```
+
+Authenticate the printed `trust_store_sha256` through an independent channel before setting `UF_G23_TRUST_STORE_SHA256` or `UF_G24_TRUST_STORE_SHA256`. The export contains only RSA public numbers.
+
 The G23 and G24 source commits, key IDs, role ARNs, public trust-store SHA-256 pins and authority identities are public configuration, not credentials. Authenticate each public trust-store digest through a channel independent of this repository and the workflow artifact. The workflow rebuilds the G23 validator distribution from its pinned source commit and compares its digest before readback. G23 and G24 signing calls use short-lived OIDC credentials and the AWS KMS `Sign` API; no private-key bytes are written to the runner.
 
 The G23 trust-store digest is checked immediately after the G23 signer exports the public RSA numbers. The G24 trust-store digest is checked after certificate signing and before final certificate verification. Pin both digests out of band before enabling the chain.
