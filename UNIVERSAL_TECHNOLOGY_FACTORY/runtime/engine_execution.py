@@ -1263,7 +1263,25 @@ def _execute_m02(payload: dict[str, Any], mission_id: str, authorization_id: str
     return plan
 
 
-def _execute_m07(payload: dict[str, Any]) -> dict[str, Any]:
+def _execute_m07(payload: dict[str, Any], mission_id: str | None = None, authorization: Any = None) -> dict[str, Any]:
+    operation = payload.get("operation", "EVALUATE_TOOL_POLICY")
+    if operation == "EXECUTE_REGISTERED_TOOL":
+        if set(payload) != {"operation", "tool_id", "workspace_path", "timeout_seconds"}:
+            raise EngineExecutionError("M07 EXECUTE_REGISTERED_TOOL accepts exactly operation, tool_id, workspace_path and timeout_seconds")
+        if payload.get("tool_id") != "PYTHON_UNITTEST_DISCOVERY":
+            raise EngineExecutionError("M07 tool is not in the immutable executable tool registry")
+        if not isinstance(mission_id, str) or not isinstance(authorization, dict) or authorization.get("operation") != "EXECUTE_REGISTERED_TOOL" or authorization.get("tool_ids") != ["PYTHON_UNITTEST_DISCOVERY"]:
+            raise EngineExecutionError("M07 tool execution requires explicit mission and tool-scoped authorization")
+        from pathlib import Path
+        from .isolated_acceptance import IsolationError, run_acceptance_suite
+        try:
+            execution = run_acceptance_suite(Path(payload["workspace_path"]), timeout_seconds=payload["timeout_seconds"], output_limit_bytes=262144)
+        except (IsolationError, OSError, TypeError, ValueError) as exc:
+            raise EngineExecutionError(f"M07 isolated tool execution failed closed: {exc}") from exc
+        passed = execution.get("result") == "PASS" and execution.get("exit_code") == 0 and not execution.get("timed_out") and not execution.get("output_limited")
+        return {"engine_id": "M07", "operation": operation, "mission_id": mission_id, "tool_id": "PYTHON_UNITTEST_DISCOVERY", "tool_invoked": True, "execution_boundary": execution.get("runner"), "image": execution.get("image"), "exit_code": execution.get("exit_code"), "stdout": execution.get("stdout"), "stderr": execution.get("stderr"), "stdout_sha256": execution.get("stdout_sha256"), "stderr_sha256": execution.get("stderr_sha256"), "isolation_controls": execution.get("isolation_controls"), "tool_result": execution.get("result"), "result": "PASS" if passed else "FAIL", "certification_status": "NOT_CERTIFIED"}
+    if operation != "EVALUATE_TOOL_POLICY":
+        raise EngineExecutionError("M07 operation must be EVALUATE_TOOL_POLICY or EXECUTE_REGISTERED_TOOL")
     requested = payload.get("requested_tools")
     allowlist = payload.get("allowlist", [])
     denied = payload.get("denied_tools", [])
@@ -2125,7 +2143,8 @@ def execute_engine(engine_id: str, mission_id: str, payload: Any, authorization:
         raise EngineExecutionError("M17 payload mission_id must match the execution request")
     result = (_execute_m02(data, mission_id, authorization_id) if engine_id == "M02" else
               _execute_m03(data, mission_id, authorization) if engine_id == "M03" else
-              _execute_m06(data, mission_id, authorization) if engine_id == "M06" else _ADAPTERS[engine_id](data))
+              _execute_m06(data, mission_id, authorization) if engine_id == "M06" else
+              _execute_m07(data, mission_id, authorization) if engine_id == "M07" else _ADAPTERS[engine_id](data))
     receipt = {
         "schema_version": "1.0",
         "mission_id": mission_id,
