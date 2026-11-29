@@ -31,6 +31,7 @@ A producer CI pass is not an independent audit. A test-generated RSA key is not 
 python validate_uf_g23_release.py \
   --manifest /readonly/uf-release-evidence-manifest.json \
   --evidence-root /readonly/evidence-reports \
+  --bundle-archive /readonly/uf-g23-independent-review-bundle.zip \
   --candidate-commit <40_HEX_CANDIDATE_COMMIT> \
   --evaluator-identity <DISTINCT_EXTERNAL_G23_EVALUATOR_ID> \
   --validator-trust-root-sha <64_HEX_PINNED_VALIDATOR_DISTRIBUTION_SHA> \
