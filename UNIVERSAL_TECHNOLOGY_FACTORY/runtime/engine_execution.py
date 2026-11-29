@@ -195,6 +195,17 @@ def _execute_m04(payload: dict[str, Any]) -> dict[str, Any]:
             "product_tests_executed": False, "acceptance_status": "PENDING_ISOLATED_PRODUCT_ACCEPTANCE"}
 
 def _execute_m06(payload: dict[str, Any], mission_id: str = None, authorization: Any = None) -> dict[str, Any]:
+    operation = payload.get("operation", "VALIDATE_ARTIFACT_INTEGRITY")
+    if operation in {"STORE_ARTIFACTS", "VERIFY_ARTIFACTS", "RESTORE_ARTIFACTS", "LIST_ARTIFACTS", "TOMBSTONE_ARTIFACTS", "PURGE_ARTIFACTS"}:
+        if not isinstance(mission_id, str) or not isinstance(authorization, dict):
+            raise EngineExecutionError("M06 lifecycle operations require mission-scoped authorization")
+        from .artifact_store import ArtifactStoreError, execute_artifact_lifecycle
+        try:
+            return execute_artifact_lifecycle(payload, mission_id, authorization)
+        except ArtifactStoreError as exc:
+            raise EngineExecutionError(f"M06 artifact lifecycle operation failed: {exc}") from exc
+    if operation != "VALIDATE_ARTIFACT_INTEGRITY":
+        raise EngineExecutionError("M06 operation is not registered")
     config, artifacts = payload.get("model_config"), payload.get("artifacts")
     if not isinstance(config, dict) or not config or not isinstance(artifacts, list) or not artifacts or len(artifacts) > 64:
         raise EngineExecutionError("M06 requires model_config and 1..64 artifacts")
