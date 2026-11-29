@@ -209,3 +209,17 @@ Program shape:
 ```
 
 The authorization must bind operation `COMPILE_EVALUATE_PROGRAM` and exact engine allowlist `["M22","M23"]`. Output: `artifacts/language/compiled-program.json` and `evidence/language-pipeline-receipt.json`. The toolchain implements only bounded arithmetic expressions, numeric bindings and the AST operations accepted by M23; it is not a general-purpose language/compiler.
+
+## F09 static security scan and SARIF
+
+Run a bounded static scan over a source directory from an F09 project:
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
+  workspaces/UF-PROJ-0009 STATIC_SECURITY_SCAN security-auth.json \
+  --input ./source-tree
+```
+
+Authorization must bind operation `STATIC_SECURITY_SCAN` and exact M15 allowlist `["M15"]`. The scanner reads up to 200 supported files / 10 MB, rejects symbolic links, parses Python with AST and scans common configuration/source formats for credential patterns. It detects selected dynamic execution, process/shell execution, unsafe deserialization, direct network calls, syntax errors and likely hard-coded secrets. Secret content is not copied into the report; only the file/line and a digest are retained.
+
+Outputs: `security/scan-results.sarif` (SARIF 2.1.0) and `evidence/security-scan-receipt.json`. A scan with findings is `REVIEW_REQUIRED`, not an accepted risk or successful security certification. This is bounded heuristic static screening, not comprehensive SAST/DAST, dependency, malware or secret-management assurance.
