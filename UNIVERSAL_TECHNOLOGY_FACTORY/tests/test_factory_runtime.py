@@ -678,7 +678,8 @@ class OrchestratorTests(unittest.TestCase):
             self.assertEqual(receipt["workspace_integrity"]["result"], "PASS")
             self.assertEqual(receipt["independent_validation"]["result"], "PASS")
             observability = receipt["operational_observability"]
-            self.assertEqual(observability["current_trace_state"], "FAILED")
+            self.assertEqual(observability["current_trace_state"], "INTEGRITY_VALIDATED")
+            self.assertEqual(observability["current_trace_outcome"], "FAILED")
             self.assertEqual(observability["failed_trace_count"], 1)
             self.assertIn("FAILED_PIPELINE_TRACE", [item["code"] for item in observability["operational_alerts"]])
             self.assertFalse((workspace / "artifacts" / "records.json").exists())
