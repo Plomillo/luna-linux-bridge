@@ -650,6 +650,10 @@ def _build() -> None:
     _add("MGL5-INF-0307", "boundary", "d07_database_probe", {"case_id":"MGL5-INF-0307","variant":"boundary","fixture":{"seed":307}}, "d07-db-0307-boundary")
     _add("MGL5-INF-0309", "negative", "d07_database_probe", {"case_id":"MGL5-INF-0309","variant":"negative","fixture":{"seed":309}}, "d07-db-0309-negative")
     _add("MGL5-INF-0309", "boundary", "d07_database_probe", {"case_id":"MGL5-INF-0309","variant":"boundary","fixture":{"seed":309}}, "d07-db-0309-boundary")
+    _add("MGL5-INF-0325", "negative", "d07_storage_probe", {"case_id":"MGL5-INF-0325","variant":"negative","fixture":{"seed":325}}, "d07-store-25-negative")
+    _add("MGL5-INF-0325", "boundary", "d07_storage_probe", {"case_id":"MGL5-INF-0325","variant":"boundary","fixture":{"seed":325}}, "d07-store-25-boundary")
+    _add("MGL5-INF-0335", "negative", "d07_storage_probe", {"case_id":"MGL5-INF-0335","variant":"negative","fixture":{"seed":335}}, "d07-store-35-negative")
+    _add("MGL5-INF-0335", "boundary", "d07_storage_probe", {"case_id":"MGL5-INF-0335","variant":"boundary","fixture":{"seed":335}}, "d07-store-35-boundary")
     _add("MGL5-INF-0310", "negative", "d07_advanced_probe", {"case_id":"MGL5-INF-0310","variant":"negative","fixture":{"seed":310}}, "d07-adv-0310-negative")
     _add("MGL5-INF-0310", "boundary", "d07_advanced_probe", {"case_id":"MGL5-INF-0310","variant":"boundary","fixture":{"seed":310}}, "d07-adv-0310-boundary")
     _add("MGL5-INF-0311", "negative", "d07_advanced_probe", {"case_id":"MGL5-INF-0311","variant":"negative","fixture":{"seed":311}}, "d07-adv-0311-negative")
@@ -717,6 +721,18 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     # NORMAL-case oracle verdict. FAIL means the executor ran and the normal
     # oracle rejected this control input; the observed control may still pass.
     control_completed = status in {"EXECUTED", "FAIL"}
+
+    if expect.startswith("d07-store-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or not control_completed:
+            return False
+        case_id = f"MGL5-INF-0{parts[2]}"
+        variant = parts[3]
+        if observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        from metagente_luna_s3.d07_storage_oracle import storage_oracle
+        arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(parts[2])}}
+        return storage_oracle(arguments, observed).get("ok") is True
 
     if expect.startswith("d07-adv-"):
         parts = expect.split("-")
