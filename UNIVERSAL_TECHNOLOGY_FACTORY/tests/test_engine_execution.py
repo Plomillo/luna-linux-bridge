@@ -762,6 +762,40 @@ class EngineExecutionTests(unittest.TestCase):
         self.assertGreaterEqual(result["candidate_threat_count"], 2)
         self.assertTrue(result["security_review_required"])
 
+    def test_m18_verifies_real_operational_lifecycle_ledger_and_surfaces_incomplete_traces(self):
+        from runtime.telemetry import append_event, new_trace_id
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            trace = new_trace_id()
+            common = {
+                "mission_id": "UF-PROJ-9901", "operation": "VERIFY_PYTHON_PRODUCT",
+                "authorization_id": "M18-LIVE-TEST", "trace_id": trace,
+            }
+            append_event(root, "pipeline.started", result="STARTED", **common)
+            append_event(root, "pipeline.functional_completed", result="PASS", **common)
+            append_event(root, "pipeline.readback_validated", result="PASS", **common)
+            append_event(root, "pipeline.integrity_validated", result="PASS", **common)
+            from runtime.telemetry import read_ledger
+            events = read_ledger(root)
+            report = execute_engine("M18", "UF-PROJ-9001", {
+                "operation": "VERIFY_OPERATIONAL_LEDGER", "events": events,
+            }, auth("M18"))["result"]
+            self.assertEqual(report["verification_status"], "PASS")
+            self.assertEqual(report["complete_trace_count"], 1)
+            self.assertEqual(report["incomplete_trace_count"], 0)
+            self.assertTrue(report["alerting_performed"])
+            with self.assertRaisesRegex(EngineExecutionError, "SHA-256"):
+                tampered = [dict(item) for item in events]
+                tampered[1]["metadata"] = {"functional_receipt_sha256": "f" * 64}
+                execute_engine("M18", "UF-PROJ-9901", {
+                    "operation": "VERIFY_OPERATIONAL_LEDGER", "events": tampered,
+                }, auth("M18"))
+            incomplete = execute_engine("M18", "UF-PROJ-9901", {
+                "operation": "VERIFY_OPERATIONAL_LEDGER", "events": events[:1],
+            }, auth("M18"))["result"]
+            self.assertEqual(incomplete["incomplete_trace_count"], 1)
+            self.assertEqual(incomplete["operational_alerts"][0]["code"], "INCOMPLETE_PIPELINE_TRACE")
+
     def test_m18_aggregates_telemetry_events(self):
         result = execute_engine("M18", "UF-PROJ-9001", {"events": [{"name": "request", "severity": "INFO", "duration_ms": 10}, {"name": "request", "severity": "ERROR", "duration_ms": 30}]}, auth("M18"))["result"]
         self.assertEqual(result["counts_by_name"]["request"], 2)
