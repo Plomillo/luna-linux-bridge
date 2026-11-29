@@ -318,6 +318,7 @@ def run_automation(workspace: Path, workflow_path: Path, authorization: dict[str
         "size_bytes": len(artifact_bytes),
         "sha256": hashlib.sha256(artifact_bytes).hexdigest(),
     }
+    result["receipt_sha256"] = hashlib.sha256(_canonical(result)).hexdigest()
     if success:
         processed = dict(ledger["processed_events"])
         processed[event_id] = {
@@ -329,6 +330,5 @@ def run_automation(workspace: Path, workflow_path: Path, authorization: dict[str
             raise AutomationPipelineError("automation event ledger has reached its 10000-event bound")
         ledger["processed_events"] = processed
         _atomic_write(ledger_path, json.dumps(ledger, ensure_ascii=False, sort_keys=True, indent=2).encode("utf-8") + b"\n")
-    result["receipt_sha256"] = hashlib.sha256(_canonical(result)).hexdigest()
     _atomic_write(root / "evidence" / "automation-run-receipt.json", json.dumps(result, ensure_ascii=False, indent=2).encode("utf-8") + b"\n")
     return result
