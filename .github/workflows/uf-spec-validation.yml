@@ -100,6 +100,16 @@ jobs:
           name: uf-m09-f06-integration-acceptance
           path: ${{ runner.temp }}/uf-m09-f06-integration.json
           if-no-files-found: error
+      - name: Run systematic M01-M27 executed-test acceptance inventory
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m01_m27_executed_acceptance.py
+          --evidence-out "$RUNNER_TEMP/uf-m01-m27-executed-acceptance.json"
+      - name: Upload M01-M27 executed-test acceptance evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m01-m27-executed-test-acceptance
+          path: ${{ runner.temp }}/uf-m01-m27-executed-acceptance.json
+          if-no-files-found: error
       - name: Install M05 kernel boot test dependencies
         run: |
           sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
