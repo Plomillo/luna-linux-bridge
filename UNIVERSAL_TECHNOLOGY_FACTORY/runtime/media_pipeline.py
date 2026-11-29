@@ -110,7 +110,7 @@ def transform_ppm_image(workspace: Path, image_path: Path, transform: str, autho
     _atomic_write(artifact, output)
     receipt = {
         "schema_version": "1.0", "mission_id": manifest["project_id"],
-        "operation": "F14_PPM_PIXEL_TRANSFORMATION", "authorization_id": authorization_id,
+        "operation": "F14_PPM_PIXEL_TRANSFORMATION", "authorization_id": authorization_id,\n        "result": "PASS",
         "engine_id": "M25", "engine_receipt_sha256": engine_receipt["receipt_sha256"],
         "transform": transform, "source_sha256": hashlib.sha256(raw).hexdigest(),
         "artifact": {"path": relative, "size_bytes": len(output), "sha256": hashlib.sha256(output).hexdigest()},
@@ -162,7 +162,7 @@ def normalize_wav_audio(workspace: Path, audio_path: Path, target_peak: float, a
     _atomic_write(artifact, normalized)
     receipt = {
         "schema_version": "1.0", "mission_id": manifest["project_id"],
-        "operation": "F14_PCM_WAV_PEAK_NORMALIZATION", "authorization_id": authorization_id,
+        "operation": "F14_PCM_WAV_PEAK_NORMALIZATION", "authorization_id": authorization_id,\n        "result": "PASS",
         "engine_id": "M26", "normalization_receipt_sha256": first["receipt_sha256"],
         "post_transform_inspection_receipt_sha256": second["receipt_sha256"],
         "source_sha256": hashlib.sha256(raw).hexdigest(),
