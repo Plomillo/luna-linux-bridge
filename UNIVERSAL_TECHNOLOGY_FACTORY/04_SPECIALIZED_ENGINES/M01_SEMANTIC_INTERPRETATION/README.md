@@ -23,7 +23,7 @@ LSA es un método de semántica distribucional, no un LLM ni un generador. Su co
 
 ## Evidencia funcional registrada
 
-Última ejecución aceptada: GitHub Actions run **#1209**, branch head `76bfe377be07a9f3dfc2206793f2ff9c30a6149c`.
+Última ejecución aceptada: GitHub Actions run **#1226**, branch head `861d5f0341c6d13d123345727c12ec1832870eec`.
 
 - Suite: **297/297 pruebas aprobadas**.
 - Corpus held-out: **114 muestras**.
@@ -36,4 +36,4 @@ LSA es un método de semántica distribucional, no un LLM ni un generador. Su co
 
 Esta evidencia demuestra aceptación funcional interna del clasificador y su presupuesto de memoria. No constituye validación independiente, atestación externa ni certificación de M01 o de UF completo.
 
-Artefacto de evidencia del run #1199: `uf-m01-semantic-acceptance`, SHA-256 `9dd24caae8506eb4b5428df9fc53444b3fe7c9da5bd41e0baf83e64f9060d8af`.
+Artefacto de evidencia del run #1199: `uf-m01-semantic-acceptance`, SHA-256 `5d39d67b7ced001c885aa93b551b8d5ccae5c22e578ea70987d8551e1187bbb2`.
