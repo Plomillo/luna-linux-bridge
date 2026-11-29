@@ -614,6 +614,8 @@ def _build() -> None:
     _add("MGL5-INF-0246", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0246","variant":"boundary","fixture":{"source":"/dev/null","seed":246,"boundary":True}}, "d05-0246-boundary")
     _add("MGL5-INF-0236", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0236","variant":"negative","fixture":{"library":"libc.so.6","install":False,"seed":236}}, "d05-0236-negative")
     _add("MGL5-INF-0236", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0236","variant":"boundary","fixture":{"library":"libmgl5_missing_0236.so","install":False,"seed":236,"boundary":True}}, "d05-0236-boundary")
+    _add("MGL5-INF-0220","negative","d05_os_probe",{"case_id":"MGL5-INF-0220","variant":"negative","fixture":{"seed":220,"invalid_option":True}},"d05-0220-negative")
+    _add("MGL5-INF-0220","boundary","d05_os_probe",{"case_id":"MGL5-INF-0220","variant":"boundary","fixture":{"seed":220,"read_only":True}},"d05-0220-boundary")
     _add("MGL5-INF-0237", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0237","variant":"negative","fixture":{"source":"missing","seed":237}}, "d05-0237-negative")
     _add("MGL5-INF-0237", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0237","variant":"boundary","fixture":{"process_user":"unprivileged","seed":237,"boundary":True}}, "d05-0237-boundary")
     _add("MGL5-INF-0238", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0238","variant":"negative","fixture":{"authorization":False,"seed":238}}, "d05-0238-negative")
