@@ -192,7 +192,18 @@ def _parse_stsz(data: bytes, box: dict[str, Any]) -> dict[str, int]:
     expected = 12 if sample_size else 12 + count * 4
     if len(payload) != expected:
         raise VideoPipelineError("stsz sample-size table length does not match its count")
-    return {"sample_count": count, "constant_sample_size": sample_size}
+    if sample_size:
+        sample_payload_bytes = sample_size * count
+    else:
+        sizes = struct.unpack_from(">" + "I" * count, payload, 12) if count else ()
+        sample_payload_bytes = sum(sizes)
+    if sample_payload_bytes > _MAX_VIDEO_BYTES:
+        raise VideoPipelineError("declared sample payload exceeds MP4 parser bounds")
+    return {
+        "sample_count": count,
+        "constant_sample_size": sample_size,
+        "sample_payload_bytes": sample_payload_bytes,
+    }
 
 
 def _parse_stts(data: bytes, box: dict[str, Any]) -> dict[str, Any]:
@@ -239,6 +250,7 @@ def _parse_track(data: bytes, trak: dict[str, Any], index: int) -> dict[str, Any
         "media_timescale": media_header["timescale"],
         "media_duration_seconds": media_header["duration_seconds"],
         "sample_count": samples["sample_count"],
+        "sample_payload_bytes": samples["sample_payload_bytes"],
         "timing_table_entries": timing["entry_count"],
         "sample_duration_units": timing["duration_units"],
         "constant_sample_size": samples["constant_sample_size"],
@@ -265,6 +277,10 @@ def inspect_mp4(data: bytes) -> dict[str, Any]:
     tracks = [_parse_track(data, item, index + 1) for index, item in enumerate(track_boxes)]
     if not any(track["handler_type"] == "vide" for track in tracks):
         raise VideoPipelineError("MP4 has no declared video track")
+    declared_sample_bytes = sum(track["sample_payload_bytes"] for track in tracks)
+    mdat_payload_bytes = mdat["size"] - mdat["header_size"]
+    if declared_sample_bytes > mdat_payload_bytes:
+        raise VideoPipelineError("declared sample payload exceeds the MP4 mdat payload")
     if movie_header["duration_seconds"] < 0:
         raise VideoPipelineError("MP4 movie duration is invalid")
     return {
@@ -276,7 +292,8 @@ def inspect_mp4(data: bytes) -> dict[str, Any]:
         "tracks": tracks,
         "file_size_bytes": len(data),
         "top_level_boxes": [item["type"].decode("ascii", "replace") for item in top],
-        "mdat_payload_bytes": mdat["size"] - mdat["header_size"],
+        "mdat_payload_bytes": mdat_payload_bytes,
+        "declared_sample_payload_bytes": declared_sample_bytes,
         "media_decoded": False,
     }
 
