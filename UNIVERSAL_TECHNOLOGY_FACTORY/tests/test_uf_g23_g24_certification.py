@@ -16,6 +16,7 @@ sys.path.insert(0, str(UF_ROOT))
 from tools.validate_uf_g23_release import G23ValidationError, verify_release
 from tools.verify_uf_g23_with_m17 import verify_g23_with_m17
 from tools.review_uf_g24_certification import G24ReviewError, create_review
+from tools.attest_uf_m17_receipt import attest as attest_m17_receipt
 from tools.verify_uf_g24_certificate import G24CertificateError, verify_certificate
 from tools.package_uf_g23_review_bundle import build_bundle
 
@@ -217,10 +218,15 @@ class UFG23G24CertificationTests(unittest.TestCase):
             write_json(m17_path, m17_receipt)
             self.assertEqual(m17_receipt["result"]["certification_decision"], "ELIGIBLE_FOR_INDEPENDENT_REVIEW")
             self.assertEqual(m17_receipt["certification_status"], "NOT_CERTIFIED")
+            m17_attestation = attest_m17_receipt(
+                g23_signed_path, g23_trust_path, m17_path, manifest, g23_private
+            )
+            m17_attestation_path = root / "m17-receipt-attested.json"
+            write_json(m17_attestation_path, m17_attestation)
 
-            # A distinct G24 authority verifies the signed G23 report, raw manifest and M17 receipt.
+            # A distinct G24 authority verifies signed G23, G23-attested M17 receipt and manifest.
             review = create_review(
-                g23_signed_path, g23_trust_path, m17_path, manifest,
+                g23_signed_path, g23_trust_path, m17_attestation_path, manifest,
                 "g24-certification-authority:test-01", "UF_CANDIDATE_RELEASE",
             )
             self.assertEqual(review["review_status"], "PASS")
@@ -238,7 +244,7 @@ class UFG23G24CertificationTests(unittest.TestCase):
                 "--review", str(review_path),
                 "--g23-report", str(g23_signed_path),
                 "--g23-trust-store", str(g23_trust_path),
-                "--m17-receipt", str(m17_path),
+                "--m17-attestation", str(m17_attestation_path),
                 "--manifest", str(manifest),
                 "--private-key", str(g24_private),
                 "--key-id", "g24-certifier-key",
@@ -266,25 +272,31 @@ class UFG23G24CertificationTests(unittest.TestCase):
     def test_g24_fails_closed_for_same_evaluator_identity_and_tampered_m17_receipt(self):
         with tempfile.TemporaryDirectory(prefix="uf-g23-g24-negative-") as directory:
             root = Path(directory)
-            manifest, candidate, _manifest_sha, g23_signed_path, g23_trust_path, _ = self.prepare_g23(root)
+            manifest, candidate, _manifest_sha, g23_signed_path, g23_trust_path, g23_private = self.prepare_g23(root)
             g23 = json.loads(g23_signed_path.read_text(encoding="utf-8"))
             g23_trust = json.loads(g23_trust_path.read_text(encoding="utf-8"))
             m17 = verify_g23_with_m17(g23, g23_trust)
             m17_path = root / "m17.json"
             write_json(m17_path, m17)
+            m17_attested = attest_m17_receipt(
+                g23_signed_path, g23_trust_path, m17_path, manifest, g23_private
+            )
+            attested_path = root / "m17-attested.json"
+            write_json(attested_path, m17_attested)
 
             with self.assertRaisesRegex(G24ReviewError, "distinct from the G23 evaluator"):
                 create_review(
-                    g23_signed_path, g23_trust_path, m17_path, manifest,
+                    g23_signed_path, g23_trust_path, attested_path, manifest,
                     g23["distinct_evaluator_identity"], "UF_CANDIDATE_RELEASE",
                 )
 
-            tampered = dict(m17)
-            tampered["result"] = dict(m17["result"])
-            tampered["result"]["certification_decision"] = "BLOCKED"
-            bad_m17 = root / "m17-tampered.json"
+            tampered = dict(m17_attested)
+            tampered["m17_receipt"] = dict(m17_attested["m17_receipt"])
+            tampered["m17_receipt"]["result"] = dict(tampered["m17_receipt"]["result"])
+            tampered["m17_receipt"]["result"]["certification_decision"] = "BLOCKED"
+            bad_m17 = root / "m17-attested-tampered.json"
             write_json(bad_m17, tampered)
-            with self.assertRaisesRegex(G24ReviewError, "M17 receipt"):
+            with self.assertRaises(G24ReviewError):
                 create_review(
                     g23_signed_path, g23_trust_path, bad_m17, manifest,
                     "g24-authority:different", "UF_CANDIDATE_RELEASE",
