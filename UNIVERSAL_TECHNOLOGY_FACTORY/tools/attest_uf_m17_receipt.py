@@ -16,8 +16,12 @@ import subprocess
 import tempfile
 from pathlib import Path
 from typing import Any
+import sys
 
-from review_uf_g24_certification import (
+UF_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(UF_ROOT))
+
+from tools.review_uf_g24_certification import (
     canonical, load_json, sha256, verify_g23, verify_manifest_binding, verify_m17_receipt,
 )
 
