@@ -58,6 +58,29 @@ class EngineProcessorTests(unittest.TestCase):
         self.assertIn("soon", result["ambiguities"][0]["markers"])
         self.assertTrue(result["assumptions"])
 
+    def test_m01_returns_evidence_backed_intent_and_family_candidates(self):
+        result = process_engine("M01", {"request": "Build a Linux initramfs"})
+        self.assertEqual(result["intent_candidates"], [{
+            "category": "CREATE", "evidence_terms": ["build"],
+        }])
+        self.assertEqual(result["family_candidates"], [{
+            "category": "F01", "evidence_terms": ["linux", "initramfs"],
+        }])
+        self.assertEqual(result["classification_status"], "SINGLE_LEXICAL_CANDIDATE")
+
+    def test_m01_preserves_ambiguity_when_intents_or_families_conflict(self):
+        result = process_engine("M01", {
+            "request": "Build a Linux kernel and train a neural network",
+        })
+        self.assertEqual(result["classification_status"], "AMBIGUOUS")
+        self.assertEqual({item["category"] for item in result["intent_candidates"]}, {"CREATE", "TRAIN"})
+        self.assertEqual({item["category"] for item in result["family_candidates"]}, {"F01", "F03"})
+
+    def test_m01_does_not_promote_negated_action_to_intent(self):
+        result = process_engine("M01", {"request": "Do not build a Linux initramfs"})
+        self.assertEqual(result["intent_candidates"], [])
+        self.assertEqual(result["classification_status"], "UNCLASSIFIED")
+
     def test_m01_rejects_blank_request(self):
         with self.assertRaises(EngineDispatchError):
             process_engine("M01", {"request": "  "})
