@@ -543,6 +543,8 @@ def _default_encoder_training() -> dict[str, Any]:
         "corpus": corpus,
         "training": dict(_DEFAULT_TRAINING),
     })
+    trained["corpus_sample_count"] = len(corpus)
+    trained["training_sample_count"] = sum(item["split"] == "TRAIN" for item in corpus)
     metrics = trained["validation_metrics"]
     if (
         metrics["joint_accuracy"] < _DEFAULT_MIN_JOINT_ACCURACY
@@ -712,8 +714,8 @@ def classify_default_text(request_text: str) -> dict[str, Any]:
             "corpus_sha256": trained["training_corpus_sha256"],
             "architecture": "UF-DISTRIBUTIONAL-SGNS-V1",
             "dimension": descriptor["dimension"],
-            "training_sample_count": trained["training_metadata"]["training_token_count"],
-            "corpus_sample_count": trained["training_corpus_sha256"] and 112,
+            "training_sample_count": trained["training_sample_count"],
+            "corpus_sample_count": trained["corpus_sample_count"],
             "validation_metrics": {
                 "sample_count": metrics["sample_count"],
                 "intent_accuracy": metrics["intent_accuracy"],
