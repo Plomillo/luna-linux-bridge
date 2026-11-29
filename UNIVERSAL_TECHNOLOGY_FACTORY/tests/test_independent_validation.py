@@ -2,6 +2,7 @@
 import hashlib
 import json
 import stat
+import struct
 import sys
 import tempfile
 import unittest
@@ -154,6 +155,14 @@ class IndependentReceiptBindingTests(unittest.TestCase):
             )
 
 
+def _elf64_with_interpreter(interpreter="/lib64/ld-linux-x86-64.so.2"):
+    encoded_path = interpreter.encode("utf-8") + b"\\x00"
+    ident = b"\\x7fELF" + bytes([2, 1, 1]) + b"\\x00" * 9
+    header = struct.pack("<HHIQQQIHHHHHH", 2, 62, 1, 0, 64, 0, 0, 64, 56, 1, 0, 0, 0)
+    program_header = struct.pack("<IIQQQQQQ", 3, 0, 120, 0, 0, len(encoded_path), len(encoded_path), 1)
+    return ident + header + program_header + encoded_path
+
+
 class IndependentNewcValidationTests(unittest.TestCase):
     def _validate(self, entries):
         temporary = tempfile.TemporaryDirectory()
@@ -161,6 +170,32 @@ class IndependentNewcValidationTests(unittest.TestCase):
         archive = Path(temporary.name) / "initramfs.cpio"
         archive.write_bytes(_newc(entries))
         return _validate_newc(archive)
+
+    def test_second_pass_validates_elf64_dynamic_loader_inside_archive(self):
+        report = self._validate([
+            ("init", _elf64_with_interpreter(), stat.S_IFREG | 0o755),
+            ("lib64", b"", stat.S_IFDIR | 0o755),
+            ("lib64/ld-linux-x86-64.so.2", b"loader", stat.S_IFREG | 0o755),
+        ])
+        self.assertEqual(report["init_format"], "ELF")
+        self.assertEqual(report["elf"]["elf_class"], 64)
+        self.assertEqual(report["elf"]["elf_machine"], 62)
+        self.assertTrue(report["elf"]["interpreter_required"])
+        self.assertTrue(report["interpreter_verified"])
+        self.assertEqual(report["interpreter_path"], "/lib64/ld-linux-x86-64.so.2")
+
+    def test_second_pass_rejects_elf64_with_missing_dynamic_loader(self):
+        with self.assertRaisesRegex(IndependentValidationError, "ELF interpreter is absent"):
+            self._validate([
+                ("init", _elf64_with_interpreter(), stat.S_IFREG | 0o755),
+            ])
+
+    def test_second_pass_rejects_truncated_elf_program_header_table(self):
+        malformed = _elf64_with_interpreter()[:100]
+        with self.assertRaisesRegex(IndependentValidationError, "program-header table is invalid or truncated"):
+            self._validate([
+                ("init", malformed, stat.S_IFREG | 0o755),
+            ])
 
     def test_second_pass_reads_archive_and_confirms_executable_shebang_interpreter(self):
         report = self._validate([
