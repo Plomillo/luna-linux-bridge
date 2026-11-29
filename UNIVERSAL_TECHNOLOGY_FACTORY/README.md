@@ -108,3 +108,7 @@ F03 now supports mission-authorized bounded linear-regression training via M08, 
 ## Functional F14 image/audio operations
 
 F14 now performs real P6 PPM pixel transforms through M25 and PCM WAV peak normalization through M26. Each operation requires a mission-bound, engine-scoped approval, validates the returned bytes/hash, writes an actual media artifact and emits a receipt. This is not a full multimedia suite: PNG/JPEG transformation, video rendering/transcoding, loudness mastering and perceptual quality assurance are not implemented.
+
+## Integrated product orchestration
+
+UF now has a `run-pipeline` lifecycle coordinator for implemented F02, F03, F06 and F14 operations. It preflights mission/plan/manifest integrity, executes the family-specific authorized operation, records product artifact hashes and execution history in the project manifest, seals the final workspace and validates its recorded SHA-256 set. A failure in functional validation remains a pipeline failure; integrity PASS cannot override it. The coordinator emits a single orchestration receipt and never certifies automatically.
