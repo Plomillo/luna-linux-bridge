@@ -109,3 +109,18 @@ python -m unittest UNIVERSAL_TECHNOLOGY_FACTORY.tests.test_engine_execution -v
 ```
 
 The tests cover dependency resolution, unknown/cyclic dependency rejection, Python bytecode compilation and syntax/path/size failures, successful and failed data validation, bounded input size, invalid schemas, non-finite JSON, missing acceptance evidence, evidence-gate behavior, authorization mismatch and unsupported execution paths.
+
+## M04-M27 planning evidence extensions
+
+The deterministic processors for M04-M27 now add a canonical input-bound work order and materialize each declared `stages` entry as a stable `STG-NNN` record with source path, sequence, `NOT_STARTED`, and `execution_authorized=false`. This makes the planned sequence inspectable without implying that a stage ran.
+
+Additional engine-specific records:
+- M04: `SWR-NNN` software requirement-to-verification traceability.
+- M05: `PLAT-NNN` platform target records, still unvalidated.
+- M08: `EVAL-NNN` evaluation criteria, still unevaluated.
+- M11: declared dependency edges, rejecting unknown dependencies and cycles.
+- M14: `AC-NNN` acceptance criteria with empty evidence references and `NOT_VERIFIED`.
+- M15: `THR-NNN` threat records, still unassessed.
+- M17: `CLM-NNN` claims with no invented evidence and `EVIDENCE_REQUIRED`.
+
+These are traceability and planning improvements. They do not certify specialized operations, execute stage plans, or replace independent acceptance.
