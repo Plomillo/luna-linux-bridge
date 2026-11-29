@@ -229,7 +229,9 @@ def yaml_types(text: str) -> dict:
 
 def text_unicode_probe(mode: str, text: str) -> dict:
     """Text/CSV operation probes for source cases INF-0019..0024."""
-    import csv, io, unicodedata
+    import csv
+    import io
+    import unicodedata
     if mode == "emoji_preserve":
         return {"text": text, "codepoints": len(text), "utf8_hex": text.encode().hex()}
     if mode == "graphemes":
