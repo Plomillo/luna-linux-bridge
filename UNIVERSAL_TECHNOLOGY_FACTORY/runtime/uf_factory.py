@@ -573,6 +573,10 @@ def main(argv: list[str] | None = None) -> int:
     execute_cmd.add_argument("payload", type=Path)
     execute_cmd.add_argument("authorization", type=Path)
     execute_cmd.add_argument("--out", type=Path)
+    pipeline_cmd = sub.add_parser("verify-python-product", help="authorized compile, test and deterministic package pipeline for trusted F02 workspace")
+    pipeline_cmd.add_argument("workspace", type=Path)
+    pipeline_cmd.add_argument("authorization", type=Path)
+    pipeline_cmd.add_argument("--timeout", type=int, default=30)
     validate_cmd = sub.add_parser("validate-workspace", help="verify workspace structure, plan and artifact hashes without executing code")
     validate_cmd.add_argument("workspace", type=Path)
     args = parser.parse_args(argv)
@@ -622,6 +626,11 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"UF ENGINE EXECUTION RECEIPT: {args.out}")
             else:
                 print(rendered, end="")
+        elif args.command == "verify-python-product":
+            from runtime.software_pipeline import verify_python_workspace
+            authorization = json.loads(args.authorization.read_text(encoding="utf-8"))
+            receipt = verify_python_workspace(args.workspace, authorization, args.timeout)
+            print("UF F02 PIPELINE: " + receipt["result"] + " | tests executed | artifact SHA-256 " + receipt["artifact"]["sha256"])
         elif args.command == "seal-workspace":
             hashes = seal_workspace(args.workspace)
             print(f"UF WORKSPACE SEALED: {len(hashes)} artifacts")
