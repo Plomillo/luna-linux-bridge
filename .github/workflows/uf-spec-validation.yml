@@ -319,6 +319,7 @@ jobs:
           python UNIVERSAL_TECHNOLOGY_FACTORY/tools/package_uf_g23_validator_distribution.py
           --root UNIVERSAL_TECHNOLOGY_FACTORY
           --output "$RUNNER_TEMP/uf-g23-validator-distribution.zip"
+          --source-commit "$GITHUB_SHA"
       - name: Upload G23 validator distribution for independent pinning
         uses: actions/upload-artifact@v4
         with:
