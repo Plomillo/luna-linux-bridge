@@ -64,7 +64,7 @@ class EngineProcessorTests(unittest.TestCase):
         self.assertEqual(len(result["ambiguities"]), 1)
         self.assertIn("soon", result["ambiguities"][0]["markers"])
         self.assertEqual(result["classification_status"], "AMBIGUOUS")
-        self.assertEqual(result["classification_method"], "MULTILINGUAL_E5_CORPUS_PROTOTYPE_COSINE")
+        self.assertEqual(result["classification_method"], "HS_EMBED_1_CORPUS_PROTOTYPE_COSINE")
 
     def test_m01_uses_semantic_embeddings_for_intent_and_family(self):
         result = process_engine("M01", {"request": "Build a Linux initramfs"})
