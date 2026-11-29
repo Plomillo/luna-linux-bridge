@@ -72,12 +72,12 @@ Every processor has a dedicated input contract in `ENGINE_RUNTIME.md` and return
 
 ## M03 runtime capability acceptance evidence
 
-Run #1199 executed a mission-authorized M10→M16 component graph. The versioned registry covered 27 registered adapters and 55 declared capabilities; registry SHA-256: `14a3973221ccf0c7da57f74a8401689d9a9c9bddbe6693a1146a3b5245740258`. M03 resolved `python-bytecode@1` from M10 to M16 through dependency ancestry and validated the source/target JSON Pointer prefixes. M10 compiled a real Python source module; M16 packaged the resulting bytecode.
+Run #1209 executed a mission-authorized M10→M16 component graph. The versioned registry covered 27 registered adapters and 55 declared capabilities; registry SHA-256: `14a3973221ccf0c7da57f74a8401689d9a9c9bddbe6693a1146a3b5245740258`. M03 resolved `python-bytecode@1` from M10 to M16 through dependency ancestry and validated the source/target JSON Pointer prefixes. M10 compiled a real Python source module; M16 packaged the resulting bytecode.
 
 - Resolution: `RESOLVED`; capability status: `SATISFIED`.
 - Execution: `PASS`; order: M10 → M16.
 - Package SHA-256: `ed1176fa230db5fbf69aa71c92c827bb4914fcb99e14a3e8dd11990853ed4195`.
 - M03 execution receipt SHA-256: `8b671513dddf1b2a3707a02ad5fd26306cea1624b6b5f34fe64994dc48a4bfad`.
-- Evidence artifact `uf-m03-live-capability-resolution`, SHA-256: `31a3ded37de487a1e08ca1dbc40e63ef409e9519ec57be865e264019c113f807`.
+- Evidence artifact `uf-m03-live-capability-resolution`, SHA-256: `7294746eddd6c889e3872b258d4f6c141667ecb4a6d7d2e6d5f7de0a7891f8dd`.
 
 Scope limitation: the registry currently exposes domain result capabilities for all 27 adapters, but the M10→M16 edge is the only field-level cross-engine handoff executed and accepted by this evidence. Remaining edges require explicit input/output contracts and their own live tests. Independent validation and certification remain NOT_PERFORMED / NOT_CERTIFIED.
