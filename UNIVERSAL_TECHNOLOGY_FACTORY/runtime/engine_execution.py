@@ -1314,7 +1314,34 @@ def _execute_m07(payload: dict[str, Any], mission_id: str | None = None, authori
         except (IsolationError, OSError, TypeError, ValueError) as exc:
             raise EngineExecutionError(f"M07 isolated tool execution failed closed: {exc}") from exc
         passed = execution.get("result") == "PASS" and execution.get("exit_code") == 0 and not execution.get("timed_out") and not execution.get("output_limited")
-        return {"engine_id": "M07", "operation": operation, "mission_id": mission_id, "tool_id": "PYTHON_UNITTEST_DISCOVERY", "tool_invoked": True, "execution_boundary": execution.get("runner"), "image": execution.get("image"), "exit_code": execution.get("exit_code"), "stdout": execution.get("stdout"), "stderr": execution.get("stderr"), "stdout_sha256": execution.get("stdout_sha256"), "stderr_sha256": execution.get("stderr_sha256"), "isolation_controls": execution.get("isolation_controls"), "tool_result": execution.get("result"), "result": "PASS" if passed else "FAIL", "certification_status": "NOT_CERTIFIED"}
+        evidence = {
+            "schema_version": "1.0",
+            "engine_id": "M07",
+            "mission_id": mission_id,
+            "tool_id": "PYTHON_UNITTEST_DISCOVERY",
+            "tool_invoked": True,
+            "execution_boundary": execution.get("runner"),
+            "image": execution.get("image"),
+            "exit_code": execution.get("exit_code"),
+            "stdout_sha256": execution.get("stdout_sha256"),
+            "stderr_sha256": execution.get("stderr_sha256"),
+            "isolation_controls": execution.get("isolation_controls"),
+            "tool_result": execution.get("result"),
+            "result": "PASS" if passed else "FAIL",
+        }
+        evidence_content = json.dumps(evidence, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        return {
+            "engine_id": "M07", "operation": operation, "mission_id": mission_id,
+            "tool_id": "PYTHON_UNITTEST_DISCOVERY", "tool_invoked": True,
+            "execution_boundary": execution.get("runner"), "image": execution.get("image"),
+            "exit_code": execution.get("exit_code"), "stdout": execution.get("stdout"),
+            "stderr": execution.get("stderr"), "stdout_sha256": execution.get("stdout_sha256"),
+            "stderr_sha256": execution.get("stderr_sha256"), "isolation_controls": execution.get("isolation_controls"),
+            "tool_result": execution.get("result"), "result": "PASS" if passed else "FAIL",
+            "evidence_content": evidence_content,
+            "evidence_sha256": hashlib.sha256(evidence_content.encode("utf-8")).hexdigest(),
+            "certification_status": "NOT_CERTIFIED",
+        }
     if operation != "EVALUATE_TOOL_POLICY":
         raise EngineExecutionError("M07 operation must be EVALUATE_TOOL_POLICY or EXECUTE_REGISTERED_TOOL")
     requested = payload.get("requested_tools")
