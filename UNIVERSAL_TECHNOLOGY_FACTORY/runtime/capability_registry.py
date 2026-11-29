@@ -44,8 +44,23 @@ ENGINE_CAPABILITY_REGISTRY: dict[str, dict[str, Any]] = {
     },
     "M11": {"provides": {**_GENERIC, "interface-contracts": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
     "M12": {"provides": {**_GENERIC, "diagnostic-report": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
-    "M13": {"provides": {**_GENERIC, "regression-report": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
-    "M14": {"provides": {**_GENERIC, "acceptance-report": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M13": {
+        "provides": {
+            **_GENERIC,
+            "regression-report": {"version": "1", "source_path_prefix": "/result/report_content"},
+            "regression-report-digest": {"version": "1", "source_path_prefix": "/result/report_sha256"},
+        },
+        "requires": {},
+        "required_payload_fields": ["baseline_metrics", "candidate_metrics"],
+    },
+    "M14": {
+        "provides": {**_GENERIC, "acceptance-report": {"version": "1", "source_path_prefix": "/result"}},
+        "requires": {
+            "regression-report": {"version": "1", "target_path_prefix": "/test_results/"},
+            "regression-report-digest": {"version": "1", "target_path_prefix": "/test_results/"},
+        },
+        "required_payload_fields": ["acceptance_criteria", "test_results"],
+    },
     "M15": {"provides": {**_GENERIC, "security-report": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
     "M16": {
         "provides": {
