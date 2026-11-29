@@ -6,6 +6,7 @@ LLM reasoning, general architecture synthesis, package resolution, or execution.
 from __future__ import annotations
 
 import json
+import hashlib
 import re
 import unicodedata
 from collections import defaultdict
@@ -13,7 +14,7 @@ from typing import Any
 
 from .engine_runtime import ENGINE_SPECS, EngineDispatchError
 
-SUPPORTED_PROCESSORS = {"M01", "M02", "M03"}
+SUPPORTED_PROCESSORS = set(ENGINE_SPECS)
 _AMBIGUITY_MARKERS = re.compile(
     r"\b(asap|soon|later|appropriate|reasonable|fast|simple|"
     r"pronto|rápido|adecuado|razonable|simple|etc\.?|"
@@ -603,4 +604,22 @@ def process_engine(engine_id: str, payload: Any) -> dict[str, Any]:
     missing = [field for field in required if field not in payload]
     if missing:
         raise EngineDispatchError(f"{engine_id} missing required input fields: {', '.join(missing)}")
-    return _PROCESSORS[engine_id](payload)
+    result = _PROCESSORS[engine_id](payload)
+    expected_outputs = ENGINE_SPECS[engine_id]["outputs"]
+    if not isinstance(result, dict) or set(result) != set(expected_outputs):
+        raise EngineDispatchError(f"{engine_id} processor violated its declared output contract")
+    if engine_id not in {"M01", "M02", "M03"}:
+        canonical_input = json.dumps(payload, ensure_ascii=False, allow_nan=False, sort_keys=True, separators=(",", ":"))
+        input_hash = hashlib.sha256(canonical_input.encode("utf-8")).hexdigest()
+        result["work_order"] = {
+            "work_order_id": hashlib.sha256((engine_id + ":" + input_hash).encode("ascii")).hexdigest()[:24],
+            "engine_id": engine_id,
+            "engine_name": ENGINE_SPECS[engine_id]["name"],
+            "input_sha256": input_hash,
+            "input_fields": sorted(payload),
+            "declared_outputs": list(expected_outputs),
+            "status": "SPECIFICATION_ONLY",
+            "execution_authorized": False,
+            "acceptance_status": "NOT_VERIFIED",
+        }
+    return result
