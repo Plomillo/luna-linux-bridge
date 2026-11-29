@@ -113,6 +113,12 @@ def run_product_pipeline(
         from runtime.automation_pipeline import run_automation
         receipt = run_automation(root, input_path, authorization)
         evidence_path = root / "evidence" / "automation-run-receipt.json"
+    elif operation == "BUILD_INITRAMFS" and family == ["F01"]:
+        if input_path is None or parameter is not None:
+            raise OrchestrationError("F01 initramfs build requires --input rootfs directory and no parameter")
+        from runtime.os_pipeline import build_linux_initramfs
+        receipt = build_linux_initramfs(root, input_path, authorization)
+        evidence_path = root / "evidence" / "os-initramfs-receipt.json"
     elif operation == "CREATE_HARDWARE_BOM" and family == ["F13"]:
         if input_path is None or parameter is not None:
             raise OrchestrationError("F13 BOM creation requires --input specification and no parameter")
