@@ -947,3 +947,9 @@ _TLS_SCHEMA = {
 REGISTRY["d06_tls_probe"] = _cap("d06_tls_probe", "d06_tls_independent", _TLS_SCHEMA)
 EXECUTORS["d06_tls_probe"] = d06_tls_exec.tls_probe
 ORACLES["d06_tls_independent"] = d06_tls_oracle.tls_probe_oracle
+
+
+_TEXT_UNICODE_SCHEMA={"type":"object","required":["mode","text"],"properties":{"mode":{"type":"string","enum":["emoji_preserve","graphemes","crlf_roundtrip","lf_normalize","csv_roundtrip","csv_multiline"]},"text":{"type":"string"}},"additionalProperties":False}
+REGISTRY["text_unicode_probe"]=_cap("text_unicode_probe","text_unicode_probe_independent",_TEXT_UNICODE_SCHEMA)
+EXECUTORS["text_unicode_probe"]=d01_exec.text_unicode_probe
+ORACLES["text_unicode_probe_independent"]=d01_oracle.text_unicode_probe_oracle
