@@ -43,7 +43,7 @@
   },
   {
     "sample_id": "tr-F01-DEPLOY",
-    "text": "Deploy the finished Linux kernel image to target hardware and boot the device; desplegar la imagen de kernel Linux en hardware e iniciar dispositivo",
+    "text": "Install and release the completed Linux kernel image on target hardware; instalar y publicar la imagen terminada de kernel Linux en hardware destino",
     "intent": "DEPLOY",
     "family": "F01",
     "split": "TRAIN"
@@ -841,14 +841,14 @@
   },
   {
     "sample_id": "tr2-F01-DEPLOY",
-    "text": "Install the completed Linux boot artifact on a device and start the operating system; instalar artefacto Linux terminado e iniciar sistema operativo",
+    "text": "Release the completed Linux boot artifact to the target device as a finished package; publicar el artefacto de arranque Linux terminado como paquete",
     "intent": "DEPLOY",
     "family": "F01",
     "split": "TRAIN"
   },
   {
     "sample_id": "va2-F01-DEPLOY",
-    "text": "Publish the ready kernel and rootfs image to target hardware for startup; publicar imagen de kernel y rootfs en hardware",
+    "text": "Publish the ready kernel and rootfs image as a finished package for target hardware; publicar imagen de kernel y rootfs como paquete terminado para hardware",
     "intent": "DEPLOY",
     "family": "F01",
     "split": "VALIDATION"
@@ -1579,6 +1579,20 @@
     "text": "Verify image, sound and video outputs against the expected media specification; verificar recursos multimedia",
     "intent": "VALIDATE",
     "family": "F14",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr3-F01-CREATE",
+    "text": "Necesito construir desde cero un entorno Linux nuevo con kernel initramfs y sistema de archivos raíz; build a new Linux environment from scratch with its own kernel and initramfs",
+    "intent": "CREATE",
+    "family": "F01",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va3-F01-CREATE",
+    "text": "Quiero crear una instalación Linux nueva con su propio kernel y root filesystem; create a fresh Linux installation with a dedicated kernel and root filesystem",
+    "intent": "CREATE",
+    "family": "F01",
     "split": "VALIDATION"
   }
 ]
