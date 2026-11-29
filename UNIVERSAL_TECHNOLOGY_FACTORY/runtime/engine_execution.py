@@ -546,7 +546,7 @@ def _execute_m22(payload: dict[str, Any]) -> dict[str, Any]:
             raise EngineExecutionError("M22 token names and patterns must be non-empty and unique")
         if (re.search(r"\([^)]*(?:[+*{]|\|)[^)]*\)[+*{]", pattern)
                 or re.search(r"\\[1-9]|\(\?[=!<]", pattern)
-                or len(re.findall(r"(?<!\\\\)[+*?{]", pattern)) > 32):
+                or len(re.findall(r"[+*?{]", pattern)) > 32):
             raise EngineExecutionError(f"M22 potentially unsafe or overly complex regex rejected for {name}")
         try: regex = re.compile(pattern)
         except re.error as exc: raise EngineExecutionError(f"M22 invalid regex for {name}: {exc}") from exc
@@ -867,7 +867,7 @@ def _execute_m13(payload: dict[str, Any]) -> dict[str, Any]:
         raise EngineExecutionError("M13 metric keys must match exactly")
     if isinstance(budget, bool) or not isinstance(budget, (int, float)) or not __import__("math").isfinite(budget) or not 0 <= budget <= 100:
         raise EngineExecutionError("M13 max_regression_percent must be between 0 and 100")
-    if not isinstance(directions, dict) or set(directions) - set(baseline) or any(value not in {"lower_is_better", "higher_is_better"} for value in directions.values()):
+    if not isinstance(directions, dict) or set(directions) - set(baseline) or any(not isinstance(value, str) or value not in {"lower_is_better", "higher_is_better"} for value in directions.values()):
         raise EngineExecutionError("M13 metric_directions must map known metric names to lower_is_better or higher_is_better")
     metrics = []
     for key in sorted(baseline):
