@@ -644,5 +644,71 @@ class OrchestratorTests(unittest.TestCase):
             self.assertTrue((workspace / "evidence" / "orchestrator-receipt.json").is_file())
 
 
+
+class LanguagePipelineTests(unittest.TestCase):
+    @staticmethod
+    def _workspace(root):
+        request = mission(
+            mission_id="UF-PROJ-0007", title="UF arithmetic language",
+            objective="Compile and evaluate restricted arithmetic expressions",
+            product_families=["F07"], knowledge_domains=["D01", "D02"],
+        )
+        return manufacture_family_template(request, root)
+
+    @staticmethod
+    def _authorization():
+        return {
+            "approved": True, "mission_id": "UF-PROJ-0007",
+            "operation": "COMPILE_EVALUATE_PROGRAM",
+            "engine_ids": ["M22", "M23"], "authorization_id": "F07-TEST-AUTH",
+        }
+
+    def test_f07_toolchain_lexes_compiles_and_evaluates_expressions(self):
+        from runtime.language_pipeline import compile_arithmetic_program
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            program = root / "program.json"
+            program.write_text(json.dumps({
+                "variables": {"base": 3},
+                "expressions": ["base + 2 * 4", "(base ** 2) - 1"],
+            }), encoding="utf-8")
+            receipt = compile_arithmetic_program(workspace, program, self._authorization())
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["expression_count"], 2)
+            artifact = json.loads((workspace / receipt["artifact"]["path"]).read_text(encoding="utf-8"))
+            self.assertEqual([item["value"] for item in artifact["expressions"]], [11, 8])
+            self.assertTrue(artifact["arbitrary_code_execution"] is False)
+            self.assertEqual(receipt["artifact"]["sha256"], hashlib.sha256((workspace / receipt["artifact"]["path"]).read_bytes()).hexdigest())
+            self.assertTrue((workspace / "evidence" / "language-pipeline-receipt.json").is_file())
+
+    def test_f07_toolchain_rejects_calls_and_wrong_engine_scope(self):
+        from runtime.language_pipeline import compile_arithmetic_program, LanguagePipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            program = root / "program.json"
+            program.write_text(json.dumps({"variables": {}, "expressions": ["abs(2)"]}), encoding="utf-8")
+            with self.assertRaises(LanguagePipelineError):
+                compile_arithmetic_program(workspace, program, self._authorization())
+            bad_auth = dict(self._authorization(), engine_ids=["M23"])
+            program.write_text(json.dumps({"variables": {}, "expressions": ["2+2"]}), encoding="utf-8")
+            with self.assertRaises(LanguagePipelineError):
+                compile_arithmetic_program(workspace, program, bad_auth)
+
+    def test_run_pipeline_integrates_f07_toolchain_and_seals_language_artifact(self):
+        from runtime.orchestrator import run_product_pipeline
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            program = root / "program.json"
+            program.write_text(json.dumps({"variables": {"x": 5}, "expressions": ["x*3", "x**2"]}), encoding="utf-8")
+            receipt = run_product_pipeline(workspace, "COMPILE_EVALUATE_PROGRAM", self._authorization(), program)
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["workspace_integrity"]["result"], "PASS")
+            manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
+            self.assertIn("artifacts/language/compiled-program.json", manifest["artifact_hashes"])
+
+
 if __name__ == "__main__":
     unittest.main()
