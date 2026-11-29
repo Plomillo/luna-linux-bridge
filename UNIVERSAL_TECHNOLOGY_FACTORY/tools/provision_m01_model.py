@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""Provision the pinned, quantized multilingual E5 model used by UF M01."""
+"""Provision the pinned hs-embed-1 multilingual ONNX model for UF M01."""
 from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import shutil
 from pathlib import Path
 
 from huggingface_hub import hf_hub_download
 
-REPOSITORY = "deepfile/multilingual-e5-small-onnx-qint8"
-REVISION = "953f3cb"
-FILES = {
-    "onnx/model_quint8_avx2.onnx": "7486bedf9a52c6bab73586272c5bdc866ac077a77d6aac4ff1d8f3bdb02c7610",
-    "tokenizer.json": "cd98e5698b201ba914efb8c18b6709fa8735ab71dcad8d2b431e52e8bf68d932",
-}
+REPOSITORY = "hindsight-ai/hs-embed-1"
+REVISION = "3164caa"
+MODEL_FILE = "onnx/model.onnx"
+TOKENIZER_FILE = "tokenizer.json"
+MODEL_SHA256 = "ad880bb19889113774d139ca02c20d4eeda936ebefb3e0d647492b20968ce432"
 
 
 def sha256(path: Path) -> str:
@@ -31,22 +31,33 @@ def main() -> int:
     args = parser.parse_args()
     destination = args.model_dir.expanduser().resolve()
     destination.mkdir(parents=True, exist_ok=True)
-    for relative, expected in FILES.items():
-        cached = Path(hf_hub_download(repo_id=REPOSITORY, filename=relative, revision=REVISION))
-        actual = sha256(cached)
-        if actual != expected:
-            raise SystemExit(f"SHA-256 mismatch for {relative}: {actual}")
+    files = {}
+    for relative in (MODEL_FILE, TOKENIZER_FILE, "config.json", "tokenizer_config.json"):
+        cached = Path(hf_hub_download(
+            repo_id=REPOSITORY,
+            filename=relative,
+            revision=REVISION,
+        ))
         target = destination / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(cached, target)
-        if sha256(target) != expected:
-            raise SystemExit(f"copied model asset failed SHA-256 verification: {relative}")
-    for relative in ("config.json", "tokenizer_config.json", "special_tokens_map.json"):
-        cached = Path(hf_hub_download(repo_id=REPOSITORY, filename=relative, revision=REVISION))
-        shutil.copyfile(cached, destination / relative)
-    print(f"UF M01 model provisioned and hash-verified: {destination}")
-    print(f"model_sha256={FILES['onnx/model_quint8_avx2.onnx']}")
-    print(f"tokenizer_sha256={FILES['tokenizer.json']}")
+        files[relative] = {
+            "sha256": sha256(target),
+            "size_bytes": target.stat().st_size,
+        }
+    if files[MODEL_FILE]["sha256"] != MODEL_SHA256:
+        raise SystemExit(
+            f"ONNX model SHA-256 mismatch: {files[MODEL_FILE]['sha256']}"
+        )
+    manifest = {
+        "repository": REPOSITORY,
+        "revision": REVISION,
+        "files": files,
+    }
+    manifest_path = destination / "model_manifest.json"
+    manifest_path.write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    print(f"UF M01 model provisioned: {destination}")
+    print(json.dumps(manifest, sort_keys=True))
     return 0
 
 
