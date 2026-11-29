@@ -357,3 +357,15 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
 ```
 
 The parser checks ISO-BMFF box boundaries, extended sizes, required `ftyp`, `moov`, `mdat`, movie/media headers, handler types, sample descriptions and sample-size table counts. It reports duration, track handlers, declared codec sample-entry tags and sample counts. M27 performs the bounded video-container preflight; the output is saved as `artifacts/media/mp4-probe.json` with evidence receipt. Maximum input is 100 MB. This operation reads declared metadata only; it does not decode/render frames, verify decoder compatibility, assess stream synchronization or validate perceptual quality. WebM/Matroska is not accepted by this MP4 parser.
+
+## F03 binary logistic classifier
+
+Train a binary logistic-regression model from a fixed train/validation split:
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
+  workspaces/UF-PROJ-0030 TRAIN_LOGISTIC_CLASSIFIER classifier-auth.json \
+  --input binary-dataset.json
+```
+
+The input contains `training_features`, `training_targets`, `validation_features` and `validation_targets`. Targets must be 0/1 and both classes must occur in each split. The runtime runs deterministic batch gradient descent with a fixed learning rate and L2 regularization, then computes holdout accuracy, precision, recall, F1 and confusion matrix. It packages the JSON model through M16 and records SHA-256 evidence. Limits: 2 MB input, 5000 train rows, 2000 validation rows and 64 numeric features. No feature scaling, categorical encoding, neural networks, GPU training or external framework is claimed.
