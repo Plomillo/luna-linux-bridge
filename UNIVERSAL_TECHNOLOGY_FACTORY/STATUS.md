@@ -635,3 +635,12 @@ Esta ampliación actualiza el límite funcional descrito en el bloque M01 anteri
 - CI UF #993 repitió con éxito la ejecución Docker real del pipeline F02: imagen python:3.12.16-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016, un test de producto ejecutado, readback independiente interno PASS e integridad PASS.
 - Recibo funcional SHA-256: 935d74f9465c1b94ecea2361fb959043e7fdc2256bd1c31f9d849226b283fc53. Artefacto Actions uf-live-digest-pinned-f02-acceptance, SHA-256 4c087eddfc650e08bbc95ebebc7a5435a60746f4d2d67d805013727cd3f5f381.
 - Esta segunda ejecución confirma la reproducibilidad del recorrido concreto F02; sigue sin equivaler a aceptación integral M01–M27 ni a certificación externa. Estado UF: NOT_CERTIFIED.
+
+## M18 — observabilidad operacional vinculada al runtime (2026-11-29)
+
+- Cada `run_product_pipeline` autorizado emite un trace append-only en `state/operational-telemetry.jsonl`: inicio, resultado funcional, readback independiente e integridad final. Los eventos enlazan misión, operación, autorización, timestamps, duración, metadatos limitados, secuencia y SHA-256 propio/anterior.
+- Los writes usan bloqueo de archivo, append, fsync, rechazo de symlinks y límites de tamaño/eventos. Antes de extender el ledger se vuelve a verificar su cadena íntegra.
+- `M18 VERIFY_OPERATIONAL_LEDGER` verifica JSON estricto, hashes, secuencia, orden de ciclo de vida, timestamps y continuidad de identidad de misión/operación/autorización. Resume tiempos y detecta traces interrumpidos o fallidos; un fallo funcional no se borra por tener después readback e integridad PASS.
+- El orquestador exige que el trace actual llegue a `INTEGRITY_VALIDATED`, vuelve a sellar el ledger como artefacto del workspace, revalida la integridad y vincula hash, contadores y alertas en su recibo.
+- Límites: observabilidad local por workspace; aún no exporta a un backend remoto ni envía notificaciones externas. La cadena hash no equivale a firma externa, almacenamiento WORM ni atestación independiente.
+- Se añadieron pruebas de cadena completa, trace incompleto, orden inválido, manipulación, claves JSON duplicadas, symlink, cambio de autorización y preservación de estado fallido. La validación de CI para la cabeza posterior a estos cambios está pendiente.
