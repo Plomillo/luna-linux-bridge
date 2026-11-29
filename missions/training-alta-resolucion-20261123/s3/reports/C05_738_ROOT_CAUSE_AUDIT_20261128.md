@@ -57,7 +57,7 @@ The corpus contains 20 domains with 50 cases each. Current materialization is hi
 | D17–D20 | 0 | 200 |
 | **Total** | **286** | **714** |
 
-This is not a uniform 723-case execution failure. It is predominantly an authoring/capability coverage gap concentrated in D06–D20, with 30 missing cases remaining in D06.
+This is not a uniform 714-case execution failure. It is predominantly an authoring/capability coverage gap concentrated in D06–D20, with 30 missing cases remaining in D06.
 
 ## Specific source-grounded example: D06
 
@@ -95,9 +95,9 @@ INF-0451 was not semantically underspecified. Its source explicitly requires a l
 
 - Unique source cases: **1,000**
 - Materialized typed plans with both controls: **286** (append-only implementation batches through INF-0230, INF-0231, INF-0235, INF-0246, INF-0248, INF-0222, D03, D06, D10, and INF-0065; exact-head CI pending)
-- Cases without compiled executable plans: **723**
+- Cases without compiled executable plans: **714**
 - C05: **NOT_PASSED / NOT_CERTIFIED**
-- This report is a source-grounded diagnosis and remediation queue; it is not execution evidence and does not claim any of the remaining 723 cases have been completed.
+- This report is a source-grounded diagnosis and remediation queue; it is not execution evidence and does not claim any of the remaining 714 cases have been completed.
 
 
 ## 2026-11-28 exact-head update
