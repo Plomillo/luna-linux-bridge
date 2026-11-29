@@ -19,7 +19,7 @@
 - **M26 — Audio engineering:** parses uncompressed PCM WAV, verifies frame payload length, computes duration/peak/RMS and can normalize peak amplitude while preserving PCM format.
 - **M27 — Video engineering:** inspects MP4 top-level boxes or WebM EBML signature and rejects truncated MP4 boxes; no video decoding or rendering is performed.
 - **M01 — Semantic interpretation:** normalizes request text, reports lexical ambiguity markers, token counts and a content digest, and emits evidence-backed lexical intent/product-family candidates with explicit `SINGLE_LEXICAL_CANDIDATE`, `AMBIGUOUS` or `UNCLASSIFIED` state. It does not infer unstated intent, treat candidates as semantic conclusions or authorize execution.
-- **M02 — Architecture and planning:** decomposes objective clauses into work items and explicit constraint gates; it does not authorize execution.
+- **M02 — Architecture and planning:** decomposes objective clauses into work items and explicit constraint gates, and records deliverables, acceptance criteria, verification methods, dependencies, risks and milestones. It reports missing plan elements instead of inferring them; criteria remain `NOT_VERIFIED` and execution is never authorized by M02.
 - **M07 — Agent manufacturing:** evaluates requested tools against an explicit allowlist and denylist, with default-deny behavior; it never invokes tools.
 - **M11 — Integration:** checks declared component interface/version requirements and reports unsatisfied contracts.
 - **M12 — Diagnosis:** scans bounded supplied log lines for known failure signatures; root cause remains unconfirmed and no repair is applied.
