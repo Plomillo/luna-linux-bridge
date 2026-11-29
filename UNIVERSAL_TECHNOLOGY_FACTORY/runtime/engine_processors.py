@@ -92,15 +92,14 @@ def _process_m01(payload: dict[str, Any]) -> dict[str, Any]:
         if markers:
             ambiguities.append({"text": clause, "markers": markers, "reason": "underspecified_qualifier"})
 
-    # Lexical signals are retained only for explicit negation and multi-action
-    # ambiguity controls. They never select an intent or product family.
+    # Lexical signals are used only to detect explicit negation. They do not
+    # select intent or product-family categories.
     lexical_intents = _lexical_candidates(normalized, _INTENT_LEXICON)
-    lexical_families = _lexical_candidates(normalized, _FAMILY_LEXICON)
-    from .semantic_classifier import SemanticClassifierError, classify_request
+    from .semantic_encoder import SemanticEncoderError, classify_default_text
     try:
-        semantic = classify_request(normalized)
-    except SemanticClassifierError as exc:
-        raise EngineDispatchError(f"M01 semantic classification unavailable: {exc}") from exc
+        semantic = classify_default_text(normalized)
+    except SemanticEncoderError as exc:
+        raise EngineDispatchError(f"M01 local semantic encoder unavailable: {exc}") from exc
 
     negated_action = (
         not lexical_intents
@@ -111,12 +110,11 @@ def _process_m01(payload: dict[str, Any]) -> dict[str, Any]:
             re.IGNORECASE,
         ))
     )
-    conflicting_lexical_signals = len(lexical_intents) > 1 or len(lexical_families) > 1
     classification_status = semantic["classification_status"]
     if negated_action:
         classification_status = "NEGATED"
         semantic["intent_candidates"] = []
-    elif ambiguities or conflicting_lexical_signals:
+    elif ambiguities:
         classification_status = "AMBIGUOUS"
 
     return {
@@ -124,16 +122,18 @@ def _process_m01(payload: dict[str, Any]) -> dict[str, Any]:
         "ambiguities": ambiguities,
         "intent_candidates": semantic["intent_candidates"],
         "family_candidates": semantic["family_candidates"],
+        "clause_evidence": semantic["clause_evidence"],
         "classification_status": classification_status,
         "classification_method": semantic["classification_method"],
-        "clause_evidence": semantic["clause_evidence"],
         "semantic_model": semantic["semantic_model"],
         "thresholds": semantic["thresholds"],
         "assumptions": [
-            "Intent and product-family selection use pinned multilingual sentence embeddings and cosine similarity.",
-            "Lexical signals are limited to negation and conflict detection; they do not determine semantic categories.",
-            "A missing, unverified or incompatible embedding model blocks classification; no lexical fallback is permitted.",
-            "A semantic classification is not execution authorization or product certification.",
+            "Intent and product-family classification use a locally trained distributional SGNS encoder and cosine similarity.",
+            "The encoder is trained deterministically from the checked-in bilingual corpus and exposes held-out validation metrics.",
+            "Lexical checks are limited to explicit negation and underspecified qualifiers; they do not select semantic categories.",
+            "Out-of-vocabulary and low-confidence requests fail closed; no lexical classification fallback is permitted.",
+            "The local corpus-trained encoder is domain-bounded, not a general LLM, and its internal validation is not independent attestation.",
+            "Semantic classification is not execution authorization or product certification.",
         ],
     }
 
