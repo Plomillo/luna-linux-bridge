@@ -267,6 +267,24 @@ class EngineExecutionTests(unittest.TestCase):
         self.assertEqual(result["retained_components"], ["app", "lib"])
         self.assertEqual(result["pruned_components"], ["unused"])
 
+    def test_m21_rejects_dependency_cycles_before_pruning(self):
+        with self.assertRaisesRegex(EngineExecutionError, "contains a cycle"):
+            execute_engine("M21", "UF-PROJ-9001", {
+                "components": [
+                    {"id": "a", "depends_on": ["b"]},
+                    {"id": "b", "depends_on": ["a"]},
+                ],
+                "roots": ["a"],
+            }, auth("M21"))
+
+    def test_m21_cycle_detection_handles_dependency_chains_beyond_python_recursion_depth(self):
+        components = [{"id": f"node-{i}", "depends_on": ([f"node-{i-1}"] if i else [])} for i in range(1200)]
+        result = execute_engine("M21", "UF-PROJ-9001", {
+            "components": components, "roots": ["node-1199"],
+        }, auth("M21"))["result"]
+        self.assertEqual(result["retained_count"], 1200)
+        self.assertEqual(result["pruned_count"], 0)
+
     def test_m22_tokenizes_source_using_ordered_patterns(self):
         specs = [{"name": "NUMBER", "pattern": r"\d+"}, {"name": "PLUS", "pattern": r"\+"}, {"name": "WS", "pattern": r"\s+", "skip": True}]
         result = execute_engine("M22", "UF-PROJ-9001", {"source": "12 + 30", "token_specs": specs}, auth("M22"))["result"]
