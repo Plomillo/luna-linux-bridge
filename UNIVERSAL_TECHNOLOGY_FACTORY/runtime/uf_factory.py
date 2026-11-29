@@ -665,7 +665,7 @@ def main(argv: list[str] | None = None) -> int:
             authorization = json.loads(args.authorization.read_text(encoding="utf-8"))
             receipt = ingest_and_validate_dataset(args.workspace, args.source, authorization)
             print("UF F06 DATA PIPELINE: " + receipt["result"] + " | records=" + str(receipt["record_count"]) + " | published=" + str(receipt["dataset_published"]))
-            if receipt["result"] != "PASS":
+            if receipt["result"] not in {"PASS", "REVIEW_REQUIRED", "DUPLICATE_SKIPPED"}:
                 return 3
         elif args.command == "train-model":
             sys.path.insert(0, str(ROOT))
