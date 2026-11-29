@@ -437,7 +437,7 @@ def validate_workspace(workspace: Path) -> dict[str, Any]:
     evidence_dir = root / "evidence"
     evidence_dir.mkdir(exist_ok=True)
     (evidence_dir / "workspace-validation.json").write_text(
-        json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8"
+        json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     return report
 
