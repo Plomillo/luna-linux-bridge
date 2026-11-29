@@ -1993,5 +1993,94 @@ class VideoPipelineTests(unittest.TestCase):
             self.assertIn("artifacts/media/mp4-probe.json", manifest["artifact_hashes"])
 
 
+
+class ClassificationPipelineTests(unittest.TestCase):
+    @staticmethod
+    def _workspace(root):
+        request = mission(
+            mission_id="UF-PROJ-0030", title="Binary fault classifier",
+            objective="Train a bounded binary logistic regression model",
+            product_families=["F03"], knowledge_domains=["D01", "D02", "D04"],
+        )
+        return manufacture_family_template(request, root)
+
+    @staticmethod
+    def _authorization():
+        return {
+            "approved": True, "mission_id": "UF-PROJ-0030",
+            "operation": "TRAIN_LOGISTIC_CLASSIFIER",
+            "engine_ids": ["M08", "M16"],
+            "authorization_id": "F03-LOGISTIC-TEST-AUTH",
+        }
+
+    @staticmethod
+    def _dataset():
+        return {
+            "training_features": [[-2, -1], [-1, -2], [-1, -1], [1, 1], [2, 1], [1, 2]],
+            "training_targets": [0, 0, 0, 1, 1, 1],
+            "validation_features": [[-1.5, -1], [1.5, 1], [-2, -2], [2, 2]],
+            "validation_targets": [0, 1, 0, 1],
+        }
+
+    def test_f03_trains_logistic_classifier_and_packages_holdout_metrics(self):
+        import zipfile
+        from runtime.classification_pipeline import train_logistic_classifier
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            dataset = root / "dataset.json"
+            dataset.write_text(json.dumps(self._dataset()), encoding="utf-8")
+            receipt = train_logistic_classifier(workspace, dataset, self._authorization())
+            self.assertEqual(receipt["result"], "TRAINED_EVALUATED")
+            self.assertEqual(receipt["model_type"], "binary_logistic_regression")
+            self.assertEqual(receipt["validation_metrics"]["accuracy"], 1.0)
+            model_path = workspace / "artifacts" / "ai" / "logistic-model.json"
+            model = json.loads(model_path.read_text(encoding="utf-8"))
+            self.assertEqual(model["feature_count"], 2)
+            self.assertEqual(model["validation"]["predictions"], [0, 1, 0, 1])
+            package_path = workspace / receipt["artifact"]["path"]
+            with zipfile.ZipFile(package_path) as package:
+                self.assertEqual(package.namelist(), ["logistic-model.json"])
+                self.assertEqual(package.read("logistic-model.json"), model_path.read_bytes())
+            self.assertEqual(receipt["artifact"]["sha256"], hashlib.sha256(package_path.read_bytes()).hexdigest())
+            self.assertTrue((workspace / "evidence" / "classifier-training-receipt.json").is_file())
+
+    def test_f03_classifier_rejects_non_binary_labels_and_inconsistent_dimensions(self):
+        from runtime.classification_pipeline import train_logistic_classifier, ClassificationPipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            dataset = root / "dataset.json"
+            spec = self._dataset()
+            spec["training_targets"][0] = 2
+            dataset.write_text(json.dumps(spec), encoding="utf-8")
+            with self.assertRaises(ClassificationPipelineError):
+                train_logistic_classifier(workspace, dataset, self._authorization())
+            spec = self._dataset()
+            spec["validation_features"][0] = [1]
+            dataset.write_text(json.dumps(spec), encoding="utf-8")
+            with self.assertRaises(ClassificationPipelineError):
+                train_logistic_classifier(workspace, dataset, self._authorization())
+
+    def test_f03_classifier_rejects_wrong_authorization_and_orchestrates_outputs(self):
+        from runtime.classification_pipeline import train_logistic_classifier, ClassificationPipelineError
+        from runtime.orchestrator import run_product_pipeline
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            dataset = root / "dataset.json"
+            dataset.write_text(json.dumps(self._dataset()), encoding="utf-8")
+            bad = dict(self._authorization(), engine_ids=["M08"])
+            with self.assertRaises(ClassificationPipelineError):
+                train_logistic_classifier(workspace, dataset, bad)
+            receipt = run_product_pipeline(workspace, "TRAIN_LOGISTIC_CLASSIFIER", self._authorization(), dataset)
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["functional_result"], "TRAINED_EVALUATED")
+            self.assertEqual(receipt["independent_validation"]["result"], "PASS")
+            manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
+            self.assertIn("artifacts/ai/logistic-model.json", manifest["artifact_hashes"])
+            self.assertIn("artifacts/ai/logistic-model-package.zip", manifest["artifact_hashes"])
+
+
 if __name__ == "__main__":
     unittest.main()
