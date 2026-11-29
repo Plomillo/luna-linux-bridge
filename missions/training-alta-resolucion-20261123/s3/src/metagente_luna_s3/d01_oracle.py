@@ -226,5 +226,17 @@ def text_unicode_probe_oracle(arguments: dict, observed: dict) -> dict:
         expected=[[text,"second,field",'quote " safely']]
         reread=list(csv.reader(io.StringIO(observed.get("serialized",""),newline="")))
         ok=observed.get("rows")==expected and reread==expected and len(reread)==1
+
+    elif mode=="json_unicode":
+        import json
+        expected=json.dumps({"text":text},ensure_ascii=False,separators=(",",":"))
+        ok=observed.get("text")==text and observed.get("serialized")==expected and observed.get("utf8_hex")==expected.encode().hex()
+    elif mode=="json_duplicate":
+        import json
+        parsed=json.loads(text)
+        # Independent strict lexical scan checks the repeated member names.
+        names=[match.group(1) for match in __import__("re").finditer(r'"((?:\\\\.|[^"\\\\])*)"\\s*:',text)]
+        duplicate=sorted({name for name in names if names.count(name)>1})
+        ok=observed.get("value")==parsed and observed.get("duplicate_keys")==duplicate and observed.get("resolution")=="LAST_VALUE_WINS"
     else: ok=False
     return {"ok":ok,"method":"independent byte, newline, Unicode and CSV parser check"}
