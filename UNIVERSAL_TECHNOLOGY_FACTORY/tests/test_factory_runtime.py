@@ -438,6 +438,17 @@ class ModelPipelineTests(unittest.TestCase):
             with self.assertRaises(ModelPipelineError):
                 train_linear_regression(workspace, dataset_path, bad_auth)
 
+    def test_f03_pipeline_rejects_duplicate_json_keys(self):
+        from runtime.model_pipeline import train_linear_regression, ModelPipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            dataset_path = root / "dataset.json"
+            dataset_path.write_text('{"training_data":[],"training_data":[],"validation_data":[{"features":[1],"target":2}]}', encoding="utf-8")
+            with self.assertRaises(ModelPipelineError):
+                train_linear_regression(workspace, dataset_path, self._authorization())
+            self.assertFalse((workspace / "artifacts" / "linear-regression-model.json").exists())
+
     def test_f03_pipeline_rejects_invalid_holdout_dimensions(self):
         from runtime.model_pipeline import train_linear_regression, ModelPipelineError
         with tempfile.TemporaryDirectory() as temp:
