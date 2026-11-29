@@ -67,7 +67,7 @@ def graph(*, baseline_mse: float = 1.0,
             "id": "compare-regression",
             "depends_on": ["train-model"],
             "engine_id": "M13",
-            "provides": {"regression-report": "1", "regression-report-digest": "1"},
+            "provides": {"acceptance-evidence": "1", "acceptance-evidence-digest": "1"},
             "requires": {"trained-model-metric": "1"},
             "payload": {
                 "baseline_metrics": {"mean_squared_error": baseline_mse},
@@ -85,7 +85,7 @@ def graph(*, baseline_mse: float = 1.0,
             "id": "evaluate-acceptance",
             "depends_on": ["compare-regression"],
             "engine_id": "M14",
-            "requires": {"regression-report": "1", "regression-report-digest": "1"},
+            "requires": {"acceptance-evidence": "1", "acceptance-evidence-digest": "1"},
             "payload": {
                 "acceptance_criteria": ["training-regression-budget"],
                 "test_results": [{
