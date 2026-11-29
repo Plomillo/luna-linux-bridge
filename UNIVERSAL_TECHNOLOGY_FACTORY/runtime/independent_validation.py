@@ -78,10 +78,17 @@ def _validate_zip(path: Path) -> dict[str, Any]:
 
 def _elf_metadata(payload: bytes) -> dict[str, Any]:
     """Extract bounded ELF dynamic dependencies and search paths."""
-    elf_class, encoding = payload[4], payload[5]
+    if len(payload) < 64 or payload[:4] != b"\\x7fELF":
+        raise IndependentValidationError("ELF image is truncated or has invalid magic")
+    elf_class, encoding, ident_version = payload[4], payload[5], payload[6]
+    if elf_class not in {1, 2} or encoding not in {1, 2} or ident_version != 1:
+        raise IndependentValidationError("ELF class, byte order or version is unsupported")
     endian = "<" if encoding == 1 else ">"
     header_format = endian + ("HHIIIIIHHHHHH" if elf_class == 1 else "HHIQQQIHHHHHH")
+    if len(payload) < 16 + struct.calcsize(header_format):
+        raise IndependentValidationError("ELF header is truncated")
     fields = struct.unpack_from(header_format, payload, 16)
+    machine = fields[1]
     phoff, phentsize, phnum = fields[4], fields[8], fields[9]
     phfmt = endian + ("IIIIIIII" if elf_class == 1 else "IIQQQQQQ")
     minimum = struct.calcsize(phfmt)
@@ -104,7 +111,12 @@ def _elf_metadata(payload: bytes) -> dict[str, Any]:
         raise IndependentValidationError("ELF contains multiple PT_DYNAMIC segments")
     needed, rpath, runpath = [], [], []
     if not dynamics:
-        return {"needed_libraries": needed, "rpath": rpath, "runpath": runpath}
+        return {
+        "needed_libraries": needed, "rpath": rpath, "runpath": runpath,
+        "elf_class": 32 if elf_class == 1 else 64,
+        "elf_machine": machine,
+        "elf_endianness": "little" if encoding == 1 else "big",
+    }
     off, size = dynamics[0]
     fmt = endian + ("iI" if elf_class == 1 else "qQ")
     step = struct.calcsize(fmt)
@@ -156,13 +168,20 @@ def _elf_metadata(payload: bytes) -> dict[str, Any]:
                     if not component:
                         raise IndependentValidationError("ELF RPATH/RUNPATH contains an empty component")
                     target.append(component)
-    return {"needed_libraries": needed, "rpath": rpath, "runpath": runpath}
+    return {
+        "needed_libraries": needed, "rpath": rpath, "runpath": runpath,
+        "elf_class": 32 if elf_class == 1 else 64,
+        "elf_machine": machine,
+        "elf_endianness": "little" if encoding == 1 else "big",
+    }
 
 
 def _resolve_elf_dependency_closure(root_payload: bytes, root_path: str, by_path: dict[str, dict[str, Any]], interpreter_path: str | None = None, max_objects: int = 512) -> dict[str, Any]:
     """Resolve direct and transitive DT_NEEDED entries within the persisted archive."""
     visited: set[str] = set()
     edges = []
+    root_metadata = _elf_metadata(root_payload)
+    expected_abi = (root_metadata["elf_class"], root_metadata["elf_machine"], root_metadata["elf_endianness"])
     queue = [(root_path, root_payload)]
     if interpreter_path:
         loader_path = interpreter_path.lstrip("/")
