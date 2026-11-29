@@ -720,10 +720,10 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
 
     if expect.startswith("d07-adv-"):
         parts = expect.split("-")
-        if len(parts) != 5 or not control_completed:
+        if len(parts) != 4 or not control_completed:
             return False
         case_id = f"MGL5-INF-{parts[2]}"
-        variant = parts[4]
+        variant = parts[3]
         if observed.get("case_id") != case_id or observed.get("variant") != variant:
             return False
         from metagente_luna_s3.d07_advanced_oracle import advanced_database_oracle
