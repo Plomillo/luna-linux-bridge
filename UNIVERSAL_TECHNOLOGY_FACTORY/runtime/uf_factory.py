@@ -627,6 +627,7 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 print(rendered, end="")
         elif args.command == "verify-python-product":
+            sys.path.insert(0, str(ROOT))
             from runtime.software_pipeline import verify_python_workspace
             authorization = json.loads(args.authorization.read_text(encoding="utf-8"))
             receipt = verify_python_workspace(args.workspace, authorization, args.timeout)
