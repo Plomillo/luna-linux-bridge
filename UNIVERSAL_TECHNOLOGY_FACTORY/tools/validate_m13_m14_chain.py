@@ -139,7 +139,7 @@ def main() -> int:
         "budget_percent": 5.0,
     })
 
-    incomparable = run_graph(graph(baseline={"latency_ms": 0.0, "throughput": 100.0}, candidate={"latency_ms": 0.0, "throughput": 100.0}))
+    incomparable = run_graph(graph(baseline={"latency_ms": 0.0, "throughput": 100.0}, candidate={"latency_ms": 1.0, "throughput": 100.0}))
     assert incomparable["result"] == "FAIL"
     assert incomparable["failed_component"] == "compare-regression"
     assert incomparable["downstream_execution_aborted"] is True
