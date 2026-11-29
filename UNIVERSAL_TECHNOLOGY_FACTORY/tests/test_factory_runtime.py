@@ -1935,7 +1935,7 @@ class VideoPipelineTests(unittest.TestCase):
         sample_entry = (8).to_bytes(4, "big") + b"avc1"
         stsd = cls._box(b"stsd", b"\x00" * 4 + (1).to_bytes(4, "big") + sample_entry)
         stsz = cls._box(b"stsz", b"\x00" * 4 + (0).to_bytes(4, "big") + (3).to_bytes(4, "big") + (4).to_bytes(4, "big") * 3)
-        stts = cls._box(b"stts", b"\\x00" * 4 + (1).to_bytes(4, "big") + (3).to_bytes(4, "big") + (60000).to_bytes(4, "big"))
+        stts = cls._box(b"stts", b"\x00" * 4 + (1).to_bytes(4, "big") + (3).to_bytes(4, "big") + (60000).to_bytes(4, "big"))
         stbl = cls._box(b"stbl", stsd + stsz + stts)
         minf = cls._box(b"minf", stbl)
         mdia = cls._box(b"mdia", mdhd + hdlr + minf)
