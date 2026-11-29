@@ -392,6 +392,29 @@ class EngineExecutionTests(unittest.TestCase):
         self.assertEqual(result["regression_count"], 1)
         self.assertEqual(result["result"], "FAIL")
 
+    def test_m13_respects_higher_is_better_metric_direction(self):
+        result = execute_engine("M13", "UF-PROJ-9001", {
+            "baseline_metrics": {"accuracy": 0.95, "latency_ms": 100},
+            "candidate_metrics": {"accuracy": 0.90, "latency_ms": 90},
+            "max_regression_percent": 2,
+            "metric_directions": {"accuracy": "higher_is_better", "latency_ms": "lower_is_better"},
+        }, auth("M13"))["result"]
+        self.assertEqual(result["result"], "FAIL")
+        self.assertEqual(result["metrics"][0]["status"], "REGRESSION")
+        self.assertEqual(result["metrics"][1]["status"], "WITHIN_BUDGET")
+
+    def test_m13_rejects_unknown_or_invalid_metric_directions(self):
+        with self.assertRaisesRegex(EngineExecutionError, "metric_directions"):
+            execute_engine("M13", "UF-PROJ-9001", {
+                "baseline_metrics": {"latency": 10}, "candidate_metrics": {"latency": 11},
+                "metric_directions": {"accuracy": "higher_is_better"},
+            }, auth("M13"))
+        with self.assertRaisesRegex(EngineExecutionError, "metric_directions"):
+            execute_engine("M13", "UF-PROJ-9001", {
+                "baseline_metrics": {"latency": 10}, "candidate_metrics": {"latency": 11},
+                "metric_directions": {"latency": "faster_is_better"},
+            }, auth("M13"))
+
     def test_m15_generates_heuristic_threat_candidates(self):
         result = execute_engine("M15", "UF-PROJ-9001", {"assets": ["public network endpoint with API token"], "trust_boundaries": ["internet"]}, auth("M15"))["result"]
         self.assertGreaterEqual(result["candidate_threat_count"], 2)
