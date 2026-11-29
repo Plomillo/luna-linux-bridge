@@ -529,3 +529,13 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - La validación CI de la última tanda sigue pendiente.
 
 - GitHub Actions UF specification validation #848: PASS; 253 pruebas aprobadas y validador estructural PASS. Commit probado: `866711cae8e10ae49c1926bea4a7e9be379ff33d`. Incluye los cambios M11/M14/M17 y los registros de etapas M04-M27.
+
+## M05 — construcción determinista de initramfs newc
+
+- Se añadió la operación `BUILD_NEWC_INITRAMFS` al adaptador M05.
+- Acepta hasta 4096 entradas regulares/directorios con rutas relativas seguras, permisos explícitos y contenido base64 acotado a 48 MB.
+- Exige `init` en la raíz, regular, ejecutable y con formato ELF o shebang.
+- Emite archivo newc determinista, manifiesto SHA-256, hash del archivo y recuentos por tipo.
+- La prueba vuelve a abrir el CPIO con el parser independiente `_validate_newc`; no se confía solo en la cabecera generada.
+- Límite: no compila kernel, no resuelve automáticamente el userspace y no demuestra arranque. El resultado declara `bootability_verified=false`.
+- CI de esta tranche pendiente.
