@@ -84,3 +84,15 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py manufacture-template \
 ```
 
 This adapter creates a typed starter package for OS, AI, agents, chatbots, programming languages, infrastructure, security, documentary products, automation, composite products, specialized hardware and multimedia. It emits family-specific specification artifacts and SHA-256 records. These are structured starting points, not complete implementations: family-specific engineering, external toolchains, execution, verification and certification remain gated. F02 and F06 retain their dedicated adapters.
+
+
+## Seal and validate a generated workspace
+
+After a manufacturing adapter creates the project:
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py seal-workspace workspaces/UF-PROJ-0020
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py validate-workspace workspaces/UF-PROJ-0020
+```
+
+Sealing records SHA-256 for the mission, plan, README and generated files. Validation checks the mission/plan binding, plan hash, execution lock, required core artifacts and every recorded file hash. It writes `evidence/workspace-validation.json`. This is non-executing integrity validation only; it is not product testing, independent validation or certification.
