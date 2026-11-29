@@ -9,6 +9,11 @@ import argparse, base64, hashlib, json, os, re, subprocess, tempfile
 from pathlib import Path
 from typing import Any
 
+try:
+    from tools.uf_kms_rsa_signing import sign_with_kms
+except ModuleNotFoundError:  # standalone validator distribution
+    from uf_kms_rsa_signing import sign_with_kms
+
 
 def reject_symlink_components(path: Path, label: str) -> Path:
     """Reject symlinks in the supplied path and every existing parent."""
@@ -98,7 +103,9 @@ def extract_public_key(private_key: Path) -> tuple[str, int]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--report", type=Path, required=True)
-    parser.add_argument("--private-key", type=Path, required=True)
+    signing = parser.add_mutually_exclusive_group(required=True)
+    signing.add_argument("--private-key", type=Path)
+    signing.add_argument("--kms-key-id")
     parser.add_argument("--key-id", required=True)
     parser.add_argument("--signed-report-out", type=Path, required=True)
     parser.add_argument("--m17-trust-store-out", type=Path, required=True)
@@ -107,29 +114,41 @@ def main() -> int:
         raise SystemExit("key-id must use 1..128 ASCII letters, digits, dot, underscore or hyphen")
 
     args.report = reject_symlink_components(args.report, "G23 report")
-    args.private_key = reject_symlink_components(args.private_key, "G23 private key")
+    if args.private_key is not None:
+        args.private_key = reject_symlink_components(args.private_key, "G23 private key")
     args.signed_report_out = reject_symlink_components(args.signed_report_out, "G23 signed report output")
     args.m17_trust_store_out = reject_symlink_components(args.m17_trust_store_out, "G23 trust-store output")
     if args.signed_report_out == args.m17_trust_store_out:
         raise SystemExit("G23 signed report and trust-store outputs must be distinct paths")
     report = load_report(args.report)
-    modulus_hex, exponent = extract_public_key(args.private_key)
+    if args.kms_key_id:
+        report["attestation_status"] = "ATTESTED"
+        report.pop("report_sha256", None)
+        report.pop("report_signature", None)
+        report["report_sha256"] = hashlib.sha256(canonical(report)).hexdigest()
+        public_key, kms_signature = sign_with_kms(canonical(report), args.kms_key_id)
+        modulus_hex, exponent = public_key["n"], public_key["e"]
+    else:
+        modulus_hex, exponent = extract_public_key(args.private_key)
     report["attestation_status"] = "ATTESTED"
     report.pop("report_sha256", None)
     report.pop("report_signature", None)
     report["report_sha256"] = hashlib.sha256(canonical(report)).hexdigest()
 
-    with tempfile.TemporaryDirectory(prefix="uf-g23-sign-") as temporary:
-        root = Path(temporary)
-        message = root / "report.json"
-        signature_path = root / "report.sig"
-        message.write_bytes(canonical(report))
-        subprocess.run(
-            ["openssl", "dgst", "-sha256", "-sign", str(args.private_key),
-             "-out", str(signature_path), str(message)],
-            check=True, capture_output=True, timeout=30,
-        )
-        signature = signature_path.read_bytes()
+    if args.kms_key_id:
+        signature = kms_signature
+    else:
+        with tempfile.TemporaryDirectory(prefix="uf-g23-sign-") as temporary:
+            root = Path(temporary)
+            message = root / "report.json"
+            signature_path = root / "report.sig"
+            message.write_bytes(canonical(report))
+            subprocess.run(
+                ["openssl", "dgst", "-sha256", "-sign", str(args.private_key),
+                 "-out", str(signature_path), str(message)],
+                check=True, capture_output=True, timeout=30,
+            )
+            signature = signature_path.read_bytes()
     report["report_signature"] = {
         "algorithm": "RSA-PKCS1v1_5-SHA256",
         "key_id": args.key_id,
