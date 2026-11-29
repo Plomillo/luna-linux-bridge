@@ -50,6 +50,13 @@ class EngineProcessorTests(unittest.TestCase):
             with self.subTest(engine_id=engine_id):
                 result = process_engine(engine_id, payload)
                 self.assertEqual(set(result), set(ENGINE_SPECS[engine_id]["outputs"]))
+                if engine_id not in {"M01", "M02", "M03"}:
+                    order = result["work_order"]
+                    self.assertEqual(order["engine_id"], engine_id)
+                    self.assertEqual(order["status"], "SPECIFICATION_ONLY")
+                    self.assertFalse(order["execution_authorized"])
+                    self.assertEqual(order["acceptance_status"], "NOT_VERIFIED")
+                    self.assertEqual(len(order["input_sha256"]), 64)
 
     def test_m01_normalizes_text_and_flags_underspecified_qualifiers(self):
         result = process_engine("M01", {"request": "  Build   it soon.\nUse Python. "})
