@@ -257,6 +257,9 @@ class EngineExecutionTests(unittest.TestCase):
         result = execute_engine("M19", "UF-PROJ-9001", {"values": [-1.0, 0.0, 1.0], "max_abs_error": 0.01}, auth("M19"))["result"]
         self.assertEqual(result["quantized_values"], [-127, 0, 127])
         self.assertEqual(result["quality_gate"], "PASS")
+        serialized = base64.b64decode(result["quantized_json_base64"])
+        self.assertEqual(json.loads(serialized), result["quantized_values"])
+        self.assertEqual(hashlib.sha256(serialized).hexdigest(), result["quantized_json_sha256"])
 
     def test_m19_rejects_extreme_numeric_values_without_overflow(self):
         for value in (10 ** 1000, 1e101):
