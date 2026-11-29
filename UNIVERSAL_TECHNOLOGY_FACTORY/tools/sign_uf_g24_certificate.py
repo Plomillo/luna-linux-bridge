@@ -23,8 +23,6 @@ try:
     from tools.uf_kms_rsa_signing import kms_public_key, sign_with_kms
 except ModuleNotFoundError:
     from uf_kms_rsa_signing import kms_public_key, sign_with_kms
-except ModuleNotFoundError:
-    from uf_kms_rsa_signing import sign_with_kms
 
 
 def canonical(value: Any) -> bytes:
