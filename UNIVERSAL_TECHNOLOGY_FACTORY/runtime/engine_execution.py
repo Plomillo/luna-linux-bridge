@@ -1017,7 +1017,7 @@ def _verify_m17_report_signature(report: dict[str, Any]) -> str:
     padding_length = width - len(digest_info) - 3
     if padding_length < 8:
         raise EngineExecutionError("M17 trusted RSA modulus is too short for SHA-256")
-    expected = b"\\x00\\x01" + (b"\\xff" * padding_length) + b"\\x00" + digest_info
+    expected = b"\x00\x01" + (b"\xff" * padding_length) + b"\x00" + digest_info
     actual = pow(signature_integer, exponent, modulus).to_bytes(width, "big")
     if actual != expected:
         raise EngineExecutionError("M17 independent-validation report signature verification failed")
