@@ -46,9 +46,12 @@ def flatten(suite: unittest.TestSuite):
 
 def classify(name: str) -> set[str]:
     lowered = name.lower()
-    dimensions = {"positive"}
-    if any(marker in lowered for marker in NEGATIVE_MARKERS):
+    dimensions = set()
+    negative = any(marker in lowered for marker in NEGATIVE_MARKERS)
+    if negative:
         dimensions.add("negative")
+    else:
+        dimensions.add("positive")
     if any(marker in lowered for marker in BOUNDARY_MARKERS):
         dimensions.add("boundary")
     if any(marker in lowered for marker in REGRESSION_MARKERS):
@@ -126,7 +129,8 @@ def main() -> int:
     report = {
         "schema_version": "1.0",
         "validator": "UF-M01-M27-EXECUTED-TEST-INVENTORY-V1",
-        "result": "PASS" if not result.failures and not result.errors else "FAIL",
+        "result": "PASS" if not result.failures and not result.errors and all(by_engine.values()) else "FAIL",
+        "coverage_status": "ALL_27_HAVE_EXECUTED_TESTS" if all(by_engine.values()) else "ENGINE_TEST_COVERAGE_INCOMPLETE",
         "source_test_module": "tests/test_engine_execution.py",
         "tests_run": result.testsRun,
         "passed": result.testsRun - len(result.failures) - len(result.errors) - len(result.skipped),
