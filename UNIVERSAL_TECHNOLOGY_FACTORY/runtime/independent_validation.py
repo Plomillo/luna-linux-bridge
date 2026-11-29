@@ -267,8 +267,14 @@ def validate_functional_evidence(
     persisted = _read_strict_json(evidence_file)
     if persisted != expected_receipt:
         raise IndependentValidationError("persisted functional receipt differs from orchestrator-returned receipt")
-    if persisted.get("mission_id") != mission_id or persisted.get("operation") != operation:
-        raise IndependentValidationError("functional receipt mission/operation binding does not match validation request")
+    receipt_operation = persisted.get("operation")
+    if (persisted.get("mission_id") != mission_id
+            or not isinstance(receipt_operation, str) or not receipt_operation
+            or receipt_operation != expected_receipt.get("operation")):
+        raise IndependentValidationError("persisted functional receipt mission/operation differs from the orchestrator-returned receipt")
+    authorized_operation = authorization.get("operation")
+    if authorized_operation is not None and authorized_operation != operation:
+        raise IndependentValidationError("authorization operation does not match validation request")
     expected_auth_id = authorization["authorization_id"]
     if persisted.get("authorization_id") != expected_auth_id:
         raise IndependentValidationError("functional receipt authorization does not exactly match request")
