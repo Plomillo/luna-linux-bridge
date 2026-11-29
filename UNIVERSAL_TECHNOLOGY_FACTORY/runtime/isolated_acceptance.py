@@ -94,8 +94,19 @@ def run_acceptance_suite(
     if "," in str(root) or "\n" in str(root) or "\r" in str(root):
         raise IsolationError("workspace path contains characters unsafe for Docker mount syntax")
     tests_dir = root / "tests"
-    if not root.is_dir() or tests_dir.is_symlink() or not tests_dir.is_dir():
-        raise IsolationError("workspace must contain a regular tests directory")
+    src_dir = root / "src"
+    if (not root.is_dir() or tests_dir.is_symlink() or not tests_dir.is_dir()
+            or (src_dir.exists() and (src_dir.is_symlink() or not src_dir.is_dir()))):
+        raise IsolationError("workspace must contain a regular tests directory and, when present, a regular src directory")
+    scanned_roots = [tests_dir] + ([src_dir] if src_dir.is_dir() else [])
+    entries = [entry for scanned in scanned_roots for entry in scanned.rglob("*")]
+    if len(entries) > 4096:
+        raise IsolationError("acceptance source/test trees exceed 4096 filesystem entries")
+    if any(entry.is_symlink() for entry in entries):
+        raise IsolationError("symbolic links are prohibited in acceptance source/test trees")
+    total_bytes = sum(entry.stat().st_size for entry in entries if entry.is_file())
+    if total_bytes > 50_000_000:
+        raise IsolationError("acceptance source/test trees exceed 50 MB")
     docker = shutil.which("docker")
     if not docker:
         raise IsolationError("Docker CLI is unavailable; refusing non-isolated test execution")
