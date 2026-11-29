@@ -599,7 +599,7 @@ def main(argv: list[str] | None = None) -> int:
     audio_cmd.add_argument("authorization", type=Path)
     run_cmd = sub.add_parser("run-pipeline", help="orchestrate an implemented mission pipeline, seal outputs and validate workspace integrity")
     run_cmd.add_argument("workspace", type=Path)
-    run_cmd.add_argument("operation", choices=["VERIFY_PYTHON_PRODUCT", "INGEST_DATASET", "TRAIN_LINEAR_REGRESSION", "RUN_AGENT_WORKFLOW", "RUN_CHAT_SESSION", "RENDER_DOCUMENT", "BUILD_CONTAINER_TOPOLOGY", "CREATE_HARDWARE_BOM", "INTEGRATE_COMPONENTS", "COMPILE_EVALUATE_PROGRAM", "STATIC_SECURITY_SCAN", "TRANSFORM_IMAGE", "NORMALIZE_AUDIO"])
+    run_cmd.add_argument("operation", choices=["VERIFY_PYTHON_PRODUCT", "INGEST_DATASET", "TRAIN_LINEAR_REGRESSION", "RUN_AGENT_WORKFLOW", "RUN_CHAT_SESSION", "RENDER_DOCUMENT", "BUILD_CONTAINER_TOPOLOGY", "CREATE_HARDWARE_BOM", "RUN_AUTOMATION", "INTEGRATE_COMPONENTS", "COMPILE_EVALUATE_PROGRAM", "STATIC_SECURITY_SCAN", "TRANSFORM_IMAGE", "NORMALIZE_AUDIO"])
     run_cmd.add_argument("authorization", type=Path)
     run_cmd.add_argument("--input", type=Path)
     run_cmd.add_argument("--parameter")
