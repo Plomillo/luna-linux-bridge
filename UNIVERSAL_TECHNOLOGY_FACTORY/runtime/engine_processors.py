@@ -332,6 +332,8 @@ def _record(payload: dict[str, Any], field: str) -> Any:
         return {"description": unicodedata.normalize("NFC", value.strip())}
     if not isinstance(value, (dict, list)) or not value:
         raise EngineDispatchError(f"{field} must be a non-empty object, array or string")
+    if isinstance(value, list) and len(value) > 4096:
+        raise EngineDispatchError(f"{field} exceeds 4096 entries")
     try:
         import json
         json.dumps(value, allow_nan=False)
