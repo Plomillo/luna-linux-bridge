@@ -779,7 +779,7 @@ class EngineExecutionTests(unittest.TestCase):
             events = read_ledger(root)
             report = execute_engine("M18", "UF-PROJ-9001", {
                 "operation": "VERIFY_OPERATIONAL_LEDGER", "events": events,
-            }, auth("M18"))["result"]
+            }, auth("M18", "UF-PROJ-9901"))["result"]
             self.assertEqual(report["verification_status"], "PASS")
             self.assertEqual(report["complete_trace_count"], 1)
             self.assertEqual(report["incomplete_trace_count"], 0)
@@ -789,10 +789,10 @@ class EngineExecutionTests(unittest.TestCase):
                 tampered[1]["metadata"] = {"functional_receipt_sha256": "f" * 64}
                 execute_engine("M18", "UF-PROJ-9901", {
                     "operation": "VERIFY_OPERATIONAL_LEDGER", "events": tampered,
-                }, auth("M18"))
+                }, auth("M18", "UF-PROJ-9901"))
             incomplete = execute_engine("M18", "UF-PROJ-9901", {
                 "operation": "VERIFY_OPERATIONAL_LEDGER", "events": events[:1],
-            }, auth("M18"))["result"]
+            }, auth("M18", "UF-PROJ-9901"))["result"]
             self.assertEqual(incomplete["incomplete_trace_count"], 1)
             self.assertEqual(incomplete["operational_alerts"][0]["code"], "INCOMPLETE_PIPELINE_TRACE")
 
