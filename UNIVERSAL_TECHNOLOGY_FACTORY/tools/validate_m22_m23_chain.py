@@ -85,7 +85,7 @@ def main() -> int:
     transformed = first["component_receipts"]["transform-result"]["result"]
     assert lexical["source_text"] == "2+3*4" and lexical["token_count"] == 5
     assert compiled["result_value"] == 14
-    assert transformed["records"] == [{"calculated_value": 14}]
+    assert transformed["mapped_records"] == [{"calculated_value": 14}]
     cases.append({
         "case": "M03_EXECUTED_M22_LEXER_TO_M23_COMPILER_TO_M24_TRANSFORM",
         "status": "PASS",
