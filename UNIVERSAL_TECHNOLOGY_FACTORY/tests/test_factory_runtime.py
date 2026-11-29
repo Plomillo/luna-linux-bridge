@@ -1692,7 +1692,7 @@ class OSPipelineTests(unittest.TestCase):
         (path / "bin").mkdir(parents=True)
         (path / "etc").mkdir()
         (path / "init").write_text("#!/bin/sh\\necho booted\\n", encoding="utf-8")
-        (path / "bin" / "busybox").write_bytes(b"\\x7fELF" + b"\\x00" * 32)
+        (path / "bin" / "sh").write_text("#!/bin/busybox\\necho shell\\n", encoding="utf-8")\n        (path / "bin" / "sh").chmod(0o755)\n        (path / "bin" / "busybox").write_bytes(b"\\x7fELF" + b"\\x00" * 32)
         (path / "etc" / "hostname").write_text("uf-test\\n", encoding="utf-8")
 
     def test_f01_builds_reproducible_newc_initramfs_and_package(self):
@@ -1711,7 +1711,7 @@ class OSPipelineTests(unittest.TestCase):
             archive = archive_path.read_bytes()
             self.assertTrue(archive.startswith(b"070701"))
             entries = _parse_newc(archive)
-            self.assertEqual({item["path"] for item in entries}, {"bin", "etc", "init", "bin/busybox", "etc/hostname"})
+            self.assertEqual({item["path"] for item in entries}, {"bin", "etc", "init", "bin/sh", "bin/busybox", "etc/hostname"})
             init_record = next(item for item in entries if item["path"] == "init")
             self.assertTrue(init_record["mode"] & 0o111)
             self.assertFalse(receipt["bootability_verified"])
@@ -1760,6 +1760,39 @@ class OSPipelineTests(unittest.TestCase):
             bad_auth = dict(self._authorization(), engine_ids=["M16"])
             with self.assertRaises(OSPipelineError):
                 build_linux_initramfs(workspace, clean, bad_auth)
+
+    def test_f01_rejects_script_init_when_interpreter_is_missing_or_not_executable(self):
+        from runtime.os_pipeline import build_linux_initramfs, OSPipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            rootfs = root / "rootfs"
+            rootfs.mkdir()
+            (rootfs / "init").write_text("#!/bin/sh\\ntrue\\n", encoding="utf-8")
+            with self.assertRaisesRegex(OSPipelineError, "interpreter is missing"):
+                build_linux_initramfs(workspace, rootfs, self._authorization())
+            (rootfs / "bin").mkdir()
+            shell = rootfs / "bin" / "sh"
+            shell.write_text("placeholder interpreter\\n", encoding="utf-8")
+            shell.chmod(0o644)
+            with self.assertRaisesRegex(OSPipelineError, "executable source mode"):
+                build_linux_initramfs(workspace, rootfs, self._authorization())
+
+    def test_f01_manifest_records_and_packages_executable_script_interpreter(self):
+        import json
+        from runtime.os_pipeline import build_linux_initramfs, _parse_newc
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            rootfs = root / "rootfs"
+            rootfs.mkdir()
+            self._rootfs(rootfs)
+            receipt = build_linux_initramfs(workspace, rootfs, self._authorization())
+            manifest = json.loads((workspace / "artifacts" / "os" / "initramfs-manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["init_entry"]["interpreter"], "/bin/sh")
+            entries = {item["path"]: item for item in _parse_newc((workspace / "artifacts" / "os" / "initramfs.cpio").read_bytes())}
+            self.assertTrue(entries["bin/sh"]["mode"] & 0o111)
+            self.assertEqual(receipt["result"], "PASS")
 
     def test_f01_newc_parser_rejects_traversal_and_trailing_data(self):
         import stat
