@@ -96,3 +96,7 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py execute-engine \
 ```
 
 Every receipt binds the mission, engine, authorization and input hash. The adapters do not collectively constitute completed specialized product engines: OS construction/boot, general model training, agent tool invocation, automatic repair, general compiler backends, image transformation, audio editing, video rendering, secure workload isolation, product-level functional validation and certification remain distinct unfinished capabilities. See [ENGINE_EXECUTION.md](ENGINE_EXECUTION.md).
+
+## Functional F06 data ingestion
+
+F06 now includes a mission-authorized ingestion pipeline backed by M09. It accepts bounded local JSON datasets, validates each record against the workspace JSON Schema subset, rejects duplicate JSON keys and non-standard numeric values, and atomically publishes canonical data only on an all-records PASS. Invalid datasets produce a failure receipt without publishing records. See [runtime instructions](runtime/README.md). This is schema validation, not semantic data assurance or certification.
