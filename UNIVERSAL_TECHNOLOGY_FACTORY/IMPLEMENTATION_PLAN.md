@@ -22,3 +22,12 @@ Ninguna fase se considera completada por crear carpetas o documentación. Cada f
 ## Primer alcance técnico
 
 La primera iteración materializa la especificación, manifiesto, registros y estructura de directorios. No simula motores operativos ni declara capacidades multimedia o lingüísticas funcionales antes de integrar herramientas reales y probarlas.
+
+
+## Estado de P05 — primer corte de procesadores M01–M27
+
+P05 tiene una primera entrega verificable: los 27 IDs disponen de contratos de despacho y procesadores deterministas limitados que producen salidas estructuradas. La conformidad de contratos se prueba mediante fixtures para los 27 motores.
+
+**No equivale al cierre completo de P05.** Para completar la fase todavía se requiere, por cada motor, implementación de ejecución especializada, toolchain controlado, límites de recursos, evidencia de salida, pruebas funcionales de dominio, validación independiente y rollback cuando corresponda.
+
+Evidencia de la primera capa: [UF specification validation #151](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46209195892), validador PASS y 55/55 pruebas PASS.
