@@ -2,20 +2,18 @@
 
 ## Current producer evidence baseline
 
-The latest verified producer run is UF workflow `46308254531` (2026-11-29), candidate merge commit `e5232113304009b244d61ca1452aa976edd5d237`. Its UF job completed SUCCESS with 65/65 steps; the main suite ran 313 tests and the executed-engine acceptance suite ran 100 tests, with no failures.
+For each candidate release, select one completed UF specification workflow run and use only its artifacts. The release manifest and G23 bundle bind the exact candidate merge commit; never mix artifacts across runs or substitute the PR branch HEAD for the workflow candidate SHA. PR #207 records the latest observed run and artifact references as an operational snapshot.
 
-- Product families: 14/14 passing (42 product cases).
-- Engine adapters with executed tests: 27/27.
+The producer acceptance contract currently requires:
+
+- Product families: F01-F14, 14/14 passing.
+- Engine adapters with executed tests: M01-M27, 27/27.
 - Cross-engine integration: 26/27; M17 is reserved for the signed external-readback gate.
 - Evidence reports: 24/24.
-- Manifest result: PASS; raw manifest SHA-256: `9bc0e1a6a5ea80392024342c48f3dc806703759c40f83851ea25fc53833a9961`.
-- G23 bundle SHA-256: `c04fe4ae267954726b2e50fffa10ee881b2bda25a534074b31efb9f87e25b74a`; artifact ID `15328384457`.
-- Validator distribution internal SHA-256: `fa0e7f439c438a54ba7cc5dc1595053bda5dd04627f4ad5c154d60a9dd6be4b2`; source commit bound in archive: `e5232113304009b244d61ca1452aa976edd5d237`; Actions artifact ID `15328957773`.
-- G23: NOT_PERFORMED.
-- G24: NOT_PERFORMED.
-- Certification: NOT_CERTIFIED.
+- Manifest and G23 bundle: PASS and exact candidate-bound inventories.
+- G23 and G24 remain NOT_PERFORMED until the external authority chain completes.
+- Certification remains NOT_CERTIFIED until the exact G23/M17/G24 evidence chain is independently verified.
 
-These producer artifacts are bound to the exact candidate commit shown above. The branch HEAD and the PR merge-candidate SHA are distinct identifiers; do not substitute one for the other.
 A producer CI pass is not an independent audit. A test-generated RSA key is not a production trust root. The producer workflow must never receive the G23 or G24 private keys.
 
 ## Reproducible G23 validator distribution
