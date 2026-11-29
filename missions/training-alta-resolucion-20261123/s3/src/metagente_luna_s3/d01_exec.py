@@ -254,4 +254,15 @@ def text_unicode_probe(mode: str, text: str) -> dict:
         csv.writer(stream,lineterminator="\\r\\n").writerows(rows); encoded=stream.getvalue()
         decoded=list(csv.reader(io.StringIO(encoded,newline="")))
         return {"serialized":encoded,"rows":decoded,"row_count":len(decoded),"column_count":len(decoded[0]) if decoded else 0}
+
+    if mode == "json_unicode":
+        import json
+        encoded=json.dumps({"text":text},ensure_ascii=False,separators=(",",":"))
+        decoded=json.loads(encoded)
+        return {"serialized":encoded,"text":decoded["text"],"utf8_hex":encoded.encode().hex()}
+    if mode == "json_duplicate":
+        import json
+        pairs=[]; decoded=json.loads(text,object_pairs_hook=lambda items: pairs.append(items) or dict(items))
+        duplicates=[key for key,value in pairs[-1] if sum(1 for k,_ in pairs[-1] if k==key)>1]
+        return {"value":decoded,"pairs":pairs[-1],"duplicate_keys":sorted(set(duplicates)),"resolution":"LAST_VALUE_WINS"}
     raise ValueError("unsupported text mode")
