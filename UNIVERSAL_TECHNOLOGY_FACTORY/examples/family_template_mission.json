@@ -1,0 +1,23 @@
+{
+  "mission_id": "UF-PROJ-0020",
+  "title": "AI product starter",
+  "objective": "Define an AI product with explicit model documentation, training configuration and evaluation criteria",
+  "operation": "manufacture",
+  "product_families": [
+    "F03"
+  ],
+  "knowledge_domains": [
+    "D01",
+    "D02",
+    "D04"
+  ],
+  "acceptance_criteria": [
+    "Model purpose and limitations are documented",
+    "Training configuration is specified",
+    "Evaluation metrics and test data are defined"
+  ],
+  "constraints": [
+    "No model training or inference is executed by the template adapter",
+    "Data provenance and licensing must be documented"
+  ]
+}
