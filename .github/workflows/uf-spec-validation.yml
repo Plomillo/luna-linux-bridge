@@ -302,3 +302,15 @@ jobs:
           name: uf-release-evidence-manifest
           path: ${{ runner.temp }}/uf-release-evidence-manifest.json
           if-no-files-found: error
+      - name: Package exact UF evidence bundle for G23 review
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/package_uf_g23_review_bundle.py
+          --root "$RUNNER_TEMP"
+          --output "$RUNNER_TEMP/uf-g23-independent-review-bundle.zip"
+          --commit "$GITHUB_SHA"
+      - name: Upload UF independent G23 review bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-g23-independent-review-bundle
+          path: ${{ runner.temp }}/uf-g23-independent-review-bundle.zip
+          if-no-files-found: error
