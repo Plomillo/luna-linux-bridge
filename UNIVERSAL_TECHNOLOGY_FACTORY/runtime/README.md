@@ -309,3 +309,19 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
 ```
 
 The workflow JSON contains one event, a tool allowlist/denylist and event-type rules. Rule conditions compare exact values at dot-separated event paths. Steps form a dependency DAG; inputs can bind event fields with `{"$event":"payload.path"}` and completed direct dependencies with `{"$ref":"step_id.output_field"}`. Supported internal actions: arithmetic evaluation (M23), JSON record validation (M09), telemetry aggregation (M18), schema mapping (M24) and zlib compression (M20). M07 enforces default-deny policy and M03 resolves order. Successful event IDs are recorded in a local workspace ledger; replays are skipped. This is a one-event local runner, not a webhook listener, scheduler, distributed queue or exactly-once cross-process service.
+
+## F01 Linux newc initramfs construction
+
+Build a deterministic newc initramfs from a user-supplied rootfs directory:
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
+  workspaces/UF-PROJ-0001 BUILD_INITRAMFS os-auth.json \
+  --input ./rootfs
+```
+
+Authorization must bind `BUILD_INITRAMFS` and exact engine allowlist `["M05","M16"]`. The source rootfs must be outside the workspace and contain a top-level `init` that is either ELF or a script with a shebang. The builder includes regular files and directories only; symlinks and special files are rejected. It applies normalized root ownership, deterministic timestamps, safe modes, bounded entry/file/total sizes, newc alignment and a required trailer. The generated archive is parsed back, checked by M05 and included with its manifest in a verified M16 package.
+
+Artifacts: `artifacts/os/initramfs.cpio`, `artifacts/os/initramfs-manifest.json`, `artifacts/os/os-build-package.zip`, and `evidence/os-initramfs-receipt.json`.
+
+This is a real Linux initramfs payload, not a complete operating-system image. It does not include a kernel, resolve shared-library dependencies, install packages, build an EFI/ISO image or perform a QEMU/kernel boot test. The receipt explicitly keeps `bootability_verified=false`.
