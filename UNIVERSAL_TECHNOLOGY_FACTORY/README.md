@@ -100,3 +100,7 @@ Every receipt binds the mission, engine, authorization and input hash. The adapt
 ## Functional F06 data ingestion
 
 F06 now includes a mission-authorized ingestion pipeline backed by M09. It accepts bounded local JSON datasets, validates each record against the workspace JSON Schema subset, rejects duplicate JSON keys and non-standard numeric values, and atomically publishes canonical data only on an all-records PASS. Invalid datasets produce a failure receipt without publishing records. See [runtime instructions](runtime/README.md). This is schema validation, not semantic data assurance or certification.
+
+## Functional F03 model-training pipeline
+
+F03 now supports mission-authorized bounded linear-regression training via M08, a disjoint holdout evaluation, deterministic model artifact output and a SHA-256 evidence receipt. The pipeline rejects holdout leakage, malformed feature dimensions and invalid numeric data. It does not claim neural-network training, GPU support, generalized model serving, or automatic quality approval. See [runtime instructions](runtime/README.md).
