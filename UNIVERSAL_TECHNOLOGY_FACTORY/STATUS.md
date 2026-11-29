@@ -392,3 +392,13 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Outputs: `artifacts/ai/logistic-model.json`, `logistic-model-package.zip`; evidence `evidence/classifier-training-receipt.json`.
 - Tests cover separable data/metrics, package integrity, non-binary labels, inconsistent dimensions, wrong authorization and end-to-end orchestration/readback.
 - Scope: binary CPU classifier only; no feature scaling, categorical encoding, multiclass/multilabel model, neural network, GPU or model-serving deployment. CI pending.
+
+## Functional pipeline tranche — F03, F14 and common evidence readback
+
+- F03: added bounded binary logistic-regression training alongside the linear-regression path. The classifier uses deterministic batch gradient descent, L2 regularization, a separate validation split, binary classification metrics and a confusion matrix. M16 creates a deterministic ZIP model package; package content and hash are re-opened and checked.
+- F14: added an ISO-BMFF/MP4 structural probe through M27. It checks bounded box structure, movie/media timing tables, track handlers, sample-entry tags and sample counts. It emits metadata and a hash-bound report; it does not decode or render video.
+- Common orchestration: every supported product pipeline now performs a second-pass readback of its persisted functional receipt and declared output artifacts using `UF-INDEPENDENT-READBACK-V1`. The report is stored at `evidence/independent-validation-report.json`; mission/operation authorization is checked, receipt self-hashes are recomputed, and supported ZIP/CPIO/JSON/SARIF outputs are reopened.
+- Corrected the final automation receipt digest so it is computed after the artifact descriptor is included and excludes the previous digest.
+- Corrected pipeline execution-history artifact selection and MP4 timing fixture; classifier rejects numeric conversion overflow and enforces its configured epoch bound.
+- CI evidence for the integrated implementation before the final authorization-negative test addition: [UF run 46219955767](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46219955767), PASS; 183 tests passed; specification validator PASS.
+- The final authorization-negative test addition is awaiting its own CI run. This tranche does not certify UF. External independent audit, complete specialized M01–M27 implementations, broader product acceptance and operational deployment remain separate gates.
