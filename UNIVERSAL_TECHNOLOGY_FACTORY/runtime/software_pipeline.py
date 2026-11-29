@@ -32,6 +32,13 @@ def _canonical(value: Any) -> bytes:
 
 
 def _atomic_write(path: Path, data: bytes) -> None:
+    cursor = path.parent
+    while cursor != cursor.parent:
+        if cursor.exists() and cursor.is_symlink():
+            raise PipelineError(f"refusing symlinked output directory: {cursor}")
+        if (cursor / "project.manifest.json").is_file():
+            break
+        cursor = cursor.parent
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.is_symlink():
         raise PipelineError(f"refusing to replace symbolic link: {path}")
@@ -170,6 +177,8 @@ def verify_python_workspace(workspace: Path, authorization: dict[str, Any], time
     _atomic_write(readme_path, readme_text.encode("utf-8"))
 
     artifact_dir = root / "artifacts"
+    if artifact_dir.is_symlink():
+        raise PipelineError("refusing symlinked artifact directory")
     artifact_dir.mkdir(parents=True, exist_ok=True)
     archive = artifact_dir / "python-product.zip"
     if archive.is_symlink():
