@@ -5,6 +5,10 @@ from __future__ import annotations
 import json
 import resource
 import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
 
 from UNIVERSAL_TECHNOLOGY_FACTORY.runtime.semantic_classifier import classify_request
 
