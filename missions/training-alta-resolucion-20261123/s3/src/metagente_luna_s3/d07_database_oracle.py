@@ -15,7 +15,7 @@ def database_probe_oracle(arguments: dict, observed: dict) -> dict:
             checks = [observed.get("tables") == ["Cliente", "Pedido"], observed.get("cliente_pk") == 1, observed.get("pedido_pk") == 1, observed.get("foreign_keys") == 1, observed.get("foreign_key_violations") == 0, observed.get("orders") == (0 if variant == "boundary" else 1)]
     elif case_id == "MGL5-INF-0302":
         if variant == "negative":
-            checks = [observed.get("rejected") is True, observed.get("atomic") is False, observed.get("rows") == 0]
+            checks = [observed.get("rejected") is True, observed.get("atomic") is False, observed.get("multi_value_cell") == "111,222", observed.get("rows") == 1]
         else:
             values = observed.get("values", [])
             checks = [observed.get("atomic") is True, observed.get("rows") == len(values), len(values) == (1 if variant == "boundary" else 2), all(isinstance(v, str) and v for v in values), len(set(values)) == len(values)]
