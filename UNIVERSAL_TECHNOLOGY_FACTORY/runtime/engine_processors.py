@@ -272,27 +272,45 @@ def _process_m03(payload: dict[str, Any]) -> dict[str, Any]:
         cyclic = sorted(key for key, degree in indegree.items() if degree > 0)
         raise EngineDispatchError(f"dependency cycle detected involving: {', '.join(cyclic)}")
 
+    dependency_ancestors: dict[str, set[str]] = {}
+    for component_id in by_id:
+        ancestors: set[str] = set()
+        pending = list(by_id[component_id]["depends_on"])
+        while pending:
+            dependency = pending.pop()
+            if dependency in ancestors:
+                continue
+            ancestors.add(dependency)
+            pending.extend(by_id[dependency]["depends_on"])
+        dependency_ancestors[component_id] = ancestors
+
     compatibility = []
     for component_id in sorted(by_id):
         item = by_id[component_id]
         for capability, required_value in sorted(item["requires"].items()):
-            providers = [
-                candidate["id"]
-                for candidate in by_id.values()
-                if capability in candidate["provides"]
-            ]
-            matching = [
-                candidate["id"]
-                for candidate in by_id.values()
-                if candidate["provides"].get(capability) == required_value
-            ]
+            ancestors = dependency_ancestors[component_id]
+            providers = sorted(
+                provider_id for provider_id in ancestors
+                if capability in by_id[provider_id]["provides"]
+            )
+            matching = sorted(
+                provider_id for provider_id in providers
+                if by_id[provider_id]["provides"].get(capability) == required_value
+            )
+            unrelated = sorted(
+                provider_id for provider_id, candidate in by_id.items()
+                if provider_id not in ancestors and provider_id != component_id
+                and capability in candidate["provides"]
+            )
+            status = "SATISFIED" if len(matching) == 1 else "AMBIGUOUS" if len(matching) > 1 else "UNSATISFIED"
             compatibility.append({
                 "component_id": component_id,
                 "capability": capability,
                 "required": required_value,
-                "provider_candidates": sorted(providers),
-                "compatible_providers": sorted(matching),
-                "status": "SATISFIED" if matching else "UNSATISFIED",
+                "provider_candidates": providers,
+                "compatible_providers": matching,
+                "unrelated_provider_candidates": unrelated,
+                "status": status,
             })
     return {
         "dependency_inventory": {
