@@ -1905,14 +1905,23 @@ def _execute_m09(payload: dict[str, Any]) -> dict[str, Any]:
         raise EngineExecutionError("M09 record limit exceeded (10000)")
     _canonical_hash({"schema": schema, "records": records})
     errors: list[dict[str, str]] = []
+    valid_records: list[Any] = []
+    invalid_record_indexes: set[int] = set()
     for index, record in enumerate(records):
-        _validate_value(record, schema, f"$[{index}]", errors)
+        record_errors: list[dict[str, str]] = []
+        _validate_value(record, schema, f"$[{index}]", record_errors)
+        if record_errors:
+            invalid_record_indexes.add(index)
+            errors.extend(record_errors)
+        else:
+            valid_records.append(record)
     return {
         "engine_id": "M09",
         "operation": "JSON_RECORD_VALIDATION",
         "record_count": len(records),
-        "valid": len(records) - len({e['path'].split(']')[0] for e in errors}),
-        "invalid": len({e['path'].split(']')[0] for e in errors}),
+        "valid": len(valid_records),
+        "invalid": len(invalid_record_indexes),
+        "valid_records": valid_records,
         "errors": errors[:1000],
         "truncated_errors": len(errors) > 1000,
         "result": "PASS" if not errors else "FAIL",
