@@ -50,7 +50,7 @@ PRODUCT_CASES = {
             "test_run_pipeline_orchestrates_f13_bom_and_seals_artifacts"],
     "F14": ["test_f14_ppm_transform_changes_pixels_and_emits_receipt",
             "test_f14_pipeline_rejects_unsupported_transform_and_audio_format",
-            "test_run_pipeline_orchestrates_f14_image_output_and_integrity_seal"],
+            "test_run_pipeline_integrates_f14_image_output_and_integrity_seal"],
 }
 
 def main():
