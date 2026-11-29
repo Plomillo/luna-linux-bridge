@@ -297,3 +297,15 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
 ```
 
 The input provides product name/revision, a USD budget and 1–256 component line items. Each line item includes reference, part number, manufacturer, description, quantity, unit cost, lead-time estimate, assembly dependencies and interface versions. M03 computes the assembly order, M11 checks exact interface versions, M15 screens third-party supply labels heuristically, and M16 packages the BOM CSV/JSON plus supply-chain screen. CSV formula-injection prefixes are neutralized. Output appears in `artifacts/hardware/`; evidence is recorded separately. The pipeline never purchases parts or validates electrical/mechanical/thermal safety.
+
+## F11 event-driven automation
+
+Process one supplied event using a mission-scoped, declarative automation DAG:
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
+  workspaces/UF-PROJ-0011 RUN_AUTOMATION automation-auth.json \
+  --input automation-event.json
+```
+
+The workflow JSON contains one event, a tool allowlist/denylist and event-type rules. Rule conditions compare exact values at dot-separated event paths. Steps form a dependency DAG; inputs can bind event fields with `{"$event":"payload.path"}` and completed direct dependencies with `{"$ref":"step_id.output_field"}`. Supported internal actions: arithmetic evaluation (M23), JSON record validation (M09), telemetry aggregation (M18), schema mapping (M24) and zlib compression (M20). M07 enforces default-deny policy and M03 resolves order. Successful event IDs are recorded in a local workspace ledger; replays are skipped. This is a one-event local runner, not a webhook listener, scheduler, distributed queue or exactly-once cross-process service.
