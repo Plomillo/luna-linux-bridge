@@ -183,9 +183,16 @@ def render_document(workspace: Path, specification_path: Path, authorization: di
         source_id = item["id"]
         if not _ID.fullmatch(source_id) or source_id in source_by_id:
             raise DocumentPipelineError(f"source ID is invalid or duplicated: {source_id}")
-        parsed = urlparse(item["uri"])
-        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-            raise DocumentPipelineError(f"source {source_id} URI must be absolute HTTP(S)")
+        uri = item["uri"]
+        parsed = urlparse(uri)
+        try:
+            _ = parsed.port
+        except ValueError as exc:
+            raise DocumentPipelineError(f"source {source_id} URI has an invalid port") from exc
+        if (parsed.scheme not in {"http", "https"} or not parsed.netloc
+                or parsed.username is not None or parsed.password is not None
+                or any(ord(character) < 32 or ord(character) == 127 for character in uri)):
+            raise DocumentPipelineError(f"source {source_id} URI must be absolute HTTP(S) without embedded credentials or control characters")
         source_by_id[source_id] = item
     section_ids = set()
     referenced = set()
