@@ -161,3 +161,7 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
 ```
 
 It emits `artifacts/os/initramfs.cpio`, a manifest and an evidence-bound package. This is a genuine initramfs payload, but it is not a complete bootable OS: the kernel is not included, dynamic dependencies are not resolved, no EFI/ISO is generated and no boot/QEMU test is claimed.
+
+## Evidence readback and output sealing
+
+The common `run-pipeline` coordinator validates the saved function receipt and every declared output in a separate read-only pass. It checks self-hashes, mission/authorization binding, ZIP CRC/member safety, strict JSON parsing and newc archive structure where applicable. All generated outputs are registered in the project manifest, sealed and checked by the workspace integrity validator. Review-required and idempotent duplicate outcomes are preserved rather than mislabeled as execution failures.
