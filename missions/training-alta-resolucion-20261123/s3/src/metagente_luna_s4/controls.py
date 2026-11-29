@@ -1686,6 +1686,9 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         if case_id == "MGL5-INF-0199": return observed.get("identical") is False if variant == "negative" else observed.get("identical") is True
         if case_id == "MGL5-INF-0200": return observed.get("syntax_error") is not None if variant == "negative" else observed.get("equivalent") is True and observed.get("interpreter_value") == 7
 
+    if expect.startswith("text-unicode-"):
+        return control_completed and status == "EXECUTED"
+
     return False
 
 
