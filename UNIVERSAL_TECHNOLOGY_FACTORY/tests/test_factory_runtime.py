@@ -1,11 +1,13 @@
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 UF_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(UF_ROOT))
 
-from runtime.uf_factory import MissionError, create_plan, validate_mission, verify_plan
+from runtime.uf_factory import MissionError, create_plan, scaffold_project, validate_mission, verify_plan
 
 
 def mission(**overrides):
@@ -62,6 +64,33 @@ class FactoryRuntimeTests(unittest.TestCase):
         plan["execution_authorized"] = True
         with self.assertRaises(MissionError):
             verify_plan(plan)
+
+    def test_scaffold_creates_project_artifacts_without_authorizing_execution(self):
+        with tempfile.TemporaryDirectory() as temp:
+            project = scaffold_project(mission(), Path(temp))
+            self.assertEqual(project.name, "UF-PROJ-0001")
+            for name in ("mission.json", "plan.json", "project.manifest.json", "README.md"):
+                self.assertTrue((project / name).is_file())
+            manifest = json.loads((project / "project.manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["lifecycle_state"], "SPECIFIED")
+            self.assertFalse(manifest["execution_authorized"])
+            self.assertEqual(manifest["certification_status"], "NOT_APPLICABLE")
+
+    def test_scaffold_refuses_to_overwrite_existing_project(self):
+        with tempfile.TemporaryDirectory() as temp:
+            project = Path(temp) / "UF-PROJ-0001"
+            project.mkdir()
+            sentinel = project / "keep.txt"
+            sentinel.write_text("preserve", encoding="utf-8")
+            with self.assertRaises(MissionError):
+                scaffold_project(mission(), Path(temp))
+            self.assertEqual(sentinel.read_text(encoding="utf-8"), "preserve")
+
+    def test_scaffold_rejects_path_traversal_mission_id(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaises(MissionError):
+                scaffold_project(mission(mission_id="../escape"), Path(temp))
+            self.assertEqual(list(Path(temp).iterdir()), [])
 
 
 if __name__ == "__main__":
