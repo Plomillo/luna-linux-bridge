@@ -156,16 +156,16 @@ def verify_python_workspace(workspace: Path, authorization: dict[str, Any], time
 
     readme_path = root / "README.md"
     readme_text = readme_path.read_text(encoding="utf-8")
-    marker = "\\n## UF authorized pipeline verification\\n"
+    marker = "\n## UF authorized pipeline verification\n"
     if marker in readme_text:
         readme_text = readme_text.split(marker, 1)[0]
     readme_text += (
         marker
-        + "\\n- Compile check: PASS\\n"
-        + f"- Generated tests executed: {tests_run}\\n"
-        + "- Deterministic ZIP source bundle: created\\n"
-        + "- Execution boundary: not an OS sandbox; trusted generated code only\\n"
-        + "- Certification: NOT_CERTIFIED\\n"
+        + "\n- Compile check: PASS\n"
+        + f"- Generated tests executed: {tests_run}\n"
+        + "- Deterministic ZIP source bundle: created\n"
+        + "- Execution boundary: not an OS sandbox; trusted generated code only\n"
+        + "- Certification: NOT_CERTIFIED\n"
     )
     _atomic_write(readme_path, readme_text.encode("utf-8"))
 
