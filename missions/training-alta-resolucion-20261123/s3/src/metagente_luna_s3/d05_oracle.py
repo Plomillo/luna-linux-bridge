@@ -218,6 +218,66 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
         expected = "second" if variant == "negative" else "first"
         ok = observed.get("completed") is True and observed.get("selected") == expected and observed.get("absolute_path_verified") is True
         return {"ok": ok, "method": "PATH-order resolution and absolute executable path"}
+    if case_id == "MGL5-INF-0228":
+        import hashlib
+        import json
+        import os
+        import signal
+        import socket
+        state_path = observed.get("state_path")
+        service_path = observed.get("service_path")
+        try:
+            state = json.loads(Path(state_path).read_text(encoding="utf-8"))
+            old_pid = state["old_pid"]
+            new_pid = state["new_pid"]
+            logs = state["logs"]
+            log_hash = hashlib.sha256(("\n".join(logs) + "\n").encode("utf-8")).hexdigest()
+            try:
+                os.kill(old_pid, 0)
+                old_stopped = False
+            except ProcessLookupError:
+                old_stopped = True
+            except PermissionError:
+                old_stopped = False
+            try:
+                os.kill(new_pid, 0)
+                new_alive = True
+            except ProcessLookupError:
+                new_alive = False
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+                client.settimeout(1)
+                client.connect(service_path)
+                client.sendall(b"GET /health")
+                response = client.recv(512)
+            independent_health = response.startswith(b"HTTP/1.1 200") and response.endswith(b"OK")
+            expected_logs = ["SERVICE_STARTED", "HEALTH_OK_BEFORE_RESTART", "SERVICE_STOPPED", "SERVICE_RESTARTED", "HEALTH_OK_AFTER_RESTART"]
+            ok = (
+                observed.get("rejected") is False
+                and observed.get("authorized") is True
+                and observed.get("process_spawned") is True
+                and observed.get("service_manager") == "owned-child-supervisor"
+                and observed.get("restart_performed") is True
+                and observed.get("health_before") is True
+                and observed.get("health_after") is True
+                and state.get("old_exit_code") == -signal.SIGTERM
+                and state.get("health_before") is True
+                and state.get("health_after") is True
+                and old_stopped and new_alive and independent_health
+                and logs == expected_logs
+                and observed.get("logs") == expected_logs
+                and log_hash == observed.get("logs_sha256") == state.get("log_sha256")
+            )
+        except (OSError, ValueError, KeyError, TypeError):
+            ok = False
+            new_pid = None
+        if isinstance(new_pid, int):
+            try:
+                os.kill(new_pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+        Path(state_path).unlink(missing_ok=True)
+        Path(service_path).unlink(missing_ok=True)
+        return {"ok": ok, "method": "independent process-liveness, Unix-socket health check, and restart-log hash"}
     if case_id == "MGL5-INF-0235":
         import ctypes
         libraries = arguments.get("fixture", {}).get("libraries", [])

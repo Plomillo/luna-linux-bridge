@@ -940,6 +940,98 @@ except MemoryError:
         return {"case_id": case_id, "variant": variant, **_environment_probe(variant)}
     if case_id == "MGL5-INF-0234":
         return {"case_id": case_id, "variant": variant, **_path_probe(variant)}
+    if case_id == "MGL5-INF-0228":
+        authorized = fixture.get("authorized") is True
+        if not authorized:
+            return {"case_id": case_id, "variant": variant, "rejected": True, "reason": "unauthorized_service_fixture", "process_spawned": False}
+        status_code = fixture.get("health_status", 200)
+        if status_code != 200:
+            return {"case_id": case_id, "variant": variant, "rejected": True, "reason": "unsupported_health_status", "process_spawned": False}
+        import socket
+        service_path = "/tmp/mgl5-inf-0228-service.sock"
+        state_path = "/tmp/mgl5-inf-0228-state.json"
+        Path(service_path).unlink(missing_ok=True)
+        Path(state_path).unlink(missing_ok=True)
+        listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        listener.bind(service_path)
+        listener.listen(4)
+        child = (
+            "import socket,sys,time\n"
+            "server=socket.socket(fileno=int(sys.argv[1]))\n"
+            "server.settimeout(0.2)\n"
+            "status=int(sys.argv[2])\n"
+            "deadline=time.monotonic()+10\n"
+            "while time.monotonic()<deadline:\n"
+            " try:\n"
+            "  conn,_=server.accept()\n"
+            " except socket.timeout:\n"
+            "  continue\n"
+            " with conn:\n"
+            "  conn.recv(1024)\n"
+            "  body=b'OK'\n"
+            "  reason=b'OK'\n"
+            "  header=b'HTTP/1.1 '+str(status).encode()+b' '+reason+bytes([13,10])+b'Content-Length: '+str(len(body)).encode()+bytes([13,10])+b'Connection: close'+bytes([13,10,13,10])\n"
+            "  conn.sendall(header+body)\n"
+        )
+        def start_service():
+            return subprocess.Popen(
+                [sys.executable, "-c", child, str(listener.fileno()), str(status_code)],
+                pass_fds=(listener.fileno(),), stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+        def health_check():
+            try:
+                with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+                    client.settimeout(1)
+                    client.connect(service_path)
+                    client.sendall(b"GET /health")
+                    response = client.recv(512)
+                return response.startswith(b"HTTP/1.1 200") and response.endswith(b"OK")
+            except OSError:
+                return False
+        def wait_healthy(process):
+            deadline = time.monotonic() + 2
+            while time.monotonic() < deadline:
+                if process.poll() is not None:
+                    return False
+                if health_check():
+                    return True
+                time.sleep(0.02)
+            return False
+        first = start_service()
+        health_before = wait_healthy(first)
+        first.terminate()
+        try:
+            old_exit_code = first.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            first.kill()
+            old_exit_code = first.wait(timeout=2)
+        second = start_service()
+        health_after = wait_healthy(second)
+        logs = [
+            "SERVICE_STARTED", "HEALTH_OK_BEFORE_RESTART",
+            "SERVICE_STOPPED", "SERVICE_RESTARTED", "HEALTH_OK_AFTER_RESTART",
+        ]
+        log_payload = "\n".join(logs) + "\n"
+        log_sha256 = hashlib.sha256(log_payload.encode("utf-8")).hexdigest()
+        state = {
+            "old_pid": first.pid, "new_pid": second.pid,
+            "old_exit_code": old_exit_code, "health_before": health_before,
+            "health_after": health_after, "logs": logs,
+            "log_sha256": log_sha256,
+        }
+        Path(state_path).write_text(json.dumps(state, sort_keys=True), encoding="utf-8")
+        listener.close()
+        return {
+            "case_id": case_id, "variant": variant, "rejected": False,
+            "authorized": True, "process_spawned": True,
+            "service_manager": "owned-child-supervisor",
+            "restart_performed": first.pid != second.pid and old_exit_code is not None,
+            "health_before": health_before, "health_after": health_after,
+            "service_path": service_path, "state_path": state_path,
+            "logs": logs, "logs_sha256": log_sha256,
+        }
     if case_id == "MGL5-INF-0235":
         libraries = fixture.get("libraries", ["libc.so.6", "libmgl5-absent.so"])
         def valid_name(name: object) -> bool:

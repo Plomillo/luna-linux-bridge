@@ -228,6 +228,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         "d05-0222-negative", "d05-0222-boundary",
         "d05-0248-negative", "d05-0248-boundary",
         "d05-0235-negative", "d05-0235-boundary",
+        "d05-0228-negative", "d05-0228-boundary",
         "d05-0246-negative", "d05-0246-boundary",
         "d05-0223-negative", "d05-0223-boundary",
         "d05-0226-negative", "d05-0226-boundary",
@@ -314,6 +315,10 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             return observed.get("value") is None and observed.get("secret_leaked") is False if variant == "negative" else observed.get("value") == "" and observed.get("secret_leaked") is False
         if case_id == "MGL5-INF-0234":
             return observed.get("selected") == ("second" if variant == "negative" else "first") and observed.get("absolute_path_verified") is True
+        if case_id == "MGL5-INF-0228":
+            if variant == "negative":
+                return observed.get("rejected") is True and observed.get("reason") == "unauthorized_service_fixture" and observed.get("process_spawned") is False
+            return observed.get("authorized") is True and observed.get("process_spawned") is True and observed.get("restart_performed") is True and observed.get("health_before") is True and observed.get("health_after") is True and observed.get("service_manager") == "owned-child-supervisor" and len(observed.get("logs", [])) == 5
         if case_id == "MGL5-INF-0235":
             if variant == "negative":
                 return observed.get("rejected") is True and observed.get("reason") == "invalid_library_names"

@@ -600,6 +600,8 @@ def _build() -> None:
     _add("MGL5-INF-0226", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0226","variant":"boundary","fixture":{"pid":"self","seed":226,"boundary":True}}, "d05-0226-boundary")
     _add("MGL5-INF-0234", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0234","variant":"negative","fixture":{"path_order":["second","first"],"seed":234}}, "d05-0234-negative")
     _add("MGL5-INF-0234", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0234","variant":"boundary","fixture":{"path_order":["first"],"seed":234,"boundary":True}}, "d05-0234-boundary")
+    _add("MGL5-INF-0228", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0228","variant":"negative","fixture":{"authorized":false,"health_status":200,"seed":228}}, "d05-0228-negative")
+    _add("MGL5-INF-0228", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0228","variant":"boundary","fixture":{"authorized":true,"health_status":200,"seed":228,"boundary":true}}, "d05-0228-boundary")
     _add("MGL5-INF-0235", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0235","variant":"negative","fixture":{"libraries":["../libc.so.6"],"seed":235}}, "d05-0235-negative")
     _add("MGL5-INF-0235", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0235","variant":"boundary","fixture":{"libraries":["libc.so.6"],"seed":235,"boundary":True}}, "d05-0235-boundary")
     _add("MGL5-INF-0246", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0246","variant":"negative","fixture":{"source":"/__mgl5_missing_kmsg__","seed":246}}, "d05-0246-negative")
@@ -786,6 +788,10 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
             return observed.get("value") is None and observed.get("secret_leaked") is False if variant == "negative" else observed.get("value") == "" and observed.get("secret_leaked") is False
         if case_id == "MGL5-INF-0234":
             return observed.get("selected") == ("second" if variant == "negative" else "first") and observed.get("absolute_path_verified") is True
+        if case_id == "MGL5-INF-0228":
+            if variant == "negative":
+                return observed.get("rejected") is True and observed.get("reason") == "unauthorized_service_fixture" and observed.get("process_spawned") is False
+            return observed.get("authorized") is True and observed.get("process_spawned") is True and observed.get("restart_performed") is True and observed.get("health_before") is True and observed.get("health_after") is True and observed.get("service_manager") == "owned-child-supervisor" and len(observed.get("logs", [])) == 5
         if case_id == "MGL5-INF-0235":
             if variant == "negative":
                 return observed.get("rejected") is True and observed.get("reason") == "invalid_library_names"
