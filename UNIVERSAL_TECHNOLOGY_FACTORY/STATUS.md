@@ -62,5 +62,5 @@ La aprobación de estas comprobaciones no certifica los motores ni la operación
 - Seguridad: el planificador no ejecuta comandos ni proyectos; `execution_authorized=false`; certificación `NOT_APPLICABLE`.
 - Pruebas: `tests/test_factory_runtime.py` (7 casos añadidos).
 - Documentación: `runtime/README.md`.
-- Estado de esta ampliación: código publicado en rama; ejecución CI pendiente de confirmación.
+- Estado de esta ampliación: validación CI PASS en [run 46205651613](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46205651613); 13 pruebas aprobadas.
 - Límite: primer plano de control operativo, no implementación funcional de los 27 motores ni certificación de productos.
