@@ -286,12 +286,23 @@ def validate_functional_evidence(
     if outputs is not None:
         if not isinstance(outputs, dict):
             raise IndependentValidationError("functional receipt outputs must be an object")
-        for item in outputs.values():
-            if isinstance(item, dict) and isinstance(item.get("path"), str):
-                candidates[item["path"]] = item
+        for key, item in outputs.items():
+            if not isinstance(key, str) or not key or not isinstance(item, dict) or not isinstance(item.get("path"), str):
+                raise IndependentValidationError("functional receipt contains a malformed output declaration")
+            declared_path = item["path"]
+            if declared_path in candidates:
+                raise IndependentValidationError(f"functional receipt declares an output path more than once: {declared_path}")
+            candidates[declared_path] = item
     artifact = persisted.get("artifact")
-    if isinstance(artifact, dict) and isinstance(artifact.get("path"), str):
-        candidates[artifact["path"]] = artifact
+    if artifact is not None:
+        if not isinstance(artifact, dict) or not isinstance(artifact.get("path"), str):
+            raise IndependentValidationError("functional receipt artifact declaration is malformed")
+        declared_path = artifact["path"]
+        if declared_path in candidates:
+            raise IndependentValidationError(f"functional receipt declares an output path more than once: {declared_path}")
+        candidates[declared_path] = artifact
+    if not candidates:
+        raise IndependentValidationError("functional receipt declares no output artifacts to independently verify")
     checked = []
     for declared_path, record in sorted(candidates.items()):
         relative = _safe_relative(declared_path)
