@@ -344,7 +344,6 @@ jobs:
             --certificate-out "$RUNNER_TEMP/uf-g24-certificate.json" \
             --trust-store-out "$RUNNER_TEMP/uf-g24-public-trust-store.json"
           actual="$(sha256sum "$RUNNER_TEMP/uf-g24-public-trust-store.json" | cut -d ' ' -f 1)"
-          actual="$(sha256sum "$RUNNER_TEMP/uf-g24-public-trust-store.json" | cut -d ' ' -f 1)"
           test "$actual" = "$G24_TRUST_STORE_SHA256"
           python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_g24_certificate.py \
             --certificate "$RUNNER_TEMP/uf-g24-certificate.json" \
