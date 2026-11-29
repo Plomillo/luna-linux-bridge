@@ -275,7 +275,7 @@ def build_container_topology(workspace: Path, specification_path: Path, authoriz
         relative = "artifacts/infrastructure/" + name
         _atomic_write(root / relative, data_bytes)
         output_hashes[name] = {"path": relative, "size_bytes": len(data_bytes), "sha256": hashlib.sha256(data_bytes).hexdigest()}
-    result = "REVIEW_REQUIRED" if threat_receipt["result"]["candidate_threat_count"] else "PASS"
+    result = "REVIEW_REQUIRED" if threat_receipt["result"]["security_review_required"] else "PASS"
     receipt = {
         "schema_version": "1.0", "mission_id": mission_id,
         "operation": "F08_CONTAINER_TOPOLOGY",
