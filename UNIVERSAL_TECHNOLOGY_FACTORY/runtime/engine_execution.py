@@ -49,16 +49,17 @@ def _require_json_object(value: Any, label: str) -> dict[str, Any]:
     return value
 
 
-def _attach_acceptance_evidence(result: dict[str, Any]) -> dict[str, Any]:
+def _attach_acceptance_evidence(result: dict[str, Any], accepted: bool | None = None) -> dict[str, Any]:
     """Expose bounded, canonical engine evidence for a downstream M14 gate."""
     evidence_result = {key: value for key, value in result.items() if not key.endswith("_base64")}
-    if "inspection_status" in result:
-        accepted = result.get("inspection_status") == "PASS"
-    elif "container_header_valid" in result:
-        accepted = result.get("container_header_valid") is True
-    else:
-        # M26 reaches this function only after complete RIFF/WAVE and PCM checks.
-        accepted = result.get("engine_id") == "M26"
+    if accepted is None:
+        if "inspection_status" in result:
+            accepted = result.get("inspection_status") == "PASS"
+        elif "container_header_valid" in result:
+            accepted = result.get("container_header_valid") is True
+        else:
+            # M26 reaches this function only after complete RIFF/WAVE and PCM checks.
+            accepted = result.get("engine_id") == "M26"
     content = json.dumps(evidence_result, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     enriched = dict(result)
     enriched["acceptance_status"] = "PASS" if accepted else "FAIL"
@@ -1454,12 +1455,11 @@ def _execute_m12(payload: dict[str, Any]) -> dict[str, Any]:
                 findings.append({"line": index + 1, "category": code, "evidence": line[:500]})
                 break
     categories = sorted({x["category"] for x in findings})
-    return {"engine_id": "M12", "operation": "READ_ONLY_LOG_TRIAGE",
+    return _attach_acceptance_evidence({"engine_id": "M12", "operation": "READ_ONLY_LOG_TRIAGE",
             "observed_failure": failure, "findings": findings[:200],
             "finding_count": len(findings), "candidate_categories": categories,
             "root_cause_status": "UNCONFIRMED", "repair_applied": False,
-            "log_sha256": hashlib.sha256("\n".join(logs).encode("utf-8")).hexdigest()}
-
+            "log_sha256": hashlib.sha256("\n".join(logs).encode("utf-8")).hexdigest()}, accepted=True
 def _execute_m13(payload: dict[str, Any]) -> dict[str, Any]:
     baseline = payload.get("baseline_metrics")
     candidate = payload.get("candidate_metrics")
@@ -1548,13 +1548,13 @@ def _execute_m18(payload: dict[str, Any]) -> dict[str, Any]:
             report = verify_events(payload["events"])
         except TelemetryError as exc:
             raise EngineExecutionError(f"M18 operational ledger verification failed: {exc}") from exc
-        return {
+        return _attach_acceptance_evidence({
             "engine_id": "M18",
             "operation": "OPERATIONAL_LEDGER_VERIFICATION",
             **report,
             "alerting_performed": True,
             "certification_status": "NOT_CERTIFIED",
-        }
+        }, accepted=True)
     if payload.get("operation") not in {None, "TELEMETRY_EVENT_AGGREGATION"}:
         raise EngineExecutionError("M18 operation must be TELEMETRY_EVENT_AGGREGATION or VERIFY_OPERATIONAL_LEDGER")
     if set(payload) not in ({"events"}, {"operation", "events"}):
@@ -1581,12 +1581,12 @@ def _execute_m18(payload: dict[str, Any]) -> dict[str, Any]:
             durations.append(float(duration))
     durations.sort()
     percentile = lambda p: durations[min(len(durations)-1, max(0, int((len(durations)-1)*p)))] if durations else None
-    return {"engine_id": "M18", "operation": "TELEMETRY_EVENT_AGGREGATION",
+    return _attach_acceptance_evidence({"engine_id": "M18", "operation": "TELEMETRY_EVENT_AGGREGATION",
             "event_count": len(events), "counts_by_name": dict(sorted(counts.items())),
             "counts_by_severity": dict(sorted(severities.items())),
             "duration_ms": {"count": len(durations), "min": durations[0] if durations else None,
                             "max": durations[-1] if durations else None, "p50": percentile(0.50), "p95": percentile(0.95)},
-            "telemetry_sha256": _canonical_hash(events), "alerting_performed": False}
+            "telemetry_sha256": _canonical_hash(events), "alerting_performed": False}, accepted=True)
 def _m03_pointer(document: Any, pointer: str) -> Any:
     if not isinstance(pointer, str) or not pointer.startswith("/") or len(pointer) > 1024:
         raise EngineExecutionError("M03 source_path must be a bounded JSON Pointer")
