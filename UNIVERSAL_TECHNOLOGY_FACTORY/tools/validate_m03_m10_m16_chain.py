@@ -14,15 +14,18 @@ AUTH = {"approved": True, "mission_id": MISSION, "engine_ids": ["M03", "M10", "M
 def sources(count=1):
     return [{"path": f"pkg/module_{i:02d}.py", "content": f"VALUE_{i} = {i + 42}\n"} for i in range(count)]
 
-def run_graph(source_files, authorization=AUTH, source_path="/result/artifacts/0/bytecode_base64"):
+def run_graph(source_files, authorization=AUTH, source_path=None):
+    files = [{"path": f"module_{i:02d}.pyc", "content_base64": ""} for i in range(len(source_files))]
+    bindings = [{"from_component": "compiler",
+                 "source_path": source_path if source_path is not None else f"/result/artifacts/{i}/bytecode_base64",
+                 "target_path": f"/files/{i}/content_base64"} for i in range(len(source_files))]
     graph = [
         {"id": "compiler", "engine_id": "M10", "provides": {"python-bytecode": "1"},
          "payload": {"sources": source_files}},
         {"id": "package", "engine_id": "M16", "depends_on": ["compiler"],
          "requires": {"python-bytecode": "1"},
-         "payload": {"files": [{"path": "module.pyc", "content_base64": ""}]},
-         "input_bindings": [{"from_component": "compiler", "source_path": source_path,
-                             "target_path": "/files/0/content_base64"}]},
+         "payload": {"files": files},
+         "input_bindings": bindings},
     ]
     return execute_engine("M03", MISSION, {"operation": "EXECUTE_COMPONENT_GRAPH", "components": graph},
                           authorization)["result"]
