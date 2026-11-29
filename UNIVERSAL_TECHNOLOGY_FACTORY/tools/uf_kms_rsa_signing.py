@@ -50,7 +50,7 @@ def _public_numbers(public_der: bytes) -> tuple[str, int]:
             ["openssl", "rsa", "-pubin", "-in", str(pem_path), "-text", "-noout"],
             check=True, capture_output=True, text=True, timeout=15,
         )
-        exponent_match = re.search(r"publicExponent:\\s*(\\d+)", detail.stdout)
+        exponent_match = re.search(r"(?:publicExponent|Exponent):\s*(\d+)", detail.stdout)
         if not match or not exponent_match:
             raise KmsSigningError("KMS public key is not a readable RSA key")
         modulus = match.group(1).lower().lstrip("0")
