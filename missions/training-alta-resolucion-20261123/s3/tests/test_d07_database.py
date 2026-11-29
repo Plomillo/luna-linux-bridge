@@ -4,6 +4,7 @@ from metagente_luna_s3.d07_database_exec import database_probe
 from metagente_luna_s3.d07_database_oracle import database_probe_oracle
 from metagente_luna_s4.d07_database_batch import CASES
 from metagente_luna_s4.controls import CONTROLS, accepts, run_controls
+from metagente_luna_s4.independent_validator import _independent_control_accepts
 
 
 def test_d07_database_family_has_eight_source_bound_normal_plans():
@@ -35,6 +36,8 @@ def test_d07_database_negative_and_boundary_controls_are_distinct_and_adjudicate
         for kind in ("negative", "boundary"):
             expect = CONTROLS[case_id][kind]["expect"]
             assert accepts(expect, controls[kind]["observed"], controls[kind]["execution_status"]) is True
+            assert _independent_control_accepts(expect, controls[kind]["observed"], controls[kind]["execution_status"]) is True
+            assert _independent_control_accepts(expect, controls[kind]["observed"], "BLOCKED") is False
 
 
 def test_d07_database_executor_rejects_unknown_case_and_wrong_seed():
