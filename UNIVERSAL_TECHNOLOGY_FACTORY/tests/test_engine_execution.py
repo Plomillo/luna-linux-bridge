@@ -693,7 +693,7 @@ class EngineExecutionTests(unittest.TestCase):
             "operation": "EXECUTE_COMPONENT_GRAPH",
             "components": [
                 {"id": "compiler", "engine_id": "M10",
-                 "payload": {"sources": [{"path": "broken.py", "content": "def broken(:\n"}]},
+                 "payload": {"sources": [{"path": "broken.py", "content": "def broken(:\n"}]}},
                 {"id": "package", "depends_on": ["compiler"], "engine_id": "M16",
                  "payload": {"files": [{"path": "out.bin", "content_base64": "YQ=="}]}},
             ],
