@@ -1109,6 +1109,8 @@ def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
                 or "format_check" not in item):
             raise EngineExecutionError("M17 independent-validation output evidence is malformed, duplicated or outside artifacts/")
         output_paths.add(output_path)
+    if report.get("attestation_status") != "ATTESTED":
+        raise EngineExecutionError("M17 independent-validation report is not marked ATTESTED by the external signer")
     report_digest = report.get("report_sha256")
     if not isinstance(report_digest, str) or not _SHA256.fullmatch(report_digest):
         raise EngineExecutionError("M17 independent-validation report SHA-256 is missing")
