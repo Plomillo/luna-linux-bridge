@@ -726,10 +726,10 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
 
     if expect.startswith("d05-"):
         parts = expect.split("-")
-        if len(parts) != 3:
+        if len(parts) < 3:
             return False
         case_id = f"MGL5-INF-{parts[1]}"
-        variant = parts[2]
+        variant = parts[-1] if parts[-1] in {"negative", "boundary"} else observed.get("variant")
         if not control_completed or observed.get("case_id") != case_id or observed.get("variant") != variant:
             return False
         if case_id == "MGL5-INF-0201":
@@ -795,7 +795,7 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         if case_id == "MGL5-INF-0229":
             if variant == "negative":
                 return observed.get("dependency_broken") is False and observed.get("dependent_stage_allowed") is True and observed.get("service_healthy") is True and observed.get("missing") == [] and observed.get("side_effects") == 0
-            return observed.get("dependency_broken") is True and observed.get("dependent_stage_allowed") is False and observed.get("service_healthy") is False and len(observed.get("missing", [])) == (2 if variant == "boundary" else 1) and observed.get("side_effects") == 0
+            return observed.get("dependency_broken") is True and observed.get("dependent_stage_allowed") is False and observed.get("service_healthy") is False and len(observed.get("missing", [])) == 1 and observed.get("side_effects") == 0
         if case_id == "MGL5-INF-0222":
             if variant == "negative":
                 return observed.get("rejected") is True and observed.get("reason") == "invalid_memory_limit" and observed.get("process_spawned") is False

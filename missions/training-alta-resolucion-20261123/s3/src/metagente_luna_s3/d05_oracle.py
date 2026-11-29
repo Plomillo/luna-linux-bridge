@@ -228,7 +228,7 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
             load, active, sub = expected.get(state, (None, None, None))
             ok = (observed.get("rejected") is False and observed.get("queried") is True
                   and observed.get("load_state") == load and observed.get("active_state") == active
-                  and observed.get("sub_state") == sub and observed.get("raw_properties", "").count("\\n") == 3)
+                  and observed.get("sub_state") == sub and observed.get("raw_properties", "").count("\n") == 3)
         return {"ok": ok, "method": "independent systemd show-property fixture parser and state truth table"}
     if case_id == "MGL5-INF-0228":
         import hashlib

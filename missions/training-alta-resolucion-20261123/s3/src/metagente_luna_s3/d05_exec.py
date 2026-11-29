@@ -950,7 +950,7 @@ except MemoryError:
         load_state = "not-found" if state == "not-found" else "loaded"
         active_state = state if state in {"active", "inactive", "failed"} else "inactive"
         sub_state = {"active": "running", "inactive": "dead", "failed": "failed", "not-found": "dead"}[state]
-        output = f"LoadState={load_state}\\nActiveState={active_state}\\nSubState={sub_state}\\n"
+        output = f"LoadState={load_state}\nActiveState={active_state}\nSubState={sub_state}\n"
         fields = dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
         detected = "not-found" if fields.get("LoadState") == "not-found" else fields.get("ActiveState")
         return {"case_id": case_id, "variant": variant, "rejected": False, "queried": True, "unit": unit,
