@@ -26,7 +26,24 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Provision digest-pinned Docker acceptance image
+        env:
+          UF_ACCEPTANCE_SANDBOX_IMAGE: python:3.12.16-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+        run: |
+          docker pull "$UF_ACCEPTANCE_SANDBOX_IMAGE"
+          docker image inspect "$UF_ACCEPTANCE_SANDBOX_IMAGE" >/dev/null
+          echo "UF_ACCEPTANCE_SANDBOX_IMAGE=$UF_ACCEPTANCE_SANDBOX_IMAGE" >> "$GITHUB_ENV"
       - name: Validate UF specification
         run: python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_spec.py
       - name: Run specification tests
         run: python -m unittest discover -s UNIVERSAL_TECHNOLOGY_FACTORY/tests -v
+      - name: Run live digest-pinned F02 acceptance
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/run_f02_isolated_acceptance_smoke.py
+          --evidence-out "$RUNNER_TEMP/uf-live-f02-acceptance.json"
+      - name: Upload live isolated acceptance evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-live-digest-pinned-f02-acceptance
+          path: ${{ runner.temp }}/uf-live-f02-acceptance.json
+          if-no-files-found: error
