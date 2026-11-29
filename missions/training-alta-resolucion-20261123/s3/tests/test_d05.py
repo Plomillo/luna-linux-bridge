@@ -7,7 +7,7 @@ from metagente_luna_s4.runner import execute
 
 
 def test_d05_operating_system_cases_have_three_identical_normal_runs_and_independent_oracles():
-    assert len(CASES) == 34
+    assert len(CASES) == 35
     for spec in CASES:
         case_id = spec["case_id"]
         if case_id == "MGL5-INF-0218":
@@ -128,3 +128,12 @@ def test_d05_path_resolution_does_not_discard_executable_on_noexec_mount(monkeyp
     assert observed["completed"] is True
     assert observed["selected"] == "first"
     assert observed["absolute_path_verified"] is True
+def test_d05_environment_variable_plan_is_source_bound_and_secret_free():
+    spec = next(item for item in CASES if item["case_id"] == "MGL5-INF-0233")
+    assert spec["arguments"]["fixture"] == {"key": "test", "value": "123", "seed": 233}
+    row = execute(spec["capability_id"], spec["arguments"], spec["case_id"])
+    assert row["execution_status"] == "EXECUTED"
+    assert row["observed"]["completed"] is True
+    assert row["observed"]["value"] == "123"
+    assert row["observed"]["secret_leaked"] is False
+    assert row["oracle_result"]["ok"] is True
