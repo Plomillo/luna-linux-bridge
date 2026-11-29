@@ -434,6 +434,58 @@ class EngineExecutionTests(unittest.TestCase):
         self.assertEqual(result["analysis_status"], "COMPLETED")
         self.assertFalse(result["intent_inferred"])
 
+    def _m01_semantic_payload(self, embedding):
+        encoder = {"model_id": "example/sentence-encoder", "revision": "a" * 40,
+                   "artifact_sha256": "b" * 64, "dimension": 4, "normalization": "L2_UNIT"}
+        encoder_hash = hashlib.sha256(json.dumps(encoder, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+        prototypes = [
+            {"prototype_id": "intent-create", "kind": "intent", "label": "CREATE",
+             "embedding": [1.0, 0.0, 0.0, 0.0], "encoder_sha256": encoder_hash,
+             "source_count": 8, "source_sha256": "c" * 64},
+            {"prototype_id": "intent-validate", "kind": "intent", "label": "VALIDATE",
+             "embedding": [0.0, 1.0, 0.0, 0.0], "encoder_sha256": encoder_hash,
+             "source_count": 7, "source_sha256": "d" * 64},
+            {"prototype_id": "family-software", "kind": "family", "label": "F02",
+             "embedding": [1.0, 0.0, 0.0, 0.0], "encoder_sha256": encoder_hash,
+             "source_count": 9, "source_sha256": "e" * 64},
+            {"prototype_id": "family-os", "kind": "family", "label": "F01",
+             "embedding": [0.0, 1.0, 0.0, 0.0], "encoder_sha256": encoder_hash,
+             "source_count": 5, "source_sha256": "f" * 64},
+        ]
+        return {"operation": "CLASSIFY_EMBEDDING", "encoder": encoder,
+                "request": {"text": "Necesito algo que funcione como producto ejecutable",
+                            "embedding": embedding, "encoder_sha256": encoder_hash},
+                "prototypes": prototypes, "decision_thresholds": {"min_similarity": 0.6, "min_margin": 0.1}}
+
+    def test_m01_classifies_semantic_vectors_without_lexical_keyword_matching(self):
+        result = execute_engine("M01", "UF-PROJ-9001",
+                                self._m01_semantic_payload([0.99, 0.05, 0.0, 0.0]), auth("M01"))["result"]
+        self.assertEqual(result["classification_status"], "CLASSIFIED")
+        self.assertEqual(result["intent"]["selected_category"], "CREATE")
+        self.assertEqual(result["family"]["selected_category"], "F02")
+        self.assertTrue(result["semantic_vector_inference_performed"])
+        self.assertFalse(result["encoder_inference_performed"])
+        self.assertEqual(result["embedding_provenance"], "UPSTREAM_DECLARED_NOT_ATTESTED")
+        self.assertEqual(result["certification_status"], "NOT_CERTIFIED")
+
+    def test_m01_marks_close_semantic_categories_ambiguous_and_distant_unclassified(self):
+        ambiguous = execute_engine("M01", "UF-PROJ-9001",
+                                   self._m01_semantic_payload([0.70710678, 0.70710678, 0.0, 0.0]), auth("M01"))["result"]
+        self.assertEqual(ambiguous["classification_status"], "AMBIGUOUS")
+        distant = execute_engine("M01", "UF-PROJ-9001",
+                                 self._m01_semantic_payload([0.0, 0.0, 0.70710678, 0.70710678]), auth("M01"))["result"]
+        self.assertEqual(distant["classification_status"], "UNCLASSIFIED")
+
+    def test_m01_rejects_mixed_encoder_or_invalid_semantic_vectors(self):
+        payload = self._m01_semantic_payload([1.0, 0.0, 0.0, 0.0])
+        payload["prototypes"][0]["encoder_sha256"] = "0" * 64
+        with self.assertRaisesRegex(EngineExecutionError, "encoder"):
+            execute_engine("M01", "UF-PROJ-9001", payload, auth("M01"))
+        payload = self._m01_semantic_payload([1.0, 0.0, 0.0, 0.0])
+        payload["request"]["embedding"] = [2.0, 0.0, 0.0, 0.0]
+        with self.assertRaises(EngineExecutionError):
+            execute_engine("M01", "UF-PROJ-9001", payload, auth("M01"))
+
     def _m02_complete_plan(self):
         return execute_engine("M02", "UF-PROJ-9001", {
             "objective": "Design; implement; verify", "constraints": ["network disabled", "reversible changes"],
