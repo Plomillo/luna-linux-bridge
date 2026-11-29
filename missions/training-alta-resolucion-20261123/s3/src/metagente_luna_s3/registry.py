@@ -902,3 +902,20 @@ REGISTRY["d07_advanced_probe"] = _cap(
 EXECUTORS["d07_advanced_probe"] = d07_advanced_exec.advanced_database_probe
 ORACLES["d07_advanced_probe_independent"] = d07_advanced_oracle.advanced_database_oracle
 ORACLES["d07_advanced_probe"] = d07_advanced_oracle.advanced_database_oracle
+
+_D07_STORAGE_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-03(25|35)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d07_storage_probe"] = _cap(
+    "d07_storage_probe", "d07_storage_probe_independent", _D07_STORAGE_SCHEMA
+)
+EXECUTORS["d07_storage_probe"] = d07_storage_exec.storage_probe
+ORACLES["d07_storage_probe_independent"] = d07_storage_oracle.storage_oracle
+ORACLES["d07_storage_probe"] = d07_storage_oracle.storage_oracle
