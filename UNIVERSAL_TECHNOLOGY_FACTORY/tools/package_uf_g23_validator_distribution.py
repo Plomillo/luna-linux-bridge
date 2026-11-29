@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import stat
 import zipfile
 from pathlib import Path
@@ -47,7 +48,9 @@ def regular_source(root: Path, relative: str) -> tuple[Path, bytes]:
     return absolute, data
 
 
-def build_distribution(root: Path, output: Path) -> dict:
+def build_distribution(root: Path, output: Path, source_commit: str) -> dict:
+    if not isinstance(source_commit, str) or not re.fullmatch(r"[0-9a-f]{40}", source_commit):
+        raise DistributionError("source commit must be a lowercase 40-hex Git SHA")
     root = Path(os.path.abspath(root))
     if root.is_symlink() or not root.is_dir():
         raise DistributionError("source root must be a real directory")
@@ -68,6 +71,7 @@ def build_distribution(root: Path, output: Path) -> dict:
     inventory = {
         "schema_version": "1.0",
         "distribution": "UF-G23-VALIDATOR",
+        "source_commit": source_commit,
         "files": [
             {"path": relative, "size": len(data), "sha256": sha256(data)}
             for relative, data in sorted(payloads.items())
@@ -116,6 +120,7 @@ def build_distribution(root: Path, output: Path) -> dict:
         "size_bytes": len(raw),
         "file_count": len(payloads),
         "manifest_sha256": sha256(inventory_bytes),
+        "source_commit": source_commit,
         "trust_status": "REQUIRES_OUT_OF_BAND_SHA256_PIN",
     }
 
@@ -124,9 +129,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--source-commit", required=True)
     args = parser.parse_args()
     try:
-        result = build_distribution(args.root, args.output)
+        result = build_distribution(args.root, args.output, args.source_commit)
     except (OSError, zipfile.BadZipFile, DistributionError) as exc:
         raise SystemExit(f"G23 distribution build failed: {exc}") from exc
     print(json.dumps(result, sort_keys=True))
