@@ -61,7 +61,7 @@ def load_review(path: Path) -> dict:
     if not re.fullmatch(r"[0-9a-f]{40}", str(review.get("candidate_commit", ""))):
         raise ValueError("G24 candidate commit is malformed")
     for field in ("manifest_sha256", "g23_report_sha256", "m17_receipt_sha256",
-                  "g23_signer_public_key_sha256"):
+                  "m17_receipt_attestation_sha256", "g23_signer_public_key_sha256"):
         if not re.fullmatch(r"[0-9a-f]{64}", str(review.get(field, ""))):
             raise ValueError(f"G24 review {field} is malformed")
     return review
@@ -136,6 +136,7 @@ def main() -> int:
         "g23_signer_public_key_sha256": review["g23_signer_public_key_sha256"],
         "g23_evaluator_identity": review["g23_evaluator_identity"],
         "m17_receipt_sha256": review["m17_receipt_sha256"],
+        "m17_receipt_attestation_sha256": review["m17_receipt_attestation_sha256"],
         "m17_decision": "ELIGIBLE_FOR_INDEPENDENT_REVIEW",
         "g24_authority_identity": review["authority_identity"],
         "g24_signer_key_id": args.key_id,
