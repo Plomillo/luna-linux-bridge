@@ -355,8 +355,8 @@ class EngineExecutionTests(unittest.TestCase):
             execute_engine("M26", "UF-PROJ-9001", {"wav_base64": base64.b64encode(valid[:-1]).decode()}, auth("M26"))
 
     def test_m27_validates_webm_ebml_doc_type_and_segment(self):
-        ebml_header = bytes.fromhex("1a45dfa3") + b"\\x87" + bytes.fromhex("428284") + b"webm"
-        raw = ebml_header + bytes.fromhex("18538067") + b"\\xff"
+        ebml_header = bytes.fromhex("1a45dfa387428284") + b"webm"
+        raw = ebml_header + bytes.fromhex("18538067ff")
         result = execute_engine("M27", "UF-PROJ-9001", {"video_base64": base64.b64encode(raw).decode()}, auth("M27"))["result"]
         self.assertTrue(result["container_header_valid"])
         self.assertEqual(result["doc_type"], "webm")
