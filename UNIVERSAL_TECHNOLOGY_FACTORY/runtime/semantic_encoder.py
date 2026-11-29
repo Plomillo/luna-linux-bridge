@@ -429,10 +429,12 @@ def classify_text_with_encoder(payload: Any) -> dict[str, Any]:
                 or set(record) != {"sample_id", "intent_expected", "intent_predicted", "intent_correct",
                                    "family_expected", "family_predicted", "family_correct", "known_tokens", "token_count"}
                 or not isinstance(record["sample_id"], str)
-                or record["intent_expected"] not in _INTENTS
-                or record["intent_predicted"] not in _INTENTS | {None}
-                or record["family_expected"] not in _FAMILIES
-                or record["family_predicted"] not in _FAMILIES | {None}
+                or not isinstance(record["intent_expected"], str) or record["intent_expected"] not in _INTENTS
+                or (record["intent_predicted"] is not None and
+                    (not isinstance(record["intent_predicted"], str) or record["intent_predicted"] not in _INTENTS))
+                or not isinstance(record["family_expected"], str) or record["family_expected"] not in _FAMILIES
+                or (record["family_predicted"] is not None and
+                    (not isinstance(record["family_predicted"], str) or record["family_predicted"] not in _FAMILIES))
                 or not isinstance(record["intent_correct"], bool)
                 or not isinstance(record["family_correct"], bool)
                 or isinstance(record["known_tokens"], bool) or not isinstance(record["known_tokens"], int)
