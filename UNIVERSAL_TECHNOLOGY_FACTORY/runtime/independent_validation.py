@@ -159,11 +159,17 @@ def _elf_metadata(payload: bytes) -> dict[str, Any]:
     return {"needed_libraries": needed, "rpath": rpath, "runpath": runpath}
 
 
-def _resolve_elf_dependency_closure(root_payload: bytes, root_path: str, by_path: dict[str, dict[str, Any]], max_objects: int = 512) -> dict[str, Any]:
+def _resolve_elf_dependency_closure(root_payload: bytes, root_path: str, by_path: dict[str, dict[str, Any]], interpreter_path: str | None = None, max_objects: int = 512) -> dict[str, Any]:
     """Resolve direct and transitive DT_NEEDED entries within the persisted archive."""
     visited: set[str] = set()
     edges = []
     queue = [(root_path, root_payload)]
+    if interpreter_path:
+        loader_path = interpreter_path.lstrip("/")
+        loader = by_path.get(loader_path)
+        if loader is None or loader["type"] != "file":
+            raise IndependentValidationError(f"ELF dynamic loader is unavailable for dependency closure: {interpreter_path}")
+        queue.append((loader_path, loader["payload"]))
     defaults = ("lib", "lib64", "usr/lib", "usr/lib64")
     while queue:
         object_path, payload = queue.pop(0)
@@ -345,7 +351,7 @@ def _validate_newc(path: Path) -> dict[str, Any]:
     elf_report = None
     if init_payload.startswith(b"\x7fELF"):
         elf_report = _inspect_elf_interpreter(init_payload, by_path)
-        elf_report["dependency_closure"] = _resolve_elf_dependency_closure(init_payload, "init", by_path)
+        elf_report["dependency_closure"] = _resolve_elf_dependency_closure(init_payload, "init", by_path, elf_report["interpreter_path"])
         interpreter_path = elf_report["interpreter_path"]
     if init_payload.startswith(b"#!"):
         first_line = init_payload.splitlines()[0]
