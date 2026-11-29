@@ -353,5 +353,18 @@ class EngineExecutionTests(unittest.TestCase):
             execute_engine("M09", "UF-PROJ-9001", [], auth("M09"))
 
 
+
+    def test_m05_recognizes_newc_initramfs_header(self):
+        # M05 identifies format only; the F01 builder performs strict archive parsing.
+        raw = b"070701" + b"0" * 104
+        result = execute_engine(
+            "M05", "UF-PROJ-9001",
+            {"image_base64": base64.b64encode(raw).decode(), "expected_format": "NEWC_INITRAMFS"},
+            auth("M05"),
+        )["result"]
+        self.assertEqual(result["detected_format"], "NEWC_INITRAMFS")
+        self.assertEqual(result["image_validation"], "PASS")
+        self.assertFalse(result["bootability_verified"])
+
 if __name__ == "__main__":
     unittest.main()
