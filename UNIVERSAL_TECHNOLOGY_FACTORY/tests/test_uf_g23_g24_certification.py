@@ -470,7 +470,7 @@ class UFG23G24CertificationTests(unittest.TestCase):
                 self.assertEqual(archive.testzip(), None)
                 manifest = json.loads(archive.read("uf-g23-validator/DISTRIBUTION-MANIFEST.json"))
                 self.assertEqual(manifest["source_commit"], "a" * 40)
-            self.assertEqual(manifest["private_keys_included"], False)
+                self.assertEqual(manifest["private_keys_included"], False)
                 self.assertEqual(manifest["candidate_code_included"], False)
                 self.assertEqual(manifest["trust_status"], "REQUIRES_OUT_OF_BAND_SHA256_PIN")
                 self.assertEqual(
