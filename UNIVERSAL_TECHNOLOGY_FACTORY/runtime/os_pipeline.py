@@ -21,8 +21,8 @@ class OSPipelineError(ValueError):
 
 _LIMIT_FILES = 2000
 _LIMIT_FILE_BYTES = 10_000_000
-_LIMIT_TOTAL_BYTES = 50_000_000
-_LIMIT_ARCHIVE_BYTES = 60_000_000
+_LIMIT_TOTAL_BYTES = 45_000_000
+_LIMIT_ARCHIVE_BYTES = 48_000_000
 
 
 def _canonical(value: Any) -> bytes:
@@ -172,9 +172,14 @@ def build_linux_initramfs(workspace: Path, rootfs_path: Path, authorization: dic
             or len(authorization["authorization_id"]) > 128):
         raise OSPipelineError("authorization must bind BUILD_INITRAMFS to M05 and M16")
 
-    requested = rootfs_path.expanduser()
-    if requested.is_symlink() or not requested.is_dir():
-        raise OSPipelineError("root filesystem input must be a regular non-symlink directory")
+    requested = rootfs_path.expanduser().absolute()
+    cursor = requested
+    while cursor != cursor.parent:
+        if cursor.is_symlink():
+            raise OSPipelineError(f"rootfs path traverses a symbolic link: {cursor}")
+        cursor = cursor.parent
+    if not requested.is_dir():
+        raise OSPipelineError("root filesystem input must be a directory")
     source = requested.resolve()
     if source == root or root in source.parents or source in root.parents:
         raise OSPipelineError("root filesystem input and project workspace must be disjoint directories")
@@ -201,6 +206,8 @@ def build_linux_initramfs(workspace: Path, rootfs_path: Path, authorization: dic
             relative = item.relative_to(source).as_posix()
             validate_relative(relative)
             directories.append(relative)
+            if len(directories) + len(files) > _LIMIT_FILES:
+                raise OSPipelineError("rootfs contains more than 2000 entries")
         for filename in filenames:
             item = current_path / filename
             if item.is_symlink() or not item.is_file():
@@ -284,6 +291,8 @@ def build_linux_initramfs(workspace: Path, rootfs_path: Path, authorization: dic
     if inspect_receipt["result"]["image_validation"] != "PASS":
         raise OSPipelineError("M05 did not validate the constructed newc archive")
 
+    if len(archive_bytes) + len(manifest_bytes) > 50_000_000:
+        raise OSPipelineError("initramfs archive and manifest exceed M16 packaging capacity")
     package_files = [
         {"path": "initramfs.cpio", "content_base64": base64.b64encode(archive_bytes).decode("ascii")},
         {"path": "initramfs-manifest.json", "content_base64": base64.b64encode(manifest_bytes).decode("ascii")},
