@@ -99,13 +99,16 @@ jobs:
 
       - name: Bind candidate to the completed producer run
         id: input
+        env:
+          PRODUCER_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
           candidate="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["candidate_commit"])' "$RUNNER_TEMP/evidence/uf-release-evidence-manifest.json")"
           [[ "$candidate" =~ ^[0-9a-f]{40}$ ]]
-          # The workflow_run ID is the provenance boundary; the manifest and bundle
-          # bind every byte to this candidate commit. For PR runs, head_sha may
-          # identify the source branch commit rather than the synthetic merge SHA.
+          [[ "$PRODUCER_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+          # The manifest candidate must be the exact commit that emitted this
+          # workflow_run event; an artifact from another commit/run is rejected.
+          test "$candidate" = "$PRODUCER_HEAD_SHA"
           echo "candidate_commit=$candidate" >> "$GITHUB_OUTPUT"
 
       - name: Rebuild and verify the independently pinned validator distribution
