@@ -710,5 +710,102 @@ class LanguagePipelineTests(unittest.TestCase):
             self.assertIn("artifacts/language/compiled-program.json", manifest["artifact_hashes"])
 
 
+
+class SecurityPipelineTests(unittest.TestCase):
+    @staticmethod
+    def _workspace(root):
+        request = mission(
+            mission_id="UF-PROJ-0009", title="Static security scan",
+            objective="Scan source for common dangerous primitives and leaked credentials",
+            product_families=["F09"], knowledge_domains=["D01", "D03"],
+        )
+        return manufacture_family_template(request, root)
+
+    @staticmethod
+    def _authorization():
+        return {
+            "approved": True, "mission_id": "UF-PROJ-0009",
+            "operation": "STATIC_SECURITY_SCAN", "engine_ids": ["M15"],
+            "authorization_id": "F09-TEST-AUTH",
+        }
+
+    def test_f09_clean_source_produces_sarif_and_pass_receipt(self):
+        from runtime.security_pipeline import scan_f09_workspace
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "source"
+            source.mkdir()
+            (source / "app.py").write_text("def add(left, right):\n    return left + right\n", encoding="utf-8")
+            receipt = scan_f09_workspace(workspace, source, self._authorization())
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["finding_count"], 0)
+            sarif_path = workspace / receipt["artifact"]["path"]
+            sarif = json.loads(sarif_path.read_text(encoding="utf-8"))
+            self.assertEqual(sarif["version"], "2.1.0")
+            self.assertEqual(sarif["runs"][0]["results"], [])
+            self.assertEqual(receipt["artifact"]["sha256"], hashlib.sha256(sarif_path.read_bytes()).hexdigest())
+            self.assertTrue((workspace / "evidence" / "security-scan-receipt.json").is_file())
+
+    def test_f09_detects_dynamic_execution_shell_and_redacted_secret(self):
+        from runtime.security_pipeline import scan_f09_workspace
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "source"
+            source.mkdir()
+            (source / "danger.py").write_text(
+                "import subprocess\n"
+                "API_KEY = 'super-secret-value-123456'\n"
+                "def unsafe(value):\n"
+                "    eval(value)\n"
+                "    subprocess.run(['echo', 'x'], shell=True)\n",
+                encoding="utf-8",
+            )
+            receipt = scan_f09_workspace(workspace, source, self._authorization())
+            self.assertEqual(receipt["result"], "REVIEW_REQUIRED")
+            self.assertGreaterEqual(receipt["severity_counts"]["error"], 3)
+            sarif_text = (workspace / receipt["artifact"]["path"]).read_text(encoding="utf-8")
+            self.assertIn("UF001_DYNAMIC_EXECUTION", sarif_text)
+            self.assertIn("UF002_SHELL_EXECUTION", sarif_text)
+            self.assertIn("UF004_HARDCODED_SECRET", sarif_text)
+            self.assertNotIn("super-secret-value-123456", sarif_text)
+            self.assertFalse(receipt["risk_acceptance"])
+
+    def test_f09_scan_rejects_wrong_authorization_and_symlinked_source_root(self):
+        from runtime.security_pipeline import scan_f09_workspace, SecurityPipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "source"
+            source.mkdir()
+            (source / "app.py").write_text("pass\n", encoding="utf-8")
+            bad = dict(self._authorization(), engine_ids=["M14"])
+            with self.assertRaises(SecurityPipelineError):
+                scan_f09_workspace(workspace, source, bad)
+            link = root / "source-link"
+            link.symlink_to(source, target_is_directory=True)
+            with self.assertRaises(SecurityPipelineError):
+                scan_f09_workspace(workspace, link, self._authorization())
+
+    def test_run_pipeline_preserves_f09_review_required_and_seals_sarif(self):
+        from runtime.orchestrator import run_product_pipeline
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "source"
+            source.mkdir()
+            (source / "unsafe.py").write_text("def run(x):\n    return eval(x)\n", encoding="utf-8")
+            receipt = run_product_pipeline(workspace, "STATIC_SECURITY_SCAN", self._authorization(), source)
+            self.assertEqual(receipt["result"], "REVIEW_REQUIRED")
+            self.assertEqual(receipt["functional_result"], "REVIEW_REQUIRED")
+            self.assertEqual(receipt["workspace_integrity"]["result"], "PASS")
+            manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
+            self.assertIn("security/scan-results.sarif", manifest["artifact_hashes"])
+            self.assertEqual(manifest["pipeline_executions"][-1]["result"], "REVIEW_REQUIRED")
+            self.assertFalse(manifest["execution_authorized"])
+            self.assertTrue((workspace / "evidence" / "orchestrator-receipt.json").is_file())
+
+
 if __name__ == "__main__":
     unittest.main()
