@@ -1254,6 +1254,38 @@ def _m03_pointer(document: Any, pointer: str) -> Any:
     return current
 
 
+def _m03_set_pointer(document: Any, pointer: str, value: Any) -> None:
+    if not isinstance(pointer, str) or not pointer.startswith("/") or len(pointer) > 1024:
+        raise EngineExecutionError("M03 target_path must be a bounded JSON Pointer")
+    tokens = pointer[1:].split("/")
+    decoded = []
+    for raw_token in tokens:
+        if re.search(r"~(?![01])", raw_token):
+            raise EngineExecutionError("M03 target JSON Pointer contains an invalid escape")
+        decoded.append(raw_token.replace("~1", "/").replace("~0", "~"))
+    current = document
+    for token in decoded[:-1]:
+        if isinstance(current, dict) and token in current:
+            current = current[token]
+        elif isinstance(current, list) and re.fullmatch(r"0|[1-9][0-9]*", token) and int(token) < len(current):
+            current = current[int(token)]
+        else:
+            raise EngineExecutionError(f"M03 binding target parent does not resolve: {pointer}")
+    leaf = decoded[-1]
+    if isinstance(current, dict) and leaf in current:
+        existing = current[leaf]
+        assign = lambda: current.__setitem__(leaf, value)
+    elif isinstance(current, list) and re.fullmatch(r"0|[1-9][0-9]*", leaf) and int(leaf) < len(current):
+        index = int(leaf)
+        existing = current[index]
+        assign = lambda: current.__setitem__(index, value)
+    else:
+        raise EngineExecutionError(f"M03 binding target does not resolve: {pointer}")
+    if existing not in (None, ""):
+        raise EngineExecutionError(f"M03 binding refuses to overwrite non-empty input: {pointer}")
+    assign()
+
+
 def _m03_result_status(receipt: dict[str, Any]) -> str:
     result = receipt.get("result")
     if not isinstance(result, dict):
@@ -1338,13 +1370,13 @@ def _execute_m03(payload: dict[str, Any], mission_id: str, authorization: Any) -
             raise EngineExecutionError(f"M03 component {component_id} input_bindings must be an array up to 128")
         binding_targets: set[str] = set()
         for binding in bindings:
-            if not isinstance(binding, dict) or set(binding) != {"from_component", "source_path", "target_key"}:
+            if not isinstance(binding, dict) or set(binding) != {"from_component", "source_path", "target_path"}:
                 raise EngineExecutionError(f"M03 component {component_id} binding schema is invalid")
             source = binding["from_component"]
-            target = binding["target_key"]
+            target = binding["target_path"]
             if (not isinstance(source, str) or source not in ancestors[component_id]
-                    or not isinstance(target, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}", target)
-                    or target in component_payload or target in binding_targets):
+                    or not isinstance(target, str) or not target.startswith("/")
+                    or len(target) > 1024 or target in binding_targets):
                 raise EngineExecutionError(f"M03 component {component_id} binding must target a unique input from a dependency ancestor")
             binding_targets.add(target)
 
@@ -1359,7 +1391,8 @@ def _execute_m03(payload: dict[str, Any], mission_id: str, authorization: Any) -
             source_receipt = component_receipts.get(binding["from_component"])
             if source_receipt is None:
                 raise EngineExecutionError("M03 binding source has not executed in dependency order")
-            component_payload[binding["target_key"]] = _m03_pointer(source_receipt, binding["source_path"])
+            value = _m03_pointer(source_receipt, binding["source_path"])
+            _m03_set_pointer(component_payload, binding["target_path"], value)
         child = execute_engine(engine_id, mission_id, component_payload, authorization)
         status = _m03_result_status(child)
         component_receipts[component_id] = child
