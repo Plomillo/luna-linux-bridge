@@ -652,6 +652,13 @@ def _build() -> None:
     _add("MGL5-INF-0309", "boundary", "d07_database_probe", {"case_id":"MGL5-INF-0309","variant":"boundary","fixture":{"seed":309}}, "d07-db-0309-boundary")
     _add("MGL5-INF-0326", "negative", "d07_storage_probe", {"case_id":"MGL5-INF-0326","variant":"negative","fixture":{"seed":326}}, "d07-store-0326-negative")
     _add("MGL5-INF-0326", "boundary", "d07_storage_probe", {"case_id":"MGL5-INF-0326","variant":"boundary","fixture":{"seed":326}}, "d07-store-0326-boundary")
+
+    _add("MGL5-INF-0322", "negative", "d07_storage_probe", {"case_id":"MGL5-INF-0322","variant":"negative","fixture":{"seed":322}}, "d07-store-0322-negative")
+    _add("MGL5-INF-0322", "boundary", "d07_storage_probe", {"case_id":"MGL5-INF-0322","variant":"boundary","fixture":{"seed":322}}, "d07-store-0322-boundary")
+    _add("MGL5-INF-0323", "negative", "d07_storage_probe", {"case_id":"MGL5-INF-0323","variant":"negative","fixture":{"seed":323}}, "d07-store-0323-negative")
+    _add("MGL5-INF-0323", "boundary", "d07_storage_probe", {"case_id":"MGL5-INF-0323","variant":"boundary","fixture":{"seed":323}}, "d07-store-0323-boundary")
+    _add("MGL5-INF-0324", "negative", "d07_storage_probe", {"case_id":"MGL5-INF-0324","variant":"negative","fixture":{"seed":324}}, "d07-store-0324-negative")
+    _add("MGL5-INF-0324", "boundary", "d07_storage_probe", {"case_id":"MGL5-INF-0324","variant":"boundary","fixture":{"seed":324}}, "d07-store-0324-boundary")
     _add("MGL5-INF-0325", "negative", "d07_storage_probe", {"case_id":"MGL5-INF-0325","variant":"negative","fixture":{"seed":325}}, "d07-store-0325-negative")
     _add("MGL5-INF-0325", "boundary", "d07_storage_probe", {"case_id":"MGL5-INF-0325","variant":"boundary","fixture":{"seed":325}}, "d07-store-0325-boundary")
     _add("MGL5-INF-0339", "negative", "d07_storage_probe", {"case_id":"MGL5-INF-0339","variant":"negative","fixture":{"seed":339}}, "d07-store-0339-negative")
