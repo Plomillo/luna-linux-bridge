@@ -141,6 +141,7 @@ def advanced_database_probe(case_id: str, variant: str, fixture: dict) -> dict:
         if case_id == "MGL5-INF-0321":
             db.execute("CREATE TABLE account(name TEXT PRIMARY KEY,balance INTEGER NOT NULL CHECK(balance>=0))")
             db.executemany("INSERT INTO account VALUES(?,?)",[("A",100),("B",0)] if variant == "boundary" else [("A",500),("B",200)])
+            db.commit()
             db.execute("BEGIN")
             try:
                 db.execute("UPDATE account SET balance=balance-100 WHERE name='A'")
