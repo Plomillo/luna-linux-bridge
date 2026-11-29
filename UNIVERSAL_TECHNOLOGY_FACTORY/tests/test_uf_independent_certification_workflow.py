@@ -24,6 +24,20 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertNotIn("head_branch == 'uf/certification-chain-v1'", self.source)
         self.assertIn("permissions:\n  actions: read\n  contents: read", self.source)
 
+    def test_authority_preflight_reports_activation_and_missing_configuration(self):
+        preflight = self.source.split("  authority-chain-preflight:", 1)[1].split(
+            "  g23-independent-readback:", 1
+        )[0]
+        self.assertIn("UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED", preflight)
+        self.assertIn("UF_G23_VALIDATOR_DISTRIBUTION_SHA256", preflight)
+        self.assertIn("UF_G24_TRUST_STORE_SHA256", preflight)
+        self.assertIn("verify_uf_github_authority_environments.py", preflight)
+        self.assertIn("Checkout trusted main-branch policy verifier", preflight)
+        self.assertIn("persist-credentials: false", preflight)
+        self.assertIn("uf-authority-chain-preflight", preflight)
+        self.assertIn('"certification_status": "NOT_CERTIFIED"', preflight)
+        self.assertIn("needs: authority-chain-preflight", self.source)
+
     def test_authority_jobs_verify_distinct_protected_environment_reviewers(self):
         g23 = self.source.split("  g23-independent-readback:", 1)[1].split(
             "  m17-verify:", 1
