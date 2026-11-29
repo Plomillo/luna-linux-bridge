@@ -91,3 +91,8 @@ CASES.extend([
 
  {"case_id":"MGL5-INF-0026","capability_id":"text_unicode_probe","arguments":{"mode":"json_unicode","text":"ñ 中文 🧪"},"fixture_provenance":"SYNTHETIC_MINIMAL"},
  {"case_id":"MGL5-INF-0027","capability_id":"text_unicode_probe","arguments":{"mode":"json_duplicate","text":"{\\"k\\":1,\\"k\\":2}"},"fixture_provenance":"SYNTHETIC_MINIMAL"},
+
+ {"case_id":"MGL5-INF-0029","capability_id":"text_unicode_probe","arguments":{"mode":"json_canonical","text":"{\\\"z\\\":1,\\\"a\\\":2}"},"fixture_provenance":"SYNTHETIC_MINIMAL"},
+ {"case_id":"MGL5-INF-0030","capability_id":"text_unicode_probe","arguments":{"mode":"xml_namespace","text":"<r xmlns:a=\\\"urn:x\\\" xmlns:b=\\\"urn:x\\\"><a:item/><b:item/></r>"},"fixture_provenance":"SYNTHETIC_MINIMAL"},
+ {"case_id":"MGL5-INF-0031","capability_id":"text_unicode_probe","arguments":{"mode":"xml_entities","text":"<root>A&amp;B&lt;C</root>"},"fixture_provenance":"SYNTHETIC_MINIMAL"},
+ {"case_id":"MGL5-INF-0032","capability_id":"text_unicode_probe","arguments":{"mode":"xml_reject_invalid","text":"<root><child></root>"},"fixture_provenance":"SYNTHETIC_MINIMAL"},
