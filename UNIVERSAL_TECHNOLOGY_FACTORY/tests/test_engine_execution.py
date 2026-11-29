@@ -1,4 +1,7 @@
+import base64
 import hashlib
+import importlib.util
+import struct
 import sys
 import unittest
 from pathlib import Path
@@ -14,6 +17,31 @@ def auth(engine, mission="UF-PROJ-9001"):
 
 
 class EngineExecutionTests(unittest.TestCase):
+    def test_m10_compiles_python_source_to_hash_based_bytecode(self):
+        result = execute_engine("M10", "UF-PROJ-9001", {"sources": [{"path": "pkg/module.py", "content": "VALUE = 42\\n"}]}, auth("M10"))
+        data = result["result"]
+        self.assertEqual(data["result"], "PASS")
+        self.assertEqual(data["compiled_count"], 1)
+        pyc = base64.b64decode(data["artifacts"][0]["bytecode_base64"], validate=True)
+        self.assertEqual(pyc[:4], importlib.util.MAGIC_NUMBER)
+        self.assertEqual(struct.unpack("<I", pyc[4:8])[0], 3)
+        self.assertEqual(hashlib.sha256(pyc).hexdigest(), data["artifacts"][0]["bytecode_sha256"])
+        self.assertFalse(data["execution_performed"])
+
+    def test_m10_syntax_failure_discards_partial_artifacts(self):
+        result = execute_engine("M10", "UF-PROJ-9001", {"sources": [{"path": "good.py", "content": "x=1\\n"}, {"path": "bad.py", "content": "def broken(:\\n"}]}, auth("M10"))
+        self.assertEqual(result["result"]["result"], "FAIL")
+        self.assertEqual(result["result"]["compiled_count"], 0)
+        self.assertEqual(result["result"]["artifacts"], [])
+
+    def test_m10_rejects_traversal_and_duplicate_paths(self):
+        for sources in ([{"path": "../escape.py", "content": "pass\\n"}], [{"path": "a.py", "content": "pass\\n"}, {"path": "a.py", "content": "pass\\n"}]):
+            with self.assertRaises(EngineExecutionError):
+                execute_engine("M10", "UF-PROJ-9001", {"sources": sources}, auth("M10"))
+
+    def test_m10_rejects_oversized_source(self):
+        with self.assertRaises(EngineExecutionError):
+            execute_engine("M10", "UF-PROJ-9001", {"sources": [{"path": "large.py", "content": "x=1\\n" * 20000}]}, auth("M10"))
     def test_m09_validates_real_records_and_returns_structured_results(self):
         result = execute_engine("M09", "UF-PROJ-9001", {
             "schema": {"type": "object", "required": ["id", "name"],

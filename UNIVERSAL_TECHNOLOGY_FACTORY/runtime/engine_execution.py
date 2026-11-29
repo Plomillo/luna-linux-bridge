@@ -6,9 +6,14 @@ or certifies products. Every call requires a mission-scoped authorization.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
+import importlib.util
 import json
+import marshal
 import re
+import struct
+import sys
 from typing import Any
 
 
@@ -137,6 +142,54 @@ def _validate_value(value: Any, schema: Any, path: str, errors: list[dict[str, s
             errors.append({"path": path, "code": "MAXIMUM", "message": "number is above maximum"})
 
 
+def _execute_m10(payload: dict[str, Any]) -> dict[str, Any]:
+    """Compile bounded Python sources to hash-based bytecode; never execute them."""
+    sources = payload.get("sources")
+    if not isinstance(sources, list) or not sources or len(sources) > 32:
+        raise EngineExecutionError("M10 sources must contain 1..32 files")
+    seen: set[str] = set()
+    total = 0
+    artifacts: list[dict[str, Any]] = []
+    errors: list[dict[str, Any]] = []
+    for index, item in enumerate(sources):
+        if not isinstance(item, dict) or set(item) != {"path", "content"}:
+            raise EngineExecutionError(f"M10 sources[{index}] requires exactly path and content")
+        path, content = item["path"], item["content"]
+        if (not isinstance(path, str) or not path or len(path) > 240 or "\\\\" in path
+                or path.startswith("/") or any(part in {"", ".", ".."} for part in path.split("/"))
+                or not path.endswith(".py")):
+            raise EngineExecutionError("M10 source path must be a safe relative .py path")
+        if path in seen:
+            raise EngineExecutionError(f"M10 duplicate source path: {path}")
+        seen.add(path)
+        if not isinstance(content, str):
+            raise EngineExecutionError(f"M10 source content must be text: {path}")
+        raw = content.encode("utf-8")
+        if len(raw) > 65536:
+            raise EngineExecutionError(f"M10 source exceeds 65536 bytes: {path}")
+        total += len(raw)
+        if total > 524288:
+            raise EngineExecutionError("M10 total source limit exceeded")
+        try:
+            code = compile(content, path, "exec", dont_inherit=True, optimize=0)
+        except (SyntaxError, ValueError, TypeError) as exc:
+            errors.append({"path": path, "line": getattr(exc, "lineno", None),
+                           "offset": getattr(exc, "offset", None),
+                           "message": str(getattr(exc, "msg", None) or str(exc))[:500]})
+            continue
+        pyc = importlib.util.MAGIC_NUMBER + struct.pack("<I", 3) + importlib.util.source_hash(raw) + marshal.dumps(code)
+        artifacts.append({"path": path, "artifact_name": path + "c",
+                          "source_sha256": hashlib.sha256(raw).hexdigest(),
+                          "bytecode_sha256": hashlib.sha256(pyc).hexdigest(),
+                          "bytecode_size": len(pyc),
+                          "bytecode_base64": base64.b64encode(pyc).decode("ascii")})
+    passed = not errors and len(artifacts) == len(sources)
+    return {"engine_id": "M10", "operation": "PYTHON_BYTECODE_COMPILATION",
+            "compiler": "CPython", "compiler_version": ".".join(map(str, sys.version_info[:3])),
+            "invalidation_mode": "CHECKED_HASH", "source_count": len(sources),
+            "compiled_count": len(artifacts) if passed else 0, "errors": errors,
+            "artifacts": artifacts if passed else [], "result": "PASS" if passed else "FAIL",
+            "execution_performed": False, "certification_status": "NOT_CERTIFIED"}
 def _execute_m09(payload: dict[str, Any]) -> dict[str, Any]:
     schema = payload.get("schema")
     records = payload.get("records")
@@ -223,7 +276,6 @@ def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(item, dict) or item.get("claim") not in evidence_by_claim:
             raise EngineExecutionError("M17 evidence references an unknown claim")
         evidence_content = item.get("content")
-        evidence_content = item.get("content")
         digest = item.get("sha256")
         if (not isinstance(evidence_content, str) or len(evidence_content.encode("utf-8")) > 1_000_000
                 or not isinstance(digest, str) or not _SHA256.fullmatch(digest)):
@@ -250,7 +302,7 @@ def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-_ADAPTERS = {"M09": _execute_m09, "M14": _execute_m14, "M17": _execute_m17}
+_ADAPTERS = {"M09": _execute_m09, "M10": _execute_m10, "M14": _execute_m14, "M17": _execute_m17}
 
 
 def execute_engine(engine_id: str, mission_id: str, payload: Any, authorization: Any) -> dict[str, Any]:
