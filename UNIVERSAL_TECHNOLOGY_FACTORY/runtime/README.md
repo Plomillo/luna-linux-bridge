@@ -325,3 +325,11 @@ Authorization must bind `BUILD_INITRAMFS` and exact engine allowlist `["M05","M1
 Artifacts: `artifacts/os/initramfs.cpio`, `artifacts/os/initramfs-manifest.json`, `artifacts/os/os-build-package.zip`, and `evidence/os-initramfs-receipt.json`.
 
 This is a real Linux initramfs payload, not a complete operating-system image. It does not include a kernel, resolve shared-library dependencies, install packages, build an EFI/ISO image or perform a QEMU/kernel boot test. The receipt explicitly keeps `bootability_verified=false`.
+
+## Second-pass evidence validation
+
+After each authorized family operation, `run-pipeline` now invokes `runtime/independent_validation.py` as a separate read-only verifier. It re-reads the persisted functional receipt, checks mission/operation/authorization binding and the receipt self-hash, rehashes every declared output, reopens generated ZIP files and verifies member paths, duplicates and CRCs, parses strict JSON outputs, and independently inspects newc CPIO headers/trailer. Its report is written to `evidence/independent-validation-report.json`.
+
+The orchestrator also records every declared output (not just the primary ZIP) in the project manifest before sealing and workspace hash validation. Functional outcomes remain separate from evidence integrity: `REVIEW_REQUIRED` remains review-required, `FAIL` remains failure and a replayed event remains `DUPLICATE_SKIPPED`. The CLI returns success for a review gate or duplicate no-op, and a nonzero status for actual execution, evidence or integrity failure.
+
+This is a second implementation/readback pass inside UF, not an external auditor or third-party attestation. It does not establish semantic product quality, factual accuracy, security assurance or certification.
