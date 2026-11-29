@@ -15,6 +15,21 @@ The UF producer workflow emits a commit-bound release manifest, 24 raw evidence 
 
 A producer CI pass is not an independent audit. A test-generated RSA key is not a production trust root. The producer workflow must never receive the G23 or G24 private keys.
 
+## Reproducible G23 validator distribution
+
+The candidate repository now contains `tools/package_uf_g23_validator_distribution.py`. It builds a deterministic, standard-library-only ZIP containing exactly the standalone G23 readback validator, the separate G23 signing utility, and a machine-readable inventory with per-file SHA-256 values. It excludes candidate runtime code and all private keys. The archive is a transport package, not a trust anchor.
+
+Build it from the exact reviewed source revision:
+
+```sh
+python UNIVERSAL_TECHNOLOGY_FACTORY/tools/package_uf_g23_validator_distribution.py \
+  --root UNIVERSAL_TECHNOLOGY_FACTORY \
+  --output /secure-output/uf-g23-validator-distribution.zip
+sha256sum /secure-output/uf-g23-validator-distribution.zip
+```
+
+The builder prints the archive SHA-256, size, inventory SHA-256 and the mandatory `REQUIRES_OUT_OF_BAND_SHA256_PIN` status. The independent G23 authority must inspect the source, reproduce the archive, compare the digest through an authenticated channel, and pin that digest outside the candidate repository before relying on this distribution. A digest copied only from the candidate PR, its workflow, or its artifact metadata is not an independent trust decision. The G23 evaluator must record the pinned distribution digest and use it as `--validator-trust-root-sha`. The distribution builder itself is not the validator and its PASS does not establish trust.
+
 ## Evidence acquisition and G23
 
 1. Select the exact completed UF specification workflow run for the candidate commit under review. Do not mix evidence from different runs or commits.
@@ -24,7 +39,7 @@ A producer CI pass is not an independent audit. A test-generated RSA key is not 
    - `bundle-index.json`
    - `evidence-reports/` containing exactly the 24 canonical report files.
 4. Verify the bundle-index self-hash, candidate commit, manifest digest, and 24 raw report hashes. The G23 validator independently repeats the critical raw-file checks against the manifest.
-5. Obtain `validate_uf_g23_release.py` and `sign_uf_g23_report.py` from a separately trusted, pinned validator distribution. Do not rely only on a copy supplied by the candidate branch. Record the validator distribution's SHA-256 as the out-of-band validator trust-root value.
+5. Obtain the reproducible validator distribution described above through a separately trusted channel. Do not rely only on a copy supplied by the candidate branch. Record the independently pinned distribution SHA-256 as the out-of-band validator trust-root value.
 6. Run the G23 readback without checking out, importing or executing the candidate repository:
 
 ```sh
