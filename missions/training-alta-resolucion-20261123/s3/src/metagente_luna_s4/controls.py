@@ -777,6 +777,8 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     # NORMAL-case oracle verdict. FAIL means the executor ran and the normal
     # oracle rejected this control input; the observed control may still pass.
     control_completed = status in {"EXECUTED", "FAIL"}
+    if expect.startswith("text-unicode-"):
+        return control_completed and status == "EXECUTED"
 
     if expect.startswith("d07-store-"):
         parts = expect.split("-")
