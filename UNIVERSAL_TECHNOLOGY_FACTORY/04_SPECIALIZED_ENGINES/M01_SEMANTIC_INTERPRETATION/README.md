@@ -10,7 +10,7 @@ Estado de certificación: **NOT_CERTIFIED**
 - Corpus bilingüe inglés/español con particiones TRAIN y VALIDATION sin solapamiento.
 - Vocabulario e IDF derivados exclusivamente de registros TRAIN.
 - Factorización SVD truncada para proyectar documentos y solicitudes en un espacio semántico latente.
-- Prototipos de intención y familia construidos únicamente con vectores TRAIN.
+- Clasificadores softmax supervisados para intención y familia, entrenados únicamente con vectores TRAIN y regularización L2.
 - Validación held-out sobre registros no usados en vocabulario, IDF, componentes ni prototipos.
 - Clasificación por similitud coseno, margen, cobertura de vocabulario y evidencia por cláusula.
 - Identidad del artefacto derivada del SHA-256 del corpus y la configuración del modelo.
