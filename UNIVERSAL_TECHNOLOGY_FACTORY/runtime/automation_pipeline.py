@@ -319,6 +319,8 @@ def run_automation(workspace: Path, workflow_path: Path, authorization: dict[str
         "size_bytes": len(artifact_bytes),
         "sha256": hashlib.sha256(artifact_bytes).hexdigest(),
     }
+    # Recompute over the complete receipt, excluding the previous pre-artifact digest.
+    result.pop("receipt_sha256", None)
     result["receipt_sha256"] = hashlib.sha256(_canonical(result)).hexdigest()
     if success:
         processed = dict(ledger["processed_events"])
