@@ -17,6 +17,7 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from review_uf_g24_certification import create_review
 
 
 def canonical(value: Any) -> bytes:
@@ -95,6 +96,10 @@ def extract_public_key(private_key: Path) -> tuple[str, int]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--review", type=Path, required=True)
+    parser.add_argument("--g23-report", type=Path, required=True)
+    parser.add_argument("--g23-trust-store", type=Path, required=True)
+    parser.add_argument("--m17-receipt", type=Path, required=True)
+    parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--private-key", type=Path, required=True)
     parser.add_argument("--key-id", required=True)
     parser.add_argument("--certificate-out", type=Path, required=True)
@@ -103,6 +108,12 @@ def main() -> int:
     if not re.fullmatch(r"[A-Za-z0-9._-]{1,128}", args.key_id):
         raise SystemExit("G24 key-id must use 1..128 ASCII letters, digits, dot, underscore or hyphen")
     review = load_review(args.review)
+    recomputed = create_review(
+        args.g23_report, args.g23_trust_store, args.m17_receipt, args.manifest,
+        review["authority_identity"], review["authority_scope"],
+    )
+    if recomputed != review:
+        raise SystemExit("G24 review does not match an independent revalidation of the supplied G23, M17 and manifest evidence")
     if args.key_id == review["g23_signer_key_id"]:
         raise SystemExit("G24 key ID must not reuse the G23 signer key ID")
     modulus_hex, exponent = extract_public_key(args.private_key)
