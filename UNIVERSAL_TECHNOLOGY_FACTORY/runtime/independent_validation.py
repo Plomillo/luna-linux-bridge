@@ -175,6 +175,29 @@ def _validate_newc(path: Path) -> dict[str, Any]:
     }
 
 
+def _contained_regular_file(root: Path, relative: Path, label: str) -> Path:
+    """Resolve a workspace file without following any symlink component."""
+    if relative.is_absolute() or not relative.parts or any(part in {"", ".", ".."} for part in relative.parts):
+        raise IndependentValidationError(f"{label} path is not a safe relative path")
+    cursor = root
+    for index, part in enumerate(relative.parts):
+        cursor = cursor / part
+        try:
+            metadata = cursor.lstat()
+        except OSError as exc:
+            raise IndependentValidationError(f"{label} is missing or unreadable: {relative.as_posix()}") from exc
+        if stat.S_ISLNK(metadata.st_mode):
+            raise IndependentValidationError(f"{label} contains a symbolic-link component: {relative.as_posix()}")
+        if index < len(relative.parts) - 1 and not stat.S_ISDIR(metadata.st_mode):
+            raise IndependentValidationError(f"{label} parent is not a directory: {relative.as_posix()}")
+        if index == len(relative.parts) - 1 and not stat.S_ISREG(metadata.st_mode):
+            raise IndependentValidationError(f"{label} is not a regular file: {relative.as_posix()}")
+    resolved = cursor.resolve(strict=True)
+    if root not in resolved.parents:
+        raise IndependentValidationError(f"{label} escapes the workspace: {relative.as_posix()}")
+    return resolved
+
+
 def _read_strict_json(path: Path) -> Any:
     try:
         return json.loads(
@@ -234,12 +257,13 @@ def validate_functional_evidence(
             or not isinstance(authorization.get("authorization_id"), str)
             or not authorization["authorization_id"].strip()):
         raise IndependentValidationError("independent validation authorization does not bind this mission and operation")
-    evidence_relative = evidence_path.relative_to(root)
-    if evidence_relative.is_absolute() or ".." in evidence_relative.parts:
-        raise IndependentValidationError("functional evidence path escapes workspace")
-    evidence_file = root / evidence_relative
-    if evidence_file.is_symlink() or not evidence_file.is_file():
-        raise IndependentValidationError("functional evidence is missing or is a symbolic link")
+    try:
+        evidence_relative = evidence_path.relative_to(root)
+    except ValueError as exc:
+        raise IndependentValidationError("functional evidence path escapes workspace") from exc
+    if not evidence_relative.parts or evidence_relative.parts[0] != "evidence":
+        raise IndependentValidationError("functional evidence must reside under evidence/")
+    evidence_file = _contained_regular_file(root, evidence_relative, "functional evidence")
     persisted = _read_strict_json(evidence_file)
     if persisted != expected_receipt:
         raise IndependentValidationError("persisted functional receipt differs from orchestrator-returned receipt")
@@ -273,9 +297,9 @@ def validate_functional_evidence(
     checked = []
     for declared_path, record in sorted(candidates.items()):
         relative = _safe_relative(declared_path)
-        output_file = root / relative
-        if output_file.is_symlink() or not output_file.is_file() or root not in output_file.resolve().parents:
-            raise IndependentValidationError(f"functional output is missing or unsafe: {declared_path}")
+        if not relative.parts or relative.parts[0] != "artifacts":
+            raise IndependentValidationError(f"functional output must reside under artifacts/: {declared_path}")
+        output_file = _contained_regular_file(root, relative, "functional output")
         raw = output_file.read_bytes()
         digest = hashlib.sha256(raw).hexdigest()
         if record.get("sha256") != digest:
