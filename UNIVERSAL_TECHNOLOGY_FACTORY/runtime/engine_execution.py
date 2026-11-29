@@ -1013,6 +1013,8 @@ def _execute_m01(payload: dict[str, Any]) -> dict[str, Any]:
             "request_token_count": encoded["request_token_count"],
             "out_of_vocabulary_ratio": encoded["out_of_vocabulary_ratio"],
             "model_validation_metrics": encoded["model_validation_metrics"],
+            "model_validation_metrics_provenance": "ARTIFACT_DECLARED_NOT_INDEPENDENTLY_RECOMPUTED",
+            "training_evidence_provenance": encoded["training_evidence_provenance"],
             "training_corpus_sha256": encoded["corpus_sha256"],
         })
         return result
