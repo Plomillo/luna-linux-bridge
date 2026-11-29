@@ -273,3 +273,15 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
 ```
 
 Input requires a title, language, ordered sections and source registry. Each section's citation IDs must resolve to declared source IDs; source URIs must be absolute HTTP(S). M09 validates the structural schema and M16 packages Markdown, HTML, source registry and output manifest. HTML body/title/headings are escaped; raw HTML is not interpreted. Outputs are written under `artifacts/document/` and evidence under `evidence/document-render-receipt.json`. The renderer supports structured plain text and simple hyphen lists, not full CommonMark, DOCX or PDF; source content is not fetched or verified.
+
+## F08 pinned container topology
+
+Generate an infrastructure package from a declarative services graph:
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
+  workspaces/UF-PROJ-0008 BUILD_CONTAINER_TOPOLOGY infra-auth.json \
+  --input topology.json
+```
+
+Each service declares a unique ID, a container image pinned by `@sha256:`, dependencies, host/container ports, CPU millicores, memory MB, and provided/required interface versions. The input also declares aggregate CPU/memory budgets. M03 resolves dependency order, M11 checks exact interface versions, M15 performs heuristic threat screening, and M16 packages Compose YAML, topology and threat-screen artifacts. The pipeline blocks invalid images, duplicate host ports, budget overruns and incompatible interfaces. It writes a package under `artifacts/infrastructure/` and evidence receipt. M15's security review is always retained as `REVIEW_REQUIRED`. No image is pulled, no cluster is contacted and no infrastructure is provisioned.
