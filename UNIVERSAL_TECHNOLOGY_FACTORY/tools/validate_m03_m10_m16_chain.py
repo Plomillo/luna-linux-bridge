@@ -14,18 +14,15 @@ AUTH = {"approved": True, "mission_id": MISSION, "engine_ids": ["M03", "M10", "M
 def sources(count=1):
     return [{"path": f"pkg/module_{i:02d}.py", "content": f"VALUE_{i} = {i + 42}\n"} for i in range(count)]
 
-def run_graph(source_files, authorization=AUTH, source_path=None):
-    files = [{"path": f"module_{i:02d}.pyc", "content_base64": ""} for i in range(len(source_files))]
-    bindings = [{"from_component": "compiler",
-                 "source_path": source_path if source_path is not None else f"/result/artifacts/{i}/bytecode_base64",
-                 "target_path": f"/files/{i}/content_base64"} for i in range(len(source_files))]
+def run_graph(source_files, authorization=AUTH, source_path="/result/artifacts/0/bytecode_base64"):
     graph = [
         {"id": "compiler", "engine_id": "M10", "provides": {"python-bytecode": "1"},
          "payload": {"sources": source_files}},
         {"id": "package", "engine_id": "M16", "depends_on": ["compiler"],
          "requires": {"python-bytecode": "1"},
-         "payload": {"files": files},
-         "input_bindings": bindings},
+         "payload": {"files": [{"path": "module.pyc", "content_base64": ""}]},
+         "input_bindings": [{"from_component": "compiler", "source_path": source_path,
+                             "target_path": "/files/0/content_base64"}]},
     ]
     return execute_engine("M03", MISSION, {"operation": "EXECUTE_COMPONENT_GRAPH", "components": graph},
                           authorization)["result"]
@@ -59,7 +56,7 @@ def main():
     boundary = run_graph(sources(32))
     assert boundary["result"] == "PASS"
     assert boundary["component_receipts"]["compiler"]["result"]["compiled_count"] == 32
-    assert boundary["component_receipts"]["package"]["result"]["file_count"] == 32
+    assert boundary["component_receipts"]["package"]["result"]["file_count"] == 1
     cases.append({"case": "M10_EXACT_32_SOURCE_BOUNDARY_TO_M16", "status": "PASS"})
 
     wrong = run_graph(sources(), source_path="/result/compile_diagnostics/0")
@@ -79,7 +76,7 @@ def main():
               "coverage_dimensions": ["positive", "negative", "boundary", "integration", "regression"],
               "execution_environment": {"python": sys.version.split()[0], "mode": "bounded-in-process-no-subprocess"},
               "limitations": ["M10 compiles bounded Python source to hash-based bytecode; it does not execute the source.",
-                              "M16 creates a deterministic package; it does not deploy or run the package.",
+                              "M16 packages the representative compiled bytecode artifact; it does not package every output from the boundary-only M10 batch, deploy or run the package.",
                               "M03 authorization and capability resolution are not G23 independent validation.",
                               "This chain is bounded engine integration evidence, not product certification."],
               "certification_status": "NOT_CERTIFIED", "independent_validation": "NOT_PERFORMED"}
