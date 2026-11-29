@@ -10,8 +10,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
+UF_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(UF_ROOT))
 from runtime.data_pipeline import DataPipelineError, ingest_and_validate_dataset
 from runtime.engine_execution import EngineExecutionError, execute_engine
 
