@@ -78,7 +78,7 @@ def _validate_zip(path: Path) -> dict[str, Any]:
 
 def _elf_metadata(payload: bytes) -> dict[str, Any]:
     """Extract bounded ELF dynamic dependencies and search paths."""
-    if len(payload) < 64 or payload[:4] != b"\\x7fELF":
+    if len(payload) < 64 or payload[:4] != b"\x7fELF":
         raise IndependentValidationError("ELF image is truncated or has invalid magic")
     elf_class, encoding, ident_version = payload[4], payload[5], payload[6]
     if elf_class not in {1, 2} or encoding not in {1, 2} or ident_version != 1:
@@ -112,11 +112,11 @@ def _elf_metadata(payload: bytes) -> dict[str, Any]:
     needed, rpath, runpath = [], [], []
     if not dynamics:
         return {
-        "needed_libraries": needed, "rpath": rpath, "runpath": runpath,
-        "elf_class": 32 if elf_class == 1 else 64,
-        "elf_machine": machine,
-        "elf_endianness": "little" if encoding == 1 else "big",
-    }
+            "needed_libraries": needed, "rpath": rpath, "runpath": runpath,
+            "elf_class": 32 if elf_class == 1 else 64,
+            "elf_machine": machine,
+            "elf_endianness": "little" if encoding == 1 else "big",
+        }
     off, size = dynamics[0]
     fmt = endian + ("iI" if elf_class == 1 else "qQ")
     step = struct.calcsize(fmt)
@@ -198,6 +198,9 @@ def _resolve_elf_dependency_closure(root_payload: bytes, root_path: str, by_path
             raise IndependentValidationError("ELF dependency closure exceeds the 512-object safety limit")
         visited.add(object_path)
         dynamic = _elf_metadata(payload)
+        actual_abi = (dynamic["elf_class"], dynamic["elf_machine"], dynamic["elf_endianness"])
+        if actual_abi != expected_abi:
+            raise IndependentValidationError(f"ELF dependency ABI mismatch: {object_path} has {actual_abi}, expected {expected_abi}")
         parent = str(Path(object_path).parent)
         if parent == ".":
             parent = ""
