@@ -149,7 +149,7 @@ def run_product_pipeline(
     fd, temporary_manifest = tempfile.mkstemp(prefix=".uf-manifest-", dir=root)
     try:
         with os.fdopen(fd, "wb") as stream:
-            stream.write(json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8") + b"\\n")
+            stream.write(json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8") + b"\n")
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(temporary_manifest, manifest_path)
