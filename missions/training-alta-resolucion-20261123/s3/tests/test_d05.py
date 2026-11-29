@@ -189,3 +189,21 @@ def test_d05_environment_variable_is_child_scoped_and_secret_free():
             expectation = f"d05-0233-{variant}"
             assert controls.accepts(expectation, observed, "EXECUTED")
             assert _independent_control_accepts(expectation, observed, "EXECUTED")
+
+
+def test_mount_namespace_probe_attempts_isolation_and_records_permissions():
+    from metagente_luna_s3.d05_exec import os_probe
+    from metagente_luna_s3.d05_oracle import os_probe_oracle
+    normal_args={"case_id":"MGL5-INF-0220","variant":"normal","fixture":{"seed":220}}
+    normal=os_probe(**normal_args)
+    verdict=os_probe_oracle(normal_args,normal)
+    assert normal["case_id"]=="MGL5-INF-0220"
+    assert "namespace_diff_verified" in normal
+    assert "permission_blocked" in normal
+    assert verdict["ok"] is (normal.get("namespace_diff_verified") is True)
+    negative_args={"case_id":"MGL5-INF-0220","variant":"negative","fixture":{"seed":220}}
+    negative=os_probe(**negative_args)
+    assert os_probe_oracle(negative_args,negative)["ok"] is True
+    boundary_args={"case_id":"MGL5-INF-0220","variant":"boundary","fixture":{"seed":220}}
+    boundary=os_probe(**boundary_args)
+    assert os_probe_oracle(boundary_args,boundary)["ok"] is True
