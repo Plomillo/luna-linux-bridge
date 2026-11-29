@@ -1895,6 +1895,5 @@ class DataProfilingTests(unittest.TestCase):
             for name in ("dataset.json", "dataset-profile.json", "dataset-profile-package.zip"):
                 self.assertIn("artifacts/data/" + name, manifest["artifact_hashes"])
 
-
 if __name__ == "__main__":
     unittest.main()
