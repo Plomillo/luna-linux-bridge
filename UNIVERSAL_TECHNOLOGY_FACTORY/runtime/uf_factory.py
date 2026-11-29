@@ -630,7 +630,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"UF WORKSPACE VALIDATION: {report['result']} ({len(report['checked_artifacts'])} artifacts)")
             print("Execution: LOCKED | Certification: NOT_CERTIFIED")
         return 0
-    except (OSError, json.JSONDecodeError, MissionError) as exc:
+    except (OSError, json.JSONDecodeError, MissionError, ValueError) as exc:
         print(f"UF FAIL-CLOSED: {exc}", file=sys.stderr)
         return 2
 
