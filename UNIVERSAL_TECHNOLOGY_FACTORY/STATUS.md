@@ -18,7 +18,7 @@ Rama: `uf/axiomatic-foundation-v1`
 | Modalidades O01–O05 | SPECIFIED |
 | Procesadores deterministas limitados M01–M27 | IMPLEMENTED — 27/27; CI 55/55 PASS |
 | Ejecución especializada completa M01–M27 | NOT IMPLEMENTED |
-| Ejecución real de pipelines | IMPLEMENTED — 14 verticales por familia, con alcance acotado |
+| Ejecución real de pipelines | IMPLEMENTED — 14 verticales por familia, con alcance acotado |\n| Segunda pasada de evidencia/artefactos | IMPLEMENTED — recibos, hashes, ZIP, JSON y CPIO |
 | Certificación funcional de UF | NOT CERTIFIED |
 
 ## Límite de esta iteración
@@ -342,3 +342,17 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Pruebas: archivo y contenido, reproducibilidad byte a byte, ausencia de /init, symlink, autorización y orquestación con sellado.
 - Límite: no incluye kernel, resolvedor de dependencias, construcción de EFI/ISO, arranque QEMU ni prueba de bootability. El recibo conserva `bootability_verified=false`.
 - CI de esta nueva tranche pendiente.
+
+## Segunda pasada de validación de evidencia — implementación transversal
+
+- Añadido `runtime/independent_validation.py`, integrado en el orquestador común.
+- Relee el recibo persistido, exige igualdad con el resultado funcional retornado, verifica SHA-256 canónico, misión, prefijo de operación y autorización exacta.
+- Recorre todos los outputs declarados en `outputs` y `artifact`, comprueba rutas contenidas, tamaño y SHA-256.
+- Reabre cada ZIP, valida CRC, nombres duplicados, traversal, enlaces/special entries y tamaño total expandido.
+- Reparsea JSON con rechazo de claves duplicadas y constantes no finitas; comprueba contenedor SARIF 2.1.0.
+- Revalida CPIO newc independientemente, incluyendo magic, cabeceras, nombres, tipos de archivo, tamaños, trailer e inclusión de `init`.
+- El orquestador registra todos los outputs (no solo el ZIP principal) en `project.manifest.json`, luego sella y valida el workspace.
+- Conserva separados el resultado funcional y el resultado de lectura de evidencias; `REVIEW_REQUIRED`, `FAIL`, `BLOCKED` y `DUPLICATE_SKIPPED` no se convierten en PASS funcional.
+- Pruebas añadidas para detección de manipulación de salida/recibo, outputs múltiples y replay idempotente.
+- Límite: verificador interno separado del productor, no auditor externo, no prueba semántica del producto ni certificación.
+- Validación CI de esta tranche pendiente.
