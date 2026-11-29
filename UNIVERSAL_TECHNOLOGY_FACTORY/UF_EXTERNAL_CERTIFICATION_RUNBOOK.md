@@ -99,6 +99,10 @@ python review_uf_g24_certification.py \
 ```sh
 python sign_uf_g24_certificate.py \
   --review /secure-output/uf-g24-review.json \
+  --g23-report /secure-input/uf-g23-readback-signed.json \
+  --g23-trust-store /secure-input/m17-g23-trust-store.json \
+  --m17-receipt /secure-input/uf-m17-verification-receipt.json \
+  --manifest /secure-input/uf-release-evidence-manifest.json \
   --private-key /secure-keystore/uf-g24-private.pem \
   --key-id <G24_AUTHORITY_KEY_ID> \
   --certificate-out /secure-output/uf-g24-certificate.json \
