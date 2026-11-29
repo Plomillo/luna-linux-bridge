@@ -436,3 +436,9 @@ The persisted newc reader extracts `DT_NEEDED`, `DT_RPATH` and `DT_RUNPATH` from
 The current offline search policy uses object `RUNPATH` or `RPATH`, then `/lib`, `/lib64`, `/usr/lib` and `/usr/lib64` inside the archive. `$ORIGIN` is expanded relative to the containing object. Unsupported dynamic tokens, unsafe/empty search components and unresolved dependencies fail closed.
 
 Scope limitation: this is a conservative archive-closure check, not a complete emulation of `ld.so`. It does not consult host `ld.so.cache`, environment variables, hardware-capability directories, linker namespaces, symbol-version compatibility, or arbitrary symlink chains; unsupported symlinked library layouts fail closed. A successful closure does not establish kernel ABI compatibility or bootability.
+
+### M02 traceable delivery planning
+
+M02 now accepts optional `deliverables`, `acceptance_criteria`, `verification_methods`, `dependencies`, `risks` and `milestones` in addition to the objective and constraints. It normalizes and bounds these lists, rejects duplicate normalized entries, and requires either one shared verification method or one method per acceptance criterion.
+
+The result includes stable step, deliverable, criterion and constraint-gate IDs; explicit `NOT_VERIFIED` criterion states; a completeness vector; and `missing_plan_elements`. Missing inputs remain missing: M02 does not invent deliverables, acceptance evidence, risks or dependencies. `COMPLETE_DRAFT` means all plan fields were supplied, not that the plan is validated or authorized. `execution_authorized` remains false.
