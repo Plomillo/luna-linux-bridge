@@ -94,7 +94,7 @@ def main():
                 raise SystemExit(f"evidence report is not passing: {name}")
         parsed[name] = report
         entries.append({"name": name, "sha256": hashlib.sha256(raw).hexdigest(),
-                        "size_bytes": len(raw), "result": report["result"],
+                        "size_bytes": len(raw), "result": status,
                         "validator": report.get("validator")})
     if missing:
         raise SystemExit("required evidence reports missing: " + ", ".join(missing))
