@@ -17,7 +17,7 @@ def storage_oracle(arguments: dict, observed: dict) -> dict:
             observed.get("all_locks_released") is expected_cycle,
             observed.get("waits_remaining") == ({} if expected_cycle else {"T1": "T2"}),
         ]
-    elif case_id == "MGL5-INF-0335":
+    elif case_id == "MGL5-INF-0339":\n        expected_divergence = variant == "normal"\n        expected_values = ["alpha", "beta"] if expected_divergence else ["", ""] if variant == "boundary" else ["alpha", "alpha"]\n        checks = [observed.get("both_committed") is True, observed.get("same_record_key") is True, observed.get("node_values") == expected_values, observed.get("divergence_detected") is expected_divergence, observed.get("empty_value_boundary") is (variant == "boundary")]\n    elif case_id == "MGL5-INF-0335":
         expected_corrupt = variant != "negative"
         checks = [
             observed.get("copy_only") is True,
