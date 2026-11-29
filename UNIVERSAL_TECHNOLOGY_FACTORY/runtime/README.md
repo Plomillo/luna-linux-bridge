@@ -369,3 +369,27 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
 ```
 
 The input contains `training_features`, `training_targets`, `validation_features` and `validation_targets`. Targets must be 0/1 and both classes must occur in each split. The runtime runs deterministic batch gradient descent with a fixed learning rate and L2 regularization, then computes holdout accuracy, precision, recall, F1 and confusion matrix. It packages the JSON model through M16 and records SHA-256 evidence. Limits: 2 MB input, 5000 train rows, 2000 validation rows and 64 numeric features. No feature scaling, categorical encoding, neural networks, GPU training or external framework is claimed.
+
+## F03 binary logistic classifier
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
+  workspaces/UF-PROJ-0030 TRAIN_LOGISTIC_CLASSIFIER classifier-auth.json \
+  --input binary-dataset.json
+```
+
+The JSON dataset must contain `training_features`, `training_targets`, `validation_features` and `validation_targets`, with optional `max_epochs` (1–5000). Targets are binary 0/1 and both classes must occur in each split. The bounded CPU trainer uses deterministic batch gradient descent with L2 regularization and evaluates the separate holdout set. Outputs are `artifacts/ai/logistic-model.json` and `artifacts/ai/logistic-model-package.zip`; the package is generated and verified by M16. Limits: 2 MB input, 5000 training rows, 2000 validation rows and 64 numeric features. No automatic feature scaling, categorical encoding, multiclass model, neural network, GPU training or serving endpoint is claimed.
+
+## F14 MP4 structural inspection
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
+  workspaces/UF-PROJ-0014 PROBE_MP4_VIDEO mp4-auth.json \
+  --input ./sample.mp4
+```
+
+The MP4 parser validates top-level and nested ISO-BMFF box boundaries, movie/media headers, timing-table/sample-count consistency, handlers, sample-entry codec tags and sample-size table bounds. It emits `artifacts/media/mp4-probe.json` and a hash-bound evidence receipt. Maximum input: 100 MB; 1–32 tracks. Metadata inspection only: no frame decoding, rendering, transcoding, audio/video synchronization analysis, or codec conformance claim.
+
+## Independent pipeline readback
+
+After each registered family operation, orchestration reopens the persisted functional receipt and its declared output files with `runtime/independent_validation.py`. It verifies mission/operation authorization, receipt self-hash, output hashes/sizes, ZIP CRC and safe member paths, CPIO structure, strict JSON and SARIF 2.1.0 envelope. It emits `evidence/independent-validation-report.json`. This is an internal second implementation, not a third-party audit or semantic product certification.
