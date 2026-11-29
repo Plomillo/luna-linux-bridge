@@ -814,7 +814,7 @@ class SecurityPipelineTests(unittest.TestCase):
             self.assertEqual(receipt["functional_result"], "REVIEW_REQUIRED")
             self.assertEqual(receipt["workspace_integrity"]["result"], "PASS")
             manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
-            self.assertIn("security/scan-results.sarif", manifest["artifact_hashes"])
+            self.assertIn("artifacts/security/scan-results.sarif", manifest["artifact_hashes"])
             self.assertEqual(manifest["pipeline_executions"][-1]["result"], "REVIEW_REQUIRED")
             self.assertFalse(manifest["execution_authorized"])
             self.assertTrue((workspace / "evidence" / "orchestrator-receipt.json").is_file())
