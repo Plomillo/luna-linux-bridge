@@ -1,0 +1,15 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "UseOnlyTheG23NonExportableSigningKey",
+      "Effect": "Allow",
+      "Action": [
+        "kms:DescribeKey",
+        "kms:GetPublicKey",
+        "kms:Sign"
+      ],
+      "Resource": "REPLACE_WITH_G23_KMS_KEY_ARN"
+    }
+  ]
+}
