@@ -190,8 +190,74 @@ def http_probe(case_id: str, variant: str, fixture: dict) -> dict:
             status = int(status_line.split()[1]) if len(status_line.split()) > 1 else 0
             observed.update({"status": status, "declared_length": declared, "actual_length": len(payload), "length_mismatch": declared != len(payload), "body_hex": response_body.hex(), "raw_request_hex": raw_request.hex()})
         elif case_id == "MGL5-INF-0277":
-            status, headers, body = request("GET", "/chunked")
-            observed.update({"status": status, "headers": headers, "body_hex": body.hex(), "decoded": body.decode("utf-8", "replace"), "chunked_header": headers.get("transfer-encoding") == "chunked", "three_chunks_fixture": True, "trailer_fixture": "X-Fixture-Checksum"})
+            import socket
+            raw_request = b"GET /chunked HTTP/1.1" + bytes([13, 10]) + b"Host: 127.0.0.1" + bytes([13, 10]) + b"Connection: close" + bytes([13, 10, 13, 10])
+            client = socket.create_connection((host, port), timeout=float(fixture.get("timeout_seconds", 2)))
+            client.sendall(raw_request)
+            response_data = bytearray()
+            while True:
+                part = client.recv(4096)
+                if not part:
+                    break
+                response_data.extend(part)
+            client.close()
+            response_head, separator, wire_body = bytes(response_data).partition(bytes([13, 10, 13, 10]))
+            status_line = response_head.split(bytes([13, 10]), 1)[0].decode("ascii", "replace")
+            status_parts = status_line.split()
+            status = int(status_parts[1]) if len(status_parts) > 1 else 0
+            headers = {}
+            for header_line in response_head.split(bytes([13, 10]))[1:]:
+                name, colon, value = header_line.partition(b":")
+                if colon:
+                    headers[name.decode("ascii", "replace").lower()] = value.strip().decode("ascii", "replace")
+            cursor = 0
+            decoded = bytearray()
+            chunk_sizes = []
+            trailers = {}
+            framing_valid = bool(separator)
+            while framing_valid:
+                line_end = wire_body.find(bytes([13, 10]), cursor)
+                if line_end < 0:
+                    framing_valid = False
+                    break
+                size_token = wire_body[cursor:line_end].split(b";", 1)[0]
+                try:
+                    chunk_size = int(size_token, 16)
+                except ValueError:
+                    framing_valid = False
+                    break
+                cursor = line_end + 2
+                if chunk_size == 0:
+                    while True:
+                        trailer_end = wire_body.find(bytes([13, 10]), cursor)
+                        if trailer_end < 0:
+                            framing_valid = False
+                            break
+                        trailer_line = wire_body[cursor:trailer_end]
+                        cursor = trailer_end + 2
+                        if not trailer_line:
+                            break
+                        name, colon, value = trailer_line.partition(b":")
+                        if not colon:
+                            framing_valid = False
+                            break
+                        trailers[name.decode("ascii", "replace").lower()] = value.strip().decode("ascii", "replace")
+                    break
+                chunk_end = cursor + chunk_size
+                if chunk_end + 2 > len(wire_body) or wire_body[chunk_end:chunk_end + 2] != bytes([13, 10]):
+                    framing_valid = False
+                    break
+                chunk_sizes.append(chunk_size)
+                decoded.extend(wire_body[cursor:chunk_end])
+                cursor = chunk_end + 2
+            observed.update({
+                "status": status, "headers": headers, "body_hex": bytes(decoded).hex(),
+                "decoded": bytes(decoded).decode("utf-8", "replace"),
+                "chunked_header": headers.get("transfer-encoding") == "chunked",
+                "three_chunks_fixture": len(chunk_sizes) == 3, "chunk_sizes": chunk_sizes,
+                "trailer_fixture": "X-Fixture-Checksum", "trailers": trailers,
+                "framing_valid": framing_valid, "raw_response_hex": bytes(response_data).hex(),
+            })
         elif case_id == "MGL5-INF-0272":
             status, headers, body = request("GET", "/json")
             try:
