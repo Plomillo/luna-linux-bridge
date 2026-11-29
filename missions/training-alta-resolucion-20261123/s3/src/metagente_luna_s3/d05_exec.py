@@ -942,7 +942,9 @@ except MemoryError:
         return {"case_id": case_id, "variant": variant, **_path_probe(variant)}
     if case_id == "MGL5-INF-0235":
         libraries = fixture.get("libraries", ["libc.so.6", "libmgl5-absent.so"])
-        valid_name = lambda name: isinstance(name, str) and re.fullmatch(r"lib[A-Za-z0-9_.+-]+\.so(?:\.[0-9]+)*", name)
+        def valid_name(name: object) -> bool:
+            return isinstance(name, str) and re.fullmatch(r"lib[A-Za-z0-9_.+-]+\.so(?:\.[0-9]+)*", name) is not None
+
         if not isinstance(libraries, list) or not libraries or not all(valid_name(name) for name in libraries):
             return {"case_id": case_id, "variant": variant, "rejected": True, "reason": "invalid_library_names", "tool_available": False, "found": [], "missing": libraries if isinstance(libraries, list) else []}
         try:
