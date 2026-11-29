@@ -1,3 +1,6 @@
+import contextlib
+import io
+import json
 import os
 import sys
 import tempfile
@@ -9,6 +12,7 @@ UF_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(UF_ROOT))
 
 from runtime.isolated_acceptance import IsolationError, _build_command, _resolve_image, run_acceptance_suite
+from runtime.uf_factory import main as uf_main
 
 
 class IsolatedAcceptancePolicyTests(unittest.TestCase):
@@ -57,6 +61,17 @@ class IsolatedAcceptancePolicyTests(unittest.TestCase):
             with patch.dict(os.environ, {"UF_ACCEPTANCE_SANDBOX_IMAGE": "python@sha256:" + "a" * 64}):
                 with self.assertRaisesRegex(IsolationError, "must not be a symbolic link"):
                     run_acceptance_suite(link)
+
+    def test_factory_cli_exposes_isolated_acceptance_and_returns_evidence(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            report = {"result": "PASS", "runner": "UF-DOCKER-ACCEPTANCE-V1"}
+            output = io.StringIO()
+            with patch("runtime.isolated_acceptance.run_acceptance_suite", return_value=report) as runner:
+                with contextlib.redirect_stdout(output):
+                    code = uf_main(["isolated-acceptance", temporary])
+            self.assertEqual(code, 0)
+            runner.assert_called_once()
+            self.assertEqual(json.loads(output.getvalue()), report)
 
     def test_rejects_unbounded_timeout_and_output_limit(self):
         with tempfile.TemporaryDirectory() as temporary:
