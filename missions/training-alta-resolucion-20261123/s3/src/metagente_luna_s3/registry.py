@@ -41,6 +41,8 @@ from metagente_luna_s3 import (
     d06_http_oracle,
     d06_tcp_exec,
     d06_tcp_oracle,
+    d07_database_exec,
+    d07_database_oracle,
     d10_git_exec,
     d10_git_oracle,
     format_exec,
@@ -862,3 +864,21 @@ REGISTRY["d06_http_probe"] = _cap(
 EXECUTORS["d06_http_probe"] = d06_http_exec.http_probe
 ORACLES["d06_http_probe_independent"] = d06_http_oracle.http_probe_oracle
 ORACLES["d06_http_probe"] = d06_http_oracle.http_probe_oracle
+
+
+_D07_DATABASE_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-03(01|02|03|04|05|06|07|09)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d07_database_probe"] = _cap(
+    "d07_database_probe", "d07_database_probe_independent", _D07_DATABASE_SCHEMA
+)
+EXECUTORS["d07_database_probe"] = d07_database_exec.database_probe
+ORACLES["d07_database_probe_independent"] = d07_database_oracle.database_probe_oracle
+ORACLES["d07_database_probe"] = d07_database_oracle.database_probe_oracle
