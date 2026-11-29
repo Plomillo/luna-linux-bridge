@@ -42,7 +42,7 @@ def main() -> int:
         "workflow_run_id": os.environ.get("GITHUB_RUN_ID"),
         "workflow_run_number": os.environ.get("GITHUB_RUN_NUMBER"),
     }
-    encoded_report = json.dumps(report, sort_keys=True, indent=2) + "\\n"
+    encoded_report = json.dumps(report, sort_keys=True, indent=2) + "\n"
     print(encoded_report)
     if args.evidence_out:
         args.evidence_out.parent.mkdir(parents=True, exist_ok=True)
