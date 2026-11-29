@@ -124,3 +124,10 @@ Additional engine-specific records:
 - M17: `CLM-NNN` claims with no invented evidence and `EVIDENCE_REQUIRED`.
 
 These are traceability and planning improvements. They do not certify specialized operations, execute stage plans, or replace independent acceptance.
+
+### Additional bounded execution hardening
+
+- **M05:** deterministic newc initramfs construction from supplied files/directories; safe paths, explicit modes, executable top-level /init, manifest and SHA-256; independent readback parser test. Bootability remains unverified.
+- **M06:** model artifact names must be unique safe relative paths; traversal and absolute names are rejected before integrity acceptance.
+- **M07:** requested/allowed/denied tool lists and individual names have explicit bounds; default-deny semantics remain unchanged and no tools are invoked.
+- **M13:** metric regression checks now accept explicit per-metric direction (lower_is_better or higher_is_better); unspecified metrics retain the legacy lower-is-better default. Unknown metric names and invalid directions fail closed.
