@@ -26,6 +26,7 @@ from metagente_luna_s4.d06_dns_batch import CASES as D06_DNS
 from metagente_luna_s4.d06_http_batch import CASES as D06_HTTP
 from metagente_luna_s4.d06_tcp_batch import CASES as D06_TCP
 from metagente_luna_s4.d10_git_batch import CASES as D10_GIT
+from metagente_luna_s4.d07_database_batch import CASES as D07_DATABASE
 
 ROOT = Path(__file__).resolve().parents[4]
 SOURCE = ROOT / "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
@@ -41,7 +42,7 @@ def build() -> tuple[list[dict], dict]:
         match.group(1)
         for match in re.finditer(r"(?m)^\[(MGL5-INF-\d{4})\]", text)
     }
-    specs = D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6 + D03 + D03_ENGINEERING + D04_COMPILER + D04_BACKEND + D04_RUNTIME + D05 + D06_DNS + D10_GIT + D06_HTTP + D06_TCP
+    specs = D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6 + D03 + D03_ENGINEERING + D04_COMPILER + D04_BACKEND + D04_RUNTIME + D05 + D06_DNS + D10_GIT + D06_HTTP + D06_TCP + D07_DATABASE
     by_id: dict[str, dict] = {}
     duplicates: set[str] = set()
     for spec in specs:
