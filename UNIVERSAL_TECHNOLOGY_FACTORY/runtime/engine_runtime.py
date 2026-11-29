@@ -12,11 +12,12 @@ import re
 from datetime import datetime, timezone
 from typing import Any
 
-BOUNDED_EXECUTION_ENGINES = {"M01", "M02", "M03", "M04", "M05", "M06", "M07", "M08", "M09", "M10", "M11", "M12", "M13", "M14", "M15", "M16", "M17", "M18", "M19", "M20", "M21", "M22", "M23", "M24", "M25", "M26", "M27"}
+BOUNDED_EXECUTION_ENGINES = {"M03", "M09", "M10", "M14", "M17"}
+SEMANTIC_INFERENCE_ENGINES = {"M01"}
 
 
 ENGINE_SPECS: dict[str, dict[str, Any]] = {
-    "M01": {"name": "Semantic interpretation", "responsibility": "Understand requests, terminology and context", "inputs": ["request"], "outputs": ["normalized_request", "ambiguities", "intent_candidates", "family_candidates", "classification_status", "assumptions"]},
+    "M01": {"name": "Semantic interpretation", "responsibility": "Understand requests, terminology and context", "inputs": ["request"], "outputs": ["normalized_request", "ambiguities", "intent_candidates", "family_candidates", "classification_status", "classification_method", "semantic_model", "thresholds", "assumptions"]},
     "M02": {"name": "Architecture and planning", "responsibility": "Design a solution and decompose work into traceable delivery plans and explicit completeness gates", "inputs": ["objective", "constraints"], "optional_inputs": ["deliverables", "acceptance_criteria", "verification_methods", "dependencies", "risks", "milestones"], "outputs": ["architecture_outline", "work_breakdown", "delivery_plan", "assumptions"]},
     "M03": {"name": "Dependency management", "responsibility": "Inventory dependency graphs and verify capability providers only through declared dependency ancestry", "inputs": ["components"], "outputs": ["dependency_inventory", "compatibility_checks"]},
     "M04": {"name": "Software manufacturing", "responsibility": "Specify software implementation work", "inputs": ["software_requirements"], "outputs": ["software_build_spec", "test_spec", "work_order"]},
@@ -63,6 +64,8 @@ def list_engines() -> list[dict[str, Any]]:
             **spec,
             "adapter_status": "LIMITED_DETERMINISTIC_PROCESSOR_IMPLEMENTED",
             "execution_status": (
+                "BOUNDED_SEMANTIC_INFERENCE_AVAILABLE"
+                if engine_id in SEMANTIC_INFERENCE_ENGINES else
                 "BOUNDED_IN_PROCESS_EXECUTION_AVAILABLE"
                 if engine_id in BOUNDED_EXECUTION_ENGINES else "SPECIFICATION_PROCESSING_ONLY"
             ),
