@@ -8,7 +8,7 @@ import sqlite3
 import tempfile
 
 
-_CASES = {"MGL5-INF-0325", "MGL5-INF-0335"}
+_CASES = {"MGL5-INF-0325", "MGL5-INF-0335", "MGL5-INF-0339"}
 
 
 def storage_probe(case_id: str, variant: str, fixture: dict) -> dict:
@@ -39,6 +39,45 @@ def storage_probe(case_id: str, variant: str, fixture: dict) -> dict:
             "waits_remaining": waits,
             "all_locks_released": cycle and not waits,
         }
+
+    if case_id == "MGL5-INF-0339":
+        with tempfile.TemporaryDirectory(prefix="c05-d07-nodes-") as directory:
+            paths = [pathlib.Path(directory) / "node-a.sqlite", pathlib.Path(directory) / "node-b.sqlite"]
+            for path in paths:
+                connection = sqlite3.connect(path)
+                try:
+                    connection.execute("CREATE TABLE record(record_id TEXT PRIMARY KEY, value TEXT NOT NULL)")
+                    connection.commit()
+                finally:
+                    connection.close()
+            value_a = "alpha" if variant != "boundary" else ""
+            value_b = "beta" if variant == "normal" else value_a
+            def write(path: pathlib.Path, value: str) -> dict:
+                connection = sqlite3.connect(path, timeout=2.0)
+                try:
+                    connection.execute("INSERT INTO record VALUES('shared-key', ?)", (value,))
+                    connection.commit()
+                    return {"committed": True, "value": value}
+                finally:
+                    connection.close()
+            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+                future_a = pool.submit(write, paths[0], value_a)
+                future_b = pool.submit(write, paths[1], value_b)
+                writes = [future_a.result(), future_b.result()]
+            node_values = []
+            for path in paths:
+                connection = sqlite3.connect(path)
+                try:
+                    node_values.append(connection.execute("SELECT value FROM record WHERE record_id='shared-key'").fetchone()[0])
+                finally:
+                    connection.close()
+            return {
+                "case_id": case_id, "variant": variant,
+                "both_committed": all(item["committed"] for item in writes),
+                "same_record_key": True, "node_values": node_values,
+                "divergence_detected": node_values[0] != node_values[1],
+                "empty_value_boundary": variant == "boundary" and node_values == ["", ""],
+            }
 
     with tempfile.TemporaryDirectory(prefix="c05-d07-page-") as directory:
         source_path = pathlib.Path(directory) / "source.sqlite"
