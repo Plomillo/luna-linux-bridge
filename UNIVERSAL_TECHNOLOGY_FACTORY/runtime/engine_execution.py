@@ -723,6 +723,8 @@ def _execute_m26(payload: dict[str, Any]) -> dict[str, Any]:
     if format_code != 1 or bits_per_sample not in {8, 16, 24, 32}:
         raise EngineExecutionError("M26 only supports integer PCM WAV")
     expected_width = bits_per_sample // 8
+    if not 1 <= declared_channels <= 8 or declared_rate < 1:
+        raise EngineExecutionError("M26 WAV channel count or sample rate is outside supported bounds")
     if block_align != declared_channels * expected_width or byte_rate != declared_rate * block_align:
         raise EngineExecutionError("M26 WAV fmt block alignment or byte rate is inconsistent")
     if len(data_chunk) % block_align:
