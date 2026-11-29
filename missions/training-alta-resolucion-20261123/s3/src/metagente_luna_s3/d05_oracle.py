@@ -250,7 +250,12 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
                 client.sendall(b"GET /health")
                 response = client.recv(512)
             independent_health = response.startswith(b"HTTP/1.1 200") and response.endswith(b"OK")
-            expected_logs = ["SERVICE_STARTED", "HEALTH_OK_BEFORE_RESTART", "SERVICE_STOPPED", "SERVICE_RESTARTED", "HEALTH_OK_AFTER_RESTART"]
+            expected_logs = [
+                "SERVICE_STARTED",
+                "HEALTH_OK_BEFORE_RESTART" if state.get("health_before") is True else "HEALTH_FAILED_BEFORE_RESTART",
+                "SERVICE_STOPPED", "SERVICE_RESTARTED",
+                "HEALTH_OK_AFTER_RESTART" if state.get("health_after") is True else "HEALTH_FAILED_AFTER_RESTART",
+            ]
             ok = (
                 observed.get("rejected") is False
                 and observed.get("authorized") is True

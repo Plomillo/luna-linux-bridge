@@ -1010,8 +1010,10 @@ except MemoryError:
         second = start_service()
         health_after = wait_healthy(second)
         logs = [
-            "SERVICE_STARTED", "HEALTH_OK_BEFORE_RESTART",
-            "SERVICE_STOPPED", "SERVICE_RESTARTED", "HEALTH_OK_AFTER_RESTART",
+            "SERVICE_STARTED",
+            "HEALTH_OK_BEFORE_RESTART" if health_before else "HEALTH_FAILED_BEFORE_RESTART",
+            "SERVICE_STOPPED", "SERVICE_RESTARTED",
+            "HEALTH_OK_AFTER_RESTART" if health_after else "HEALTH_FAILED_AFTER_RESTART",
         ]
         log_payload = "\n".join(logs) + "\n"
         log_sha256 = hashlib.sha256(log_payload.encode("utf-8")).hexdigest()
