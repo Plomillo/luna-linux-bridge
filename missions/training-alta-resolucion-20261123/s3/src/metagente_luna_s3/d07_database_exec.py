@@ -1,4 +1,5 @@
 """Isolated SQLite-backed relational-schema and constraint probes for D07."""
+# ruff: noqa: I001
 from __future__ import annotations
 
 import pathlib
