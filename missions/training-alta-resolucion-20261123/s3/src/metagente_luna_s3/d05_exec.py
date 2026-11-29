@@ -887,6 +887,50 @@ def os_probe(case_id: str, variant: str, fixture: dict) -> dict:
         return {"case_id": case_id, "variant": variant, **_readonly_volume_probe(variant)}
     if case_id == "MGL5-INF-0221":
         return {"case_id": case_id, "variant": variant, **_memory_metrics_probe(variant)}
+    if case_id == "MGL5-INF-0222":
+        limit_bytes = fixture.get("memory_limit_bytes", 64 * 1024 * 1024)
+        allocation_bytes = fixture.get("allocation_bytes", 256 * 1024 * 1024)
+        if (not isinstance(limit_bytes, int) or isinstance(limit_bytes, bool)
+                or not isinstance(allocation_bytes, int) or isinstance(allocation_bytes, bool)):
+            return {"case_id": case_id, "variant": variant, "rejected": True, "reason": "invalid_memory_fixture", "process_spawned": False}
+        if variant == "negative" or limit_bytes < 32 * 1024 * 1024 or allocation_bytes <= 0:
+            return {"case_id": case_id, "variant": variant, "rejected": True, "reason": "invalid_memory_limit", "process_spawned": False}
+        if limit_bytes > 128 * 1024 * 1024 or allocation_bytes > 512 * 1024 * 1024:
+            return {"case_id": case_id, "variant": variant, "rejected": True, "reason": "memory_fixture_out_of_bounds", "process_spawned": False}
+        child = r'''import json, resource, sys
+limit = int(sys.argv[1])
+request = int(sys.argv[2])
+resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
+if request <= 8 * 1024 * 1024:
+    block = bytearray(request)
+    print(json.dumps({"limit_detected": False, "event": "NORMAL_COMPLETION"}))
+    raise SystemExit(0)
+blocks = []
+try:
+    while True:
+        blocks.append(bytearray(8 * 1024 * 1024))
+except MemoryError:
+    print(json.dumps({"limit_detected": True, "event": "MEMORY_LIMIT_EXHAUSTED"}))
+    raise SystemExit(86)
+'''
+        result = subprocess.run(
+            [sys.executable, "-c", child, str(limit_bytes), str(allocation_bytes)],
+            check=False, capture_output=True, text=True, timeout=10,
+        )
+        try:
+            child_event = json.loads(result.stdout.strip().splitlines()[-1])
+        except (json.JSONDecodeError, IndexError):
+            child_event = {"limit_detected": False, "event": "NO_VALID_CHILD_EVENT"}
+        signal_number = -result.returncode if result.returncode < 0 else None
+        return {
+            "case_id": case_id, "variant": variant, "rejected": False,
+            "process_spawned": True, "return_code": result.returncode,
+            "signal": signal_number, "memory_limit_bytes": limit_bytes,
+            "limit_detected": child_event.get("limit_detected") is True,
+            "event": child_event.get("event"),
+            "ordinary_crash": result.returncode not in {0, 86} or signal_number is not None,
+            "stderr_nonempty": bool(result.stderr),
+        }
     if case_id == "MGL5-INF-0223":
         return {"case_id": case_id, "variant": variant, **_swap_probe(variant)}
     if case_id == "MGL5-INF-0226":

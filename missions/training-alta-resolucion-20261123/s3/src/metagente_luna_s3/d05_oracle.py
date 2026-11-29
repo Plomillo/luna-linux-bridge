@@ -190,6 +190,14 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
             and metrics.get("VmSize", 0) > 0
         )
         return {"ok": ok, "method": "independent /proc/PID/status VmRSS and VmSize cross-check"}
+    if case_id == "MGL5-INF-0222":
+        if variant == "negative":
+            ok = (observed.get("rejected") is True and observed.get("reason") == "invalid_memory_limit" and observed.get("process_spawned") is False)
+        elif variant == "boundary":
+            ok = (observed.get("rejected") is False and observed.get("process_spawned") is True and observed.get("return_code") == 0 and observed.get("signal") is None and observed.get("limit_detected") is False and observed.get("event") == "NORMAL_COMPLETION" and observed.get("ordinary_crash") is False)
+        else:
+            ok = (observed.get("rejected") is False and observed.get("process_spawned") is True and observed.get("return_code") == 86 and observed.get("signal") is None and observed.get("limit_detected") is True and observed.get("event") == "MEMORY_LIMIT_EXHAUSTED" and observed.get("ordinary_crash") is False)
+        return {"ok": ok, "method": "parent-observed child exit status plus independent RLIMIT_AS event classification"}
     if case_id == "MGL5-INF-0223":
         if variant == "negative":
             ok = observed.get("source_readable") is False

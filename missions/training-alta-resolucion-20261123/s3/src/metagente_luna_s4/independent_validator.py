@@ -212,6 +212,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         "d05-0219-negative", "d05-0219-boundary",
         "d05-0218-negative", "d05-0218-boundary",
         "d05-0221-negative", "d05-0221-boundary",
+        "d05-0222-negative", "d05-0222-boundary",
         "d05-0223-negative", "d05-0223-boundary",
         "d05-0226-negative", "d05-0226-boundary",
         "d05-0234-negative", "d05-0234-boundary",
@@ -285,6 +286,10 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
                 and observed.get("vsz_kib") >= observed.get("rss_kib") >= 0
                 and observed.get("pid") == 1
             )
+        if case_id == "MGL5-INF-0222":
+            if variant == "negative":
+                return observed.get("rejected") is True and observed.get("reason") == "invalid_memory_limit" and observed.get("process_spawned") is False
+            return observed.get("rejected") is False and observed.get("process_spawned") is True and observed.get("return_code") == 0 and observed.get("event") == "NORMAL_COMPLETION" and observed.get("ordinary_crash") is False
         if case_id == "MGL5-INF-0223":
             return observed.get("source_readable") is False if variant == "negative" else observed.get("source_readable") is True and observed.get("header_valid") is True
         if case_id == "MGL5-INF-0226":

@@ -588,6 +588,8 @@ def _build() -> None:
     _add("MGL5-INF-0218", "boundary", "d05_os_probe", {"case_id": "MGL5-INF-0218", "variant": "boundary", "fixture": {"seed": 218, "mount_policy": "read-only", "payload_hex": ""}}, "d05-0218-boundary"),
     _add("MGL5-INF-0221", "negative", "d05_os_probe", {"case_id": "MGL5-INF-0221", "variant": "negative", "fixture": {"pid": 999999999, "seed": 221}}, "d05-0221-negative"),
     _add("MGL5-INF-0221", "boundary", "d05_os_probe", {"case_id": "MGL5-INF-0221", "variant": "boundary", "fixture": {"pid": 1, "seed": 221}}, "d05-0221-boundary"),
+    _add("MGL5-INF-0222", "negative", "d05_os_probe", {"case_id": "MGL5-INF-0222", "variant": "negative", "fixture": {"seed": 222, "memory_limit_bytes": -1, "allocation_bytes": 268435456}}, "d05-0222-negative"),
+    _add("MGL5-INF-0222", "boundary", "d05_os_probe", {"case_id": "MGL5-INF-0222", "variant": "boundary", "fixture": {"seed": 222, "memory_limit_bytes": 67108864, "allocation_bytes": 4194304}}, "d05-0222-boundary"),
     _add("MGL5-INF-0223", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0223","variant":"negative","fixture":{"source":"missing","seed":223}}, "d05-0223-negative")
     _add("MGL5-INF-0223", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0223","variant":"boundary","fixture":{"source":"/proc/swaps","seed":223,"boundary":True}}, "d05-0223-boundary")
     _add("MGL5-INF-0226", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0226","variant":"negative","fixture":{"pid":999999999,"seed":226}}, "d05-0226-negative")
@@ -749,6 +751,10 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
                 and observed.get("vsz_kib") >= observed.get("rss_kib") >= 0
                 and observed.get("pid") == 1
             )
+        if case_id == "MGL5-INF-0222":
+            if variant == "negative":
+                return observed.get("rejected") is True and observed.get("reason") == "invalid_memory_limit" and observed.get("process_spawned") is False
+            return observed.get("rejected") is False and observed.get("process_spawned") is True and observed.get("return_code") == 0 and observed.get("event") == "NORMAL_COMPLETION" and observed.get("ordinary_crash") is False
         if case_id == "MGL5-INF-0223":
             return observed.get("source_readable") is False if variant == "negative" else observed.get("source_readable") is True and observed.get("header_valid") is True
         if case_id == "MGL5-INF-0226":
