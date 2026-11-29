@@ -10,7 +10,7 @@ import sqlite3
 import tempfile
 
 
-_CASES = {"MGL5-INF-0325", "MGL5-INF-0326", "MGL5-INF-0335", "MGL5-INF-0339"}
+_CASES = {"MGL5-INF-0322", "MGL5-INF-0323", "MGL5-INF-0324", "MGL5-INF-0325", "MGL5-INF-0326", "MGL5-INF-0335", "MGL5-INF-0339"}
 
 
 def storage_probe(case_id: str, variant: str, fixture: dict) -> dict:
@@ -18,6 +18,77 @@ def storage_probe(case_id: str, variant: str, fixture: dict) -> dict:
         return {"rejected": True, "reason": "unsupported_d07_storage_case"}
     if not isinstance(fixture, dict) or fixture.get("seed") != int(case_id[-4:]):
         return {"rejected": True, "reason": "fixture_seed_mismatch"}
+
+
+    if case_id == "MGL5-INF-0322":
+        with tempfile.TemporaryDirectory(prefix="c05-d07-dirty-") as directory:
+            path = pathlib.Path(directory) / "isolation.sqlite"
+            setup = sqlite3.connect(path)
+            setup.execute("PRAGMA journal_mode=WAL")
+            setup.execute("CREATE TABLE item(id INTEGER PRIMARY KEY, value INTEGER NOT NULL)")
+            setup.execute("INSERT INTO item VALUES(1, 10)")
+            setup.commit()
+            setup.close()
+            writer = sqlite3.connect(path, timeout=1.0)
+            reader = sqlite3.connect(path, timeout=1.0)
+            try:
+                writer.execute("BEGIN IMMEDIATE")
+                writer.execute("UPDATE item SET value=20 WHERE id=1")
+                if variant == "negative":
+                    writer.commit()
+                elif variant == "boundary":
+                    writer.rollback()
+                value = reader.execute("SELECT value FROM item WHERE id=1").fetchone()[0]
+                return {"case_id": case_id, "variant": variant, "reader_value": value, "writer_uncommitted_during_read": variant == "normal", "dirty_read": variant == "normal" and value == 20}
+            finally:
+                reader.close()
+                writer.close()
+
+    if case_id == "MGL5-INF-0323":
+        with tempfile.TemporaryDirectory(prefix="c05-d07-repeatable-") as directory:
+            path = pathlib.Path(directory) / "snapshot.sqlite"
+            setup = sqlite3.connect(path)
+            setup.execute("PRAGMA journal_mode=WAL")
+            setup.execute("CREATE TABLE item(id INTEGER PRIMARY KEY, value INTEGER NOT NULL)")
+            setup.execute("INSERT INTO item VALUES(1, 10)")
+            setup.commit()
+            setup.close()
+            reader = sqlite3.connect(path, timeout=1.0)
+            writer = sqlite3.connect(path, timeout=1.0)
+            try:
+                if variant != "negative":
+                    reader.execute("BEGIN")
+                first = reader.execute("SELECT value FROM item WHERE id=1").fetchone()[0]
+                writer.execute("UPDATE item SET value=? WHERE id=1", (10 if variant == "boundary" else 20,))
+                writer.commit()
+                second = reader.execute("SELECT value FROM item WHERE id=1").fetchone()[0]
+                return {"case_id": case_id, "variant": variant, "first_read": first, "second_read": second, "repeatable": first == second, "writer_committed": True}
+            finally:
+                reader.close()
+                writer.close()
+
+    if case_id == "MGL5-INF-0324":
+        with tempfile.TemporaryDirectory(prefix="c05-d07-phantom-") as directory:
+            path = pathlib.Path(directory) / "phantom.sqlite"
+            setup = sqlite3.connect(path)
+            setup.execute("PRAGMA journal_mode=WAL")
+            setup.execute("CREATE TABLE item(id INTEGER PRIMARY KEY, category TEXT NOT NULL)")
+            setup.execute("INSERT INTO item(category) VALUES(?)", ("x",))
+            setup.commit()
+            setup.close()
+            reader = sqlite3.connect(path, timeout=1.0)
+            writer = sqlite3.connect(path, timeout=1.0)
+            try:
+                if variant != "negative":
+                    reader.execute("BEGIN")
+                before = reader.execute("SELECT COUNT(*) FROM item WHERE category=?", ("x",)).fetchone()[0]
+                writer.execute("INSERT INTO item(category) VALUES(?)", ("y" if variant == "boundary" else "x",))
+                writer.commit()
+                after = reader.execute("SELECT COUNT(*) FROM item WHERE category=?", ("x",)).fetchone()[0]
+                return {"case_id": case_id, "variant": variant, "before_count": before, "after_count": after, "phantom_visible": after > before}
+            finally:
+                reader.close()
+                writer.close()
 
     if case_id == "MGL5-INF-0325":
         owners = {"row-A": "T1", "row-B": "T2"}
