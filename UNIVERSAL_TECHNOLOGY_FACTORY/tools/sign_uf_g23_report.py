@@ -10,6 +10,15 @@ from pathlib import Path
 from typing import Any
 
 
+def reject_symlink_components(path: Path, label: str) -> Path:
+    """Reject symlinks in the supplied path and every existing parent."""
+    absolute = Path(os.path.abspath(path))
+    for component in (absolute, *absolute.parents):
+        if component.is_symlink():
+            raise ValueError(f"{label} contains a symlink path component: {component}")
+    return absolute
+
+
 def canonical(value: Any) -> bytes:
     return json.dumps(value, sort_keys=True, ensure_ascii=False,
                       separators=(",", ":"), allow_nan=False).encode("utf-8")
@@ -25,7 +34,8 @@ def strict_object(pairs):
 
 
 def load_report(path: Path) -> dict:
-    if path.is_symlink() or not path.is_file():
+    path = reject_symlink_components(path, "G23 report")
+    if not path.is_file():
         raise ValueError("G23 report path must be a regular non-symlink file")
     value = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=strict_object)
     if not isinstance(value, dict):
@@ -64,7 +74,8 @@ def run_openssl(args: list[str]) -> str:
 
 
 def extract_public_key(private_key: Path) -> tuple[str, int]:
-    if private_key.is_symlink() or not private_key.is_file():
+    private_key = reject_symlink_components(private_key, "G23 private key")
+    if not private_key.is_file():
         raise ValueError("G23 private key must be a regular non-symlink file")
     if os.name != "nt" and private_key.stat().st_mode & 0o077:
         raise ValueError("G23 private key permissions must be owner-only (0600)")
@@ -95,6 +106,12 @@ def main() -> int:
     if not re.fullmatch(r"[A-Za-z0-9._-]{1,128}", args.key_id):
         raise SystemExit("key-id must use 1..128 ASCII letters, digits, dot, underscore or hyphen")
 
+    args.report = reject_symlink_components(args.report, "G23 report")
+    args.private_key = reject_symlink_components(args.private_key, "G23 private key")
+    args.signed_report_out = reject_symlink_components(args.signed_report_out, "G23 signed report output")
+    args.m17_trust_store_out = reject_symlink_components(args.m17_trust_store_out, "G23 trust-store output")
+    if args.signed_report_out == args.m17_trust_store_out:
+        raise SystemExit("G23 signed report and trust-store outputs must be distinct paths")
     report = load_report(args.report)
     modulus_hex, exponent = extract_public_key(args.private_key)
     report["attestation_status"] = "ATTESTED"
