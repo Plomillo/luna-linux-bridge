@@ -75,8 +75,27 @@ def compile_plans() -> tuple[list[dict], dict]:
     skipped = []
     for case_id, normal in normal_by_id.items():
         controls = CONTROLS.get(case_id, {})
+        missing_controls = [
+            kind for kind in ("negative", "boundary") if kind not in controls
+        ]
+        if missing_controls:
+            reason = (
+                "BOTH_CONTROLS_NOT_AUTHORED"
+                if len(missing_controls) == 2
+                else f"{missing_controls[0].upper()}_CONTROL_NOT_AUTHORED"
+            )
+            skipped.append({
+                "case_id": case_id,
+                "reason": reason,
+                "missing_controls": missing_controls,
+            })
+            continue
         if set(controls) != {"negative", "boundary"}:
-            skipped.append({"case_id": case_id, "reason": "BOTH_CONTROLS_NOT_AUTHORED"})
+            skipped.append({
+                "case_id": case_id,
+                "reason": "UNSUPPORTED_CONTROL_KINDS",
+                "unexpected_controls": sorted(set(controls) - {"negative", "boundary"}),
+            })
             continue
         all_specs = [normal, controls["negative"], controls["boundary"]]
         if any(spec.get("capability_id") not in REGISTRY for spec in all_specs):
