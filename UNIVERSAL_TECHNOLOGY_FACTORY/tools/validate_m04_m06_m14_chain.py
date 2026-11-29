@@ -74,7 +74,8 @@ def main():
         assert [item["engine_id"] for item in first["execution_order"]] == [engine_id, "M14"]
         source = first["component_receipts"]["build"]["result"]
         accepted = first["component_receipts"]["accept"]["result"]
-        assert (source["chain_acceptance_status"] == "PASS" if engine_id == "M04" else source["acceptance_status"] == "PASS")\n        assert len(source["evidence_sha256"]) == 64
+        assert (source["chain_acceptance_status"] == "PASS" if engine_id == "M04" else source["acceptance_status"] == "PASS")
+        assert len(source["evidence_sha256"]) == 64
         assert accepted["result"] == "PASS" and accepted["passed"] == 1
         if engine_id == "M04":
             assert source["source_bundle_created"] is True and source["product_tests_executed"] is False
