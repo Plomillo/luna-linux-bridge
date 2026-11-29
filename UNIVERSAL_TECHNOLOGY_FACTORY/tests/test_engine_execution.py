@@ -17,6 +17,21 @@ def auth(engine, mission="UF-PROJ-9001"):
 
 
 class EngineExecutionTests(unittest.TestCase):
+    def test_m03_resolves_dependency_graph_in_topological_order(self):
+        result = execute_engine("M03", "UF-PROJ-9001", {"components": [
+            {"id": "app", "depends_on": ["api"]},
+            {"id": "api", "depends_on": ["db"]},
+            {"id": "db", "depends_on": []},
+        ]}, auth("M03"))
+        self.assertEqual(result["result"]["resolution_status"], "RESOLVED")
+        self.assertEqual(result["result"]["dependency_inventory"]["topological_order"], ["db", "api", "app"])
+        self.assertEqual(result["result"]["dependency_inventory"]["component_count"], 3)
+
+    def test_m03_rejects_unknown_dependencies_and_cycles(self):
+        for components in ([{"id": "app", "depends_on": ["missing"]}],
+                           [{"id": "a", "depends_on": ["b"]}, {"id": "b", "depends_on": ["a"]}]):
+            with self.assertRaises(EngineExecutionError):
+                execute_engine("M03", "UF-PROJ-9001", {"components": components}, auth("M03"))
     def test_m10_compiles_python_source_to_hash_based_bytecode(self):
         result = execute_engine("M10", "UF-PROJ-9001", {"sources": [{"path": "pkg/module.py", "content": "VALUE = 42\n"}]}, auth("M10"))
         data = result["result"]

@@ -16,6 +16,9 @@ import struct
 import sys
 from typing import Any
 
+from .engine_processors import process_engine
+from .engine_runtime import EngineDispatchError
+
 
 class EngineExecutionError(ValueError):
     """Raised when execution input or authorization fails closed."""
@@ -142,6 +145,18 @@ def _validate_value(value: Any, schema: Any, path: str, errors: list[dict[str, s
             errors.append({"path": path, "code": "MAXIMUM", "message": "number is above maximum"})
 
 
+def _execute_m03(payload: dict[str, Any]) -> dict[str, Any]:
+    """Resolve a dependency graph and return a deterministic topological order."""
+    try:
+        result = process_engine("M03", payload)
+    except EngineDispatchError as exc:
+        raise EngineExecutionError(f"M03 dependency resolution failed: {exc}") from exc
+    inventory = result["dependency_inventory"]
+    return {"engine_id": "M03", "operation": "DEPENDENCY_GRAPH_RESOLUTION",
+            "dependency_inventory": inventory,
+            "compatibility_checks": result["compatibility_checks"],
+            "resolution_status": "RESOLVED", "execution_performed": True,
+            "certification_status": "NOT_CERTIFIED"}
 def _execute_m10(payload: dict[str, Any]) -> dict[str, Any]:
     """Compile bounded Python sources to hash-based bytecode; never execute them."""
     sources = payload.get("sources")
@@ -302,7 +317,7 @@ def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-_ADAPTERS = {"M09": _execute_m09, "M10": _execute_m10, "M14": _execute_m14, "M17": _execute_m17}
+_ADAPTERS = {"M03": _execute_m03, "M09": _execute_m09, "M10": _execute_m10, "M14": _execute_m14, "M17": _execute_m17}
 
 
 def execute_engine(engine_id: str, mission_id: str, payload: Any, authorization: Any) -> dict[str, Any]:
