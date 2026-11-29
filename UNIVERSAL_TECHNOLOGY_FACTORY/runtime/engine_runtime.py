@@ -17,7 +17,7 @@ SEMANTIC_INFERENCE_ENGINES = {"M01"}
 
 
 ENGINE_SPECS: dict[str, dict[str, Any]] = {
-    "M01": {"name": "Semantic interpretation", "responsibility": "Understand requests, terminology and context", "inputs": ["request"], "outputs": ["normalized_request", "ambiguities", "intent_candidates", "family_candidates", "classification_status", "classification_method", "semantic_model", "thresholds", "assumptions"]},
+    "M01": {"name": "Semantic interpretation", "responsibility": "Understand requests, terminology and context", "inputs": ["request"], "outputs": ["normalized_request", "ambiguities", "intent_candidates", "family_candidates", "classification_status", "classification_method", "clause_evidence", "semantic_model", "thresholds", "assumptions"]},
     "M02": {"name": "Architecture and planning", "responsibility": "Design a solution and decompose work into traceable delivery plans and explicit completeness gates", "inputs": ["objective", "constraints"], "optional_inputs": ["deliverables", "acceptance_criteria", "verification_methods", "dependencies", "risks", "milestones"], "outputs": ["architecture_outline", "work_breakdown", "delivery_plan", "assumptions"]},
     "M03": {"name": "Dependency management", "responsibility": "Inventory dependency graphs and verify capability providers only through declared dependency ancestry", "inputs": ["components"], "outputs": ["dependency_inventory", "compatibility_checks"]},
     "M04": {"name": "Software manufacturing", "responsibility": "Specify software implementation work", "inputs": ["software_requirements"], "outputs": ["software_build_spec", "test_spec", "work_order"]},
