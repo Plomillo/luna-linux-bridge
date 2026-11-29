@@ -121,6 +121,27 @@ class EngineExecutionTests(unittest.TestCase):
             trust = {"ci-test-key": {"n": modulus, "e": 65537}}
             with patch.dict(os.environ, {"UF_M17_TRUSTED_RSA_KEYS": json.dumps(trust)}):
                 self.assertEqual(_verify_m17_report_signature(report), "ci-test-key")
+                m17_report = independent_report()
+                m17_report["attestation_status"] = "UNATTESTED"
+                m17_report.pop("report_sha256")
+                report_path.write_text(json.dumps(m17_report), encoding="utf-8")
+                attest_report(report_path, private_key, "ci-test-key")
+                m17_report = json.loads(report_path.read_text(encoding="utf-8"))
+                evidence_content = "independent acceptance evidence"
+                with patch("runtime.engine_execution._verify_m17_report_signature", new=_verify_m17_report_signature):
+                    gate = execute_engine("M17", "UF-PROJ-9001", {
+                        "mission_id": "UF-PROJ-9001",
+                        "claims": ["acceptance-suite-pass"],
+                        "evidence": [{
+                            "claim": "acceptance-suite-pass",
+                            "content": evidence_content,
+                            "sha256": hashlib.sha256(evidence_content.encode("utf-8")).hexdigest(),
+                        }],
+                        "independent_validation": m17_report,
+                    }, auth("M17"))["result"]
+                self.assertEqual(gate["certification_decision"], "ELIGIBLE_FOR_INDEPENDENT_REVIEW")
+                self.assertTrue(gate["independent_validation_report_signature_verified"])
+                self.assertEqual(gate["independent_validation_trusted_key_id"], "ci-test-key")
                 report["mission_id"] = "UF-PROJ-9002"
                 with self.assertRaisesRegex(EngineExecutionError, "signature verification failed"):
                     _verify_m17_report_signature(report)
