@@ -107,6 +107,12 @@ def run_product_pipeline(
         from runtime.model_pipeline import train_linear_regression
         receipt = train_linear_regression(root, input_path, authorization)
         evidence_path = root / "evidence" / "model-training-receipt.json"
+    elif operation == "COMPILE_EVALUATE_PROGRAM" and family == ["F07"]:
+        if input_path is None or parameter is not None:
+            raise OrchestrationError("F07 toolchain requires --input and no parameter")
+        from runtime.language_pipeline import compile_arithmetic_program
+        receipt = compile_arithmetic_program(root, input_path, authorization)
+        evidence_path = root / "evidence" / "language-pipeline-receipt.json"
     elif operation == "TRANSFORM_IMAGE" and family == ["F14"]:
         if input_path is None or not isinstance(parameter, str):
             raise OrchestrationError("F14 image transformation requires --input and a transform parameter")
