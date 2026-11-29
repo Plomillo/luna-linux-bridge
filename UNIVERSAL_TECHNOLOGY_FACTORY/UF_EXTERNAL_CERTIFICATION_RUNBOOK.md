@@ -121,12 +121,19 @@ python sign_uf_g24_certificate.py \
   --trust-store-out /secure-output/uf-g24-public-trust-store.json
 ```
 
-5. Verify the signed G24 certificate using only the G24 public trust store, and pin the expected candidate and manifest:
+5. Export the G24 public trust store through an independently authenticated channel and calculate its digest. Do not trust the trust store merely because it accompanies the certificate:
+
+```sh
+sha256sum /secure-output/uf-g24-public-trust-store.json
+```
+
+The expected digest must be pinned by the relying party outside the certificate delivery channel. Verify the signed G24 certificate using that out-of-band pin, and pin the expected candidate and manifest:
 
 ```sh
 python verify_uf_g24_certificate.py \
   --certificate /secure-output/uf-g24-certificate.json \
   --trust-store /secure-output/uf-g24-public-trust-store.json \
+  --expected-trust-store-sha256 <64_HEX_OUT_OF_BAND_G24_TRUST_STORE_DIGEST> \
   --expected-candidate-commit <40_HEX_CANDIDATE_COMMIT> \
   --expected-manifest-sha256 <64_HEX_RAW_MANIFEST_SHA256> \
   --out /secure-output/uf-g24-verification.json
