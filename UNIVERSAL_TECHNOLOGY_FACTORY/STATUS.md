@@ -318,3 +318,14 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Tests cover line totals and aggregate, assembly order, CSV injection mitigation, package member/hash verification, interface mismatch, budget overrun, cycle, duplicate keys, authorization and orchestrated sealing.
 - M15 review remains mandatory `REVIEW_REQUIRED`; no automatic procurement risk acceptance.
 - Scope: engineering BOM artifact only. Prices/lead times are user inputs; no supplier lookup, purchasing, fabrication, assembly, electrical/mechanical/thermal validation or certification is performed.
+
+## F11 event automation runtime — implementation slice
+
+- Added `runtime/automation_pipeline.py`, wired into `run-pipeline RUN_AUTOMATION`.
+- Processes bounded JSON events against event-type rules and exact dot-path equality conditions; zero or ambiguous rule matches fail closed.
+- Built-in action registry: M23 arithmetic, M09 data validation, M18 telemetry aggregation, M24 schema mapping, M20 zlib compression.
+- M07 default-deny policy evaluates the selected rule's requested tools; M03 resolves step dependencies.
+- Step parameters support typed `$event` and direct-dependency `$ref` references; no arbitrary command or external tool invocation.
+- Successful event IDs are recorded in a workspace-local sequential replay ledger; replays are skipped. Failed/blocked runs are not marked processed and may be retried.
+- Tests cover DAG execution/reference resolution, M07 deny and retry, no-rule rejection, wrong auth, duplicate JSON keys, duplicate-event skipping and orchestration/sealing.
+- Scope: manual one-event local runner. No scheduler, webhook listener, distributed queue, cross-process exactly-once guarantee or external side effect integration.
