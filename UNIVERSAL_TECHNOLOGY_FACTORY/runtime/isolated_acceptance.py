@@ -84,7 +84,7 @@ def run_acceptance_suite(
         root = root_input.resolve(strict=True)
     except OSError as exc:
         raise IsolationError("workspace root is missing or unreadable") from exc
-    if "," in str(root) or "\\n" in str(root) or "\\r" in str(root):
+    if "," in str(root) or "\n" in str(root) or "\r" in str(root):
         raise IsolationError("workspace path contains characters unsafe for Docker mount syntax")
     tests_dir = root / "tests"
     if not root.is_dir() or tests_dir.is_symlink() or not tests_dir.is_dir():
