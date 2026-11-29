@@ -140,3 +140,7 @@ F10 now renders structured document inputs into Markdown and escaped HTML, valid
 ## Functional F08 infrastructure topology
 
 F08 now creates a reproducible, digest-pinned Docker Compose topology and infrastructure package from a bounded services graph. It checks dependencies, exact interface contracts, host-port collisions and aggregate CPU/memory budgets. M15 heuristic security screening remains an explicit human-review gate. The pipeline does not pull images, provision cloud resources, deploy containers or certify infrastructure.
+
+## Functional F13 hardware BOM manufacturing package
+
+F13 now validates component references, quantities, unit costs, extended totals, budget ceiling, assembly dependencies and exact interface versions. It emits a CSV/JSON BOM and deterministic ZIP manufacturing package, with M15 supply-chain screening retained as a human review gate. This does not purchase, fabricate, assemble or physically certify hardware.
