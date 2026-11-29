@@ -352,8 +352,10 @@ def validate_functional_evidence(
         "checked_output_count": len(checked),
         "checked_outputs": checked,
         "certification_status": "NOT_CERTIFIED",
+        "attestation_status": "UNATTESTED",
         "limitations": [
             "This is an internal independent-reader pass, not an external auditor or trusted third-party attestation.",
+            "The report is intentionally unsigned; an independently operated attestation service must sign it using a key trusted out-of-band by M17.",
             "Artifact integrity/structure checks do not establish semantic quality, factual correctness, security or fitness for purpose.",
             "REVIEW_REQUIRED, FAIL, BLOCKED and DUPLICATE_SKIPPED functional states are preserved, never promoted to PASS.",
         ],
