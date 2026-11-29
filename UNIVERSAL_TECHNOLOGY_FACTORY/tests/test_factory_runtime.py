@@ -1021,5 +1021,108 @@ class AgentPipelineTests(unittest.TestCase):
             self.assertEqual(manifest["pipeline_executions"][-1]["operation"], "RUN_AGENT_WORKFLOW")
 
 
+
+class ChatbotPipelineTests(unittest.TestCase):
+    @staticmethod
+    def _workspace(root):
+        request = mission(
+            mission_id="UF-PROJ-0005", title="Deterministic support chatbot",
+            objective="Answer configured support intents and collect required slots",
+            product_families=["F05"], knowledge_domains=["D01", "D06", "D07"],
+        )
+        return manufacture_family_template(request, root)
+
+    @staticmethod
+    def _authorization():
+        return {
+            "approved": True, "mission_id": "UF-PROJ-0005",
+            "operation": "RUN_CHAT_SESSION", "engine_ids": ["M07"],
+            "authorization_id": "F05-TEST-AUTH",
+        }
+
+    @staticmethod
+    def _conversation():
+        return {
+            "bot": {
+                "fallback_response": "I could not match that request.",
+                "tool_allowlist": ["chat.respond"],
+                "denied_tools": [],
+                "intents": [{
+                    "id": "greeting", "phrases": ["hello", "good morning"],
+                    "response": "Hello {name}.",
+                    "required_slots": ["name"],
+                    "slot_prompts": {"name": "What is your name?"},
+                }],
+            },
+            "messages": [
+                {"text": "hello"},
+                {"text": "hello", "slots": {"name": "Ada"}},
+                {"text": "weather please"},
+            ],
+        }
+
+    def test_f05_chatbot_matches_intents_collects_slots_and_returns_fallback(self):
+        from runtime.chatbot_pipeline import run_chat_session
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            conversation = root / "conversation.json"
+            conversation.write_text(json.dumps(self._conversation()), encoding="utf-8")
+            receipt = run_chat_session(workspace, conversation, self._authorization())
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["transcript"][0]["intent_status"], "SLOT_REQUIRED")
+            self.assertEqual(receipt["transcript"][0]["response"], "What is your name?")
+            self.assertEqual(receipt["transcript"][1]["response"], "Hello Ada.")
+            self.assertEqual(receipt["transcript"][2]["intent_status"], "NO_MATCH")
+            self.assertEqual(receipt["transcript"][2]["response"], "I could not match that request.")
+            artifact = workspace / receipt["artifact"]["path"]
+            self.assertEqual(receipt["artifact"]["sha256"], hashlib.sha256(artifact.read_bytes()).hexdigest())
+            self.assertTrue((workspace / "evidence" / "chat-session-receipt.json").is_file())
+
+    def test_f05_m07_default_deny_blocks_chat_response_tool(self):
+        from runtime.chatbot_pipeline import run_chat_session
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            data = self._conversation()
+            data["bot"]["denied_tools"] = ["chat.respond"]
+            conversation = root / "conversation.json"
+            conversation.write_text(json.dumps(data), encoding="utf-8")
+            receipt = run_chat_session(workspace, conversation, self._authorization())
+            self.assertEqual(receipt["result"], "BLOCKED")
+            self.assertEqual(receipt["messages_processed"], 0)
+            self.assertFalse((workspace / "artifacts" / "chatbot" / "session.json").exists())
+
+    def test_f05_rejects_template_slot_mismatch_and_wrong_authorization(self):
+        from runtime.chatbot_pipeline import run_chat_session, ChatbotPipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            conversation = root / "conversation.json"
+            data = self._conversation()
+            data["bot"]["intents"][0]["required_slots"] = []
+            conversation.write_text(json.dumps(data), encoding="utf-8")
+            with self.assertRaises(ChatbotPipelineError):
+                run_chat_session(workspace, conversation, self._authorization())
+            conversation.write_text(json.dumps(self._conversation()), encoding="utf-8")
+            bad = dict(self._authorization(), engine_ids=["M07", "M23"])
+            with self.assertRaises(ChatbotPipelineError):
+                run_chat_session(workspace, conversation, bad)
+
+    def test_run_pipeline_orchestrates_f05_chatbot_and_seals_session_artifact(self):
+        from runtime.orchestrator import run_product_pipeline
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            conversation = root / "conversation.json"
+            conversation.write_text(json.dumps(self._conversation()), encoding="utf-8")
+            receipt = run_product_pipeline(workspace, "RUN_CHAT_SESSION", self._authorization(), conversation)
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["workspace_integrity"]["result"], "PASS")
+            manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
+            self.assertIn("artifacts/chatbot/session.json", manifest["artifact_hashes"])
+            self.assertEqual(manifest["pipeline_executions"][-1]["operation"], "RUN_CHAT_SESSION")
+
+
 if __name__ == "__main__":
     unittest.main()
