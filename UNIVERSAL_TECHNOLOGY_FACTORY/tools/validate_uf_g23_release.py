@@ -24,6 +24,32 @@ EXPECTED_ENGINES = [f"M{i:02d}" for i in range(1, 28)]
 EXPECTED_CHAIN_ENGINES = [engine for engine in EXPECTED_ENGINES if engine != "M17"]
 MANIFEST_NAME = "uf-release-evidence-manifest.json"
 MAX_REPORT_BYTES = 10_000_000
+EXPECTED_REPORTS = {
+    "uf-m01-semantic-acceptance.json",
+    "uf-m03-live-capability-resolution.json",
+    "uf-m06-artifact-lifecycle.json",
+    "uf-m07-isolated-tool.json",
+    "uf-m07-m14-chain-acceptance.json",
+    "uf-m15-m14-chain-acceptance.json",
+    "uf-m11-m14-chain-acceptance.json",
+    "uf-m08-training-evaluation.json",
+    "uf-m09-f06-integration.json",
+    "uf-m01-m27-executed-acceptance.json",
+    "uf-m09-m08-chain-acceptance.json",
+    "uf-m01-m02-chain-acceptance.json",
+    "uf-m22-m23-chain-acceptance.json",
+    "uf-m13-m14-chain-acceptance.json",
+    "uf-m19-m20-cross-engine-chain.json",
+    "uf-m21-m14-chain-acceptance.json",
+    "uf-m25-m27-m14-chain-acceptance.json",
+    "uf-m12-m18-m14-chain-acceptance.json",
+    "uf-m04-m06-m14-chain-acceptance.json",
+    "uf-m03-m10-m16-chain-acceptance.json",
+    "uf-f01-f14-product-acceptance.json",
+    "uf-m05-kernel-rootfs-boot.json",
+    "uf-m04-software-acceptance.json",
+    "uf-live-f02-acceptance.json",
+}
 
 
 class G23ValidationError(ValueError):
@@ -156,8 +182,13 @@ def verify_release(manifest_path: Path, evidence_root: Path, candidate_commit: s
             },
         })
 
-    if len(names) != EXPECTED_REPORT_COUNT:
-        raise G23ValidationError("evidence report set is not complete")
+    if len(names) != EXPECTED_REPORT_COUNT or names != EXPECTED_REPORTS:
+        missing_names = sorted(EXPECTED_REPORTS - names)
+        unexpected_names = sorted(names - EXPECTED_REPORTS)
+        raise G23ValidationError(
+            "evidence report set differs from the canonical 24-report inventory; "
+            f"missing={missing_names}, unexpected={unexpected_names}"
+        )
 
     products = parsed["uf-f01-f14-product-acceptance.json"]
     product_acceptance = manifest.get("product_acceptance", {})
