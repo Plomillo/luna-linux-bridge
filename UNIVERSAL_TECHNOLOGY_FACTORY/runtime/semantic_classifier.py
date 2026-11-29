@@ -1,4 +1,4 @@
-"""Bounded multilingual E5 semantic classifier for UF M01.
+"""Bounded hs-embed-1 multilingual ONNX semantic classifier for UF M01.
 
 Training examples are drawn from a checked-in bilingual corpus. Only TRAIN
 records form class exemplars; VALIDATION records are held out and scored before
@@ -404,7 +404,7 @@ def classify_request(request: str) -> dict[str, Any]:
         "family_candidates": family_ranked[:5],
         "clause_evidence": clause_evidence,
         "classification_status": status,
-        "classification_method": "MULTILINGUAL_E5_CORPUS_PROTOTYPE_COSINE",
+        "classification_method": "HS_EMBED_1_CORPUS_PROTOTYPE_COSINE",
         "semantic_model": {
             "repository": MODEL_REPOSITORY,
             "revision": MODEL_REVISION,
