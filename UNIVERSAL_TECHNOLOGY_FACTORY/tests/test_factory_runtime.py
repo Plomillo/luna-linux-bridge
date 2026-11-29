@@ -2143,5 +2143,57 @@ class ClassificationPipelineTests(unittest.TestCase):
             self.assertIn("artifacts/ai/logistic-model-package.zip", manifest["artifact_hashes"])
 
 
+
+class IndependentInitramfsReadbackTests(unittest.TestCase):
+    @staticmethod
+    def _archive(entries):
+        import stat
+        from runtime.os_pipeline import _newc_record
+        archive = bytearray()
+        for inode, (name, payload, executable) in enumerate(entries, start=1):
+            mode = stat.S_IFREG | (0o755 if executable else 0o644)
+            archive.extend(_newc_record(name, payload, mode, inode))
+        archive.extend(_newc_record("TRAILER!!!", b"", 0, len(entries) + 1))
+        return bytes(archive)
+
+    def _validate(self, archive):
+        from runtime.independent_validation import _validate_newc
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "image.cpio"
+            path.write_bytes(archive)
+            return _validate_newc(path)
+
+    def test_independent_readback_confirms_present_executable_shebang_interpreter(self):
+        archive = self._archive([
+            ("init", b"#!/bin/sh\\necho ready\\n", True),
+            ("bin/sh", b"ELF-test-interpreter", True),
+        ])
+        report = self._validate(archive)
+        self.assertEqual(report["interpreter_path"], "/bin/sh")
+        self.assertTrue(report["interpreter_verified"])
+        self.assertTrue(report["init_executable"])
+
+    def test_independent_readback_rejects_missing_shebang_interpreter(self):
+        archive = self._archive([("init", b"#!/bin/sh\\necho ready\\n", True)])
+        from runtime.independent_validation import IndependentValidationError
+        with self.assertRaises(IndependentValidationError):
+            self._validate(archive)
+
+    def test_independent_readback_rejects_non_executable_shebang_interpreter(self):
+        archive = self._archive([
+            ("init", b"#!/bin/sh\\necho ready\\n", True),
+            ("bin/sh", b"ELF-test-interpreter", False),
+        ])
+        from runtime.independent_validation import IndependentValidationError
+        with self.assertRaises(IndependentValidationError):
+            self._validate(archive)
+
+    def test_independent_readback_rejects_non_executable_init(self):
+        archive = self._archive([("init", b"#!/bin/sh\\necho ready\\n", False)])
+        from runtime.independent_validation import IndependentValidationError
+        with self.assertRaises(IndependentValidationError):
+            self._validate(archive)
+
+
 if __name__ == "__main__":
     unittest.main()
