@@ -336,6 +336,27 @@ class EngineExecutionTests(unittest.TestCase):
         self.assertEqual(result["frame_count"], 4)
         self.assertEqual(result["peak_amplitude"], 1000)
 
+    def test_m26_rejects_riff_size_mismatch_and_truncated_chunk(self):
+        buffer = io.BytesIO()
+        with wave.open(buffer, "wb") as wav:
+            wav.setnchannels(1); wav.setsampwidth(2); wav.setframerate(8000); wav.writeframes(struct.pack("<hh", 100, -100))
+        valid = buffer.getvalue()
+        bad_size = bytearray(valid); bad_size[4:8] = struct.pack("<I", len(valid))
+        with self.assertRaisesRegex(EngineExecutionError, "RIFF declared size"):
+            execute_engine("M26", "UF-PROJ-9001", {"wav_base64": base64.b64encode(bad_size).decode()}, auth("M26"))
+        with self.assertRaises(EngineExecutionError):
+            execute_engine("M26", "UF-PROJ-9001", {"wav_base64": base64.b64encode(valid[:-1]).decode()}, auth("M26"))
+
+    def test_m27_validates_webm_ebml_doc_type_and_segment(self):
+        ebml_header = bytes.fromhex("1a45dfa3") + b"\\x87" + bytes.fromhex("428284") + b"webm"
+        raw = ebml_header + bytes.fromhex("18538067") + b"\\xff"
+        result = execute_engine("M27", "UF-PROJ-9001", {"video_base64": base64.b64encode(raw).decode()}, auth("M27"))["result"]
+        self.assertTrue(result["container_header_valid"])
+        self.assertEqual(result["doc_type"], "webm")
+        bad = raw.replace(b"webm", b"mkv ")
+        with self.assertRaisesRegex(EngineExecutionError, "document type"):
+            execute_engine("M27", "UF-PROJ-9001", {"video_base64": base64.b64encode(bad).decode()}, auth("M27"))
+
     def test_m27_inspects_mp4_top_level_boxes(self):
         ftyp = struct.pack(">I", 12) + b"ftyp" + b"isom"
         moov = struct.pack(">I", 8) + b"moov"
