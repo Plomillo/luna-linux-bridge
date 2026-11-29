@@ -447,5 +447,111 @@ class ModelPipelineTests(unittest.TestCase):
                 train_linear_regression(workspace, dataset_path, self._authorization())
 
 
+
+class MediaPipelineTests(unittest.TestCase):
+    @staticmethod
+    def _workspace(root):
+        request = mission(
+            mission_id="UF-PROJ-0014",
+            title="Transform and normalize multimedia assets",
+            objective="Apply bounded deterministic media transformations",
+            product_families=["F14"],
+            knowledge_domains=["D07"],
+        )
+        return manufacture_family_template(request, root)
+
+    def test_f14_ppm_transform_changes_pixels_and_emits_receipt(self):
+        from runtime.media_pipeline import transform_ppm_image
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "input.ppm"
+            header = b"P6\n2 1\n255\n"
+            original_pixels = bytes([255, 0, 0, 0, 255, 0])
+            source.write_bytes(header + original_pixels)
+            auth = {
+                "approved": True, "mission_id": "UF-PROJ-0014",
+                "operation": "TRANSFORM_IMAGE", "engine_ids": ["M25"],
+                "authorization_id": "F14-IMAGE-AUTH",
+            }
+            receipt = transform_ppm_image(workspace, source, "flip_horizontal", auth)
+            output = workspace / receipt["artifact"]["path"]
+            self.assertEqual(receipt["engine_id"], "M25")
+            self.assertEqual(receipt["transform"], "flip_horizontal")
+            self.assertEqual(output.read_bytes(), header + bytes([0, 255, 0, 255, 0, 0]))
+            self.assertEqual(receipt["artifact"]["sha256"], hashlib.sha256(output.read_bytes()).hexdigest())
+            self.assertTrue((workspace / "evidence" / "image-transform-receipt.json").is_file())
+
+    def test_f14_wav_normalization_is_reinspected_after_transform(self):
+        import io
+        import struct
+        import wave
+        from runtime.media_pipeline import normalize_wav_audio
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "input.wav"
+            buffer = io.BytesIO()
+            with wave.open(buffer, "wb") as wav:
+                wav.setnchannels(1)
+                wav.setsampwidth(2)
+                wav.setframerate(8000)
+                wav.writeframes(struct.pack("<hhh", 1000, -1000, 500))
+            source.write_bytes(buffer.getvalue())
+            auth = {
+                "approved": True, "mission_id": "UF-PROJ-0014",
+                "operation": "NORMALIZE_AUDIO", "engine_ids": ["M26"],
+                "authorization_id": "F14-AUDIO-AUTH",
+            }
+            receipt = normalize_wav_audio(workspace, source, 0.5, auth)
+            output = workspace / receipt["artifact"]["path"]
+            self.assertEqual(receipt["engine_id"], "M26")
+            self.assertTrue(0.48 <= receipt["output_peak_normalized"] <= 0.51)
+            self.assertTrue(output.is_file())
+            self.assertEqual(receipt["artifact"]["sha256"], hashlib.sha256(output.read_bytes()).hexdigest())
+            self.assertTrue((workspace / "evidence" / "audio-normalization-receipt.json").is_file())
+
+    def test_f14_media_pipelines_reject_cross_mission_or_engine_authorization(self):
+        from runtime.media_pipeline import transform_ppm_image, MediaPipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "input.ppm"
+            source.write_bytes(b"P6\n1 1\n255\n" + bytes([1, 2, 3]))
+            auth = {
+                "approved": True, "mission_id": "UF-PROJ-9999",
+                "operation": "TRANSFORM_IMAGE", "engine_ids": ["M25"],
+                "authorization_id": "WRONG-MISSION",
+            }
+            with self.assertRaises(MediaPipelineError):
+                transform_ppm_image(workspace, source, "flip_horizontal", auth)
+            self.assertFalse((workspace / "artifacts" / "media").exists())
+
+    def test_f14_pipeline_rejects_unsupported_transform_and_audio_format(self):
+        import wave
+        from runtime.media_pipeline import transform_ppm_image, normalize_wav_audio, MediaPipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "input.ppm"
+            source.write_bytes(b"P6\n1 1\n255\n" + bytes([1, 2, 3]))
+            image_auth = {
+                "approved": True, "mission_id": "UF-PROJ-0014",
+                "operation": "TRANSFORM_IMAGE", "engine_ids": ["M25"],
+                "authorization_id": "AUTH-IMAGE",
+            }
+            with self.assertRaises(MediaPipelineError):
+                transform_ppm_image(workspace, source, "sharpen", image_auth)
+            audio = root / "invalid.wav"
+            audio.write_bytes(b"not-wav")
+            audio_auth = {
+                "approved": True, "mission_id": "UF-PROJ-0014",
+                "operation": "NORMALIZE_AUDIO", "engine_ids": ["M26"],
+                "authorization_id": "AUTH-AUDIO",
+            }
+            with self.assertRaises(MediaPipelineError):
+                normalize_wav_audio(workspace, audio, 0.8, audio_auth)
+
+
 if __name__ == "__main__":
     unittest.main()
