@@ -1204,5 +1204,28 @@ class EngineExecutionTests(unittest.TestCase):
         self.assertEqual(result["image_validation"], "PASS")
         self.assertFalse(result["bootability_verified"])
 
+    def test_all_27_engine_adapters_reject_unauthorized_engine_scope(self):
+        mission = "UF-PROJ-9001"
+        denied = {
+            "approved": True,
+            "mission_id": mission,
+            "engine_ids": ["M99"],
+            "authorization_id": "TEST-ALL-ENGINE-DENY",
+        }
+        for number in range(1, 28):
+            engine_id = f"M{number:02d}"
+            with self.subTest(engine_id=engine_id):
+                with self.assertRaises(EngineExecutionError):
+                    execute_engine(engine_id, mission, {}, denied)
+
+    def test_all_27_engine_adapters_reject_non_finite_json_boundary(self):
+        mission = "UF-PROJ-9001"
+        for number in range(1, 28):
+            engine_id = f"M{number:02d}"
+            with self.subTest(engine_id=engine_id):
+                with self.assertRaisesRegex(EngineExecutionError, "finite JSON"):
+                    execute_engine(engine_id, mission, {"boundary_probe": float("nan")}, auth(engine_id))
+
+
 if __name__ == "__main__":
     unittest.main()
