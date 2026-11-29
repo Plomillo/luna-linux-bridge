@@ -338,6 +338,14 @@ class EngineProcessorTests(unittest.TestCase):
         self.assertEqual([item["threat_id"] for item in records], ["THR-001", "THR-002"])
         self.assertTrue(all(item["analysis_status"] == "NOT_ASSESSED" for item in records))
 
+    def test_specialized_work_orders_materialize_all_stages_as_unexecuted_records(self):
+        result = process_engine("M05", {"platform_targets": ["x86_64-linux"]})
+        stages = result["work_order"]["stage_records"]
+        self.assertGreaterEqual(len(stages), 5)
+        self.assertEqual([item["stage_id"] for item in stages], [f"STG-{i:03d}" for i in range(1, len(stages) + 1)])
+        self.assertTrue(all(item["status"] == "NOT_STARTED" for item in stages))
+        self.assertTrue(all(item["execution_authorized"] is False for item in stages))
+
     def test_processor_rejects_non_json_values(self):
         with self.assertRaises(EngineDispatchError):
             process_engine("M01", {"request": object()})
