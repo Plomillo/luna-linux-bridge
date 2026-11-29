@@ -527,3 +527,5 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - M04-M27 ahora materializan además `stage_records` con IDs estables, secuencia, ruta de procedencia, `NOT_STARTED` y autorización falsa.
 - Pruebas negativas y de invariantes añadidas para dependencias desconocidas/cíclicas, ausencia de evidencia, estados no verificados y etapas no ejecutadas.
 - La validación CI de la última tanda sigue pendiente.
+
+- GitHub Actions UF specification validation #848: PASS; 253 pruebas aprobadas y validador estructural PASS. Commit probado: `866711cae8e10ae49c1926bea4a7e9be379ff33d`. Incluye los cambios M11/M14/M17 y los registros de etapas M04-M27.
