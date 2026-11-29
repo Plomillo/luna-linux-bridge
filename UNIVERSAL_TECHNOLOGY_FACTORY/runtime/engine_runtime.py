@@ -12,7 +12,7 @@ import re
 from datetime import datetime, timezone
 from typing import Any
 
-BOUNDED_EXECUTION_ENGINES = {"M03", "M09", "M10", "M14", "M17"}
+BOUNDED_EXECUTION_ENGINES = {"M01", "M02", "M03", "M07", "M09", "M10", "M11", "M12", "M13", "M14", "M15", "M17", "M18"}
 
 
 ENGINE_SPECS: dict[str, dict[str, Any]] = {

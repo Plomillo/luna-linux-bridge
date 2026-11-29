@@ -145,6 +145,187 @@ def _validate_value(value: Any, schema: Any, path: str, errors: list[dict[str, s
             errors.append({"path": path, "code": "MAXIMUM", "message": "number is above maximum"})
 
 
+def _execute_m01(payload: dict[str, Any]) -> dict[str, Any]:
+    from .engine_processors import process_engine
+    try:
+        result = process_engine("M01", payload)
+    except EngineDispatchError as exc:
+        raise EngineExecutionError(str(exc)) from exc
+    text = result["normalized_request"]
+    words = re.findall(r"[\\w]+(?:['’-][\\w]+)*", text.casefold(), flags=re.UNICODE)
+    return {"engine_id": "M01", "operation": "NORMALIZE_AND_ANALYZE_REQUEST",
+            **result, "token_count": len(words), "unique_token_count": len(set(words)),
+            "normalized_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            "analysis_status": "COMPLETED", "intent_inferred": False}
+
+def _execute_m02(payload: dict[str, Any]) -> dict[str, Any]:
+    from .engine_processors import process_engine
+    try:
+        result = process_engine("M02", payload)
+    except EngineDispatchError as exc:
+        raise EngineExecutionError(str(exc)) from exc
+    steps = result["work_breakdown"]["steps"]
+    gates = result["work_breakdown"]["acceptance_gates"]
+    return {"engine_id": "M02", "operation": "DECOMPOSE_OBJECTIVE_AND_GATE_CONSTRAINTS",
+            "architecture_outline": result["architecture_outline"],
+            "work_breakdown": result["work_breakdown"],
+            "step_count": len(steps), "gate_count": len(gates),
+            "plan_sha256": _canonical_hash({"steps": steps, "gates": gates}),
+            "execution_authorized": False}
+
+def _execute_m07(payload: dict[str, Any]) -> dict[str, Any]:
+    requested = payload.get("requested_tools")
+    allowlist = payload.get("allowlist", [])
+    denied = payload.get("denied_tools", [])
+    if not isinstance(requested, list) or not requested or any(not isinstance(x, str) or not x.strip() for x in requested):
+        raise EngineExecutionError("M07 requested_tools must be a non-empty array of tool names")
+    if not isinstance(allowlist, list) or any(not isinstance(x, str) or not x.strip() for x in allowlist):
+        raise EngineExecutionError("M07 allowlist must be an array of tool names")
+    if not isinstance(denied, list) or any(not isinstance(x, str) or not x.strip() for x in denied):
+        raise EngineExecutionError("M07 denied_tools must be an array of tool names")
+    if len(set(requested)) != len(requested) or len(set(allowlist)) != len(allowlist) or len(set(denied)) != len(denied):
+        raise EngineExecutionError("M07 tool lists must not contain duplicates")
+    if set(allowlist) & set(denied):
+        raise EngineExecutionError("M07 tool cannot be both allowed and denied")
+    decisions = [{"tool": tool, "decision": "DENY" if tool in denied or tool not in allowlist else "ALLOW",
+                  "reason": "explicit_deny" if tool in denied else ("not_allowlisted" if tool not in allowlist else "explicit_allowlist")}
+                 for tool in requested]
+    return {"engine_id": "M07", "operation": "DEFAULT_DENY_TOOL_POLICY_EVALUATION",
+            "decisions": decisions, "allowed_count": sum(x["decision"] == "ALLOW" for x in decisions),
+            "denied_count": sum(x["decision"] == "DENY" for x in decisions),
+            "policy_default": "DENY", "tools_invoked": False}
+
+def _execute_m11(payload: dict[str, Any]) -> dict[str, Any]:
+    components = payload.get("components")
+    if not isinstance(components, list) or not components or len(components) > 256:
+        raise EngineExecutionError("M11 components must contain 1..256 interface declarations")
+    seen: set[str] = set()
+    contracts: dict[str, dict[str, str]] = {}
+    for i, item in enumerate(components):
+        if not isinstance(item, dict) or set(item) - {"id", "provides", "requires"}:
+            raise EngineExecutionError(f"M11 components[{i}] has an invalid shape")
+        cid, provides, requires = item.get("id"), item.get("provides", {}), item.get("requires", {})
+        if not isinstance(cid, str) or not cid.strip() or cid in seen:
+            raise EngineExecutionError("M11 component IDs must be unique non-empty strings")
+        if not isinstance(provides, dict) or not isinstance(requires, dict):
+            raise EngineExecutionError(f"M11 interface maps for {cid} must be objects")
+        if any(not isinstance(k, str) or not k or not isinstance(v, str) or not v for k, v in {**provides, **requires}.items()):
+            raise EngineExecutionError(f"M11 interface names and versions for {cid} must be non-empty strings")
+        seen.add(cid)
+        contracts[cid] = {"provides": provides, "requires": requires}
+    results = []
+    for cid in sorted(contracts):
+        for interface, version in sorted(contracts[cid]["requires"].items()):
+            providers = sorted(other for other, spec in contracts.items() if spec["provides"].get(interface) == version)
+            results.append({"consumer": cid, "interface": interface, "required_version": version,
+                            "compatible_providers": providers, "status": "SATISFIED" if providers else "UNSATISFIED"})
+    return {"engine_id": "M11", "operation": "INTERFACE_CONTRACT_INTEGRATION_CHECK",
+            "component_count": len(contracts), "interface_checks": results,
+            "satisfied": sum(x["status"] == "SATISFIED" for x in results),
+            "unsatisfied": sum(x["status"] == "UNSATISFIED" for x in results),
+            "integration_status": "COMPATIBLE" if all(x["status"] == "SATISFIED" for x in results) else "BLOCKED"}
+
+def _execute_m12(payload: dict[str, Any]) -> dict[str, Any]:
+    failure = payload.get("observed_failure")
+    logs = payload.get("log_lines")
+    if not isinstance(failure, str) or not failure.strip() or len(failure) > 4000:
+        raise EngineExecutionError("M12 observed_failure must be non-empty text up to 4000 characters")
+    if not isinstance(logs, list) or not logs or len(logs) > 2000 or any(not isinstance(x, str) or len(x) > 8000 for x in logs):
+        raise EngineExecutionError("M12 log_lines must contain 1..2000 bounded text lines")
+    patterns = [("OUT_OF_MEMORY", re.compile(r"out of memory|oom|cannot allocate memory", re.I)),
+                ("MISSING_DEPENDENCY", re.compile(r"module not found|no module named|dependency .* not found", re.I)),
+                ("PERMISSION_DENIED", re.compile(r"permission denied|operation not permitted", re.I)),
+                ("NETWORK_FAILURE", re.compile(r"connection refused|timed? out|name or service not known", re.I)),
+                ("SYNTAX_OR_COMPILE_ERROR", re.compile(r"syntaxerror|compilation failed|undefined reference", re.I)),
+                ("TEST_FAILURE", re.compile(r"assertionerror|test failed|tests? failed", re.I))]
+    findings = []
+    for index, line in enumerate(logs):
+        for code, pattern in patterns:
+            if pattern.search(line):
+                findings.append({"line": index + 1, "category": code, "evidence": line[:500]})
+                break
+    categories = sorted({x["category"] for x in findings})
+    return {"engine_id": "M12", "operation": "READ_ONLY_LOG_TRIAGE",
+            "observed_failure": failure, "findings": findings[:200],
+            "finding_count": len(findings), "candidate_categories": categories,
+            "root_cause_status": "UNCONFIRMED", "repair_applied": False,
+            "log_sha256": hashlib.sha256("\\n".join(logs).encode("utf-8")).hexdigest()}
+
+def _execute_m13(payload: dict[str, Any]) -> dict[str, Any]:
+    baseline = payload.get("baseline_metrics")
+    candidate = payload.get("candidate_metrics")
+    budget = payload.get("max_regression_percent", 0.0)
+    if not isinstance(baseline, dict) or not baseline or not isinstance(candidate, dict) or not candidate:
+        raise EngineExecutionError("M13 baseline_metrics and candidate_metrics must be non-empty objects")
+    if set(baseline) != set(candidate) or any(not isinstance(k, str) or not k for k in baseline):
+        raise EngineExecutionError("M13 metric keys must match exactly")
+    if isinstance(budget, bool) or not isinstance(budget, (int, float)) or not 0 <= budget <= 100:
+        raise EngineExecutionError("M13 max_regression_percent must be between 0 and 100")
+    metrics = []
+    for key in sorted(baseline):
+        old, new = baseline[key], candidate[key]
+        if any(isinstance(x, bool) or not isinstance(x, (int, float)) or not __import__("math").isfinite(x) or x < 0 for x in (old, new)):
+            raise EngineExecutionError(f"M13 metric {key} must contain finite non-negative numbers")
+        change = 0.0 if old == 0 and new == 0 else (None if old == 0 else ((new - old) / old) * 100.0)
+        metrics.append({"metric": key, "baseline": old, "candidate": new, "change_percent": change,
+                        "status": "UNCOMPARABLE_ZERO_BASELINE" if change is None else ("REGRESSION" if change > budget else "WITHIN_BUDGET")})
+    regressions = [x for x in metrics if x["status"] == "REGRESSION"]
+    incomparable = [x for x in metrics if x["change_percent"] is None]
+    return {"engine_id": "M13", "operation": "METRIC_REGRESSION_COMPARISON",
+            "metrics": metrics, "regression_budget_percent": budget,
+            "regression_count": len(regressions), "incomparable_count": len(incomparable),
+            "result": "FAIL" if regressions else ("INCOMPLETE" if incomparable else "PASS"),
+            "optimization_applied": False}
+
+def _execute_m15(payload: dict[str, Any]) -> dict[str, Any]:
+    assets, boundaries = payload.get("assets"), payload.get("trust_boundaries")
+    if not isinstance(assets, list) or not assets or len(assets) > 200 or not isinstance(boundaries, list) or not boundaries:
+        raise EngineExecutionError("M15 assets (1..200) and trust_boundaries are required arrays")
+    if any(not isinstance(x, (str, dict)) or not x for x in assets + boundaries):
+        raise EngineExecutionError("M15 assets and trust boundaries must contain non-empty strings or objects")
+    rules = [("UNTRUSTED_INPUT", re.compile(r"user input|external input|third.party", re.I), "validate-and-encode"),
+             ("SECRET_EXPOSURE", re.compile(r"secret|credential|token|private key", re.I), "secret-scan-and-rotate"),
+             ("NETWORK_EXPOSURE", re.compile(r"network|public endpoint|internet", re.I), "restrict-egress-and-authenticate"),
+             ("PERSISTENT_DATA", re.compile(r"database|storage|filesystem|backup", re.I), "encrypt-and-test-restore") ]
+    register = []
+    for asset in assets:
+        label = asset if isinstance(asset, str) else json.dumps(asset, sort_keys=True, ensure_ascii=False)
+        matched = [{"threat": name, "control": control} for name, pattern, control in rules if pattern.search(label)]
+        register.append({"asset": asset, "candidate_threats": matched, "analysis_status": "HEURISTIC_CANDIDATES_ONLY"})
+    return {"engine_id": "M15", "operation": "HEURISTIC_ASSET_THREAT_SCREEN",
+            "threat_register": register, "trust_boundaries": boundaries,
+            "asset_count": len(assets), "candidate_threat_count": sum(len(x["candidate_threats"]) for x in register),
+            "security_review_required": True, "risk_acceptance_performed": False}
+
+def _execute_m18(payload: dict[str, Any]) -> dict[str, Any]:
+    events = payload.get("events")
+    if not isinstance(events, list) or not events or len(events) > 10000:
+        raise EngineExecutionError("M18 events must contain 1..10000 telemetry records")
+    counts: dict[str, int] = {}
+    severities: dict[str, int] = {}
+    durations: list[float] = []
+    for i, event in enumerate(events):
+        if not isinstance(event, dict) or not isinstance(event.get("name"), str) or not event["name"].strip():
+            raise EngineExecutionError(f"M18 events[{i}] requires a non-empty name")
+        name = event["name"].strip()
+        counts[name] = counts.get(name, 0) + 1
+        severity = event.get("severity", "INFO")
+        if severity not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
+            raise EngineExecutionError(f"M18 events[{i}] has invalid severity")
+        severities[severity] = severities.get(severity, 0) + 1
+        duration = event.get("duration_ms")
+        if duration is not None:
+            if isinstance(duration, bool) or not isinstance(duration, (int, float)) or duration < 0 or not __import__("math").isfinite(duration):
+                raise EngineExecutionError(f"M18 events[{i}].duration_ms must be finite and non-negative")
+            durations.append(float(duration))
+    durations.sort()
+    percentile = lambda p: durations[min(len(durations)-1, max(0, int((len(durations)-1)*p)))] if durations else None
+    return {"engine_id": "M18", "operation": "TELEMETRY_EVENT_AGGREGATION",
+            "event_count": len(events), "counts_by_name": dict(sorted(counts.items())),
+            "counts_by_severity": dict(sorted(severities.items())),
+            "duration_ms": {"count": len(durations), "min": durations[0] if durations else None,
+                            "max": durations[-1] if durations else None, "p50": percentile(0.50), "p95": percentile(0.95)},
+            "telemetry_sha256": _canonical_hash(events), "alerting_performed": False}
 def _execute_m03(payload: dict[str, Any]) -> dict[str, Any]:
     """Resolve a dependency graph and return a deterministic topological order."""
     try:
@@ -317,7 +498,7 @@ def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-_ADAPTERS = {"M03": _execute_m03, "M09": _execute_m09, "M10": _execute_m10, "M14": _execute_m14, "M17": _execute_m17}
+_ADAPTERS = {"M01": _execute_m01, "M02": _execute_m02, "M03": _execute_m03, "M07": _execute_m07, "M09": _execute_m09, "M10": _execute_m10, "M11": _execute_m11, "M12": _execute_m12, "M13": _execute_m13, "M14": _execute_m14, "M15": _execute_m15, "M17": _execute_m17, "M18": _execute_m18}
 
 
 def execute_engine(engine_id: str, mission_id: str, payload: Any, authorization: Any) -> dict[str, Any]:

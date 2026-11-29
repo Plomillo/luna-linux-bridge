@@ -2,8 +2,16 @@
 
 ## Scope of this implementation slice
 
-`runtime/engine_execution.py` adds actual, deterministic, in-process execution for five bounded engine operations:
+`runtime/engine_execution.py` adds actual, deterministic, in-process execution for thirteen bounded engine operations:
 
+- **M01 — Semantic interpretation:** normalizes request text, reports lexical ambiguity markers, token counts and a content digest; it does not infer intent.
+- **M02 — Architecture and planning:** decomposes objective clauses into work items and explicit constraint gates; it does not authorize execution.
+- **M07 — Agent manufacturing:** evaluates requested tools against an explicit allowlist and denylist, with default-deny behavior; it never invokes tools.
+- **M11 — Integration:** checks declared component interface/version requirements and reports unsatisfied contracts.
+- **M12 — Diagnosis:** scans bounded supplied log lines for known failure signatures; root cause remains unconfirmed and no repair is applied.
+- **M13 — Optimization:** compares matching finite non-negative baseline/candidate metrics against a declared regression budget; it does not optimize artifacts.
+- **M15 — Security:** emits heuristic threat candidates from asset descriptions and trust boundaries; security review remains mandatory.
+- **M18 — Observability:** aggregates bounded telemetry event counts, severities and duration percentiles; it does not connect to live services or trigger alerts.
 - **M03 — Dependency management:** validates dependency identifiers and graph structure, rejects unknown/duplicate/cyclic dependencies, computes a deterministic topological order and evaluates declared capability compatibility.
 - **M10 — Compilation and execution:** compiles up to 32 bounded Python source files into hash-based CPython bytecode artifacts. It rejects unsafe relative paths, caps each file at 64 KiB and total input at 512 KiB, reports syntax diagnostics, and discards all partial artifacts on failure. Compilation does not import or execute the resulting bytecode; artifacts are CPython-version-specific.
 - **M09 — Data and knowledge:** validates up to 10,000 JSON records against a deliberately bounded JSON Schema subset (types, required properties, properties, additionalProperties=false, enum, string length, array length, object property count and numeric bounds).
@@ -14,7 +22,7 @@
 
 Every call requires an explicit authorization object with `approved=true`, a matching `mission_id`, an explicit engine allowlist and a bounded `authorization_id`. Authorization is scoped to one mission and one or more named engines.
 
-The adapters run built-in Python functions only. M10 parses and compiles caller-supplied source but never imports or executes it. No adapter invokes a shell, spawns subprocesses, installs dependencies, accesses a network, modifies a workspace or issues a product certificate. Unsupported engine execution is rejected. These adapters are not a secure sandbox for arbitrary workloads and do not claim operating-system-level isolation.
+All adapters are bounded built-in Python operations only. M10 parses and compiles caller-supplied source but never imports or executes it. M07 only evaluates policy; it never invokes tools. M12 only triages supplied logs; it never repairs. M13 only compares metrics; it never optimizes. M15 produces heuristic candidates, not a security assessment. M18 only aggregates supplied telemetry. No adapter invokes a shell, spawns subprocesses, installs dependencies, accesses a network, modifies a workspace or issues a product certificate. Unsupported engine execution is rejected. These adapters are not a secure sandbox for arbitrary workloads and do not claim operating-system-level isolation.
 
 ## API
 

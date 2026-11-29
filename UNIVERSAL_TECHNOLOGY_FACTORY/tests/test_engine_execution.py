@@ -17,6 +17,50 @@ def auth(engine, mission="UF-PROJ-9001"):
 
 
 class EngineExecutionTests(unittest.TestCase):
+    def test_m01_normalizes_text_and_reports_deterministic_lexical_metrics(self):
+        result = execute_engine("M01", "UF-PROJ-9001", {"request": "  Build   a SIMPLE tool.  "}, auth("M01"))["result"]
+        self.assertEqual(result["normalized_request"], "Build a SIMPLE tool.")
+        self.assertEqual(result["token_count"], 4)
+        self.assertEqual(result["analysis_status"], "COMPLETED")
+        self.assertFalse(result["intent_inferred"])
+
+    def test_m02_decomposes_objective_and_hashes_plan(self):
+        result = execute_engine("M02", "UF-PROJ-9001", {"objective": "Design. Build. Verify.", "constraints": ["offline", "reversible"]}, auth("M02"))["result"]
+        self.assertEqual(result["step_count"], 3)
+        self.assertEqual(result["gate_count"], 2)
+        self.assertEqual(len(result["plan_sha256"]), 64)
+
+    def test_m07_denies_tools_by_default_and_honors_explicit_deny(self):
+        result = execute_engine("M07", "UF-PROJ-9001", {"requested_tools": ["read", "shell", "network"], "allowlist": ["read", "shell"], "denied_tools": ["shell"]}, auth("M07"))["result"]
+        self.assertEqual([x["decision"] for x in result["decisions"]], ["ALLOW", "DENY", "DENY"])
+        self.assertFalse(result["tools_invoked"])
+
+    def test_m11_checks_interface_version_compatibility(self):
+        result = execute_engine("M11", "UF-PROJ-9001", {"components": [{"id": "provider", "provides": {"users": "v1"}}, {"id": "client", "requires": {"users": "v1", "orders": "v2"}}]}, auth("M11"))["result"]
+        self.assertEqual(result["integration_status"], "BLOCKED")
+        self.assertEqual(result["satisfied"], 1)
+        self.assertEqual(result["unsatisfied"], 1)
+
+    def test_m12_triages_logs_without_repairing(self):
+        result = execute_engine("M12", "UF-PROJ-9001", {"observed_failure": "startup failed", "log_lines": ["boot", "ModuleNotFoundError: No module named xyz", "Permission denied"]}, auth("M12"))["result"]
+        self.assertEqual(result["candidate_categories"], ["MISSING_DEPENDENCY", "PERMISSION_DENIED"])
+        self.assertFalse(result["repair_applied"])
+
+    def test_m13_detects_metric_regression_against_budget(self):
+        result = execute_engine("M13", "UF-PROJ-9001", {"baseline_metrics": {"latency": 100, "size": 50}, "candidate_metrics": {"latency": 112, "size": 45}, "max_regression_percent": 5}, auth("M13"))["result"]
+        self.assertEqual(result["regression_count"], 1)
+        self.assertEqual(result["result"], "FAIL")
+
+    def test_m15_generates_heuristic_threat_candidates(self):
+        result = execute_engine("M15", "UF-PROJ-9001", {"assets": ["public network endpoint with API token"], "trust_boundaries": ["internet"]}, auth("M15"))["result"]
+        self.assertGreaterEqual(result["candidate_threat_count"], 2)
+        self.assertTrue(result["security_review_required"])
+
+    def test_m18_aggregates_telemetry_events(self):
+        result = execute_engine("M18", "UF-PROJ-9001", {"events": [{"name": "request", "severity": "INFO", "duration_ms": 10}, {"name": "request", "severity": "ERROR", "duration_ms": 30}]}, auth("M18"))["result"]
+        self.assertEqual(result["counts_by_name"]["request"], 2)
+        self.assertEqual(result["counts_by_severity"]["ERROR"], 1)
+        self.assertEqual(result["duration_ms"]["max"], 30)
     def test_m03_resolves_dependency_graph_in_topological_order(self):
         result = execute_engine("M03", "UF-PROJ-9001", {"components": [
             {"id": "app", "depends_on": ["api"]},
