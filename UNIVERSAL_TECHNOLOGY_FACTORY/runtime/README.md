@@ -223,3 +223,15 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
 Authorization must bind operation `STATIC_SECURITY_SCAN` and exact M15 allowlist `["M15"]`. The scanner reads up to 200 supported files / 10 MB, rejects symbolic links, parses Python with AST and scans common configuration/source formats for credential patterns. It detects selected dynamic execution, process/shell execution, unsafe deserialization, direct network calls, syntax errors and likely hard-coded secrets. Secret content is not copied into the report; only the file/line and a digest are retained.
 
 Outputs: `security/scan-results.sarif` (SARIF 2.1.0) and `evidence/security-scan-receipt.json`. A scan with findings is `REVIEW_REQUIRED`, not an accepted risk or successful security certification. This is bounded heuristic static screening, not comprehensive SAST/DAST, dependency, malware or secret-management assurance.
+
+## F12 composite component integration
+
+F12 can now compose a bounded component manifest, resolve dependencies (M03), verify exact interface versions (M11), and package the integration descriptor deterministically (M16):
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
+  workspaces/UF-PROJ-0012 INTEGRATE_COMPONENTS integration-auth.json \
+  --input components.json
+```
+
+The specification has one `components` array. Each component has a safe `id`, optional `depends_on`, and interface maps `provides` / `requires` whose values are exact version strings. Authorization binds `INTEGRATE_COMPONENTS` and exact engine allowlist `["M03","M11","M16"]`. The resulting ZIP contains each component descriptor and `integration-manifest.json`. Cyclic/unknown dependencies or unsatisfied interface versions block packaging. This does not link executable binaries, deploy services or certify runtime compatibility.
