@@ -18,6 +18,15 @@ def _canonical(value: Any) -> bytes:
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
 
 
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ModelPipelineError(f"duplicate JSON object key: {key}")
+        result[key] = value
+    return result
+
+
 def _atomic_write(path: Path, data: bytes) -> None:
     cursor = path.parent
     while cursor != cursor.parent:
@@ -104,7 +113,7 @@ def train_linear_regression(workspace: Path, dataset_path: Path, authorization: 
     if len(raw) > 2_000_000:
         raise ModelPipelineError("training dataset exceeds 2 MB")
     try:
-        dataset = json.loads(raw.decode("utf-8"), parse_constant=lambda value: (_ for _ in ()).throw(ModelPipelineError(f"non-finite JSON constant: {value}")))
+        dataset = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object, parse_constant=lambda value: (_ for _ in ()).throw(ModelPipelineError(f"non-finite JSON constant: {value}")))
     except (UnicodeError, json.JSONDecodeError) as exc:
         raise ModelPipelineError("dataset must be strict UTF-8 JSON") from exc
     if not isinstance(dataset, dict) or set(dataset) - {"training_data", "validation_data", "epochs", "learning_rate"}:
