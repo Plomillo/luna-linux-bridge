@@ -447,9 +447,9 @@ def _execute_m19(payload: dict[str, Any]) -> dict[str, Any]:
     max_error = payload.get("max_abs_error", 1e300)
     if not isinstance(values, list) or not values or len(values) > 1_000_000:
         raise EngineExecutionError("M19 values must contain 1..1000000 numbers")
-    if any(isinstance(x, bool) or not isinstance(x, (int, float)) or not __import__("math").isfinite(x) for x in values):
-        raise EngineExecutionError("M19 tensor values must be finite numbers")
-    if isinstance(max_error, bool) or not isinstance(max_error, (int, float)) or max_error < 0 or not __import__("math").isfinite(max_error):
+    if any(isinstance(x, bool) or not isinstance(x, (int, float)) or abs(x) > 1e100 or not __import__("math").isfinite(x) for x in values):
+        raise EngineExecutionError("M19 tensor values must be finite and bounded by 1e100")
+    if isinstance(max_error, bool) or not isinstance(max_error, (int, float)) or max_error < 0 or max_error > 1e100 or not __import__("math").isfinite(max_error):
         raise EngineExecutionError("M19 max_abs_error must be finite and non-negative")
     peak = max(abs(float(x)) for x in values)
     scale = peak / 127.0 if peak else 1.0
