@@ -143,7 +143,7 @@ def test_assembler_rejects_missing_negative_or_boundary_run(tmp_path):
         assemble_case_record("MGL5-INF-0001", runs)
 
 
-def test_isolated_runner_produces_c05_eligible_process_evidence(tmp_path):
+def test_local_process_runner_evidence_is_not_c05_eligible(tmp_path):
     from metagente_luna_s4.runner import execute_isolated
 
     source_metadata, source_excerpt = _source_reference("MGL5-INF-0001")
@@ -167,8 +167,14 @@ def test_isolated_runner_produces_c05_eligible_process_evidence(tmp_path):
     ]
     row = assemble_case_record("MGL5-INF-0001", runs)
     row["independent_validation"] = independently_validate_case(row, tmp_path)
-    assert row["independent_validation"]["status"] == "PASS"
+
+    assert row["independent_validation"]["status"] == "FAIL"
+    assert "restricted-docker-profile-not-proven" in row["independent_validation"]["findings"]
     assert all(run["persisted_evidence"]["clean_state"] is True for run in runs)
     assert all(run["persisted_evidence"]["independent_validation"]["passed"] is False for run in runs)
     assert all(run["persisted_evidence"]["machinery"] == "LOCAL_SUBPROCESS_TEST_ONLY" for run in runs)
-    assert _validate_row(row, tmp_path) == []
+
+    errors = _validate_row(row, tmp_path)
+    assert "machinery-not-restricted-docker" in errors
+    assert "clean-state-isolation-not-proven" in errors
+    assert "restricted-docker-image-not-consistent-across-five-runs" in errors
