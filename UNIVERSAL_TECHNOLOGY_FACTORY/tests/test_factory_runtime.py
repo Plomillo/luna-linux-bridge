@@ -628,6 +628,16 @@ class OrchestratorTests(unittest.TestCase):
             self.assertEqual(receipt["independent_validation"]["result"], "PASS")
             self.assertEqual(receipt["independent_validation"]["validator"], "UF-INDEPENDENT-READBACK-V1")
             self.assertGreaterEqual(receipt["independent_validation"]["checked_output_count"], 1)
+            observability = receipt["operational_observability"]
+            self.assertEqual(observability["result"], "PASS")
+            self.assertEqual(observability["event_count"], 4)
+            self.assertEqual(observability["complete_trace_count"], 1)
+            self.assertEqual(observability["current_trace_state"], "INTEGRITY_VALIDATED")
+            self.assertEqual(len(observability["ledger_sha256"]), 64)
+            from runtime.telemetry import verify_workspace_ledger
+            telemetry = verify_workspace_ledger(workspace)
+            self.assertEqual(telemetry["verification_status"], "PASS")
+            self.assertEqual(telemetry["complete_trace_count"], 1)
             self.assertTrue((workspace / "evidence" / "independent-validation-report.json").is_file())
             manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
             self.assertIn("artifacts/python-product.zip", manifest["artifact_hashes"])
@@ -667,6 +677,10 @@ class OrchestratorTests(unittest.TestCase):
             self.assertEqual(receipt["functional_result"], "FAIL")
             self.assertEqual(receipt["workspace_integrity"]["result"], "PASS")
             self.assertEqual(receipt["independent_validation"]["result"], "PASS")
+            observability = receipt["operational_observability"]
+            self.assertEqual(observability["current_trace_state"], "FAILED")
+            self.assertEqual(observability["failed_trace_count"], 1)
+            self.assertIn("FAILED_PIPELINE_TRACE", [item["code"] for item in observability["operational_alerts"]])
             self.assertFalse((workspace / "artifacts" / "records.json").exists())
             manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(manifest["pipeline_executions"][-1]["result"], "FAIL")
