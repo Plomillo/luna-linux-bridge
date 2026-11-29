@@ -17,6 +17,13 @@ def storage_oracle(arguments: dict, observed: dict) -> dict:
             observed.get("deadlock_resolved") is expected_cycle,
             observed.get("waits_remaining") == ({} if expected_cycle else {"T1": "T2"}),
         ]
+    elif case_id == "MGL5-INF-0326":
+        if variant == "normal":
+            checks = [observed.get("write_succeeded") is False, observed.get("lock_timeout_observed") is True, observed.get("final_value") == 11]
+        elif variant == "negative":
+            checks = [observed.get("write_succeeded") is True, observed.get("lock_timeout_observed") is False, observed.get("final_value") == 11]
+        else:
+            checks = [observed.get("write_succeeded") is True, observed.get("lock_timeout_observed") is False, observed.get("final_value") == 12]
     elif case_id == "MGL5-INF-0339":
         expected_divergence = variant == "normal"
         expected_values = (
