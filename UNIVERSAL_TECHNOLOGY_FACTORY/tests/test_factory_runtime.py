@@ -2165,7 +2165,7 @@ class IndependentInitramfsReadbackTests(unittest.TestCase):
 
     def test_independent_readback_confirms_present_executable_shebang_interpreter(self):
         archive = self._archive([
-            ("init", b"#!/bin/sh\\necho ready\\n", True),
+            ("init", b"#!/bin/sh\necho ready\n", True),
             ("bin/sh", b"ELF-test-interpreter", True),
         ])
         report = self._validate(archive)
@@ -2174,14 +2174,14 @@ class IndependentInitramfsReadbackTests(unittest.TestCase):
         self.assertTrue(report["init_executable"])
 
     def test_independent_readback_rejects_missing_shebang_interpreter(self):
-        archive = self._archive([("init", b"#!/bin/sh\\necho ready\\n", True)])
+        archive = self._archive([("init", b"#!/bin/sh\necho ready\n", True)])
         from runtime.independent_validation import IndependentValidationError
         with self.assertRaises(IndependentValidationError):
             self._validate(archive)
 
     def test_independent_readback_rejects_non_executable_shebang_interpreter(self):
         archive = self._archive([
-            ("init", b"#!/bin/sh\\necho ready\\n", True),
+            ("init", b"#!/bin/sh\necho ready\n", True),
             ("bin/sh", b"ELF-test-interpreter", False),
         ])
         from runtime.independent_validation import IndependentValidationError
@@ -2189,7 +2189,7 @@ class IndependentInitramfsReadbackTests(unittest.TestCase):
             self._validate(archive)
 
     def test_independent_readback_rejects_non_executable_init(self):
-        archive = self._archive([("init", b"#!/bin/sh\\necho ready\\n", False)])
+        archive = self._archive([("init", b"#!/bin/sh\necho ready\n", False)])
         from runtime.independent_validation import IndependentValidationError
         with self.assertRaises(IndependentValidationError):
             self._validate(archive)
