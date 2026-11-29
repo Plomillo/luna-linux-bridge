@@ -63,3 +63,15 @@ def test_http_oracle_rejects_external_network_claim_and_wrong_case():
     assert http_probe_oracle(arguments, observed)["ok"] is True
     assert http_probe_oracle(arguments, {**observed, "external_network_used": True})["ok"] is False
     assert http_probe_oracle(arguments, {**observed, "case_id": "MGL5-INF-0273"})["ok"] is False
+def test_http_capability_schema_accepts_all_nine_materialized_cases():
+    import re
+
+    from metagente_luna_s3.registry import REGISTRY
+
+    pattern = REGISTRY["d06_http_probe"].input_schema["properties"]["case_id"]["pattern"]
+    accepted = {case_id for case_id in (
+        "MGL5-INF-0272", "MGL5-INF-0273", "MGL5-INF-0274",
+        "MGL5-INF-0275", "MGL5-INF-0276", "MGL5-INF-0277",
+        "MGL5-INF-0278", "MGL5-INF-0279", "MGL5-INF-0280",
+    ) if re.fullmatch(pattern, case_id)}
+    assert accepted == {spec["case_id"] for spec in CASES}
