@@ -7,7 +7,7 @@ import json
 import re
 from pathlib import Path
 
-from metagente_luna_s3.registry import REGISTRY
+from metagente_luna_s3.registry import REGISTRY, capability_oracle_ready
 from metagente_luna_s4.batch2 import CASES as BATCH2
 from metagente_luna_s4.batch3 import CASES as BATCH3
 from metagente_luna_s4.batch4 import CASES as BATCH4
@@ -50,6 +50,7 @@ def build() -> tuple[list[dict], dict]:
             "status": interpretation.status,
             "intent": interpretation.intent,
             "registered": interpretation.intent in REGISTRY,
+            "independent_oracle_ready": capability_oracle_ready(interpretation.intent),
             "missing": interpretation.missing,
         }
     rows = []
@@ -61,13 +62,20 @@ def build() -> tuple[list[dict], dict]:
         reasons = []
         if case_id not in source_ids:
             reasons.append("SOURCE_CASE_MISSING")
+        normal_oracle_ready = False
+        normal_arguments_typed = False
         if spec is None:
             reasons.append("NORMAL_EXECUTION_SPEC_MISSING")
         else:
             capability = spec.get("capability_id")
             if capability not in REGISTRY:
                 reasons.append("NORMAL_CAPABILITY_UNREGISTERED")
-            if not isinstance(spec.get("arguments"), dict):
+            else:
+                normal_oracle_ready = capability_oracle_ready(capability)
+                if not normal_oracle_ready:
+                    reasons.append("NORMAL_INDEPENDENT_ORACLE_UNAVAILABLE")
+            normal_arguments_typed = isinstance(spec.get("arguments"), dict)
+            if not normal_arguments_typed:
                 reasons.append("NORMAL_ARGUMENTS_NOT_TYPED_OBJECT")
         # An interpreter candidate is an alternative planning route, not
         # an additional gate when a complete typed normal spec already exists.
@@ -76,14 +84,50 @@ def build() -> tuple[list[dict], dict]:
                 reasons.append("INTERPRETER_CANDIDATE_NOT_READY")
             elif not interpreter["registered"]:
                 reasons.append("INTERPRETER_CAPABILITY_UNREGISTERED")
-        if "negative" not in controls:
+            elif not interpreter["independent_oracle_ready"]:
+                reasons.append("INTERPRETER_INDEPENDENT_ORACLE_UNAVAILABLE")
+
+        negative = controls.get("negative")
+        negative_oracle_ready = False
+        negative_arguments_typed = False
+        negative_expectation_defined = False
+        if not isinstance(negative, dict):
             reasons.append("NEGATIVE_CONTROL_MISSING")
-        elif controls["negative"].get("capability_id") not in REGISTRY:
-            reasons.append("NEGATIVE_CAPABILITY_UNREGISTERED")
-        if "boundary" not in controls:
+        else:
+            negative_capability = negative.get("capability_id")
+            if negative_capability not in REGISTRY:
+                reasons.append("NEGATIVE_CAPABILITY_UNREGISTERED")
+            else:
+                negative_oracle_ready = capability_oracle_ready(negative_capability)
+                if not negative_oracle_ready:
+                    reasons.append("NEGATIVE_INDEPENDENT_ORACLE_UNAVAILABLE")
+            negative_arguments_typed = isinstance(negative.get("arguments"), dict)
+            if not negative_arguments_typed:
+                reasons.append("NEGATIVE_CONTROL_ARGUMENTS_NOT_TYPED_OBJECT")
+            negative_expectation_defined = isinstance(negative.get("expect"), str) and bool(negative.get("expect"))
+            if not negative_expectation_defined:
+                reasons.append("NEGATIVE_CONTROL_EXPECTATION_MISSING")
+
+        boundary = controls.get("boundary")
+        boundary_oracle_ready = False
+        boundary_arguments_typed = False
+        boundary_expectation_defined = False
+        if not isinstance(boundary, dict):
             reasons.append("BOUNDARY_CONTROL_MISSING")
-        elif controls["boundary"].get("capability_id") not in REGISTRY:
-            reasons.append("BOUNDARY_CAPABILITY_UNREGISTERED")
+        else:
+            boundary_capability = boundary.get("capability_id")
+            if boundary_capability not in REGISTRY:
+                reasons.append("BOUNDARY_CAPABILITY_UNREGISTERED")
+            else:
+                boundary_oracle_ready = capability_oracle_ready(boundary_capability)
+                if not boundary_oracle_ready:
+                    reasons.append("BOUNDARY_INDEPENDENT_ORACLE_UNAVAILABLE")
+            boundary_arguments_typed = isinstance(boundary.get("arguments"), dict)
+            if not boundary_arguments_typed:
+                reasons.append("BOUNDARY_CONTROL_ARGUMENTS_NOT_TYPED_OBJECT")
+            boundary_expectation_defined = isinstance(boundary.get("expect"), str) and bool(boundary.get("expect"))
+            if not boundary_expectation_defined:
+                reasons.append("BOUNDARY_CONTROL_EXPECTATION_MISSING")
         if case_id in duplicates:
             reasons.append("DUPLICATE_NORMAL_SPEC")
         rows.append({
@@ -95,9 +139,18 @@ def build() -> tuple[list[dict], dict]:
             "interpreter_status": interpreter.get("status") if interpreter else None,
             "interpreter_intent": interpreter.get("intent") if interpreter else None,
             "interpreter_registered": interpreter.get("registered") if interpreter else False,
+            "interpreter_independent_oracle_ready": interpreter.get("independent_oracle_ready") if interpreter else False,
             "interpreter_missing": interpreter.get("missing", []) if interpreter else [],
-            "negative_control_defined": "negative" in controls,
-            "boundary_control_defined": "boundary" in controls,
+            "normal_arguments_typed": normal_arguments_typed,
+            "normal_independent_oracle_ready": normal_oracle_ready,
+            "negative_control_defined": isinstance(negative, dict),
+            "negative_arguments_typed": negative_arguments_typed,
+            "negative_expectation_defined": negative_expectation_defined,
+            "negative_independent_oracle_ready": negative_oracle_ready,
+            "boundary_control_defined": isinstance(boundary, dict),
+            "boundary_arguments_typed": boundary_arguments_typed,
+            "boundary_expectation_defined": boundary_expectation_defined,
+            "boundary_independent_oracle_ready": boundary_oracle_ready,
             "ready_for_execution": not reasons,
             "blockers": reasons,
         })
@@ -110,9 +163,16 @@ def build() -> tuple[list[dict], dict]:
         "ready_for_execution": sum(row["ready_for_execution"] for row in rows),
         "blocked": sum(not row["ready_for_execution"] for row in rows),
         "interpreter_candidates": sum(row["interpreter_candidate_defined"] for row in rows),
-        "interpreter_ready": sum(row["interpreter_status"] == "READY" for row in rows),
-        "interpreter_blocked": sum(row["interpreter_candidate_defined"] and row["interpreter_status"] != "READY" for row in rows),
+        "interpreter_ready": sum(row["interpreter_status"] == "READY" and row["interpreter_independent_oracle_ready"] for row in rows),
+        "interpreter_blocked": sum(row["interpreter_candidate_defined"] and (row["interpreter_status"] != "READY" or not row["interpreter_independent_oracle_ready"]) for row in rows),
         "interpreter_registered": sum(row["interpreter_registered"] for row in rows),
+        "normal_independent_oracle_ready": sum(row["normal_independent_oracle_ready"] for row in rows),
+        "negative_independent_oracle_ready": sum(row["negative_independent_oracle_ready"] for row in rows),
+        "boundary_independent_oracle_ready": sum(row["boundary_independent_oracle_ready"] for row in rows),
+        "typed_negative_controls": sum(row["negative_arguments_typed"] for row in rows),
+        "typed_boundary_controls": sum(row["boundary_arguments_typed"] for row in rows),
+        "negative_expectations_defined": sum(row["negative_expectation_defined"] for row in rows),
+        "boundary_expectations_defined": sum(row["boundary_expectation_defined"] for row in rows),
         "no_normal_spec_and_no_interpreter_candidate": sum(not row["normal_spec_defined"] and not row["interpreter_candidate_defined"] for row in rows),
         "normal_spec_incomplete": sum(row["normal_spec_defined"] and not row["ready_for_execution"] for row in rows),
     }
@@ -142,7 +202,7 @@ def main() -> int:
     print(json.dumps(summary, ensure_ascii=False, sort_keys=True))
     if args.require_complete:
         if summary["counts"]["ready_for_execution"] != 1000:
-            print("C05 plan coverage gate failed: all 1,000 cases require a normal plan, registered capability, negative control, and boundary control.", file=__import__("sys").stderr)
+            print("C05 plan coverage gate failed: all 1,000 cases require a source-bound normal plan, typed arguments, registered executor, distinct independent oracle, and typed negative and boundary controls with independent oracles.", file=__import__("sys").stderr)
             return 1
         return 0
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
