@@ -442,3 +442,9 @@ Scope limitation: this is a conservative archive-closure check, not a complete e
 M02 now accepts optional `deliverables`, `acceptance_criteria`, `verification_methods`, `dependencies`, `risks` and `milestones` in addition to the objective and constraints. It normalizes and bounds these lists, rejects duplicate normalized entries, and requires either one shared verification method or one method per acceptance criterion.
 
 The result includes stable step, deliverable, criterion and constraint-gate IDs; explicit `NOT_VERIFIED` criterion states; a completeness vector; and `missing_plan_elements`. Missing inputs remain missing: M02 does not invent deliverables, acceptance evidence, risks or dependencies. `COMPLETE_DRAFT` means all plan fields were supplied, not that the plan is validated or authorized. `execution_authorized` remains false.
+
+### Specialized engine work orders (M04-M27)
+
+The deterministic planning adapters for M04-M27 append a canonical, input-bound `work_order` record to their declared output contract. The record carries a stable 24-character ID derived from the engine ID and canonical JSON SHA-256, the complete input digest, supplied field names, and declared output names. Key ordering does not change the digest. Any input change changes the work-order identity.
+
+These records are planning evidence only: `SPECIFICATION_ONLY`, `execution_authorized=false`, `acceptance_status=NOT_VERIFIED`. They do not claim that a specialized operation ran, that acceptance passed, or that an engine is certified. M04 additionally maps each supplied software requirement to a stable `SWR-NNN` traceability record whose verification status remains `NOT_VERIFIED`.
