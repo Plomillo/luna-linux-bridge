@@ -491,11 +491,12 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Política offline: `RUNPATH` o `RPATH`, `$ORIGIN` y directorios estándar del initramfs. No se consulta el host ni su `ld.so.cache`.
 - Pruebas añadidas: dependencia directa, dependencia transitiva y dependencia transitiva ausente.
 - Límite: no equivale a emular `ld.so`; no valida symbol versions, compatibilidad ABI, namespaces ni cadenas de symlinks. Arranque QEMU y compatibilidad kernel siguen siendo gates separados.
-- GitHub Actions UF specification validation #779: PASS; 233 pruebas aprobadas y validador estructural PASS. Commit probado: `7d15bb64835612e222afdf051d9e9f20cdb4ce5c`. La prueba cubre el parser y cierre transitivo previos al último ajuste de ABI y del recorrido del loader; esos últimos ajustes requieren la siguiente ejecución CI.
+- GitHub Actions UF specification validation #793: PASS; 237 pruebas aprobadas y validador estructural PASS. Commit probado: `d38bc39ca1f519ac0ee8d7ce2aecdf70a3be5e56`. Incluye cierre transitivo, recorrido del loader `PT_INTERP` y rechazo de incompatibilidad de clase/máquina/endianness ELF.
 ## M02 — planificación de entrega trazable
 
 - M02 amplió su contrato con `deliverables`, `acceptance_criteria`, `verification_methods`, `dependencies`, `risks` y `milestones`.
 - Produce IDs estables para pasos, entregables, criterios y gates; cada criterio queda `NOT_VERIFIED` y exige evidencia.
 - Genera vector de completitud y `missing_plan_elements`; devuelve `INCOMPLETE_DRAFT` si faltan elementos, sin inventarlos. `COMPLETE_DRAFT` solo acredita presencia de campos, no validación ni autorización.
 - Rechaza duplicados normalizados y cardinalidad incompatible entre criterios y métodos de verificación. La ejecución permanece siempre no autorizada.
-- Pruebas de aceptación añadidas para plan completo, plan incompleto, cardinalidad y duplicados. CI de M02 pendiente.
+- Pruebas de aceptación añadidas para plan completo, plan incompleto, cardinalidad y duplicados.
+- GitHub Actions UF specification validation #793: PASS; las 237 pruebas de la suite y el validador estructural aprobaron. El contrato conserva `objective` y `constraints` como entradas obligatorias y declara los campos adicionales como opcionales.
