@@ -92,14 +92,14 @@ def _process_m01(payload: dict[str, Any]) -> dict[str, Any]:
         if markers:
             ambiguities.append({"text": clause, "markers": markers, "reason": "underspecified_qualifier"})
 
-    # Lexical signals are used only to detect explicit negation. They do not
-    # select intent or product-family categories.
+    # Lexical signals are retained only for explicit negation; category
+    # selection is performed by the multilingual embedding model.
     lexical_intents = _lexical_candidates(normalized, _INTENT_LEXICON)
-    from .semantic_encoder import SemanticEncoderError, classify_default_text
+    from .semantic_classifier import SemanticClassifierError, classify_request
     try:
-        semantic = classify_default_text(normalized)
-    except SemanticEncoderError as exc:
-        raise EngineDispatchError(f"M01 local semantic encoder unavailable: {exc}") from exc
+        semantic = classify_request(normalized)
+    except SemanticClassifierError as exc:
+        raise EngineDispatchError(f"M01 semantic classification unavailable: {exc}") from exc
 
     negated_action = (
         not lexical_intents
@@ -128,12 +128,12 @@ def _process_m01(payload: dict[str, Any]) -> dict[str, Any]:
         "semantic_model": semantic["semantic_model"],
         "thresholds": semantic["thresholds"],
         "assumptions": [
-            "Intent and product-family classification use a locally trained distributional SGNS encoder and cosine similarity.",
-            "The encoder is trained deterministically from the checked-in bilingual corpus and exposes held-out validation metrics.",
+            "Intent and product-family selection use a pinned multilingual sentence-embedding model and supervised bilingual corpus prototypes.",
+            "The model is quantized, CPU-only and locally provisioned; model and tokenizer digests are verified before inference.",
+            "Held-out validation is performed against records excluded from the prototype set; validation metrics are exposed.",
             "Lexical checks are limited to explicit negation and underspecified qualifiers; they do not select semantic categories.",
-            "Out-of-vocabulary and low-confidence requests fail closed; no lexical classification fallback is permitted.",
-            "The local corpus-trained encoder is domain-bounded, not a general LLM, and its internal validation is not independent attestation.",
-            "Semantic classification is not execution authorization or product certification.",
+            "A missing, unverified, low-quality or incompatible model blocks classification; no lexical fallback is permitted.",
+            "Internal held-out validation is not independent attestation; semantic classification is not execution authorization or product certification.",
         ],
     }
 
