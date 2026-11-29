@@ -146,7 +146,8 @@ def verify_events(events: Any) -> dict[str, Any]:
         }[len(kinds)]
         if event_type != "pipeline.started" and current["result"] != "PASS":
             trace["failed"] = True
-        trace["state"] = "FAILED" if trace["failed"] else state
+        # Lifecycle completeness and functional outcome are separate dimensions.
+        trace["state"] = state
     durations.sort()
     trace_summaries = []
     for trace_id, trace in sorted(traces.items()):
@@ -156,12 +157,13 @@ def verify_events(events: Any) -> dict[str, Any]:
             "operation": trace["events"][0]["operation"],
             "event_count": len(trace["events"]),
             "state": trace["state"],
+            "outcome": "FAILED" if trace["failed"] else ("PASS" if trace["state"] == "INTEGRITY_VALIDATED" else "INCOMPLETE"),
             "last_event_sha256": trace["events"][-1]["event_sha256"],
         })
     percentile = lambda p: durations[min(len(durations) - 1, max(0, int((len(durations) - 1) * p)))] if durations else None
     complete = sum(item["state"] == "INTEGRITY_VALIDATED" for item in trace_summaries)
     interrupted = sum(item["state"] in {"RUNNING", "FUNCTIONAL_COMPLETED", "READBACK_VALIDATED"} for item in trace_summaries)
-    failed = sum(item["state"] == "FAILED" for item in trace_summaries)
+    failed = sum(item["outcome"] == "FAILED" for item in trace_summaries)
     return {
         "schema_version": "1.0",
         "event_count": len(events),
