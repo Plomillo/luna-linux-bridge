@@ -15,7 +15,6 @@ concurrency:
 
 jobs:
   g23-independent-readback:
-    needs: [authority-configuration-preflight]
     if: >-
       ${{ vars.UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED == 'true' &&
           github.event.workflow_run.conclusion == 'success' &&
