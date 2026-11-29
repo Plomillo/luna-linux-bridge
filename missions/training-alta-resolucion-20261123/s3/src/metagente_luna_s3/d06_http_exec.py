@@ -174,7 +174,7 @@ def http_probe(case_id: str, variant: str, fixture: dict) -> dict:
         if case_id == "MGL5-INF-0276":
             import socket
             declared, payload = {"normal": (5, b"abc"), "negative": (2, b"abc"), "boundary": (0, b"")}[variant]
-            raw_request = b"POST /length HTTP/1.1\\r\\nHost: 127.0.0.1\\r\\nContent-Length: " + str(declared).encode() + b"\\r\\nConnection: close\\r\\n\\r\\n" + payload
+            raw_request = b"POST /length HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: " + str(declared).encode() + b"\r\nConnection: close\r\n\r\n" + payload
             client = socket.create_connection((host, port), timeout=float(fixture.get("timeout_seconds", 2)))
             client.sendall(raw_request)
             client.shutdown(socket.SHUT_WR)
@@ -185,8 +185,8 @@ def http_probe(case_id: str, variant: str, fixture: dict) -> dict:
                     break
                 response_data.extend(chunk)
             client.close()
-            response_head, _, response_body = bytes(response_data).partition(b"\\r\\n\\r\\n")
-            status_line = response_head.split(b"\\r\\n", 1)[0].decode("ascii", "replace")
+            response_head, _, response_body = bytes(response_data).partition(b"\r\n\r\n")
+            status_line = response_head.split(b"\r\n", 1)[0].decode("ascii", "replace")
             status = int(status_line.split()[1]) if len(status_line.split()) > 1 else 0
             observed.update({"status": status, "declared_length": declared, "actual_length": len(payload), "length_mismatch": declared != len(payload), "body_hex": response_body.hex(), "raw_request_hex": raw_request.hex()})
         elif case_id == "MGL5-INF-0277":
