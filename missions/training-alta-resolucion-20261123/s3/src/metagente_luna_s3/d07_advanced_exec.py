@@ -1,9 +1,9 @@
 """Source-bound SQLite probes for D07 index, query and transaction cases."""
 from __future__ import annotations
 
+import pathlib
 import sqlite3
 import tempfile
-from pathlib import Path
 
 
 _CASES = {f"MGL5-INF-{number:04d}" for number in range(310, 322)}
@@ -109,7 +109,7 @@ def advanced_database_probe(case_id: str, variant: str, fixture: dict) -> dict:
             return {"case_id": case_id, "variant": variant, "matched": matched, "query_parameterized": True, "row_count": 1}
         if case_id == "MGL5-INF-0319":
             with tempfile.TemporaryDirectory(prefix="c05-db-0319-") as directory:
-                path = str(Path(directory) / "commit.sqlite")
+                path = str(pathlib.Path(directory) / "commit.sqlite")
                 connection = sqlite3.connect(path)
                 connection.execute("CREATE TABLE item(id INTEGER PRIMARY KEY,value TEXT)")
                 connection.executemany("INSERT INTO item VALUES(?,?)",[(1,"a"),(2,"b")] if variant != "boundary" else [(1,"a")])
