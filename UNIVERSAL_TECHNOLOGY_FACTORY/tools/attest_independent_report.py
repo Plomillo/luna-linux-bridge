@@ -8,6 +8,7 @@ receives the private key.
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -93,7 +94,7 @@ def attest_report(report_path: Path, private_key_path: Path, key_id: str) -> Non
     report["report_signature"] = {
         "algorithm": "RSA-PKCS1v1_5-SHA256",
         "key_id": key_id,
-        "signature_base64": __import__("base64").b64encode(signature).decode("ascii"),
+        "signature_base64": base64.b64encode(signature).decode("ascii"),
     }
     encoded = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False).encode("utf-8") + b"\n"
     fd, temporary_path = tempfile.mkstemp(prefix=".uf-attested-report-", dir=report_path.parent)
