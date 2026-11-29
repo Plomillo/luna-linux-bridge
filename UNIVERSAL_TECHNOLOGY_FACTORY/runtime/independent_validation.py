@@ -287,14 +287,21 @@ def validate_functional_evidence(
     if actual_hash != supplied_hash:
         raise IndependentValidationError(f"functional receipt self-hash does not verify (declared={supplied_hash}, computed={actual_hash})")
 
+    functional_result = persisted.get("result")
+    if not isinstance(functional_result, str) or not functional_result:
+        raise IndependentValidationError("functional result state is missing or malformed")
     candidates: dict[str, dict[str, Any]] = {}
     outputs = persisted.get("outputs", {})
     if outputs is not None:
         if not isinstance(outputs, dict):
             raise IndependentValidationError("functional receipt outputs must be an object")
         for key, item in outputs.items():
-            if not isinstance(key, str) or not key or not isinstance(item, dict) or not isinstance(item.get("path"), str):
-                raise IndependentValidationError("functional receipt contains a malformed output declaration")
+            if not isinstance(key, str) or not key or not isinstance(item, dict):
+                raise IndependentValidationError("functional receipt contains a malformed output record")
+            if "path" not in item:
+                continue  # Step-level values are not artifact declarations.
+            if not isinstance(item["path"], str):
+                raise IndependentValidationError("functional receipt output path must be a string")
             declared_path = item["path"]
             if declared_path in candidates:
                 raise IndependentValidationError(f"functional receipt declares an output path more than once: {declared_path}")
@@ -305,10 +312,12 @@ def validate_functional_evidence(
             raise IndependentValidationError("functional receipt artifact declaration is malformed")
         declared_path = artifact["path"]
         if declared_path in candidates:
-            raise IndependentValidationError(f"functional receipt declares an output path more than once: {declared_path}")
-        candidates[declared_path] = artifact
-    if not candidates:
-        raise IndependentValidationError("functional receipt declares no output artifacts to independently verify")
+            if candidates[declared_path] != artifact:
+                raise IndependentValidationError(f"functional receipt has conflicting declarations for output path: {declared_path}")
+        else:
+            candidates[declared_path] = artifact
+    if not candidates and functional_result in {"PASS", "TRAINED_EVALUATED"}:
+        raise IndependentValidationError("successful functional receipt declares no output artifacts to independently verify")
     checked = []
     for declared_path, record in sorted(candidates.items()):
         relative = _safe_relative(declared_path)
@@ -339,9 +348,6 @@ def validate_functional_evidence(
             "path": relative.as_posix(), "size_bytes": len(raw),
             "sha256": digest, "format_check": format_report or "BYTE_HASH_ONLY",
         })
-    functional_result = persisted.get("result")
-    if not isinstance(functional_result, str) or not functional_result:
-        raise IndependentValidationError("functional result state is missing or malformed")
     report: dict[str, Any] = {
         "schema_version": "1.0",
         "mission_id": mission_id,
