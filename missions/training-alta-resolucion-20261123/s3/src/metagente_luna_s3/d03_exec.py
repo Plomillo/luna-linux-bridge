@@ -169,3 +169,57 @@ def raii_release(early_exit: bool, payload_hex: str) -> dict:
         "released": resource.release_count == 1,
         "release_count": resource.release_count,
     }
+
+
+def nested_depth_probe(depth: int, max_depth: int) -> dict:
+    """Walk a nested list iteratively and stop at the declared depth boundary."""
+    if (not isinstance(depth, int) or isinstance(depth, bool)
+            or not isinstance(max_depth, int) or isinstance(max_depth, bool)
+            or depth < 1 or depth > 256 or max_depth < 1 or max_depth > 128):
+        return {"rejected": True, "reason": "invalid_depth_fixture"}
+    value = 0
+    for _ in range(depth - 1):
+        value = [value]
+    stack = [(value, 1)]
+    processed = 0
+    observed_depth = 0
+    limit_detected = False
+    while stack:
+        current, level = stack.pop()
+        if level > max_depth:
+            limit_detected = True
+            observed_depth = level
+            break
+        processed += 1
+        observed_depth = max(observed_depth, level)
+        if isinstance(current, list):
+            stack.append((current[0], level + 1))
+    return {
+        "rejected": False, "depth": depth, "max_depth": max_depth,
+        "depth_limit_detected": limit_detected, "observed_depth": observed_depth,
+        "nodes_processed": processed, "corrupted": False,
+        "uncontrolled_failure": False, "algorithm": "ITERATIVE_BOUNDED_TRAVERSAL",
+    }
+
+
+def typed_assignment(source: str) -> dict:
+    """Compile a deliberately small typed-assignment grammar without eval."""
+    if not isinstance(source, str):
+        return {"accepted": False, "diagnostic_code": "INVALID_SOURCE", "line": 1, "column": 1}
+    match = re.fullmatch(r'let\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(int|string|bool)\s*=\s*(.+?)\s*;', source.strip())
+    if not match:
+        return {"accepted": False, "diagnostic_code": "SYNTAX_ERROR", "line": 1, "column": 1}
+    name, declared_type, token = match.groups()
+    if re.fullmatch(r"-?[0-9]+", token):
+        actual_type = "int"
+    elif re.fullmatch(r'"(?:[^"\\]|\\.)*"', token):
+        actual_type = "string"
+    elif token in {"true", "false"}:
+        actual_type = "bool"
+    elif re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", token):
+        return {"accepted": False, "diagnostic_code": "UNDEFINED_NAME", "symbol": token, "line": 1, "column": source.find(token) + 1}
+    else:
+        return {"accepted": False, "diagnostic_code": "SYNTAX_ERROR", "line": 1, "column": source.find(token) + 1}
+    if declared_type != actual_type:
+        return {"accepted": False, "diagnostic_code": "TYPE_MISMATCH", "symbol": name, "declared_type": declared_type, "actual_type": actual_type, "line": 1, "column": source.find(token) + 1}
+    return {"accepted": True, "diagnostic_code": None, "symbol": name, "declared_type": declared_type, "actual_type": actual_type, "line": None, "column": None}

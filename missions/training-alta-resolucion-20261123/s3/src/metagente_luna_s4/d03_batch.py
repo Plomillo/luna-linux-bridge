@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 CASES = [
+    {"case_id":"MGL5-INF-0121","capability_id":"nested_depth","arguments":{"depth":96,"max_depth":64},"fixture_provenance":"SOURCE_AUTHORIZED_TYPED_FIXTURE: 96-level nested list and explicit 64-level processing bound; iterative traversal prevents interpreter-stack overflow."},
+    {"case_id":"MGL5-INF-0126","capability_id":"typed_assignment","arguments":{"source":"let count: int = \\"seven\\";"},"fixture_provenance":"SOURCE_AUTHORIZED_TYPED_FIXTURE: string literal assigned to integer declaration; restricted typed-assignment grammar, no eval or external compiler dependency."},
     {
         "case_id": "MGL5-INF-0122",
         "capability_id": "fibonacci_compare",

@@ -195,6 +195,19 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             )
         return False
 
+    if expect in {"d03-depth-0121-negative", "d03-depth-0121-boundary"}:
+        if not completed or observed.get("case_id") != "MGL5-INF-0121":
+            return False
+        if expect.endswith("negative"):
+            return observed.get("rejected") is True and observed.get("reason") == "invalid_depth_fixture"
+        return observed.get("rejected") is False and observed.get("depth_limit_detected") is False and observed.get("observed_depth") == 64 and observed.get("corrupted") is False and observed.get("uncontrolled_failure") is False
+    if expect in {"d03-typed-0126-negative", "d03-typed-0126-boundary"}:
+        if not completed or observed.get("case_id") != "MGL5-INF-0126":
+            return False
+        if expect.endswith("negative"):
+            return observed.get("accepted") is False and observed.get("diagnostic_code") == "UNDEFINED_NAME"
+        return observed.get("accepted") is True and observed.get("diagnostic_code") is None and observed.get("declared_type") == observed.get("actual_type") == "int"
+
     if expect in {
         "d05-0201-negative", "d05-0201-boundary",
         "d05-0203-negative", "d05-0203-boundary",

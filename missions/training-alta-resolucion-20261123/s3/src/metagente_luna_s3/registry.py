@@ -637,6 +637,8 @@ REGISTRY.update({
     "read_cleanup": _cap("read_cleanup", "read_cleanup_independent", {"type":"object","required":["payload_hex","fail_read"],"properties":{"payload_hex":{"type":"string"},"fail_read":{"type":"boolean"}},"additionalProperties":False}),
     "finally_once": _cap("finally_once", "finally_once_independent", {"type":"object","required":["raise_error","message"],"properties":{"raise_error":{"type":"boolean"},"message":{"type":"string"}},"additionalProperties":False}),
     "raii_release": _cap("raii_release", "raii_release_independent", {"type":"object","required":["early_exit","payload_hex"],"properties":{"early_exit":{"type":"boolean"},"payload_hex":{"type":"string"}},"additionalProperties":False}),
+    "nested_depth": _cap("nested_depth", "nested_depth_independent", {"type":"object","required":["depth","max_depth"],"properties":{"depth":{"type":"integer"},"max_depth":{"type":"integer"}},"additionalProperties":False}),
+    "typed_assignment": _cap("typed_assignment", "typed_assignment_independent", {"type":"object","required":["source"],"properties":{"source":{"type":"string"}},"additionalProperties":False}),
 })
 ORACLES.update({
     "fibonacci_compare": d03_oracle.fibonacci_oracle,
@@ -653,6 +655,8 @@ ORACLES.update({
     "read_cleanup_independent": d03_oracle.cleanup_oracle,
     "finally_once_independent": d03_oracle.finally_oracle,
     "raii_release_independent": d03_oracle.raii_oracle,
+    "nested_depth_independent": d03_oracle.nested_depth_oracle,
+    "typed_assignment_independent": d03_oracle.typed_assignment_oracle,
 })
 EXECUTORS.update({
     "fibonacci_compare": d03_exec.fibonacci_compare,
@@ -662,6 +666,8 @@ EXECUTORS.update({
     "read_cleanup": d03_exec.read_cleanup,
     "finally_once": d03_exec.finally_once,
     "raii_release": d03_exec.raii_release,
+    "nested_depth": d03_exec.nested_depth_probe,
+    "typed_assignment": d03_exec.typed_assignment,
 })
 
 

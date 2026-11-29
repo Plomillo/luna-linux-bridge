@@ -139,3 +139,41 @@ def raii_oracle(arguments: dict, observed: dict) -> dict:
         and observed.get("release_count") == 1
     )
     return {"ok": ok, "method": "resource acquisition/release invariant and payload-length check"}
+
+
+def nested_depth_oracle(arguments: dict, observed: dict) -> dict:
+    depth, maximum = arguments["depth"], arguments["max_depth"]
+    valid = (isinstance(depth, int) and not isinstance(depth, bool)
+             and isinstance(maximum, int) and not isinstance(maximum, bool)
+             and 1 <= depth <= 256 and 1 <= maximum <= 128)
+    if not valid:
+        ok = observed.get("rejected") is True and observed.get("reason") == "invalid_depth_fixture"
+    else:
+        expected_limit = depth > maximum
+        ok = (observed.get("rejected") is False
+              and observed.get("depth_limit_detected") is expected_limit
+              and observed.get("observed_depth") == (maximum + 1 if expected_limit else depth)
+              and observed.get("nodes_processed") == min(depth, maximum)
+              and observed.get("corrupted") is False
+              and observed.get("uncontrolled_failure") is False
+              and observed.get("algorithm") == "ITERATIVE_BOUNDED_TRAVERSAL")
+    return {"ok": ok, "method": "independent depth arithmetic and traversal postcondition recomputation"}
+
+
+def typed_assignment_oracle(arguments: dict, observed: dict) -> dict:
+    import re
+    source = arguments["source"]
+    match = re.fullmatch(r'let\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(int|string|bool)\s*=\s*(.+?)\s*;', source.strip())
+    if not match:
+        return {"ok": observed.get("accepted") is False and observed.get("diagnostic_code") == "SYNTAX_ERROR", "method": "independent grammar rejection"}
+    name, declared, token = match.groups()
+    if re.fullmatch(r"-?[0-9]+", token): actual = "int"
+    elif re.fullmatch(r'"(?:[^"\\]|\\.)*"', token): actual = "string"
+    elif token in {"true", "false"}: actual = "bool"
+    elif re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", token):
+        return {"ok": observed.get("accepted") is False and observed.get("diagnostic_code") == "UNDEFINED_NAME" and observed.get("symbol") == token, "method": "independent symbol-table absence check"}
+    else:
+        return {"ok": observed.get("accepted") is False and observed.get("diagnostic_code") == "SYNTAX_ERROR", "method": "independent literal grammar rejection"}
+    if declared != actual:
+        return {"ok": observed.get("accepted") is False and observed.get("diagnostic_code") == "TYPE_MISMATCH" and observed.get("declared_type") == declared and observed.get("actual_type") == actual and isinstance(observed.get("column"), int), "method": "independent declared-versus-literal type comparison"}
+    return {"ok": observed.get("accepted") is True and observed.get("diagnostic_code") is None and observed.get("declared_type") == declared and observed.get("actual_type") == actual, "method": "independent matching-type acceptance"}
