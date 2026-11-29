@@ -587,6 +587,16 @@ def main(argv: list[str] | None = None) -> int:
     model_cmd.add_argument("workspace", type=Path)
     model_cmd.add_argument("dataset", type=Path)
     model_cmd.add_argument("authorization", type=Path)
+    image_cmd = sub.add_parser("transform-image", help="authorized F14 P6 PPM pixel transformation through M25")
+    image_cmd.add_argument("workspace", type=Path)
+    image_cmd.add_argument("image", type=Path)
+    image_cmd.add_argument("transform", choices=["flip_horizontal", "flip_vertical", "rotate_90_cw"])
+    image_cmd.add_argument("authorization", type=Path)
+    audio_cmd = sub.add_parser("normalize-audio", help="authorized F14 PCM WAV peak normalization through M26")
+    audio_cmd.add_argument("workspace", type=Path)
+    audio_cmd.add_argument("audio", type=Path)
+    audio_cmd.add_argument("target_peak", type=float)
+    audio_cmd.add_argument("authorization", type=Path)
     validate_cmd = sub.add_parser("validate-workspace", help="verify workspace structure, plan and artifact hashes without executing code")
     validate_cmd.add_argument("workspace", type=Path)
     args = parser.parse_args(argv)
@@ -656,6 +666,18 @@ def main(argv: list[str] | None = None) -> int:
             authorization = json.loads(args.authorization.read_text(encoding="utf-8"))
             receipt = train_linear_regression(args.workspace, args.dataset, authorization)
             print("UF F03 MODEL PIPELINE: " + receipt["result"] + " | validation MSE=" + str(receipt["validation_mse"]) + " | model SHA-256=" + receipt["model_sha256"])
+        elif args.command == "transform-image":
+            sys.path.insert(0, str(ROOT))
+            from runtime.media_pipeline import transform_ppm_image
+            authorization = json.loads(args.authorization.read_text(encoding="utf-8"))
+            receipt = transform_ppm_image(args.workspace, args.image, args.transform, authorization)
+            print("UF F14 IMAGE: PASS | " + receipt["artifact"]["path"] + " | SHA-256=" + receipt["artifact"]["sha256"])
+        elif args.command == "normalize-audio":
+            sys.path.insert(0, str(ROOT))
+            from runtime.media_pipeline import normalize_wav_audio
+            authorization = json.loads(args.authorization.read_text(encoding="utf-8"))
+            receipt = normalize_wav_audio(args.workspace, args.audio, args.target_peak, authorization)
+            print("UF F14 AUDIO: PASS | " + receipt["artifact"]["path"] + " | output peak=" + str(receipt["output_peak_normalized"]))
         elif args.command == "seal-workspace":
             hashes = seal_workspace(args.workspace)
             print(f"UF WORKSPACE SEALED: {len(hashes)} artifacts")
