@@ -55,7 +55,8 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertIn("review_uf_g24_certification.py", g24)
         self.assertIn("sign_uf_g24_certificate.py", g24)
         self.assertIn("verify_uf_g24_certificate.py", g24)
-        self.assertIn("activation_authorized", g24)
+        self.assertIn("--expected-candidate-commit", g24)
+        self.assertIn("--expected-manifest-sha256", g24)
 
     def test_producer_artifact_is_authenticated_before_readback(self):
         self.assertIn("actions/artifacts/$artifact_id/zip", self.source)
