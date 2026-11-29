@@ -959,5 +959,3 @@ _TEXT_UNICODE_SCHEMA = {
 REGISTRY["text_unicode_probe"] = _cap("text_unicode_probe", "text_unicode_probe_independent", _TEXT_UNICODE_SCHEMA)
 EXECUTORS["text_unicode_probe"] = d01_exec.text_unicode_probe
 ORACLES["text_unicode_probe_independent"] = d01_oracle.text_unicode_probe_oracle
-EXECUTORS["text_unicode_probe"]=d01_exec.text_unicode_probe
-ORACLES["text_unicode_probe_independent"]=d01_oracle.text_unicode_probe_oracle
