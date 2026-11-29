@@ -380,6 +380,89 @@ def manufacture_data_knowledge(mission: Any, workspace_root: Path) -> Path:
 
 
 
+
+def validate_workspace(workspace: Path) -> dict[str, Any]:
+    """Run non-executing structural and SHA-256 validation; never certifies a product."""
+    root = workspace.expanduser().resolve()
+    manifest_path = root / "project.manifest.json"
+    mission_path = root / "mission.json"
+    plan_path = root / "plan.json"
+    for required in (manifest_path, mission_path, plan_path):
+        if not required.is_file():
+            raise MissionError(f"workspace is missing required artifact: {required.name}")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    mission = json.loads(mission_path.read_text(encoding="utf-8"))
+    plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    normalized = validate_mission(mission)
+    verify_plan(plan)
+    if manifest.get("project_id") != normalized["mission_id"]:
+        raise MissionError("manifest project_id does not match mission")
+    if manifest.get("execution_authorized") is not False:
+        raise MissionError("workspace execution lock is not enforced")
+    if manifest.get("certification_status") not in {"NOT_APPLICABLE", "NOT_CERTIFIED"}:
+        raise MissionError("workspace has an invalid or prematurely advanced certification state")
+    recorded = manifest.get("artifact_hashes")
+    if not isinstance(recorded, dict) or not recorded:
+        raise MissionError("workspace has no sealed artifact_hashes; run seal-workspace first")
+    checked = []
+    for relative, expected in sorted(recorded.items()):
+        rel = Path(relative)
+        if rel.is_absolute() or ".." in rel.parts or not isinstance(expected, str):
+            raise MissionError(f"unsafe or malformed artifact hash entry: {relative}")
+        candidate = (root / rel).resolve()
+        if root not in candidate.parents or not candidate.is_file():
+            raise MissionError(f"artifact is missing or escapes workspace: {relative}")
+        actual = hashlib.sha256(candidate.read_bytes()).hexdigest()
+        if actual != expected:
+            raise MissionError(f"artifact integrity mismatch: {relative}")
+        checked.append(relative)
+    report = {
+        "schema_version": "1.0",
+        "project_id": normalized["mission_id"],
+        "validation_type": "NON_EXECUTING_WORKSPACE_INTEGRITY",
+        "result": "PASS",
+        "checked_artifacts": checked,
+        "execution_authorized": False,
+        "certification_status": "NOT_CERTIFIED",
+        "limitations": [
+            "No generated code or binaries were executed",
+            "No domain-specific product acceptance criterion was independently evaluated",
+            "This report is not product certification",
+        ],
+    }
+    evidence_dir = root / "evidence"
+    evidence_dir.mkdir(exist_ok=True)
+    (evidence_dir / "workspace-validation.json").write_text(
+        json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8"
+    )
+    return report
+
+
+def seal_workspace(workspace: Path) -> dict[str, str]:
+    """Record SHA-256 hashes for all current workspace files except mutable manifest/evidence."""
+    root = workspace.expanduser().resolve()
+    manifest_path = root / "project.manifest.json"
+    if not manifest_path.is_file():
+        raise MissionError("workspace manifest is missing")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("execution_authorized") is not False:
+        raise MissionError("cannot seal a workspace without its execution lock")
+    hashes = {}
+    for path in sorted(root.rglob("*")):
+        if not path.is_file() or path == manifest_path or "evidence" in path.relative_to(root).parts:
+            continue
+        relative = path.relative_to(root).as_posix()
+        hashes[relative] = hashlib.sha256(path.read_bytes()).hexdigest()
+    if not hashes:
+        raise MissionError("workspace contains no artifacts to seal")
+    manifest["artifact_hashes"] = hashes
+    manifest["artifact_integrity_status"] = "SEALED_SHA256"
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    return hashes
+
+
+
+
 FAMILY_BLUEPRINTS = {
     "F01": ("operating-system", ["system/architecture.json", "system/build-plan.json", "security/threat-model.md"]),
     "F03": ("artificial-intelligence", ["ai/model-card.json", "ai/training-config.json", "ai/evaluation-plan.json"]),
@@ -478,6 +561,10 @@ def main(argv: list[str] | None = None) -> int:
     template_cmd = sub.add_parser("manufacture-template", help="generate a family-specific starter package for F01/F03-F05/F07-F14")
     template_cmd.add_argument("mission", type=Path)
     template_cmd.add_argument("--workspace-root", type=Path, required=True)
+    seal_cmd = sub.add_parser("seal-workspace", help="record SHA-256 hashes for generated workspace artifacts")
+    seal_cmd.add_argument("workspace", type=Path)
+    validate_cmd = sub.add_parser("validate-workspace", help="verify workspace structure, plan and artifact hashes without executing code")
+    validate_cmd.add_argument("workspace", type=Path)
     args = parser.parse_args(argv)
     try:
         if args.command == "plan":
@@ -507,11 +594,18 @@ def main(argv: list[str] | None = None) -> int:
             workspace = manufacture_data_knowledge(mission, args.workspace_root)
             print(f"UF DATA PRODUCT GENERATED: {workspace}")
             print("Adapter: data-knowledge-v1 | Execution: LOCKED | Certification: NOT_APPLICABLE")
-        else:
+        elif args.command == "manufacture-template":
             mission = json.loads(args.mission.read_text(encoding="utf-8"))
             workspace = manufacture_family_template(mission, args.workspace_root)
             print(f"UF FAMILY STARTER GENERATED: {workspace}")
             print("Adapter: family-template-v1 | Execution: LOCKED | Certification: NOT_APPLICABLE")
+        elif args.command == "seal-workspace":
+            hashes = seal_workspace(args.workspace)
+            print(f"UF WORKSPACE SEALED: {len(hashes)} artifacts")
+        else:
+            report = validate_workspace(args.workspace)
+            print(f"UF WORKSPACE VALIDATION: {report['result']} ({len(report['checked_artifacts'])} artifacts)")
+            print("Execution: LOCKED | Certification: NOT_CERTIFIED")
         return 0
     except (OSError, json.JSONDecodeError, MissionError) as exc:
         print(f"UF FAIL-CLOSED: {exc}", file=sys.stderr)
