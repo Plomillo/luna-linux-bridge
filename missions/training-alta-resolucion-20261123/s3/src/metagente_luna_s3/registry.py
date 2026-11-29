@@ -911,7 +911,7 @@ _D07_STORAGE_SCHEMA = {
     "type": "object",
     "required": ["case_id", "variant", "fixture"],
     "properties": {
-        "case_id": {"type": "string", "pattern": "^MGL5-INF-03(22|23|24|25|26|27|28|29|35|39)$"},
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-03(22|23|24|25|26|27|28|29|30|35|39)$"},
         "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
         "fixture": {"type": "object"},
     },
