@@ -234,6 +234,26 @@ def _execute_m06(payload: dict[str, Any], mission_id: str = None, authorization:
             "integrity_status": "PASS", "training_performed": False, "model_quality_validated": False}
 
 def _execute_m08(payload: dict[str, Any]) -> dict[str, Any]:
+    if payload.get("operation") == "EVALUATE_REGRESSION":
+        actual, predicted = payload.get("y_true"), payload.get("y_pred")
+        if (not isinstance(actual, list) or not actual or not isinstance(predicted, list)
+                or len(actual) != len(predicted) or len(actual) > 100000):
+            raise EngineExecutionError("M08 regression evaluation requires equal non-empty y_true and y_pred arrays")
+        values = actual + predicted
+        if any(isinstance(x, bool) or not isinstance(x, (int, float)) or not __import__("math").isfinite(x) or abs(x) > 1e6 for x in values):
+            raise EngineExecutionError("M08 regression evaluation values must be finite and bounded by 1e6")
+        errors = [float(p) - float(a) for a, p in zip(actual, predicted)]
+        mse = sum(error * error for error in errors) / len(errors)
+        mae = sum(abs(error) for error in errors) / len(errors)
+        mean = sum(float(value) for value in actual) / len(actual)
+        total_variance = sum((float(value) - mean) ** 2 for value in actual)
+        residual = sum(error * error for error in errors)
+        r2 = (1.0 - residual / total_variance) if total_variance else (1.0 if residual == 0 else None)
+        return {"engine_id": "M08", "operation": "REGRESSION_HOLDOUT_EVALUATION",
+                "sample_count": len(actual), "mean_squared_error": mse,
+                "root_mean_squared_error": mse ** 0.5, "mean_absolute_error": mae,
+                "r_squared": r2, "evaluation_sha256": _canonical_hash({"y_true": actual, "y_pred": predicted}),
+                "evaluation_performed": True, "certification_status": "NOT_CERTIFIED"}
     if "training_data" in payload:
         rows = payload.get("training_data")
         epochs = payload.get("epochs", 200)
