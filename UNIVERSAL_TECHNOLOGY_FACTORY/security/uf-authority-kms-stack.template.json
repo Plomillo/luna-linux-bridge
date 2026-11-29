@@ -1,0 +1,257 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "UF G23/G24 separate non-exportable RSA KMS signing keys and GitHub Environment-scoped OIDC roles.",
+  "Parameters": {
+    "OidcProviderArn": {
+      "Type": "String",
+      "Description": "Existing IAM OIDC provider ARN for token.actions.githubusercontent.com, with sts.amazonaws.com as client audience.",
+      "AllowedPattern": "^arn:[^:]+:iam::[0-9]{12}:oidc-provider/token\\.actions\\.githubusercontent\\.com$"
+    },
+    "GitHubOwner": {
+      "Type": "String",
+      "Default": "Plomillo",
+      "AllowedPattern": "^[A-Za-z0-9-]+$"
+    },
+    "GitHubRepository": {
+      "Type": "String",
+      "Default": "luna-linux-bridge",
+      "AllowedPattern": "^[A-Za-z0-9_.-]+$"
+    }
+  },
+  "Resources": {
+    "G23Key": {
+      "Type": "AWS::KMS::Key",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "Description": "UF G23 independent readback signing key; non-exportable RSA-2048.",
+        "KeySpec": "RSA_2048",
+        "KeyUsage": "SIGN_VERIFY",
+        "MultiRegion": false,
+        "Enabled": true,
+        "PendingWindowInDays": 30,
+        "KeyPolicy": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "EnableAccountRootAdministration",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+                }
+              },
+              "Action": "kms:*",
+              "Resource": "*"
+            }
+          ]
+        }
+      }
+    },
+    "G24Key": {
+      "Type": "AWS::KMS::Key",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "Description": "UF G24 independent certification signing key; non-exportable RSA-2048, distinct from G23.",
+        "KeySpec": "RSA_2048",
+        "KeyUsage": "SIGN_VERIFY",
+        "MultiRegion": false,
+        "Enabled": true,
+        "PendingWindowInDays": 30,
+        "KeyPolicy": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "EnableAccountRootAdministration",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+                }
+              },
+              "Action": "kms:*",
+              "Resource": "*"
+            }
+          ]
+        }
+      }
+    },
+    "G23Alias": {
+      "Type": "AWS::KMS::Alias",
+      "Properties": {
+        "AliasName": {
+          "Fn::Sub": "alias/uf-g23-authority-${AWS::StackName}"
+        },
+        "TargetKeyId": {
+          "Ref": "G23Key"
+        }
+      }
+    },
+    "G24Alias": {
+      "Type": "AWS::KMS::Alias",
+      "Properties": {
+        "AliasName": {
+          "Fn::Sub": "alias/uf-g24-authority-${AWS::StackName}"
+        },
+        "TargetKeyId": {
+          "Ref": "G24Key"
+        }
+      }
+    },
+    "G23Role": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "Description": "UF G23 role; assumable only from protected GitHub G23 environment.",
+        "MaxSessionDuration": 3600,
+        "Path": "/uf/",
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "OnlyProtectedG23GitHubEnvironment",
+              "Effect": "Allow",
+              "Principal": {
+                "Federated": {
+                  "Ref": "OidcProviderArn"
+                }
+              },
+              "Action": "sts:AssumeRoleWithWebIdentity",
+              "Condition": {
+                "StringEquals": {
+                  "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+                  "token.actions.githubusercontent.com:sub": {
+                    "Fn::Sub": "repo:${GitHubOwner}/${GitHubRepository}:environment:uf-g23-authority"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "SignOnlyWithG23Key",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "kms:DescribeKey",
+                    "kms:GetPublicKey",
+                    "kms:Sign"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "G23Key",
+                      "Arn"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "G24Role": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "Description": "UF G24 role; assumable only from protected GitHub G24 environment.",
+        "MaxSessionDuration": 3600,
+        "Path": "/uf/",
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "OnlyProtectedG24GitHubEnvironment",
+              "Effect": "Allow",
+              "Principal": {
+                "Federated": {
+                  "Ref": "OidcProviderArn"
+                }
+              },
+              "Action": "sts:AssumeRoleWithWebIdentity",
+              "Condition": {
+                "StringEquals": {
+                  "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+                  "token.actions.githubusercontent.com:sub": {
+                    "Fn::Sub": "repo:${GitHubOwner}/${GitHubRepository}:environment:uf-g24-authority"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "SignOnlyWithG24Key",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "kms:DescribeKey",
+                    "kms:GetPublicKey",
+                    "kms:Sign"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "G24Key",
+                      "Arn"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "G23RoleArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "G23Role",
+          "Arn"
+        ]
+      }
+    },
+    "G23KmsKeyArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "G23Key",
+          "Arn"
+        ]
+      }
+    },
+    "G23KmsKeyId": {
+      "Value": {
+        "Ref": "G23Key"
+      }
+    },
+    "G24RoleArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "G24Role",
+          "Arn"
+        ]
+      }
+    },
+    "G24KmsKeyArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "G24Key",
+          "Arn"
+        ]
+      }
+    },
+    "G24KmsKeyId": {
+      "Value": {
+        "Ref": "G24Key"
+      }
+    }
+  }
+}
