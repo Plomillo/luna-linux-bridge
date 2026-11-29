@@ -598,7 +598,8 @@ def _execute_m22(payload: dict[str, Any]) -> dict[str, Any]:
         else: raise EngineExecutionError(f"M22 unrecognized character at offset {pos}")
         if len(tokens) > 50000: raise EngineExecutionError("M22 token output exceeds 50000 entries")
     return {"engine_id": "M22", "operation": "REGEX_DRIVEN_LEXICAL_ANALYSIS",
-            "tokens": tokens, "token_count": len(tokens), "source_sha256": hashlib.sha256(source.encode("utf-8")).hexdigest(),
+            "tokens": tokens, "token_count": len(tokens), "source_text": source,
+            "source_sha256": hashlib.sha256(source.encode("utf-8")).hexdigest(),
             "lexical_analysis": "PASS"}
 
 def _execute_m23(payload: dict[str, Any]) -> dict[str, Any]:
