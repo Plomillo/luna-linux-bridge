@@ -566,3 +566,12 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Se actualizó el fixture PNG con CRC correcto y se añadió prueba negativa para CRC alterado. CI de esta tranche pendiente.
 
 - GitHub Actions UF specification validation #902: PASS; 265 pruebas aprobadas y validador estructural PASS. Commit probado: `3dbb3a2c289044098917c1bc68f6d9529f7b3b40`. Incluye validación CRC/estructura IHDR PNG de M25.
+
+
+## M26/M27 container-validation hardening — 2026-11-29
+
+- M26 now validates the RIFF/WAVE envelope and exact declared RIFF length before parsing; walks every chunk with bounds and padding checks; requires exactly one valid PCM `fmt ` chunk and one `data` chunk; checks supported PCM bit depth, channel/rate bounds, byte rate, block alignment and frame alignment.
+- M27 now parses WebM EBML variable integers, validates the EBML header boundary, requires DocType `webm`, and requires a correctly bounded Segment element. The existing MP4 top-level box parser remains in place.
+- Added negative tests for mismatched/truncated WAV input and incorrect WebM DocType, plus a valid minimal EBML/WebM structural fixture.
+- Scope remains container-level validation: M26 does not decode compressed codecs; M27 does not decode frames, inspect codecs, validate all nested EBML elements, or prove playback.
+- CI evidence for this tranche is pending; these changes do not alter the certification state. UF remains `NOT_CERTIFIED`.
