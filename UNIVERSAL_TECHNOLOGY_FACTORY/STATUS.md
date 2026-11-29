@@ -420,4 +420,4 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Para scripts, analiza nuevamente el shebang y exige que el intérprete absoluto declarado exista dentro del CPIO como archivo regular y ejecutable.
 - Rechaza intérpretes ausentes, no ejecutables, rutas inseguras, shebang no UTF-8 y líneas por encima del límite de 256 bytes.
 - Se añadieron pruebas positivas y negativas para presencia, ausencia y permisos del intérprete, además del permiso ejecutable de `/init`.
-- Esta verificación es una segunda lectura independiente del artefacto; no resuelve dependencias ELF/transitivas ni demuestra arranque del kernel. CI del nuevo HEAD pendiente de confirmación.
+- Esta verificación es una segunda lectura independiente del artefacto; no resuelve dependencias ELF/transitivas ni demuestra arranque del kernel. CI: GitHub Actions [run 46222867886](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46222867886), ejecución #598, PASS (valida el commit de implementación/pruebas `0502429e5e86171b3402fee0a329836fb8915120`; los commits posteriores `6ec87af` y `bd56875` solo actualizan documentación).
