@@ -239,39 +239,18 @@ class FactoryRuntimeTests(unittest.TestCase):
 class PythonPipelineTests(unittest.TestCase):
     def test_authorized_pipeline_compiles_tests_and_emits_zip_receipt(self):
         from runtime.software_pipeline import verify_python_workspace
-        stdout = "UF_TESTS_RUN=2\n"
-        stderr = "Ran 2 tests in 0.01s\n"
-        controls = {
-            "network": "NONE", "root_filesystem": "READ_ONLY", "workspace_mount": "READ_ONLY",
-            "user": "65534:65534", "capabilities": "ALL_DROPPED", "no_new_privileges": True,
-            "pids_limit": 64, "memory_limit": "512m", "cpu_limit": 1,
-            "tmpfs": "/tmp 64m noexec,nosuid,nodev", "stdin": "DEVNULL",
-            "environment_forwarding": "NONE",
-        }
-        isolated = {
-            "schema_version": "1.0", "runner": "UF-DOCKER-ACCEPTANCE-V1",
-            "image": "registry.example/uf/python@sha256:" + "a" * 64,
-            "result": "PASS", "exit_code": 0, "timed_out": False, "output_limited": False,
-            "stdout": stdout, "stderr": stderr,
-            "stdout_sha256": hashlib.sha256(stdout.encode()).hexdigest(),
-            "stderr_sha256": hashlib.sha256(stderr.encode()).hexdigest(),
-            "output_bytes": len(stdout.encode()) + len(stderr.encode()),
-            "timeout_seconds": 30, "isolation_controls": controls,
-            "certification_status": "NOT_CERTIFIED",
-        }
         with tempfile.TemporaryDirectory() as temp:
             workspace = manufacture_python_software(mission(), Path(temp))
             auth = {"approved": True, "mission_id": "UF-PROJ-0001", "operation": "VERIFY_PYTHON_PRODUCT", "authorization_id": "TEST-AUTH-01"}
-            with patch("runtime.isolated_acceptance.run_acceptance_suite", return_value=isolated) as isolated_runner:
-                with patch("runtime.isolated_acceptance.run_acceptance_suite", return_value=isolated_acceptance_pass()):
+            with patch("runtime.isolated_acceptance.run_acceptance_suite", return_value=isolated_acceptance_pass()) as isolated_runner:
                 receipt = verify_python_workspace(workspace, auth)
             isolated_runner.assert_called_once_with(workspace, timeout_seconds=30, output_limit_bytes=1_000_000)
             self.assertEqual(receipt["result"], "PASS")
             self.assertTrue(receipt["tests_executed"])
             self.assertEqual(receipt["tests_run"], 2)
             self.assertEqual(receipt["execution_boundary"], "UF-DOCKER-ACCEPTANCE-V1")
-            self.assertEqual(receipt["acceptance_image"], isolated["image"])
-            self.assertEqual(receipt["isolation_controls"], controls)
+            self.assertEqual(receipt["acceptance_image"], isolated_acceptance_pass()["image"])
+            self.assertEqual(receipt["isolation_controls"], isolated_acceptance_pass()["isolation_controls"])
             self.assertIn("pyproject.toml", receipt["artifact"]["included_files"])
             self.assertEqual(receipt["artifact"]["sha256"], hashlib.sha256((workspace / "artifacts" / "python-product.zip").read_bytes()).hexdigest())
             import zipfile
