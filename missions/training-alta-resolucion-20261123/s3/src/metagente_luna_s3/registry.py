@@ -822,7 +822,7 @@ _D06_HTTP_SCHEMA = {
     "type": "object",
     "required": ["case_id", "variant", "fixture"],
     "properties": {
-        "case_id": {"type": "string", "pattern": "^MGL5-INF-02(72|73|74|75|78|79|80)$"},
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-02(72|73|74|75|76|77|78|79|80)$"},
         "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
         "fixture": {
             "type": "object",
