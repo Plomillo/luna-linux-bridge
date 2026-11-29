@@ -1124,5 +1124,121 @@ class ChatbotPipelineTests(unittest.TestCase):
             self.assertEqual(manifest["pipeline_executions"][-1]["operation"], "RUN_CHAT_SESSION")
 
 
+
+class DocumentPipelineTests(unittest.TestCase):
+    @staticmethod
+    def _workspace(root):
+        request = mission(
+            mission_id="UF-PROJ-0010", title="Technical report",
+            objective="Render a structured, cited technical document",
+            product_families=["F10"], knowledge_domains=["D06", "D07", "D08"],
+        )
+        return manufacture_family_template(request, root)
+
+    @staticmethod
+    def _authorization():
+        return {
+            "approved": True, "mission_id": "UF-PROJ-0010",
+            "operation": "RENDER_DOCUMENT", "engine_ids": ["M09", "M16"],
+            "authorization_id": "F10-TEST-AUTH",
+        }
+
+    @staticmethod
+    def _specification():
+        return {
+            "title": "Report <draft> & review",
+            "language": "en",
+            "sections": [
+                {
+                    "id": "overview",
+                    "heading": "Overview & scope",
+                    "body": "A bounded document pipeline.\n\n- Validate source references\n- Escape unsafe HTML",
+                    "citations": ["SRC1"],
+                },
+                {
+                    "id": "conclusion",
+                    "heading": "Conclusion",
+                    "body": "The pipeline produced an artifact.",
+                    "citations": [],
+                },
+            ],
+            "sources": [
+                {"id": "SRC1", "title": "Technical & security reference", "uri": "https://example.org/reference"}
+            ],
+        }
+
+    def test_f10_renders_cited_markdown_html_and_reproducible_package(self):
+        import zipfile
+        from runtime.document_pipeline import render_document
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "document.json"
+            source.write_text(json.dumps(self._specification()), encoding="utf-8")
+            receipt = render_document(workspace, source, self._authorization())
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["section_count"], 2)
+            self.assertEqual(receipt["source_count"], 1)
+            html_doc = (workspace / "artifacts" / "document" / "document.html").read_text(encoding="utf-8")
+            self.assertIn("&lt;draft&gt;", html_doc)
+            self.assertIn("&amp; review", html_doc)
+            self.assertNotIn("<script>", html_doc)
+            with zipfile.ZipFile(workspace / receipt["artifact"]["path"]) as package:
+                self.assertEqual(sorted(package.namelist()), [
+                    "document-manifest.json", "document.html", "document.md", "sources.json",
+                ])
+                package_html = package.read("document.html").decode("utf-8")
+                self.assertEqual(package_html, html_doc)
+            for item in receipt["outputs"].values():
+                self.assertEqual(item["sha256"], hashlib.sha256((workspace / item["path"]).read_bytes()).hexdigest())
+            self.assertTrue((workspace / "evidence" / "document-render-receipt.json").is_file())
+
+    def test_f10_rejects_unresolved_citations_before_publication(self):
+        from runtime.document_pipeline import render_document, DocumentPipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            spec = self._specification()
+            spec["sections"][0]["citations"] = ["MISSING"]
+            source = root / "document.json"
+            source.write_text(json.dumps(spec), encoding="utf-8")
+            with self.assertRaises(DocumentPipelineError):
+                render_document(workspace, source, self._authorization())
+            self.assertFalse((workspace / "artifacts" / "document" / "document-package.zip").exists())
+
+    def test_f10_rejects_bad_uri_duplicate_keys_and_wrong_engine_scope(self):
+        from runtime.document_pipeline import render_document, DocumentPipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "document.json"
+            spec = self._specification()
+            spec["sources"][0]["uri"] = "file:///etc/passwd"
+            source.write_text(json.dumps(spec), encoding="utf-8")
+            with self.assertRaises(DocumentPipelineError):
+                render_document(workspace, source, self._authorization())
+            source.write_text('{"title":"x","title":"y"}', encoding="utf-8")
+            with self.assertRaises(DocumentPipelineError):
+                render_document(workspace, source, self._authorization())
+            source.write_text(json.dumps(self._specification()), encoding="utf-8")
+            bad = dict(self._authorization(), engine_ids=["M09"])
+            with self.assertRaises(DocumentPipelineError):
+                render_document(workspace, source, bad)
+
+    def test_run_pipeline_orchestrates_f10_document_package_and_seals_outputs(self):
+        from runtime.orchestrator import run_product_pipeline
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "document.json"
+            source.write_text(json.dumps(self._specification()), encoding="utf-8")
+            receipt = run_product_pipeline(workspace, "RENDER_DOCUMENT", self._authorization(), source)
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["workspace_integrity"]["result"], "PASS")
+            manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
+            self.assertIn("artifacts/document/document-package.zip", manifest["artifact_hashes"])
+            self.assertEqual(manifest["pipeline_executions"][-1]["operation"], "RENDER_DOCUMENT")
+
+
 if __name__ == "__main__":
     unittest.main()
