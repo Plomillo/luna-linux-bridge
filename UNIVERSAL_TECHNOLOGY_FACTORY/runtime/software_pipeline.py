@@ -9,9 +9,6 @@ import hashlib
 import json
 import os
 import re
-import shutil
-import subprocess
-import sys
 import tempfile
 import time
 import zipfile
@@ -119,47 +116,65 @@ def verify_python_workspace(workspace: Path, authorization: dict[str, Any], time
     if compile_errors:
         raise PipelineError("Python compile checks failed: " + json.dumps(compile_errors, ensure_ascii=False))
 
-    with tempfile.TemporaryDirectory(prefix="uf-verify-") as temporary:
-        stage = Path(temporary)
-        staged_src, staged_tests = stage / "src", stage / "tests"
-        shutil.copytree(src, staged_src)
-        shutil.copytree(tests, staged_tests)
-        (stage / "home").mkdir()
-        (stage / "tmp").mkdir()
-        env = {
-            "PATH": os.defpath,
-            "HOME": str(stage / "home"),
-            "TMPDIR": str(stage / "tmp"),
-            "LANG": "C.UTF-8",
-            "PYTHONIOENCODING": "utf-8",
-            "PYTHONHASHSEED": "0",
-            "PYTHONNOUSERSITE": "1",
-        }
-        runner = (
-            "import sys,unittest; "
-            "sys.path.insert(0,sys.argv[1]); "
-            "suite=unittest.defaultTestLoader.discover(sys.argv[2],pattern='test*.py'); "
-            "r=unittest.TextTestRunner(verbosity=2).run(suite); "
-            "print('UF_TESTS_RUN='+str(r.testsRun)); "
-            "sys.exit(0 if r.wasSuccessful() and r.testsRun>0 else 1)"
+    # Source syntax is checked above without executing project code. All product
+    # tests must run inside the digest-pinned, default-deny container; there is
+    # deliberately no host-execution fallback.
+    from runtime.isolated_acceptance import IsolationError, run_acceptance_suite
+    started = time.monotonic()
+    try:
+        isolation = run_acceptance_suite(
+            root,
+            timeout_seconds=min(timeout_seconds, 900),
+            output_limit_bytes=1_000_000,
         )
-        command = [sys.executable, "-I", "-c", runner, str(staged_src), str(staged_tests)]
-        started = time.monotonic()
-        try:
-            process = subprocess.run(
-                command, cwd=stage, env=env, text=True, capture_output=True,
-                timeout=timeout_seconds, check=False,
-            )
-        except subprocess.TimeoutExpired as exc:
-            raise PipelineError(f"generated tests exceeded {timeout_seconds}s timeout") from exc
-        duration = round(time.monotonic() - started, 3)
-        test_match = re.search(r"UF_TESTS_RUN=(\d+)", process.stdout)
-        tests_run = int(test_match.group(1)) if test_match else 0
-        if process.returncode != 0 or tests_run < 1:
-            raise PipelineError(
-                "generated tests failed or no tests were discovered: "
-                + (process.stdout + process.stderr)[-6000:]
-            )
+    except IsolationError as exc:
+        raise PipelineError(
+            "isolated acceptance could not be established; refusing host execution: " + str(exc)
+        ) from exc
+    duration = round(time.monotonic() - started, 3)
+    if (not isinstance(isolation, dict)
+            or isolation.get("schema_version") != "1.0"
+            or isolation.get("runner") != "UF-DOCKER-ACCEPTANCE-V1"
+            or not isinstance(isolation.get("image"), str)
+            or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9./:_-]*@sha256:[0-9a-f]{64}", isolation["image"])
+            or isolation.get("result") not in {"PASS", "FAIL"}
+            or isinstance(isolation.get("exit_code"), bool)
+            or not isinstance(isolation.get("exit_code"), int)
+            or not isinstance(isolation.get("timed_out"), bool)
+            or not isinstance(isolation.get("output_limited"), bool)
+            or not isinstance(isolation.get("stdout"), str)
+            or not isinstance(isolation.get("stderr"), str)
+            or not isinstance(isolation.get("stdout_sha256"), str)
+            or not re.fullmatch(r"[0-9a-f]{64}", isolation["stdout_sha256"])
+            or not isinstance(isolation.get("stderr_sha256"), str)
+            or not re.fullmatch(r"[0-9a-f]{64}", isolation["stderr_sha256"])):
+        raise PipelineError("isolated acceptance runner returned a malformed execution record")
+    controls = isolation.get("isolation_controls")
+    required_controls = {
+        "network": "NONE",
+        "root_filesystem": "READ_ONLY",
+        "workspace_mount": "READ_ONLY",
+        "user": "65534:65534",
+        "capabilities": "ALL_DROPPED",
+        "no_new_privileges": True,
+        "pids_limit": 64,
+        "memory_limit": "512m",
+        "cpu_limit": 1,
+        "tmpfs": "/tmp 64m noexec,nosuid,nodev",
+        "stdin": "DEVNULL",
+        "environment_forwarding": "NONE",
+    }
+    if not isinstance(controls, dict) or any(controls.get(key) != value for key, value in required_controls.items()):
+        raise PipelineError("isolated acceptance runner did not enforce the complete required policy")
+    test_output = isolation["stdout"] + "\n" + isolation["stderr"]
+    test_match = re.search(r"UF_TESTS_RUN=(\\d+)", test_output)
+    tests_run = int(test_match.group(1)) if test_match else 0
+    if (isolation["result"] != "PASS" or isolation["exit_code"] != 0
+            or isolation["timed_out"] or isolation["output_limited"] or tests_run < 1):
+        raise PipelineError(
+            "isolated generated-product acceptance failed or discovered no tests: "
+            + test_output[-6000:]
+        )
 
     readme_path = root / "README.md"
     readme_text = readme_path.read_text(encoding="utf-8")
@@ -215,7 +230,18 @@ def verify_python_workspace(workspace: Path, authorization: dict[str, Any], time
         "compiled_files": [path.relative_to(root).as_posix() for path in pyfiles],
         "tests_executed": True,
         "tests_run": tests_run,
-        "test_command": "isolated-mode Python unittest discovery",
+        "test_command": "digest-pinned Docker Python unittest discovery",
+        "execution_boundary": "UF-DOCKER-ACCEPTANCE-V1",
+        "acceptance_image": isolation["image"],
+        "isolation_controls": controls,
+        "runner_output": {
+            "stdout_sha256": isolation["stdout_sha256"],
+            "stderr_sha256": isolation["stderr_sha256"],
+            "output_bytes": isolation.get("output_bytes"),
+            "exit_code": isolation["exit_code"],
+            "timed_out": isolation["timed_out"],
+            "output_limited": isolation["output_limited"],
+        },
         "duration_seconds": duration,
         "artifact": {
             "path": "artifacts/python-product.zip",
