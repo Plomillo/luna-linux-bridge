@@ -47,6 +47,17 @@ class EngineProcessorTests(unittest.TestCase):
         ]})
         self.assertEqual(result["dependency_inventory"]["topological_order"], ["cli", "lib", "app"])
 
+    def test_m02_rejects_empty_constraints(self):
+        with self.assertRaises(EngineDispatchError):
+            process_engine("M02", {"objective": "Deliver", "constraints": []})
+
+    def test_m03_rejects_duplicate_dependencies_after_normalization(self):
+        with self.assertRaises(EngineDispatchError):
+            process_engine("M03", {"components": [
+                {"id": "lib"},
+                {"id": "app", "depends_on": ["lib", " lib "]},
+            ]})
+
     def test_m03_detects_unknown_dependency(self):
         with self.assertRaises(EngineDispatchError):
             process_engine("M03", {"components": [{"id": "app", "depends_on": ["missing"]}]})
