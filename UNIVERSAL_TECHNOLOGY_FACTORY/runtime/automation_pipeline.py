@@ -168,6 +168,7 @@ def run_automation(workspace: Path, workflow_path: Path, authorization: dict[str
         duplicate = {
             "schema_version": "1.0", "mission_id": manifest["project_id"],
             "operation": "F11_EVENT_AUTOMATION", "event_id": event_id,
+            "authorization_id": authorization["authorization_id"],
             "result": "DUPLICATE_SKIPPED", "previous_execution": ledger["processed_events"][event_id],
             "steps_executed": 0, "idempotency": "LOCAL_SEQUENTIAL_LEDGER",
             "limitations": ["The event was previously processed; no workflow step was executed."],
