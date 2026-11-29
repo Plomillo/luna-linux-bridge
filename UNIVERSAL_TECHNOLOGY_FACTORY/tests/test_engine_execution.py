@@ -542,6 +542,8 @@ class EngineExecutionTests(unittest.TestCase):
         self.assertEqual(result["intent"]["selected_category"], "CREATE")
         self.assertEqual(result["family"]["selected_category"], "F02")
         self.assertEqual(result["certification_status"], "NOT_CERTIFIED")
+        self.assertEqual(result["training_evidence_provenance"], "IN_PROCESS_CORPUS_HASHED_NOT_INDEPENDENTLY_ATTESTED")
+        self.assertEqual(result["model_validation_metrics_provenance"], "ARTIFACT_DECLARED_NOT_INDEPENDENTLY_RECOMPUTED")
 
     def test_m01_semantic_encoder_rejects_tampered_artifact_and_unseen_only_text(self):
         trained = execute_engine("M01", "UF-PROJ-9001", self._m01_training_payload(), auth("M01"))["result"]
@@ -560,6 +562,19 @@ class EngineExecutionTests(unittest.TestCase):
         self.assertEqual(result["classification_status"], "UNCLASSIFIED")
         self.assertEqual(result["known_token_count"], 0)
         self.assertEqual(result["out_of_vocabulary_ratio"], 1.0)
+
+    def test_m01_semantic_encoder_rejects_duplicate_keys_even_with_matching_digest(self):
+        from runtime.semantic_encoder import SemanticEncoderError
+        raw = b'{"schema_version":"1.0","schema_version":"1.0"}'
+        payload = {
+            "operation": "CLASSIFY_TEXT",
+            "encoder_artifact_base64": base64.b64encode(raw).decode("ascii"),
+            "encoder_artifact_sha256": hashlib.sha256(raw).hexdigest(),
+            "request_text": "create software",
+            "decision_thresholds": {"min_similarity": 0.1, "min_margin": 0.05},
+        }
+        with self.assertRaisesRegex(EngineExecutionError, "duplicate JSON keys"):
+            execute_engine("M01", "UF-PROJ-9001", payload, auth("M01"))
 
     def test_m01_semantic_encoder_requires_held_out_validation_and_strict_sample_labels(self):
         payload = self._m01_training_payload()
