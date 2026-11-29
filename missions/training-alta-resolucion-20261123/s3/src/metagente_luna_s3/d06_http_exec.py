@@ -250,6 +250,7 @@ def http_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 chunk_sizes.append(chunk_size)
                 decoded.extend(wire_body[cursor:chunk_end])
                 cursor = chunk_end + 2
+            framing_valid = framing_valid and cursor == len(wire_body)
             observed.update({
                 "status": status, "headers": headers, "body_hex": bytes(decoded).hex(),
                 "decoded": bytes(decoded).decode("utf-8", "replace"),
