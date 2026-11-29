@@ -136,3 +136,7 @@ F05 now has a runnable finite-intent chatbot with phrase matching, slot collecti
 ## Functional F10 document manufacturing
 
 F10 now renders structured document inputs into Markdown and escaped HTML, validates section/source/citation relationships, and packages outputs plus source register and SHA-256 manifest through M16. Unresolved citations, invalid URIs or schema violations block publication. The scope is structured text output; it does not claim full Markdown/DOCX/PDF layout or factual source verification.
+
+## Functional F08 infrastructure topology
+
+F08 now creates a reproducible, digest-pinned Docker Compose topology and infrastructure package from a bounded services graph. It checks dependencies, exact interface contracts, host-port collisions and aggregate CPU/memory budgets. M15 heuristic security screening remains an explicit human-review gate. The pipeline does not pull images, provision cloud resources, deploy containers or certify infrastructure.
