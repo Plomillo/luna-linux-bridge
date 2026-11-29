@@ -1387,11 +1387,21 @@ def _execute_m11(payload: dict[str, Any]) -> dict[str, Any]:
             providers = sorted(other for other, spec in contracts.items() if spec["provides"].get(interface) == version)
             results.append({"consumer": cid, "interface": interface, "required_version": version,
                             "compatible_providers": providers, "status": "SATISFIED" if providers else "UNSATISFIED"})
-    return {"engine_id": "M11", "operation": "INTERFACE_CONTRACT_INTEGRATION_CHECK",
-            "component_count": len(contracts), "interface_checks": results,
-            "satisfied": sum(x["status"] == "SATISFIED" for x in results),
-            "unsatisfied": sum(x["status"] == "UNSATISFIED" for x in results),
-            "integration_status": "COMPATIBLE" if all(x["status"] == "SATISFIED" for x in results) else "BLOCKED"}
+    integration_status = "COMPATIBLE" if all(x["status"] == "SATISFIED" for x in results) else "BLOCKED"
+    report = {
+        "schema_version": "1.0", "engine_id": "M11",
+        "operation": "INTERFACE_CONTRACT_INTEGRATION_CHECK",
+        "component_count": len(contracts), "interface_checks": results,
+        "satisfied": sum(x["status"] == "SATISFIED" for x in results),
+        "unsatisfied": sum(x["status"] == "UNSATISFIED" for x in results),
+        "integration_status": integration_status,
+    }
+    evidence_content = json.dumps(report, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    return {**report,
+        "acceptance_status": "PASS" if integration_status == "COMPATIBLE" else "FAIL",
+        "evidence_content": evidence_content,
+        "evidence_sha256": hashlib.sha256(evidence_content.encode("utf-8")).hexdigest(),
+    }
 
 def _execute_m12(payload: dict[str, Any]) -> dict[str, Any]:
     failure = payload.get("observed_failure")
