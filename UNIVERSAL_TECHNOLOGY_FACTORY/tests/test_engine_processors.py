@@ -6,10 +6,15 @@ UF_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(UF_ROOT))
 
 from runtime.engine_processors import process_engine
+from UNIVERSAL_TECHNOLOGY_FACTORY.runtime.engine_processors import process_engine as package_process_engine
 from runtime.engine_runtime import EngineDispatchError
 
 
 class EngineProcessorTests(unittest.TestCase):
+    def test_processor_imports_through_repository_package_path(self):
+        result = package_process_engine("M01", {"request": "Package import works"})
+        self.assertEqual(result["normalized_request"], "Package import works")
+
     def test_m01_normalizes_text_and_flags_underspecified_qualifiers(self):
         result = process_engine("M01", {"request": "  Build   it soon.\nUse Python. "})
         self.assertEqual(result["normalized_request"], "Build it soon. Use Python.")
