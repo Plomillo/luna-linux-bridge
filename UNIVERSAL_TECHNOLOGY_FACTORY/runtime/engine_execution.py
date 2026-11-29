@@ -194,7 +194,7 @@ def _execute_m04(payload: dict[str, Any]) -> dict[str, Any]:
             "build_completed": True, "build_scope": "DETERMINISTIC_SOURCE_BUNDLE_AND_M10_PYTHON_COMPILATION",
             "product_tests_executed": False, "acceptance_status": "PENDING_ISOLATED_PRODUCT_ACCEPTANCE"}
 
-def _execute_m06(payload: dict[str, Any]) -> dict[str, Any]:
+def _execute_m06(payload: dict[str, Any], mission_id: str = None, authorization: Any = None) -> dict[str, Any]:
     config, artifacts = payload.get("model_config"), payload.get("artifacts")
     if not isinstance(config, dict) or not config or not isinstance(artifacts, list) or not artifacts or len(artifacts) > 64:
         raise EngineExecutionError("M06 requires model_config and 1..64 artifacts")
@@ -2113,7 +2113,8 @@ def execute_engine(engine_id: str, mission_id: str, payload: Any, authorization:
     if engine_id == "M17" and data.get("mission_id") != mission_id:
         raise EngineExecutionError("M17 payload mission_id must match the execution request")
     result = (_execute_m02(data, mission_id, authorization_id) if engine_id == "M02" else
-              _execute_m03(data, mission_id, authorization) if engine_id == "M03" else _ADAPTERS[engine_id](data))
+              _execute_m03(data, mission_id, authorization) if engine_id == "M03" else
+              _execute_m06(data, mission_id, authorization) if engine_id == "M06" else _ADAPTERS[engine_id](data))
     receipt = {
         "schema_version": "1.0",
         "mission_id": mission_id,
