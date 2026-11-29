@@ -37,7 +37,8 @@ Every engine has a distinct contract. The dispatcher does not pretend to perform
 |---|---|
 | Registered engine contracts | 27/27 |
 | Planning/dispatch adapters | 27/27 implemented |
-| Domain execution engines | Not implemented |
+| Limited deterministic processors | M01–M03 implemented; M04–M27 pending |
+| General domain execution engines | Not implemented |
 | Arbitrary command execution | Not authorized |
 | Execution isolation | Not implemented |
 | Product validation | Not provided by dispatch |
@@ -49,4 +50,4 @@ Every work order has dispatch_mode=WORK_ORDER_ONLY, execution_authorized=false a
 
 tests/test_engine_runtime.py checks exact M01–M27 registry coverage; input/output contracts and lifecycle states; dispatch for all 27 engines; rejection of unknown IDs, invalid mission IDs and missing/empty fields; deterministic ordering and fail-closed batch validation.
 
-The next implementation layer is the domain-specific execution adapter for each engine, with isolated toolchains, resource controls, evidence capture and independent validation. No engine may transition to operational/certified solely because its dispatch adapter exists.
+M01–M03 now have bounded deterministic processors documented in [ENGINE_PROCESSORS_M01_M03.md](ENGINE_PROCESSORS_M01_M03.md). M01 performs lexical normalization and heuristic ambiguity flags; M02 decomposes objectives and emits unverified acceptance gates; M03 validates dependency graphs, topologically orders components and checks exact-match declared capabilities. These are limited processors, not general semantic reasoning, architecture synthesis or package resolution. M04–M27 remain dispatch-only.\n\nThe next implementation layer is to deepen M01–M03 with stronger domain semantics and implement M04–M27 processors, each with isolated toolchains where needed, resource controls, evidence capture and independent validation. No engine may transition to operational/certified solely because its dispatch adapter exists.
