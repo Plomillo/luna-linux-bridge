@@ -191,3 +191,13 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Fail-closed conditions: adapter mismatch, malformed authorization, missing directories, symlinks/path escapes, compile/test failures and timeout.
 - Security boundary: Python isolated mode is not a sandbox; generated code can still access network/host resources. Only trusted code should be run. No independent certification is claimed.
 - Automated tests added for successful pipeline, authorization rejection and wrong-family rejection. CI evidence pending.
+
+## F06 authorized data ingestion — implementation slice
+
+- Added `runtime/data_pipeline.py` and CLI `ingest-data`.
+- Uses M09's bounded JSON schema validator with an exact mission-bound authorization allowlist.
+- Strict UTF-8 JSON parsing rejects duplicate object keys and NaN/Infinity; source ceiling 2 MB / 10,000 records.
+- Canonical dataset publication is atomic and occurs only when all records pass. Invalid records generate a failure receipt without publishing or overwriting the dataset.
+- Receipt binds source SHA-256, schema SHA-256 and M09 execution receipt SHA-256.
+- Added positive and negative tests for valid ingestion, invalid records, wrong mission/engine scope, duplicate keys and symlinked schema.
+- CI validation pending for this tranche. Scope is local dataset schema validation; semantic quality, provenance, privacy review and certification remain outside this operation.
