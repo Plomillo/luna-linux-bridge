@@ -13,11 +13,6 @@ from typing import Any
 from runtime.engine_runtime import ENGINE_SPECS, EngineDispatchError
 
 SUPPORTED_PROCESSORS = {"M01", "M02", "M03"}
-_CONSTRAINT_MARKERS = re.compile(
-    r"\b(must|must not|shall|shall not|required|only|without|no |"
-    r"debe|deben|deberá|deberán|no debe|sin |únicamente|solo)\b",
-    re.IGNORECASE,
-)
 _AMBIGUITY_MARKERS = re.compile(
     r"\b(asap|soon|later|appropriate|reasonable|fast|simple|"
     r"pronto|rápido|adecuado|razonable|simple|etc\.?|"
@@ -62,7 +57,7 @@ def _process_m02(payload: dict[str, Any]) -> dict[str, Any]:
     constraints = payload.get("constraints")
     if isinstance(constraints, str):
         constraints = [item.strip() for item in re.split(r"[\n;]+", constraints) if item.strip()]
-    if not isinstance(constraints, list) or any(not isinstance(item, str) or not item.strip() for item in constraints):
+    if not isinstance(constraints, list) or not constraints or any(not isinstance(item, str) or not item.strip() for item in constraints):
         raise EngineDispatchError("constraints must be a list of non-empty strings or a non-empty string")
     objective_steps = _split_clauses(objective)
     work_breakdown = [
@@ -107,16 +102,19 @@ def _process_m03(payload: dict[str, Any]) -> dict[str, Any]:
         deps = raw.get("depends_on", [])
         if not isinstance(deps, list) or any(not isinstance(dep, str) or not dep.strip() for dep in deps):
             raise EngineDispatchError(f"{component_id}.depends_on must be an array of non-empty IDs")
-        if len(set(deps)) != len(deps):
+        normalized_deps = [dep.strip() for dep in deps]
+        if len(set(normalized_deps)) != len(normalized_deps):
             raise EngineDispatchError(f"{component_id}.depends_on contains duplicates")
         provides = raw.get("provides", {})
         requires = raw.get("requires", {})
         if not isinstance(provides, dict) or not isinstance(requires, dict):
             raise EngineDispatchError(f"{component_id}.provides and requires must be objects")
+        if any(not isinstance(key, str) or not key.strip() for key in [*provides, *requires]):
+            raise EngineDispatchError(f"{component_id} capability names must be non-empty strings")
         by_id[component_id] = {
             **raw,
             "id": component_id,
-            "depends_on": [dep.strip() for dep in deps],
+            "depends_on": normalized_deps,
             "provides": provides,
             "requires": requires,
         }
