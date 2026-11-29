@@ -160,16 +160,24 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--certificate", type=Path, required=True)
     parser.add_argument("--trust-store", type=Path, required=True)
+    parser.add_argument("--expected-trust-store-sha256", required=True)
     parser.add_argument("--expected-candidate-commit")
     parser.add_argument("--expected-manifest-sha256")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
+    if not re.fullmatch(r"[0-9a-f]{64}", args.expected_trust_store_sha256):
+        raise SystemExit("expected G24 trust-store SHA-256 must be a full lowercase 64-character digest pinned out-of-band")
+    trust_store_raw = args.trust_store.read_bytes()
+    if sha256(trust_store_raw) != args.expected_trust_store_sha256:
+        raise SystemExit("G24 trust-store digest does not match the out-of-band pinned SHA-256")
     certificate = load_object(args.certificate, "G24 certificate")
     trust_store = load_object(args.trust_store, "G24 trust store")
     if len(trust_store) > 32:
         raise SystemExit("G24 trust store may contain at most 32 keys")
     result = verify_certificate(certificate, trust_store, args.expected_candidate_commit,
                                 args.expected_manifest_sha256)
+    result["g24_trust_store_sha256"] = args.expected_trust_store_sha256
+    result["g24_trust_store_pin_verified"] = True
     if args.out:
         if args.out.is_symlink():
             raise SystemExit("G24 verification output cannot be a symlink")
