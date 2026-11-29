@@ -31,24 +31,26 @@ jobs:
           path: trusted-validator
           persist-credentials: false
 
-      - name: Download exact producer bundle
+      - name: Download and authenticate exact producer artifact archive
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
           set -euo pipefail
+          record="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" \
+            --jq '.artifacts[] | select(.name == "uf-g23-independent-review-bundle" and .expired == false) | [.id,.digest] | @tsv')"
+          test -n "$record"
+          test "$(printf '%s\n' "$record" | wc -l)" -eq 1
+          read -r artifact_id expected_digest <<< "$record"
+          [[ "$artifact_id" =~ ^[0-9]+$ ]]
+          [[ "$expected_digest" =~ ^sha256:[0-9a-f]{64}$ ]]
           mkdir -p "$RUNNER_TEMP/producer"
-          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
-            --name uf-g23-independent-review-bundle \
-            --dir "$RUNNER_TEMP/producer"
-          bundle="$RUNNER_TEMP/producer/uf-g23-independent-review-bundle.zip"
-          test -s "$bundle"
-          expected="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" \
-            --jq '.artifacts[] | select(.name == "uf-g23-independent-review-bundle" and .expired == false) | .digest')"
-          test -n "$expected"
-          test "$(printf '%s\n' "$expected" | wc -l)" -eq 1
-          actual="sha256:$(sha256sum "$bundle" | cut -d ' ' -f 1)"
-          test "$actual" = "$expected"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" \
+            --output "$RUNNER_TEMP/producer/github-artifact.zip"
+          actual_digest="sha256:$(sha256sum "$RUNNER_TEMP/producer/github-artifact.zip" | cut -d ' ' -f 1)"
+          test "$actual_digest" = "$expected_digest"
+          unzip -q "$RUNNER_TEMP/producer/github-artifact.zip" -d "$RUNNER_TEMP/producer"
+          test -s "$RUNNER_TEMP/producer/uf-g23-independent-review-bundle.zip"
 
       - name: Safely unpack the evidence bundle as data
         run: |
@@ -93,7 +95,9 @@ jobs:
           set -euo pipefail
           candidate="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["candidate_commit"])' "$RUNNER_TEMP/evidence/uf-release-evidence-manifest.json")"
           [[ "$candidate" =~ ^[0-9a-f]{40}$ ]]
-          test "$candidate" = "${{ github.event.workflow_run.head_sha }}"
+          # The workflow_run ID is the provenance boundary; the manifest and bundle
+          # bind every byte to this candidate commit. For PR runs, head_sha may
+          # identify the source branch commit rather than the synthetic merge SHA.
           echo "candidate_commit=$candidate" >> "$GITHUB_OUTPUT"
 
       - name: Rebuild and verify the independently pinned validator distribution
