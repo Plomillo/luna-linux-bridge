@@ -131,9 +131,9 @@ ENGINE_CAPABILITY_REGISTRY: dict[str, dict[str, Any]] = {
         "required_payload_fields": ["expression"],
     },
     "M24": {"provides": {**_GENERIC, "transformed-artifact": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
-    "M25": {"provides": {**_GENERIC, "image-artifact": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
-    "M26": {"provides": {**_GENERIC, "audio-artifact": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
-    "M27": {"provides": {**_GENERIC, "video-artifact": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M25": {"provides": {**_GENERIC, "image-artifact": {"version": "1", "source_path_prefix": "/result"}, "acceptance-evidence": {"version": "1", "source_path_prefix": "/result/evidence_content"}, "acceptance-evidence-digest": {"version": "1", "source_path_prefix": "/result/evidence_sha256"}, "acceptance-status": {"version": "1", "source_path_prefix": "/result/acceptance_status"}}, "requires": {}},
+    "M26": {"provides": {**_GENERIC, "audio-artifact": {"version": "1", "source_path_prefix": "/result"}, "acceptance-evidence": {"version": "1", "source_path_prefix": "/result/evidence_content"}, "acceptance-evidence-digest": {"version": "1", "source_path_prefix": "/result/evidence_sha256"}, "acceptance-status": {"version": "1", "source_path_prefix": "/result/acceptance_status"}}, "requires": {}},
+    "M27": {"provides": {**_GENERIC, "video-artifact": {"version": "1", "source_path_prefix": "/result"}, "acceptance-evidence": {"version": "1", "source_path_prefix": "/result/evidence_content"}, "acceptance-evidence-digest": {"version": "1", "source_path_prefix": "/result/evidence_sha256"}, "acceptance-status": {"version": "1", "source_path_prefix": "/result/acceptance_status"}}, "requires": {}},
 }
 
 
