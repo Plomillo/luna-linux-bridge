@@ -124,18 +124,52 @@ def _validate_newc(path: Path) -> dict[str, Any]:
             raise IndependentValidationError(f"newc contains unsupported file type: {name!r}")
         if kind == stat.S_IFDIR and size != 0:
             raise IndependentValidationError(f"newc directory contains data: {name!r}")
-        entries.append({"path": name, "type": "directory" if kind == stat.S_IFDIR else "file", "size_bytes": size})
+        payload = data[content_start:content_end]
+        entries.append({
+            "path": name,
+            "type": "directory" if kind == stat.S_IFDIR else "file",
+            "mode": mode,
+            "size_bytes": size,
+            "payload": payload,
+        })
         offset = record_end
     if not trailer:
         raise IndependentValidationError("newc trailer is missing")
-    if "init" not in names:
-        raise IndependentValidationError("initramfs does not contain top-level init")
+    by_path = {item["path"]: item for item in entries}
+    init_entry = by_path.get("init")
+    if init_entry is None or init_entry["type"] != "file":
+        raise IndependentValidationError("initramfs does not contain a regular top-level init")
+    if not init_entry["mode"] & 0o111:
+        raise IndependentValidationError("initramfs /init is not executable")
+    init_payload = init_entry["payload"]
+    interpreter_path = None
+    if init_payload.startswith(b"#!"):
+        first_line = init_payload.splitlines()[0]
+        if len(first_line) > 256:
+            raise IndependentValidationError("initramfs /init shebang exceeds the Linux interpreter-line limit")
+        try:
+            fields = first_line[2:].decode("utf-8").strip().split()
+        except UnicodeDecodeError as exc:
+            raise IndependentValidationError("initramfs /init shebang is not UTF-8") from exc
+        if not fields or not fields[0].startswith("/") or fields[0] == "/":
+            raise IndependentValidationError("initramfs /init shebang does not name an absolute interpreter")
+        interpreter_path = fields[0].lstrip("/")
+        if "\\" in interpreter_path or any(part in {"", ".", ".."} for part in interpreter_path.split("/")):
+            raise IndependentValidationError("initramfs /init interpreter path is unsafe")
+        interpreter = by_path.get(interpreter_path)
+        if interpreter is None or interpreter["type"] != "file":
+            raise IndependentValidationError(f"initramfs /init interpreter is absent or not a regular file: {fields[0]}")
+        if not interpreter["mode"] & 0o111:
+            raise IndependentValidationError(f"initramfs /init interpreter is not executable: {fields[0]}")
     return {
         "format": "newc (070701)",
         "entry_count": len(entries),
         "file_count": sum(item["type"] == "file" for item in entries),
         "directory_count": sum(item["type"] == "directory" for item in entries),
         "init_present": True,
+        "init_executable": True,
+        "interpreter_path": ("/" + interpreter_path) if interpreter_path else None,
+        "interpreter_verified": interpreter_path is not None,
     }
 
 
