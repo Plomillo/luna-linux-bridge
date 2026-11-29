@@ -74,6 +74,13 @@ def http_probe_oracle(arguments: dict, observed: dict) -> dict:
                 and observed.get("final_status") == 200
                 and [row["path"] for row in chain] == ["/start", "/final"]
             )
+    elif case_id == "MGL5-INF-0276":
+        if variant == "normal":
+            ok = observed.get("status") == 400 and observed.get("length_mismatch") is True and observed.get("declared_length") > observed.get("actual_length")
+        elif variant == "negative":
+            ok = observed.get("status") == 200 and observed.get("length_mismatch") is True and observed.get("declared_length") < observed.get("actual_length")
+        else:
+            ok = observed.get("status") == 200 and observed.get("length_mismatch") is False and observed.get("declared_length") == observed.get("actual_length") == 0
     elif case_id == "MGL5-INF-0277":
         expected = {"normal": "Wikipedia in chunks.", "negative": "Wikipedia corrupted.", "boundary": ""}[variant]
         ok = (
