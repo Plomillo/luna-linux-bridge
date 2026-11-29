@@ -940,6 +940,60 @@ except MemoryError:
         return {"case_id": case_id, "variant": variant, **_environment_probe(variant)}
     if case_id == "MGL5-INF-0234":
         return {"case_id": case_id, "variant": variant, **_path_probe(variant)}
+    if case_id == "MGL5-INF-0235":
+        libraries = fixture.get("libraries", ["libc.so.6", "libmgl5-absent.so"])
+        valid_name = lambda name: isinstance(name, str) and re.fullmatch(r"lib[A-Za-z0-9_.+-]+\\.so(?:\\.[0-9]+)*", name)
+        if not isinstance(libraries, list) or not libraries or not all(valid_name(name) for name in libraries):
+            return {"case_id": case_id, "variant": variant, "rejected": True, "reason": "invalid_library_names", "tool_available": False, "found": [], "missing": libraries if isinstance(libraries, list) else []}
+        try:
+            result = subprocess.run(["ldconfig", "-p"], check=False, capture_output=True, text=True, timeout=10)
+        except FileNotFoundError:
+            return {"case_id": case_id, "variant": variant, "rejected": False, "tool_available": False, "found": [], "missing": libraries, "resolved": {}, "exit_code": None}
+        available = {}
+        for line in result.stdout.splitlines():
+            match = re.match(r"^\\s*(\\S+)\\s+\\(([^)]*)\\)\\s+=>\\s+(\\S+)\\s*$", line)
+            if match:
+                available.setdefault(match.group(1), []).append(match.group(3))
+        found = [name for name in libraries if name in available]
+        missing = [name for name in libraries if name not in available]
+        resolved = {name: sorted(available[name])[0] for name in found}
+        return {
+            "case_id": case_id, "variant": variant, "rejected": False,
+            "tool_available": result.returncode == 0, "tool": "ldconfig -p",
+            "found": found, "missing": missing, "resolved": resolved,
+            "exit_code": result.returncode,
+        }
+    if case_id == "MGL5-INF-0246":
+        source = fixture.get("source", "/proc/kmsg")
+        if variant == "negative":
+            source = fixture.get("source", "/__mgl5_missing_kmsg__")
+        try:
+            descriptor = os.open(source, os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_CLOEXEC", 0))
+        except OSError as exc:
+            return {
+                "case_id": case_id, "variant": variant, "source_path": source,
+                "source_missing": exc.errno == errno.ENOENT,
+                "permission_denied": exc.errno in {errno.EPERM, errno.EACCES},
+                "messages_present": None, "error": type(exc).__name__, "errno": exc.errno,
+            }
+        try:
+            try:
+                payload = os.read(descriptor, 4096)
+                denied = False
+            except BlockingIOError:
+                payload = b""
+                denied = False
+            except OSError as exc:
+                payload = b""
+                denied = exc.errno in {errno.EPERM, errno.EACCES}
+        finally:
+            os.close(descriptor)
+        return {
+            "case_id": case_id, "variant": variant, "source_path": source,
+            "source_missing": False, "permission_denied": denied,
+            "messages_present": None if denied else bool(payload),
+            "error": "PermissionError" if denied else None,
+        }
     if case_id == "MGL5-INF-0236":
         return {"case_id": case_id, "variant": variant, **_missing_library_probe(variant)}
     if case_id == "MGL5-INF-0237":

@@ -18,14 +18,14 @@ def test_coverage_matrix_accounts_for_every_source_case_without_promoting_missin
         f"MGL5-INF-{number:04d}" for number in range(1, 1001)
     ]
     assert summary["counts"]["source_defined"] == 1000
-    assert summary["counts"]["normal_spec_defined"] == 281
-    assert summary["counts"]["ready_for_execution"] == 281
-    assert summary["counts"]["blocked"] == 719
+    assert summary["counts"]["normal_spec_defined"] == 283
+    assert summary["counts"]["ready_for_execution"] == 283
+    assert summary["counts"]["blocked"] == 717
     assert summary["counts"]["interpreter_candidates"] == 16
     assert summary["counts"]["interpreter_ready"] == 16
     assert summary["counts"]["interpreter_blocked"] == 0
     assert summary["counts"]["interpreter_registered"] == 16
-    assert summary["counts"]["no_normal_spec_and_no_interpreter_candidate"] == 719
+    assert summary["counts"]["no_normal_spec_and_no_interpreter_candidate"] == 717
     assert summary["counts"]["normal_spec_incomplete"] == 0
     assert summary["certification"] == "NOT_PASSED"
 
@@ -49,12 +49,14 @@ def test_coverage_matrix_identifies_missing_plan_and_control_reasons():
     assert by_id["MGL5-INF-0221"]["ready_for_execution"] is True
     assert by_id["MGL5-INF-0222"]["ready_for_execution"] is True
     assert by_id["MGL5-INF-0248"]["ready_for_execution"] is True
+    assert by_id["MGL5-INF-0235"]["ready_for_execution"] is True
+    assert by_id["MGL5-INF-0246"]["ready_for_execution"] is True
     assert by_id["MGL5-INF-0121"]["ready_for_execution"] is True
     assert by_id["MGL5-INF-0126"]["ready_for_execution"] is True
     assert by_id["MGL5-INF-0106"]["interpreter_status"] == "READY"
     assert by_id["MGL5-INF-0106"]["ready_for_execution"] is True
     assert "INTERPRETER_CANDIDATE_NOT_READY" not in by_id["MGL5-INF-0106"]["blockers"]
-    assert summary["blocker_counts"]["NORMAL_EXECUTION_SPEC_MISSING"] == 719
+    assert summary["blocker_counts"]["NORMAL_EXECUTION_SPEC_MISSING"] == 717
 
 
 def test_require_complete_gate_fails_closed_for_incomplete_population(monkeypatch):

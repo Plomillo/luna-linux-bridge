@@ -600,6 +600,10 @@ def _build() -> None:
     _add("MGL5-INF-0226", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0226","variant":"boundary","fixture":{"pid":"self","seed":226,"boundary":True}}, "d05-0226-boundary")
     _add("MGL5-INF-0234", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0234","variant":"negative","fixture":{"path_order":["second","first"],"seed":234}}, "d05-0234-negative")
     _add("MGL5-INF-0234", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0234","variant":"boundary","fixture":{"path_order":["first"],"seed":234,"boundary":True}}, "d05-0234-boundary")
+    _add("MGL5-INF-0235", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0235","variant":"negative","fixture":{"libraries":["../libc.so.6"],"seed":235}}, "d05-0235-negative")
+    _add("MGL5-INF-0235", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0235","variant":"boundary","fixture":{"libraries":["libc.so.6"],"seed":235,"boundary":True}}, "d05-0235-boundary")
+    _add("MGL5-INF-0246", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0246","variant":"negative","fixture":{"source":"/__mgl5_missing_kmsg__","seed":246}}, "d05-0246-negative")
+    _add("MGL5-INF-0246", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0246","variant":"boundary","fixture":{"source":"/dev/null","seed":246,"boundary":True}}, "d05-0246-boundary")
     _add("MGL5-INF-0236", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0236","variant":"negative","fixture":{"library":"libc.so.6","install":False,"seed":236}}, "d05-0236-negative")
     _add("MGL5-INF-0236", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0236","variant":"boundary","fixture":{"library":"libmgl5_missing_0236.so","install":False,"seed":236,"boundary":True}}, "d05-0236-boundary")
     _add("MGL5-INF-0237", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0237","variant":"negative","fixture":{"source":"missing","seed":237}}, "d05-0237-negative")
@@ -782,6 +786,18 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
             return observed.get("value") is None and observed.get("secret_leaked") is False if variant == "negative" else observed.get("value") == "" and observed.get("secret_leaked") is False
         if case_id == "MGL5-INF-0234":
             return observed.get("selected") == ("second" if variant == "negative" else "first") and observed.get("absolute_path_verified") is True
+        if case_id == "MGL5-INF-0235":
+            if variant == "negative":
+                return observed.get("rejected") is True and observed.get("reason") == "invalid_library_names"
+            if variant == "boundary":
+                return observed.get("tool_available") is True and observed.get("found") == ["libc.so.6"] and observed.get("missing") == []
+            return observed.get("tool_available") is True and observed.get("found") == ["libc.so.6"] and observed.get("missing") == ["libmgl5-absent.so"]
+        if case_id == "MGL5-INF-0246":
+            if variant == "negative":
+                return observed.get("source_missing") is True and observed.get("permission_denied") is False
+            if variant == "boundary":
+                return observed.get("source_missing") is False and observed.get("permission_denied") is False and observed.get("messages_present") is False
+            return observed.get("source_missing") is False and (observed.get("permission_denied") is True and observed.get("messages_present") is None or observed.get("permission_denied") is False and isinstance(observed.get("messages_present"), bool))
         if case_id == "MGL5-INF-0236":
             return observed.get("load_succeeded") is True and observed.get("install_attempted") is False if variant == "negative" else observed.get("error_identified") is True and observed.get("install_attempted") is False
         if case_id == "MGL5-INF-0237":

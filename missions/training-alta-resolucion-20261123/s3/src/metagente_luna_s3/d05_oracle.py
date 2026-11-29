@@ -218,6 +218,55 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
         expected = "second" if variant == "negative" else "first"
         ok = observed.get("completed") is True and observed.get("selected") == expected and observed.get("absolute_path_verified") is True
         return {"ok": ok, "method": "PATH-order resolution and absolute executable path"}
+    if case_id == "MGL5-INF-0235":
+        import ctypes
+        libraries = arguments.get("fixture", {}).get("libraries", [])
+        found, missing = [], []
+        for name in libraries:
+            try:
+                ctypes.CDLL(name)
+                found.append(name)
+            except OSError:
+                missing.append(name)
+        resolved = observed.get("resolved", {})
+        ok = (
+            observed.get("rejected") is False
+            and observed.get("tool_available") is True
+            and observed.get("found") == found
+            and observed.get("missing") == missing
+            and all(Path(path).is_absolute() and Path(path).is_file() for path in resolved.values())
+            and set(resolved) == set(found)
+        )
+        return {"ok": ok, "method": "independent dynamic-loader resolution via ctypes.CDLL"}
+    if case_id == "MGL5-INF-0246":
+        import os
+        import errno
+        source = arguments.get("fixture", {}).get("source", "/proc/kmsg")
+        try:
+            descriptor = os.open(source, os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_CLOEXEC", 0))
+        except OSError as exc:
+            missing = exc.errno == errno.ENOENT
+            denied = exc.errno in {errno.EPERM, errno.EACCES}
+            ok = (observed.get("source_missing") is missing
+                  and observed.get("permission_denied") is denied
+                  and observed.get("messages_present") is None)
+        else:
+            try:
+                try:
+                    payload = os.read(descriptor, 4096)
+                    denied = False
+                except BlockingIOError:
+                    payload = b""
+                    denied = False
+                except OSError as exc:
+                    payload = b""
+                    denied = exc.errno in {errno.EPERM, errno.EACCES}
+            finally:
+                os.close(descriptor)
+            ok = (observed.get("source_missing") is False
+                  and observed.get("permission_denied") is denied
+                  and observed.get("messages_present") is (None if denied else bool(payload)))
+        return {"ok": ok, "method": "independent kernel-message interface open/read and errno classification"}
     if case_id == "MGL5-INF-0236":
         if variant == "negative":
             ok = observed.get("load_succeeded") is True and observed.get("install_attempted") is False
