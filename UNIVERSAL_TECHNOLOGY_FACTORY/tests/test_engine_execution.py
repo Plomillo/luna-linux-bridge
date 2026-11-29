@@ -18,7 +18,7 @@ def auth(engine, mission="UF-PROJ-9001"):
 
 class EngineExecutionTests(unittest.TestCase):
     def test_m10_compiles_python_source_to_hash_based_bytecode(self):
-        result = execute_engine("M10", "UF-PROJ-9001", {"sources": [{"path": "pkg/module.py", "content": "VALUE = 42\\n"}]}, auth("M10"))
+        result = execute_engine("M10", "UF-PROJ-9001", {"sources": [{"path": "pkg/module.py", "content": "VALUE = 42\n"}]}, auth("M10"))
         data = result["result"]
         self.assertEqual(data["result"], "PASS")
         self.assertEqual(data["compiled_count"], 1)
@@ -29,19 +29,19 @@ class EngineExecutionTests(unittest.TestCase):
         self.assertFalse(data["execution_performed"])
 
     def test_m10_syntax_failure_discards_partial_artifacts(self):
-        result = execute_engine("M10", "UF-PROJ-9001", {"sources": [{"path": "good.py", "content": "x=1\\n"}, {"path": "bad.py", "content": "def broken(:\\n"}]}, auth("M10"))
+        result = execute_engine("M10", "UF-PROJ-9001", {"sources": [{"path": "good.py", "content": "x=1\n"}, {"path": "bad.py", "content": "def broken(:\n"}]}, auth("M10"))
         self.assertEqual(result["result"]["result"], "FAIL")
         self.assertEqual(result["result"]["compiled_count"], 0)
         self.assertEqual(result["result"]["artifacts"], [])
 
     def test_m10_rejects_traversal_and_duplicate_paths(self):
-        for sources in ([{"path": "../escape.py", "content": "pass\\n"}], [{"path": "a.py", "content": "pass\\n"}, {"path": "a.py", "content": "pass\\n"}]):
+        for sources in ([{"path": "../escape.py", "content": "pass\n"}], [{"path": "a.py", "content": "pass\n"}, {"path": "a.py", "content": "pass\n"}]):
             with self.assertRaises(EngineExecutionError):
                 execute_engine("M10", "UF-PROJ-9001", {"sources": sources}, auth("M10"))
 
     def test_m10_rejects_oversized_source(self):
         with self.assertRaises(EngineExecutionError):
-            execute_engine("M10", "UF-PROJ-9001", {"sources": [{"path": "large.py", "content": "x=1\\n" * 20000}]}, auth("M10"))
+            execute_engine("M10", "UF-PROJ-9001", {"sources": [{"path": "large.py", "content": "x=1\n" * 20000}]}, auth("M10"))
     def test_m09_validates_real_records_and_returns_structured_results(self):
         result = execute_engine("M09", "UF-PROJ-9001", {
             "schema": {"type": "object", "required": ["id", "name"],

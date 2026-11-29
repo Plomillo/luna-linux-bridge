@@ -155,7 +155,7 @@ def _execute_m10(payload: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(item, dict) or set(item) != {"path", "content"}:
             raise EngineExecutionError(f"M10 sources[{index}] requires exactly path and content")
         path, content = item["path"], item["content"]
-        if (not isinstance(path, str) or not path or len(path) > 240 or "\\\\" in path
+        if (not isinstance(path, str) or not path or len(path) > 240 or "\\" in path
                 or path.startswith("/") or any(part in {"", ".", ".."} for part in path.split("/"))
                 or not path.endswith(".py")):
             raise EngineExecutionError("M10 source path must be a safe relative .py path")
