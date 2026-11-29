@@ -75,3 +75,10 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py verify build/uf-plan.j
 ```
 
 El planificador valida identificadores y criterios de aceptación, selecciona motores y contratos pertinentes, genera una huella SHA-256 y mantiene bloqueada la ejecución. No ejecuta proyectos ni declara certificación. Véase [runtime V1](runtime/README.md). La implementación funcional de los 27 motores y la ejecución aislada permanecen pendientes.
+
+
+## Adaptadores de arranque para las 14 familias
+
+Además del fabricante Python F02 y del fabricante de datos/conocimiento F06, el runtime incorpora `manufacture-template` para F01, F03–F05 y F07–F14. Genera artefactos de ingeniería específicos por familia (por ejemplo, arquitectura de SO, model card de IA, especificación de agente, gramática de lenguaje, topología de infraestructura, modelo de amenazas, workflow, BOM de hardware y storyboard multimedia), registra sus hashes SHA-256 y conserva ejecución bloqueada.
+
+Esto proporciona un punto de partida manufacturable y trazable para las 14 familias, no significa que las 14 clases de producto estén completas ni que los 27 motores estén implementados. La implementación de cada producto requiere completar sus especificaciones, herramientas, construcción, pruebas y validación independiente.
