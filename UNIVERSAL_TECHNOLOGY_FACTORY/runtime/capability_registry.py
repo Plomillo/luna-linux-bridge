@@ -81,8 +81,20 @@ ENGINE_CAPABILITY_REGISTRY: dict[str, dict[str, Any]] = {
         "required_payload_fields": ["content_base64"],
     },
     "M21": {"provides": {**_GENERIC, "pruned-model": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
-    "M22": {"provides": {**_GENERIC, "compiler-output": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
-    "M23": {"provides": {**_GENERIC, "interop-contract": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M22": {
+        "provides": {
+            **_GENERIC,
+            "compiler-output": {"version": "1", "source_path_prefix": "/result"},
+            "lexical-source": {"version": "1", "source_path_prefix": "/result/source_text"},
+        },
+        "requires": {},
+        "required_payload_fields": ["source", "token_specs"],
+    },
+    "M23": {
+        "provides": {**_GENERIC, "interop-contract": {"version": "1", "source_path_prefix": "/result"}},
+        "requires": {"lexical-source": {"version": "1", "target_path_prefix": "/expression"}},
+        "required_payload_fields": ["expression"],
+    },
     "M24": {"provides": {**_GENERIC, "transformed-artifact": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
     "M25": {"provides": {**_GENERIC, "image-artifact": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
     "M26": {"provides": {**_GENERIC, "audio-artifact": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
