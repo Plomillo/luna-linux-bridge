@@ -220,6 +220,16 @@ jobs:
           name: uf-m12-m18-m14-cross-engine-chain-acceptance
           path: ${{ runner.temp }}/uf-m12-m18-m14-chain-acceptance.json
           if-no-files-found: error
+      - name: Run M04-M06 build and integrity engines to M14 acceptance chains
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m04_m06_m14_chain.py
+          --evidence-out "$RUNNER_TEMP/uf-m04-m06-m14-chain-acceptance.json"
+      - name: Upload M04-M06 to M14 cross-engine chain evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m04-m06-m14-cross-engine-chain-acceptance
+          path: ${{ runner.temp }}/uf-m04-m06-m14-chain-acceptance.json
+          if-no-files-found: error
       - name: Install M05 kernel boot test dependencies
         run: |
           sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
