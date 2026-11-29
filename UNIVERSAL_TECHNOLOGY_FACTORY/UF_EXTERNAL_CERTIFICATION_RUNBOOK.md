@@ -257,6 +257,12 @@ The G23 trust-store digest is checked immediately after the G23 signer exports t
 
 The standalone signer CLIs retain their `--private-key` mode for a separately controlled offline authority that owns its own keystore. The protected GitHub workflow must use `--kms-key-id`; never put a PEM key in an Actions secret or environment variable.
 
+### Activation and configuration preflight
+
+The privileged consumer has one additional repository-level activation switch: set the non-secret repository Actions variable `UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED` to the exact string `true` only after both protected environments, their disjoint required reviewers, all environment variables, AWS OIDC roles, KMS keys and out-of-band trust pins have been configured and independently checked. This variable is not a substitute for any of those controls.
+
+Every eligible successful producer run on `main` also executes the unprivileged `authority-chain-preflight` job. It records whether the activation switch is enabled, whether both protected reviewer policies pass, and which required non-secret environment variable names are absent. It reads variable names only, never values or private keys. Its artifact `uf-authority-chain-preflight` is diagnostic evidence and always records `certification_status=NOT_CERTIFIED`; it cannot authorize G23, M17 or G24. The privileged G23 job remains fail-closed behind the exact activation switch and all original authority checks.
+
 ### Activation and acceptance boundary
 
 The workflow is intentionally not activated by `pull_request` or `workflow_dispatch`. This prevents candidate-controlled workflow code from receiving protected authority credentials. After the workflow has been reviewed and admitted to the default branch, a successful producer run on `main` triggers the privileged chain. The candidate must therefore be a committed main-branch release, not a stale pull-request merge ref. Environment reviewers must approve G23 and G24 independently. The workflow fails if artifacts are expired/missing, hashes differ, source pins are absent, the keys are not provisioned, M17 fails, authority identities/keys collide, or the G24 trust-store pin differs.
