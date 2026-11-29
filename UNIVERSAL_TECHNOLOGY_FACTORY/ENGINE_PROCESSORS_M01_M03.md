@@ -6,7 +6,7 @@ The runtime exposes a bounded deterministic processor for each canonical engine 
 
 | Engine | Implemented deterministic behavior | Execution boundary |
 |---|---|---|
-| M01 — Semantic interpretation | Pinned multilingual E5 sentence embeddings, bilingual semantic prototypes, cosine ranking for intent and family, confidence/margin thresholds, explicit negation and ambiguity controls | Fails closed without verified model assets; no lexical classification fallback; no execution authorization |
+| M01 — Semantic interpretation | Pinned multilingual E5 sentence embeddings, bilingual semantic prototypes, clause-aware cosine ranking for intent and family, per-clause evidence, confidence/margin thresholds, explicit negation and ambiguity controls | Fails closed without verified model assets; no lexical classification fallback; no execution authorization |
 | M02 — Architecture and planning | Objective decomposition, baseline architecture layers, constraint-to-acceptance-gate conversion | No architecture synthesis, resource sizing or gate verification |
 | M03 — Dependency management | Component inventory, unknown/duplicate/cyclic dependency rejection, deterministic topological order, exact-match capability checks | No package manager, version solver, downloads or installation |
 | M04 — Software manufacturing | Typed build-stage and unit/integration/acceptance test specification | Does not write or compile a product |
@@ -63,7 +63,7 @@ Every processor has a dedicated input contract in `ENGINE_RUNTIME.md` and return
 - All processors produce plans, checklists, inventories or specifications; none authorizes execution.
 - Malformed dependency graphs fail closed.
 - M02 gates remain `NOT_VERIFIED`; M17 evidence rows remain `EVIDENCE_REQUIRED`.
-- M01 performs bounded local embedding inference only; no network access is required at classification time. No product command, package installation, build, deployment, model training, media rendering or external tool is executed by this processor layer.
+- M01 performs bounded local clause-aware embedding inference only; no network access is required at classification time. No product command, package installation, build, deployment, model training, media rendering or external tool is executed by this processor layer.
 - All 27 remain `NOT_CERTIFIED`; functional product validation and independent validation are not provided by this layer.
 
 ## Tests
