@@ -17,6 +17,7 @@ from tools.validate_uf_g23_release import G23ValidationError, verify_release
 from tools.verify_uf_g23_with_m17 import verify_g23_with_m17
 from tools.review_uf_g24_certification import G24ReviewError, create_review
 from tools.verify_uf_g24_certificate import G24CertificateError, verify_certificate
+from tools.package_uf_g23_review_bundle import build_bundle
 
 TOOLS = UF_ROOT / "tools"
 G23_SIGNER = TOOLS / "sign_uf_g23_report.py"
@@ -281,6 +282,30 @@ class UFG23G24CertificationTests(unittest.TestCase):
                 create_review(
                     g23_signed_path, g23_trust_path, bad_m17, manifest,
                     "g24-authority:different", "UF_CANDIDATE_RELEASE",
+                )
+
+    def test_g23_review_bundle_contains_exact_manifest_and_24_raw_reports(self):
+        with tempfile.TemporaryDirectory(prefix="uf-g23-bundle-") as directory:
+            root = Path(directory)
+            manifest, evidence, candidate, manifest_sha = make_release_fixture(root)
+            bundle = root / "uf-g23-review.zip"
+            result = build_bundle(evidence, bundle, candidate)
+            self.assertEqual(result["result"], "PASS")
+            self.assertEqual(result["report_count"], 24)
+            self.assertEqual(result["manifest_sha256"], manifest_sha)
+            with __import__("zipfile").ZipFile(bundle, "r") as archive:
+                names = set(archive.namelist())
+                self.assertEqual(len(names), 26)
+                self.assertIn("uf-release-evidence-manifest.json", names)
+                self.assertIn("bundle-index.json", names)
+                self.assertEqual(
+                    {name.removeprefix("evidence-reports/") for name in names
+                     if name.startswith("evidence-reports/")},
+                    set(REPORT_NAMES),
+                )
+                self.assertEqual(
+                    sha(archive.read("uf-release-evidence-manifest.json")),
+                    manifest_sha,
                 )
 
     def test_g23_readback_rejects_raw_evidence_digest_drift(self):
