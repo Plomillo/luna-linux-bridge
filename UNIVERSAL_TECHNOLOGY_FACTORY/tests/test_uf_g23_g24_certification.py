@@ -453,13 +453,13 @@ class UFG23G24CertificationTests(unittest.TestCase):
             root = Path(directory)
             first = root / "first.zip"
             second = root / "second.zip"
-            result_a = build_distribution(UF_ROOT, first)
-            result_b = build_distribution(UF_ROOT, second)
+            result_a = build_distribution(UF_ROOT, first, "a" * 40)
+            result_b = build_distribution(UF_ROOT, second, "a" * 40)
             self.assertEqual(first.read_bytes(), second.read_bytes())
             self.assertEqual(result_a["distribution_sha256"], result_b["distribution_sha256"])
             original_bytes = first.read_bytes()
             with self.assertRaisesRegex(DistributionError, "refusing to overwrite"):
-                build_distribution(UF_ROOT, first)
+                build_distribution(UF_ROOT, first, "a" * 40)
             self.assertEqual(first.read_bytes(), original_bytes)
             self.assertEqual(result_a["result"], "PASS")
             self.assertEqual(result_a["file_count"], 2)
@@ -485,7 +485,7 @@ class UFG23G24CertificationTests(unittest.TestCase):
             (root / "tools" / "validate_uf_g23_release.py").symlink_to(outside)
             (root / "tools" / "sign_uf_g23_report.py").write_text("# signer", encoding="utf-8")
             with self.assertRaisesRegex(DistributionError, "symlink"):
-                build_distribution(root, root / "distribution.zip")
+                build_distribution(root, root / "distribution.zip", "a" * 40)
 
 
 if __name__ == "__main__":
