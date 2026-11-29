@@ -14,6 +14,8 @@ import marshal
 import re
 import struct
 import sys
+import io
+import zipfile
 from typing import Any
 
 from .engine_processors import process_engine
@@ -145,6 +147,141 @@ def _validate_value(value: Any, schema: Any, path: str, errors: list[dict[str, s
             errors.append({"path": path, "code": "MAXIMUM", "message": "number is above maximum"})
 
 
+def _execute_m04(payload: dict[str, Any]) -> dict[str, Any]:
+    files = payload.get("files")
+    if not isinstance(files, list) or not files or len(files) > 128:
+        raise EngineExecutionError("M04 files must contain 1..128 source files")
+    normalized = []
+    seen = set()
+    for i, item in enumerate(files):
+        if not isinstance(item, dict) or set(item) != {"path", "content"}:
+            raise EngineExecutionError(f"M04 files[{i}] requires exactly path and content")
+        path, content = item["path"], item["content"]
+        if (not isinstance(path, str) or not path or path.startswith("/") or "\\\\" in path
+                or any(part in {"", ".", ".."} for part in path.split("/")) or len(path) > 240):
+            raise EngineExecutionError("M04 file path must be safe and relative")
+        if path in seen or not isinstance(content, str) or len(content.encode("utf-8")) > 262144:
+            raise EngineExecutionError("M04 duplicate path or invalid/oversized text content")
+        seen.add(path)
+        normalized.append({"path": path, "content": content})
+    if sum(len(x["content"].encode("utf-8")) for x in normalized) > 2_000_000:
+        raise EngineExecutionError("M04 total source content exceeds 2 MB")
+    python_sources = [{"path": x["path"], "content": x["content"]} for x in normalized if x["path"].endswith(".py")]
+    compile_result = _execute_m10({"sources": python_sources}) if python_sources else None
+    if compile_result and compile_result["result"] != "PASS":
+        return {"engine_id": "M04", "operation": "SOFTWARE_SOURCE_BUNDLE_BUILD", "result": "FAIL",
+                "compile_diagnostics": compile_result["errors"], "artifacts": [], "build_completed": False}
+    manifest = [{"path": x["path"], "size": len(x["content"].encode("utf-8")),
+                 "sha256": hashlib.sha256(x["content"].encode("utf-8")).hexdigest()} for x in sorted(normalized, key=lambda x: x["path"])]
+    return {"engine_id": "M04", "operation": "SOFTWARE_SOURCE_BUNDLE_BUILD", "result": "PASS",
+            "file_count": len(manifest), "manifest": manifest, "manifest_sha256": _canonical_hash(manifest),
+            "python_compile_count": len(python_sources), "compile_diagnostics": [],
+            "build_completed": True, "product_tests_executed": False}
+
+def _execute_m06(payload: dict[str, Any]) -> dict[str, Any]:
+    config, artifacts = payload.get("model_config"), payload.get("artifacts")
+    if not isinstance(config, dict) or not config or not isinstance(artifacts, list) or not artifacts or len(artifacts) > 64:
+        raise EngineExecutionError("M06 requires model_config and 1..64 artifacts")
+    checked = []
+    names = set()
+    total = 0
+    for i, item in enumerate(artifacts):
+        if not isinstance(item, dict) or set(item) != {"name", "content_base64", "sha256"}:
+            raise EngineExecutionError(f"M06 artifacts[{i}] requires name, content_base64 and sha256")
+        name, encoded, digest = item["name"], item["content_base64"], item["sha256"]
+        if not isinstance(name, str) or not name or name in names or not isinstance(encoded, str) or not isinstance(digest, str) or not _SHA256.fullmatch(digest):
+            raise EngineExecutionError("M06 artifact metadata is invalid or duplicated")
+        names.add(name)
+        try: raw = base64.b64decode(encoded, validate=True)
+        except (ValueError, TypeError) as exc: raise EngineExecutionError(f"M06 invalid base64 for {name}") from exc
+        total += len(raw)
+        if total > 100_000_000: raise EngineExecutionError("M06 model artifact payload exceeds 100 MB")
+        actual = hashlib.sha256(raw).hexdigest()
+        if actual != digest: raise EngineExecutionError(f"M06 SHA-256 mismatch for {name}")
+        checked.append({"name": name, "size": len(raw), "sha256": actual})
+    return {"engine_id": "M06", "operation": "MODEL_ARTIFACT_INTEGRITY_VALIDATION",
+            "model_config_sha256": _canonical_hash(config), "artifact_count": len(checked),
+            "total_bytes": total, "artifacts": checked, "manifest_sha256": _canonical_hash(checked),
+            "integrity_status": "PASS", "training_performed": False, "model_quality_validated": False}
+
+def _execute_m08(payload: dict[str, Any]) -> dict[str, Any]:
+    actual, predicted = payload.get("y_true"), payload.get("y_pred")
+    if not isinstance(actual, list) or not actual or not isinstance(predicted, list) or len(actual) != len(predicted) or len(actual) > 100000:
+        raise EngineExecutionError("M08 y_true and y_pred must be non-empty equal-length arrays up to 100000")
+    if any(not isinstance(x, (str, int, float, bool)) or x is None for x in actual + predicted):
+        raise EngineExecutionError("M08 labels must be scalar JSON values")
+    labels = payload.get("labels", sorted(set(actual) | set(predicted), key=lambda x: (type(x).__name__, str(x))))
+    if not isinstance(labels, list) or not labels or len(labels) > 1000 or len(set((type(x).__name__, str(x)) for x in labels)) != len(labels):
+        raise EngineExecutionError("M08 labels must be a non-empty unique array")
+    if any(x not in labels for x in actual + predicted): raise EngineExecutionError("M08 observed labels must be declared")
+    matrix = {str(label): {str(other): 0 for other in labels} for label in labels}
+    for a, p in zip(actual, predicted): matrix[str(a)][str(p)] += 1
+    per_class = []
+    for label in labels:
+        tp = sum(1 for a, p in zip(actual, predicted) if a == label and p == label)
+        fp = sum(1 for a, p in zip(actual, predicted) if a != label and p == label)
+        fn = sum(1 for a, p in zip(actual, predicted) if a == label and p != label)
+        precision = tp / (tp + fp) if tp + fp else 0.0
+        recall = tp / (tp + fn) if tp + fn else 0.0
+        f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+        per_class.append({"label": label, "precision": precision, "recall": recall, "f1": f1, "support": tp + fn})
+    correct = sum(1 for a, p in zip(actual, predicted) if a == p)
+    return {"engine_id": "M08", "operation": "SUPERVISED_PREDICTION_EVALUATION",
+            "sample_count": len(actual), "accuracy": correct / len(actual),
+            "confusion_matrix": matrix, "per_class": per_class,
+            "macro_f1": sum(x["f1"] for x in per_class) / len(per_class),
+            "evaluation_sha256": _canonical_hash({"y_true": actual, "y_pred": predicted, "labels": labels}),
+            "training_performed": False}
+
+def _execute_m16(payload: dict[str, Any]) -> dict[str, Any]:
+    files = payload.get("files")
+    if not isinstance(files, list) or not files or len(files) > 256:
+        raise EngineExecutionError("M16 files must contain 1..256 package entries")
+    entries = []
+    seen = set()
+    for i, item in enumerate(files):
+        if not isinstance(item, dict) or set(item) != {"path", "content_base64"}:
+            raise EngineExecutionError(f"M16 files[{i}] requires path and content_base64")
+        path, encoded = item["path"], item["content_base64"]
+        if (not isinstance(path, str) or not path or path.startswith("/") or "\\\\" in path
+                or any(part in {"", ".", ".."} for part in path.split("/")) or path in seen):
+            raise EngineExecutionError("M16 package paths must be safe, relative and unique")
+        if not isinstance(encoded, str): raise EngineExecutionError("M16 content_base64 must be text")
+        try: raw = base64.b64decode(encoded, validate=True)
+        except (ValueError, TypeError) as exc: raise EngineExecutionError(f"M16 invalid base64 for {path}") from exc
+        seen.add(path); entries.append((path, raw))
+    if sum(len(raw) for _, raw in entries) > 50_000_000: raise EngineExecutionError("M16 package input exceeds 50 MB")
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        for path, raw in sorted(entries):
+            info = zipfile.ZipInfo(path, date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED; info.external_attr = 0o100644 << 16
+            archive.writestr(info, raw)
+    package = buffer.getvalue()
+    manifest = [{"path": path, "size": len(raw), "sha256": hashlib.sha256(raw).hexdigest()} for path, raw in sorted(entries)]
+    return {"engine_id": "M16", "operation": "DETERMINISTIC_ZIP_PACKAGING",
+            "package_base64": base64.b64encode(package).decode("ascii"),
+            "package_sha256": hashlib.sha256(package).hexdigest(), "package_size": len(package),
+            "file_count": len(entries), "manifest": manifest, "manifest_sha256": _canonical_hash(manifest),
+            "reproducible_metadata": True, "signature_status": "NOT_SIGNED"}
+
+def _execute_m24(payload: dict[str, Any]) -> dict[str, Any]:
+    records, mappings = payload.get("records"), payload.get("field_mappings")
+    if not isinstance(records, list) or len(records) > 10000 or not isinstance(mappings, dict) or not mappings:
+        raise EngineExecutionError("M24 requires field_mappings and up to 10000 records")
+    if any(not isinstance(k, str) or not k or not isinstance(v, str) or not v for k, v in mappings.items()):
+        raise EngineExecutionError("M24 field mappings must map non-empty source names to target names")
+    if len(set(mappings.values())) != len(mappings): raise EngineExecutionError("M24 target field mappings must be unique")
+    output, errors = [], []
+    for i, record in enumerate(records):
+        if not isinstance(record, dict): raise EngineExecutionError(f"M24 records[{i}] must be an object")
+        missing = sorted(set(mappings) - set(record))
+        if missing: errors.append({"record": i, "missing_source_fields": missing}); continue
+        output.append({target: record[source] for source, target in mappings.items()})
+    return {"engine_id": "M24", "operation": "STRUCTURED_FIELD_INTEROPERABILITY_MAPPING",
+            "mapped_records": output if not errors else [], "record_count": len(records),
+            "mapped_count": len(output), "errors": errors,
+            "result": "PASS" if not errors else "FAIL", "mapping_sha256": _canonical_hash(mappings)}
 def _execute_m01(payload: dict[str, Any]) -> dict[str, Any]:
     from .engine_processors import process_engine
     try:
@@ -498,7 +635,7 @@ def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-_ADAPTERS = {"M01": _execute_m01, "M02": _execute_m02, "M03": _execute_m03, "M07": _execute_m07, "M09": _execute_m09, "M10": _execute_m10, "M11": _execute_m11, "M12": _execute_m12, "M13": _execute_m13, "M14": _execute_m14, "M15": _execute_m15, "M17": _execute_m17, "M18": _execute_m18}
+_ADAPTERS = {"M01": _execute_m01, "M02": _execute_m02, "M03": _execute_m03, "M04": _execute_m04, "M06": _execute_m06, "M07": _execute_m07, "M08": _execute_m08, "M09": _execute_m09, "M10": _execute_m10, "M11": _execute_m11, "M12": _execute_m12, "M13": _execute_m13, "M14": _execute_m14, "M15": _execute_m15, "M16": _execute_m16, "M17": _execute_m17, "M18": _execute_m18, "M24": _execute_m24}
 
 
 def execute_engine(engine_id: str, mission_id: str, payload: Any, authorization: Any) -> dict[str, Any]:

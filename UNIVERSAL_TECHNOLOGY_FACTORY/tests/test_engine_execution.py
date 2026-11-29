@@ -1,6 +1,8 @@
 import base64
 import hashlib
 import importlib.util
+import io
+import zipfile
 import struct
 import sys
 import unittest
@@ -17,6 +19,42 @@ def auth(engine, mission="UF-PROJ-9001"):
 
 
 class EngineExecutionTests(unittest.TestCase):
+    def test_m04_builds_manifest_and_compiles_python_sources(self):
+        result = execute_engine("M04", "UF-PROJ-9001", {"files": [{"path": "src/app.py", "content": "VALUE = 7\\n"}, {"path": "README.md", "content": "hello"}]}, auth("M04"))["result"]
+        self.assertEqual(result["result"], "PASS")
+        self.assertEqual(result["file_count"], 2)
+        self.assertEqual(result["python_compile_count"], 1)
+        self.assertEqual(len(result["manifest_sha256"]), 64)
+
+    def test_m04_rejects_traversal_and_syntax_errors(self):
+        for files in ([{"path": "../x.py", "content": "pass"}], [{"path": "bad.py", "content": "def nope(:"}]):
+            with self.assertRaises(EngineExecutionError) if files[0]["path"].startswith("..") else self.subTest(files=files):
+                if files[0]["path"].startswith(".."): execute_engine("M04", "UF-PROJ-9001", {"files": files}, auth("M04"))
+                else: self.assertEqual(execute_engine("M04", "UF-PROJ-9001", {"files": files}, auth("M04"))["result"]["result"], "FAIL")
+
+    def test_m06_verifies_model_artifact_hashes(self):
+        raw = b"model-weights"
+        result = execute_engine("M06", "UF-PROJ-9001", {"model_config": {"architecture": "test"}, "artifacts": [{"name": "weights.bin", "content_base64": base64.b64encode(raw).decode(), "sha256": hashlib.sha256(raw).hexdigest()}]}, auth("M06"))["result"]
+        self.assertEqual(result["integrity_status"], "PASS")
+        self.assertEqual(result["total_bytes"], len(raw))
+
+    def test_m08_computes_prediction_metrics(self):
+        result = execute_engine("M08", "UF-PROJ-9001", {"y_true": [1, 0, 1, 1], "y_pred": [1, 0, 0, 1]}, auth("M08"))["result"]
+        self.assertEqual(result["accuracy"], 0.75)
+        self.assertAlmostEqual(result["per_class"][1]["f1"], 0.8)
+
+    def test_m16_creates_deterministic_zip_package(self):
+        files = [{"path": "a.txt", "content_base64": base64.b64encode(b"alpha").decode()}, {"path": "b.txt", "content_base64": base64.b64encode(b"beta").decode()}]
+        first = execute_engine("M16", "UF-PROJ-9001", {"files": files}, auth("M16"))["result"]
+        second = execute_engine("M16", "UF-PROJ-9001", {"files": files}, auth("M16"))["result"]
+        self.assertEqual(first["package_sha256"], second["package_sha256"])
+        self.assertEqual(zipfile.ZipFile(io.BytesIO(base64.b64decode(first["package_base64"]))).namelist(), ["a.txt", "b.txt"])
+
+    def test_m24_maps_records_and_fails_closed_on_missing_fields(self):
+        result = execute_engine("M24", "UF-PROJ-9001", {"records": [{"old": 1}], "field_mappings": {"old": "new"}}, auth("M24"))["result"]
+        self.assertEqual(result["mapped_records"], [{"new": 1}])
+        bad = execute_engine("M24", "UF-PROJ-9001", {"records": [{"other": 2}], "field_mappings": {"old": "new"}}, auth("M24"))["result"]
+        self.assertEqual(bad["result"], "FAIL")
     def test_m01_normalizes_text_and_reports_deterministic_lexical_metrics(self):
         result = execute_engine("M01", "UF-PROJ-9001", {"request": "  Build   a SIMPLE tool.  "}, auth("M01"))["result"]
         self.assertEqual(result["normalized_request"], "Build a SIMPLE tool.")

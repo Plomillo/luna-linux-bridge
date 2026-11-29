@@ -2,8 +2,13 @@
 
 ## Scope of this implementation slice
 
-`runtime/engine_execution.py` adds actual, deterministic, in-process execution for thirteen bounded engine operations:
+`runtime/engine_execution.py` adds actual, deterministic, in-process execution for eighteen bounded engine operations:
 
+- **M04 — Software manufacturing:** validates a bounded source bundle, compiles included Python sources without executing them, and emits a SHA-256 file manifest.
+- **M06 — AI manufacturing:** validates model configuration and verifies bounded base64-encoded model artifact bytes against SHA-256; it does not train or assess model quality.
+- **M08 — Training and evaluation:** computes accuracy, per-class precision/recall/F1 and a confusion matrix from supplied labels and predictions; it does not train a model.
+- **M16 — Packaging:** creates deterministic ZIP packages from bounded base64 file inputs, with fixed timestamps and a content manifest; packages remain unsigned.
+- **M24 — Interoperability:** maps structured records using explicit field mappings and rejects missing fields or target collisions.
 - **M01 — Semantic interpretation:** normalizes request text, reports lexical ambiguity markers, token counts and a content digest; it does not infer intent.
 - **M02 — Architecture and planning:** decomposes objective clauses into work items and explicit constraint gates; it does not authorize execution.
 - **M07 — Agent manufacturing:** evaluates requested tools against an explicit allowlist and denylist, with default-deny behavior; it never invokes tools.
@@ -22,7 +27,7 @@
 
 Every call requires an explicit authorization object with `approved=true`, a matching `mission_id`, an explicit engine allowlist and a bounded `authorization_id`. Authorization is scoped to one mission and one or more named engines.
 
-All adapters are bounded built-in Python operations only. M10 parses and compiles caller-supplied source but never imports or executes it. M07 only evaluates policy; it never invokes tools. M12 only triages supplied logs; it never repairs. M13 only compares metrics; it never optimizes. M15 produces heuristic candidates, not a security assessment. M18 only aggregates supplied telemetry. No adapter invokes a shell, spawns subprocesses, installs dependencies, accesses a network, modifies a workspace or issues a product certificate. Unsupported engine execution is rejected. These adapters are not a secure sandbox for arbitrary workloads and do not claim operating-system-level isolation.
+All adapters are bounded built-in Python operations only. M10 parses and compiles caller-supplied source but never imports or executes it. M07 only evaluates policy; it never invokes tools. M04 only builds a source manifest and compile-checks Python; M06 only verifies supplied model artifacts; M08 only evaluates supplied predictions; M16 creates unsigned ZIP packages; M24 maps records using explicit field mappings. M12 only triages supplied logs; it never repairs. M13 only compares metrics; it never optimizes. M15 produces heuristic candidates, not a security assessment. M18 only aggregates supplied telemetry. No adapter invokes a shell, spawns subprocesses, installs dependencies, accesses a network, modifies a workspace or issues a product certificate. Unsupported engine execution is rejected. These adapters are not a secure sandbox for arbitrary workloads and do not claim operating-system-level isolation.
 
 ## API
 
