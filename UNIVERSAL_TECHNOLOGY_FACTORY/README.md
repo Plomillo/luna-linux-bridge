@@ -50,3 +50,16 @@ UF se desarrolla en este directorio como un proyecto arquitectónico independien
 ## Regla de cambio
 
 La arquitectura se amplía de forma explícita, versionada y trazable. No se permiten reasignaciones silenciosas de identificadores, sustituciones encubiertas, pérdida de procedencia ni certificación automática por herencia.
+
+## Runtime ejecutable inicial
+
+UF incorpora ahora un primer plano de control ejecutable para validar solicitudes y producir planes de misión:
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py plan \
+  UNIVERSAL_TECHNOLOGY_FACTORY/examples/multimedia_mission.json \
+  --out build/uf-plan.json
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py verify build/uf-plan.json
+```
+
+El planificador valida identificadores y criterios de aceptación, selecciona motores y contratos pertinentes, genera una huella SHA-256 y mantiene bloqueada la ejecución. No ejecuta proyectos ni declara certificación. Véase [runtime V1](runtime/README.md). La implementación funcional de los 27 motores y la ejecución aislada permanecen pendientes.
