@@ -5,6 +5,7 @@ LLM reasoning, general architecture synthesis, package resolution, or execution.
 """
 from __future__ import annotations
 
+import json
 import re
 import unicodedata
 from collections import defaultdict
@@ -265,7 +266,14 @@ def _process_m10(payload):
 def _process_m11(payload):
     components = _items(payload, "components")
     constraints = _record(payload, "integration_constraints")
-    component_ids = [item.get("id", f"component-{index:03d}") if isinstance(item, dict) else f"component-{index:03d}" for index, item in enumerate(components, 1)]
+    component_ids = []
+    for index, item in enumerate(components, 1):
+        component_id = item.get("id", f"component-{index:03d}") if isinstance(item, dict) else f"component-{index:03d}"
+        if not isinstance(component_id, str) or not component_id.strip():
+            raise EngineDispatchError(f"components[{index - 1}].id must be a non-empty string")
+        component_ids.append(component_id.strip())
+    if len(set(component_ids)) != len(component_ids):
+        raise EngineDispatchError("components contains duplicate IDs")
     return {
         "integration_graph": {"components": component_ids, "edges": [], "constraints": constraints, "graph_status": "DECLARED_NOT_RESOLVED"},
         "interface_checks": [{"component_id": item, "checks": ["input-schema", "output-schema", "version-contract", "error-contract"], "status": "NOT_RUN"} for item in component_ids],
@@ -383,6 +391,8 @@ def _process_m23(payload):
 def _process_m24(payload):
     sources = _items(payload, "source_ecosystems")
     targets = _items(payload, "target_ecosystems")
+    if len(sources) * len(targets) > 4096:
+        raise EngineDispatchError("ecosystem interoperability matrix exceeds 4096 pairs")
     matrix = [{"source": source, "target": target, "adapter_status": "NOT_IMPLEMENTED"} for source in sources for target in targets]
     return {
         "interop_matrix": matrix,
@@ -436,6 +446,12 @@ def process_engine(engine_id: str, payload: Any) -> dict[str, Any]:
         raise EngineDispatchError(f"unknown or unsupported processor {engine_id!r}")
     if not isinstance(payload, dict):
         raise EngineDispatchError("processor payload must be a JSON object")
+    try:
+        encoded_payload = json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    except (TypeError, ValueError):
+        raise EngineDispatchError("processor payload must contain JSON-compatible values") from None
+    if len(encoded_payload.encode("utf-8")) > 2_000_000:
+        raise EngineDispatchError("processor payload exceeds the 2 MB safety limit")
     required = ENGINE_SPECS[engine_id]["inputs"]
     missing = [field for field in required if field not in payload]
     if missing:
