@@ -15,6 +15,7 @@ import os
 import re
 import stat
 import sys
+import zipfile
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -93,6 +94,99 @@ def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _verify_bundle_archive(bundle_path: Path, manifest_raw: bytes, candidate_commit: str,
+                            entries: list[dict[str, Any]], evidence_root: Path) -> dict[str, Any]:
+    if bundle_path.is_symlink() or not bundle_path.is_file():
+        raise G23ValidationError("G23 review bundle must be a regular, non-symlink file")
+    bundle_size = bundle_path.stat().st_size
+    if bundle_size <= 0 or bundle_size > 60_000_000:
+        raise G23ValidationError("G23 review bundle is empty or exceeds 60 MB")
+    expected_names = {MANIFEST_NAME, "bundle-index.json"} | {
+        f"evidence-reports/{item['name']}" for item in entries
+    }
+    try:
+        with zipfile.ZipFile(bundle_path, "r") as archive:
+            infos = archive.infolist()
+            names = [item.filename for item in infos]
+            if len(names) != len(set(names)):
+                raise G23ValidationError("G23 review bundle contains duplicate ZIP members")
+            if set(names) != expected_names:
+                raise G23ValidationError("G23 review bundle member inventory is not the exact manifest + index + 24 reports")
+            total_uncompressed = 0
+            for info in infos:
+                name = info.filename
+                relative = PurePosixPath(name)
+                if (not name or "\\" in name or relative.is_absolute()
+                        or any(part in {"", ".", ".."} for part in relative.parts)
+                        or info.is_dir()):
+                    raise G23ValidationError(f"unsafe or non-regular G23 ZIP member: {name!r}")
+                mode = (info.external_attr >> 16) & 0xFFFF
+                file_type = stat.S_IFMT(mode)
+                if file_type not in {0, stat.S_IFREG}:
+                    raise G23ValidationError(f"G23 ZIP member is not a regular file: {name}")
+                if info.flag_bits & 0x1:
+                    raise G23ValidationError(f"encrypted G23 ZIP member is prohibited: {name}")
+                if info.file_size > MAX_REPORT_BYTES:
+                    raise G23ValidationError(f"G23 ZIP member exceeds 10 MB: {name}")
+                total_uncompressed += info.file_size
+                if total_uncompressed > 50_000_000:
+                    raise G23ValidationError("G23 review bundle expands beyond 50 MB")
+            bad_member = archive.testzip()
+            if bad_member is not None:
+                raise G23ValidationError(f"G23 review bundle ZIP CRC failed: {bad_member}")
+            if archive.read(MANIFEST_NAME) != manifest_raw:
+                raise G23ValidationError("G23 bundle manifest bytes differ from the reviewed manifest file")
+            index_raw = archive.read("bundle-index.json")
+            try:
+                index = json.loads(index_raw.decode("utf-8"), object_pairs_hook=_strict_object)
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                raise G23ValidationError("G23 bundle index is not strict UTF-8 JSON") from exc
+            if not isinstance(index, dict):
+                raise G23ValidationError("G23 bundle index root must be an object")
+            stored_index_hash = index.get("index_sha256")
+            unsigned_index = dict(index)
+            unsigned_index.pop("index_sha256", None)
+            if (index.get("schema_version") != "1.0"
+                    or index.get("bundle_type") != "UF_G23_REVIEW_EVIDENCE_BUNDLE"
+                    or index.get("candidate_commit") != candidate_commit
+                    or index.get("manifest_path") != MANIFEST_NAME
+                    or index.get("manifest_sha256") != _sha256(manifest_raw)
+                    or index.get("report_count") != EXPECTED_REPORT_COUNT
+                    or not isinstance(stored_index_hash, str)
+                    or _sha256(_canonical(unsigned_index)) != stored_index_hash):
+                raise G23ValidationError("G23 bundle index identity, manifest binding or self-hash is invalid")
+            index_reports = index.get("reports")
+            if not isinstance(index_reports, list) or len(index_reports) != EXPECTED_REPORT_COUNT:
+                raise G23ValidationError("G23 bundle index report inventory is incomplete")
+            expected_index = []
+            for item in entries:
+                name = item["name"]
+                archive_path = f"evidence-reports/{name}"
+                raw = archive.read(archive_path)
+                if _sha256(raw) != item["sha256"] or len(raw) != item["size_bytes"]:
+                    raise G23ValidationError(f"G23 archive report digest/size differs from manifest: {name}")
+                disk_path = evidence_root / name
+                if disk_path.is_symlink() or not disk_path.is_file() or disk_path.read_bytes() != raw:
+                    raise G23ValidationError(f"G23 extracted report differs from the exact archive bytes: {name}")
+                expected_index.append({
+                    "path": archive_path, "sha256": item["sha256"], "size_bytes": item["size_bytes"],
+                })
+            if index_reports != expected_index:
+                raise G23ValidationError("G23 bundle index report rows differ from the canonical manifest inventory")
+    except (OSError, zipfile.BadZipFile, RuntimeError) as exc:
+        if isinstance(exc, G23ValidationError):
+            raise
+        raise G23ValidationError("G23 review bundle cannot be safely opened and verified") from exc
+    bundle_raw = bundle_path.read_bytes()
+    return {
+        "bundle_sha256": _sha256(bundle_raw),
+        "bundle_size_bytes": len(bundle_raw),
+        "index_sha256": _sha256(index_raw),
+        "index_size_bytes": len(index_raw),
+        "index_canonical_sha256": stored_index_hash,
+    }
+
+
 def _safe_report_name(value: Any) -> str:
     if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,180}\.json", value):
         raise G23ValidationError(f"unsafe evidence report filename: {value!r}")
@@ -119,7 +213,8 @@ def _verify_m01_native_report(report: dict[str, Any]) -> bool:
 
 
 def verify_release(manifest_path: Path, evidence_root: Path, candidate_commit: str,
-                   evaluator_identity: str, validator_trust_root_sha: str) -> dict[str, Any]:
+                   evaluator_identity: str, validator_trust_root_sha: str,
+                   bundle_archive_path: Path) -> dict[str, Any]:
     if not re.fullmatch(r"[0-9a-f]{40}", candidate_commit):
         raise G23ValidationError("candidate commit must be a full 40-character SHA")
     if not evaluator_identity or len(evaluator_identity) > 256:
@@ -189,6 +284,8 @@ def verify_release(manifest_path: Path, evidence_root: Path, candidate_commit: s
             "evidence report set differs from the canonical 24-report inventory; "
             f"missing={missing_names}, unexpected={unexpected_names}"
         )
+
+    bundle_info = _verify_bundle_archive(bundle_archive_path, manifest_raw, candidate_commit, entries, evidence_root)
 
     products = parsed["uf-f01-f14-product-acceptance.json"]
     product_acceptance = manifest.get("product_acceptance", {})
@@ -265,6 +362,26 @@ def verify_release(manifest_path: Path, evidence_root: Path, candidate_commit: s
             "candidate_commit": candidate_commit,
         },
     })
+    checked.append({
+        "path": "artifacts/bundle-index.json",
+        "size_bytes": bundle_info["index_size_bytes"],
+        "sha256": bundle_info["index_sha256"],
+        "format_check": {
+            "format": "UF_G23_REVIEW_BUNDLE_INDEX",
+            "canonical_index_sha256": bundle_info["index_canonical_sha256"],
+            "report_count": EXPECTED_REPORT_COUNT,
+        },
+    })
+    checked.append({
+        "path": "artifacts/uf-g23-independent-review-bundle.zip",
+        "size_bytes": bundle_info["bundle_size_bytes"],
+        "sha256": bundle_info["bundle_sha256"],
+        "format_check": {
+            "format": "ZIP",
+            "member_inventory": "EXACT_26_FILES",
+            "CRC": "PASS",
+        },
+    })
     functional_receipt_sha = _sha256(manifest_raw)
     report: dict[str, Any] = {
         "schema_version": "1.0",
@@ -275,6 +392,8 @@ def verify_release(manifest_path: Path, evidence_root: Path, candidate_commit: s
         "result": "PASS",
         "functional_result": "PASS",
         "candidate_commit": candidate_commit,
+        "bundle_archive_sha256": bundle_info["bundle_sha256"],
+        "bundle_index_sha256": bundle_info["index_sha256"],
         "candidate_code_executed": False,
         "write_access_to_candidate": False,
         "repair_allowed": False,
@@ -305,13 +424,15 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--evidence-root", type=Path, required=True)
+    parser.add_argument("--bundle-archive", type=Path, required=True)
     parser.add_argument("--candidate-commit", required=True)
     parser.add_argument("--evaluator-identity", required=True)
     parser.add_argument("--validator-trust-root-sha", required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     report = verify_release(args.manifest, args.evidence_root, args.candidate_commit,
-                            args.evaluator_identity, args.validator_trust_root_sha)
+                            args.evaluator_identity, args.validator_trust_root_sha,
+                            args.bundle_archive)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps({
