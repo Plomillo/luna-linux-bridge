@@ -192,6 +192,12 @@ def validate_functional_evidence(
     manifest = _read_strict_json(manifest_path)
     if not isinstance(manifest, dict) or manifest.get("project_id") != mission_id:
         raise IndependentValidationError("project manifest mission does not match validation subject")
+    if (not isinstance(authorization, dict)
+            or authorization.get("mission_id") != mission_id
+            or authorization.get("operation") != operation
+            or not isinstance(authorization.get("authorization_id"), str)
+            or not authorization["authorization_id"].strip()):
+        raise IndependentValidationError("independent validation authorization does not bind this mission and operation")
     evidence_relative = evidence_path.relative_to(root)
     if evidence_relative.is_absolute() or ".." in evidence_relative.parts:
         raise IndependentValidationError("functional evidence path escapes workspace")
@@ -203,7 +209,7 @@ def validate_functional_evidence(
         raise IndependentValidationError("persisted functional receipt differs from orchestrator-returned receipt")
     if persisted.get("mission_id") != mission_id or persisted.get("operation") is None:
         raise IndependentValidationError("functional receipt mission/operation binding is invalid")
-    if persisted.get("operation") not in {operation, operation.replace("_", " ")} and mission_id != persisted.get("mission_id"):
+    if not isinstance(persisted.get("operation"), str) or not persisted["operation"]:
         raise IndependentValidationError("functional receipt operation binding is invalid")
     expected_auth_id = authorization.get("authorization_id") if isinstance(authorization, dict) else None
     if expected_auth_id is not None and persisted.get("authorization_id") not in {expected_auth_id, None}:
