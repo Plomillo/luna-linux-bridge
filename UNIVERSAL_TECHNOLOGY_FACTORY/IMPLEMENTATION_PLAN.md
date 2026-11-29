@@ -44,7 +44,7 @@ La implementación ha avanzado de los adaptadores tipados a operaciones ejecutab
 |---|---|---|
 | F01 | Construcción y relectura de initramfs CPIO newc | Sin kernel, EFI/ISO ni boot/QEMU |
 | F02 | Compilación sintáctica, tests autorizados y ZIP | Sin sandbox del sistema operativo ni resolución general de dependencias |
-| F03 | Entrenamiento/evaluación lineal acotados | Sin entrenamiento neural, GPU ni gestión general de pesos |
+| F03 | Regresión lineal acotada y clasificador logístico binario con holdout | Sin entrenamiento neural, GPU ni gestión general de pesos |
 | F04 | Workflows de agente declarativos sobre herramientas internas | Sin autonomía LLM ni herramientas externas |
 | F05 | Chatbot determinista por intents/slots | Sin NLU semántico ni generación LLM |
 | F06 | Ingestión validada y perfilado de calidad JSON | Sin streaming/distribución ni calidad semántica de dominio |
@@ -55,10 +55,16 @@ La implementación ha avanzado de los adaptadores tipados a operaciones ejecutab
 | F11 | Automatización por evento/DAG con ledger local | Sin colas, webhooks ni exactly-once distribuido |
 | F12 | Integración de descriptores, DAG e interfaces versionadas | Sin linking binario ni despliegue de servicios |
 | F13 | BOM costado, orden de ensamblaje y paquete | Sin adquisición ni fabricación física |
-| F14 | Transformación PPM y normalización PCM WAV | Sin renderizado/transcodificación general de vídeo |
+| F14 | Transformación PPM, normalización PCM WAV e inspección estructural MP4 | Sin decodificación/renderizado/transcodificación general de vídeo |
 
 ## Verificación transversal de artefactos
 
 El orquestador realiza una segunda lectura separada del productor: valida el recibo persistido, su hash, la vinculación de misión/operación/autorización y los hashes de todos los outputs. Reabre ZIP, comprueba rutas, duplicados y CRC, aplica parsing JSON estricto y valida la estructura newc. Luego registra todos los outputs en el manifiesto, sella y vuelve a validar el workspace.
 
 Esta etapa reduce fallos de integridad y empaquetado, pero no demuestra calidad semántica de producto, independencia de una auditoría externa ni certificación. La salida de release permanece bloqueada hasta completar los toolchains, pruebas funcionales específicas, aislamiento, rollback y validación independiente externa que exija cada producto.
+
+## Ampliación F03/F14
+
+- F03 añade entrenamiento logístico binario determinista con descenso de gradiente, regularización L2, evaluación holdout y métricas de clasificación.
+- F14 añade inspección MP4 ISO-BMFF con validación de tamaños de caja, metadatos de pistas, codec sample-entry, coherencia stts/stsz y duración mdhd.
+- Ambos recorridos exigen autorización ligada a misión, generan artefactos reproducibles y pasan por la segunda lectura de integridad común.
