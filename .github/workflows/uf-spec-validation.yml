@@ -120,6 +120,16 @@ jobs:
           name: uf-m09-m08-cross-engine-chain-acceptance
           path: ${{ runner.temp }}/uf-m09-m08-chain-acceptance.json
           if-no-files-found: error
+      - name: Run M01 semantic classification to M02 planning chain
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m01_m02_chain.py
+          --evidence-out "$RUNNER_TEMP/uf-m01-m02-chain-acceptance.json"
+      - name: Upload M01 to M02 cross-engine chain evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m01-m02-cross-engine-chain-acceptance
+          path: ${{ runner.temp }}/uf-m01-m02-chain-acceptance.json
+          if-no-files-found: error
       - name: Run M22 lexer to M23 compiler integration acceptance
         run: >-
           python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m22_m23_chain.py
