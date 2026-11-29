@@ -548,3 +548,5 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - M07 limita cantidad y longitud de nombres de herramientas para requested/allowlist/denylist; mantiene default-deny y no invoca herramientas.
 - M13 compara métricas según dirección explícita por métrica: lower_is_better o higher_is_better. Las direcciones desconocidas o inválidas bloquean la evaluación; se conserva el comportamiento anterior para métricas sin dirección declarada.
 - Pruebas añadidas para traversal M06, límites M07, regresión de precisión y validación de dirección M13. CI de esta tanda pendiente.
+
+- GitHub Actions UF specification validation #878: PASS; 260 pruebas aprobadas y validador estructural PASS. Commit probado: `c20a15010723cc5cea34d46fce90856da009f9e5`. Incluye M05 builder, M06 artifact path hardening, M07 policy bounds y M13 direction-aware regression.
