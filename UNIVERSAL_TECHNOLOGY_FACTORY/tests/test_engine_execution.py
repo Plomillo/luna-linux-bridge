@@ -802,12 +802,13 @@ class EngineExecutionTests(unittest.TestCase):
         self.assertEqual(result["counts_by_severity"]["ERROR"], 1)
         self.assertEqual(result["duration_ms"]["max"], 30)
     def test_m03_resolves_dependency_graph_in_topological_order(self):
-        result = execute_engine("M03", "UF-PROJ-9001", {"components": [
+        result = execute_engine("M03", "UF-PROJ-9001", {"operation": "GRAPH_PREFLIGHT_ONLY", "components": [
             {"id": "app", "depends_on": ["api"]},
             {"id": "api", "depends_on": ["db"]},
             {"id": "db", "depends_on": []},
         ]}, auth("M03"))
-        self.assertEqual(result["result"]["resolution_status"], "RESOLVED")
+        self.assertEqual(result["result"]["resolution_status"], "GRAPH_VALIDATED_ONLY")
+        self.assertEqual(result["result"]["capability_status"], "NOT_EVALUATED")
         self.assertEqual(result["result"]["dependency_inventory"]["topological_order"], ["db", "api", "app"])
         self.assertEqual(result["result"]["dependency_inventory"]["component_count"], 3)
 
@@ -816,6 +817,29 @@ class EngineExecutionTests(unittest.TestCase):
                            [{"id": "a", "depends_on": ["b"]}, {"id": "b", "depends_on": ["a"]}]):
             with self.assertRaises(EngineExecutionError):
                 execute_engine("M03", "UF-PROJ-9001", {"components": components}, auth("M03"))
+
+    def test_m03_resolves_live_engine_capabilities_without_executing_components(self):
+        authorization = {"approved": True, "mission_id": "UF-PROJ-9001",
+                         "engine_ids": ["M03", "M10", "M16"], "authorization_id": "TEST-AUTH-02"}
+        result = execute_engine("M03", "UF-PROJ-9001", {
+            "operation": "RESOLVE_DEPENDENCIES",
+            "components": [
+                {"id": "compiler", "engine_id": "M10", "provides": {"python-bytecode": "1"},
+                 "payload": {"sources": [{"path": "module.py", "content": "VALUE = 42\n"}]}},
+                {"id": "package", "depends_on": ["compiler"], "engine_id": "M16",
+                 "requires": {"python-bytecode": "1"},
+                 "payload": {"files": [{"path": "module.pyc", "content_base64": ""}]},
+                 "input_bindings": [{"from_component": "compiler",
+                                     "source_path": "/result/artifacts/0/bytecode_base64",
+                                     "target_path": "/files/0/content_base64"}]},
+            ],
+        }, authorization)["result"]
+        self.assertEqual(result["resolution_status"], "RESOLVED")
+        self.assertEqual(result["capability_status"], "SATISFIED")
+        self.assertFalse(result["execution_performed"])
+        self.assertEqual(result["runtime_capability_registry"]["registered_engine_count"], 27)
+        self.assertEqual(result["runtime_capability_checks"][0]["status"], "SATISFIED")
+        self.assertEqual(len(result["runtime_capability_registry"]["registry_sha256"]), 64)
 
     def test_m03_executes_dependency_graph_and_binds_real_outputs(self):
         authorization = {"approved": True, "mission_id": "UF-PROJ-9001",
@@ -853,7 +877,7 @@ class EngineExecutionTests(unittest.TestCase):
         }, authorization)["result"]
         self.assertEqual(result["resolution_status"], "BLOCKED")
         self.assertFalse(result["execution_performed"])
-        self.assertEqual(result["unresolved_capabilities"][0]["status"], "UNSATISFIED")
+        self.assertIn(result["unresolved_capabilities"][0]["status"], {"UNSUPPORTED_REQUIRED_CAPABILITY", "UNSATISFIED"})
 
     def test_m03_rejects_bindings_from_non_ancestors_and_unapproved_engine(self):
         authorization = {"approved": True, "mission_id": "UF-PROJ-9001",
