@@ -632,8 +632,21 @@ def _execute_m25(payload: dict[str, Any]) -> dict[str, Any]:
     except (ValueError, TypeError) as exc: raise EngineExecutionError("M25 invalid image_base64") from exc
     if not raw or len(raw) > 50_000_000: raise EngineExecutionError("M25 image must contain 1..50 MB")
     fmt, width, height = None, None, None
-    if raw.startswith(b"\x89PNG\r\n\x1a\n") and len(raw) >= 24 and raw[12:16] == b"IHDR":
-        fmt = "PNG"; width, height = struct.unpack(">II", raw[16:24])
+    if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        if len(raw) < 33 or int.from_bytes(raw[8:12], "big") != 13 or raw[12:16] != b"IHDR":
+            raise EngineExecutionError("M25 PNG IHDR chunk is truncated or malformed")
+        ihdr = raw[16:29]
+        expected_crc = int.from_bytes(raw[29:33], "big")
+        actual_crc = zlib.crc32(b"IHDR" + ihdr) & 0xFFFFFFFF
+        if actual_crc != expected_crc:
+            raise EngineExecutionError("M25 PNG IHDR CRC mismatch")
+        width, height = struct.unpack(">II", ihdr[:8])
+        bit_depth, color_type, compression, filtering, interlace = ihdr[8:]
+        allowed_depths = {0: {1, 2, 4, 8, 16}, 2: {8, 16}, 3: {1, 2, 4, 8}, 4: {8, 16}, 6: {8, 16}}
+        if (color_type not in allowed_depths or bit_depth not in allowed_depths[color_type]
+                or compression != 0 or filtering != 0 or interlace not in {0, 1}):
+            raise EngineExecutionError("M25 PNG IHDR fields are invalid")
+        fmt = "PNG"
     elif raw.startswith(b"\xff\xd8"):
         fmt = "JPEG"; pos = 2
         while pos + 4 <= len(raw):
