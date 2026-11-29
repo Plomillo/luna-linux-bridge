@@ -29,7 +29,7 @@ MODEL_REVISION = "1"
 MAX_CORPUS_BYTES = 100_000
 MAX_RECORDS = 256
 MAX_VOCABULARY = 512
-MAX_DIMENSION = 32
+MAX_DIMENSION = 48
 MINIMUM_SCORE = 0.10
 MINIMUM_MARGIN = 0.01
 MAXIMUM_OOV_RATIO = 0.60
@@ -117,20 +117,60 @@ def _normalize(vector: np.ndarray) -> np.ndarray:
     return np.asarray(vector, dtype=np.float64) / norm
 
 
-def _rank(query: np.ndarray, examples: dict[str, list[np.ndarray]]) -> list[dict[str, Any]]:
-    ranked = []
-    for category, vectors in examples.items():
-        scores = sorted(
-            (float(np.dot(query, vector)) for vector in vectors),
-            reverse=True,
-        )
-        count = min(2, len(scores))
-        ranked.append({
-            "category": category,
-            "confidence": round(sum(scores[:count]) / count, 6),
-        })
+def _train_softmax(vectors: list[np.ndarray], labels: list[str]) -> dict[str, Any]:
+    if len(vectors) != len(labels) or len(vectors) < 16:
+        raise SemanticClassifierError("M01 supervised classifier requires aligned training vectors and labels")
+    classes = sorted(set(labels))
+    if len(classes) < 2:
+        raise SemanticClassifierError("M01 supervised classifier has insufficient label diversity")
+    class_index = {label: index for index, label in enumerate(classes)}
+    x = np.vstack(vectors).astype(np.float64, copy=False)
+    y = np.asarray([class_index[label] for label in labels], dtype=np.int64)
+    sample_count, dimension = x.shape
+    class_counts = np.bincount(y, minlength=len(classes)).astype(np.float64)
+    sample_weights = sample_count / (len(classes) * class_counts[y])
+    weights = np.zeros((dimension, len(classes)), dtype=np.float64)
+    bias = np.zeros(len(classes), dtype=np.float64)
+    first_w = np.zeros_like(weights)
+    second_w = np.zeros_like(weights)
+    first_b = np.zeros_like(bias)
+    second_b = np.zeros_like(bias)
+    learning_rate = 0.03
+    beta1, beta2, epsilon, regularization = 0.9, 0.999, 1e-8, 0.03
+    for step in range(1, 801):
+        logits = x @ weights + bias
+        logits -= logits.max(axis=1, keepdims=True)
+        probabilities = np.exp(logits)
+        probabilities /= probabilities.sum(axis=1, keepdims=True)
+        probabilities[np.arange(sample_count), y] -= 1.0
+        probabilities *= sample_weights[:, None] / sample_count
+        grad_w = x.T @ probabilities + regularization * weights
+        grad_b = probabilities.sum(axis=0)
+        first_w = beta1 * first_w + (1.0 - beta1) * grad_w
+        second_w = beta2 * second_w + (1.0 - beta2) * (grad_w * grad_w)
+        first_b = beta1 * first_b + (1.0 - beta1) * grad_b
+        second_b = beta2 * second_b + (1.0 - beta2) * (grad_b * grad_b)
+        corrected_w = first_w / (1.0 - beta1 ** step)
+        corrected_vw = second_w / (1.0 - beta2 ** step)
+        corrected_b = first_b / (1.0 - beta1 ** step)
+        corrected_vb = second_b / (1.0 - beta2 ** step)
+        weights -= learning_rate * corrected_w / (np.sqrt(corrected_vw) + epsilon)
+        bias -= learning_rate * corrected_b / (np.sqrt(corrected_vb) + epsilon)
+    return {"classes": classes, "weights": weights, "bias": bias}
+
+
+def _rank_classifier(query: np.ndarray, classifier: dict[str, Any]) -> list[dict[str, Any]]:
+    logits = query @ classifier["weights"] + classifier["bias"]
+    logits = logits - float(np.max(logits))
+    probabilities = np.exp(logits)
+    probabilities /= float(np.sum(probabilities))
+    ranked = [
+        {"category": label, "confidence": round(float(probabilities[index]), 6)}
+        for index, label in enumerate(classifier["classes"])
+    ]
     ranked.sort(key=lambda item: (-item["confidence"], item["category"]))
     return ranked
+
 
 
 def _accepted(ranked: list[dict[str, Any]]) -> bool:
@@ -195,19 +235,16 @@ def _corpus_model() -> dict[str, Any]:
         if components[pivot, column] < 0:
             components[:, column] *= -1.0
     training_vectors = [_normalize(matrix[index] @ components) for index in range(document_count)]
-    intent_examples: dict[str, list[np.ndarray]] = {}
-    family_examples: dict[str, list[np.ndarray]] = {}
-    for item, vector in zip(training, training_vectors):
-        intent_examples.setdefault(item["intent"], []).append(vector)
-        family_examples.setdefault(item["family"], []).append(vector)
+    intent_classifier = _train_softmax(training_vectors, [item["intent"] for item in training])
+    family_classifier = _train_softmax(training_vectors, [item["family"] for item in training])
 
     intent_correct = family_correct = joint_correct = 0
     intent_covered = family_covered = 0
     for item in validation:
         row, _, _ = _tfidf_row(_tokenize(item["text"]), vocabulary, idf)
         query = _normalize(row @ components)
-        intent_ranked = _rank(query, intent_examples)
-        family_ranked = _rank(query, family_examples)
+        intent_ranked = _rank_classifier(query, intent_classifier)
+        family_ranked = _rank_classifier(query, family_classifier)
         intent_ok = intent_ranked[0]["category"] == item["intent"]
         family_ok = family_ranked[0]["category"] == item["family"]
         intent_correct += int(intent_ok)
@@ -236,20 +273,24 @@ def _corpus_model() -> dict[str, Any]:
             f"family_coverage={metrics['family_coverage']:.4f}"
         )
     model_config = {
-        "algorithm": "TFIDF_LSA_SVD",
+        "algorithm": "TFIDF_LSA_SOFTMAX",
         "max_dimension": MAX_DIMENSION,
+        "softmax_epochs": 800,
+        "softmax_learning_rate": 0.03,
+        "softmax_l2": 0.03,
         "max_vocabulary": MAX_VOCABULARY,
         "minimum_similarity": MINIMUM_SCORE,
         "minimum_margin": MINIMUM_MARGIN,
         "numpy_version": np.__version__,
     }
-    artifact_sha = _sha256((corpus_sha + json.dumps(model_config, sort_keys=True)).encode("utf-8"))
+    model_bytes = intent_classifier["weights"].tobytes() + intent_classifier["bias"].tobytes() + family_classifier["weights"].tobytes() + family_classifier["bias"].tobytes()
+    artifact_sha = _sha256((corpus_sha + json.dumps(model_config, sort_keys=True)).encode("utf-8") + model_bytes)
     return {
         "vocabulary": vocabulary,
         "idf": idf,
         "components": components,
-        "intent_examples": intent_examples,
-        "family_examples": family_examples,
+        "intent_classifier": intent_classifier,
+        "family_classifier": family_classifier,
         "corpus_sha256": corpus_sha,
         "artifact_sha256": artifact_sha,
         "dimension": dimension,
@@ -282,8 +323,8 @@ def classify_request(request: str) -> dict[str, Any]:
         row, known, total = _tfidf_row(_tokenize(clause), model["vocabulary"], model["idf"])
         query = _normalize(row @ model["components"])
         oov_ratio = 1.0 if total == 0 else 1.0 - (known / total)
-        intent_ranked = _rank(query, model["intent_examples"])
-        family_ranked = _rank(query, model["family_examples"])
+        intent_ranked = _rank_classifier(query, model["intent_classifier"])
+        family_ranked = _rank_classifier(query, model["family_classifier"])
 
         def decision(ranked: list[dict[str, Any]]) -> tuple[str, float]:
             margin = ranked[0]["confidence"] - ranked[1]["confidence"]
@@ -343,11 +384,11 @@ def classify_request(request: str) -> dict[str, Any]:
         "family_candidates": family_ranked[:5],
         "clause_evidence": clause_evidence,
         "classification_status": status,
-        "classification_method": "TFIDF_LSA_DISTRIBUTIONAL_COSINE",
+        "classification_method": "TFIDF_LSA_SOFTMAX_DISTRIBUTIONAL",
         "semantic_model": {
             "model_id": MODEL_ID,
             "revision": MODEL_REVISION,
-            "algorithm": "TFIDF_LSA_SVD",
+            "algorithm": "TFIDF_LSA_SOFTMAX",
             "numpy_version": np.__version__,
             "artifact_sha256": model["artifact_sha256"],
             "corpus_sha256": model["corpus_sha256"],
