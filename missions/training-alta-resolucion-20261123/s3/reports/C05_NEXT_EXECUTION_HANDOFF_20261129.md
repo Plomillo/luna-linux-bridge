@@ -37,3 +37,9 @@
 The parent-head unit CI completed with **205 tests passed** and Ruff clean. The coverage matrix reported **321 ready / 679 blocked**, but the previous restricted compiler run reported only 320 plans. Root cause: the coverage script included `D06_TCP`, while the executable-plan compiler omitted it. This excluded the already-authored case **INF-0265**.
 
 The next commit adds D06_TCP to `CASE_SPECS` and a regression test requiring exact equality between coverage-ready IDs and compiled plan IDs (321 expected, 679 outside the plan set). The current restricted run on parent commit `df667e1` is not evidence for this compiler fix. Require a fresh exact-head compiler result and hosted restricted run before counting INF-0265.
+
+## Exact-head validation and stale-test repair
+
+- Commit `df667e1` passed the hosted restricted population: **320 authentic execution records, 680 NOT_RUN**, no additional invalid-evidence case; run [46280155219](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46280155219), artifact `15317753533`. This validates the INF-0327 repair only for that exact head.
+- The compiler reconciliation commit `8c6effb` adds INF-0265. CI confirmed the compiler emits **321** plans, matching the coverage matrix's **321 ready / 679 blocked**. Its unit workflow failed only because `test_population_runner.py` still asserted 320/680; Ruff and the compiler/matrix regression passed.
+- The follow-up commit updates those stale assertions to 321/679. Require its exact-head unit workflow and hosted restricted run before counting INF-0265. The restricted run for `8c6effb` was still running at the time of this handoff.

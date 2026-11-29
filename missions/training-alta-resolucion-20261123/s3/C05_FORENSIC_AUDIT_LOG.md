@@ -54,3 +54,13 @@ Expand the executable-plan backlog with the next source-bound case(s), including
 - Corrective change in this commit: add `D06_TCP` to the executable compiler and add a regression that compares the compiler's exact case-ID set with all coverage-matrix `ready_for_execution` IDs. The test pins 321 compiled IDs, 679 outside the plan set, and requires INF-0265 to be present. Any future compiler/matrix drift now fails CI.
 - The previous 320-plan restricted result remains historical evidence only. Restricted runs `46280155219` and `46280162545` for parent commit `df667e1` were still in progress when this audit delta was recorded; they are not evidence for the new compiler fix. New exact-head hosted execution and independent validation are required.
 - No new source case was authored in this delta; one already-ready plan was omitted by the compiler. No NOT_RUN case receives execution credit. C05 remains `NOT_PASSED`.
+
+
+## Audit entry: 2026-11-29T12:55:30-03:00 — reconcile the 321-plan compiler result and stale population tests
+
+- Compiler/matrix fix commit: `8c6effb9c24858468c653dba04abbbaf77399b21`.
+- Exact-head unit CI `46280757438` failed after Ruff passed. The new compiler/matrix equality test itself did not fail; the two failures were stale assertions in `tests/test_population_runner.py` that still expected 320 plans / 680 NOT_RUN. The compiler actually emitted **321** plans, and the matrix independently reported **321 ready / 679 blocked**. The failing assertions are at the previous test lines 131 and 213.
+- Corrective change in this commit: update the population-runner test to assert 321 compiled plans, 679 outside the plan set, and rename the corresponding test. This aligns the test suite with the compiler/matrix result; it does not add a case.
+- Exact-head restricted run `46280757460` for commit `8c6effb` was still running when recorded. Do not use its partial state as execution evidence. The new test commit requires a fresh exact-head CI run.
+- The preceding exact-head restricted run on `df667e1` completed successfully: run `46280155219` recorded 320 authentic executions and 680 NOT_RUN, with C05 `NOT_PASSED`; artifact `15317753533`. The paired automated validation run `46280162456` succeeded. This confirms the INF-0327 repair but predates compiler inclusion of INF-0265.
+- C05 remains `NOT_PASSED`; no NOT_RUN case is promoted.

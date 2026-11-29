@@ -78,16 +78,33 @@
     "divergence_case_id": "MGL5-INF-0265",
     "root_cause": "D06_TCP was present in the coverage matrix but omitted from build_c05_executable_plans.py CASE_SPECS.",
     "remediation": "Import d06_tcp_batch.CASES as D06_TCP, add it to CASE_SPECS, and assert exact compiler/matrix case-ID equality.",
-    "remediation_status": "COMMITTED_PENDING_EXACT_HEAD_CI_AND_RESTRICTED_VALIDATION",
+    "remediation_status": "D06_TCP_INCLUDED; stale population test assertions repaired in follow-up commit; exact-head validation pending",
     "unit_ci_parent_runs": [
-      46280155271,
-      46280162456
+      46280757438
     ],
-    "unit_ci_result": "205 passed; Ruff passed",
+    "unit_ci_result": "Ruff passed; two stale population-count assertions failed (expected 320/680, observed 321/679)",
     "restricted_parent_runs_in_progress": [
       46280155219,
       46280162545
     ],
-    "execution_credit_for_inf_0265": 0
+    "execution_credit_for_inf_0265": 0,
+    "observed_compiler_output_on_8c6effb9": {
+      "compiled_executable_plans": 321,
+      "not_in_plan_set": 679,
+      "evidence": "CI failure in stale tests proves actual len(plans)=321; coverage matrix also reports 321 ready and 679 blocked."
+    }
+  },
+  "exact_head_repair_validation": {
+    "commit": "df667e1a778fe4324d71b46a31662f25ad8b40d5",
+    "restricted_run_id": 46280155219,
+    "independent_validation_run_id": 46280162456,
+    "compiled_executable_plans": 320,
+    "authentic_execution_records": 320,
+    "not_run": 680,
+    "rejected_not_run_cases": 680,
+    "extra_invalid_evidence_cases": 0,
+    "restricted_artifact_id": 15317753533,
+    "c05_status": "NOT_PASSED",
+    "note": "INF-0327 boundary correction was accepted in the exact-head hosted population. INF-0265 was still omitted from the compiler at this head."
   }
 }
