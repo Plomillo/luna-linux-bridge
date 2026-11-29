@@ -861,7 +861,7 @@ def _execute_m01_semantic(payload: dict[str, Any]) -> dict[str, Any]:
         raise EngineExecutionError("M01 encoder model identity, digest, dimension or normalization is invalid")
     encoder_digest = _canonical_hash(encoder)
 
-    def vector(value: Any, label: str) -> list[float]:
+    def vector(value: Any, label: str, allow_zero: bool = False) -> list[float]:
         if not isinstance(value, list) or len(value) != dimension:
             raise EngineExecutionError(f"M01 {label} must contain exactly {dimension} dimensions")
         numbers = []
@@ -876,6 +876,8 @@ def _execute_m01_semantic(payload: dict[str, Any]) -> dict[str, Any]:
                 raise EngineExecutionError(f"M01 {label}[{index}] must be finite and bounded by 1")
             numbers.append(number)
         norm = __import__("math").sqrt(sum(item * item for item in numbers))
+        if allow_zero and norm <= 1e-15:
+            return numbers
         if abs(norm - 1.0) > 0.01:
             raise EngineExecutionError(f"M01 {label} must be L2-normalized")
         return numbers
@@ -888,7 +890,7 @@ def _execute_m01_semantic(payload: dict[str, Any]) -> dict[str, Any]:
         raise EngineExecutionError("M01 request text must be non-empty and bounded")
     if request["encoder_sha256"] != encoder_digest:
         raise EngineExecutionError("M01 request embedding encoder does not match the declared encoder")
-    request_vector = vector(request["embedding"], "request embedding")
+    request_vector = vector(request["embedding"], "request embedding", allow_zero=True)
     prototypes = payload["prototypes"]
     if not isinstance(prototypes, list) or not 2 <= len(prototypes) <= 512:
         raise EngineExecutionError("M01 prototypes must contain 2..512 labeled semantic vectors")
@@ -976,15 +978,49 @@ def _execute_m01_semantic(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def _execute_m01(payload: dict[str, Any]) -> dict[str, Any]:
-    if payload.get("operation") == "CLASSIFY_EMBEDDING":
+    operation = payload.get("operation")
+    if operation == "CLASSIFY_EMBEDDING":
         return _execute_m01_semantic(payload)
+    if operation == "TRAIN_DISTRIBUTIONAL_ENCODER":
+        from .semantic_encoder import SemanticEncoderError, train_distributional_encoder
+        try:
+            return train_distributional_encoder(payload)
+        except SemanticEncoderError as exc:
+            raise EngineExecutionError(str(exc)) from exc
+    if operation == "CLASSIFY_TEXT":
+        from .semantic_encoder import SemanticEncoderError, classify_text_with_encoder
+        try:
+            encoded = classify_text_with_encoder(payload)
+        except SemanticEncoderError as exc:
+            raise EngineExecutionError(str(exc)) from exc
+        semantic_payload = {
+            "operation": "CLASSIFY_EMBEDDING",
+            "encoder": encoded["encoder"],
+            "request": encoded["request"],
+            "prototypes": encoded["prototypes"],
+            "decision_thresholds": encoded["decision_thresholds"],
+        }
+        result = _execute_m01_semantic(semantic_payload)
+        result.update({
+            "operation": "LOCAL_DISTRIBUTIONAL_SEMANTIC_CLASSIFICATION",
+            "encoder_inference_performed": True,
+            "embedding_provenance": "LOCAL_MODEL_ARTIFACT_SHA256_VERIFIED",
+            "encoder_architecture": "UF-DISTRIBUTIONAL-SGNS-V1",
+            "encoder_artifact_sha256": encoded["encoder"]["artifact_sha256"],
+            "known_token_count": encoded["known_token_count"],
+            "request_token_count": encoded["request_token_count"],
+            "out_of_vocabulary_ratio": encoded["out_of_vocabulary_ratio"],
+            "model_validation_metrics": encoded["model_validation_metrics"],
+            "training_corpus_sha256": encoded["corpus_sha256"],
+        })
+        return result
     from .engine_processors import process_engine
     try:
         result = process_engine("M01", payload)
     except EngineDispatchError as exc:
         raise EngineExecutionError(str(exc)) from exc
     text = result["normalized_request"]
-    words = re.findall(r"[\w]+(?:['’-][\w]+)*", text.casefold(), flags=re.UNICODE)
+    words = re.findall(r"[\\w]+(?:['’-][\\w]+)*", text.casefold(), flags=re.UNICODE)
     return {"engine_id": "M01", "operation": "NORMALIZE_AND_ANALYZE_REQUEST",
             **result, "token_count": len(words), "unique_token_count": len(set(words)),
             "normalized_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
