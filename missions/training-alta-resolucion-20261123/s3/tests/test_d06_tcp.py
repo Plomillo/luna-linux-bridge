@@ -4,6 +4,7 @@ from metagente_luna_s4.d06_tcp_batch import CASES
 from metagente_luna_s4.independent_validator import _independent_control_accepts
 from metagente_luna_s4.runner import execute
 
+
 def test_tcp_refused_three_stable_loopback_runs():
     assert len(CASES) == 1
     spec = CASES[0]

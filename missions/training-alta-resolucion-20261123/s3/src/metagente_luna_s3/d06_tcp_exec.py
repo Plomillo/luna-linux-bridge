@@ -1,7 +1,9 @@
 """Loopback-only TCP refusal probe for source case INF-0265."""
 from __future__ import annotations
+
 import socket
 import time
+
 
 def tcp_refused_probe(case_id: str, variant: str, fixture: dict) -> dict:
     if case_id != "MGL5-INF-0265" or variant not in {"normal", "negative", "boundary"}:

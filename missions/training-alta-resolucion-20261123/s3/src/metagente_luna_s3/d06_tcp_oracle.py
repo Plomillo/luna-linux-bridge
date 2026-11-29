@@ -1,6 +1,7 @@
 """Independent TCP refusal oracle for INF-0265."""
 from __future__ import annotations
 
+
 def tcp_refused_oracle(arguments: dict, observed: dict) -> dict:
     case_id, variant = arguments.get("case_id"), arguments.get("variant")
     identity = observed.get("case_id") == case_id and observed.get("variant") == variant
