@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
@@ -87,6 +88,20 @@ def run_product_pipeline(
     manifest, mission = _preflight(root)
     mission_id = mission["mission_id"]
     family = mission["product_families"]
+    if (not isinstance(authorization, dict) or authorization.get("approved") is not True
+            or authorization.get("mission_id") != mission_id
+            or authorization.get("operation") != operation
+            or not isinstance(authorization.get("authorization_id"), str)
+            or not authorization["authorization_id"].strip()):
+        raise OrchestrationError("operational telemetry requires exact approved mission, operation and authorization binding")
+    authorization_id = authorization["authorization_id"]
+    from runtime.telemetry import append_event, new_trace_id, verify_workspace_ledger
+    trace_id = new_trace_id()
+    started_monotonic = time.monotonic()
+    append_event(
+        root, "pipeline.started", mission_id, operation, authorization_id, "STARTED",
+        trace_id=trace_id, metadata={"product_family": family[0]},
+    )
     receipt: dict[str, Any]
 
     if operation == "VERIFY_PYTHON_PRODUCT" and family == ["F02"]:
@@ -203,6 +218,18 @@ def run_product_pipeline(
     if not evidence_path.is_file() or evidence_path.is_symlink():
         raise OrchestrationError("functional pipeline did not produce its required evidence receipt")
     functional_evidence_sha = hashlib.sha256(evidence_path.read_bytes()).hexdigest()
+    functional_status = receipt.get("result")
+    telemetry_functional_result = "PASS" if functional_status in {"PASS", "TRAINED_EVALUATED", "DUPLICATE_SKIPPED"} else "FAIL"
+    append_event(
+        root, "pipeline.functional_completed", mission_id, operation, authorization_id,
+        telemetry_functional_result, trace_id=trace_id,
+        duration_ms=min((time.monotonic() - started_monotonic) * 1000.0, 86_400_000.0),
+        metadata={
+            "functional_result": functional_status,
+            "functional_receipt_sha256": receipt.get("receipt_sha256"),
+            "functional_evidence_sha256": functional_evidence_sha,
+        },
+    )
 
     # Bind every concrete pipeline output (not only the primary bundle) into the project manifest.
     output_candidates: dict[str, dict[str, Any]] = {}
@@ -276,12 +303,44 @@ def run_product_pipeline(
     independent_validation = validate_functional_evidence(
         root, mission_id, operation, authorization, evidence_path, receipt
     )
+    append_event(
+        root, "pipeline.readback_validated", mission_id, operation, authorization_id, "PASS",
+        trace_id=trace_id,
+        metadata={
+            "validator": independent_validation["validator"],
+            "report_sha256": independent_validation["report_sha256"],
+            "checked_output_count": independent_validation["checked_output_count"],
+        },
+    )
 
-    # Seal the final workspace state after artifacts have been emitted, then verify every sealed file.
+    # First seal/readback; then close the operational trace and seal the ledger itself.
     sealed = seal_workspace(root)
     integrity = validate_workspace(root)
     integrity_path = root / "evidence" / "workspace-validation.json"
     integrity_sha = hashlib.sha256(integrity_path.read_bytes()).hexdigest()
+    append_event(
+        root, "pipeline.integrity_validated", mission_id, operation, authorization_id,
+        "PASS" if integrity.get("result") == "PASS" else "FAIL",
+        trace_id=trace_id,
+        metadata={
+            "report_sha256": integrity_sha,
+            "checked_artifact_count": len(integrity.get("checked_artifacts", [])),
+            "sealed_artifact_count_before_telemetry_close": len(sealed),
+        },
+    )
+    telemetry_report = verify_workspace_ledger(root)
+    if telemetry_report.get("verification_status") != "PASS":
+        raise OrchestrationError("M18 operational telemetry ledger failed hash-chain verification")
+    if not any(item["trace_id"] == trace_id and item["state"] == "INTEGRITY_VALIDATED"
+               for item in telemetry_report["traces"]):
+        raise OrchestrationError("M18 operational telemetry did not close the current pipeline trace")
+    # The new telemetry ledger is a product workspace artifact and must itself be sealed.
+    sealed = seal_workspace(root)
+    integrity = validate_workspace(root)
+    integrity_path = root / "evidence" / "workspace-validation.json"
+    integrity_sha = hashlib.sha256(integrity_path.read_bytes()).hexdigest()
+    telemetry_ledger = root / "state" / "operational-telemetry.jsonl"
+    telemetry_ledger_sha = hashlib.sha256(telemetry_ledger.read_bytes()).hexdigest()
     if integrity.get("result") != "PASS":
         overall = "FAIL"
     elif receipt.get("result") in {"REVIEW_REQUIRED", "DUPLICATE_SKIPPED"}:
@@ -309,6 +368,19 @@ def run_product_pipeline(
             "report_sha256": independent_validation["report_sha256"],
             "checked_output_count": independent_validation["checked_output_count"],
             "validator": independent_validation["validator"],
+        },
+        "operational_observability": {
+            "result": telemetry_report["verification_status"],
+            "ledger_path": "state/operational-telemetry.jsonl",
+            "ledger_sha256": telemetry_ledger_sha,
+            "event_count": telemetry_report["event_count"],
+            "trace_count": telemetry_report["trace_count"],
+            "complete_trace_count": telemetry_report["complete_trace_count"],
+            "incomplete_trace_count": telemetry_report["incomplete_trace_count"],
+            "failed_trace_count": telemetry_report["failed_trace_count"],
+            "current_trace_id": trace_id,
+            "current_trace_state": "INTEGRITY_VALIDATED",
+            "operational_alerts": telemetry_report["operational_alerts"],
         },
         "execution_authorized": False,
         "certification_status": "NOT_CERTIFIED",
