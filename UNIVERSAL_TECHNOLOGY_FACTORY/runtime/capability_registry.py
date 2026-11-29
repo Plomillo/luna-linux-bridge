@@ -87,7 +87,15 @@ ENGINE_CAPABILITY_REGISTRY: dict[str, dict[str, Any]] = {
         },
         "required_payload_fields": ["acceptance_criteria", "test_results"],
     },
-    "M15": {"provides": {**_GENERIC, "security-report": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M15": {
+        "provides": {
+            **_GENERIC,
+            "security-report": {"version": "1", "source_path_prefix": "/result"},
+            "acceptance-evidence": {"version": "1", "source_path_prefix": "/result/evidence_content"},
+            "acceptance-evidence-digest": {"version": "1", "source_path_prefix": "/result/evidence_sha256"},
+        },
+        "requires": {},
+    },
     "M16": {
         "provides": {
             **_GENERIC,
