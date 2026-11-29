@@ -294,9 +294,9 @@ def _execute_m05(payload: dict[str, Any]) -> dict[str, Any]:
     if not raw or len(raw) > 100_000_000: raise EngineExecutionError("M05 image must contain 1..100000000 bytes")
     if raw.startswith(b"hsqs"): detected = "SQUASHFS"
     elif len(raw) >= 32774 and raw[32769:32774] == b"CD001": detected = "ISO9660"
-    elif raw.startswith(b"\\x1f\\x8b"): detected = "GZIP_COMPRESSED_IMAGE"
-    elif raw.startswith(b"\\xfd7zXZ\\x00"): detected = "XZ_COMPRESSED_IMAGE"
-    elif len(raw) >= 512 and raw[510:512] == b"\\x55\\xaa": detected = "MBR_DISK_IMAGE"
+    elif raw.startswith(b"\x1f\x8b"): detected = "GZIP_COMPRESSED_IMAGE"
+    elif raw.startswith(b"\xfd7zXZ\x00"): detected = "XZ_COMPRESSED_IMAGE"
+    elif len(raw) >= 512 and raw[510:512] == b"\x55\xaa": detected = "MBR_DISK_IMAGE"
     else: detected = "UNKNOWN"
     if expected is not None and expected not in {"SQUASHFS", "ISO9660", "GZIP_COMPRESSED_IMAGE", "XZ_COMPRESSED_IMAGE", "MBR_DISK_IMAGE"}:
         raise EngineExecutionError("M05 expected_format is unsupported")
@@ -309,7 +309,7 @@ def _execute_m05(payload: dict[str, Any]) -> dict[str, Any]:
 
 def _execute_m19(payload: dict[str, Any]) -> dict[str, Any]:
     values = payload.get("values")
-    max_error = payload.get("max_abs_error", float("inf"))
+    max_error = payload.get("max_abs_error", 1e300)
     if not isinstance(values, list) or not values or len(values) > 1_000_000:
         raise EngineExecutionError("M19 values must contain 1..1000000 numbers")
     if any(isinstance(x, bool) or not isinstance(x, (int, float)) or not __import__("math").isfinite(x) for x in values):
@@ -462,9 +462,9 @@ def _execute_m25(payload: dict[str, Any]) -> dict[str, Any]:
     except (ValueError, TypeError) as exc: raise EngineExecutionError("M25 invalid image_base64") from exc
     if not raw or len(raw) > 50_000_000: raise EngineExecutionError("M25 image must contain 1..50 MB")
     fmt, width, height = None, None, None
-    if raw.startswith(b"\\x89PNG\\r\\n\\x1a\\n") and len(raw) >= 24 and raw[12:16] == b"IHDR":
+    if raw.startswith(b"\x89PNG\r\n\x1a\n") and len(raw) >= 24 and raw[12:16] == b"IHDR":
         fmt = "PNG"; width, height = struct.unpack(">II", raw[16:24])
-    elif raw.startswith(b"\\xff\\xd8"):
+    elif raw.startswith(b"\xff\xd8"):
         fmt = "JPEG"; pos = 2
         while pos + 4 <= len(raw):
             if raw[pos] != 0xFF: pos += 1; continue
@@ -476,8 +476,8 @@ def _execute_m25(payload: dict[str, Any]) -> dict[str, Any]:
             if marker in {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}:
                 height, width = struct.unpack(">HH", raw[pos+3:pos+7]); break
             pos += size
-    elif raw.startswith(b"P6\\n"):
-        match = re.match(rb"P6\\s+(?:#.*?\\s+)?(\\d+)\\s+(\\d+)\\s+(\\d+)\\s", raw)
+    elif raw.startswith(b"P6\n"):
+        match = re.match(rb"P6\s+(?:#.*?\s+)?(\d+)\s+(\d+)\s+(\d+)\s", raw)
         if match: fmt = "PPM"; width, height = int(match.group(1)), int(match.group(2))
     valid = fmt is not None and width is not None and height is not None and 0 < width <= 50000 and 0 < height <= 50000 and width * height <= 200_000_000
     return {"engine_id": "M25", "operation": "IMAGE_HEADER_AND_DIMENSION_INSPECTION",
@@ -521,7 +521,7 @@ def _execute_m27(payload: dict[str, Any]) -> dict[str, Any]:
     try: raw = base64.b64decode(encoded, validate=True)
     except (ValueError, TypeError) as exc: raise EngineExecutionError("M27 invalid video_base64") from exc
     if not raw or len(raw) > 100_000_000: raise EngineExecutionError("M27 video container must contain 1..100 MB")
-    if raw.startswith(b"\\x1a\\x45\\xdf\\xa3"):
+    if raw.startswith(b"\x1a\x45\xdf\xa3"):
         return {"engine_id": "M27", "operation": "VIDEO_CONTAINER_INSPECTION", "container": "WEBM_EBML",
                 "size_bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), "container_header_valid": True, "video_rendered": False}
     boxes, pos = [], 0
@@ -641,7 +641,7 @@ def _execute_m12(payload: dict[str, Any]) -> dict[str, Any]:
             "observed_failure": failure, "findings": findings[:200],
             "finding_count": len(findings), "candidate_categories": categories,
             "root_cause_status": "UNCONFIRMED", "repair_applied": False,
-            "log_sha256": hashlib.sha256("\\n".join(logs).encode("utf-8")).hexdigest()}
+            "log_sha256": hashlib.sha256("\n".join(logs).encode("utf-8")).hexdigest()}
 
 def _execute_m13(payload: dict[str, Any]) -> dict[str, Any]:
     baseline = payload.get("baseline_metrics")

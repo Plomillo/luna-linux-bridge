@@ -22,7 +22,7 @@ def auth(engine, mission="UF-PROJ-9001"):
 
 class EngineExecutionTests(unittest.TestCase):
     def test_m05_inspects_squashfs_image_signature_and_hash(self):
-        raw = b"hsqs" + b"\\x00" * 32
+        raw = b"hsqs" + b"\x00" * 32
         result = execute_engine("M05", "UF-PROJ-9001", {"image_base64": base64.b64encode(raw).decode(), "expected_format": "SQUASHFS"}, auth("M05"))["result"]
         self.assertEqual(result["image_validation"], "PASS")
         self.assertFalse(result["bootability_verified"])
@@ -44,7 +44,7 @@ class EngineExecutionTests(unittest.TestCase):
         self.assertEqual(result["pruned_components"], ["unused"])
 
     def test_m22_tokenizes_source_using_ordered_patterns(self):
-        specs = [{"name": "NUMBER", "pattern": r"\\d+"}, {"name": "PLUS", "pattern": r"\\+"}, {"name": "WS", "pattern": r"\\s+", "skip": True}]
+        specs = [{"name": "NUMBER", "pattern": r"\d+"}, {"name": "PLUS", "pattern": r"\\+"}, {"name": "WS", "pattern": r"\s+", "skip": True}]
         result = execute_engine("M22", "UF-PROJ-9001", {"source": "12 + 30", "token_specs": specs}, auth("M22"))["result"]
         self.assertEqual([x["type"] for x in result["tokens"]], ["NUMBER", "PLUS", "NUMBER"])
 
@@ -58,7 +58,7 @@ class EngineExecutionTests(unittest.TestCase):
             execute_engine("M23", "UF-PROJ-9001", {"expression": "__import__('os')", "variables": {}}, auth("M23"))
 
     def test_m25_inspects_png_dimensions(self):
-        raw = b"\\x89PNG\\r\\n\\x1a\\n" + b"\\x00\\x00\\x00\\x0dIHDR" + struct.pack(">II", 2, 3) + b"\\x08\\x02\\x00\\x00\\x00"
+        raw = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\x0dIHDR" + struct.pack(">II", 2, 3) + b"\x08\x02\x00\x00\x00"
         result = execute_engine("M25", "UF-PROJ-9001", {"image_base64": base64.b64encode(raw).decode()}, auth("M25"))["result"]
         self.assertEqual((result["format"], result["width"], result["height"]), ("PNG", 2, 3))
         self.assertEqual(result["inspection_status"], "PASS")
