@@ -606,6 +606,10 @@ def main(argv: list[str] | None = None) -> int:
     run_cmd.add_argument("--timeout", type=int, default=30)
     validate_cmd = sub.add_parser("validate-workspace", help="verify workspace structure, plan and artifact hashes without executing code")
     validate_cmd.add_argument("workspace", type=Path)
+    acceptance_cmd = sub.add_parser("isolated-acceptance", help="run the workspace Python acceptance suite in a digest-pinned restricted container")
+    acceptance_cmd.add_argument("workspace", type=Path)
+    acceptance_cmd.add_argument("--timeout", type=int, default=300)
+    acceptance_cmd.add_argument("--output-limit", type=int, default=1_000_000)
     args = parser.parse_args(argv)
     try:
         if args.command == "plan":
@@ -693,6 +697,13 @@ def main(argv: list[str] | None = None) -> int:
             receipt = run_product_pipeline(args.workspace, args.operation, authorization, args.input, parameter, args.timeout)
             print("UF ORCHESTRATED PIPELINE: " + receipt["result"] + " | " + args.operation + " | sealed=" + str(receipt["sealed_artifact_count"]) + " | integrity=" + receipt["workspace_integrity"]["result"])
             if receipt["result"] != "PASS":
+                return 3
+        elif args.command == "isolated-acceptance":
+            sys.path.insert(0, str(ROOT))
+            from runtime.isolated_acceptance import run_acceptance_suite
+            result = run_acceptance_suite(args.workspace, args.timeout, args.output_limit)
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+            if result["result"] != "PASS":
                 return 3
         elif args.command == "seal-workspace":
             hashes = seal_workspace(args.workspace)
