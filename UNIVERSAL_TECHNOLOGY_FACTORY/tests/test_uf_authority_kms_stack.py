@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-TEMPLATE = ROOT / "security" / "uf-authority-kms-stack.template.json"
+TEMPLATE = ROOT / "UNIVERSAL_TECHNOLOGY_FACTORY" / "security" / "uf-authority-kms-stack.template.json"
 
 
 class UFAuthorityKmsStackContractTests(unittest.TestCase):
