@@ -249,3 +249,15 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
 The JSON workflow contains `tool_allowlist`, `denied_tools` and `steps`. Registered tools are `math.evaluate` (M23), `text.tokenize` (M22), `data.validate` (M09), `graph.resolve` (M03), `contract.check` (M11) and `logs.triage` (M12). Steps form a DAG; outputs can be referenced only from declared direct dependencies, using `{"$ref":"step_id.result_field"}`. Authorization must bind `RUN_AGENT_WORKFLOW` and the exact required engine allowlist (M03, M07 and the engines used by the declared tools).
 
 Outputs: `artifacts/agent/agent-run.json` and `evidence/agent-run-receipt.json`. This is a deterministic tool-workflow runtime, not an LLM-driven autonomous agent. There are no external tools, shell commands, network calls, arbitrary code execution or deployment integrations.
+
+## F05 deterministic chatbot session
+
+Run a configured chatbot session through the F05 pipeline:
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
+  workspaces/UF-PROJ-0005 RUN_CHAT_SESSION chat-auth.json \
+  --input conversation.json
+```
+
+The input file contains `bot` and `messages`. The bot uses literal phrase matching, configured responses, required slots and slot prompts. The only internal action is `chat.respond`, evaluated through M07 default-deny policy; exact authorization is mission-bound to M07. The runtime creates a JSON transcript/session artifact and evidence receipt. It has no LLM, embeddings, natural-language entity extraction, persistent database, external tool calls or generative responses.
