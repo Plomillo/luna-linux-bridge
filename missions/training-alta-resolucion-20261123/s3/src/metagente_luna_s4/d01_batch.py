@@ -88,3 +88,6 @@ CASES.extend([
  {"case_id":"MGL5-INF-0023","capability_id":"text_unicode_probe","arguments":{"mode":"csv_roundtrip","text":"a,b and \\\"quoted\\\""},"fixture_provenance":"SYNTHETIC_MINIMAL"},
  {"case_id":"MGL5-INF-0024","capability_id":"text_unicode_probe","arguments":{"mode":"csv_multiline","text":"first line\\nsecond line"},"fixture_provenance":"SYNTHETIC_MINIMAL"},
 ])
+
+ {"case_id":"MGL5-INF-0026","capability_id":"text_unicode_probe","arguments":{"mode":"json_unicode","text":"ñ 中文 🧪"},"fixture_provenance":"SYNTHETIC_MINIMAL"},
+ {"case_id":"MGL5-INF-0027","capability_id":"text_unicode_probe","arguments":{"mode":"json_duplicate","text":"{\\"k\\":1,\\"k\\":2}"},"fixture_provenance":"SYNTHETIC_MINIMAL"},
