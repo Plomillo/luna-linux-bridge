@@ -1516,8 +1516,7 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
 def run_controls() -> list[dict]:
     _build()
     rows = []
-    for spec in CASES:
-        case_id = spec["case_id"]
+    for case_id in dict.fromkeys(spec["case_id"] for spec in CASES):
         controls = CONTROLS.get(case_id, {})
         if case_id == "MGL5-INF-0218":
             from metagente_luna_s3.d05_exec import _readonly_mount_target
