@@ -211,3 +211,13 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Emits `artifacts/linear-regression-model.json` and `evidence/model-training-receipt.json`; receipts bind input, model and M08 execution hashes.
 - Adds positive tests and negative tests for split leakage, authorization and validation dimensions.
 - Scope: one transparent linear-regression algorithm. This is not general AI training, neural-network/GPU support, model registry, model quality approval or certification. CI validation pending.
+
+## F14 image/audio processing — implementation slice
+
+- Added `runtime/media_pipeline.py` with two real media operations and CLI commands `transform-image` and `normalize-audio`.
+- M25: transforms P6 PPM pixel buffers (horizontal flip, vertical flip, 90° clockwise rotation), validates output SHA-256 and dimensions, and writes a real PPM artifact.
+- M26: peak-normalizes PCM WAV, re-runs M26 inspection on the produced WAV, and records normalized peak, sample rate, channels and frame count.
+- Authorization binds mission, exact operation and exact engine allowlist (M25 or M26).
+- Added tests for pixel-order correctness, WAV post-transform peak measurement, cross-mission authorization rejection, unsupported transform and invalid WAV.
+- Output writes reject symlinked ancestor directories and use temporary-file replacement.
+- Scope limits: PNG/JPEG transformation, video render/transcode, loudness mastering and perceptual-quality scoring remain unimplemented. No independent validation or certification is claimed. CI validation pending.
