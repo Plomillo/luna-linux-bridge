@@ -95,6 +95,7 @@ class EngineExecutionTests(unittest.TestCase):
                 "openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048",
                 "-out", str(private_key),
             ], check=True, capture_output=True, timeout=20)
+            private_key.chmod(0o600)
             subprocess.run([
                 "openssl", "pkey", "-in", str(private_key), "-pubout", "-out", str(public_key),
             ], check=True, capture_output=True, timeout=20)
