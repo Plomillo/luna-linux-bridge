@@ -556,3 +556,5 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - M21 ahora rechaza ciclos antes de calcular el conjunto alcanzable; usa DFS iterativo para soportar cadenas de dependencias profundas sin depender del límite de recursión de Python.
 - M22 endurece el filtro de expresiones regulares: rechaza grupos cuantificados con alternancia, lookarounds/backreferences y patrones con más de 32 cuantificadores. El lexer continúa limitado a 1 MB de fuente, 128 reglas y 50 000 tokens.
 - Pruebas añadidas para ciclo M21, cadena de 1200 nodos, alternancia cuantificada y complejidad excesiva de regex. CI de esta tanda pendiente.
+
+- GitHub Actions UF specification validation #894: PASS; 264 pruebas aprobadas y validador estructural PASS. Commit probado: `e27047ed1c39c55c33acb70ae7b55921c497dd1c`. Incluye endurecimiento M21/M22 y sus pruebas de ciclo profundo y regex.
