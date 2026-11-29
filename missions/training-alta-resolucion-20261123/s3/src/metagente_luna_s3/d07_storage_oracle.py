@@ -17,7 +17,21 @@ def storage_oracle(arguments: dict, observed: dict) -> dict:
             observed.get("deadlock_resolved") is expected_cycle,
             observed.get("waits_remaining") == ({} if expected_cycle else {"T1": "T2"}),
         ]
-    elif case_id == "MGL5-INF-0339":\n        expected_divergence = variant == "normal"\n        expected_values = ["alpha", "beta"] if expected_divergence else ["", ""] if variant == "boundary" else ["alpha", "alpha"]\n        checks = [observed.get("both_committed") is True, observed.get("same_record_key") is True, observed.get("node_values") == expected_values, observed.get("divergence_detected") is expected_divergence, observed.get("empty_value_boundary") is (variant == "boundary")]\n    elif case_id == "MGL5-INF-0335":
+    elif case_id == "MGL5-INF-0339":
+        expected_divergence = variant == "normal"
+        expected_values = (
+            ["alpha", "beta"] if expected_divergence
+            else ["", ""] if variant == "boundary"
+            else ["alpha", "alpha"]
+        )
+        checks = [
+            observed.get("both_committed") is True,
+            observed.get("same_record_key") is True,
+            observed.get("node_values") == expected_values,
+            observed.get("divergence_detected") is expected_divergence,
+            observed.get("empty_value_boundary") is (variant == "boundary"),
+        ]
+    elif case_id == "MGL5-INF-0335":
         expected_corrupt = variant != "negative"
         checks = [
             observed.get("copy_only") is True,
@@ -26,7 +40,9 @@ def storage_oracle(arguments: dict, observed: dict) -> dict:
             observed.get("integrity_failed") is expected_corrupt,
             bool(observed.get("messages")),
             observed.get("source_hash_stable") is True,
-            observed.get("corruption_offset") == (None if variant == "negative" else 100 if variant == "boundary" else 4096),
+            observed.get("corruption_offset") == (
+                None if variant == "negative" else 100 if variant == "boundary" else 4096
+            ),
         ]
     else:
         return {"ok": False, "method": "independent storage invariant adjudication", "reason": "unknown_case"}
