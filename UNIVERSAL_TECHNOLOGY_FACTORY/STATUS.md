@@ -183,3 +183,11 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Incremental domain operations added after run 46213248995: deterministic source ZIP creation (M04), bounded linear-regression training (M08), PPM pixel transforms (M25), and PCM WAV peak normalization (M26). These changes require CI revalidation.
 
 - Validación de ampliación M04/M08/M25/M26: [UF specification validation run 46213515682](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46213515682), PASS; 107 pruebas aprobadas, 0 fallidas. Commit: `a3d57cf9a7dd0e8bc60a563a24c19e1ae9f3cf6f`.
+
+## F02 authorized build/test/package pipeline — implementation slice
+
+- Added `runtime/software_pipeline.py`: Python source compile-check, generated unittest execution with bounded timeout, deterministic ZIP packaging, SHA-256 receipt and evidence record.
+- CLI: `verify-python-product`, requires explicit authorization binding mission, operation and authorization ID.
+- Fail-closed conditions: adapter mismatch, malformed authorization, missing directories, symlinks/path escapes, compile/test failures and timeout.
+- Security boundary: Python isolated mode is not a sandbox; generated code can still access network/host resources. Only trusted code should be run. No independent certification is claimed.
+- Automated tests added for successful pipeline, authorization rejection and wrong-family rejection. CI evidence pending.
