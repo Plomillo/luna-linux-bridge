@@ -412,3 +412,12 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - GitHub Actions UF specification validation: [run 46222153235](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46222153235), PASS; 185 pruebas aprobadas.
 - Alcance: preflight del intérprete directo de scripts. No analiza dependencias transitivas, PT_INTERP/DT_NEEDED de ELF, kernel, módulos, init real ni arranque QEMU. `bootability_verified` permanece false.
 - Código y pruebas en commits de la rama `uf/axiomatic-foundation-v1`; no se modificó C05 ni `main`.
+
+
+## F01 — segunda pasada independiente del intérprete
+
+- El lector independiente de CPIO vuelve a abrir el archivo persistido y verifica que `/init` sea un archivo regular ejecutable.
+- Para scripts, analiza nuevamente el shebang y exige que el intérprete absoluto declarado exista dentro del CPIO como archivo regular y ejecutable.
+- Rechaza intérpretes ausentes, no ejecutables, rutas inseguras, shebang no UTF-8 y líneas por encima del límite de 256 bytes.
+- Se añadieron pruebas positivas y negativas para presencia, ausencia y permisos del intérprete, además del permiso ejecutable de `/init`.
+- Esta verificación es una segunda lectura independiente del artefacto; no resuelve dependencias ELF/transitivas ni demuestra arranque del kernel. CI del nuevo HEAD pendiente de confirmación.
