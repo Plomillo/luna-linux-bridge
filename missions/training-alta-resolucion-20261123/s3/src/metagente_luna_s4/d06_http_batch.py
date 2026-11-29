@@ -1,4 +1,4 @@
-"""Source-bound HTTP cases INF-0272..0275 and INF-0277..0280."""
+"""Source-bound HTTP cases INF-0272..0280."""
 from __future__ import annotations
 
 _CASE_NUMBERS = (272, 273, 274, 275, 276, 277, 278, 279, 280)
