@@ -112,3 +112,7 @@ F14 now performs real P6 PPM pixel transforms through M25 and PCM WAV peak norma
 ## Integrated product orchestration
 
 UF now has a `run-pipeline` lifecycle coordinator for implemented F02, F03, F06 and F14 operations. It preflights mission/plan/manifest integrity, executes the family-specific authorized operation, records product artifact hashes and execution history in the project manifest, seals the final workspace and validates its recorded SHA-256 set. A failure in functional validation remains a pipeline failure; integrity PASS cannot override it. The coordinator emits a single orchestration receipt and never certifies automatically.
+
+## Functional F07 language toolchain
+
+F07 now has a narrow but executable arithmetic-language path: M22 tokenizes source expressions and M23 compiles them to restricted bytecode and evaluates them against numeric bindings. The pipeline generates a compiled-program artifact and evidence; it rejects unsupported syntax and does not run arbitrary code. This does not represent a general-purpose language, compiler backend or runtime.
