@@ -1240,5 +1240,126 @@ class DocumentPipelineTests(unittest.TestCase):
             self.assertEqual(manifest["pipeline_executions"][-1]["operation"], "RENDER_DOCUMENT")
 
 
+
+class InfrastructurePipelineTests(unittest.TestCase):
+    @staticmethod
+    def _workspace(root):
+        request = mission(
+            mission_id="UF-PROJ-0008", title="Container infrastructure topology",
+            objective="Generate a digest-pinned service topology within declared budgets",
+            product_families=["F08"], knowledge_domains=["D01", "D03"],
+        )
+        return manufacture_family_template(request, root)
+
+    @staticmethod
+    def _authorization():
+        return {
+            "approved": True, "mission_id": "UF-PROJ-0008",
+            "operation": "BUILD_CONTAINER_TOPOLOGY",
+            "engine_ids": ["M03", "M11", "M15", "M16"],
+            "authorization_id": "F08-TEST-AUTH",
+        }
+
+    @staticmethod
+    def _specification():
+        digest_a = "a" * 64
+        digest_b = "b" * 64
+        return {
+            "budgets": {"cpu_millicores": 2000, "memory_mb": 2048},
+            "services": [
+                {
+                    "id": "db", "image": f"registry.example/postgres@sha256:{digest_a}",
+                    "depends_on": [], "ports": ["5432:5432"],
+                    "cpu_millicores": 500, "memory_mb": 512,
+                    "provides": {"db.tcp": "1.0"}, "requires": {},
+                },
+                {
+                    "id": "api", "image": f"registry.example/api@sha256:{digest_b}",
+                    "depends_on": ["db"], "ports": ["8080:8080"],
+                    "cpu_millicores": 750, "memory_mb": 768,
+                    "provides": {"http.api": "2.0"}, "requires": {"db.tcp": "1.0"},
+                },
+            ],
+        }
+
+    def test_f08_builds_digest_pinned_compose_topology_and_package(self):
+        import zipfile
+        from runtime.infrastructure_pipeline import build_container_topology
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "topology.json"
+            source.write_text(json.dumps(self._specification()), encoding="utf-8")
+            receipt = build_container_topology(workspace, source, self._authorization())
+            self.assertEqual(receipt["result"], "REVIEW_REQUIRED")
+            self.assertEqual(receipt["dependency_order"], ["db", "api"])
+            self.assertEqual(receipt["interface_status"], "COMPATIBLE")
+            self.assertEqual(receipt["resource_totals"], {"cpu_millicores": 1250, "memory_mb": 1280})
+            compose = (workspace / "artifacts" / "infrastructure" / "compose.yaml").read_text(encoding="utf-8")
+            self.assertIn("registry.example/postgres@sha256:" + "a" * 64, compose)
+            self.assertIn("cpus: \"0.5\"", compose)
+            self.assertIn("memory: \"512M\"", compose)
+            package_path = workspace / receipt["artifact"]["path"]
+            with zipfile.ZipFile(package_path) as package:
+                self.assertEqual(sorted(package.namelist()), ["compose.yaml", "threat-screen.json", "topology.json"])
+            self.assertEqual(receipt["artifact"]["sha256"], hashlib.sha256(package_path.read_bytes()).hexdigest())
+            self.assertFalse(receipt["deployment_performed"])
+            self.assertTrue((workspace / "evidence" / "infrastructure-receipt.json").is_file())
+
+    def test_f08_blocks_interface_mismatch_without_publishing_compose(self):
+        from runtime.infrastructure_pipeline import build_container_topology
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            spec = self._specification()
+            spec["services"][1]["requires"]["db.tcp"] = "9.0"
+            source = root / "topology.json"
+            source.write_text(json.dumps(spec), encoding="utf-8")
+            receipt = build_container_topology(workspace, source, self._authorization())
+            self.assertEqual(receipt["result"], "FAIL")
+            self.assertEqual(receipt["interface_status"], "BLOCKED")
+            self.assertFalse(receipt["package_created"])
+            self.assertFalse((workspace / "artifacts" / "infrastructure" / "compose.yaml").exists())
+
+    def test_f08_rejects_unpinned_images_port_collisions_and_resource_overrun(self):
+        from runtime.infrastructure_pipeline import build_container_topology, InfrastructurePipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "topology.json"
+            spec = self._specification()
+            spec["services"][0]["image"] = "postgres:latest"
+            source.write_text(json.dumps(spec), encoding="utf-8")
+            with self.assertRaises(InfrastructurePipelineError):
+                build_container_topology(workspace, source, self._authorization())
+            spec = self._specification()
+            spec["services"][1]["ports"] = ["5432:8080"]
+            source.write_text(json.dumps(spec), encoding="utf-8")
+            with self.assertRaises(InfrastructurePipelineError):
+                build_container_topology(workspace, source, self._authorization())
+            spec = self._specification()
+            spec["budgets"]["cpu_millicores"] = 1000
+            source.write_text(json.dumps(spec), encoding="utf-8")
+            with self.assertRaises(InfrastructurePipelineError):
+                build_container_topology(workspace, source, self._authorization())
+
+    def test_f08_rejects_wrong_engine_scope_and_run_pipeline_seals_outputs(self):
+        from runtime.infrastructure_pipeline import build_container_topology, InfrastructurePipelineError
+        from runtime.orchestrator import run_product_pipeline
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "topology.json"
+            source.write_text(json.dumps(self._specification()), encoding="utf-8")
+            bad_auth = dict(self._authorization(), engine_ids=["M03", "M11", "M16"])
+            with self.assertRaises(InfrastructurePipelineError):
+                build_container_topology(workspace, source, bad_auth)
+            receipt = run_product_pipeline(workspace, "BUILD_CONTAINER_TOPOLOGY", self._authorization(), source)
+            self.assertEqual(receipt["result"], "REVIEW_REQUIRED")
+            self.assertEqual(receipt["workspace_integrity"]["result"], "PASS")
+            manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
+            self.assertIn("artifacts/infrastructure/infrastructure-package.zip", manifest["artifact_hashes"])
+
+
 if __name__ == "__main__":
     unittest.main()
