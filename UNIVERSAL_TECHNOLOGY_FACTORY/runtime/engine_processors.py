@@ -126,6 +126,7 @@ def _process_m01(payload: dict[str, Any]) -> dict[str, Any]:
         "family_candidates": semantic["family_candidates"],
         "classification_status": classification_status,
         "classification_method": semantic["classification_method"],
+        "clause_evidence": semantic["clause_evidence"],
         "semantic_model": semantic["semantic_model"],
         "thresholds": semantic["thresholds"],
         "assumptions": [
