@@ -28,7 +28,7 @@ NEGATIVE_MARKERS = (
 )
 BOUNDARY_MARKERS = (
     "oversized", "limit", "bounded", "maximum", "truncated", "beyond",
-    "recursion_depth", "extreme", "size", "empty", "duplicate", "path",
+    "recursion_depth", "extreme", "size", "empty", "duplicate", "path", "non_finite",
 )
 REGRESSION_MARKERS = (
     "deterministic", "reproducible", "tamper", "regression", "round_trip",
@@ -92,6 +92,8 @@ def main() -> int:
         name = test.id()
         match = ENGINE_PATTERN.search(name)
         engine_ids = [match.group(1).upper()] if match else []
+        if "test_all_27_engine_adapters_" in name:
+            engine_ids = [f"M{i:02d}" for i in range(1, 28)]
         if "test_m03_executes_dependency_graph_and_binds_real_outputs" in name:
             engine_ids = ["M03", "M10", "M16"]
         if "test_m03_resolves_live_engine_capabilities_without_executing_components" in name:
