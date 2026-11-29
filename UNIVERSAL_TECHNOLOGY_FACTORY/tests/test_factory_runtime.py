@@ -1361,5 +1361,123 @@ class InfrastructurePipelineTests(unittest.TestCase):
             self.assertIn("artifacts/infrastructure/infrastructure-package.zip", manifest["artifact_hashes"])
 
 
+
+class HardwarePipelineTests(unittest.TestCase):
+    @staticmethod
+    def _workspace(root):
+        request = mission(
+            mission_id="UF-PROJ-0013", title="Embedded controller BOM",
+            objective="Build and cost a dependency-aware hardware bill of materials",
+            product_families=["F13"], knowledge_domains=["D02", "D03", "D05"],
+        )
+        return manufacture_family_template(request, root)
+
+    @staticmethod
+    def _authorization():
+        return {
+            "approved": True, "mission_id": "UF-PROJ-0013",
+            "operation": "CREATE_HARDWARE_BOM",
+            "engine_ids": ["M03", "M11", "M15", "M16"],
+            "authorization_id": "F13-TEST-AUTH",
+        }
+
+    @staticmethod
+    def _specification():
+        return {
+            "product": {"name": "Embedded controller", "revision": "A1"},
+            "budget_usd": "100.00",
+            "components": [
+                {
+                    "reference": "U1", "part_number": "MCU-100", "manufacturer": "Acme",
+                    "description": "Controller IC", "quantity": 1, "unit_cost_usd": "5.5000",
+                    "lead_time_days": 30, "depends_on": [],
+                    "provides": {"i2c": "3.0"}, "requires": {},
+                },
+                {
+                    "reference": "J1", "part_number": "=HYPERLINK(\"https://bad.example\")", "manufacturer": "PartsCo",
+                    "description": "I2C connector", "quantity": 2, "unit_cost_usd": "2.2500",
+                    "lead_time_days": 14, "depends_on": ["U1"],
+                    "provides": {}, "requires": {"i2c": "3.0"},
+                },
+            ],
+        }
+
+    def test_f13_calculates_bom_build_order_and_safe_csv_package(self):
+        import zipfile
+        from runtime.hardware_pipeline import create_hardware_bom
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "bom.json"
+            source.write_text(json.dumps(self._specification()), encoding="utf-8")
+            receipt = create_hardware_bom(workspace, source, self._authorization())
+            self.assertEqual(receipt["result"], "REVIEW_REQUIRED")
+            self.assertEqual(receipt["assembly_order"], ["U1", "J1"])
+            self.assertEqual(receipt["total_cost_usd"], "10.00")
+            self.assertEqual(receipt["budget_remaining_usd"], "90.00")
+            csv_text = (workspace / "artifacts" / "hardware" / "bom.csv").read_text(encoding="utf-8")
+            self.assertIn("'=HYPERLINK", csv_text)
+            package_path = workspace / receipt["artifact"]["path"]
+            with zipfile.ZipFile(package_path) as package:
+                self.assertEqual(sorted(package.namelist()), ["bom.csv", "bom.json", "supply-chain-screen.json"])
+                bom = json.loads(package.read("bom.json"))
+                self.assertEqual(bom["total_cost_usd"], "10.00")
+                self.assertEqual(bom["currency"], "USD")
+            self.assertEqual(receipt["artifact"]["sha256"], hashlib.sha256(package_path.read_bytes()).hexdigest())
+            self.assertFalse(receipt["physical_manufacturing_performed"])
+            self.assertTrue((workspace / "evidence" / "hardware-bom-receipt.json").is_file())
+
+    def test_f13_blocks_interface_mismatch_and_budget_overrun(self):
+        from runtime.hardware_pipeline import create_hardware_bom, HardwarePipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "bom.json"
+            spec = self._specification()
+            spec["components"][1]["requires"]["i2c"] = "9.0"
+            source.write_text(json.dumps(spec), encoding="utf-8")
+            receipt = create_hardware_bom(workspace, source, self._authorization())
+            self.assertEqual(receipt["result"], "FAIL")
+            self.assertFalse(receipt["package_created"])
+            self.assertFalse((workspace / "artifacts" / "hardware" / "bom-package.zip").exists())
+            spec = self._specification()
+            spec["budget_usd"] = "5.00"
+            source.write_text(json.dumps(spec), encoding="utf-8")
+            with self.assertRaises(HardwarePipelineError):
+                create_hardware_bom(workspace, source, self._authorization())
+
+    def test_f13_rejects_dependency_cycle_duplicate_keys_and_wrong_authorization(self):
+        from runtime.hardware_pipeline import create_hardware_bom, HardwarePipelineError
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "bom.json"
+            spec = self._specification()
+            spec["components"][0]["depends_on"] = ["J1"]
+            source.write_text(json.dumps(spec), encoding="utf-8")
+            with self.assertRaises(HardwarePipelineError):
+                create_hardware_bom(workspace, source, self._authorization())
+            source.write_text('{"product":{},"product":{},"budget_usd":1,"components":[]}', encoding="utf-8")
+            with self.assertRaises(HardwarePipelineError):
+                create_hardware_bom(workspace, source, self._authorization())
+            source.write_text(json.dumps(self._specification()), encoding="utf-8")
+            bad_auth = dict(self._authorization(), engine_ids=["M03", "M11", "M16"])
+            with self.assertRaises(HardwarePipelineError):
+                create_hardware_bom(workspace, source, bad_auth)
+
+    def test_run_pipeline_orchestrates_f13_bom_and_seals_artifacts(self):
+        from runtime.orchestrator import run_product_pipeline
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "bom.json"
+            source.write_text(json.dumps(self._specification()), encoding="utf-8")
+            receipt = run_product_pipeline(workspace, "CREATE_HARDWARE_BOM", self._authorization(), source)
+            self.assertEqual(receipt["result"], "REVIEW_REQUIRED")
+            self.assertEqual(receipt["workspace_integrity"]["result"], "PASS")
+            manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
+            self.assertIn("artifacts/hardware/bom-package.zip", manifest["artifact_hashes"])
+
+
 if __name__ == "__main__":
     unittest.main()
