@@ -60,7 +60,7 @@ def run_graph(engine_id, payload, authorization=AUTH, evidence_path="/result/evi
          "input_bindings": [
              {"from_component": "build", "source_path": evidence_path, "target_path": "/test_results/0/evidence_content"},
              {"from_component": "build", "source_path": "/result/evidence_sha256", "target_path": "/test_results/0/evidence_sha256"},
-             {"from_component": "build", "source_path": "/result/acceptance_status", "target_path": "/test_results/0/status"}]}]
+             {"from_component": "build", "source_path": "/result/chain_acceptance_status" if engine_id == "M04" else "/result/acceptance_status", "target_path": "/test_results/0/status"}]}]
     return execute_engine("M03", MISSION, {"operation": "EXECUTE_COMPONENT_GRAPH", "components": graph}, authorization)["result"]
 
 def main():
@@ -77,7 +77,7 @@ def main():
         assert source["acceptance_status"] == "PASS" and len(source["evidence_sha256"]) == 64
         assert accepted["result"] == "PASS" and accepted["passed"] == 1
         if engine_id == "M04":
-            assert source["source_bundle_created"] is True and source["product_tests_executed"] is False
+            assert source["source_bundle_created"] is True and source["product_tests_executed"] is False\n            assert source["acceptance_status"] == "PENDING_ISOLATED_PRODUCT_ACCEPTANCE"\n            assert source["chain_acceptance_status"] == "PASS"
         elif engine_id == "M05":
             assert source["os_image_built"] is True and source["bootability_verified"] is False
         else:
