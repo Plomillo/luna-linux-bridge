@@ -642,10 +642,10 @@ class EngineExecutionTests(unittest.TestCase):
                  "payload": {"sources": [{"path": "module.py", "content": "VALUE = 42\n"}]}},
                 {"id": "package", "depends_on": ["compiler"], "engine_id": "M16",
                  "requires": {"python-bytecode": "1"},
-                 "payload": {"files": [{"path": "module.pyc"}]},
+                 "payload": {"files": [{"path": "module.pyc", "content_base64": ""}]},
                  "input_bindings": [{"from_component": "compiler",
                                      "source_path": "/result/artifacts/0/bytecode_base64",
-                                     "target_key": "content_base64"}]},
+                                     "target_path": "/files/0/content_base64"}]},
             ],
         }, authorization)["result"]
         self.assertEqual(result["result"], "PASS")
