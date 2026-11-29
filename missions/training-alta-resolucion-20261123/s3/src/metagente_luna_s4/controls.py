@@ -1681,6 +1681,11 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     _add("MGL5-INF-0024","negative","text_unicode_probe",{"mode":"csv_multiline","text":"single line"},"single-line-field")
     _add("MGL5-INF-0024","boundary","text_unicode_probe",{"mode":"csv_multiline","text":"\\n"},"newline-only-field")
 
+    _add("MGL5-INF-0026","negative","text_unicode_probe",{"mode":"json_unicode","text":"ASCII"},"ascii-roundtrip")
+    _add("MGL5-INF-0026","boundary","text_unicode_probe",{"mode":"json_unicode","text":"\\u0000ñ"},"unicode-control-and-nonascii-preserved")
+    _add("MGL5-INF-0027","negative","text_unicode_probe",{"mode":"json_duplicate","text":"{\\\"k\\\":1}"},"single-key-no-duplicate")
+    _add("MGL5-INF-0027","boundary","text_unicode_probe",{"mode":"json_duplicate","text":"{\\\"k\\\":null,\\\"k\\\":false}"},"duplicate-null-false-last-wins")
+
 def run_controls() -> list[dict]:
     _build()
     rows = []
