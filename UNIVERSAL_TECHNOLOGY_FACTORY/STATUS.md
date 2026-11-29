@@ -505,4 +505,5 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - M03 ya no acepta como proveedor a cualquier componente que casualmente declare una capacidad compatible.
 - Para satisfacer `requires`, el proveedor debe pertenecer a la clausura transitiva de `depends_on` del consumidor.
 - Los proveedores ajenos al grafo se exponen como `unrelated_provider_candidates` pero no satisfacen el requisito. Más de un proveedor compatible dentro de los ancestros produce `AMBIGUOUS`, no una selección arbitraria.
-- Pruebas añadidas para proveedor no relacionado, proveedor transitivo y múltiples proveedores compatibles. CI de esta tranche pendiente.
+- Pruebas añadidas para proveedor no relacionado, proveedor transitivo y múltiples proveedores compatibles.
+- GitHub Actions UF specification validation #806: PASS; 240 pruebas aprobadas y validador estructural PASS. Commit probado: `ea547960cb834833ac3a892b2313f6878b734302`.
