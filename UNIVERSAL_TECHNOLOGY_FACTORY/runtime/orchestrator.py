@@ -186,22 +186,48 @@ def run_product_pipeline(
         raise OrchestrationError("functional pipeline did not produce its required evidence receipt")
     functional_evidence_sha = hashlib.sha256(evidence_path.read_bytes()).hexdigest()
 
-    # Bind the concrete product artifact and run record into the canonical project manifest.
-    artifact = receipt.get("artifact")
-    if isinstance(artifact, dict) and isinstance(artifact.get("path"), str):
-        relative = Path(artifact["path"])
-        if relative.is_absolute() or ".." in relative.parts:
-            raise OrchestrationError("functional pipeline returned an unsafe artifact path")
+    # Bind every concrete pipeline output (not only the primary bundle) into the project manifest.
+    output_candidates: dict[str, dict[str, Any]] = {}
+    declared_outputs = receipt.get("outputs", {})
+    if declared_outputs is not None:
+        if not isinstance(declared_outputs, dict):
+            raise OrchestrationError("functional pipeline outputs registry must be an object")
+        for output_name, output_record in declared_outputs.items():
+            if not isinstance(output_record, dict):
+                raise OrchestrationError(f"functional output record is invalid: {output_name}")
+            if isinstance(output_record.get("path"), str):
+                output_candidates[output_record["path"]] = output_record
+    primary_artifact = receipt.get("artifact")
+    if isinstance(primary_artifact, dict) and isinstance(primary_artifact.get("path"), str):
+        output_candidates[primary_artifact["path"]] = primary_artifact
+
+    retained_artifacts = list(manifest["artifacts"])
+    for declared_path, record in sorted(output_candidates.items()):
+        relative = Path(declared_path)
+        if (relative.is_absolute() or not relative.parts
+                or any(part in {"", ".", ".."} for part in relative.parts)
+                or relative.as_posix() != declared_path):
+            raise OrchestrationError(f"functional pipeline returned an unsafe artifact path: {declared_path!r}")
         artifact_path = root / relative
         if artifact_path.is_symlink() or not artifact_path.is_file() or root not in artifact_path.resolve().parents:
-            raise OrchestrationError("functional pipeline artifact is missing or unsafe")
-        retained = [item for item in manifest["artifacts"] if not isinstance(item, dict) or item.get("path") != relative.as_posix()]
-        retained.append({
+            raise OrchestrationError(f"functional pipeline artifact is missing or unsafe: {declared_path}")
+        artifact_bytes = artifact_path.read_bytes()
+        actual_sha = hashlib.sha256(artifact_bytes).hexdigest()
+        if record.get("sha256") != actual_sha:
+            raise OrchestrationError(f"functional pipeline artifact hash mismatch: {declared_path}")
+        if "size_bytes" in record and record["size_bytes"] != len(artifact_bytes):
+            raise OrchestrationError(f"functional pipeline artifact size mismatch: {declared_path}")
+        retained_artifacts = [
+            item for item in retained_artifacts
+            if not isinstance(item, dict) or item.get("path") != relative.as_posix()
+        ]
+        retained_artifacts.append({
             "path": relative.as_posix(),
             "role": operation.lower() + "_output",
-            "sha256": hashlib.sha256(artifact_path.read_bytes()).hexdigest(),
+            "sha256": actual_sha,
+            "size_bytes": len(artifact_bytes),
         })
-        manifest["artifacts"] = retained
+    manifest["artifacts"] = retained_artifacts
     history = manifest.setdefault("pipeline_executions", [])
     if not isinstance(history, list):
         raise OrchestrationError("manifest pipeline_executions registry is malformed")
@@ -234,8 +260,8 @@ def run_product_pipeline(
     integrity_sha = hashlib.sha256(integrity_path.read_bytes()).hexdigest()
     if integrity.get("result") != "PASS":
         overall = "FAIL"
-    elif receipt.get("result") == "REVIEW_REQUIRED":
-        overall = "REVIEW_REQUIRED"
+    elif receipt.get("result") in {"REVIEW_REQUIRED", "DUPLICATE_SKIPPED"}:
+        overall = receipt["result"]
     elif receipt.get("result") in {"PASS", "TRAINED_EVALUATED"}:
         overall = "PASS"
     else:
@@ -257,7 +283,7 @@ def run_product_pipeline(
         "execution_authorized": False,
         "certification_status": "NOT_CERTIFIED",
         "limitations": [
-            "The coordinator supports only the explicitly implemented F02, F03, F06 and F14 pipelines.",
+            "Only the family-specific operations explicitly registered in this coordinator can execute.",
             "Workspace integrity validation is not independent product validation.",
             "No product certification decision is made or propagated.",
         ],
