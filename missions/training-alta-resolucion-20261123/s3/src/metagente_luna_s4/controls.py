@@ -1686,6 +1686,15 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     _add("MGL5-INF-0027","negative","text_unicode_probe",{"mode":"json_duplicate","text":"{\\\"k\\\":1}"},"single-key-no-duplicate")
     _add("MGL5-INF-0027","boundary","text_unicode_probe",{"mode":"json_duplicate","text":"{\\\"k\\\":null,\\\"k\\\":false}"},"duplicate-null-false-last-wins")
 
+    _add("MGL5-INF-0029","negative","text_unicode_probe",{"mode":"json_canonical","text":"{\\\"a\\\":2,\\\"z\\\":1}"},"already-canonical-input")
+    _add("MGL5-INF-0029","boundary","text_unicode_probe",{"mode":"json_canonical","text":"{}"},"empty-object-canonical")
+    _add("MGL5-INF-0030","negative","text_unicode_probe",{"mode":"xml_namespace","text":"<r xmlns:a=\\\"urn:x\\\" xmlns:b=\\\"urn:y\\\"><a:item/><b:item/></r>"},"distinct-uri-distinct-expanded-names")
+    _add("MGL5-INF-0030","boundary","text_unicode_probe",{"mode":"xml_namespace","text":"<r xmlns:a=\\\"urn:x\\\" xmlns:b=\\\"urn:x\\\"><a:item/></r>"},"single-namespaced-element")
+    _add("MGL5-INF-0031","negative","text_unicode_probe",{"mode":"xml_entities","text":"<root>plain</root>"},"plain-text-content")
+    _add("MGL5-INF-0031","boundary","text_unicode_probe",{"mode":"xml_entities","text":"<root>&apos;&quot;</root>"},"predefined-quote-entities")
+    _add("MGL5-INF-0032","negative","text_unicode_probe",{"mode":"xml_reject_invalid","text":"<root/>"},"valid-document-not-rejected")
+    _add("MGL5-INF-0032","boundary","text_unicode_probe",{"mode":"xml_reject_invalid","text":"<"},"truncated-document-rejected")
+
 def run_controls() -> list[dict]:
     _build()
     rows = []
