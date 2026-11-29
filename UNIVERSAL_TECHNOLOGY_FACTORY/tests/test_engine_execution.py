@@ -44,7 +44,7 @@ class EngineExecutionTests(unittest.TestCase):
         self.assertEqual(result["pruned_components"], ["unused"])
 
     def test_m22_tokenizes_source_using_ordered_patterns(self):
-        specs = [{"name": "NUMBER", "pattern": r"\d+"}, {"name": "PLUS", "pattern": r"\\+"}, {"name": "WS", "pattern": r"\s+", "skip": True}]
+        specs = [{"name": "NUMBER", "pattern": r"\d+"}, {"name": "PLUS", "pattern": r"\+"}, {"name": "WS", "pattern": r"\s+", "skip": True}]
         result = execute_engine("M22", "UF-PROJ-9001", {"source": "12 + 30", "token_specs": specs}, auth("M22"))["result"]
         self.assertEqual([x["type"] for x in result["tokens"]], ["NUMBER", "PLUS", "NUMBER"])
 
