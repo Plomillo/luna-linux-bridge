@@ -21,7 +21,7 @@ def auth(engine, mission="UF-PROJ-9001"):
     return {"approved": True, "mission_id": mission, "engine_ids": [engine], "authorization_id": "TEST-AUTH-01"}
 
 
-def independent_report(mission="UF-PROJ-9001"):
+def independent_report(mission="UF-PROJ-9001", functional_result="PASS"):
     report = {
         "schema_version": "1.0",
         "mission_id": mission,
@@ -29,7 +29,7 @@ def independent_report(mission="UF-PROJ-9001"):
         "validator": "UF-INDEPENDENT-READBACK-V1",
         "validation_scope": "receipt and output readback",
         "result": "PASS",
-        "functional_result": "PASS",
+        "functional_result": functional_result,
         "functional_receipt": {
             "path": "evidence/python-pipeline-receipt.json",
             "sha256": "a" * 64,
@@ -389,8 +389,23 @@ class EngineExecutionTests(unittest.TestCase):
             "independent_validation": independent_report(),
         }, auth("M17"))
         self.assertEqual(result["result"]["certification_decision"], "ELIGIBLE_FOR_INDEPENDENT_REVIEW")
-        self.assertTrue(result["result"]["independent_validation_verified"])
+        self.assertTrue(result["result"]["independent_validation_report_hash_verified"])
         self.assertEqual(result["result"]["certification_status"], "NOT_CERTIFIED")
+
+
+    def test_m17_blocks_independently_read_back_functional_failures(self):
+        result = execute_engine("M17", "UF-PROJ-9001", {
+            "mission_id": "UF-PROJ-9001",
+            "claims": ["tests-pass"],
+            "evidence": [{
+                "claim": "tests-pass",
+                "content": "evidence exists but functional result failed",
+                "sha256": hashlib.sha256(b"evidence exists but functional result failed").hexdigest(),
+            }],
+            "independent_validation": independent_report(functional_result="FAIL"),
+        }, auth("M17"))
+        self.assertEqual(result["result"]["certification_decision"], "BLOCKED")
+        self.assertFalse(result["result"]["functional_result"] == "PASS")
 
 
     def test_execution_rejects_malformed_engine_allowlist(self):
