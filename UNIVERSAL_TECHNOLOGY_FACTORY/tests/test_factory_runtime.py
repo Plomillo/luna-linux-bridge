@@ -1573,6 +1573,21 @@ class AutomationPipelineTests(unittest.TestCase):
             self.assertEqual(passed["result"], "PASS")
             self.assertEqual(passed["steps_executed"], 2)
 
+    def test_f11_orchestrated_duplicate_event_is_a_successful_noop_not_failure(self):
+        from runtime.orchestrator import run_product_pipeline
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "automation.json"
+            source.write_text(json.dumps(self._workflow("evt-replay")), encoding="utf-8")
+            first = run_product_pipeline(workspace, "RUN_AUTOMATION", self._authorization(), source)
+            second = run_product_pipeline(workspace, "RUN_AUTOMATION", self._authorization(), source)
+            self.assertEqual(first["result"], "PASS")
+            self.assertEqual(second["result"], "DUPLICATE_SKIPPED")
+            self.assertEqual(second["functional_result"], "DUPLICATE_SKIPPED")
+            self.assertEqual(second["workspace_integrity"]["result"], "PASS")
+            manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["pipeline_executions"][-1]["result"], "DUPLICATE_SKIPPED")
     def test_f11_rejects_no_rule_match_wrong_engine_scope_and_duplicate_keys(self):
         from runtime.automation_pipeline import run_automation, AutomationPipelineError
         with tempfile.TemporaryDirectory() as temp:
@@ -1746,6 +1761,7 @@ class OSPipelineTests(unittest.TestCase):
             self.assertEqual(receipt["workspace_integrity"]["result"], "PASS")
             manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
             self.assertIn("artifacts/os/initramfs.cpio", manifest["artifact_hashes"])
+            self.assertIn("artifacts/os/initramfs-manifest.json", manifest["artifact_hashes"])
             self.assertIn("artifacts/os/os-build-package.zip", manifest["artifact_hashes"])
             self.assertFalse(manifest["execution_authorized"])
 
