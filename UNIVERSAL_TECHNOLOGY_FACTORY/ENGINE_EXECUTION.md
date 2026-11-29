@@ -18,7 +18,7 @@
 - **M25 — Image engineering:** inspects PNG/JPEG/PPM headers and can flip/rotate bounded P6 PPM pixel buffers; PNG/JPEG transformations remain unsupported.
 - **M26 — Audio engineering:** parses uncompressed PCM WAV, verifies frame payload length, computes duration/peak/RMS and can normalize peak amplitude while preserving PCM format.
 - **M27 — Video engineering:** inspects MP4 top-level boxes or WebM EBML signature and rejects truncated MP4 boxes; no video decoding or rendering is performed.
-- **M01 — Semantic interpretation:** normalizes request text, reports lexical ambiguity markers, token counts and a content digest; it does not infer intent.
+- **M01 — Semantic interpretation:** normalizes request text, reports lexical ambiguity markers, token counts and a content digest, and emits evidence-backed lexical intent/product-family candidates with explicit `SINGLE_LEXICAL_CANDIDATE`, `AMBIGUOUS` or `UNCLASSIFIED` state. It does not infer unstated intent, treat candidates as semantic conclusions or authorize execution.
 - **M02 — Architecture and planning:** decomposes objective clauses into work items and explicit constraint gates; it does not authorize execution.
 - **M07 — Agent manufacturing:** evaluates requested tools against an explicit allowlist and denylist, with default-deny behavior; it never invokes tools.
 - **M11 — Integration:** checks declared component interface/version requirements and reports unsatisfied contracts.
