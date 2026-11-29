@@ -15,17 +15,18 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-MODEL_NAME = "UF/multilingual-e5-small-qint8-avx2"
-MODEL_REPOSITORY = "deepfile/multilingual-e5-small-onnx-qint8"
-MODEL_REVISION = "953f3cb"
-MODEL_SHA256 = "7486bedf9a52c6bab73586272c5bdc866ac077a77d6aac4ff1d8f3bdb02c7610"
-TOKENIZER_SHA256 = "cd98e5698b201ba914efb8c18b6709fa8735ab71dcad8d2b431e52e8bf68d932"
+MODEL_REPOSITORY = "hindsight-ai/hs-embed-1"
+MODEL_REVISION = "3164caa"
+MODEL_SHA256 = "ad880bb19889113774d139ca02c20d4eeda936ebefb3e0d647492b20968ce432"
 EMBEDDING_DIMENSION = 384
 MINIMUM_SCORE = 0.42
 MINIMUM_MARGIN = 0.010
 MINIMUM_JOINT_VALIDATION_ACCURACY = 0.70
 MINIMUM_VALIDATION_COVERAGE = 0.50
 CORPUS_FILE = "m01_training_corpus.json"
+MODEL_FILE = "onnx/model.onnx"
+TOKENIZER_FILE = "tokenizer.json"
+MANIFEST_FILE = "model_manifest.json"
 
 
 class SemanticClassifierError(RuntimeError):
@@ -52,61 +53,126 @@ def _model_directory() -> Path:
     if root.is_symlink() or not root.is_dir():
         raise SemanticClassifierError("M01 model directory must be a regular provisioned directory")
     root = root.resolve()
-    model_file = root / "onnx" / "model_quint8_avx2.onnx"
-    tokenizer_file = root / "tokenizer.json"
-    if model_file.is_symlink() or tokenizer_file.is_symlink():
+    model_file = root / MODEL_FILE
+    tokenizer_file = root / TOKENIZER_FILE
+    manifest_file = root / MANIFEST_FILE
+    if any(path.is_symlink() for path in (model_file, tokenizer_file, manifest_file)):
         raise SemanticClassifierError("M01 model assets must not be symbolic links")
-    if not model_file.is_file() or not tokenizer_file.is_file():
-        raise SemanticClassifierError("M01 ONNX model or tokenizer is missing")
-    if model_file.stat().st_size > 125_000_000 or tokenizer_file.stat().st_size > 20_000_000:
+    if not all(path.is_file() for path in (model_file, tokenizer_file, manifest_file)):
+        raise SemanticClassifierError("M01 ONNX model, tokenizer or manifest is missing")
+    if model_file.stat().st_size > 160_000_000 or tokenizer_file.stat().st_size > 40_000_000:
         raise SemanticClassifierError("M01 model assets exceed their bounded size limits")
-    if _sha256_file(model_file) != MODEL_SHA256:
+    try:
+        manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise SemanticClassifierError(f"M01 model manifest is invalid: {exc}") from exc
+    if manifest.get("repository") != MODEL_REPOSITORY or manifest.get("revision") != MODEL_REVISION:
+        raise SemanticClassifierError("M01 model manifest repository or revision does not match the pinned release")
+    files = manifest.get("files")
+    if not isinstance(files, dict) or MODEL_FILE not in files or TOKENIZER_FILE not in files:
+        raise SemanticClassifierError("M01 model manifest does not declare the required assets")
+    model_sha = _sha256_file(model_file)
+    tokenizer_sha = _sha256_file(tokenizer_file)
+    if model_sha != MODEL_SHA256 or files[MODEL_FILE].get("sha256") != MODEL_SHA256:
         raise SemanticClassifierError("M01 ONNX model SHA-256 does not match the pinned artifact")
-    if _sha256_file(tokenizer_file) != TOKENIZER_SHA256:
-        raise SemanticClassifierError("M01 tokenizer SHA-256 does not match the pinned artifact")
+    if tokenizer_sha != files[TOKENIZER_FILE].get("sha256"):
+        raise SemanticClassifierError("M01 tokenizer SHA-256 does not match its pinned-revision manifest")
+    if files[MODEL_FILE].get("size_bytes") != model_file.stat().st_size:
+        raise SemanticClassifierError("M01 ONNX model size does not match its manifest")
+    if files[TOKENIZER_FILE].get("size_bytes") != tokenizer_file.stat().st_size:
+        raise SemanticClassifierError("M01 tokenizer size does not match its manifest")
     return root
 
 
 @lru_cache(maxsize=1)
 def _load_model(model_dir: str):
-    os.environ.setdefault("OMP_NUM_THREADS", "1")
-    os.environ.setdefault("MKL_NUM_THREADS", "1")
     try:
-        from fastembed import TextEmbedding
-        from fastembed.common.model_description import ModelSource, PoolingType
+        import onnxruntime as ort
+        from tokenizers import Tokenizer
     except ImportError as exc:
-        raise SemanticClassifierError("FastEmbed==0.9.1 is required for M01") from exc
-
-    registered = {item["model"].lower() for item in TextEmbedding.list_supported_models()}
-    if MODEL_NAME.lower() not in registered:
-        TextEmbedding.add_custom_model(
-            model=MODEL_NAME,
-            pooling=PoolingType.MEAN,
-            normalization=True,
-            sources=ModelSource(hf=MODEL_REPOSITORY),
-            dim=EMBEDDING_DIMENSION,
-            model_file="onnx/model_quint8_avx2.onnx",
-            additional_files=[
-                "tokenizer.json",
-                "tokenizer_config.json",
-                "config.json",
-                "special_tokens_map.json",
-            ],
-            description="UF pinned multilingual E5 small INT8 semantic classifier",
-            license="MIT",
-            size_in_gb=0.118,
-        )
+        raise SemanticClassifierError(
+            "onnxruntime==1.22.0 and tokenizers==0.22.1 are required for M01"
+        ) from exc
+    root = Path(model_dir)
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = 1
+    options.inter_op_num_threads = 1
+    options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+    options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
+    options.enable_cpu_mem_arena = False
+    options.enable_mem_pattern = False
+    options.add_session_config_entry("session.intra_op.allow_spinning", "0")
+    options.add_session_config_entry("session.inter_op.allow_spinning", "0")
     try:
-        return TextEmbedding(
-            model_name=MODEL_NAME,
-            specific_model_path=model_dir,
-            threads=1,
-            cuda=False,
-            enable_cpu_mem_arena=False,
-            max_batch_tokens=128,
+        session = ort.InferenceSession(
+            str(root / MODEL_FILE),
+            sess_options=options,
+            providers=["CPUExecutionProvider"],
         )
+        tokenizer = Tokenizer.from_file(str(root / TOKENIZER_FILE))
     except Exception as exc:
-        raise SemanticClassifierError(f"could not initialize pinned M01 embedding model: {exc}") from exc
+        raise SemanticClassifierError(f"could not initialize pinned M01 ONNX model: {exc}") from exc
+    padding = tokenizer.get_padding()
+    if padding is None:
+        pad_token = "[PAD]" if tokenizer.token_to_id("[PAD]") is not None else "<pad>"
+        pad_id = tokenizer.token_to_id(pad_token)
+        if pad_id is None:
+            raise SemanticClassifierError("M01 tokenizer does not declare a recognized padding token")
+        tokenizer.enable_padding(direction="right", pad_id=pad_id, pad_token=pad_token)
+    tokenizer.enable_truncation(max_length=128)
+    input_names = {item.name for item in session.get_inputs()}
+    if not {"input_ids", "attention_mask"}.issubset(input_names):
+        raise SemanticClassifierError(f"M01 ONNX input contract is unsupported: {sorted(input_names)}")
+    output_names = {item.name for item in session.get_outputs()}
+    output_name = "sentence_embedding" if "sentence_embedding" in output_names else None
+    if output_name is None:
+        raise SemanticClassifierError(f"M01 ONNX output contract is unsupported: {sorted(output_names)}")
+    return {
+        "session": session,
+        "tokenizer": tokenizer,
+        "input_names": input_names,
+        "output_name": output_name,
+    }
+
+
+def _embed_texts(texts: list[str], model: dict[str, Any]) -> list[list[float]]:
+    if not texts:
+        return []
+    import numpy as np
+
+    vectors = []
+    for offset in range(0, len(texts), 4):
+        batch = texts[offset : offset + 4]
+        encodings = model["tokenizer"].encode_batch(batch)
+        input_ids = np.asarray([item.ids for item in encodings], dtype=np.int64)
+        attention_mask = np.asarray([item.attention_mask for item in encodings], dtype=np.int64)
+        feed = {
+            "input_ids": input_ids,
+            "attention_mask": attention_mask,
+        }
+        if "token_type_ids" in model["input_names"]:
+            feed["token_type_ids"] = np.asarray([item.type_ids for item in encodings], dtype=np.int64)
+        if "position_ids" in model["input_names"]:
+            feed["position_ids"] = np.tile(
+                np.arange(input_ids.shape[1], dtype=np.int64),
+                (input_ids.shape[0], 1),
+            )
+        unknown = model["input_names"] - set(feed)
+        if unknown:
+            raise SemanticClassifierError(f"M01 ONNX input names are unsupported: {sorted(unknown)}")
+        try:
+            output = model["session"].run([model["output_name"]], feed)[0]
+        except Exception as exc:
+            raise SemanticClassifierError(f"M01 ONNX inference failed: {exc}") from exc
+        if getattr(output, "ndim", 0) != 2 or output.shape[0] != len(batch) or output.shape[1] != EMBEDDING_DIMENSION:
+            raise SemanticClassifierError("M01 ONNX model returned an invalid sentence-embedding shape")
+        for row in output:
+            vector = [float(value) for value in row]
+            norm = math.sqrt(sum(value * value for value in vector))
+            if norm <= 0 or not math.isfinite(norm):
+                raise SemanticClassifierError("M01 ONNX model returned a non-finite or zero embedding")
+            vectors.append([value / norm for value in vector])
+    return vectors
 
 
 def _load_corpus() -> tuple[list[dict[str, str]], str]:
@@ -196,8 +262,8 @@ def _corpus_model(model_dir: str):
     training = [item for item in corpus if item["split"] == "TRAIN"]
     validation = [item for item in corpus if item["split"] == "VALIDATION"]
     try:
-        train_vectors = list(model.embed([f"passage: {item['text']}" for item in training], batch_size=4))
-        validation_vectors = list(model.embed([f"query: {item['text']}" for item in validation], batch_size=4))
+        train_vectors = _embed_texts([item["text"] for item in training], model)
+        validation_vectors = _embed_texts([item["text"] for item in validation], model)
     except Exception as exc:
         raise SemanticClassifierError(f"M01 corpus embedding failed: {exc}") from exc
     if len(train_vectors) != len(training) or len(validation_vectors) != len(validation):
@@ -291,10 +357,7 @@ def classify_request(request: str) -> dict[str, Any]:
     model = _load_model(model_dir)
     corpus_model = _corpus_model(model_dir)
     clauses = _split_clauses(request.strip())
-    try:
-        query_vectors = list(model.embed([f"query: {clause}" for clause in clauses], batch_size=4))
-    except Exception as exc:
-        raise SemanticClassifierError(f"M01 request embedding failed: {exc}") from exc
+    query_vectors = _embed_texts(clauses, model)
     if len(query_vectors) != len(clauses) or any(len(vector) != EMBEDDING_DIMENSION for vector in query_vectors):
         raise SemanticClassifierError("M01 request embedding has an invalid shape")
 
@@ -346,14 +409,14 @@ def classify_request(request: str) -> dict[str, Any]:
             "repository": MODEL_REPOSITORY,
             "revision": MODEL_REVISION,
             "model_sha256": MODEL_SHA256,
-            "tokenizer_sha256": TOKENIZER_SHA256,
+            "tokenizer_sha256": _sha256_file(Path(model_dir) / TOKENIZER_FILE),
             "corpus_sha256": corpus_model["corpus_sha256"],
             "embedding_dimension": EMBEDDING_DIMENSION,
             "training_sample_count": corpus_model["training_sample_count"],
             "validation_sample_count": corpus_model["validation_sample_count"],
             "validation_metrics": corpus_model["metrics"],
-            "runtime": "FastEmbed/ONNX-CPU",
-            "quantization": "QUINT8_AVX2",
+            "runtime": "ONNXRuntime/CPU",
+            "quantization": "INT8_EMBEDDING_TABLE",
         },
         "thresholds": {
             "minimum_similarity": MINIMUM_SCORE,
