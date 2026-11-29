@@ -161,7 +161,9 @@ class EngineExecutionTests(unittest.TestCase):
         archive = zipfile.ZipFile(io.BytesIO(base64.b64decode(result["bundle_base64"])))
         self.assertEqual(archive.namelist(), ["src/app.py"])
         self.assertTrue(result["source_bundle_created"])
-        self.assertFalse(result["build_completed"])
+        self.assertTrue(result["build_completed"])
+        self.assertFalse(result["product_tests_executed"])
+        self.assertEqual(result["acceptance_status"], "PENDING_ISOLATED_PRODUCT_ACCEPTANCE")
 
     def test_m08_trains_bounded_linear_regression(self):
         result = execute_engine("M08", "UF-PROJ-9001", {"training_data": [
