@@ -25,7 +25,7 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertIn("permissions:\n  actions: read\n  contents: read", self.source)
 
     def test_producer_runs_on_main_push(self):
-        self.assertIn("  push:\\n    branches:\\n      - main\\n      - uf/axiomatic-foundation-v1", self.producer_source)
+        self.assertIn("  push:\n    branches:\n      - main\n      - uf/axiomatic-foundation-v1", self.producer_source)
 
     def test_g23_and_g24_use_distinct_protected_environments(self):
         self.assertIn("environment: uf-g23-authority", self.source)
