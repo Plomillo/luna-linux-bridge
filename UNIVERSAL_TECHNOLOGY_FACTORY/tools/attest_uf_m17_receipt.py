@@ -21,7 +21,10 @@ import sys
 UF_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(UF_ROOT))
 
-from tools.uf_kms_rsa_signing import sign_with_kms
+try:
+    from tools.uf_kms_rsa_signing import kms_public_key, sign_with_kms
+except ModuleNotFoundError:
+    from uf_kms_rsa_signing import kms_public_key, sign_with_kms
 
 from tools.review_uf_g24_certification import (
     canonical, load_json, sha256, verify_g23, verify_manifest_binding, verify_m17_receipt,
@@ -68,7 +71,7 @@ def attest(g23_path: Path, trust_path: Path, m17_path: Path, manifest_path: Path
     if bool(private_key) == bool(kms_key_id):
         raise ValueError("provide exactly one G23 private-key file or KMS key identifier")
     if kms_key_id:
-        public_key, _ = __import__("tools.uf_kms_rsa_signing", fromlist=["kms_public_key"]).kms_public_key(kms_key_id)
+        public_key, _ = kms_public_key(kms_key_id)
     else:
         public_key = private_key_public(private_key)
     if public_key != trust[g23_key_id]:
