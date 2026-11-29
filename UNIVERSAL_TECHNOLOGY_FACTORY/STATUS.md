@@ -103,3 +103,23 @@ La capacidad de diagnóstico es auxiliar y no constituye la fábrica. La ruta fu
 - Artefactos: JSON Schema de registros, dataset inicial vacío, validador Python y pruebas del validador.
 - El adaptador rechaza familias distintas de F06 y no ejecuta código generado.
 - Límite: esquema neutral; los campos de dominio, la ingestión real, la evaluación de calidad y la certificación siguen pendientes.
+
+
+## Cobertura de adaptadores de arranque para las 14 familias
+
+Se incorporó `manufacture-template` para las doce familias que no tenían adaptador dedicado:
+
+- F01 sistemas operativos: arquitectura, plan de construcción y modelo de amenazas.
+- F03 IA: model card, configuración de entrenamiento y plan de evaluación.
+- F04 agentes: especificación del agente, herramientas y política.
+- F05 chatbots: especificación conversacional, política de seguridad y casos de evaluación.
+- F07 lenguajes: gramática EBNF inicial, semántica y plan de compilador.
+- F08 infraestructura: topología, despliegue y controles de seguridad.
+- F09 seguridad: alcance, modelo de amenazas y plan de verificación.
+- F10 productos documentales: esquema, registro de fuentes y checklist editorial.
+- F11 automatización: workflow, permisos y rollback.
+- F12 productos compuestos: componentes, contratos y verificación.
+- F13 hardware: requisitos, BOM y verificación.
+- F14 multimedia: storyboard, registro de activos y especificación de render.
+
+Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paquetes de arranque tipados; no afirma que un SO, modelo IA, agente, lenguaje, hardware o pieza multimedia esté terminado. La ingeniería específica, ejecución, pruebas de producto y certificación siguen siendo gates separados.
