@@ -113,6 +113,12 @@ def run_product_pipeline(
         from runtime.automation_pipeline import run_automation
         receipt = run_automation(root, input_path, authorization)
         evidence_path = root / "evidence" / "automation-run-receipt.json"
+    elif operation == "PROFILE_DATASET" and family == ["F06"]:
+        if input_path is None or parameter is not None:
+            raise OrchestrationError("F06 dataset profiling requires --input JSON dataset and no parameter")
+        from runtime.data_profiling_pipeline import profile_dataset
+        receipt = profile_dataset(root, input_path, authorization)
+        evidence_path = root / "evidence" / "dataset-profile-receipt.json"
     elif operation == "BUILD_INITRAMFS" and family == ["F01"]:
         if input_path is None or parameter is not None:
             raise OrchestrationError("F01 initramfs build requires --input rootfs directory and no parameter")
