@@ -650,6 +650,30 @@ def _build() -> None:
     _add("MGL5-INF-0307", "boundary", "d07_database_probe", {"case_id":"MGL5-INF-0307","variant":"boundary","fixture":{"seed":307}}, "d07-db-0307-boundary")
     _add("MGL5-INF-0309", "negative", "d07_database_probe", {"case_id":"MGL5-INF-0309","variant":"negative","fixture":{"seed":309}}, "d07-db-0309-negative")
     _add("MGL5-INF-0309", "boundary", "d07_database_probe", {"case_id":"MGL5-INF-0309","variant":"boundary","fixture":{"seed":309}}, "d07-db-0309-boundary")
+    _add("MGL5-INF-0310", "negative", "d07_advanced_probe", {"case_id":"MGL5-INF-0310","variant":"negative","fixture":{"seed":310}}, "d07-adv-0310-negative")
+    _add("MGL5-INF-0310", "boundary", "d07_advanced_probe", {"case_id":"MGL5-INF-0310","variant":"boundary","fixture":{"seed":310}}, "d07-adv-0310-boundary")
+    _add("MGL5-INF-0311", "negative", "d07_advanced_probe", {"case_id":"MGL5-INF-0311","variant":"negative","fixture":{"seed":311}}, "d07-adv-0311-negative")
+    _add("MGL5-INF-0311", "boundary", "d07_advanced_probe", {"case_id":"MGL5-INF-0311","variant":"boundary","fixture":{"seed":311}}, "d07-adv-0311-boundary")
+    _add("MGL5-INF-0312", "negative", "d07_advanced_probe", {"case_id":"MGL5-INF-0312","variant":"negative","fixture":{"seed":312}}, "d07-adv-0312-negative")
+    _add("MGL5-INF-0312", "boundary", "d07_advanced_probe", {"case_id":"MGL5-INF-0312","variant":"boundary","fixture":{"seed":312}}, "d07-adv-0312-boundary")
+    _add("MGL5-INF-0313", "negative", "d07_advanced_probe", {"case_id":"MGL5-INF-0313","variant":"negative","fixture":{"seed":313}}, "d07-adv-0313-negative")
+    _add("MGL5-INF-0313", "boundary", "d07_advanced_probe", {"case_id":"MGL5-INF-0313","variant":"boundary","fixture":{"seed":313}}, "d07-adv-0313-boundary")
+    _add("MGL5-INF-0314", "negative", "d07_advanced_probe", {"case_id":"MGL5-INF-0314","variant":"negative","fixture":{"seed":314}}, "d07-adv-0314-negative")
+    _add("MGL5-INF-0314", "boundary", "d07_advanced_probe", {"case_id":"MGL5-INF-0314","variant":"boundary","fixture":{"seed":314}}, "d07-adv-0314-boundary")
+    _add("MGL5-INF-0315", "negative", "d07_advanced_probe", {"case_id":"MGL5-INF-0315","variant":"negative","fixture":{"seed":315}}, "d07-adv-0315-negative")
+    _add("MGL5-INF-0315", "boundary", "d07_advanced_probe", {"case_id":"MGL5-INF-0315","variant":"boundary","fixture":{"seed":315}}, "d07-adv-0315-boundary")
+    _add("MGL5-INF-0316", "negative", "d07_advanced_probe", {"case_id":"MGL5-INF-0316","variant":"negative","fixture":{"seed":316}}, "d07-adv-0316-negative")
+    _add("MGL5-INF-0316", "boundary", "d07_advanced_probe", {"case_id":"MGL5-INF-0316","variant":"boundary","fixture":{"seed":316}}, "d07-adv-0316-boundary")
+    _add("MGL5-INF-0317", "negative", "d07_advanced_probe", {"case_id":"MGL5-INF-0317","variant":"negative","fixture":{"seed":317}}, "d07-adv-0317-negative")
+    _add("MGL5-INF-0317", "boundary", "d07_advanced_probe", {"case_id":"MGL5-INF-0317","variant":"boundary","fixture":{"seed":317}}, "d07-adv-0317-boundary")
+    _add("MGL5-INF-0318", "negative", "d07_advanced_probe", {"case_id":"MGL5-INF-0318","variant":"negative","fixture":{"seed":318}}, "d07-adv-0318-negative")
+    _add("MGL5-INF-0318", "boundary", "d07_advanced_probe", {"case_id":"MGL5-INF-0318","variant":"boundary","fixture":{"seed":318}}, "d07-adv-0318-boundary")
+    _add("MGL5-INF-0319", "negative", "d07_advanced_probe", {"case_id":"MGL5-INF-0319","variant":"negative","fixture":{"seed":319}}, "d07-adv-0319-negative")
+    _add("MGL5-INF-0319", "boundary", "d07_advanced_probe", {"case_id":"MGL5-INF-0319","variant":"boundary","fixture":{"seed":319}}, "d07-adv-0319-boundary")
+    _add("MGL5-INF-0320", "negative", "d07_advanced_probe", {"case_id":"MGL5-INF-0320","variant":"negative","fixture":{"seed":320}}, "d07-adv-0320-negative")
+    _add("MGL5-INF-0320", "boundary", "d07_advanced_probe", {"case_id":"MGL5-INF-0320","variant":"boundary","fixture":{"seed":320}}, "d07-adv-0320-boundary")
+    _add("MGL5-INF-0321", "negative", "d07_advanced_probe", {"case_id":"MGL5-INF-0321","variant":"negative","fixture":{"seed":321}}, "d07-adv-0321-negative")
+    _add("MGL5-INF-0321", "boundary", "d07_advanced_probe", {"case_id":"MGL5-INF-0321","variant":"boundary","fixture":{"seed":321}}, "d07-adv-0321-boundary")
     _add("MGL5-INF-0265", "negative", "d06_tcp_refused", {"case_id":"MGL5-INF-0265","variant":"negative","fixture":{"timeout_seconds":0.2}}, "d06-tcp-0265-negative")
     _add("MGL5-INF-0265", "boundary", "d06_tcp_refused", {"case_id":"MGL5-INF-0265","variant":"boundary","fixture":{"timeout_seconds":0.2}}, "d06-tcp-0265-boundary")
     _add("MGL5-INF-0257", "negative", "d06_dns_probe", {"case_id":"MGL5-INF-0257","variant":"negative","fixture":{"timeout_seconds":0.15}}, "d06-dns-0257-negative")
@@ -693,6 +717,18 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     # NORMAL-case oracle verdict. FAIL means the executor ran and the normal
     # oracle rejected this control input; the observed control may still pass.
     control_completed = status in {"EXECUTED", "FAIL"}
+
+    if expect.startswith("d07-adv-"):
+        parts = expect.split("-")
+        if len(parts) != 5 or not control_completed:
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        variant = parts[4]
+        if observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        from metagente_luna_s3.d07_advanced_oracle import advanced_database_oracle
+        arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(parts[2])}}
+        return advanced_database_oracle(arguments, observed).get("ok") is True
 
     if expect.startswith("d07-db-"):
         parts = expect.split("-")
