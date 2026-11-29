@@ -49,6 +49,24 @@ def _require_json_object(value: Any, label: str) -> dict[str, Any]:
     return value
 
 
+def _attach_acceptance_evidence(result: dict[str, Any]) -> dict[str, Any]:
+    """Expose bounded, canonical engine evidence for a downstream M14 gate."""
+    evidence_result = {key: value for key, value in result.items() if not key.endswith("_base64")}
+    if "inspection_status" in result:
+        accepted = result.get("inspection_status") == "PASS"
+    elif "container_header_valid" in result:
+        accepted = result.get("container_header_valid") is True
+    else:
+        # M26 reaches this function only after complete RIFF/WAVE and PCM checks.
+        accepted = result.get("engine_id") == "M26"
+    content = json.dumps(evidence_result, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    enriched = dict(result)
+    enriched["acceptance_status"] = "PASS" if accepted else "FAIL"
+    enriched["evidence_content"] = content
+    enriched["evidence_sha256"] = hashlib.sha256(content.encode("utf-8")).hexdigest()
+    return enriched
+
+
 def _authorize(engine_id: str, mission_id: Any, authorization: Any) -> str:
     auth = _require_json_object(authorization, "authorization")
     if auth.get("approved") is not True:
@@ -724,18 +742,18 @@ def _execute_m25(payload: dict[str, Any]) -> dict[str, Any]:
                     pixels = [pixels[(height-1-y)*width+x] for x in range(width) for y in range(height)]
                     width, height = height, width
                 transformed = f"P6\n{width} {height}\n255\n".encode("ascii") + b"".join(pixels)
-                return {"engine_id": "M25", "operation": "PPM_PIXEL_TRANSFORMATION",
+                return _attach_acceptance_evidence({"engine_id": "M25", "operation": "PPM_PIXEL_TRANSFORMATION",
                         "format": "PPM", "width": width, "height": height, "transform": transform,
                         "image_base64": base64.b64encode(transformed).decode("ascii"),
                         "output_sha256": hashlib.sha256(transformed).hexdigest(),
-                        "inspection_status": "PASS", "image_transformed": True}
+                        "inspection_status": "PASS", "image_transformed": True})
             elif transform != "inspect":
                 raise EngineExecutionError("M25 requested transform requires a valid P6 PPM with maxval 255")
     valid = fmt is not None and width is not None and height is not None and 0 < width <= 50000 and 0 < height <= 50000 and width * height <= 200_000_000
-    return {"engine_id": "M25", "operation": "IMAGE_HEADER_AND_DIMENSION_INSPECTION",
+    return _attach_acceptance_evidence({"engine_id": "M25", "operation": "IMAGE_HEADER_AND_DIMENSION_INSPECTION",
             "format": fmt, "width": width, "height": height, "dimensions_valid": valid,
             "size_bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
-            "inspection_status": "PASS" if valid else "FAIL", "image_transformed": False}
+            "inspection_status": "PASS" if valid else "FAIL", "image_transformed": False})
 
 def _execute_m26(payload: dict[str, Any]) -> dict[str, Any]:
     encoded = payload.get("wav_base64")
@@ -823,7 +841,7 @@ def _execute_m26(payload: dict[str, Any]) -> dict[str, Any]:
         result["normalized_wav_base64"] = base64.b64encode(output.getvalue()).decode("ascii")
         result["normalization_gain"] = gain
         result["audio_transformed"] = True
-    return result
+    return _attach_acceptance_evidence(result)
 
 def _execute_m27(payload: dict[str, Any]) -> dict[str, Any]:
     encoded = payload.get("video_base64")
@@ -872,10 +890,10 @@ def _execute_m27(payload: dict[str, Any]) -> dict[str, Any]:
         segment_size, segment_data_pos, segment_unknown = read_ebml_vint(raw, segment_pos, keep_marker=False)
         if not segment_unknown and segment_data_pos + segment_size != len(raw):
             raise EngineExecutionError("M27 WebM segment size does not match container bounds")
-        return {"engine_id": "M27", "operation": "VIDEO_CONTAINER_INSPECTION", "container": "WEBM_EBML",
+        return _attach_acceptance_evidence({"engine_id": "M27", "operation": "VIDEO_CONTAINER_INSPECTION", "container": "WEBM_EBML",
                 "ebml_header_valid": True, "doc_type": doc_type, "segment_size_unknown": segment_unknown,
                 "size_bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
-                "container_header_valid": True, "video_rendered": False}
+                "container_header_valid": True, "video_rendered": False})
     boxes, pos = [], 0
     while pos + 8 <= len(raw) and len(boxes) < 10000:
         size = int.from_bytes(raw[pos:pos+4], "big"); kind = raw[pos+4:pos+8].decode("latin-1"); header = 8
@@ -887,10 +905,10 @@ def _execute_m27(payload: dict[str, Any]) -> dict[str, Any]:
         boxes.append({"type": kind, "size": size}); pos += size
     if not boxes or boxes[0]["type"] != "ftyp" or pos != len(raw): raise EngineExecutionError("M27 unsupported, truncated or malformed video container")
     kinds = {x["type"] for x in boxes}
-    return {"engine_id": "M27", "operation": "VIDEO_CONTAINER_INSPECTION", "container": "MP4",
+    return _attach_acceptance_evidence({"engine_id": "M27", "operation": "VIDEO_CONTAINER_INSPECTION", "container": "MP4",
             "top_level_boxes": boxes, "has_movie_metadata": "moov" in kinds, "has_media_data": "mdat" in kinds,
             "container_header_valid": "moov" in kinds and "mdat" in kinds,
-            "size_bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), "video_rendered": False}
+            "size_bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), "video_rendered": False})
 
 def _execute_m01_semantic(payload: dict[str, Any]) -> dict[str, Any]:
     required = {"operation", "encoder", "request", "prototypes", "decision_thresholds"}
