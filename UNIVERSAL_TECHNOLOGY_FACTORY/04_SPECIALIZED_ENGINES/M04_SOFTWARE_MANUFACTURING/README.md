@@ -21,7 +21,7 @@ GitHub Actions run **#1209**, commit `76bfe377be07a9f3dfc2206793f2ff9c30a6149c`.
 - Imagen: `python:3.12.16-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016`.
 - Paquete final SHA-256: `a98b7a20bde21128ccb2fc240e3298efeea671e7a130b71350044429e05dddfc`.
 - Lectura independiente: **PASS**; integridad del workspace: **PASS**.
-- Evidencia `uf-m04-software-manufacturing-acceptance`, SHA-256: `070500b51f606f0ca664b05a044ba75aabd6affc709606f5e58794a26112a74a`.
+- Evidencia `uf-m04-software-manufacturing-acceptance`, SHA-256: `12ba66e67cf1af83b86fdb5c85bd5846a60a8d7f6935d2f57196c809e6f7e61c`.
 
 ## Límites pendientes
 
