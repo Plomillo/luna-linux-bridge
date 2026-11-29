@@ -1,0 +1,23 @@
+{
+  "mission_id": "UF-PROJ-0001",
+  "title": "Multimedia production pipeline",
+  "objective": "Design and validate an image, audio and video production workflow",
+  "operation": "manufacture",
+  "product_families": [
+    "F14"
+  ],
+  "knowledge_domains": [
+    "D07",
+    "D01"
+  ],
+  "acceptance_criteria": [
+    "Image output matches requested dimensions",
+    "Audio and video streams are synchronized",
+    "Output metadata is present",
+    "Rights and source provenance are recorded"
+  ],
+  "constraints": [
+    "Use only licensed or original source material",
+    "Preserve source assets"
+  ]
+}
