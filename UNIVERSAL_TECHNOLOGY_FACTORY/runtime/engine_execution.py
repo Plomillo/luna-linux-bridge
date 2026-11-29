@@ -544,8 +544,10 @@ def _execute_m22(payload: dict[str, Any]) -> dict[str, Any]:
         name, pattern = spec.get("name"), spec.get("pattern")
         if not isinstance(name, str) or not name or name in names or not isinstance(pattern, str) or not pattern or len(pattern) > 256:
             raise EngineExecutionError("M22 token names and patterns must be non-empty and unique")
-        if re.search(r"\([^)]*[+*][^)]*\)[+*{]", pattern) or re.search(r"\\[1-9]|\(\?[=!<]", pattern):
-            raise EngineExecutionError(f"M22 potentially unsafe regex rejected for {name}")
+        if (re.search(r"\([^)]*(?:[+*{]|\|)[^)]*\)[+*{]", pattern)
+                or re.search(r"\\[1-9]|\(\?[=!<]", pattern)
+                or len(re.findall(r"(?<!\\\\)[+*?{]", pattern)) > 32):
+            raise EngineExecutionError(f"M22 potentially unsafe or overly complex regex rejected for {name}")
         try: regex = re.compile(pattern)
         except re.error as exc: raise EngineExecutionError(f"M22 invalid regex for {name}: {exc}") from exc
         if regex.match("") is not None: raise EngineExecutionError(f"M22 token regex {name} matches empty input")
