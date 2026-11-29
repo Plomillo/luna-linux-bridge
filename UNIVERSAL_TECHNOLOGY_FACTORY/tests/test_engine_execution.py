@@ -9,12 +9,14 @@ import wave
 import struct
 import sys
 import unittest
+import os
+from unittest.mock import patch
 from pathlib import Path
 
 UF_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(UF_ROOT))
 
-from runtime.engine_execution import EngineExecutionError, execute_engine
+from runtime.engine_execution import EngineExecutionError, _verify_m17_report_signature, execute_engine
 
 
 def auth(engine, mission="UF-PROJ-9001"):
@@ -51,6 +53,40 @@ def independent_report(mission="UF-PROJ-9001", functional_result="PASS"):
 
 
 class EngineExecutionTests(unittest.TestCase):
+    def setUp(self):
+        verifier = patch("runtime.engine_execution._verify_m17_report_signature", return_value="TEST-KEY")
+        verifier.start()
+        self.addCleanup(verifier.stop)
+
+    def test_m17_signature_verification_fails_closed_without_out_of_band_trust_store(self):
+        report = {"report_signature": {
+            "algorithm": "RSA-PKCS1v1_5-SHA256",
+            "key_id": "independent-validator",
+            "signature_base64": "AA==",
+        }}
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaisesRegex(EngineExecutionError, "not configured out-of-band"):
+                _verify_m17_report_signature(report)
+
+    def test_m17_signature_verification_rejects_untrusted_signer(self):
+        report = {"report_signature": {
+            "algorithm": "RSA-PKCS1v1_5-SHA256",
+            "key_id": "untrusted-validator",
+            "signature_base64": "AA==",
+        }}
+        with patch.dict(os.environ, {"UF_M17_TRUSTED_RSA_KEYS": json.dumps({"trusted": {"n": "f" * 512, "e": 65537}})}):
+            with self.assertRaisesRegex(EngineExecutionError, "not in the out-of-band trust store"):
+                _verify_m17_report_signature(report)
+
+    def test_m17_signature_verification_rejects_unsupported_algorithm(self):
+        report = {"report_signature": {
+            "algorithm": "SHA1",
+            "key_id": "independent-validator",
+            "signature_base64": "AA==",
+        }}
+        with self.assertRaisesRegex(EngineExecutionError, "algorithm is unsupported"):
+            _verify_m17_report_signature(report)
+
     def test_m04_creates_deterministic_source_bundle_archive(self):
         result = execute_engine("M04", "UF-PROJ-9001", {"files": [{"path": "src/app.py", "content": "VALUE = 7\n"}]}, auth("M04"))["result"]
         archive = zipfile.ZipFile(io.BytesIO(base64.b64decode(result["bundle_base64"])))
@@ -452,7 +488,7 @@ class EngineExecutionTests(unittest.TestCase):
             "independent_validation": independent_report(),
         }, auth("M17"))
         self.assertEqual(result["result"]["certification_decision"], "ELIGIBLE_FOR_INDEPENDENT_REVIEW")
-        self.assertTrue(result["result"]["independent_validation_report_hash_verified"])
+        self.assertTrue(result["result"]["independent_validation_report_hash_verified"])\n        self.assertTrue(result["result"]["independent_validation_report_signature_verified"])\n        self.assertEqual(result["result"]["independent_validation_trusted_key_id"], "TEST-KEY")
         self.assertEqual(result["result"]["certification_status"], "NOT_CERTIFIED")
 
 
