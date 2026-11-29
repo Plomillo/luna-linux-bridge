@@ -254,6 +254,45 @@ def test_primary_and_independent_validators_reject_host_process_evidence(tmp_pat
     assert "restricted-docker-profile-not-proven" in independent["findings"]
 
 
+def test_primary_and_independent_validators_reject_each_incomplete_docker_profile_field(tmp_path):
+    invalid_values = {
+        "mode": "FRESH_PROCESS_TEMPORARY_WORKSPACE",
+        "process_isolated": False,
+        "containerized": False,
+        "network_disabled": False,
+        "root_filesystem_read_only": False,
+        "capabilities_dropped": False,
+        "non_root_uid": 0,
+        "resource_limits": {"pids": 64, "memory": "512m", "cpus": 1},
+        "image_id": "sha256:invalid",
+        "workspace_ephemeral": False,
+        "cwd_isolated": False,
+        "home_isolated": False,
+        "tmp_isolated": False,
+        "sandbox": True,
+        "container_restrictions_verified": False,
+        "kernel_isolation": "VM",
+    }
+
+    for field, invalid_value in invalid_values.items():
+        case_root = tmp_path / field
+        row = _valid_row_with_artifacts(case_root)
+        run = row["repetitions"][0]
+        environment_reference = run["artifacts"]["environment"]
+        environment_path = case_root / environment_reference["path"]
+        environment = json.loads(environment_path.read_text(encoding="utf-8"))
+        environment["isolation"][field] = invalid_value
+        _rewrite_run_artifact(run, case_root, "environment", environment)
+
+        independent = independently_validate_case(row, case_root)
+        row["independent_validation"] = independent
+        errors = _validate_row(row, case_root)
+
+        assert independent["status"] == "FAIL", field
+        assert "restricted-docker-profile-not-proven" in independent["findings"], field
+        assert "clean-state-isolation-not-proven" in errors, field
+
+
 def test_primary_and_independent_validators_reject_image_id_drift_within_five_runs(tmp_path):
     row = _valid_row_with_artifacts(tmp_path)
     run = row["controls"][0]
