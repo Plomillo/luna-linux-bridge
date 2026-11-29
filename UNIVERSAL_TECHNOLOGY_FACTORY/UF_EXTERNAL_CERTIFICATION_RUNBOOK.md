@@ -24,7 +24,7 @@ Build it from the exact reviewed source revision:
 ```sh
 python UNIVERSAL_TECHNOLOGY_FACTORY/tools/package_uf_g23_validator_distribution.py \
   --root UNIVERSAL_TECHNOLOGY_FACTORY \
-  --output /secure-output/uf-g23-validator-distribution.zip \\
+  --output /secure-output/uf-g23-validator-distribution.zip \
   --source-commit <40_HEX_SOURCE_COMMIT>
 sha256sum /secure-output/uf-g23-validator-distribution.zip
 ```
