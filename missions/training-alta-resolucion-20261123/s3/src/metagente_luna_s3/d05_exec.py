@@ -1034,6 +1034,42 @@ except MemoryError:
             "service_path": service_path, "state_path": state_path,
             "logs": logs, "logs_sha256": log_sha256,
         }
+    if case_id == "MGL5-INF-0230":
+        unit = fixture.get("unit", "demo.service")
+        start_us = fixture.get("start_us", 1_000_000)
+        end_us = fixture.get("end_us", 3_000_000)
+        entries = fixture.get("entries", [])
+        if (not isinstance(unit, str) or re.fullmatch(r"[A-Za-z0-9_.@:-]{1,128}", unit) is None
+                or not isinstance(start_us, int) or isinstance(start_us, bool)
+                or not isinstance(end_us, int) or isinstance(end_us, bool)
+                or start_us > end_us):
+            return {"case_id": case_id, "variant": variant, "rejected": True, "reason": "invalid_time_window", "journal_backend": "structured-fixture", "selected_entries": [], "entry_count": 0}
+        valid_entries = (
+            isinstance(entries, list) and bool(entries)
+            and all(
+                isinstance(item, dict)
+                and isinstance(item.get("timestamp_us"), int) and not isinstance(item.get("timestamp_us"), bool)
+                and isinstance(item.get("priority"), int) and not isinstance(item.get("priority"), bool)
+                and 0 <= item["priority"] <= 7
+                and isinstance(item.get("unit"), str)
+                and isinstance(item.get("message"), str)
+                for item in entries
+            )
+        )
+        if not valid_entries:
+            return {"case_id": case_id, "variant": variant, "rejected": True, "reason": "malformed_journal_fixture", "journal_backend": "structured-fixture", "selected_entries": [], "entry_count": 0}
+        selected = [
+            {"timestamp_us": item["timestamp_us"], "priority": item["priority"], "unit": item["unit"], "message": item["message"]}
+            for item in entries
+            if item["unit"] == unit and start_us <= item["timestamp_us"] <= end_us
+        ]
+        selected.sort(key=lambda item: item["timestamp_us"])
+        return {
+            "case_id": case_id, "variant": variant, "rejected": False,
+            "journal_backend": "structured-fixture", "unit": unit,
+            "start_us": start_us, "end_us": end_us,
+            "selected_entries": selected, "entry_count": len(selected),
+        }
     if case_id == "MGL5-INF-0231":
         delay_ms = fixture.get("delay_ms", 250)
         task_id = fixture.get("task_id", "mgl5-inf-0231")

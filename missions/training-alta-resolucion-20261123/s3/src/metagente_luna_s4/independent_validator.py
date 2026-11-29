@@ -229,6 +229,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         "d05-0248-negative", "d05-0248-boundary",
         "d05-0235-negative", "d05-0235-boundary",
         "d05-0231-negative", "d05-0231-boundary",
+        "d05-0230-negative", "d05-0230-boundary",
         "d05-0228-negative", "d05-0228-boundary",
         "d05-0246-negative", "d05-0246-boundary",
         "d05-0223-negative", "d05-0223-boundary",
@@ -320,6 +321,11 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             if variant == "negative":
                 return observed.get("rejected") is True and observed.get("reason") == "unauthorized_service_fixture" and observed.get("process_spawned") is False
             return observed.get("authorized") is True and observed.get("process_spawned") is True and observed.get("restart_performed") is True and observed.get("health_before") is True and observed.get("health_after") is True and observed.get("service_manager") == "owned-child-supervisor" and len(observed.get("logs", [])) == 5
+        if case_id == "MGL5-INF-0230":
+            if variant == "negative":
+                return observed.get("rejected") is True and observed.get("reason") == "invalid_time_window" and observed.get("entry_count") == 0
+            selected = observed.get("selected_entries", [])
+            return observed.get("journal_backend") == "structured-fixture" and observed.get("entry_count") == 1 and len(selected) == 1 and selected[0].get("timestamp_us") == 2000000 and selected[0].get("priority") == 4 and selected[0].get("message") == "worker warning"
         if case_id == "MGL5-INF-0231":
             if variant == "negative":
                 return observed.get("rejected") is True and observed.get("reason") == "invalid_schedule_window" and observed.get("task_spawned") is False

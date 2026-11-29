@@ -602,6 +602,8 @@ def _build() -> None:
     _add("MGL5-INF-0234", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0234","variant":"boundary","fixture":{"path_order":["first"],"seed":234,"boundary":True}}, "d05-0234-boundary")
     _add("MGL5-INF-0228", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0228","variant":"negative","fixture":{"authorized":False,"health_status":200,"seed":228}}, "d05-0228-negative")
     _add("MGL5-INF-0228", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0228","variant":"boundary","fixture":{"authorized":True,"health_status":200,"seed":228,"boundary":True}}, "d05-0228-boundary")
+    _add("MGL5-INF-0230", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0230","variant":"negative","fixture":{"unit":"demo.service","start_us":3000000,"end_us":2000000,"entries":[{"timestamp_us":2000000,"priority":4,"unit":"demo.service","message":"worker warning"}],"seed":230}}, "d05-0230-negative")
+    _add("MGL5-INF-0230", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0230","variant":"boundary","fixture":{"unit":"demo.service","start_us":2000000,"end_us":2000000,"entries":[{"timestamp_us":2000000,"priority":4,"unit":"demo.service","message":"worker warning"},{"timestamp_us":1999999,"priority":6,"unit":"demo.service","message":"before boundary"}],"seed":230,"boundary":True}}, "d05-0230-boundary")
     _add("MGL5-INF-0231", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0231","variant":"negative","fixture":{"delay_ms":-1,"task_id":"mgl5-inf-0231","task_exit_code":0,"seed":231}}, "d05-0231-negative")
     _add("MGL5-INF-0231", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0231","variant":"boundary","fixture":{"delay_ms":100,"task_id":"mgl5-inf-0231","task_exit_code":0,"seed":231,"boundary":True}}, "d05-0231-boundary")
     _add("MGL5-INF-0235", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0235","variant":"negative","fixture":{"libraries":["../libc.so.6"],"seed":235}}, "d05-0235-negative")
@@ -794,6 +796,11 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
             if variant == "negative":
                 return observed.get("rejected") is True and observed.get("reason") == "unauthorized_service_fixture" and observed.get("process_spawned") is False
             return observed.get("authorized") is True and observed.get("process_spawned") is True and observed.get("restart_performed") is True and observed.get("health_before") is True and observed.get("health_after") is True and observed.get("service_manager") == "owned-child-supervisor" and len(observed.get("logs", [])) == 5
+        if case_id == "MGL5-INF-0230":
+            if variant == "negative":
+                return observed.get("rejected") is True and observed.get("reason") == "invalid_time_window" and observed.get("entry_count") == 0
+            selected = observed.get("selected_entries", [])
+            return observed.get("journal_backend") == "structured-fixture" and observed.get("entry_count") == 1 and len(selected) == 1 and selected[0].get("timestamp_us") == 2000000 and selected[0].get("priority") == 4 and selected[0].get("message") == "worker warning"
         if case_id == "MGL5-INF-0231":
             if variant == "negative":
                 return observed.get("rejected") is True and observed.get("reason") == "invalid_schedule_window" and observed.get("task_spawned") is False

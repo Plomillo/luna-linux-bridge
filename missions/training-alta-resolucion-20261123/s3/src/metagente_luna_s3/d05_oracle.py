@@ -283,6 +283,31 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
         Path(state_path).unlink(missing_ok=True)
         Path(service_path).unlink(missing_ok=True)
         return {"ok": ok, "method": "independent process-liveness, Unix-socket health check, and restart-log hash"}
+    if case_id == "MGL5-INF-0230":
+        fixture = arguments.get("fixture", {})
+        unit = fixture.get("unit", "demo.service")
+        start_us = fixture.get("start_us", 1_000_000)
+        end_us = fixture.get("end_us", 3_000_000)
+        entries = fixture.get("entries", [])
+        expected = sorted(
+            [
+                {"timestamp_us": item["timestamp_us"], "priority": item["priority"], "unit": item["unit"], "message": item["message"]}
+                for item in entries
+                if item.get("unit") == unit and start_us <= item.get("timestamp_us", -1) <= end_us
+            ],
+            key=lambda item: item["timestamp_us"],
+        )
+        ok = (
+            observed.get("rejected") is False
+            and observed.get("journal_backend") == "structured-fixture"
+            and observed.get("unit") == unit
+            and observed.get("start_us") == start_us
+            and observed.get("end_us") == end_us
+            and observed.get("selected_entries") == expected
+            and observed.get("entry_count") == len(expected)
+            and all(set(item) == {"timestamp_us", "priority", "unit", "message"} for item in expected)
+        )
+        return {"ok": ok, "method": "independent structured-journal unit/time-window filter and field-preservation check"}
     if case_id == "MGL5-INF-0231":
         import hashlib
         import json
