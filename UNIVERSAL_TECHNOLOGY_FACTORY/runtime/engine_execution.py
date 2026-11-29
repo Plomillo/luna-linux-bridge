@@ -1822,7 +1822,26 @@ def _execute_m03(payload: dict[str, Any], mission_id: str, authorization: Any) -
                 raise EngineExecutionError("M03 binding source has not executed in dependency order")
             value = _m03_pointer(source_receipt, binding["source_path"])
             _m03_set_pointer(component_payload, binding["target_path"], value)
-        child = execute_engine(engine_id, mission_id, component_payload, authorization)
+        try:
+            child = execute_engine(engine_id, mission_id, component_payload, authorization)
+        except EngineExecutionError as exc:
+            child = {
+                "schema_version": "1.0",
+                "mission_id": mission_id,
+                "engine_id": engine_id,
+                "authorization_id": authorization.get("authorization_id"),
+                "execution_mode": "BOUNDED_IN_PROCESS_NO_SUBPROCESS",
+                "execution_authorized": True,
+                "certification_status": "NOT_CERTIFIED",
+                "input_sha256": _canonical_hash(component_payload),
+                "result": {
+                    "engine_id": engine_id,
+                    "result": "FAIL",
+                    "error_type": "ENGINE_EXECUTION_REJECTED",
+                    "error": str(exc),
+                },
+            }
+            child["receipt_sha256"] = _canonical_hash(child)
         status = _m03_result_status(child)
         component_receipts[component_id] = child
         execution_order.append({
