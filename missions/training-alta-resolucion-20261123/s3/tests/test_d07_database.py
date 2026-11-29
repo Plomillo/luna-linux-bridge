@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from metagente_luna_s3.d07_advanced_exec import advanced_database_probe
 from metagente_luna_s3.d07_advanced_oracle import advanced_database_oracle
+from metagente_luna_s3.d07_storage_exec import storage_probe
+from metagente_luna_s3.d07_storage_oracle import storage_oracle
 from metagente_luna_s3.d07_database_exec import database_probe
 from metagente_luna_s3.d07_database_oracle import database_probe_oracle
 from metagente_luna_s4.controls import CONTROLS, _build as build_controls, accepts
@@ -16,8 +18,10 @@ _BASE_IDS = {
     "MGL5-INF-0305", "MGL5-INF-0306", "MGL5-INF-0307", "MGL5-INF-0309",
 }
 _ADVANCED_IDS = {f"MGL5-INF-{number:04d}" for number in range(310, 322)}
+_STORAGE_IDS = {"MGL5-INF-0325", "MGL5-INF-0335"}
 _BASE_CASES = [item for item in CASES if item["case_id"] in _BASE_IDS]
 _ADVANCED_CASES = [item for item in CASES if item["case_id"] in _ADVANCED_IDS]
+_STORAGE_CASES = [item for item in CASES if item["case_id"] in _STORAGE_IDS]
 
 
 
@@ -109,3 +113,35 @@ def test_d07_advanced_negative_and_boundary_controls_are_independently_adjudicat
             assert controls[kind]["accepted"] is True, case_id
             assert _independent_control_accepts(expect, observed, status) is True, case_id
             assert _independent_control_accepts(expect, observed, "BLOCKED") is False, case_id
+
+
+
+def test_d07_storage_plans_are_source_bound_and_deterministic():
+    assert {item["case_id"] for item in _STORAGE_CASES} == _STORAGE_IDS
+    for item in _STORAGE_CASES:
+        arguments = item["arguments"]
+        first = storage_probe(**arguments)
+        second = storage_probe(**arguments)
+        assert first == second, item["case_id"]
+        assert storage_oracle(arguments, first)["ok"] is True, item["case_id"]
+
+
+def test_d07_storage_negative_and_boundary_controls_are_independently_adjudicated():
+    rows = _run_d07_controls(_STORAGE_IDS)
+    for item in _STORAGE_CASES:
+        case_id = item["case_id"]
+        controls = rows[case_id]["controls"]
+        assert set(controls) == {"negative", "boundary"}
+        for kind in ("negative", "boundary"):
+            expect = CONTROLS[case_id][kind]["expect"]
+            observed = controls[kind]["observed"]
+            status = controls[kind]["execution_status"]
+            assert controls[kind]["accepted"] is True, case_id
+            assert accepts(expect, observed, status) is True
+            assert _independent_control_accepts(expect, observed, status) is True
+            assert _independent_control_accepts(expect, observed, "BLOCKED") is False
+
+
+def test_d07_storage_executor_rejects_wrong_seed_and_unknown_case():
+    assert storage_probe("MGL5-INF-0335", "normal", {"seed": 325})["rejected"] is True
+    assert storage_probe("MGL5-INF-0999", "normal", {"seed": 999})["rejected"] is True
