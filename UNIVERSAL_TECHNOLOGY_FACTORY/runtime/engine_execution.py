@@ -975,11 +975,15 @@ def _verify_m17_report_signature(report: dict[str, Any]) -> str:
     configured = os.environ.get("UF_M17_TRUSTED_RSA_KEYS")
     if not configured:
         raise EngineExecutionError("M17 trusted public keys are not configured out-of-band")
+    if len(configured) > 65536:
+        raise EngineExecutionError("M17 trusted-key configuration exceeds 64 KiB")
     try:
         trusted_keys = json.loads(configured, object_pairs_hook=lambda pairs: _unique_key_object(pairs))
     except (TypeError, json.JSONDecodeError) as exc:
         raise EngineExecutionError("M17 trusted public-key configuration is invalid JSON") from exc
-    if not isinstance(trusted_keys, dict) or key_id not in trusted_keys:
+    if not isinstance(trusted_keys, dict) or len(trusted_keys) > 32:
+        raise EngineExecutionError("M17 trust store must be an object with at most 32 keys")
+    if key_id not in trusted_keys:
         raise EngineExecutionError("M17 report signer is not in the out-of-band trust store")
     key = trusted_keys[key_id]
     if not isinstance(key, dict) or set(key) != {"n", "e"}:
