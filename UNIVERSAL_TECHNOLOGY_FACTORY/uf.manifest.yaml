@@ -1,0 +1,34 @@
+uf:
+  name: UNIVERSAL TECHNOLOGY FACTORY
+  acronym: UF
+  version: 1.0.0
+  design_status: approved
+  implementation_status: in_progress
+  certification_status: not_certified
+  project_isolation: required
+  architecture:
+    root_areas: 13
+    transversal_knowledge_registry: 1
+    repository_support_directories: 14
+    product_families: 14
+    specialized_interdisciplinary_engines: 27
+    knowledge_domains: 8
+    universal_contracts: 12
+    lifecycle_modalities: 5
+    initial_language_coverage_target: 560
+  identifiers:
+    axioms: AX-UF-0001..AX-UF-0084
+    families: F01..F14
+    engines: M01..M27
+    domains: D01..D08
+    contracts: C01..C12
+    modalities: O01..O05
+  policy:
+    no_silent_identifier_reassignment: true
+    no_silent_artifact_replacement: true
+    no_automatic_certification_propagation: true
+    evidence_required_for_capability_state_advancement: true
+    fail_closed_on_missing_critical_evidence: true
+  note: >
+    Registered targets and specified capabilities are not proof of implementation,
+    testing, validation, certification, or operational availability.

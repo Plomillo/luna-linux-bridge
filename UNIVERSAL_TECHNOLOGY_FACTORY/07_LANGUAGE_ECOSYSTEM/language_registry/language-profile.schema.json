@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uf.local/schemas/language-profile.schema.json",
+  "title": "UF Language Profile",
+  "type": "object",
+  "required": ["language_id", "name", "status"],
+  "properties": {
+    "language_id": {"type": "string", "pattern": "^[A-Z0-9][A-Z0-9._-]*$"},
+    "name": {"type": "string", "minLength": 1},
+    "linguist_type": {"type": ["string", "null"]},
+    "version": {"type": ["string", "null"]},
+    "compiler_or_interpreter": {"type": ["string", "null"]},
+    "runtime": {"type": ["string", "null"]},
+    "platforms": {"type": "array", "items": {"type": "string"}},
+    "status": {"enum": ["PROPOSED", "SPECIFIED", "IMPLEMENTED", "TESTED", "VALIDATED", "CERTIFIED", "OPERATIONAL"]},
+    "evidence_ref": {"type": ["string", "null"]},
+    "notes": {"type": "string"}
+  },
+  "additionalProperties": false
+}

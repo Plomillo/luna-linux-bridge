@@ -1,0 +1,40 @@
+{
+  "name": "UNIVERSAL TECHNOLOGY FACTORY",
+  "acronym": "UF",
+  "version": "1.0.0",
+  "design_status": "approved",
+  "implementation_status": "in_progress",
+  "certification_status": "not_certified",
+  "architecture": {
+    "root_areas": 13,
+    "transversal_knowledge_registry": 8,
+    "product_families": 14,
+    "interdisciplinary_engines": 27,
+    "knowledge_domains": 8,
+    "universal_contracts": 12,
+    "lifecycle_modalities": 5,
+    "initial_language_coverage_target": 560
+  },
+  "identifiers": {
+    "axioms": {"prefix": "AX-UF-", "first": 1, "last": 84},
+    "families": {"prefix": "F", "first": 1, "last": 14},
+    "engines": {"prefix": "M", "first": 1, "last": 27},
+    "domains": {"prefix": "D", "first": 1, "last": 8},
+    "contracts": {"prefix": "C", "first": 1, "last": 12},
+    "modalities": {"prefix": "O", "first": 1, "last": 5},
+    "root_areas": {"prefix": "A", "first": 1, "last": 13}
+  },
+  "policies": {
+    "project_isolation_required": true,
+    "no_silent_identifier_reassignment": true,
+    "no_silent_artifact_replacement": true,
+    "no_automatic_certification_propagation": true,
+    "evidence_required_for_state_advancement": true,
+    "fail_closed_on_missing_critical_evidence": true
+  },
+  "notes": [
+    "560 languages is an initial coverage target, not a claim of implemented support.",
+    "Specified capabilities are not proof of implementation or certification.",
+    "The interdisciplinary knowledge registry is transversal and does not add a fourteenth root area."
+  ]
+}

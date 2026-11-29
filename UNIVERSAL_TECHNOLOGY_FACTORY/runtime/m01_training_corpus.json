@@ -1,0 +1,1598 @@
+[
+  {
+    "sample_id": "tr-F01-CREATE",
+    "text": "Create a bootable Linux kernel initramfs root filesystem image; crear una imagen Linux arrancable con kernel initramfs y sistema raíz",
+    "intent": "CREATE",
+    "family": "F01",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F01-CREATE",
+    "text": "Generate the Linux startup image with kernel, initramfs and root filesystem; generar imagen de inicio Linux con kernel y sistema de archivos raíz",
+    "intent": "CREATE",
+    "family": "F01",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F01-VALIDATE",
+    "text": "Verify Linux kernel boot integrity and initramfs root filesystem startup; validar integridad de arranque del kernel Linux y del sistema raíz",
+    "intent": "VALIDATE",
+    "family": "F01",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F01-VALIDATE",
+    "text": "Test the boot sequence, kernel image and initramfs filesystem consistency; probar secuencia de arranque, imagen del kernel y sistema raíz",
+    "intent": "VALIDATE",
+    "family": "F01",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F01-INTEGRATE",
+    "text": "Connect existing kernel modules with the Linux initramfs boot sequence; integrar módulos de kernel existentes con secuencia de arranque initramfs",
+    "intent": "INTEGRATE",
+    "family": "F01",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F01-INTEGRATE",
+    "text": "Link prebuilt Linux kernel drivers to the existing boot image and startup scripts; enlazar controladores del kernel con imagen de arranque y scripts",
+    "intent": "INTEGRATE",
+    "family": "F01",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F01-DEPLOY",
+    "text": "Install and release the completed Linux kernel image on target hardware; instalar y publicar la imagen terminada de kernel Linux en hardware destino",
+    "intent": "DEPLOY",
+    "family": "F01",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F01-DEPLOY",
+    "text": "Install the completed bootable operating system image on the target machine; instalar imagen del sistema operativo en la máquina destino",
+    "intent": "DEPLOY",
+    "family": "F01",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F02-CREATE",
+    "text": "Develop a new software application, source package and command line program; desarrollar una aplicación de software, paquete fuente y programa CLI",
+    "intent": "CREATE",
+    "family": "F02",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F02-CREATE",
+    "text": "Author a new program, library and application service from source code; escribir un programa, biblioteca y servicio de aplicación desde código fuente",
+    "intent": "CREATE",
+    "family": "F02",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F02-VALIDATE",
+    "text": "Run software unit tests and verify application behavior against requirements; ejecutar pruebas unitarias y verificar comportamiento de aplicación",
+    "intent": "VALIDATE",
+    "family": "F02",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F02-VALIDATE",
+    "text": "Check program correctness with automated tests and inspect software test results; comprobar corrección del programa mediante pruebas automatizadas",
+    "intent": "VALIDATE",
+    "family": "F02",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F02-DIAGNOSE",
+    "text": "Debug software source code, trace application errors and repair failing module; depurar código fuente y corregir errores de módulo",
+    "intent": "DIAGNOSE",
+    "family": "F02",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F02-DIAGNOSE",
+    "text": "Find the root cause of a broken application, inspect stack traces and fix code; encontrar causa raíz de aplicación defectuosa y reparar código",
+    "intent": "DIAGNOSE",
+    "family": "F02",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F02-DEPLOY",
+    "text": "Release the tested software package and install the application on a server; publicar paquete probado e instalar aplicación en servidor",
+    "intent": "DEPLOY",
+    "family": "F02",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F02-DEPLOY",
+    "text": "Publish the finished application build and launch its service in production; publicar compilación terminada e iniciar servicio en producción",
+    "intent": "DEPLOY",
+    "family": "F02",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F03-CREATE",
+    "text": "Create a new machine learning classifier and neural network architecture; crear clasificador de aprendizaje automático y arquitectura de red neuronal",
+    "intent": "CREATE",
+    "family": "F03",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F03-CREATE",
+    "text": "Design a predictive artificial intelligence model and define its neural layers; diseñar modelo predictivo de inteligencia artificial y capas neuronales",
+    "intent": "CREATE",
+    "family": "F03",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F03-TRAIN",
+    "text": "Train neural network weights using labeled dataset and optimize model loss; entrenar pesos de red neuronal con datos etiquetados y optimizar pérdida",
+    "intent": "TRAIN",
+    "family": "F03",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F03-TRAIN",
+    "text": "Fit machine learning parameters with training samples and minimize prediction error; ajustar parámetros de aprendizaje automático y minimizar error",
+    "intent": "TRAIN",
+    "family": "F03",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F03-ANALYZE",
+    "text": "Analyze model predictions, dataset distributions and classifier performance; analizar predicciones del modelo y distribución de datos",
+    "intent": "ANALYZE",
+    "family": "F03",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F03-ANALYZE",
+    "text": "Inspect machine learning metrics, feature distributions and inference outputs; inspeccionar métricas de aprendizaje automático y resultados",
+    "intent": "ANALYZE",
+    "family": "F03",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F03-VALIDATE",
+    "text": "Evaluate held out model accuracy, recall and generalization quality; evaluar precisión del modelo y generalización con datos separados",
+    "intent": "VALIDATE",
+    "family": "F03",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F03-VALIDATE",
+    "text": "Measure classifier quality on unseen validation samples and compare model metrics; medir calidad del clasificador con muestras no vistas",
+    "intent": "VALIDATE",
+    "family": "F03",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F04-CREATE",
+    "text": "Create an autonomous software agent with task planning and tool selection; crear agente autónomo con planificación de tareas y selección de herramientas",
+    "intent": "CREATE",
+    "family": "F04",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F04-CREATE",
+    "text": "Develop an intelligent agent that plans objectives and chooses authorized tools; desarrollar agente inteligente que planifica objetivos y elige herramientas",
+    "intent": "CREATE",
+    "family": "F04",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F04-INTEGRATE",
+    "text": "Connect existing agent tools and orchestrate their authorized execution; integrar herramientas existentes y orquestar ejecución autorizada",
+    "intent": "INTEGRATE",
+    "family": "F04",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F04-INTEGRATE",
+    "text": "Wire existing agent connectors into one controlled tool-calling workflow; conectar integraciones de agentes en un flujo controlado",
+    "intent": "INTEGRATE",
+    "family": "F04",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F04-VALIDATE",
+    "text": "Verify agent tool permissions, task results and execution trace; validar permisos de herramientas, resultados y trazabilidad",
+    "intent": "VALIDATE",
+    "family": "F04",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F04-VALIDATE",
+    "text": "Test agent decisions, authorization checks and tool execution receipts; probar decisiones del agente y recibos de ejecución",
+    "intent": "VALIDATE",
+    "family": "F04",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F04-DEPLOY",
+    "text": "Deploy the configured agent workflow to the production runtime; desplegar flujo del agente al runtime de producción",
+    "intent": "DEPLOY",
+    "family": "F04",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F04-DEPLOY",
+    "text": "Launch the autonomous agent service in its target execution environment; iniciar servicio de agente autónomo en entorno destino",
+    "intent": "DEPLOY",
+    "family": "F04",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F05-CREATE",
+    "text": "Create a conversational chatbot and dialogue interface for user messages; crear chatbot conversacional e interfaz de diálogo",
+    "intent": "CREATE",
+    "family": "F05",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F05-CREATE",
+    "text": "Develop a virtual assistant that handles conversation turns and user questions; desarrollar asistente virtual que procesa turnos y preguntas",
+    "intent": "CREATE",
+    "family": "F05",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F05-ANALYZE",
+    "text": "Analyze conversation turns, dialogue intents and user message patterns; analizar turnos conversacionales e intenciones de mensajes",
+    "intent": "ANALYZE",
+    "family": "F05",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F05-ANALYZE",
+    "text": "Inspect dialogue logs, conversational context and recurring user requests; inspeccionar registros de diálogo y contexto conversacional",
+    "intent": "ANALYZE",
+    "family": "F05",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F05-VALIDATE",
+    "text": "Test chatbot responses, conversation state and dialogue correctness; probar respuestas del chatbot y estado de conversación",
+    "intent": "VALIDATE",
+    "family": "F05",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F05-VALIDATE",
+    "text": "Verify assistant replies against expected dialogue outcomes and conversation rules; verificar respuestas del asistente y reglas de conversación",
+    "intent": "VALIDATE",
+    "family": "F05",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F05-DEPLOY",
+    "text": "Publish the chatbot service and enable the conversational endpoint; publicar servicio chatbot y habilitar endpoint conversacional",
+    "intent": "DEPLOY",
+    "family": "F05",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F05-DEPLOY",
+    "text": "Release the dialogue application and activate its public messaging interface; liberar aplicación de diálogo y activar interfaz de mensajes",
+    "intent": "DEPLOY",
+    "family": "F05",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F06-CREATE",
+    "text": "Create a structured dataset and knowledge repository from source records; crear conjunto de datos y repositorio de conocimiento estructurado",
+    "intent": "CREATE",
+    "family": "F06",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F06-CREATE",
+    "text": "Build a data collection and database from original information records; construir colección de datos y base de datos desde registros",
+    "intent": "CREATE",
+    "family": "F06",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F06-TRANSFORM",
+    "text": "Transform raw data records, normalize fields and convert dataset schema; transformar registros de datos, normalizar campos y convertir esquema",
+    "intent": "TRANSFORM",
+    "family": "F06",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F06-TRANSFORM",
+    "text": "Convert source datasets into a normalized table structure and map fields; convertir conjuntos de datos a tablas normalizadas y mapear campos",
+    "intent": "TRANSFORM",
+    "family": "F06",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F06-ANALYZE",
+    "text": "Profile database records, measure data quality and analyze distributions; perfilar registros de base de datos y analizar calidad",
+    "intent": "ANALYZE",
+    "family": "F06",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F06-ANALYZE",
+    "text": "Inspect data statistics, missing values and distribution patterns in a dataset; inspeccionar estadísticas y valores ausentes",
+    "intent": "ANALYZE",
+    "family": "F06",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F06-VALIDATE",
+    "text": "Validate data schemas, constraints and consistency across repository records; validar esquemas y consistencia de registros",
+    "intent": "VALIDATE",
+    "family": "F06",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F06-VALIDATE",
+    "text": "Check database constraints, field types and integrity of imported records; comprobar restricciones y tipos de campos",
+    "intent": "VALIDATE",
+    "family": "F06",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F07-CREATE",
+    "text": "Create a programming language grammar, tokenizer and compiler frontend; crear gramática de lenguaje, tokenizer y frontend de compilador",
+    "intent": "CREATE",
+    "family": "F07",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F07-CREATE",
+    "text": "Design a new language syntax, parser grammar and source compiler interface; diseñar sintaxis de lenguaje, gramática parser e interfaz de compilador",
+    "intent": "CREATE",
+    "family": "F07",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F07-TRANSFORM",
+    "text": "Translate source syntax into an intermediate representation and bytecode; traducir sintaxis fuente a representación intermedia y bytecode",
+    "intent": "TRANSFORM",
+    "family": "F07",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F07-TRANSFORM",
+    "text": "Convert program statements into an abstract syntax tree and executable instructions; convertir instrucciones a árbol sintáctico y bytecode",
+    "intent": "TRANSFORM",
+    "family": "F07",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F07-VALIDATE",
+    "text": "Validate parser grammar, syntax rules and compiler diagnostics; validar gramática del parser y reglas sintácticas",
+    "intent": "VALIDATE",
+    "family": "F07",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F07-VALIDATE",
+    "text": "Check language tokens, parsing errors and semantic constraints in source code; comprobar tokens, errores de análisis y restricciones semánticas",
+    "intent": "VALIDATE",
+    "family": "F07",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F07-DEPLOY",
+    "text": "Release the language runtime and install the compiler toolchain; publicar runtime del lenguaje e instalar toolchain",
+    "intent": "DEPLOY",
+    "family": "F07",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F07-DEPLOY",
+    "text": "Publish the compiler package and make the language execution environment available; publicar paquete compilador y habilitar entorno",
+    "intent": "DEPLOY",
+    "family": "F07",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F08-CREATE",
+    "text": "Create a cloud infrastructure environment with network and compute resources; crear infraestructura cloud con red y recursos de cómputo",
+    "intent": "CREATE",
+    "family": "F08",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F08-CREATE",
+    "text": "Design a new virtual network, server topology and cloud resource layout; diseñar red virtual, topología de servidores y recursos cloud",
+    "intent": "CREATE",
+    "family": "F08",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F08-INTEGRATE",
+    "text": "Connect existing containers, network services and cloud resource interfaces; integrar contenedores existentes y servicios de red",
+    "intent": "INTEGRATE",
+    "family": "F08",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F08-INTEGRATE",
+    "text": "Link deployed infrastructure components and connect service endpoints; enlazar componentes de infraestructura y conectar servicios",
+    "intent": "INTEGRATE",
+    "family": "F08",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F08-DEPLOY",
+    "text": "Provision the production cluster and deploy containers to nodes; aprovisionar cluster de producción y desplegar contenedores",
+    "intent": "DEPLOY",
+    "family": "F08",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F08-DEPLOY",
+    "text": "Launch the container cluster and release services into the target cloud; iniciar cluster de contenedores y publicar servicios",
+    "intent": "DEPLOY",
+    "family": "F08",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F08-VALIDATE",
+    "text": "Verify infrastructure configuration, network connectivity and resource health; validar configuración de infraestructura y conectividad",
+    "intent": "VALIDATE",
+    "family": "F08",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F08-VALIDATE",
+    "text": "Test cloud resource status, container readiness and network reachability; probar estado de recursos y conectividad de red",
+    "intent": "VALIDATE",
+    "family": "F08",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F09-ANALYZE",
+    "text": "Analyze security threats, inspect source code and scan software vulnerabilities; analizar amenazas y escanear vulnerabilidades del código",
+    "intent": "ANALYZE",
+    "family": "F09",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F09-ANALYZE",
+    "text": "Inspect the attack surface, source repository and security exposure indicators; inspeccionar superficie de ataque y exposición de seguridad",
+    "intent": "ANALYZE",
+    "family": "F09",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F09-VALIDATE",
+    "text": "Validate security controls, verify access boundaries and test defenses; validar controles de seguridad y límites de acceso",
+    "intent": "VALIDATE",
+    "family": "F09",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F09-VALIDATE",
+    "text": "Test authentication, permissions and protection controls against security requirements; probar autenticación, permisos y controles de protección",
+    "intent": "VALIDATE",
+    "family": "F09",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F09-DIAGNOSE",
+    "text": "Investigate security incidents, trace intrusion evidence and identify root cause; investigar incidentes y causa raíz de intrusión",
+    "intent": "DIAGNOSE",
+    "family": "F09",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F09-DIAGNOSE",
+    "text": "Trace a suspected compromise through logs and identify the vulnerability source; rastrear compromiso en registros e identificar vulnerabilidad",
+    "intent": "DIAGNOSE",
+    "family": "F09",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F09-DEPLOY",
+    "text": "Deploy hardened security policies and activate endpoint protection; desplegar políticas reforzadas y protección de endpoints",
+    "intent": "DEPLOY",
+    "family": "F09",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F09-DEPLOY",
+    "text": "Activate the hardened security configuration and release protective controls; activar configuración reforzada y controles defensivos",
+    "intent": "DEPLOY",
+    "family": "F09",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F10-CREATE",
+    "text": "Create a technical report, structured document and PDF manual; crear informe técnico, documento estructurado y manual PDF",
+    "intent": "CREATE",
+    "family": "F10",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F10-CREATE",
+    "text": "Write a formatted publication with sections, references and a document file; redactar publicación con secciones y referencias",
+    "intent": "CREATE",
+    "family": "F10",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F10-TRANSFORM",
+    "text": "Convert source document into formatted PDF and normalize typography; convertir documento fuente a PDF y normalizar tipografía",
+    "intent": "TRANSFORM",
+    "family": "F10",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F10-TRANSFORM",
+    "text": "Export the original report to another document format and adjust page layout; exportar informe original a otro formato y ajustar diseño",
+    "intent": "TRANSFORM",
+    "family": "F10",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F10-ANALYZE",
+    "text": "Analyze document content, extract references and summarize sections; analizar contenido documental y extraer referencias",
+    "intent": "ANALYZE",
+    "family": "F10",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F10-ANALYZE",
+    "text": "Review a technical text, identify key passages and extract bibliography data; revisar texto técnico y extraer bibliografía",
+    "intent": "ANALYZE",
+    "family": "F10",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F10-VALIDATE",
+    "text": "Check document citations, formatting rules and publication requirements; validar citas, formato y requisitos editoriales",
+    "intent": "VALIDATE",
+    "family": "F10",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F10-VALIDATE",
+    "text": "Verify the report structure, references and typography against the style guide; verificar estructura, referencias y tipografía",
+    "intent": "VALIDATE",
+    "family": "F10",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F11-CREATE",
+    "text": "Create an automated workflow with event triggers and scheduled actions; crear flujo automatizado con eventos y acciones programadas",
+    "intent": "CREATE",
+    "family": "F11",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F11-CREATE",
+    "text": "Build an automation process that reacts to events and executes tasks; construir proceso automático que responde a eventos",
+    "intent": "CREATE",
+    "family": "F11",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F11-INTEGRATE",
+    "text": "Connect existing automation services, event sources and workflow steps; integrar servicios existentes y fuentes de eventos",
+    "intent": "INTEGRATE",
+    "family": "F11",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F11-INTEGRATE",
+    "text": "Link the current event broker, task scheduler and automation connectors; enlazar broker de eventos, planificador y conectores",
+    "intent": "INTEGRATE",
+    "family": "F11",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F11-DEPLOY",
+    "text": "Deploy scheduled automation jobs and activate workflow triggers; desplegar tareas programadas y activar disparadores",
+    "intent": "DEPLOY",
+    "family": "F11",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F11-DEPLOY",
+    "text": "Publish the automation schedule and start its event-driven execution; publicar programación y comenzar ejecución automática",
+    "intent": "DEPLOY",
+    "family": "F11",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F11-VALIDATE",
+    "text": "Validate automation transitions, event delivery and workflow outcomes; validar transiciones y resultados de automatización",
+    "intent": "VALIDATE",
+    "family": "F11",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F11-VALIDATE",
+    "text": "Test event routing, scheduled runs and expected workflow completion; probar enrutamiento de eventos y finalización",
+    "intent": "VALIDATE",
+    "family": "F11",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F12-CREATE",
+    "text": "Create a composite product from several software modules and APIs; crear producto compuesto con módulos de software y APIs",
+    "intent": "CREATE",
+    "family": "F12",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F12-CREATE",
+    "text": "Develop a unified solution that combines multiple product components; desarrollar solución unificada que combina componentes",
+    "intent": "CREATE",
+    "family": "F12",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F12-INTEGRATE",
+    "text": "Integrate existing modules, connectors and API contracts into one system; integrar módulos existentes, conectores y contratos API",
+    "intent": "INTEGRATE",
+    "family": "F12",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F12-INTEGRATE",
+    "text": "Connect the existing services and compatible interfaces into a single product; conectar servicios existentes e interfaces compatibles",
+    "intent": "INTEGRATE",
+    "family": "F12",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F12-VALIDATE",
+    "text": "Verify component compatibility, interface versions and integration behavior; validar compatibilidad y comportamiento de interfaces",
+    "intent": "VALIDATE",
+    "family": "F12",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F12-VALIDATE",
+    "text": "Test API contracts, module versions and cross-component data exchange; probar contratos API y comunicación entre módulos",
+    "intent": "VALIDATE",
+    "family": "F12",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F12-DEPLOY",
+    "text": "Release the integrated product and provision its runtime environment; publicar producto integrado y aprovisionar entorno",
+    "intent": "DEPLOY",
+    "family": "F12",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F12-DEPLOY",
+    "text": "Launch the combined application and activate its connected services; iniciar aplicación combinada y activar servicios",
+    "intent": "DEPLOY",
+    "family": "F12",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F13-CREATE",
+    "text": "Design an electronic circuit board and hardware device components; diseñar placa de circuito y componentes de dispositivo",
+    "intent": "CREATE",
+    "family": "F13",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F13-CREATE",
+    "text": "Create a hardware design with electronic parts, board layout and device assembly; crear diseño de hardware con partes electrónicas",
+    "intent": "CREATE",
+    "family": "F13",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F13-ANALYZE",
+    "text": "Analyze hardware component specifications, power budgets and circuit diagrams; analizar especificaciones de hardware y diagramas de circuito",
+    "intent": "ANALYZE",
+    "family": "F13",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F13-ANALYZE",
+    "text": "Inspect electronic schematics, component ratings and electrical resource requirements; inspeccionar esquemas y valores eléctricos",
+    "intent": "ANALYZE",
+    "family": "F13",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F13-VALIDATE",
+    "text": "Test electronic board connectivity, component tolerances and device operation; probar conectividad de placa y tolerancias",
+    "intent": "VALIDATE",
+    "family": "F13",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F13-VALIDATE",
+    "text": "Verify hardware interfaces, electrical measurements and board functionality; verificar interfaces de hardware y mediciones",
+    "intent": "VALIDATE",
+    "family": "F13",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F13-DEPLOY",
+    "text": "Manufacture and assemble the hardware device for field installation; fabricar y ensamblar dispositivo para instalación",
+    "intent": "DEPLOY",
+    "family": "F13",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F13-DEPLOY",
+    "text": "Build the physical unit, install electronic components and prepare device release; montar unidad física e instalar componentes",
+    "intent": "DEPLOY",
+    "family": "F13",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F14-CREATE",
+    "text": "Create image, audio and video multimedia assets from source material; crear recursos multimedia de imagen audio y video",
+    "intent": "CREATE",
+    "family": "F14",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F14-CREATE",
+    "text": "Generate visual graphics, sound recordings and video media files; generar gráficos, grabaciones de sonido y archivos de video",
+    "intent": "CREATE",
+    "family": "F14",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F14-TRANSFORM",
+    "text": "Convert image formats, normalize audio and transcode video streams; convertir formatos de imagen y audio y transcodificar video",
+    "intent": "TRANSFORM",
+    "family": "F14",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F14-TRANSFORM",
+    "text": "Edit and convert multimedia files into the required output format; editar y convertir archivos multimedia al formato requerido",
+    "intent": "TRANSFORM",
+    "family": "F14",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F14-ANALYZE",
+    "text": "Analyze image pixels, audio waveforms and video container metadata; analizar pixeles y forma de onda y metadatos de video",
+    "intent": "ANALYZE",
+    "family": "F14",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F14-ANALYZE",
+    "text": "Inspect visual dimensions, sound samples and audiovisual stream properties; inspeccionar dimensiones y propiedades audiovisuales",
+    "intent": "ANALYZE",
+    "family": "F14",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F14-VALIDATE",
+    "text": "Validate image dimensions, audio sample format and video container integrity; validar dimensiones y formato de audio y video",
+    "intent": "VALIDATE",
+    "family": "F14",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F14-VALIDATE",
+    "text": "Check media headers, sample rates and video stream structure for consistency; comprobar cabeceras de medios y estructura de video",
+    "intent": "VALIDATE",
+    "family": "F14",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr-F01-CREATE-ES-02",
+    "text": "Necesito fabricar un entorno Linux con kernel initramfs y sistema raíz que pueda iniciar desde cero",
+    "intent": "CREATE",
+    "family": "F01",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va-F01-CREATE-ES-02",
+    "text": "Quiero construir un sistema operativo Linux arrancable con kernel y archivo initramfs",
+    "intent": "CREATE",
+    "family": "F01",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F01-CREATE",
+    "text": "Build a fresh Linux boot environment from kernel sources, initramfs and root filesystem; construir desde cero entorno de arranque Linux con kernel, initramfs y sistema raíz",
+    "intent": "CREATE",
+    "family": "F01",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F01-CREATE",
+    "text": "Generate a new Linux startup image from source components and assemble the root filesystem; generar nueva imagen de inicio Linux y ensamblar sistema raíz",
+    "intent": "CREATE",
+    "family": "F01",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F01-VALIDATE",
+    "text": "Check that the Linux boot image starts correctly and that kernel and initramfs match; comprobar que la imagen Linux inicia y que kernel e initramfs son compatibles",
+    "intent": "VALIDATE",
+    "family": "F01",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F01-VALIDATE",
+    "text": "Confirm kernel startup, root filesystem integrity and initramfs archive consistency; confirmar arranque del kernel e integridad del sistema raíz",
+    "intent": "VALIDATE",
+    "family": "F01",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F01-INTEGRATE",
+    "text": "Join pre-existing Linux kernel drivers, boot scripts and initramfs components into one image; unir controladores Linux existentes y scripts de inicio en una imagen",
+    "intent": "INTEGRATE",
+    "family": "F01",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F01-INTEGRATE",
+    "text": "Wire existing boot modules and startup hooks into the current kernel image; conectar módulos de arranque y hooks existentes con la imagen",
+    "intent": "INTEGRATE",
+    "family": "F01",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F01-DEPLOY",
+    "text": "Release the completed Linux boot artifact to the target device as a finished package; publicar el artefacto de arranque Linux terminado como paquete",
+    "intent": "DEPLOY",
+    "family": "F01",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F01-DEPLOY",
+    "text": "Publish the ready kernel and rootfs image as a finished package for target hardware; publicar imagen de kernel y rootfs como paquete terminado para hardware",
+    "intent": "DEPLOY",
+    "family": "F01",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F02-CREATE",
+    "text": "Write a new application package, executable program and reusable software library; escribir paquete de aplicación, programa ejecutable y biblioteca",
+    "intent": "CREATE",
+    "family": "F02",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F02-CREATE",
+    "text": "Implement a fresh software service from source files and generate its build output; implementar servicio nuevo desde código fuente",
+    "intent": "CREATE",
+    "family": "F02",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F02-VALIDATE",
+    "text": "Check the application against unit tests, expected outputs and software requirements; comprobar aplicación con pruebas unitarias y requisitos",
+    "intent": "VALIDATE",
+    "family": "F02",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F02-VALIDATE",
+    "text": "Verify program behavior, test assertions and package correctness before release; verificar comportamiento y corrección del paquete",
+    "intent": "VALIDATE",
+    "family": "F02",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F02-DIAGNOSE",
+    "text": "Trace a software crash, inspect stack frames and repair the failing source module; rastrear caída de software y reparar módulo fuente",
+    "intent": "DIAGNOSE",
+    "family": "F02",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F02-DIAGNOSE",
+    "text": "Investigate an application defect, locate the faulty function and correct the implementation; investigar defecto y corregir función",
+    "intent": "DIAGNOSE",
+    "family": "F02",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F02-DEPLOY",
+    "text": "Install the tested application package on a server and publish the running service; instalar paquete probado en servidor y publicar servicio",
+    "intent": "DEPLOY",
+    "family": "F02",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F02-DEPLOY",
+    "text": "Release the completed software build to its production host and activate the endpoint; liberar compilación y activar endpoint",
+    "intent": "DEPLOY",
+    "family": "F02",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F03-CREATE",
+    "text": "Design a new predictive model, neural architecture and machine learning classifier; diseñar modelo predictivo y clasificador de aprendizaje automático",
+    "intent": "CREATE",
+    "family": "F03",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F03-CREATE",
+    "text": "Build a fresh neural network model definition for a labeled prediction task; construir definición de red neuronal para predicción",
+    "intent": "CREATE",
+    "family": "F03",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F03-TRAIN",
+    "text": "Fit neural network parameters on labeled examples and reduce model prediction loss; ajustar parámetros de red neuronal con ejemplos etiquetados",
+    "intent": "TRAIN",
+    "family": "F03",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F03-TRAIN",
+    "text": "Optimize model weights through repeated training epochs and update learned parameters; optimizar pesos mediante épocas de entrenamiento",
+    "intent": "TRAIN",
+    "family": "F03",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F03-ANALYZE",
+    "text": "Inspect model outputs, feature importance and statistical behavior of the training dataset; inspeccionar salidas del modelo e importancia de características",
+    "intent": "ANALYZE",
+    "family": "F03",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F03-ANALYZE",
+    "text": "Profile prediction errors, data distributions and machine learning performance metrics; perfilar errores y métricas de aprendizaje automático",
+    "intent": "ANALYZE",
+    "family": "F03",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F03-VALIDATE",
+    "text": "Measure model generalization on unseen samples and verify accuracy and recall; medir generalización con muestras nuevas y verificar precisión",
+    "intent": "VALIDATE",
+    "family": "F03",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F03-VALIDATE",
+    "text": "Evaluate the trained classifier against held-out data and compare quality metrics; evaluar clasificador con datos reservados",
+    "intent": "VALIDATE",
+    "family": "F03",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F04-CREATE",
+    "text": "Author a new autonomous agent definition with goals, planning and controlled tool use; crear definición de agente autónomo con objetivos y herramientas",
+    "intent": "CREATE",
+    "family": "F04",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F04-CREATE",
+    "text": "Build an intelligent task agent with explicit policies and an executable workflow; construir agente de tareas con políticas explícitas",
+    "intent": "CREATE",
+    "family": "F04",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F04-INTEGRATE",
+    "text": "Connect pre-existing agent tools, adapters and authorized capabilities into one workflow; conectar herramientas y capacidades existentes en un flujo",
+    "intent": "INTEGRATE",
+    "family": "F04",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F04-INTEGRATE",
+    "text": "Combine existing agent connectors with the orchestration layer and execution policy; combinar conectores de agente y orquestación",
+    "intent": "INTEGRATE",
+    "family": "F04",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F04-VALIDATE",
+    "text": "Test agent decisions, tool permissions and recorded outcomes against its mission; probar decisiones y permisos del agente",
+    "intent": "VALIDATE",
+    "family": "F04",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F04-VALIDATE",
+    "text": "Verify the agent's execution trace, allowed tool calls and task completion evidence; verificar trazabilidad y llamadas permitidas",
+    "intent": "VALIDATE",
+    "family": "F04",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F04-DEPLOY",
+    "text": "Publish the configured agent workflow into its target runtime and activate it; publicar flujo de agente en runtime y activarlo",
+    "intent": "DEPLOY",
+    "family": "F04",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F04-DEPLOY",
+    "text": "Install the approved agent configuration in the production environment; instalar configuración aprobada",
+    "intent": "DEPLOY",
+    "family": "F04",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F05-CREATE",
+    "text": "Develop a new chatbot interface that manages dialogue, questions and conversation state; desarrollar interfaz chatbot y estado conversacional",
+    "intent": "CREATE",
+    "family": "F05",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F05-CREATE",
+    "text": "Build a conversational assistant with message handling and response flow; construir asistente conversacional",
+    "intent": "CREATE",
+    "family": "F05",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F05-ANALYZE",
+    "text": "Inspect dialogue transcripts, conversation context and recurring user intents; inspeccionar transcripciones e intenciones de usuario",
+    "intent": "ANALYZE",
+    "family": "F05",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F05-ANALYZE",
+    "text": "Study chat sessions and classify patterns across user messages; estudiar sesiones de chat y patrones",
+    "intent": "ANALYZE",
+    "family": "F05",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F05-VALIDATE",
+    "text": "Verify chatbot answers, follow-up behavior and dialogue state transitions; verificar respuestas y transiciones de diálogo",
+    "intent": "VALIDATE",
+    "family": "F05",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F05-VALIDATE",
+    "text": "Test conversational responses against expected user turns and response rules; probar respuestas frente a turnos esperados",
+    "intent": "VALIDATE",
+    "family": "F05",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F05-DEPLOY",
+    "text": "Release the chatbot endpoint and activate the conversation service for users; liberar endpoint chatbot y activar servicio",
+    "intent": "DEPLOY",
+    "family": "F05",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F05-DEPLOY",
+    "text": "Publish the conversational application and expose its messaging interface; publicar aplicación conversacional",
+    "intent": "DEPLOY",
+    "family": "F05",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F06-CREATE",
+    "text": "Build a new structured data repository from source tables and information records; construir repositorio estructurado desde tablas y registros",
+    "intent": "CREATE",
+    "family": "F06",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F06-CREATE",
+    "text": "Create a knowledge dataset with defined fields, records and database schema; crear conjunto de conocimiento con campos y esquema",
+    "intent": "CREATE",
+    "family": "F06",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F06-TRANSFORM",
+    "text": "Normalize imported records, convert column types and map fields into a target schema; normalizar registros y convertir tipos",
+    "intent": "TRANSFORM",
+    "family": "F06",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F06-TRANSFORM",
+    "text": "Reshape raw data into a canonical table layout and convert source formats; reorganizar datos y convertir formatos",
+    "intent": "TRANSFORM",
+    "family": "F06",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F06-ANALYZE",
+    "text": "Profile data quality, inspect missing fields and measure distributions in the dataset; perfilar calidad y valores ausentes",
+    "intent": "ANALYZE",
+    "family": "F06",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F06-ANALYZE",
+    "text": "Examine database statistics, field cardinality and record consistency; examinar estadísticas y cardinalidad",
+    "intent": "ANALYZE",
+    "family": "F06",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F06-VALIDATE",
+    "text": "Check database schema constraints, record consistency and data integrity; comprobar restricciones y consistencia",
+    "intent": "VALIDATE",
+    "family": "F06",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F06-VALIDATE",
+    "text": "Verify imported rows, required fields and type rules against the dataset contract; verificar filas y reglas de tipos",
+    "intent": "VALIDATE",
+    "family": "F06",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F07-CREATE",
+    "text": "Write a new programming language grammar, parser and compiler frontend; escribir gramática de lenguaje y parser",
+    "intent": "CREATE",
+    "family": "F07",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F07-CREATE",
+    "text": "Design a source language syntax and implement its lexical and parsing interface; diseñar sintaxis e implementar interfaz léxica",
+    "intent": "CREATE",
+    "family": "F07",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F07-TRANSFORM",
+    "text": "Translate source code into an abstract syntax tree and intermediate representation; traducir código fuente a árbol sintáctico",
+    "intent": "TRANSFORM",
+    "family": "F07",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F07-TRANSFORM",
+    "text": "Convert parsed language statements into bytecode or target instructions; convertir sentencias a bytecode",
+    "intent": "TRANSFORM",
+    "family": "F07",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F07-VALIDATE",
+    "text": "Check parser behavior, grammar rules and semantic errors in source programs; comprobar parser y errores semánticos",
+    "intent": "VALIDATE",
+    "family": "F07",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F07-VALIDATE",
+    "text": "Verify language syntax, type rules and compiler diagnostics against examples; verificar sintaxis y tipos",
+    "intent": "VALIDATE",
+    "family": "F07",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F07-DEPLOY",
+    "text": "Install the language compiler and publish its runtime toolchain; instalar compilador y publicar toolchain",
+    "intent": "DEPLOY",
+    "family": "F07",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F07-DEPLOY",
+    "text": "Release the compiler package and make its execution runtime available; liberar paquete compilador",
+    "intent": "DEPLOY",
+    "family": "F07",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F08-CREATE",
+    "text": "Design a new cloud platform with virtual networks, compute nodes and storage resources; diseñar plataforma cloud con redes y cómputo",
+    "intent": "CREATE",
+    "family": "F08",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F08-CREATE",
+    "text": "Create the infrastructure definition for a server cluster and service network; crear definición de infraestructura",
+    "intent": "CREATE",
+    "family": "F08",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F08-INTEGRATE",
+    "text": "Connect existing cloud services, container networks and resource interfaces; conectar servicios cloud existentes",
+    "intent": "INTEGRATE",
+    "family": "F08",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F08-INTEGRATE",
+    "text": "Combine deployed infrastructure modules and link their service endpoints; combinar módulos desplegados",
+    "intent": "INTEGRATE",
+    "family": "F08",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F08-DEPLOY",
+    "text": "Provision cloud nodes, launch the production cluster and release containers; aprovisionar nodos e iniciar cluster",
+    "intent": "DEPLOY",
+    "family": "F08",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F08-DEPLOY",
+    "text": "Install the approved service topology and activate production workloads; instalar topología y activar cargas",
+    "intent": "DEPLOY",
+    "family": "F08",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F08-VALIDATE",
+    "text": "Test cloud network routes, container health and infrastructure configuration; probar rutas y salud de contenedores",
+    "intent": "VALIDATE",
+    "family": "F08",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F08-VALIDATE",
+    "text": "Verify compute resources, service connectivity and cluster readiness; verificar recursos y conectividad",
+    "intent": "VALIDATE",
+    "family": "F08",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F09-ANALYZE",
+    "text": "Inspect application attack surfaces, security weaknesses and exposed services; inspeccionar superficie de ataque y debilidades",
+    "intent": "ANALYZE",
+    "family": "F09",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F09-ANALYZE",
+    "text": "Scan source artifacts and assess security risks across system components; escanear artefactos y evaluar riesgos",
+    "intent": "ANALYZE",
+    "family": "F09",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F09-VALIDATE",
+    "text": "Test access policies, authentication controls and security boundaries; probar políticas de acceso y autenticación",
+    "intent": "VALIDATE",
+    "family": "F09",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F09-VALIDATE",
+    "text": "Verify that protection rules prevent unauthorized access and unsafe operations; verificar reglas de protección",
+    "intent": "VALIDATE",
+    "family": "F09",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F09-DIAGNOSE",
+    "text": "Investigate a security breach, correlate audit logs and identify the intrusion cause; investigar brecha y causa de intrusión",
+    "intent": "DIAGNOSE",
+    "family": "F09",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F09-DIAGNOSE",
+    "text": "Trace suspicious activity through system events and locate the compromised component; rastrear actividad sospechosa",
+    "intent": "DIAGNOSE",
+    "family": "F09",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F09-DEPLOY",
+    "text": "Activate hardened access policies and publish the approved security configuration; activar políticas reforzadas",
+    "intent": "DEPLOY",
+    "family": "F09",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F09-DEPLOY",
+    "text": "Install the reviewed protection rules and enable endpoint security controls; instalar reglas y habilitar protección",
+    "intent": "DEPLOY",
+    "family": "F09",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F10-CREATE",
+    "text": "Write a new technical manual with structured chapters, references and a report file; redactar manual técnico con capítulos y referencias",
+    "intent": "CREATE",
+    "family": "F10",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F10-CREATE",
+    "text": "Produce a formatted publication from authored content and document sections; producir publicación formateada",
+    "intent": "CREATE",
+    "family": "F10",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F10-TRANSFORM",
+    "text": "Reformat an existing report, convert document types and normalize page layout; reformatear informe y convertir formato",
+    "intent": "TRANSFORM",
+    "family": "F10",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F10-TRANSFORM",
+    "text": "Export the source manuscript into a publication format and adjust typography; exportar manuscrito y ajustar tipografía",
+    "intent": "TRANSFORM",
+    "family": "F10",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F10-ANALYZE",
+    "text": "Review document sections, extract citations and identify key information; revisar secciones y extraer citas",
+    "intent": "ANALYZE",
+    "family": "F10",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F10-ANALYZE",
+    "text": "Inspect report contents, summarize evidence and index bibliography references; inspeccionar informe e indexar bibliografía",
+    "intent": "ANALYZE",
+    "family": "F10",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F10-VALIDATE",
+    "text": "Check citation integrity, heading hierarchy and document style compliance; comprobar citas y jerarquía",
+    "intent": "VALIDATE",
+    "family": "F10",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F10-VALIDATE",
+    "text": "Verify document layout, references and publication rules against the specification; verificar formato y referencias",
+    "intent": "VALIDATE",
+    "family": "F10",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F11-CREATE",
+    "text": "Build a new event-driven automation workflow with scheduled triggers and task steps; construir flujo automático por eventos",
+    "intent": "CREATE",
+    "family": "F11",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F11-CREATE",
+    "text": "Define an automated process that reacts to incoming events and executes actions; definir proceso automático",
+    "intent": "CREATE",
+    "family": "F11",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F11-INTEGRATE",
+    "text": "Connect existing automation connectors, event sources and workflow services; conectar conectores existentes",
+    "intent": "INTEGRATE",
+    "family": "F11",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F11-INTEGRATE",
+    "text": "Link current event producers and task services into one automation sequence; enlazar productores de eventos",
+    "intent": "INTEGRATE",
+    "family": "F11",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F11-DEPLOY",
+    "text": "Activate the scheduled workflow and publish its automated job definitions; activar flujo programado",
+    "intent": "DEPLOY",
+    "family": "F11",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F11-DEPLOY",
+    "text": "Release the automation plan and start its configured triggers; liberar plan automático",
+    "intent": "DEPLOY",
+    "family": "F11",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F11-VALIDATE",
+    "text": "Test event routing, workflow state changes and expected task completion; probar enrutamiento y estados",
+    "intent": "VALIDATE",
+    "family": "F11",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F11-VALIDATE",
+    "text": "Verify scheduled actions and event-triggered results against the workflow contract; verificar acciones programadas",
+    "intent": "VALIDATE",
+    "family": "F11",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F12-CREATE",
+    "text": "Design a new integrated software product from a set of component requirements; diseñar producto integrado desde requisitos",
+    "intent": "CREATE",
+    "family": "F12",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F12-CREATE",
+    "text": "Create the product shell, define modules and establish its API surface; crear producto y definir módulos",
+    "intent": "CREATE",
+    "family": "F12",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F12-INTEGRATE",
+    "text": "Combine existing services, API adapters and modules into one compatible system; combinar servicios y adaptadores existentes",
+    "intent": "INTEGRATE",
+    "family": "F12",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F12-INTEGRATE",
+    "text": "Connect the current application components through their declared interfaces; conectar componentes mediante interfaces",
+    "intent": "INTEGRATE",
+    "family": "F12",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F12-VALIDATE",
+    "text": "Test API compatibility, module versions and cross-service data contracts; probar compatibilidad API",
+    "intent": "VALIDATE",
+    "family": "F12",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F12-VALIDATE",
+    "text": "Verify that connected components exchange data according to their interface schemas; verificar intercambio de datos",
+    "intent": "VALIDATE",
+    "family": "F12",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F12-DEPLOY",
+    "text": "Release the integrated application bundle and activate its runtime services; liberar paquete integrado",
+    "intent": "DEPLOY",
+    "family": "F12",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F12-DEPLOY",
+    "text": "Install the completed product package and start the connected services; instalar producto e iniciar servicios",
+    "intent": "DEPLOY",
+    "family": "F12",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F13-CREATE",
+    "text": "Design a new electronic board layout with components and circuit connections; diseñar placa electrónica y conexiones",
+    "intent": "CREATE",
+    "family": "F13",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F13-CREATE",
+    "text": "Develop a hardware assembly plan with selected parts and board geometry; desarrollar plan de hardware",
+    "intent": "CREATE",
+    "family": "F13",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F13-ANALYZE",
+    "text": "Inspect circuit diagrams, component ratings and electrical power requirements; inspeccionar diagramas y potencia",
+    "intent": "ANALYZE",
+    "family": "F13",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F13-ANALYZE",
+    "text": "Evaluate hardware specifications, board topology and component characteristics; evaluar especificaciones",
+    "intent": "ANALYZE",
+    "family": "F13",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F13-VALIDATE",
+    "text": "Measure board signals, test component tolerances and verify device operation; medir señales y tolerancias",
+    "intent": "VALIDATE",
+    "family": "F13",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F13-VALIDATE",
+    "text": "Check hardware interfaces and electrical tests against the design limits; comprobar interfaces",
+    "intent": "VALIDATE",
+    "family": "F13",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F13-DEPLOY",
+    "text": "Assemble the physical device, install the board and prepare field deployment; ensamblar dispositivo",
+    "intent": "DEPLOY",
+    "family": "F13",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F13-DEPLOY",
+    "text": "Manufacture the approved hardware unit and prepare it for installation; fabricar unidad",
+    "intent": "DEPLOY",
+    "family": "F13",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F14-CREATE",
+    "text": "Produce new multimedia assets including graphics, sound and video files; producir recursos multimedia",
+    "intent": "CREATE",
+    "family": "F14",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F14-CREATE",
+    "text": "Generate visual, audio and video content from original media material; generar contenido audiovisual",
+    "intent": "CREATE",
+    "family": "F14",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F14-TRANSFORM",
+    "text": "Transcode media streams, convert image formats and normalize audio tracks; transcodificar medios",
+    "intent": "TRANSFORM",
+    "family": "F14",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F14-TRANSFORM",
+    "text": "Convert source audiovisual files into a target codec and media format; convertir archivos audiovisuales",
+    "intent": "TRANSFORM",
+    "family": "F14",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F14-ANALYZE",
+    "text": "Inspect image features, audio signal properties and video stream metadata; inspeccionar características y metadatos",
+    "intent": "ANALYZE",
+    "family": "F14",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F14-ANALYZE",
+    "text": "Measure media dimensions, waveform characteristics and container properties; medir dimensiones y forma de onda",
+    "intent": "ANALYZE",
+    "family": "F14",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr2-F14-VALIDATE",
+    "text": "Check media codecs, audio sample rates and video container integrity; comprobar codecs y contenedores",
+    "intent": "VALIDATE",
+    "family": "F14",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va2-F14-VALIDATE",
+    "text": "Verify image, sound and video outputs against the expected media specification; verificar recursos multimedia",
+    "intent": "VALIDATE",
+    "family": "F14",
+    "split": "VALIDATION"
+  },
+  {
+    "sample_id": "tr3-F01-CREATE",
+    "text": "Necesito construir desde cero un entorno Linux nuevo con kernel initramfs y sistema de archivos raíz; build a new Linux environment from scratch with its own kernel and initramfs",
+    "intent": "CREATE",
+    "family": "F01",
+    "split": "TRAIN"
+  },
+  {
+    "sample_id": "va3-F01-CREATE",
+    "text": "Quiero crear una instalación Linux nueva con su propio kernel y root filesystem; create a fresh Linux installation with a dedicated kernel and root filesystem",
+    "intent": "CREATE",
+    "family": "F01",
+    "split": "VALIDATION"
+  }
+]

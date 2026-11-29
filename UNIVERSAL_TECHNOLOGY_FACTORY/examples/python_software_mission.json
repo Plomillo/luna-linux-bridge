@@ -1,0 +1,20 @@
+{
+  "mission_id": "UF-PROJ-0002",
+  "title": "Universal Factory Sample CLI",
+  "objective": "A generated command-line application demonstrating the F02 software manufacturing adapter.",
+  "operation": "manufacture",
+  "product_families": [
+    "F02"
+  ],
+  "knowledge_domains": [
+    "D01"
+  ],
+  "acceptance_criteria": [
+    "The package exposes a CLI entry point",
+    "The generated metadata smoke test passes"
+  ],
+  "constraints": [
+    "Do not execute generated code during manufacturing",
+    "Do not claim product certification"
+  ]
+}

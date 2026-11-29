@@ -1,0 +1,242 @@
+name: UF specification validation
+
+on:
+  push:
+    branches:
+      - uf/axiomatic-foundation-v1
+    paths:
+      - "UNIVERSAL_TECHNOLOGY_FACTORY/**"
+      - ".github/workflows/uf-spec-validation.yml"
+  pull_request:
+    paths:
+      - "UNIVERSAL_TECHNOLOGY_FACTORY/**"
+      - ".github/workflows/uf-spec-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  specification-integrity:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install bounded M01 LSA runtime
+        run: python -m pip install --disable-pip-version-check "numpy==2.5.5"
+      - name: Provision digest-pinned Docker acceptance image
+        env:
+          UF_ACCEPTANCE_SANDBOX_IMAGE: python:3.12.16-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+        run: |
+          docker pull "$UF_ACCEPTANCE_SANDBOX_IMAGE"
+          docker image inspect "$UF_ACCEPTANCE_SANDBOX_IMAGE" >/dev/null
+          echo "UF_ACCEPTANCE_SANDBOX_IMAGE=$UF_ACCEPTANCE_SANDBOX_IMAGE" >> "$GITHUB_ENV"
+      - name: Validate UF specification
+        run: python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_spec.py
+      - name: Run specification tests
+        run: python -m unittest discover -s UNIVERSAL_TECHNOLOGY_FACTORY/tests -v
+      # Enforce semantic correctness and keep peak RSS below the 256 MiB ceiling.
+      - name: Run M01 semantic and memory acceptance
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m01_semantic.py
+          --evidence-out "$RUNNER_TEMP/uf-m01-semantic-acceptance.json"
+      - name: Upload M01 semantic acceptance evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m01-semantic-acceptance
+          path: ${{ runner.temp }}/uf-m01-semantic-acceptance.json
+          if-no-files-found: error
+      - name: Run M03 live capability resolution acceptance
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m03_runtime.py
+          --evidence-out "$RUNNER_TEMP/uf-m03-live-capability-resolution.json"
+      - name: Upload M03 capability resolution evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m03-live-capability-resolution
+          path: ${{ runner.temp }}/uf-m03-live-capability-resolution.json
+          if-no-files-found: error
+      - name: Run M06 real artifact lifecycle acceptance
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m06_lifecycle.py
+          --evidence-out "$RUNNER_TEMP/uf-m06-artifact-lifecycle.json"
+      - name: Upload M06 artifact lifecycle evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m06-artifact-lifecycle-acceptance
+          path: ${{ runner.temp }}/uf-m06-artifact-lifecycle.json
+          if-no-files-found: error
+      - name: Run M07 live isolated registered-tool acceptance
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m07_isolated_tool.py
+          --evidence-out "$RUNNER_TEMP/uf-m07-isolated-tool.json"
+      - name: Upload M07 isolated-tool evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m07-isolated-tool-acceptance
+          path: ${{ runner.temp }}/uf-m07-isolated-tool.json
+          if-no-files-found: error
+      - name: Run M07 isolated tool to M14 acceptance chain
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m07_m14_chain.py
+          --evidence-out "$RUNNER_TEMP/uf-m07-m14-chain-acceptance.json"
+      - name: Upload M07 to M14 cross-engine chain evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m07-m14-cross-engine-chain-acceptance
+          path: ${{ runner.temp }}/uf-m07-m14-chain-acceptance.json
+          if-no-files-found: error
+      - name: Run M15 security screen to M14 acceptance chain
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m15_m14_chain.py
+          --evidence-out "$RUNNER_TEMP/uf-m15-m14-chain-acceptance.json"
+      - name: Upload M15 to M14 cross-engine chain evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m15-m14-cross-engine-chain-acceptance
+          path: ${{ runner.temp }}/uf-m15-m14-chain-acceptance.json
+          if-no-files-found: error
+      - name: Run M11 interface contracts to M14 acceptance chain
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m11_m14_chain.py
+          --evidence-out "$RUNNER_TEMP/uf-m11-m14-chain-acceptance.json"
+      - name: Upload M11 to M14 cross-engine chain evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m11-m14-cross-engine-chain-acceptance
+          path: ${{ runner.temp }}/uf-m11-m14-chain-acceptance.json
+          if-no-files-found: error
+      - name: Run M08 reproducible training and holdout evaluation
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m08_training.py
+          --evidence-out "$RUNNER_TEMP/uf-m08-training-evaluation.json"
+      - name: Upload M08 training evaluation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m08-training-evaluation-acceptance
+          path: ${{ runner.temp }}/uf-m08-training-evaluation.json
+          if-no-files-found: error
+      - name: Run M09 F06 data ingestion and cross-engine integration acceptance
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m09_f06_integration.py
+          --evidence-out "$RUNNER_TEMP/uf-m09-f06-integration.json"
+      - name: Upload M09 data integration evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m09-f06-integration-acceptance
+          path: ${{ runner.temp }}/uf-m09-f06-integration.json
+          if-no-files-found: error
+      - name: Run systematic M01-M27 executed-test acceptance inventory
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m01_m27_executed_acceptance.py
+          --evidence-out "$RUNNER_TEMP/uf-m01-m27-executed-acceptance.json"
+      - name: Upload M01-M27 executed-test acceptance evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m01-m27-executed-test-acceptance
+          path: ${{ runner.temp }}/uf-m01-m27-executed-acceptance.json
+          if-no-files-found: error
+      - name: Run M09 validated dataset to M08 training chain acceptance
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m09_m08_chain.py
+          --evidence-out "$RUNNER_TEMP/uf-m09-m08-chain-acceptance.json"
+      - name: Upload M09 to M08 cross-engine chain evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m09-m08-cross-engine-chain-acceptance
+          path: ${{ runner.temp }}/uf-m09-m08-chain-acceptance.json
+          if-no-files-found: error
+      - name: Run M01 semantic classification to M02 planning chain
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m01_m02_chain.py
+          --evidence-out "$RUNNER_TEMP/uf-m01-m02-chain-acceptance.json"
+      - name: Upload M01 to M02 cross-engine chain evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m01-m02-cross-engine-chain-acceptance
+          path: ${{ runner.temp }}/uf-m01-m02-chain-acceptance.json
+          if-no-files-found: error
+      - name: Run M22 lexer to M23 compiler integration acceptance
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m22_m23_chain.py
+          --evidence-out "$RUNNER_TEMP/uf-m22-m23-chain-acceptance.json"
+      - name: Upload M22 to M23 cross-engine chain evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m22-m23-cross-engine-chain-acceptance
+          path: ${{ runner.temp }}/uf-m22-m23-chain-acceptance.json
+          if-no-files-found: error
+      - name: Run M13 regression evidence to M14 acceptance chain
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m13_m14_chain.py
+          --evidence-out "$RUNNER_TEMP/uf-m13-m14-chain-acceptance.json"
+      - name: Upload M13 to M14 cross-engine chain evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m13-m14-cross-engine-chain-acceptance
+          path: ${{ runner.temp }}/uf-m13-m14-chain-acceptance.json
+          if-no-files-found: error
+      - name: Run M03 M19-to-M20 live cross-engine chain acceptance
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m19_m20_chain.py
+          --evidence-out "$RUNNER_TEMP/uf-m19-m20-cross-engine-chain.json"
+      - name: Upload M19-M20 cross-engine chain evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m19-m20-cross-engine-chain-acceptance
+          path: ${{ runner.temp }}/uf-m19-m20-cross-engine-chain.json
+          if-no-files-found: error
+      - name: Run M21 dependency-pruning decision to M14 acceptance chain
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m21_m14_chain.py
+          --evidence-out "$RUNNER_TEMP/uf-m21-m14-chain-acceptance.json"
+      - name: Upload M21 to M14 cross-engine chain evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m21-m14-cross-engine-chain-acceptance
+          path: ${{ runner.temp }}/uf-m21-m14-chain-acceptance.json
+          if-no-files-found: error
+      - name: Install M05 kernel boot test dependencies
+        run: |
+          sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends qemu-system-x86 busybox-static
+          ls -lh /boot/vmlinuz-*
+          kernel="$(find /boot -maxdepth 1 -type f -name 'vmlinuz-*' | sort | tail -n 1)"
+          test -n "$kernel"
+          sudo cp "$kernel" "$RUNNER_TEMP/uf-m05-kernel"
+          sudo chmod 0644 "$RUNNER_TEMP/uf-m05-kernel"
+          echo "UF_M05_KERNEL_PATH=$RUNNER_TEMP/uf-m05-kernel" >> "$GITHUB_ENV"
+      - name: Run M05 kernel and initramfs boot acceptance
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m05_boot.py
+          --evidence-out "$RUNNER_TEMP/uf-m05-kernel-rootfs-boot.json"
+      - name: Upload M05 kernel boot evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m05-kernel-rootfs-boot-acceptance
+          path: ${{ runner.temp }}/uf-m05-kernel-rootfs-boot.json
+          if-no-files-found: error
+      - name: Run M04 complete software manufacturing acceptance
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m04_software.py
+          --evidence-out "$RUNNER_TEMP/uf-m04-software-acceptance.json"
+      - name: Upload M04 software manufacturing evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-m04-software-manufacturing-acceptance
+          path: ${{ runner.temp }}/uf-m04-software-acceptance.json
+          if-no-files-found: error
+      - name: Run live digest-pinned F02 acceptance
+        run: >-
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/run_f02_isolated_acceptance_smoke.py
+          --evidence-out "$RUNNER_TEMP/uf-live-f02-acceptance.json"
+      - name: Upload live isolated acceptance evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-live-digest-pinned-f02-acceptance
+          path: ${{ runner.temp }}/uf-live-f02-acceptance.json
+          if-no-files-found: error
