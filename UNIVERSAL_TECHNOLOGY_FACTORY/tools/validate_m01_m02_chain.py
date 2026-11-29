@@ -38,9 +38,11 @@ def semantic_payload(*, exact_boundary: bool = False, ambiguous_intent: bool = F
     encoder_sha = canonical_hash(encoder)
     if exact_boundary:
         aligned, competitor = [0.8, 0.6], [0.6, 0.8]
+        request_vector = [1.0, 0.0]
         thresholds = {"min_similarity": 0.8, "min_margin": 0.2}
     else:
         aligned, competitor = [1.0, 0.0], [0.0, 1.0]
+        request_vector = aligned
         thresholds = {"min_similarity": 0.5, "min_margin": 0.2}
     intent_competitor = aligned if ambiguous_intent else competitor
     prototypes = []
@@ -64,7 +66,7 @@ def semantic_payload(*, exact_boundary: bool = False, ambiguous_intent: bool = F
         "encoder": encoder,
         "request": {
             "text": "Build a Python software package",
-            "embedding": aligned,
+            "embedding": request_vector,
             "encoder_sha256": encoder_sha,
         },
         "prototypes": prototypes,
