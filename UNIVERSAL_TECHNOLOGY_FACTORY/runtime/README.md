@@ -393,3 +393,8 @@ The MP4 parser validates top-level and nested ISO-BMFF box boundaries, movie/med
 ## Independent pipeline readback
 
 After each registered family operation, orchestration reopens the persisted functional receipt and its declared output files with `runtime/independent_validation.py`. It verifies mission/operation authorization, receipt self-hash, output hashes/sizes, ZIP CRC and safe member paths, CPIO structure, strict JSON and SARIF 2.1.0 envelope. It emits `evidence/independent-validation-report.json`. This is an internal second implementation, not a third-party audit or semantic product certification.
+
+
+### F01 script-interpreter preflight hardening
+
+The initramfs builder parses a script `/init` shebang, enforces the Linux 256-byte interpreter-line bound, requires an absolute interpreter path, verifies that the interpreter is present as a regular rootfs file with an executable source mode, and preserves its executable bit in the archive. The manifest records the interpreter path. This closes the prior false-positive where a script with `#!/bin/sh` could pass despite `/bin/sh` being absent. It does not resolve the interpreter's own shared-library or runtime dependencies and does not establish bootability.
