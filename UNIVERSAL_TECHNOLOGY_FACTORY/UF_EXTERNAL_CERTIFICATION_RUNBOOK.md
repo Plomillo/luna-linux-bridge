@@ -73,7 +73,19 @@ The resulting receipt must state all of the following:
 - trusted G23 key ID matches the signed report;
 - `certification_status=NOT_CERTIFIED`.
 
-A receipt hash is an integrity check, not a substitute for a trusted execution identity. G24 must independently revalidate the G23 signature and exact manifest binding; it must not infer G23 validity solely from the supplied M17 receipt.
+The raw receipt has only a self-hash. A self-hash does not prove who executed M17. After the M17 runtime has terminated and no longer has access to the G23 private key, the G23 evaluator must attest the receipt in a separate signing step using the same G23 identity and key:
+
+```sh
+python attest_uf_m17_receipt.py \
+  --g23-report /secure-input/uf-g23-readback-signed.json \
+  --g23-trust-store /secure-input/m17-g23-trust-store.json \
+  --m17-attestation /secure-input/uf-m17-verification-receipt-attested.json \
+  --manifest /secure-input/uf-release-evidence-manifest.json \
+  --private-key /secure-keystore/uf-g23-private.pem \
+  --out /secure-output/uf-m17-verification-receipt-attested.json
+```
+
+The attestor verifies the G23 signature, candidate/manifest binding, M17 input hash, M17 receipt self-hash and key correspondence before signing. Keep the G23 private key away from the M17 execution environment. G24 consumes only the G23-signed M17 attestation; it does not infer provenance from an unsigned receipt.
 
 ## G24 independent review and separate certification
 
