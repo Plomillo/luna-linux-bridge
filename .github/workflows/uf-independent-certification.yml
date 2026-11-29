@@ -15,6 +15,8 @@ concurrency:
 
 jobs:
   authority-chain-preflight:
+    outputs:
+      ready: ${{ steps.preflight.outputs.ready }}
     if: >-
       ${{ github.event.workflow_run.conclusion == 'success' &&
           github.event.workflow_run.head_repository.full_name == github.repository &&
@@ -30,6 +32,7 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
       - name: Inspect activation, protected reviewers and required environment variables
+        id: preflight
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_API_URL: ${{ github.api_url }}
@@ -81,6 +84,7 @@ jobs:
               "activation_variable": "true" if activation else "unset_or_not_true",
               "reviewer_policy_status": policy.get("status", "UNAVAILABLE"),
               "reviewer_policy_exit_code": reviewer_rc,
+              "reviewer_policy_errors": policy.get("errors", []) if isinstance(policy.get("errors"), list) else [],
               "missing_environment_variables": missing,
               "secret_values_read": False,
               "private_keys_accessed": False,
@@ -91,6 +95,7 @@ jobs:
           )
           print(json.dumps(report, sort_keys=True))
           PY
+          echo "ready=$(jq -r '.status == "READY_FOR_G23" | tostring' "$RUNNER_TEMP/uf-authority-preflight/authority-chain-preflight.json")" >> "$GITHUB_OUTPUT"
       - name: Preserve authority-chain preflight evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -103,7 +108,8 @@ jobs:
   g23-independent-readback:
     needs: authority-chain-preflight
     if: >-
-      ${{ vars.UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED == 'true' &&
+      ${{ needs.authority-chain-preflight.outputs.ready == 'true' &&
+          vars.UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED == 'true' &&
           github.event.workflow_run.conclusion == 'success' &&
           github.event.workflow_run.head_repository.full_name == github.repository &&
           github.event.workflow_run.head_branch == 'main' }}
