@@ -401,3 +401,14 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Corrected the final automation receipt digest so it is computed after the artifact descriptor is included and excludes the previous digest.
 - Corrected pipeline execution-history artifact selection and MP4 timing fixture; classifier rejects numeric conversion overflow and enforces its configured epoch bound.
 - CI evidence: [UF run 46220088494](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46220088494), PASS; 183 tests passed; specification validator PASS, including the final cross-operation authorization-negative test. This tranche does not certify UF. External independent audit, complete specialized M01–M27 implementations, broader product acceptance and operational deployment remain separate gates.
+
+
+## F01 initramfs interpreter preflight — V1.1
+
+- Se corrigió una condición de falso positivo: un `/init` script podía aceptarse aunque el intérprete de su shebang no existiera dentro del rootfs.
+- Ahora se valida la longitud máxima de la línea de intérprete, UTF-8, ruta absoluta segura, presencia del archivo, tipo regular y bit ejecutable del intérprete.
+- El bit ejecutable del intérprete se conserva en el archivo newc y su ruta queda registrada en `initramfs-manifest.json`.
+- Controles negativos: intérprete ausente e intérprete sin permisos de ejecución. Control positivo: intérprete presente, regular y ejecutable.
+- GitHub Actions UF specification validation: [run 46222153235](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46222153235), PASS; 185 pruebas aprobadas.
+- Alcance: preflight del intérprete directo de scripts. No analiza dependencias transitivas, PT_INTERP/DT_NEEDED de ELF, kernel, módulos, init real ni arranque QEMU. `bootability_verified` permanece false.
+- Código y pruebas en commits de la rama `uf/axiomatic-foundation-v1`; no se modificó C05 ni `main`.
