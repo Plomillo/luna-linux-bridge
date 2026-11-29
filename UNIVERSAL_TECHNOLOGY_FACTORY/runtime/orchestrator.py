@@ -254,7 +254,7 @@ def run_product_pipeline(
         "result": receipt.get("result"),
         "authorization_id": receipt.get("authorization_id"),
         "functional_receipt_sha256": receipt.get("receipt_sha256"),
-        "artifact_path": artifact.get("path") if isinstance(artifact, dict) else None,
+        "artifact_path": primary_artifact.get("path") if isinstance(primary_artifact, dict) else None,
     })
     manifest_path = root / "project.manifest.json"
     fd, temporary_manifest = tempfile.mkstemp(prefix=".uf-manifest-", dir=root)
