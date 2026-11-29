@@ -7,7 +7,7 @@ import json
 import re
 from pathlib import Path
 
-from metagente_luna_s3.registry import REGISTRY
+from metagente_luna_s3.registry import REGISTRY, capability_oracle_ready
 from metagente_luna_s4.batch2 import CASES as BATCH2
 from metagente_luna_s4.batch3 import CASES as BATCH3
 from metagente_luna_s4.batch4 import CASES as BATCH4
@@ -82,8 +82,40 @@ def compile_plans() -> tuple[list[dict], dict]:
         if any(spec.get("capability_id") not in REGISTRY for spec in all_specs):
             skipped.append({"case_id": case_id, "reason": "CAPABILITY_NOT_REGISTERED"})
             continue
+        unavailable_oracle = next(
+            (
+                kind for kind, spec in zip(("normal", "negative", "boundary"), all_specs)
+                if not capability_oracle_ready(spec.get("capability_id"))
+            ),
+            None,
+        )
+        if unavailable_oracle is not None:
+            skipped.append({
+                "case_id": case_id,
+                "reason": f"{unavailable_oracle.upper()}_INDEPENDENT_ORACLE_UNAVAILABLE",
+            })
+            continue
         if not isinstance(normal.get("arguments"), dict):
             skipped.append({"case_id": case_id, "reason": "NORMAL_ARGUMENTS_MISSING"})
+            continue
+        incomplete_control = next(
+            (
+                (kind, control)
+                for kind, control in (("negative", controls["negative"]), ("boundary", controls["boundary"]))
+                if not isinstance(control.get("arguments"), dict)
+                or not isinstance(control.get("expect"), str)
+                or not control["expect"]
+            ),
+            None,
+        )
+        if incomplete_control is not None:
+            kind, control = incomplete_control
+            reason = (
+                f"{kind.upper()}_CONTROL_ARGUMENTS_NOT_TYPED_OBJECT"
+                if not isinstance(control.get("arguments"), dict)
+                else f"{kind.upper()}_CONTROL_EXPECTATION_MISSING"
+            )
+            skipped.append({"case_id": case_id, "reason": reason})
             continue
         metadata, excerpt = _source_record(case_id, source, text, lines)
         plan = {
@@ -133,6 +165,7 @@ def compile_plans() -> tuple[list[dict], dict]:
             "status": interpretation.status,
             "intent": interpretation.intent,
             "registered": interpretation.intent in REGISTRY,
+            "independent_oracle_ready": capability_oracle_ready(interpretation.intent),
             "missing": interpretation.missing,
         })
     interpreter_ids = {item["case_id"] for item in interpreter_candidates}
@@ -142,8 +175,14 @@ def compile_plans() -> tuple[list[dict], dict]:
         "source_git_blob": hashlib.sha1(f"blob {len(source)}\0".encode("ascii") + source).hexdigest(),
         "authored_normal_specs": len(normal_by_id),
         "interpreter_candidates": len(interpreter_candidates),
-        "interpreter_ready": sum(item["status"] == "READY" for item in interpreter_candidates),
-        "interpreter_blocked": sum(item["status"] != "READY" for item in interpreter_candidates),
+        "interpreter_ready": sum(
+            item["status"] == "READY" and item["independent_oracle_ready"]
+            for item in interpreter_candidates
+        ),
+        "interpreter_blocked": sum(
+            item["status"] != "READY" or not item["independent_oracle_ready"]
+            for item in interpreter_candidates
+        ),
         "interpreter_registered": sum(item["registered"] for item in interpreter_candidates),
         "unique_source_plan_candidates": len(set(normal_by_id) | interpreter_ids),
         "interpreter_candidate_status": interpreter_candidates,
