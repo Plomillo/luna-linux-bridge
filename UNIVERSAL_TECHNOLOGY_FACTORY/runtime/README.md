@@ -345,3 +345,15 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
 ```
 
 The profile operation reads the project's `schemas/record.schema.json`, validates every record with M09, then calculates record/field counts, duplicate records, missing/null counts, type distributions, mixed-type flags, distinct counts, candidate keys, numeric min/max/mean and top-value fingerprints. Categorical values are represented by hashes in the profile; raw values remain in the normalized dataset artifact. M16 packages `dataset.json` and `dataset-profile.json`; output/evidence hashes are registered by the common orchestrator. Bounds: 1–10,000 object records and 2 MB input. This is descriptive profiling, not representativeness, fairness, causal or data-governance certification.
+
+## F14 MP4 container metadata probe
+
+Inspect a bounded MP4 file without decoding media samples:
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
+  workspaces/UF-PROJ-0014 PROBE_MP4_VIDEO mp4-auth.json \
+  --input ./sample.mp4
+```
+
+The parser checks ISO-BMFF box boundaries, extended sizes, required `ftyp`, `moov`, `mdat`, movie/media headers, handler types, sample descriptions and sample-size table counts. It reports duration, track handlers, declared codec sample-entry tags and sample counts. M27 performs the bounded video-container preflight; the output is saved as `artifacts/media/mp4-probe.json` with evidence receipt. Maximum input is 100 MB. This operation reads declared metadata only; it does not decode/render frames, verify decoder compatibility, assess stream synchronization or validate perceptual quality. WebM/Matroska is not accepted by this MP4 parser.
