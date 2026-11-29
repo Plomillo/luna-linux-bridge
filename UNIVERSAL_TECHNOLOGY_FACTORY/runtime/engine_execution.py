@@ -622,7 +622,7 @@ def _execute_m26(payload: dict[str, Any]) -> dict[str, Any]:
             wav.setnchannels(channels); wav.setsampwidth(width); wav.setframerate(rate); wav.writeframes(bytes(output_bytes))
         result["normalized_wav_base64"] = base64.b64encode(output.getvalue()).decode("ascii")
         result["normalization_gain"] = gain
-        result["audio_rendered"] = True
+        result["audio_transformed"] = True
     return result
 
 def _execute_m27(payload: dict[str, Any]) -> dict[str, Any]:
