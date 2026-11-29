@@ -64,7 +64,7 @@ class EngineProcessorTests(unittest.TestCase):
         self.assertEqual(len(result["ambiguities"]), 1)
         self.assertIn("soon", result["ambiguities"][0]["markers"])
         self.assertEqual(result["classification_status"], "AMBIGUOUS")
-        self.assertEqual(result["classification_method"], "MULTILINGUAL_SENTENCE_EMBEDDINGS_COSINE")
+        self.assertEqual(result["classification_method"], "MULTILINGUAL_SENTENCE_EMBEDDINGS_COSINE_CLAUSE_AWARE")
 
     def test_m01_uses_semantic_embeddings_for_intent_and_family(self):
         result = process_engine("M01", {"request": "Build a Linux initramfs"})
@@ -98,10 +98,10 @@ class EngineProcessorTests(unittest.TestCase):
             "request": "Build a Linux kernel and train a neural network",
         })
         self.assertEqual(result["classification_status"], "AMBIGUOUS")
-        self.assertIn("CREATE", {item["category"] for item in result["intent_candidates"]})
+        self.assertIn("CREATE", {item["category"] for item in result["intent_candidates"]}, msg=str(result))
         self.assertIn("TRAIN", {item["category"] for item in result["intent_candidates"]})
-        self.assertIn("F01", {item["category"] for item in result["family_candidates"]})
-        self.assertIn("F03", {item["category"] for item in result["family_candidates"]})
+        self.assertIn("F01", {item["category"] for item in result["family_candidates"]}, msg=str(result))
+        self.assertIn("F03", {item["category"] for item in result["family_candidates"]}, msg=str(result))
 
     def test_m01_does_not_promote_negated_action_to_intent(self):
         result = process_engine("M01", {"request": "Do not build a Linux initramfs"})
