@@ -54,7 +54,8 @@ class EngineExecutionTests(unittest.TestCase):
         with wave.open(io.BytesIO(normalized), "rb") as wav:
             samples = [x[0] for x in struct.iter_unpack("<h", wav.readframes(wav.getnframes()))]
         self.assertGreater(max(abs(x) for x in samples), 30000)
-        self.assertTrue(result["audio_rendered"])
+        self.assertTrue(result["audio_transformed"])
+        self.assertFalse(result["audio_rendered"])
 
     def test_m05_inspects_squashfs_image_signature_and_hash(self):
         raw = b"hsqs" + b"\x00" * 32
