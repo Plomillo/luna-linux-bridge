@@ -617,3 +617,21 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - CI UF #979, commit `8c2ab324d638bb44b99c985274db13f9cb9130d5`: validador estructural PASS; **283 pruebas PASS, 0 fallos**; ejecución real Docker PASS con `python:3.12.16-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016`; 1 test F02 ejecutado; readback independiente interno PASS; integridad del workspace PASS.
 - Hash del recibo funcional: `d33986f1bf418f6df1fe4c4f11e694a972f98010e43276fafc4a72910515917a`. Artefacto de evidencia de Actions: `uf-live-digest-pinned-f02-acceptance`, SHA-256 `66e3f5075bbb49987cd76b07540f06c8a1c898e562f0baebedbaf4cd0969b50f`. Ejecución: https://github.com/Plomillo/luna-linux-bridge/actions/runs/46267897133
 - Alcance: demuestra una ejecución operacional F02/F02-python en la imagen indicada; no certifica el aislamiento frente a compromiso del daemon/runtime/kernel, no demuestra aceptación integral de M01–M27, no valida todos los criterios de cualquier producto y no sustituye atestación independiente externa. Estado UF: `NOT_CERTIFIED`.
+
+## Addendum M01 — encoder distributivo ejecutado localmente (2026-11-29)
+
+Esta ampliación actualiza el límite funcional descrito en el bloque M01 anterior; aquella descripción se conserva como antecedente del estado previo a esta implementación.
+
+- Se implementaron las operaciones TRAIN_DISTRIBUTIONAL_ENCODER y CLASSIFY_TEXT en runtime/semantic_encoder.py, con integración en execute_engine("M01", ...).
+- Entrena un encoder SGNS (skip-gram negative sampling) de distribución de palabras, usando corpus etiquetado, separación obligatoria TRAIN/VALIDATION, semilla determinista, límite de vocabulario, dimensión 8–64, ventana 1–4, hasta cinco épocas y hasta tres negativos por par.
+- Produce prototipos de intención y familia, manifiesto de corpus SHA-256, hashes de fuentes por prototipo, modelo JSON canónico, artefacto base64 con SHA-256 y métricas held-out de accuracy/coverage.
+- CLASSIFY_TEXT verifica el digest real del artefacto, JSON canónico sin claves duplicadas ni constantes no finitas, dimensiones, normalización L2 y estructura de prototipos; codifica la solicitud localmente y utiliza similitud coseno, umbral mínimo y margen. Expone cantidad de tokens conocidos y proporción OOV; una petición totalmente OOV siempre queda UNCLASSIFIED.
+- Se conserva CLASSIFY_EMBEDDING para vectores generados externamente y la modalidad léxica anterior como modalidad explícita, no como semántica.
+- Límites y controles: SGNS de palabras, corpus y dominio específicos; no es un transformer preentrenado ni un LLM general. Las métricas permanecen declaradas dentro del artefacto hash-bound y no se recalculan en cada inferencia; el entrenamiento está hash-bound pero no atestado externamente. No autoriza ejecución ni certifica UF.
+- CI UF #993, commit 909425b32969881b6fa4c451847782d490420175: 286 pruebas PASS, 0 fallos, incluidas reproducibilidad, evaluación reservada, inferencia de texto, rechazo de digest manipulado, rechazo de claves JSON duplicadas y clasificación OOV fail-closed. Ejecución: https://github.com/Plomillo/luna-linux-bridge/actions/runs/46268451249
+
+## Addendum M04 — segunda ejecución operacional de F02 (2026-11-29)
+
+- CI UF #993 repitió con éxito la ejecución Docker real del pipeline F02: imagen python:3.12.16-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016, un test de producto ejecutado, readback independiente interno PASS e integridad PASS.
+- Recibo funcional SHA-256: 935d74f9465c1b94ecea2361fb959043e7fdc2256bd1c31f9d849226b283fc53. Artefacto Actions uf-live-digest-pinned-f02-acceptance, SHA-256 4c087eddfc650e08bbc95ebebc7a5435a60746f4d2d67d805013727cd3f5f381.
+- Esta segunda ejecución confirma la reproducibilidad del recorrido concreto F02; sigue sin equivaler a aceptación integral M01–M27 ni a certificación externa. Estado UF: NOT_CERTIFIED.
