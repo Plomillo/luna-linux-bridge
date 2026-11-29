@@ -1,10 +1,8 @@
-"""Bounded hs-embed-1 multilingual ONNX semantic classifier for UF M01.
+"""Compact bilingual LSA semantic classifier for UF M01.
 
-Runtime memory is acceptance-gated at 256 MiB; heavier candidates are rejected.
-
-Training examples are drawn from a checked-in bilingual corpus. Only TRAIN
-records form class exemplars; VALIDATION records are held out and scored before
-the classifier is allowed to serve requests. No lexical category fallback.
+The model is trained from the checked-in corpus using TF-IDF and truncated
+latent-semantic analysis (SVD). No pretrained model, network access or lexical
+category fallback is used at inference time.
 """
 from __future__ import annotations
 
@@ -13,190 +11,68 @@ import json
 import math
 import os
 import re
+import unicodedata
+from collections import Counter
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-MODEL_REPOSITORY = "hindsight-ai/hs-embed-1"
-MODEL_REVISION = "3164caa"
-MODEL_SHA256 = "ad880bb19889113774d139ca02c20d4eeda936ebefb3e0d647492b20968ce432"
-EMBEDDING_DIMENSION = 384
-MINIMUM_SCORE = 0.42
-MINIMUM_MARGIN = 0.010
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+
+import numpy as np
+
+CORPUS_FILE = "m01_training_corpus.json"
+MODEL_ID = "UF-M01-LSA-001"
+MODEL_REVISION = "1"
+MAX_CORPUS_BYTES = 100_000
+MAX_RECORDS = 256
+MAX_VOCABULARY = 512
+MAX_DIMENSION = 32
+MINIMUM_SCORE = 0.10
+MINIMUM_MARGIN = 0.01
+MAXIMUM_OOV_RATIO = 0.60
 MINIMUM_JOINT_VALIDATION_ACCURACY = 0.70
 MINIMUM_VALIDATION_COVERAGE = 0.50
-CORPUS_FILE = "m01_training_corpus.json"
-MODEL_FILE = "onnx/model.onnx"
-TOKENIZER_FILE = "tokenizer.json"
-MANIFEST_FILE = "model_manifest.json"
+
+INTENTS = {"CREATE", "VALIDATE", "TRANSFORM", "INTEGRATE", "DIAGNOSE", "TRAIN", "ANALYZE", "DEPLOY"}
+FAMILIES = {f"F{i:02d}" for i in range(1, 15)}
+STOPWORDS = {
+    "a", "an", "the", "and", "or", "of", "to", "in", "for", "with", "on", "into",
+    "from", "by", "as", "is", "are", "be", "this", "that", "it", "its", "their",
+    "using", "use", "and", "y", "o", "de", "del", "la", "el", "los", "las", "un",
+    "una", "unos", "unas", "en", "para", "con", "por", "como", "desde", "que",
+    "se", "su", "sus", "al", "es", "son", "ser", "pueda", "pueden",
+}
 
 
 class SemanticClassifierError(RuntimeError):
     """Raised when M01 cannot establish a trustworthy semantic result."""
 
 
-def _sha256_bytes(value: bytes) -> str:
+def _sha256(value: bytes) -> str:
     return hashlib.sha256(value).hexdigest()
 
 
-def _sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
-def _model_directory() -> Path:
-    configured = os.environ.get("UF_M01_MODEL_DIR", "").strip()
-    if not configured:
-        raise SemanticClassifierError("UF_M01_MODEL_DIR is not configured; M01 semantic inference is unavailable")
-    root = Path(configured).expanduser()
-    if root.is_symlink() or not root.is_dir():
-        raise SemanticClassifierError("M01 model directory must be a regular provisioned directory")
-    root = root.resolve()
-    model_file = root / MODEL_FILE
-    tokenizer_file = root / TOKENIZER_FILE
-    manifest_file = root / MANIFEST_FILE
-    if any(path.is_symlink() for path in (model_file, tokenizer_file, manifest_file)):
-        raise SemanticClassifierError("M01 model assets must not be symbolic links")
-    if not all(path.is_file() for path in (model_file, tokenizer_file, manifest_file)):
-        raise SemanticClassifierError("M01 ONNX model, tokenizer or manifest is missing")
-    if model_file.stat().st_size > 160_000_000 or tokenizer_file.stat().st_size > 40_000_000:
-        raise SemanticClassifierError("M01 model assets exceed their bounded size limits")
-    try:
-        manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise SemanticClassifierError(f"M01 model manifest is invalid: {exc}") from exc
-    if manifest.get("repository") != MODEL_REPOSITORY or manifest.get("revision") != MODEL_REVISION:
-        raise SemanticClassifierError("M01 model manifest repository or revision does not match the pinned release")
-    files = manifest.get("files")
-    if not isinstance(files, dict) or MODEL_FILE not in files or TOKENIZER_FILE not in files:
-        raise SemanticClassifierError("M01 model manifest does not declare the required assets")
-    model_sha = _sha256_file(model_file)
-    tokenizer_sha = _sha256_file(tokenizer_file)
-    if model_sha != MODEL_SHA256 or files[MODEL_FILE].get("sha256") != MODEL_SHA256:
-        raise SemanticClassifierError("M01 ONNX model SHA-256 does not match the pinned artifact")
-    if tokenizer_sha != files[TOKENIZER_FILE].get("sha256"):
-        raise SemanticClassifierError("M01 tokenizer SHA-256 does not match its pinned-revision manifest")
-    if files[MODEL_FILE].get("size_bytes") != model_file.stat().st_size:
-        raise SemanticClassifierError("M01 ONNX model size does not match its manifest")
-    if files[TOKENIZER_FILE].get("size_bytes") != tokenizer_file.stat().st_size:
-        raise SemanticClassifierError("M01 tokenizer size does not match its manifest")
-    return root
-
-
-@lru_cache(maxsize=1)
-def _load_model(model_dir: str):
-    try:
-        import onnxruntime as ort
-        from tokenizers import Tokenizer
-    except ImportError as exc:
-        raise SemanticClassifierError(
-            "onnxruntime==1.22.0 and tokenizers==0.22.1 are required for M01"
-        ) from exc
-    root = Path(model_dir)
-    options = ort.SessionOptions()
-    options.intra_op_num_threads = 1
-    options.inter_op_num_threads = 1
-    options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
-    options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
-    options.enable_cpu_mem_arena = False
-    options.enable_mem_pattern = False
-    options.add_session_config_entry("session.intra_op.allow_spinning", "0")
-    options.add_session_config_entry("session.inter_op.allow_spinning", "0")
-    try:
-        session = ort.InferenceSession(
-            str(root / MODEL_FILE),
-            sess_options=options,
-            providers=["CPUExecutionProvider"],
-        )
-        tokenizer = Tokenizer.from_file(str(root / TOKENIZER_FILE))
-    except Exception as exc:
-        raise SemanticClassifierError(f"could not initialize pinned M01 ONNX model: {exc}") from exc
-    padding = tokenizer.padding
-    if padding is None:
-        pad_token = "[PAD]" if tokenizer.token_to_id("[PAD]") is not None else "<pad>"
-        pad_id = tokenizer.token_to_id(pad_token)
-        if pad_id is None:
-            raise SemanticClassifierError("M01 tokenizer does not declare a recognized padding token")
-        tokenizer.enable_padding(direction="right", pad_id=pad_id, pad_token=pad_token)
-    tokenizer.enable_truncation(max_length=128)
-    input_names = {item.name for item in session.get_inputs()}
-    if not {"input_ids", "attention_mask"}.issubset(input_names):
-        raise SemanticClassifierError(f"M01 ONNX input contract is unsupported: {sorted(input_names)}")
-    output_names = {item.name for item in session.get_outputs()}
-    output_name = "sentence_embedding" if "sentence_embedding" in output_names else ("last_hidden_state" if "last_hidden_state" in output_names else None)
-    if output_name is None:
-        raise SemanticClassifierError(f"M01 ONNX output contract is unsupported: {sorted(output_names)}")
-    return {
-        "session": session,
-        "tokenizer": tokenizer,
-        "input_names": input_names,
-        "output_name": output_name,
-    }
-
-
-def _embed_texts(texts: list[str], model: dict[str, Any]) -> list[list[float]]:
-    if not texts:
-        return []
-    import numpy as np
-
-    vectors = []
-    for offset in range(0, len(texts), 4):
-        batch = texts[offset : offset + 4]
-        encodings = model["tokenizer"].encode_batch(batch)
-        input_ids = np.asarray([item.ids for item in encodings], dtype=np.int64)
-        attention_mask = np.asarray([item.attention_mask for item in encodings], dtype=np.int64)
-        feed = {
-            "input_ids": input_ids,
-            "attention_mask": attention_mask,
-        }
-        if "token_type_ids" in model["input_names"]:
-            feed["token_type_ids"] = np.asarray([item.type_ids for item in encodings], dtype=np.int64)
-        if "position_ids" in model["input_names"]:
-            feed["position_ids"] = np.tile(
-                np.arange(input_ids.shape[1], dtype=np.int64),
-                (input_ids.shape[0], 1),
-            )
-        unknown = model["input_names"] - set(feed)
-        if unknown:
-            raise SemanticClassifierError(f"M01 ONNX input names are unsupported: {sorted(unknown)}")
-        try:
-            output = model["session"].run([model["output_name"]], feed)[0]
-        except Exception as exc:
-            raise SemanticClassifierError(f"M01 ONNX inference failed: {exc}") from exc
-        if getattr(output, "ndim", 0) == 3:
-            if (
-                output.shape[0] != len(batch)
-                or output.shape[1] != attention_mask.shape[1]
-                or output.shape[2] != EMBEDDING_DIMENSION
-            ):
-                raise SemanticClassifierError("M01 ONNX model returned an invalid token-embedding shape")
-            mask = attention_mask.astype(np.float32)[:, :, None]
-            denominator = np.maximum(mask.sum(axis=1), 1.0)
-            output = (output.astype(np.float32, copy=False) * mask).sum(axis=1) / denominator
-        if getattr(output, "ndim", 0) != 2 or output.shape[0] != len(batch) or output.shape[1] != EMBEDDING_DIMENSION:
-            raise SemanticClassifierError("M01 ONNX model returned an invalid sentence-embedding shape")
-        for row in output:
-            vector = [float(value) for value in row]
-            norm = math.sqrt(sum(value * value for value in vector))
-            if norm <= 0 or not math.isfinite(norm):
-                raise SemanticClassifierError("M01 ONNX model returned a non-finite or zero embedding")
-            vectors.append([value / norm for value in vector])
-    return vectors
+def _tokenize(text: str) -> list[str]:
+    normalized = unicodedata.normalize("NFKC", text).casefold()
+    return [
+        token for token in re.findall(r"[^\W_]+", normalized, flags=re.UNICODE)
+        if len(token) > 1 and token not in STOPWORDS
+    ]
 
 
 def _load_corpus() -> tuple[list[dict[str, str]], str]:
     path = Path(__file__).with_name(CORPUS_FILE)
-    if path.is_symlink() or not path.is_file() or path.stat().st_size > 100_000:
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_CORPUS_BYTES:
         raise SemanticClassifierError("M01 bilingual training corpus is missing, linked or oversized")
     raw = path.read_bytes()
     try:
         corpus = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise SemanticClassifierError(f"M01 bilingual training corpus is invalid: {exc}") from exc
-    if not isinstance(corpus, list) or not 100 <= len(corpus) <= 256:
+    if not isinstance(corpus, list) or not 100 <= len(corpus) <= MAX_RECORDS:
         raise SemanticClassifierError("M01 corpus must contain 100..256 labeled records")
     expected = {"sample_id", "text", "intent", "family", "split"}
     ids = set()
@@ -204,12 +80,13 @@ def _load_corpus() -> tuple[list[dict[str, str]], str]:
     for index, item in enumerate(corpus):
         if not isinstance(item, dict) or set(item) != expected:
             raise SemanticClassifierError(f"M01 corpus record {index} has an invalid schema")
-        sample_id, text, intent, family, split = (item[key] for key in ("sample_id", "text", "intent", "family", "split"))
+        sample_id, text, intent, family, split = (
+            item[key] for key in ("sample_id", "text", "intent", "family", "split")
+        )
         if (
             not isinstance(sample_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,96}", sample_id)
             or sample_id in ids or not isinstance(text, str) or not text.strip() or len(text) > 2048
-            or not isinstance(intent, str) or intent not in {"CREATE", "VALIDATE", "TRANSFORM", "INTEGRATE", "DIAGNOSE", "TRAIN", "ANALYZE", "DEPLOY"}
-            or not isinstance(family, str) or family not in {f"F{i:02d}" for i in range(1, 15)}
+            or intent not in INTENTS or family not in FAMILIES
             or split not in {"TRAIN", "VALIDATION"}
         ):
             raise SemanticClassifierError(f"M01 corpus record {index} has invalid identity, text, label or split")
@@ -225,108 +102,126 @@ def _load_corpus() -> tuple[list[dict[str, str]], str]:
     validation = [item for item in checked if item["split"] == "VALIDATION"]
     if len(training) < 40 or len(validation) < 40:
         raise SemanticClassifierError("M01 requires at least 40 TRAIN and 40 held-out VALIDATION records")
-    if {item["intent"] for item in training} != {"CREATE", "VALIDATE", "TRANSFORM", "INTEGRATE", "DIAGNOSE", "TRAIN", "ANALYZE", "DEPLOY"}:
-        raise SemanticClassifierError("M01 training corpus does not cover all eight intent classes")
-    if {item["family"] for item in training} != {f"F{i:02d}" for i in range(1, 15)}:
-        raise SemanticClassifierError("M01 training corpus does not cover all fourteen product families")
+    if {item["intent"] for item in training} != INTENTS or {item["family"] for item in training} != FAMILIES:
+        raise SemanticClassifierError("M01 training corpus does not cover all intent and family classes")
     if any(item["intent"] not in {x["intent"] for x in training} or item["family"] not in {x["family"] for x in training} for item in validation):
         raise SemanticClassifierError("M01 validation corpus contains a label absent from training")
-    return checked, _sha256_bytes(raw)
+    return checked, _sha256(raw)
 
 
-def _unit_mean(vectors: list[Any]) -> list[float]:
-    if not vectors:
-        raise SemanticClassifierError("M01 cannot create an empty semantic prototype")
-    mean = [sum(float(vector[index]) for vector in vectors) / len(vectors) for index in range(EMBEDDING_DIMENSION)]
-    norm = math.sqrt(sum(value * value for value in mean))
-    if norm <= 0 or not math.isfinite(norm):
-        raise SemanticClassifierError("M01 semantic prototype has an invalid norm")
-    return [value / norm for value in mean]
+def _normalize(vector: np.ndarray) -> np.ndarray:
+    norm = float(np.linalg.norm(vector))
+    if not math.isfinite(norm) or norm <= 1e-12:
+        return np.zeros_like(vector, dtype=np.float64)
+    return np.asarray(vector, dtype=np.float64) / norm
 
 
-def _dot(left: Any, right: Any) -> float:
-    if len(left) != EMBEDDING_DIMENSION or len(right) != EMBEDDING_DIMENSION:
-        raise SemanticClassifierError("M01 embedding dimension mismatch")
-    return max(-1.0, min(1.0, sum(float(a) * float(b) for a, b in zip(left, right))))
-
-
-def _rank(query: Any, examples: dict[str, list[Any]]) -> list[dict[str, Any]]:
+def _rank(query: np.ndarray, examples: dict[str, list[np.ndarray]]) -> list[dict[str, Any]]:
     ranked = []
     for category, vectors in examples.items():
-        scores = sorted((_dot(query, vector) for vector in vectors), reverse=True)
-        score = sum(scores[: min(2, len(scores))]) / min(2, len(scores))
-        ranked.append({"category": category, "confidence": round(score, 6)})
+        scores = sorted(
+            (float(np.dot(query, vector)) for vector in vectors),
+            reverse=True,
+        )
+        count = min(2, len(scores))
+        ranked.append({
+            "category": category,
+            "confidence": round(sum(scores[:count]) / count, 6),
+        })
     ranked.sort(key=lambda item: (-item["confidence"], item["category"]))
     return ranked
 
 
 def _accepted(ranked: list[dict[str, Any]]) -> bool:
     return bool(
-        ranked and ranked[0]["confidence"] >= MINIMUM_SCORE
+        ranked
+        and ranked[0]["confidence"] >= MINIMUM_SCORE
         and (len(ranked) == 1 or ranked[0]["confidence"] - ranked[1]["confidence"] >= MINIMUM_MARGIN)
     )
 
 
+def _tfidf_row(tokens: list[str], vocabulary: dict[str, int], idf: np.ndarray) -> tuple[np.ndarray, int, int]:
+    counts = Counter(token for token in tokens if token in vocabulary)
+    known = sum(counts.values())
+    total = len(tokens)
+    row = np.zeros(len(vocabulary), dtype=np.float64)
+    for token, count in counts.items():
+        index = vocabulary[token]
+        row[index] = (1.0 + math.log(count)) * idf[index]
+    norm = float(np.linalg.norm(row))
+    if norm > 0:
+        row /= norm
+    return row, known, total
+
+
 @lru_cache(maxsize=1)
-def _corpus_model(model_dir: str):
-    model = _load_model(model_dir)
+def _corpus_model() -> dict[str, Any]:
     corpus, corpus_sha = _load_corpus()
     training = [item for item in corpus if item["split"] == "TRAIN"]
     validation = [item for item in corpus if item["split"] == "VALIDATION"]
+    tokenized = [_tokenize(item["text"]) for item in training]
+    document_frequency = Counter()
+    for tokens in tokenized:
+        document_frequency.update(set(tokens))
+    ordered = sorted(
+        document_frequency,
+        key=lambda token: (-document_frequency[token], token),
+    )[:MAX_VOCABULARY]
+    if len(ordered) < 32:
+        raise SemanticClassifierError("M01 corpus vocabulary is too small for semantic factorization")
+    vocabulary = {token: index for index, token in enumerate(ordered)}
+    document_count = len(training)
+    idf = np.asarray([
+        math.log((document_count + 1) / (document_frequency[token] + 1)) + 1.0
+        for token in ordered
+    ], dtype=np.float64)
+    matrix = np.zeros((document_count, len(vocabulary)), dtype=np.float64)
+    for row_index, tokens in enumerate(tokenized):
+        row, _, _ = _tfidf_row(tokens, vocabulary, idf)
+        matrix[row_index] = row
+    if not np.isfinite(matrix).all() or np.count_nonzero(matrix) == 0:
+        raise SemanticClassifierError("M01 TF-IDF training matrix is empty or non-finite")
     try:
-        train_vectors = _embed_texts([item["text"] for item in training], model)
-        validation_vectors = _embed_texts([item["text"] for item in validation], model)
-    except Exception as exc:
-        raise SemanticClassifierError(f"M01 corpus embedding failed: {exc}") from exc
-    if len(train_vectors) != len(training) or len(validation_vectors) != len(validation):
-        raise SemanticClassifierError("M01 embedding model returned an incomplete corpus vector set")
-    if any(len(vector) != EMBEDDING_DIMENSION for vector in train_vectors + validation_vectors):
-        raise SemanticClassifierError("M01 embedding model returned an invalid vector dimension")
-
-    intent_examples: dict[str, list[Any]] = {}
-    family_examples: dict[str, list[Any]] = {}
-    for item, vector in zip(training, train_vectors):
+        _, singular_values, right_vectors = np.linalg.svd(matrix, full_matrices=False)
+    except np.linalg.LinAlgError as exc:
+        raise SemanticClassifierError(f"M01 latent-semantic factorization failed: {exc}") from exc
+    dimension = min(MAX_DIMENSION, len(singular_values) - 1, len(vocabulary))
+    if dimension < 8:
+        raise SemanticClassifierError("M01 latent-semantic rank is insufficient")
+    components = np.asarray(right_vectors[:dimension, :].T, dtype=np.float64)
+    for column in range(dimension):
+        pivot = int(np.argmax(np.abs(components[:, column])))
+        if components[pivot, column] < 0:
+            components[:, column] *= -1.0
+    training_vectors = [_normalize(matrix[index] @ components) for index in range(document_count)]
+    intent_examples: dict[str, list[np.ndarray]] = {}
+    family_examples: dict[str, list[np.ndarray]] = {}
+    for item, vector in zip(training, training_vectors):
         intent_examples.setdefault(item["intent"], []).append(vector)
         family_examples.setdefault(item["family"], []).append(vector)
 
-    validation_intent_correct = 0
-    validation_family_correct = 0
-    validation_joint_correct = 0
-    intent_covered = 0
-    family_covered = 0
-    validation_results = []
-    for item, vector in zip(validation, validation_vectors):
-        intent_ranked = _rank(vector, intent_examples)
-        family_ranked = _rank(vector, family_examples)
+    intent_correct = family_correct = joint_correct = 0
+    intent_covered = family_covered = 0
+    for item in validation:
+        row, _, _ = _tfidf_row(_tokenize(item["text"]), vocabulary, idf)
+        query = _normalize(row @ components)
+        intent_ranked = _rank(query, intent_examples)
+        family_ranked = _rank(query, family_examples)
         intent_ok = intent_ranked[0]["category"] == item["intent"]
         family_ok = family_ranked[0]["category"] == item["family"]
-        intent_accept = _accepted(intent_ranked)
-        family_accept = _accepted(family_ranked)
-        validation_intent_correct += int(intent_ok)
-        validation_family_correct += int(family_ok)
-        validation_joint_correct += int(intent_ok and family_ok)
-        intent_covered += int(intent_accept)
-        family_covered += int(family_accept)
-        validation_results.append({
-            "sample_id": item["sample_id"],
-            "intent_expected": item["intent"],
-            "intent_predicted": intent_ranked[0]["category"],
-            "intent_correct": intent_ok,
-            "family_expected": item["family"],
-            "family_predicted": family_ranked[0]["category"],
-            "family_correct": family_ok,
-            "intent_accepted": intent_accept,
-            "family_accepted": family_accept,
-        })
-    count = len(validation)
+        intent_correct += int(intent_ok)
+        family_correct += int(family_ok)
+        joint_correct += int(intent_ok and family_ok)
+        intent_covered += int(_accepted(intent_ranked))
+        family_covered += int(_accepted(family_ranked))
+    validation_count = len(validation)
     metrics = {
-        "sample_count": count,
-        "intent_accuracy": validation_intent_correct / count,
-        "family_accuracy": validation_family_correct / count,
-        "joint_accuracy": validation_joint_correct / count,
-        "intent_coverage": intent_covered / count,
-        "family_coverage": family_covered / count,
-        "validation_results": validation_results,
+        "sample_count": validation_count,
+        "intent_accuracy": intent_correct / validation_count,
+        "family_accuracy": family_correct / validation_count,
+        "joint_accuracy": joint_correct / validation_count,
+        "intent_coverage": intent_covered / validation_count,
+        "family_coverage": family_covered / validation_count,
     }
     if (
         metrics["joint_accuracy"] < MINIMUM_JOINT_VALIDATION_ACCURACY
@@ -334,20 +229,31 @@ def _corpus_model(model_dir: str):
         or metrics["family_coverage"] < MINIMUM_VALIDATION_COVERAGE
     ):
         raise SemanticClassifierError(
-            "M01 held-out corpus quality gate failed: "
+            "M01 LSA held-out quality gate failed: "
             f"joint_accuracy={metrics['joint_accuracy']:.4f}, "
             f"intent_coverage={metrics['intent_coverage']:.4f}, "
             f"family_coverage={metrics['family_coverage']:.4f}"
         )
+    model_config = {
+        "algorithm": "TFIDF_LSA_SVD",
+        "max_dimension": MAX_DIMENSION,
+        "max_vocabulary": MAX_VOCABULARY,
+        "minimum_similarity": MINIMUM_SCORE,
+        "minimum_margin": MINIMUM_MARGIN,
+    }
+    artifact_sha = _sha256((corpus_sha + json.dumps(model_config, sort_keys=True)).encode("utf-8"))
     return {
+        "vocabulary": vocabulary,
+        "idf": idf,
+        "components": components,
         "intent_examples": intent_examples,
         "family_examples": family_examples,
-        "metrics": {
-            key: value for key, value in metrics.items() if key != "validation_results"
-        },
         "corpus_sha256": corpus_sha,
+        "artifact_sha256": artifact_sha,
+        "dimension": dimension,
         "training_sample_count": len(training),
         "validation_sample_count": len(validation),
+        "metrics": metrics,
     }
 
 
@@ -365,22 +271,28 @@ def _split_clauses(request: str) -> list[str]:
 def classify_request(request: str) -> dict[str, Any]:
     if not isinstance(request, str) or not request.strip() or len(request) > 16384:
         raise SemanticClassifierError("M01 request must be non-empty text and no longer than 16384 characters")
-    model_dir = str(_model_directory())
-    model = _load_model(model_dir)
-    corpus_model = _corpus_model(model_dir)
+    model = _corpus_model()
     clauses = _split_clauses(request.strip())
-    query_vectors = _embed_texts(clauses, model)
-    if len(query_vectors) != len(clauses) or any(len(vector) != EMBEDDING_DIMENSION for vector in query_vectors):
-        raise SemanticClassifierError("M01 request embedding has an invalid shape")
-
     clause_evidence = []
     intent_scores: dict[str, float] = {}
     family_scores: dict[str, float] = {}
-    for clause, vector in zip(clauses, query_vectors):
-        intent_ranked = _rank(vector, corpus_model["intent_examples"])
-        family_ranked = _rank(vector, corpus_model["family_examples"])
-        intent_ok = _accepted(intent_ranked)
-        family_ok = _accepted(family_ranked)
+    for clause in clauses:
+        row, known, total = _tfidf_row(_tokenize(clause), model["vocabulary"], model["idf"])
+        query = _normalize(row @ model["components"])
+        oov_ratio = 1.0 if total == 0 else 1.0 - (known / total)
+        intent_ranked = _rank(query, model["intent_examples"])
+        family_ranked = _rank(query, model["family_examples"])
+
+        def decision(ranked: list[dict[str, Any]]) -> tuple[str, float]:
+            margin = ranked[0]["confidence"] - ranked[1]["confidence"]
+            if known == 0 or oov_ratio > MAXIMUM_OOV_RATIO or ranked[0]["confidence"] < MINIMUM_SCORE:
+                return "UNCLASSIFIED", margin
+            if margin < MINIMUM_MARGIN:
+                return "AMBIGUOUS", margin
+            return "CLASSIFIED", margin
+
+        intent_status, intent_margin = decision(intent_ranked)
+        family_status, family_margin = decision(family_ranked)
         for item in intent_ranked:
             intent_scores[item["category"]] = max(intent_scores.get(item["category"], -1.0), item["confidence"])
         for item in family_ranked:
@@ -388,11 +300,14 @@ def classify_request(request: str) -> dict[str, Any]:
         clause_evidence.append({
             "clause": clause,
             "intent_top": intent_ranked[0],
-            "intent_margin": round(intent_ranked[0]["confidence"] - intent_ranked[1]["confidence"], 6),
-            "intent_status": "CLASSIFIED" if intent_ok else ("AMBIGUOUS" if intent_ranked[0]["confidence"] >= MINIMUM_SCORE else "UNCLASSIFIED"),
+            "intent_status": intent_status,
+            "intent_margin": round(intent_margin, 6),
             "family_top": family_ranked[0],
-            "family_margin": round(family_ranked[0]["confidence"] - family_ranked[1]["confidence"], 6),
-            "family_status": "CLASSIFIED" if family_ok else ("AMBIGUOUS" if family_ranked[0]["confidence"] >= MINIMUM_SCORE else "UNCLASSIFIED"),
+            "family_status": family_status,
+            "family_margin": round(family_margin, 6),
+            "known_token_count": known,
+            "token_count": total,
+            "out_of_vocabulary_ratio": round(oov_ratio, 6),
         })
     intent_ranked = sorted(
         [{"category": key, "confidence": value} for key, value in intent_scores.items()],
@@ -402,9 +317,19 @@ def classify_request(request: str) -> dict[str, Any]:
         [{"category": key, "confidence": value} for key, value in family_scores.items()],
         key=lambda item: (-item["confidence"], item["category"]),
     )
-    selected_intents = {item["intent_top"]["category"] for item in clause_evidence if item["intent_status"] == "CLASSIFIED"}
-    selected_families = {item["family_top"]["category"] for item in clause_evidence if item["family_status"] == "CLASSIFIED"}
-    statuses = {item["intent_status"] for item in clause_evidence} | {item["family_status"] for item in clause_evidence}
+    selected_intents = {
+        item["intent_top"]["category"] for item in clause_evidence
+        if item["intent_status"] == "CLASSIFIED"
+    }
+    selected_families = {
+        item["family_top"]["category"] for item in clause_evidence
+        if item["family_status"] == "CLASSIFIED"
+    }
+    statuses = {
+        item["intent_status"] for item in clause_evidence
+    } | {
+        item["family_status"] for item in clause_evidence
+    }
     if len(selected_intents) > 1 or len(selected_families) > 1 or "AMBIGUOUS" in statuses:
         status = "AMBIGUOUS"
     elif statuses == {"CLASSIFIED"}:
@@ -416,22 +341,23 @@ def classify_request(request: str) -> dict[str, Any]:
         "family_candidates": family_ranked[:5],
         "clause_evidence": clause_evidence,
         "classification_status": status,
-        "classification_method": "HS_EMBED_1_CORPUS_PROTOTYPE_COSINE",
+        "classification_method": "TFIDF_LSA_DISTRIBUTIONAL_COSINE",
         "semantic_model": {
-            "repository": MODEL_REPOSITORY,
+            "model_id": MODEL_ID,
             "revision": MODEL_REVISION,
-            "model_sha256": MODEL_SHA256,
-            "tokenizer_sha256": _sha256_file(Path(model_dir) / TOKENIZER_FILE),
-            "corpus_sha256": corpus_model["corpus_sha256"],
-            "embedding_dimension": EMBEDDING_DIMENSION,
-            "training_sample_count": corpus_model["training_sample_count"],
-            "validation_sample_count": corpus_model["validation_sample_count"],
-            "validation_metrics": corpus_model["metrics"],
-            "runtime": "ONNXRuntime/CPU",
-            "quantization": "INT8_EMBEDDING_TABLE",
+            "algorithm": "TFIDF_LSA_SVD",
+            "artifact_sha256": model["artifact_sha256"],
+            "corpus_sha256": model["corpus_sha256"],
+            "embedding_dimension": model["dimension"],
+            "vocabulary_size": len(model["vocabulary"]),
+            "training_sample_count": model["training_sample_count"],
+            "validation_sample_count": model["validation_sample_count"],
+            "validation_metrics": model["metrics"],
+            "external_model_download": False,
         },
         "thresholds": {
             "minimum_similarity": MINIMUM_SCORE,
             "minimum_top_two_margin": MINIMUM_MARGIN,
+            "maximum_oov_ratio": MAXIMUM_OOV_RATIO,
         },
     }
