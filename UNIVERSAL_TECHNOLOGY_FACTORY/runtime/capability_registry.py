@@ -39,6 +39,14 @@ ENGINE_CAPABILITY_REGISTRY: dict[str, dict[str, Any]] = {
     "M06": {"provides": {**_GENERIC, "artifact-lifecycle": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
     "M07": {"provides": {**_GENERIC, "isolated-execution": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
     "M08": {
+        "provides": {
+            **_GENERIC,
+            "trained-model": {"version": "1", "source_path_prefix": "/result"},
+            "trained-model-metric": {"version": "1", "source_path_prefix": "/result/mean_squared_error"},
+        },
+        "requires": {"validated-dataset": {"version": "1", "target_path_prefix": "/training_data"}},
+        "required_payload_fields": ["training_data"],
+    },
         "provides": {**_GENERIC, "trained-model": {"version": "1", "source_path_prefix": "/result"}},
         "requires": {"validated-dataset": {"version": "1", "target_path_prefix": "/training_data"}},
         "required_payload_fields": ["training_data"],
@@ -59,6 +67,14 @@ ENGINE_CAPABILITY_REGISTRY: dict[str, dict[str, Any]] = {
     "M11": {"provides": {**_GENERIC, "interface-contracts": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
     "M12": {"provides": {**_GENERIC, "diagnostic-report": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
     "M13": {
+        "provides": {
+            **_GENERIC,
+            "regression-report": {"version": "1", "source_path_prefix": "/result/report_content"},
+            "regression-report-digest": {"version": "1", "source_path_prefix": "/result/report_sha256"},
+        },
+        "requires": {"trained-model-metric": {"version": "1", "target_path_prefix": "/candidate_metrics/"}},
+        "required_payload_fields": ["baseline_metrics", "candidate_metrics"],
+    },
         "provides": {
             **_GENERIC,
             "regression-report": {"version": "1", "source_path_prefix": "/result/report_content"},
