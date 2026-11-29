@@ -29,7 +29,7 @@ work_order = dispatch_engine(
 print(work_order["work_order_sha256"])
 ```
 
-Every engine has a distinct contract. The dispatcher produces an auditable work order; it does not perform domain execution. Separately, M01's `process_engine` adapter performs bounded local semantic inference using a pinned multilingual ONNX embedding model. That inference is not execution authorization.
+Every engine has a distinct contract. The dispatcher produces an auditable work order; it does not perform domain execution. Separately, M01's `process_engine` adapter performs bounded local clause-aware semantic inference using a pinned multilingual ONNX embedding model and returns per-clause ranking evidence. That inference is not execution authorization.
 
 ## State and safety boundary
 
