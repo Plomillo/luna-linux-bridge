@@ -777,7 +777,7 @@ class EngineExecutionTests(unittest.TestCase):
             append_event(root, "pipeline.integrity_validated", result="PASS", **common)
             from runtime.telemetry import read_ledger
             events = read_ledger(root)
-            report = execute_engine("M18", "UF-PROJ-9001", {
+            report = execute_engine("M18", "UF-PROJ-9901", {
                 "operation": "VERIFY_OPERATIONAL_LEDGER", "events": events,
             }, auth("M18", "UF-PROJ-9901"))["result"]
             self.assertEqual(report["verification_status"], "PASS")
