@@ -558,3 +558,9 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Pruebas añadidas para ciclo M21, cadena de 1200 nodos, alternancia cuantificada y complejidad excesiva de regex. CI de esta tanda pendiente.
 
 - GitHub Actions UF specification validation #894: PASS; 264 pruebas aprobadas y validador estructural PASS. Commit probado: `e27047ed1c39c55c33acb70ae7b55921c497dd1c`. Incluye endurecimiento M21/M22 y sus pruebas de ciclo profundo y regex.
+
+## M25 — validación estructural PNG
+
+- M25 ya no considera suficiente la firma PNG y las dimensiones del encabezado. Valida longitud exacta del chunk IHDR, CRC-32 del tipo+contenido y combinaciones admitidas de bit depth/color type, compresión, filtro e interlace.
+- El alcance sigue siendo inspección de cabecera/dimensiones; no decodifica IDAT ni certifica la imagen completa.
+- Se actualizó el fixture PNG con CRC correcto y se añadió prueba negativa para CRC alterado. CI de esta tranche pendiente.
