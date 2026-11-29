@@ -463,10 +463,10 @@ class UFG23G24CertificationTests(unittest.TestCase):
                 build_distribution(UF_ROOT, first, "a" * 40)
             self.assertEqual(first.read_bytes(), original_bytes)
             self.assertEqual(result_a["result"], "PASS")
-            self.assertEqual(result_a["file_count"], 2)
+            self.assertEqual(result_a["file_count"], 3)
             self.assertEqual(result_a["trust_status"], "REQUIRES_OUT_OF_BAND_SHA256_PIN")
             with __import__("zipfile").ZipFile(first, "r") as archive:
-                self.assertEqual(len(archive.namelist()), 3)
+                self.assertEqual(len(archive.namelist()), 4)
                 self.assertEqual(archive.testzip(), None)
                 manifest = json.loads(archive.read("uf-g23-validator/DISTRIBUTION-MANIFEST.json"))
                 self.assertEqual(manifest["source_commit"], "a" * 40)
@@ -475,7 +475,7 @@ class UFG23G24CertificationTests(unittest.TestCase):
                 self.assertEqual(manifest["trust_status"], "REQUIRES_OUT_OF_BAND_SHA256_PIN")
                 self.assertEqual(
                     {item["path"] for item in manifest["files"]},
-                    {"tools/validate_uf_g23_release.py", "tools/sign_uf_g23_report.py"},
+                    {"tools/validate_uf_g23_release.py", "tools/sign_uf_g23_report.py", "tools/uf_kms_rsa_signing.py"},
                 )
 
     def test_g23_validator_distribution_rejects_symlinked_source(self):
