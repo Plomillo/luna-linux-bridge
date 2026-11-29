@@ -26,7 +26,10 @@ _AMBIGUITY_MARKERS = re.compile(
 def _nonempty_text(value: Any, field: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise EngineDispatchError(f"{field} must be a non-empty string")
-    return unicodedata.normalize("NFC", value).strip()
+    normalized = unicodedata.normalize("NFC", value).strip()
+    if len(normalized) > 16384:
+        raise EngineDispatchError(f"{field} exceeds 16384 characters")
+    return normalized
 
 
 def _split_clauses(text: str) -> list[str]:
@@ -343,6 +346,8 @@ def _items(payload: dict[str, Any], field: str) -> list[Any]:
         value = [value.strip()]
     if not isinstance(value, list) or not value:
         raise EngineDispatchError(f"{field} must be a non-empty array or string")
+    if len(value) > 4096:
+        raise EngineDispatchError(f"{field} exceeds 4096 entries")
     if any(not isinstance(item, (str, dict)) or (isinstance(item, str) and not item.strip()) or (isinstance(item, dict) and not item) for item in value):
         raise EngineDispatchError(f"{field} entries must be non-empty strings or objects")
     try:
@@ -355,9 +360,35 @@ def _items(payload: dict[str, Any], field: str) -> list[Any]:
 
 def _process_m04(payload):
     requirements = _record(payload, "software_requirements")
+    if isinstance(requirements, dict):
+        entries = [{"key": key, "value": requirements[key]} for key in sorted(requirements)]
+    elif isinstance(requirements, list):
+        entries = [{"key": f"item-{index:03d}", "value": value} for index, value in enumerate(requirements, 1)]
+    else:
+        entries = [{"key": "description", "value": requirements["description"]}]
+    traceability = [
+        {
+            "requirement_id": f"SWR-{index:03d}",
+            "source_key": entry["key"],
+            "statement": entry["value"],
+            "verification": "TEST_REQUIRED",
+            "status": "NOT_VERIFIED",
+        }
+        for index, entry in enumerate(entries, 1)
+    ]
     return {
-        "software_build_spec": {"requirements": requirements, "stages": ["requirements", "design", "implementation", "build", "verification"], "build_authorized": False},
-        "test_spec": {"levels": ["unit", "integration", "acceptance"], "requirements_traceability": True, "tests_executed": False},
+        "software_build_spec": {
+            "requirements": requirements,
+            "requirement_count": len(entries),
+            "stages": ["requirements", "design", "implementation", "build", "verification"],
+            "build_authorized": False,
+        },
+        "test_spec": {
+            "levels": ["unit", "integration", "acceptance"],
+            "requirements_traceability": traceability,
+            "coverage_status": "NOT_VERIFIED",
+            "tests_executed": False,
+        },
     }
 
 
