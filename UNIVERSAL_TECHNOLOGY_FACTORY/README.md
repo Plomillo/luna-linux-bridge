@@ -51,6 +51,18 @@ UF se desarrolla en este directorio como un proyecto arquitectónico independien
 
 La arquitectura se amplía de forma explícita, versionada y trazable. No se permiten reasignaciones silenciosas de identificadores, sustituciones encubiertas, pérdida de procedencia ni certificación automática por herencia.
 
+## Primera capacidad de manufactura de productos
+
+UF incorpora un adaptador ejecutable inicial para manufacturar proyectos de software Python (familia F02). Genera un paquete instalable, CLI, punto de entrada de módulo, configuración de construcción, prueba smoke y manifiesto del producto:
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py manufacture-python \
+  UNIVERSAL_TECHNOLOGY_FACTORY/examples/python_software_mission.json \
+  --workspace-root workspaces
+```
+
+Esta es la primera vertical de manufactura implementada; no representa soporte funcional de las 14 familias ni de los 27 motores.
+
 ## Runtime ejecutable inicial
 
 UF incorpora ahora un primer plano de control ejecutable para validar solicitudes y producir planes de misión:
