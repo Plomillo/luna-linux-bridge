@@ -176,11 +176,20 @@ def build_linux_initramfs(workspace: Path, rootfs_path: Path, authorization: dic
     if requested.is_symlink() or not requested.is_dir():
         raise OSPipelineError("root filesystem input must be a regular non-symlink directory")
     source = requested.resolve()
-    if source == root or root in source.parents:
-        raise OSPipelineError("root filesystem input must be outside the project workspace")
-    directories = []
-    files = []
+    if source == root or root in source.parents or source in root.parents:
+        raise OSPipelineError("root filesystem input and project workspace must be disjoint directories")
+    directories: list[str] = []
+    files: list[tuple[str, bytes]] = []
     total_bytes = 0
+
+    def validate_relative(relative: str) -> None:
+        parts = relative.split("/")
+        if (not relative or relative.startswith("/") or any(part in {"", ".", ".."} for part in parts)
+                or "\\" in relative or len(relative.encode("utf-8")) > 1024
+                or any(len(part.encode("utf-8")) > 255 for part in parts)
+                or any(ord(char) < 32 or ord(char) == 127 for char in relative)):
+            raise OSPipelineError(f"rootfs path is unsafe or exceeds limits: {relative!r}")
+
     for current, dirs, filenames in os.walk(source, topdown=True, followlinks=False):
         current_path = Path(current)
         dirs.sort()
@@ -190,35 +199,35 @@ def build_linux_initramfs(workspace: Path, rootfs_path: Path, authorization: dic
             if item.is_symlink() or not item.is_dir():
                 raise OSPipelineError(f"rootfs contains a symbolic link or non-directory: {item}")
             relative = item.relative_to(source).as_posix()
+            validate_relative(relative)
             directories.append(relative)
         for filename in filenames:
             item = current_path / filename
             if item.is_symlink() or not item.is_file():
                 raise OSPipelineError(f"rootfs contains a symbolic link or special file: {item}")
             relative = item.relative_to(source).as_posix()
-            payload_size = item.stat().st_size
-            if payload_size > _LIMIT_FILE_BYTES:
+            validate_relative(relative)
+            content = item.read_bytes()
+            if len(content) > _LIMIT_FILE_BYTES:
                 raise OSPipelineError(f"rootfs file exceeds 10 MB: {relative}")
-            total_bytes += payload_size
+            total_bytes += len(content)
             if total_bytes > _LIMIT_TOTAL_BYTES:
                 raise OSPipelineError("rootfs total payload exceeds 50 MB")
-            files.append((relative, item))
+            files.append((relative, content))
             if len(directories) + len(files) > _LIMIT_FILES:
                 raise OSPipelineError("rootfs contains more than 2000 entries")
     if "init" not in {name for name, _ in files}:
         raise OSPipelineError("rootfs must contain a top-level /init file")
-    init_path = next(path for name, path in files if name == "init")
-    init_data = init_path.read_bytes()
+    init_data = next(content for name, content in files if name == "init")
+    if not init_data:
+        raise OSPipelineError("/init must not be empty")
     if not init_data.startswith(b"\x7fELF") and not init_data.startswith(b"#!"):
         raise OSPipelineError("/init must be an ELF executable or a script with a shebang")
-    if len(init_data) == 0:
-        raise OSPipelineError("/init must not be empty")
 
     entries = []
     for name in sorted(directories, key=lambda value: (value.count("/"), value)):
         entries.append((name, b"", stat.S_IFDIR | 0o755, 2))
-    for name, source_file in sorted(files, key=lambda pair: pair[0]):
-        content = source_file.read_bytes()
+    for name, content in sorted(files, key=lambda pair: pair[0]):
         mode = stat.S_IFREG | (0o755 if name == "init" else 0o644)
         entries.append((name, content, mode, 1))
 
