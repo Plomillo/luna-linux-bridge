@@ -40,3 +40,15 @@ Los 27 motores conservan especialización funcional y tienen capacidad arquitect
 - No se presume que un motor esté operativo por estar registrado.
 - Los motores multimedia pueden trabajar por separado o en una cadena audiovisual coordinada.
 - La asignación concreta de dominios y toolchains se definirá mediante perfiles versionados y pruebas.
+
+
+## Estado de implementación actualizado
+
+El estado `SPECIFIED` de la tabla anterior conserva su significado de registro arquitectónico inicial. La implementación actual añade una capa limitada sin alterar los IDs ni las responsabilidades:
+
+- M01–M27: procesador determinista de especificaciones implementado para cada motor.
+- Cada procesador valida entradas JSON y devuelve exactamente los campos de salida declarados en `runtime/engine_runtime.py`.
+- Los resultados son planes, inventarios, matrices, checklists y especificaciones; no son artefactos de producto terminados.
+- `execution_status=SPECIFICATION_PROCESSING_ONLY` y `certification_status=NOT_CERTIFIED` para los 27.
+- Ejecución especializada, toolchains, aislamiento, pruebas de producto y certificación independiente: pendientes.
+- Evidencia de conformidad: CI [run 46209195892](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46209195892), 55/55 pruebas aprobadas.
