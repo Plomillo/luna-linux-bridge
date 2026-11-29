@@ -995,6 +995,7 @@ def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
         raise EngineExecutionError("M17 independent-validation report is not a passing UF readback report")
     if report.get("certification_status") != "NOT_CERTIFIED":
         raise EngineExecutionError("M17 readback report must not claim product certification")
+    functional_result = report.get("functional_result")
     operation = report.get("operation")
     functional_receipt = report.get("functional_receipt")
     checked_outputs = report.get("checked_outputs")
@@ -1030,15 +1031,17 @@ def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
         for claim in claims
     ]
     complete = all(row["status"] == "SUPPORTED" for row in matrix)
+    functional_pass = functional_result == "PASS"
     return {
         "engine_id": "M17",
         "operation": "EVIDENCE_GATE_EVALUATION",
         "evidence_matrix": matrix,
         "evidence_complete": complete,
+        "functional_result": functional_result,
         "independent_validation_present": True,
-        "independent_validation_verified": True,
+        "independent_validation_report_hash_verified": True,
         "independent_validation_report_sha256": report_digest,
-        "certification_decision": "ELIGIBLE_FOR_INDEPENDENT_REVIEW" if complete else "BLOCKED",
+        "certification_decision": "ELIGIBLE_FOR_INDEPENDENT_REVIEW" if complete and functional_pass else "BLOCKED",
         "certification_status": "NOT_CERTIFIED",
     }
 
