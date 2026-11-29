@@ -265,4 +265,24 @@ def text_unicode_probe(mode: str, text: str) -> dict:
         pairs=[]; decoded=json.loads(text,object_pairs_hook=lambda items: pairs.append(items) or dict(items))
         duplicates=[key for key,value in pairs[-1] if sum(1 for k,_ in pairs[-1] if k==key)>1]
         return {"value":decoded,"pairs":pairs[-1],"duplicate_keys":sorted(set(duplicates)),"resolution":"LAST_VALUE_WINS"}
+
+    if mode == "json_canonical":
+        import json
+        value=json.loads(text)
+        canonical=json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":"))
+        return {"canonical":canonical,"sha256":__import__("hashlib").sha256(canonical.encode()).hexdigest()}
+    if mode == "xml_namespace":
+        import xml.etree.ElementTree as ET
+        root=ET.fromstring(text)
+        return {"expanded_names":[child.tag for child in root],"count":len(root)}
+    if mode == "xml_entities":
+        import xml.etree.ElementTree as ET
+        if "<!DOCTYPE" in text.upper() or "<!ENTITY" in text.upper(): raise ValueError("DTD/external entity declarations prohibited")
+        root=ET.fromstring(text)
+        return {"text":root.text or "","root":root.tag}
+    if mode == "xml_reject_invalid":
+        import xml.etree.ElementTree as ET
+        try: ET.fromstring(text)
+        except ET.ParseError as exc: return {"rejected":True,"diagnostic":str(exc)}
+        return {"rejected":False,"diagnostic":"well-formed"}
     raise ValueError("unsupported text mode")
