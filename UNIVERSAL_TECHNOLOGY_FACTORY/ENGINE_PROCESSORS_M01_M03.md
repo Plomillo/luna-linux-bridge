@@ -55,9 +55,9 @@ Every processor has a dedicated input contract in `ENGINE_RUNTIME.md` and return
 - All processors produce plans, checklists, inventories or specifications; none authorizes execution.
 - Malformed dependency graphs fail closed.
 - M02 gates remain `NOT_VERIFIED`; M17 evidence rows remain `EVIDENCE_REQUIRED`.
-- No command, package, network operation, build, deployment, model training, media rendering or external tool is executed.
+- M01 performs bounded local embedding inference only; no network access is required at classification time. No product command, package installation, build, deployment, model training, media rendering or external tool is executed by this processor layer.
 - All 27 remain `NOT_CERTIFIED`; functional product validation and independent validation are not provided by this layer.
 
 ## Tests
 
-`tests/test_engine_processors.py` checks that all 27 processors accept contract-complete fixtures and return exactly their declared output fields, plus focused edge cases for text normalization, planning gates, dependency ordering, unknown/duplicate/cyclic dependencies, capability matching and rejection of unsupported inputs.
+`tests/test_engine_processors.py` checks that all 27 processors accept contract-complete fixtures and return exactly their declared output fields, plus semantic classification of English/Spanish requests, negation and ambiguity, planning gates, dependency ordering, unknown/duplicate/cyclic dependencies, capability matching and rejection of unsupported inputs.
