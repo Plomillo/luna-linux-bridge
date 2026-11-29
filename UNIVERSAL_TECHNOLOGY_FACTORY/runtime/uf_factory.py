@@ -229,6 +229,80 @@ def scaffold_project(mission: Any, workspace_root: Path) -> Path:
 
 
 
+def manufacture_python_software(mission: Any, workspace_root: Path) -> Path:
+    """Generate a runnable Python CLI project for the software family (F02)."""
+    normalized = validate_mission(mission)
+    if normalized["operation"] != "manufacture" or normalized["product_families"] != ["F02"]:
+        raise MissionError("python-software adapter requires operation=manufacture and product_families=['F02']")
+    project = scaffold_project(mission, workspace_root)
+    package = "uf_" + normalized["mission_id"].lower().replace("-", "_")
+    source_dir = project / "src" / package
+    tests_dir = project / "tests"
+    try:
+        source_dir.mkdir(parents=True)
+        tests_dir.mkdir(parents=True)
+        (source_dir / "__init__.py").write_text('__version__ = "0.1.0"\n', encoding="utf-8")
+        title_literal = repr(normalized["title"])
+        objective_literal = repr(normalized["objective"])
+        (source_dir / "cli.py").write_text(
+            "PROJECT_TITLE = " + title_literal + "\n"
+            "PROJECT_OBJECTIVE = " + objective_literal + "\n\n"
+            "def main() -> int:\n"
+            "    print(PROJECT_TITLE)\n"
+            "    print(PROJECT_OBJECTIVE)\n"
+            "    return 0\n\n"
+            "if __name__ == '__main__':\n"
+            "    raise SystemExit(main())\n",
+            encoding="utf-8",
+        )
+        (source_dir / "__main__.py").write_text(
+            "from .cli import main\n\nraise SystemExit(main())\n",
+            encoding="utf-8",
+        )
+        (tests_dir / "test_generated_project.py").write_text(
+            "from " + package + ".cli import PROJECT_TITLE, PROJECT_OBJECTIVE\n\n"
+            "def test_generated_project_metadata():\n"
+            "    assert PROJECT_TITLE == " + title_literal + "\n"
+            "    assert PROJECT_OBJECTIVE == " + objective_literal + "\n",
+            encoding="utf-8",
+        )
+        (project / "pyproject.toml").write_text(
+            "[build-system]\nrequires = [\"setuptools>=68\"]\nbuild-backend = \"setuptools.build_meta\"\n\n"
+            "[project]\nname = \"" + package + "\"\nversion = \"0.1.0\"\n"
+            "description = " + repr(normalized["objective"]) + "\nrequires-python = \">=3.10\"\n\n"
+            "[project.scripts]\n" + package + " = \"" + package + ".cli:main\"\n\n"
+            "[tool.setuptools]\npackage-dir = {\"\" = \"src\"}\n\n"
+            "[tool.setuptools.packages.find]\nwhere = [\"src\"]\n",
+            encoding="utf-8",
+        )
+        manifest_path = project / "project.manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["factory_adapter"] = "python-software-v1"
+        manifest["artifacts"].extend([
+            {"path": "pyproject.toml", "role": "python_build_configuration"},
+            {"path": "src/" + package + "/__init__.py", "role": "python_package"},
+            {"path": "src/" + package + "/cli.py", "role": "cli_entrypoint"},
+            {"path": "src/" + package + "/__main__.py", "role": "module_entrypoint"},
+            {"path": "tests/test_generated_project.py", "role": "generated_smoke_test"},
+        ])
+        manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        (project / "README.md").write_text(
+            f"# {normalized['title']}\n\n{normalized['objective']}\n\n"
+            "## Generated Python software\n\n"
+            f"Package: `{package}`\n\n"
+            "Run locally with `python -m " + package + "`.\n"
+            "Run tests with `python -m pytest`.\n\n"
+            "The factory generated source and test artifacts. This pipeline did not execute the generated code "
+            "or certify the resulting product.\n",
+            encoding="utf-8",
+        )
+        return project
+    except Exception:
+        shutil.rmtree(project, ignore_errors=True)
+        raise
+
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -240,6 +314,9 @@ def main(argv: list[str] | None = None) -> int:
     scaffold_cmd = sub.add_parser("scaffold", help="create an isolated project workspace without executing it")
     scaffold_cmd.add_argument("mission", type=Path)
     scaffold_cmd.add_argument("--workspace-root", type=Path, required=True)
+    manufacture_cmd = sub.add_parser("manufacture-python", help="generate a Python CLI product for family F02")
+    manufacture_cmd.add_argument("mission", type=Path)
+    manufacture_cmd.add_argument("--workspace-root", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
         if args.command == "plan":
@@ -254,11 +331,16 @@ def main(argv: list[str] | None = None) -> int:
             result = json.loads(args.plan.read_text(encoding="utf-8"))
             verify_plan(result)
             print(f"UF PLAN VERIFIED: {result['plan_id']}")
-        else:
+        elif args.command == "scaffold":
             mission = json.loads(args.mission.read_text(encoding="utf-8"))
             workspace = scaffold_project(mission, args.workspace_root)
             print(f"UF PROJECT SCAFFOLDED: {workspace}")
             print("Lifecycle: SPECIFIED | Execution: LOCKED | Certification: NOT_APPLICABLE")
+        else:
+            mission = json.loads(args.mission.read_text(encoding="utf-8"))
+            workspace = manufacture_python_software(mission, args.workspace_root)
+            print(f"UF PRODUCT GENERATED: {workspace}")
+            print("Adapter: python-software-v1 | Execution: LOCKED | Certification: NOT_APPLICABLE")
         return 0
     except (OSError, json.JSONDecodeError, MissionError) as exc:
         print(f"UF FAIL-CLOSED: {exc}", file=sys.stderr)
