@@ -19,6 +19,13 @@ def _canonical(value: Any) -> bytes:
 
 
 def _atomic_write(path: Path, data: bytes) -> None:
+    cursor = path.parent
+    while cursor != cursor.parent:
+        if cursor.exists() and cursor.is_symlink():
+            raise ModelPipelineError(f"refusing symlinked output directory: {cursor}")
+        if (cursor / "project.manifest.json").is_file():
+            break
+        cursor = cursor.parent
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.is_symlink():
         raise ModelPipelineError(f"refusing to replace symbolic link: {path}")
