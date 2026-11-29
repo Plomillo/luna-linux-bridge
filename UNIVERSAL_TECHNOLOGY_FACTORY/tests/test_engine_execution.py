@@ -434,11 +434,132 @@ class EngineExecutionTests(unittest.TestCase):
         self.assertEqual(result["analysis_status"], "COMPLETED")
         self.assertFalse(result["intent_inferred"])
 
-    def test_m02_decomposes_objective_and_hashes_plan(self):
-        result = execute_engine("M02", "UF-PROJ-9001", {"objective": "Design. Build. Verify.", "constraints": ["offline", "reversible"]}, auth("M02"))["result"]
+    def _m02_complete_plan(self):
+        return execute_engine("M02", "UF-PROJ-9001", {
+            "objective": "Design; implement; verify", "constraints": ["network disabled", "reversible changes"],
+            "deliverables": ["software bundle", "test report"],
+            "acceptance_criteria": ["all tests pass", "outputs hash correctly"],
+            "verification_methods": ["isolated acceptance suite"], "dependencies": ["CPython runtime"],
+            "risks": ["resource exhaustion"], "milestones": ["build", "acceptance"],
+        }, auth("M02"))["result"]
+
+    def _m02_execution_receipt(self, plan):
+        stdout, stderr = "Ran 2 tests\nOK\n", ""
+        controls = {"network": "NONE", "root_filesystem": "READ_ONLY", "workspace_mount": "READ_ONLY",
+                    "user": "65534:65534", "capabilities": "ALL_DROPPED", "no_new_privileges": True,
+                    "pids_limit": 64, "memory_limit": "512m", "cpu_limit": 1,
+                    "tmpfs": "/tmp 64m noexec,nosuid,nodev", "stdin": "DEVNULL", "environment_forwarding": "NONE"}
+        runner = {"runner": "UF-DOCKER-ACCEPTANCE-V1",
+                  "image": "ghcr.io/example/uf-acceptance@sha256:" + "a" * 64,
+                  "result": "PASS", "exit_code": 0, "timed_out": False, "output_limited": False,
+                  "stdout": stdout, "stderr": stderr,
+                  "stdout_sha256": hashlib.sha256(stdout.encode()).hexdigest(),
+                  "stderr_sha256": hashlib.sha256(stderr.encode()).hexdigest(),
+                  "output_bytes": len(stdout.encode()) + len(stderr.encode()), "isolation_controls": controls}
+        def evidence(value):
+            return {"content": value, "sha256": hashlib.sha256(value.encode()).hexdigest()}
+        outputs = []
+        for index, item in enumerate(plan["delivery_plan"]["deliverables"], 1):
+            content = f"deliverable-{index}".encode()
+            outputs.append({"deliverable_id": item["deliverable_id"], "path": f"artifacts/output-{index}.bin",
+                            "content_base64": base64.b64encode(content).decode(),
+                            "sha256": hashlib.sha256(content).hexdigest()})
+        start, finish = "2026-11-29T00:00:00Z", "2026-11-29T00:01:00Z"
+        return {"schema_version": "1.0", "receipt_type": "UF-M02-EXECUTION-RESULT-V1",
+                "mission_id": "UF-PROJ-9001", "authorization_id": "TEST-AUTH-01",
+                "plan_sha256": plan["plan_sha256"], "execution_id": "RUN-2026-11-29-001",
+                "result": "PASS", "started_at": start, "finished_at": finish, "runner": runner,
+                "steps": [{"step_id": item["step_id"], "status": "PASS", "started_at": start,
+                           "finished_at": finish, "evidence": evidence("step " + item["step_id"])}
+                          for item in plan["work_breakdown"]["steps"]],
+                "gate_results": [{"gate_id": item["gate_id"], "status": "PASS",
+                                  "evidence": evidence("gate " + item["gate_id"])}
+                                 for item in plan["work_breakdown"]["acceptance_gates"]],
+                "acceptance_results": [{"criterion_id": item["criterion_id"], "status": "PASS",
+                                        "evidence": evidence("criterion " + item["criterion_id"])}
+                                       for item in plan["delivery_plan"]["acceptance_criteria"]],
+                "outputs": outputs}
+
+    def test_m02_builds_mission_bound_plan_with_complete_delivery_criteria(self):
+        result = self._m02_complete_plan()
         self.assertEqual(result["step_count"], 3)
         self.assertEqual(result["gate_count"], 2)
-        self.assertEqual(len(result["plan_sha256"]), 64)
+        self.assertEqual(result["delivery_plan"]["plan_status"], "COMPLETE_DRAFT")
+        self.assertFalse(result["execution_authorized"])
+        unsigned = dict(result)
+        digest = unsigned.pop("plan_sha256")
+        self.assertEqual(hashlib.sha256(json.dumps(unsigned, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()).hexdigest(), digest)
+
+    def test_m02_validates_runner_results_steps_gates_criteria_and_real_output_bytes(self):
+        plan = self._m02_complete_plan()
+        receipt = self._m02_execution_receipt(plan)
+        result = execute_engine("M02", "UF-PROJ-9001", {"operation": "VALIDATE_EXECUTION", "plan": plan, "execution_receipt": receipt}, auth("M02"))["result"]
+        self.assertEqual(result["result"], "PASS")
+        self.assertEqual(result["step_count"], 3)
+        self.assertEqual(result["gates_passed"], 2)
+        self.assertEqual(result["acceptance_criteria_passed"], 2)
+        self.assertEqual(result["deliverable_count"], 2)
+        self.assertTrue(result["runner_isolation_policy_verified"])
+        self.assertEqual(result["execution_provenance"], "HASH_VERIFIED_UNATTESTED")
+        self.assertEqual(result["certification_status"], "NOT_CERTIFIED")
+
+    def test_m02_rejects_tampered_plan_and_mission_or_authorization_rebinding(self):
+        plan = self._m02_complete_plan()
+        receipt = self._m02_execution_receipt(plan)
+        tampered = dict(plan)
+        tampered["delivery_plan"] = dict(plan["delivery_plan"], risks=["silently changed"])
+        with self.assertRaisesRegex(EngineExecutionError, "plan SHA-256"):
+            execute_engine("M02", "UF-PROJ-9001", {"operation": "VALIDATE_EXECUTION", "plan": tampered, "execution_receipt": receipt}, auth("M02"))
+        receipt["mission_id"] = "UF-PROJ-9002"
+        with self.assertRaisesRegex(EngineExecutionError, "identity or plan binding"):
+            execute_engine("M02", "UF-PROJ-9001", {"operation": "VALIDATE_EXECUTION", "plan": plan, "execution_receipt": receipt}, auth("M02"))
+        receipt = self._m02_execution_receipt(plan)
+        receipt["authorization_id"] = "OTHER-AUTH"
+        with self.assertRaisesRegex(EngineExecutionError, "identity or plan binding"):
+            execute_engine("M02", "UF-PROJ-9001", {"operation": "VALIDATE_EXECUTION", "plan": plan, "execution_receipt": receipt}, auth("M02"))
+
+    def test_m02_rejects_missing_criteria_steps_and_deliverables(self):
+        plan = self._m02_complete_plan()
+        receipt = self._m02_execution_receipt(plan)
+        receipt["acceptance_results"].pop()
+        with self.assertRaisesRegex(EngineExecutionError, "cover every planned criterion"):
+            execute_engine("M02", "UF-PROJ-9001", {"operation": "VALIDATE_EXECUTION", "plan": plan, "execution_receipt": receipt}, auth("M02"))
+        receipt = self._m02_execution_receipt(plan)
+        receipt["steps"].pop()
+        with self.assertRaisesRegex(EngineExecutionError, "cover every planned step"):
+            execute_engine("M02", "UF-PROJ-9001", {"operation": "VALIDATE_EXECUTION", "plan": plan, "execution_receipt": receipt}, auth("M02"))
+        receipt = self._m02_execution_receipt(plan)
+        receipt["outputs"].pop()
+        with self.assertRaisesRegex(EngineExecutionError, "cover every planned deliverable"):
+            execute_engine("M02", "UF-PROJ-9001", {"operation": "VALIDATE_EXECUTION", "plan": plan, "execution_receipt": receipt}, auth("M02"))
+
+    def test_m02_rejects_mutated_outputs_and_weak_or_mutable_isolation(self):
+        plan = self._m02_complete_plan()
+        receipt = self._m02_execution_receipt(plan)
+        receipt["outputs"][0]["content_base64"] = "YXR0YWNr"
+        with self.assertRaisesRegex(EngineExecutionError, "output SHA-256"):
+            execute_engine("M02", "UF-PROJ-9001", {"operation": "VALIDATE_EXECUTION", "plan": plan, "execution_receipt": receipt}, auth("M02"))
+        receipt = self._m02_execution_receipt(plan)
+        receipt["runner"]["image"] = "ghcr.io/example/uf-acceptance:latest"
+        with self.assertRaisesRegex(EngineExecutionError, "digest-pinned"):
+            execute_engine("M02", "UF-PROJ-9001", {"operation": "VALIDATE_EXECUTION", "plan": plan, "execution_receipt": receipt}, auth("M02"))
+        receipt = self._m02_execution_receipt(plan)
+        receipt["runner"]["isolation_controls"]["network"] = "HOST"
+        with self.assertRaisesRegex(EngineExecutionError, "isolation controls"):
+            execute_engine("M02", "UF-PROJ-9001", {"operation": "VALIDATE_EXECUTION", "plan": plan, "execution_receipt": receipt}, auth("M02"))
+
+    def test_m02_returns_fail_for_execution_failures_instead_of_promoting_them(self):
+        plan = self._m02_complete_plan()
+        receipt = self._m02_execution_receipt(plan)
+        receipt["result"] = "FAIL"
+        receipt["runner"]["result"] = "FAIL"
+        receipt["runner"]["exit_code"] = 1
+        receipt["steps"][0]["status"] = "FAIL"
+        result = execute_engine("M02", "UF-PROJ-9001", {"operation": "VALIDATE_EXECUTION", "plan": plan, "execution_receipt": receipt}, auth("M02"))["result"]
+        self.assertEqual(result["result"], "FAIL")
+        self.assertEqual(result["steps_passed"], 2)
+        self.assertEqual(result["certification_status"], "NOT_CERTIFIED")
+
 
     def test_m07_denies_tools_by_default_and_honors_explicit_deny(self):
         result = execute_engine("M07", "UF-PROJ-9001", {"requested_tools": ["read", "shell", "network"], "allowlist": ["read", "shell"], "denied_tools": ["shell"]}, auth("M07"))["result"]
