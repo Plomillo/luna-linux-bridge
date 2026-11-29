@@ -65,6 +65,11 @@ jobs:
           sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends qemu-system-x86 busybox-static
           ls -lh /boot/vmlinuz-*
+          kernel="$(find /boot -maxdepth 1 -type f -name 'vmlinuz-*' | sort | tail -n 1)"
+          test -n "$kernel"
+          sudo cp "$kernel" "$RUNNER_TEMP/uf-m05-kernel"
+          sudo chmod 0644 "$RUNNER_TEMP/uf-m05-kernel"
+          echo "UF_M05_KERNEL_PATH=$RUNNER_TEMP/uf-m05-kernel" >> "$GITHUB_ENV"
       - name: Run M05 kernel and initramfs boot acceptance
         run: >-
           python UNIVERSAL_TECHNOLOGY_FACTORY/tools/validate_m05_boot.py
