@@ -1050,6 +1050,18 @@ except MemoryError:
             "service_path": service_path, "state_path": state_path,
             "logs": logs, "logs_sha256": log_sha256,
         }
+    if case_id == "MGL5-INF-0229":
+        required = fixture.get("required", ["mgl5-inf-0229-db.service"])
+        available = fixture.get("available", [])
+        if (not isinstance(required, list) or not required or
+                not all(isinstance(x, str) and x.startswith("mgl5-inf-0229-") and x.endswith(".service") for x in required) or
+                not isinstance(available, list) or
+                not all(isinstance(x, str) and x.startswith("mgl5-inf-0229-") and x.endswith(".service") for x in available)):
+            return {"case_id": case_id, "variant": variant, "rejected": True, "reason": "invalid_dependency_fixture", "dependent_stage_allowed": False}
+        missing = sorted(set(required) - set(available))
+        return {"case_id": case_id, "variant": variant, "rejected": False, "required": sorted(set(required)),
+                "available": sorted(set(available)), "missing": missing, "dependency_broken": bool(missing),
+                "dependent_stage_allowed": not missing, "service_healthy": not missing, "side_effects": 0}
     if case_id == "MGL5-INF-0230":
         unit = fixture.get("unit", "demo.service")
         start_us = fixture.get("start_us", 1_000_000)

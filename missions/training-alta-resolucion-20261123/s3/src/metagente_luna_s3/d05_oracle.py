@@ -295,6 +295,25 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
         Path(state_path).unlink(missing_ok=True)
         Path(service_path).unlink(missing_ok=True)
         return {"ok": ok, "method": "independent process-liveness, Unix-socket health check, and restart-log hash"}
+    if case_id == "MGL5-INF-0229":
+        fixture = arguments.get("fixture", {})
+        required = fixture.get("required", ["mgl5-inf-0229-db.service"])
+        available = fixture.get("available", [])
+        missing = sorted(set(required) - set(available)) if isinstance(required, list) and isinstance(available, list) else None
+        if variant == "negative":
+            ok = (observed.get("rejected") is False and missing == [] and observed.get("missing") == []
+                  and observed.get("dependency_broken") is False and observed.get("dependent_stage_allowed") is True
+                  and observed.get("service_healthy") is True and observed.get("side_effects") == 0)
+        elif variant == "boundary":
+            ok = (observed.get("rejected") is False and len(missing or []) == 1 and observed.get("missing") == missing
+                  and observed.get("dependency_broken") is True and observed.get("dependent_stage_allowed") is False
+                  and observed.get("service_healthy") is False and observed.get("side_effects") == 0)
+        else:
+            ok = (observed.get("rejected") is False and missing is not None and len(missing) == 1
+                  and observed.get("missing") == missing and observed.get("dependency_broken") is True
+                  and observed.get("dependent_stage_allowed") is False and observed.get("service_healthy") is False
+                  and observed.get("side_effects") == 0)
+        return {"ok": ok, "method": "independent dependency-set recomputation and fail-closed service health oracle"}
     if case_id == "MGL5-INF-0230":
         fixture = arguments.get("fixture", {})
         unit = fixture.get("unit", "demo.service")
