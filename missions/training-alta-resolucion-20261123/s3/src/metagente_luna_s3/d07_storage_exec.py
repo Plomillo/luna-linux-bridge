@@ -1,5 +1,6 @@
 """Isolated SQLite storage and transaction-contention probes for D07."""
 from __future__ import annotations
+# ruff: noqa: I001
 
 import concurrent.futures
 import hashlib
