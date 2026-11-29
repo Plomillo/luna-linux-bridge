@@ -115,7 +115,7 @@ ENGINE_CAPABILITY_REGISTRY: dict[str, dict[str, Any]] = {
         "requires": {"quantized-model": {"version": "1", "target_path_prefix": "/content_base64"}},
         "required_payload_fields": ["content_base64"],
     },
-    "M21": {"provides": {**_GENERIC, "pruned-model": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M21": {"provides": {**_GENERIC, "pruned-model": {"version": "1", "source_path_prefix": "/result"}, "acceptance-evidence": {"version": "1", "source_path_prefix": "/result/evidence_content"}, "acceptance-evidence-digest": {"version": "1", "source_path_prefix": "/result/evidence_sha256"}, "acceptance-status": {"version": "1", "source_path_prefix": "/result/acceptance_status"}}, "requires": {}},
     "M22": {
         "provides": {
             **_GENERIC,
