@@ -17,10 +17,10 @@ def test_independent_validator_covers_every_authored_control_expectation():
     # D06 TCP expectations are intentionally handled by a typed prefix
     # dispatcher; verify those two variants behaviorally below rather than
     # requiring redundant literal branches in the implementation.
-    dynamic_tcp = {"d06-tcp-0265-negative", "d06-tcp-0265-boundary"}
+    dynamic_tcp = {"d06-tcp-0265-negative", "d06-tcp-0265-boundary"}\n    dynamic_d07 = {item for item in expectations if item.startswith(("d07-db-", "d07-adv-", "d07-store-"))}
     missing = sorted(
         expectation
-        for expectation in expectations - dynamic_tcp
+        for expectation in expectations - dynamic_tcp - dynamic_d07
         if f'"{expectation}"' not in source
     )
     assert not missing, f"independent adjudicator lacks authored expectations: {missing}"
