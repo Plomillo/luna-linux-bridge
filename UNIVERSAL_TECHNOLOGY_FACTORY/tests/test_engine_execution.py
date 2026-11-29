@@ -256,6 +256,13 @@ class EngineExecutionTests(unittest.TestCase):
         self.assertEqual(result["quantized_values"], [-127, 0, 127])
         self.assertEqual(result["quality_gate"], "PASS")
 
+    def test_m19_rejects_extreme_numeric_values_without_overflow(self):
+        for value in (10 ** 1000, 1e101):
+            with self.assertRaisesRegex(EngineExecutionError, "bounded by 1e100"):
+                execute_engine("M19", "UF-PROJ-9001", {"values": [value]}, auth("M19"))
+        with self.assertRaisesRegex(EngineExecutionError, "max_abs_error"):
+            execute_engine("M19", "UF-PROJ-9001", {"values": [1.0], "max_abs_error": 10 ** 1000}, auth("M19"))
+
     def test_m20_compresses_and_round_trips_bytes(self):
         raw = b"repeat-me" * 100
         result = execute_engine("M20", "UF-PROJ-9001", {"content_base64": base64.b64encode(raw).decode()}, auth("M20"))["result"]
