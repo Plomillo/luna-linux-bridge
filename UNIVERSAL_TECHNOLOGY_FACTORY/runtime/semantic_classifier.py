@@ -86,8 +86,9 @@ def _load_corpus() -> tuple[list[dict[str, str]], str]:
         if (
             not isinstance(sample_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,96}", sample_id)
             or sample_id in ids or not isinstance(text, str) or not text.strip() or len(text) > 2048
-            or intent not in INTENTS or family not in FAMILIES
-            or split not in {"TRAIN", "VALIDATION"}
+            or not isinstance(intent, str) or intent not in INTENTS
+            or not isinstance(family, str) or family not in FAMILIES
+            or not isinstance(split, str) or split not in {"TRAIN", "VALIDATION"}
         ):
             raise SemanticClassifierError(f"M01 corpus record {index} has invalid identity, text, label or split")
         ids.add(sample_id)
@@ -240,6 +241,7 @@ def _corpus_model() -> dict[str, Any]:
         "max_vocabulary": MAX_VOCABULARY,
         "minimum_similarity": MINIMUM_SCORE,
         "minimum_margin": MINIMUM_MARGIN,
+        "numpy_version": np.__version__,
     }
     artifact_sha = _sha256((corpus_sha + json.dumps(model_config, sort_keys=True)).encode("utf-8"))
     return {
@@ -346,6 +348,7 @@ def classify_request(request: str) -> dict[str, Any]:
             "model_id": MODEL_ID,
             "revision": MODEL_REVISION,
             "algorithm": "TFIDF_LSA_SVD",
+            "numpy_version": np.__version__,
             "artifact_sha256": model["artifact_sha256"],
             "corpus_sha256": model["corpus_sha256"],
             "embedding_dimension": model["dimension"],
