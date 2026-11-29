@@ -66,6 +66,15 @@ def _strict_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
+def _reject_symlink_components(path: Path, label: str) -> Path:
+    """Reject symlinks in the supplied path and every parent component."""
+    absolute = Path(os.path.abspath(path))
+    for component in (absolute, *absolute.parents):
+        if component.is_symlink():
+            raise G23ValidationError(f"{label} contains a symlink component: {component}")
+    return absolute
+
+
 def _load_json(path: Path) -> tuple[dict[str, Any], bytes]:
     if path.is_symlink() or not path.is_file():
         raise G23ValidationError(f"evidence path is missing, symlinked, or not regular: {path.name}")
@@ -221,6 +230,19 @@ def verify_release(manifest_path: Path, evidence_root: Path, candidate_commit: s
         raise G23ValidationError("a distinct external evaluator identity is required")
     if not re.fullmatch(r"[0-9a-f]{64}", validator_trust_root_sha):
         raise G23ValidationError("validator trust-root SHA-256 must be supplied out-of-band")
+
+    # Resolve to an absolute lexical path and reject symlinks in every component.
+    # Checking only report files would still allow the entire evidence directory
+    # (or one of its parents) to be redirected outside the evaluator's read-only root.
+    manifest_path = _reject_symlink_components(manifest_path, "manifest path")
+    evidence_root = _reject_symlink_components(evidence_root, "evidence root")
+    bundle_archive_path = _reject_symlink_components(bundle_archive_path, "bundle archive path")
+    if not evidence_root.is_dir():
+        raise G23ValidationError("evidence root is missing or is not a directory")
+    if not manifest_path.is_file():
+        raise G23ValidationError("manifest path is missing or is not a regular file")
+    if not bundle_archive_path.is_file():
+        raise G23ValidationError("bundle archive path is missing or is not a regular file")
 
     manifest, manifest_raw = _load_json(manifest_path)
     if manifest.get("schema_version") != "1.0" or manifest.get("manifest_type") != "UF_RELEASE_EVIDENCE_MANIFEST":
