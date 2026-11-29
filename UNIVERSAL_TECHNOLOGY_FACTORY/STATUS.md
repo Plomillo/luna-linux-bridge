@@ -482,4 +482,5 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Si `/init` contiene `PT_INTERP`, valida ruta absoluta segura, terminación NUL, presencia dentro del CPIO como archivo regular y permiso ejecutable del dynamic loader.
 - ELF sin `PT_INTERP` queda distinguido como imagen sin intérprete declarado; no se equipara a prueba de arranque.
 - Pruebas añadidas: ELF64 con loader presente, loader ausente y tabla de program headers truncada.
-- Pendiente: resolución `DT_NEEDED`, RPATH/RUNPATH, dependencias transitivas, ABI/kernel y arranque QEMU. CI de esta tranche pendiente.
+- GitHub Actions UF specification validation #759: PASS; 229 pruebas aprobadas y validador estructural PASS. Commit validado: `d53ecd32e57b338261960324bb5c57ea42dbddeb`.
+- Pendiente: resolución `DT_NEEDED`, RPATH/RUNPATH, dependencias transitivas, ABI/kernel y arranque QEMU.
