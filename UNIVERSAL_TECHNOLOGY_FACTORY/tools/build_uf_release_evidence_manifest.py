@@ -89,6 +89,7 @@ def main():
                         or len(report.get("artifact_sha256", "")) != 64
                         or len(report.get("corpus_sha256", "")) != 64):
                     raise SystemExit("M01 semantic measurement report failed its validator-specific acceptance predicates")
+                status = "PASS"
             else:
                 raise SystemExit(f"evidence report is not passing: {name}")
         parsed[name] = report
