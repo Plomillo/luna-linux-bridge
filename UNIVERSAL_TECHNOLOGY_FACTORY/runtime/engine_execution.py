@@ -204,7 +204,7 @@ def _execute_m04(payload: dict[str, Any]) -> dict[str, Any]:
             info.external_attr = 0o100644 << 16
             archive.writestr(info, item["content"].encode("utf-8"))
     bundle = buffer.getvalue()
-    return _attach_acceptance_evidence({"engine_id": "M04", "operation": "SOFTWARE_SOURCE_BUNDLE_BUILD", "result": "PASS",
+    built = _attach_acceptance_evidence({"engine_id": "M04", "operation": "SOFTWARE_SOURCE_BUNDLE_BUILD", "result": "PASS",
             "file_count": len(manifest), "manifest": manifest, "manifest_sha256": _canonical_hash(manifest),
             "python_compile_count": len(python_sources), "compile_diagnostics": [],
             "bundle_base64": base64.b64encode(bundle).decode("ascii"),
@@ -212,6 +212,9 @@ def _execute_m04(payload: dict[str, Any]) -> dict[str, Any]:
             "source_bundle_validated": True, "source_bundle_created": True,
             "build_completed": True, "build_scope": "DETERMINISTIC_SOURCE_BUNDLE_AND_M10_PYTHON_COMPILATION",
             "product_tests_executed": False, "acceptance_status": "PENDING_ISOLATED_PRODUCT_ACCEPTANCE"}, accepted=True)
+    built["chain_acceptance_status"] = built["acceptance_status"]
+    built["acceptance_status"] = "PENDING_ISOLATED_PRODUCT_ACCEPTANCE"
+    return built
 
 def _execute_m06(payload: dict[str, Any], mission_id: str = None, authorization: Any = None) -> dict[str, Any]:
     operation = payload.get("operation", "VALIDATE_ARTIFACT_INTEGRITY")
