@@ -314,10 +314,19 @@ class EngineExecutionTests(unittest.TestCase):
             execute_engine("M23", "UF-PROJ-9001", {"expression": "__import__('os')", "variables": {}}, auth("M23"))
 
     def test_m25_inspects_png_dimensions(self):
-        raw = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\x0dIHDR" + struct.pack(">II", 2, 3) + b"\x08\x02\x00\x00\x00"
+        ihdr = struct.pack(">II", 2, 3) + b"\x08\x02\x00\x00\x00"
+        chunk = struct.pack(">I", 13) + b"IHDR" + ihdr + struct.pack(">I", zlib.crc32(b"IHDR" + ihdr) & 0xFFFFFFFF)
+        raw = b"\x89PNG\r\n\x1a\n" + chunk
         result = execute_engine("M25", "UF-PROJ-9001", {"image_base64": base64.b64encode(raw).decode()}, auth("M25"))["result"]
         self.assertEqual((result["format"], result["width"], result["height"]), ("PNG", 2, 3))
         self.assertEqual(result["inspection_status"], "PASS")
+
+    def test_m25_rejects_png_with_invalid_ihdr_crc(self):
+        ihdr = struct.pack(">II", 2, 3) + b"\x08\x02\x00\x00\x00"
+        chunk = struct.pack(">I", 13) + b"IHDR" + ihdr + b"\x00\x00\x00\x00"
+        raw = b"\x89PNG\r\n\x1a\n" + chunk
+        with self.assertRaisesRegex(EngineExecutionError, "IHDR CRC mismatch"):
+            execute_engine("M25", "UF-PROJ-9001", {"image_base64": base64.b64encode(raw).decode()}, auth("M25"))
 
     def test_m26_analyzes_pcm_wav_samples(self):
         buffer = io.BytesIO()
