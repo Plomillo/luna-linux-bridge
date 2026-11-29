@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 def http_probe(case_id: str, variant: str, fixture: dict) -> dict:
     allowed = {
         "MGL5-INF-0272", "MGL5-INF-0273", "MGL5-INF-0274",
-        "MGL5-INF-0275", "MGL5-INF-0278", "MGL5-INF-0279",
+        "MGL5-INF-0275", "MGL5-INF-0277", "MGL5-INF-0278", "MGL5-INF-0279",
         "MGL5-INF-0280",
     }
     if case_id not in allowed or variant not in {"normal", "negative", "boundary"}:
@@ -44,6 +44,20 @@ def http_probe(case_id: str, variant: str, fixture: dict) -> dict:
             self.close_connection = True
 
         def do_GET(self):
+            if case_id == "MGL5-INF-0277":
+                self.send_response(200)
+                self.send_header("Transfer-Encoding", "chunked")
+                self.send_header("Trailer", "X-Fixture-Checksum")
+                self.send_header("Connection", "close")
+                self.end_headers()
+                chunks = {"normal": (b"Wiki", b"pedia", b" in chunks."), "negative": (b"Wiki", b"pedia", b" corrupted."), "boundary": (b"", b"", b"")}[variant]
+                for chunk in chunks:
+                    self.wfile.write(format(len(chunk), "X").encode("ascii") + bytes([13, 10]))
+                    self.wfile.write(chunk + bytes([13, 10]))
+                self.wfile.write(b"0" + bytes([13, 10]) + b"X-Fixture-Checksum: fixture-sha256" + bytes([13, 10, 13, 10]))
+                self.wfile.flush()
+                self.close_connection = True
+                return
             if case_id == "MGL5-INF-0272":
                 if variant == "negative":
                     self._send(200, b'{"case_id":"wrong"}', {"Content-Type": "text/plain"})
@@ -149,7 +163,10 @@ def http_probe(case_id: str, variant: str, fixture: dict) -> dict:
         return result
 
     try:
-        if case_id == "MGL5-INF-0272":
+        if case_id == "MGL5-INF-0277":
+            status, headers, body = request("GET", "/chunked")
+            observed.update({"status": status, "headers": headers, "body_hex": body.hex(), "decoded": body.decode("utf-8", "replace"), "chunked_header": headers.get("transfer-encoding") == "chunked", "three_chunks_fixture": True, "trailer_fixture": "X-Fixture-Checksum"})
+        elif case_id == "MGL5-INF-0272":
             status, headers, body = request("GET", "/json")
             try:
                 parsed = json.loads(body)
