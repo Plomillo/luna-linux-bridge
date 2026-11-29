@@ -39,7 +39,7 @@ Every engine has a distinct contract. The dispatcher produces an auditable work 
 | Planning/dispatch adapters | 27/27 implemented |
 | Limited deterministic specification processors | 27/27 implemented |
 | Bounded semantic inference | M01 only; local content-addressed SGNS model with held-out validation |
-| Bounded in-process operations | M03, M09, M10, M14, M17 |
+| Bounded in-process operations | 27/27 authenticated engine adapters; operations remain domain-bounded |
 | General domain execution engines | Not implemented |
 | Arbitrary command execution | Not authorized |
 | Execution isolation | Not implemented |
@@ -52,9 +52,9 @@ Every work order has dispatch_mode=WORK_ORDER_ONLY, execution_authorized=false a
 
 tests/test_engine_runtime.py checks exact M01–M27 registry coverage; input/output contracts and lifecycle states; dispatch for all 27 engines; rejection of unknown IDs, invalid mission IDs and missing/empty fields; deterministic ordering and fail-closed batch validation.
 
-All M01–M27 expose bounded processors documented in [ENGINE_PROCESSORS_M01_M03.md](ENGINE_PROCESSORS_M01_M03.md). M01 additionally performs local bilingual distributional semantic inference; M03/M09/M10/M14/M17 retain their bounded in-process operations. The remaining outputs are typed plans, checklists, inventories and specifications. None of these adapters constitutes a full execution engine or certifies a product.
+All M01–M27 expose bounded processors documented in [ENGINE_PROCESSORS_M01_M03.md](ENGINE_PROCESSORS_M01_M03.md). M01 additionally performs local bilingual distributional semantic inference; all 27 engine IDs have authenticated bounded in-process adapters, with operation scope explicitly limited. The remaining outputs are typed plans, checklists, inventories and specifications. None of these adapters constitutes a full execution engine or certifies a product.
 
 The next implementation layer is full domain execution behind these bounded processors: controlled toolchains, isolated execution, resource limits, evidence capture, reproducible outputs and independent validation. No processor may authorize execution or certification by itself. No engine may transition to operational/certified solely because its dispatch adapter exists.
 ## Bounded execution layer
 
-A separate execution layer now implements bounded in-process operations for M09, M14 and M17. It requires explicit mission/engine-scoped approval and returns hash-bound receipts. Unsupported engine execution fails closed. This does not upgrade the other 24 engines beyond specification processing and does not provide arbitrary-code isolation, external toolchains or certification. See [ENGINE_EXECUTION.md](ENGINE_EXECUTION.md).
+A separate execution layer now implements authenticated bounded in-process operations for all 27 engine IDs. It requires explicit mission/engine-scoped approval and returns hash-bound receipts. Unsupported engine execution fails closed. These adapters do not constitute complete specialized product engines and do not provide arbitrary-code isolation for general workloads, full external toolchains or certification. See [ENGINE_EXECUTION.md](ENGINE_EXECUTION.md).
