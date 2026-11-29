@@ -253,3 +253,14 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Emits SARIF 2.1.0 at `security/scan-results.sarif` plus `evidence/security-scan-receipt.json`.
 - Functional findings return `REVIEW_REQUIRED`; orchestrator preserves review-required state while still sealing and validating the workspace. This is not a complete SAST/DAST suite, risk acceptance, independent validation or security certification.
 - Added clean-scan, finding/redaction, invalid authorization, symlink source and end-to-end orchestration tests. CI validation pending.
+
+## F12 composite component integration — implementation slice
+
+- Added `runtime/integration_pipeline.py`, wired into `run-pipeline INTEGRATE_COMPONENTS`.
+- M03 resolves component dependency graph and deterministic topological order.
+- M11 checks exact interface/version compatibility; any unsatisfied requirement blocks package publication.
+- M16 creates deterministic ZIP containing component descriptors and resolved integration manifest; pipeline verifies member list, member bytes and ZIP SHA-256 before atomic publication.
+- Requires exact mission-bound `INTEGRATE_COMPONENTS` authorization and `["M03","M11","M16"]` allowlist.
+- Emits `artifacts/integration/integration-bundle.zip` and `evidence/integration-receipt.json`.
+- Tests cover successful integration/package verification, incompatible interfaces, cycles, duplicate JSON keys, wrong authorization and orchestrated workspace sealing.
+- Scope: component descriptor and contract integration only. No binary linking, deployment, runtime communication, rollback or certification is implemented.
