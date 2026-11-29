@@ -27,3 +27,16 @@ Esta iteración crea la base documental y la estructura inicial en el repositori
 ## Registro de cambios
 
 - V1.0 — creación inicial de la especificación axiomatizada y estructura raíz.
+
+## Evidencia de la primera validación
+
+- GitHub Actions: `UF specification validation`.
+- Ejecución: [46204222967](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46204222967).
+- Resultado: PASS.
+- Validador estructural: PASS para 84 axiomas, 13 áreas raíz, 14 familias, 27 motores, 8 dominios, 12 contratos y 5 modalidades.
+- Pruebas unitarias: 1 ejecutada, 1 aprobada.
+- Alcance de esta evidencia: integridad documental y estructural de la especificación únicamente.
+- Pull request de integración: [#206](https://github.com/Plomillo/luna-linux-bridge/pull/206), abierto como borrador.
+- Rama: `uf/axiomatic-foundation-v1`.
+
+La aprobación de estas comprobaciones no certifica los motores ni la operación funcional de UF.
