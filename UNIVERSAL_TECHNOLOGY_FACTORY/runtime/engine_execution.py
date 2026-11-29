@@ -388,7 +388,8 @@ def _execute_m22(payload: dict[str, Any]) -> dict[str, Any]:
         name, pattern = spec.get("name"), spec.get("pattern")
         if not isinstance(name, str) or not name or name in names or not isinstance(pattern, str) or not pattern or len(pattern) > 256:
             raise EngineExecutionError("M22 token names and patterns must be non-empty and unique")
-        if re.search(r"\([^)]*[+*][^)]*\)[+*{]", pattern) or re.search(r"\\[1-9]|\(\?[=!<]", pattern):\n            raise EngineExecutionError(f"M22 potentially unsafe regex rejected for {name}")\n        try: regex = re.compile(pattern)
+        if re.search(r"\([^)]*[+*][^)]*\)[+*{]", pattern) or re.search(r"\\[1-9]|\(\?[=!<]", pattern):\n            raise EngineExecutionError(f"M22 potentially unsafe regex rejected for {name}")
+        try: regex = re.compile(pattern)
         except re.error as exc: raise EngineExecutionError(f"M22 invalid regex for {name}: {exc}") from exc
         if regex.match("") is not None: raise EngineExecutionError(f"M22 token regex {name} matches empty input")
         names.add(name); compiled.append((name, regex, spec.get("skip", False)))
@@ -420,6 +421,7 @@ def _execute_m23(payload: dict[str, Any]) -> dict[str, Any]:
     def emit(node):
         if isinstance(node, ast.Expression): emit(node.body)
         elif isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+            if abs(node.value) > 1e100: raise EngineExecutionError("M23 numeric literal exceeds safe magnitude")
             instructions.append(["PUSH", node.value])
         elif isinstance(node, ast.Name):
             if node.id not in variables: raise EngineExecutionError(f"M23 missing variable: {node.id}")
@@ -430,7 +432,8 @@ def _execute_m23(payload: dict[str, Any]) -> dict[str, Any]:
             emit(node.operand); instructions.append([unary[type(node.op)]])
         else: raise EngineExecutionError(f"M23 unsupported syntax node: {type(node).__name__}")
         if len(instructions) > 512: raise EngineExecutionError("M23 bytecode exceeds 512 instructions")
-    emit(tree)
+    try: emit(tree)
+    except RecursionError as exc: raise EngineExecutionError("M23 expression nesting exceeds safe depth") from exc
     stack = []
     for ins in instructions:
         op = ins[0]
@@ -442,14 +445,21 @@ def _execute_m23(payload: dict[str, Any]) -> dict[str, Any]:
         else:
             if len(stack) < 2: raise EngineExecutionError("M23 invalid binary stack")
             right, left = stack.pop(), stack.pop()
+            if op == "POW" and abs(right) > 12:
+                raise EngineExecutionError("M23 exponent magnitude exceeds 12")
             try:
                 value = {"ADD": lambda: left + right, "SUB": lambda: left - right, "MUL": lambda: left * right,
                          "DIV": lambda: left / right, "FLOORDIV": lambda: left // right, "MOD": lambda: left % right,
                          "POW": lambda: left ** right}[op]()
             except (ZeroDivisionError, OverflowError) as exc: raise EngineExecutionError(f"M23 arithmetic failure: {exc}") from exc
             stack.append(value)
-        if stack and (isinstance(stack[-1], complex) or not __import__("math").isfinite(stack[-1])):
-            raise EngineExecutionError("M23 arithmetic produced a non-finite or complex value")
+        if stack:
+            current = stack[-1]
+            if isinstance(current, complex) or (isinstance(current, int) and current.bit_length() > 1024):
+                raise EngineExecutionError("M23 arithmetic result exceeds safe numeric bounds")
+            try: finite = __import__("math").isfinite(current)
+            except OverflowError: finite = False
+            if not finite: raise EngineExecutionError("M23 arithmetic produced a non-finite value")
     if len(stack) != 1: raise EngineExecutionError("M23 invalid final stack")
     return {"engine_id": "M23", "operation": "SAFE_ARITHMETIC_EXPRESSION_COMPILATION",
             "bytecode": instructions, "result_value": stack[0],
@@ -506,7 +516,9 @@ def _execute_m26(payload: dict[str, Any]) -> dict[str, Any]:
         for i in range(0, len(data) - 2, 3):
             value = int.from_bytes(data[i:i+3], "little", signed=False)
             samples.append(value - (1 << 24) if value & (1 << 23) else value)
-    expected_bytes = frames * channels * width\n    if len(data) != expected_bytes: raise EngineExecutionError("M26 WAV frame payload is truncated or inconsistent")\n    peak = max((abs(x) for x in samples), default=0)
+    expected_bytes = frames * channels * width
+    if len(data) != expected_bytes: raise EngineExecutionError("M26 WAV frame payload is truncated or inconsistent")
+    peak = max((abs(x) for x in samples), default=0)
     full_scale = (1 << (8 * width - 1)) - 1
     rms = (__import__("math").sqrt(sum(x*x for x in samples) / len(samples)) if samples else 0.0)
     return {"engine_id": "M26", "operation": "PCM_WAV_SIGNAL_ANALYSIS",
