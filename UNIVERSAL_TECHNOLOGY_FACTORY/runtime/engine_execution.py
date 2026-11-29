@@ -204,8 +204,10 @@ def _execute_m06(payload: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(item, dict) or set(item) != {"name", "content_base64", "sha256"}:
             raise EngineExecutionError(f"M06 artifacts[{i}] requires name, content_base64 and sha256")
         name, encoded, digest = item["name"], item["content_base64"], item["sha256"]
-        if not isinstance(name, str) or not name or name in names or not isinstance(encoded, str) or not isinstance(digest, str) or not _SHA256.fullmatch(digest):
-            raise EngineExecutionError("M06 artifact metadata is invalid or duplicated")
+        if (not isinstance(name, str) or not name or len(name) > 240 or name.startswith("/") or "\\" in name
+                or any(part in {"", ".", ".."} for part in name.split("/")) or name in names
+                or not isinstance(encoded, str) or not isinstance(digest, str) or not _SHA256.fullmatch(digest)):
+            raise EngineExecutionError("M06 artifact name must be safe, relative and unique; digest metadata must be valid")
         names.add(name)
         try: raw = base64.b64decode(encoded, validate=True)
         except (ValueError, TypeError) as exc: raise EngineExecutionError(f"M06 invalid base64 for {name}") from exc
@@ -759,12 +761,12 @@ def _execute_m07(payload: dict[str, Any]) -> dict[str, Any]:
     requested = payload.get("requested_tools")
     allowlist = payload.get("allowlist", [])
     denied = payload.get("denied_tools", [])
-    if not isinstance(requested, list) or not requested or any(not isinstance(x, str) or not x.strip() for x in requested):
-        raise EngineExecutionError("M07 requested_tools must be a non-empty array of tool names")
-    if not isinstance(allowlist, list) or any(not isinstance(x, str) or not x.strip() for x in allowlist):
-        raise EngineExecutionError("M07 allowlist must be an array of tool names")
-    if not isinstance(denied, list) or any(not isinstance(x, str) or not x.strip() for x in denied):
-        raise EngineExecutionError("M07 denied_tools must be an array of tool names")
+    if not isinstance(requested, list) or not requested or len(requested) > 128 or any(not isinstance(x, str) or not x.strip() or len(x) > 128 for x in requested):
+        raise EngineExecutionError("M07 requested_tools must contain 1..128 bounded tool names")
+    if not isinstance(allowlist, list) or len(allowlist) > 256 or any(not isinstance(x, str) or not x.strip() or len(x) > 128 for x in allowlist):
+        raise EngineExecutionError("M07 allowlist must contain at most 256 bounded tool names")
+    if not isinstance(denied, list) or len(denied) > 256 or any(not isinstance(x, str) or not x.strip() or len(x) > 128 for x in denied):
+        raise EngineExecutionError("M07 denied_tools must contain at most 256 bounded tool names")
     if len(set(requested)) != len(requested) or len(set(allowlist)) != len(allowlist) or len(set(denied)) != len(denied):
         raise EngineExecutionError("M07 tool lists must not contain duplicates")
     decisions = [{"tool": tool, "decision": "DENY" if tool in denied or tool not in allowlist else "ALLOW",
