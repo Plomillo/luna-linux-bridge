@@ -87,6 +87,8 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         "d06-http-0274-boundary",
         "d06-http-0275-negative",
         "d06-http-0275-boundary",
+        "d06-http-0276-negative",
+        "d06-http-0276-boundary",
         "d06-http-0277-negative",
         "d06-http-0277-boundary",
         "d06-http-0278-negative",
@@ -113,6 +115,10 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             return observed.get("version") == (2 if variant == "negative" else 1) and observed.get("write_requests") == 2
         if case_id == "MGL5-INF-0275":
             return observed.get("cycle_detected") is (variant == "negative") and observed.get("final_status") == (None if variant == "negative" else 200)
+        if case_id == "MGL5-INF-0276":
+            if variant == "negative":
+                return observed.get("status") == 200 and observed.get("length_mismatch") is True and observed.get("declared_length") < observed.get("actual_length")
+            return observed.get("status") == 200 and observed.get("length_mismatch") is False and observed.get("actual_length") == 0
         if case_id == "MGL5-INF-0277":
             expected = {"negative": "Wikipedia corrupted.", "boundary": ""}[variant]
             return observed.get("status") == 200 and observed.get("decoded") == expected and observed.get("headers", {}).get("transfer-encoding") == "chunked" and observed.get("three_chunks_fixture") is True
