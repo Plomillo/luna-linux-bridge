@@ -205,6 +205,28 @@ def storage_probe(case_id: str, variant: str, fixture: dict) -> dict:
             finally:
                 db.close()
 
+
+    if case_id == "MGL5-INF-0329":
+        with tempfile.TemporaryDirectory(prefix="c05-d07-destructive-") as directory:
+            path = pathlib.Path(directory) / "guard.sqlite"
+            db = sqlite3.connect(path)
+            try:
+                db.execute("CREATE TABLE protected_record(id INTEGER PRIMARY KEY, value TEXT NOT NULL)")
+                db.execute("INSERT INTO protected_record VALUES(1, 'preserve-me')")
+                db.commit()
+                token = "APPROVE-DROP-INF-0329" if variant == "negative" else ""
+                authorized = token == "APPROVE-DROP-INF-0329"
+                dropped = False
+                if authorized:
+                    db.execute("DROP TABLE protected_record")
+                    db.commit()
+                    dropped = True
+                table_exists = db.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='protected_record'").fetchone()[0] == 1
+                row_count = db.execute("SELECT COUNT(*) FROM protected_record").fetchone()[0] if table_exists else 0
+                return {"case_id": case_id, "variant": variant, "authorized": authorized, "dropped": dropped, "table_exists": table_exists, "row_count": row_count}
+            finally:
+                db.close()
+
     if case_id == "MGL5-INF-0339":
         with tempfile.TemporaryDirectory(prefix="c05-d07-nodes-") as directory:
             paths = [pathlib.Path(directory) / "node-a.sqlite", pathlib.Path(directory) / "node-b.sqlite"]
