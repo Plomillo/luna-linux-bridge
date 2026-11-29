@@ -575,3 +575,10 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Added negative tests for mismatched/truncated WAV input and incorrect WebM DocType, plus a valid minimal EBML/WebM structural fixture.
 - Scope remains container-level validation: M26 does not decode compressed codecs; M27 does not decode frames, inspect codecs, validate all nested EBML elements, or prove playback.
 - CI evidence for this tranche is pending; these changes do not alter the certification state. UF remains `NOT_CERTIFIED`.
+
+
+## M19 numeric-boundary hardening — 2026-11-29
+
+- M19 now rejects tensor magnitudes and error thresholds above 1e100 before float conversion, preventing oversized JSON integers from escaping as uncaught conversion overflows.
+- Added negative tests for 1,000-digit integer inputs, oversized finite floats and oversized error thresholds.
+- CI evidence pending. This is input-safety hardening, not evidence of model quality or certification.
