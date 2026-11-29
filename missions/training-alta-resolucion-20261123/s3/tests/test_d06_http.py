@@ -12,8 +12,8 @@ def test_http_normal_cases_have_three_stable_loopback_runs():
         "status", "body_hex", "parsed_json", "contract_ok",
         "resource_count", "resources", "statuses", "final_value", "version",
         "write_requests", "redirect_chain", "redirect_hops", "cycle_detected",
-        "final_status", "decompressed_hex", "decompress_ok", "first_status",
-        "second_status", "cached_body_reused", "range_header", "body_length",
+        "final_status", "decompressed_hex", "decompress_ok", "accept_encoding_sent", "first_status",
+        "second_status", "cached_body_reused", "reused_body_hex", "range_header", "body_length",
         "expected_body_hex",
     )
     for spec in CASES:
