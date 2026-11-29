@@ -347,13 +347,14 @@ def _execute_m05(payload: dict[str, Any]) -> dict[str, Any]:
     try: raw = base64.b64decode(encoded, validate=True)
     except (ValueError, TypeError) as exc: raise EngineExecutionError("M05 image_base64 is invalid") from exc
     if not raw or len(raw) > 100_000_000: raise EngineExecutionError("M05 image must contain 1..100000000 bytes")
-    if raw.startswith(b"hsqs"): detected = "SQUASHFS"
+    if raw.startswith(b"070701"): detected = "NEWC_INITRAMFS"
+    elif raw.startswith(b"hsqs"): detected = "SQUASHFS"
     elif len(raw) >= 32774 and raw[32769:32774] == b"CD001": detected = "ISO9660"
     elif raw.startswith(b"\x1f\x8b"): detected = "GZIP_COMPRESSED_IMAGE"
     elif raw.startswith(b"\xfd7zXZ\x00"): detected = "XZ_COMPRESSED_IMAGE"
     elif len(raw) >= 512 and raw[510:512] == b"\x55\xaa": detected = "MBR_DISK_IMAGE"
     else: detected = "UNKNOWN"
-    if expected is not None and expected not in {"SQUASHFS", "ISO9660", "GZIP_COMPRESSED_IMAGE", "XZ_COMPRESSED_IMAGE", "MBR_DISK_IMAGE"}:
+    if expected is not None and expected not in {"NEWC_INITRAMFS", "SQUASHFS", "ISO9660", "GZIP_COMPRESSED_IMAGE", "XZ_COMPRESSED_IMAGE", "MBR_DISK_IMAGE"}:
         raise EngineExecutionError("M05 expected_format is unsupported")
     match = expected is None or expected == detected
     return {"engine_id": "M05", "operation": "OS_IMAGE_FORMAT_AND_INTEGRITY_INSPECTION",
