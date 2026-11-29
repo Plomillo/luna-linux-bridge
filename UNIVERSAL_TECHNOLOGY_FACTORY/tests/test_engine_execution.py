@@ -676,8 +676,8 @@ class EngineExecutionTests(unittest.TestCase):
             {"id": "compiler", "engine_id": "M10", "payload": {"sources": [{"path": "module.py", "content": "x=1"}]}},
             {"id": "unrelated", "engine_id": "M10", "payload": {"sources": [{"path": "other.py", "content": "y=2"}]}},
             {"id": "package", "depends_on": ["compiler"], "engine_id": "M16",
-             "payload": {"files": [{"path": "module.pyc"}]},
-             "input_bindings": [{"from_component": "unrelated", "source_path": "/result", "target_key": "content_base64"}]},
+             "payload": {"files": [{"path": "module.pyc", "content_base64": ""}]},
+             "input_bindings": [{"from_component": "unrelated", "source_path": "/result", "target_path": "/files/0/content_base64"}]},
         ]
         with self.assertRaisesRegex(EngineExecutionError, "dependency ancestor"):
             execute_engine("M03", "UF-PROJ-9001", {"operation": "EXECUTE_COMPONENT_GRAPH", "components": components}, authorization)
