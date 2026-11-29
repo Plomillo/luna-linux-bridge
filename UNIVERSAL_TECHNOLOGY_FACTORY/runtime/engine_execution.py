@@ -498,19 +498,27 @@ def _execute_m21(payload: dict[str, Any]) -> dict[str, Any]:
         raise EngineExecutionError("M21 roots must be unique known component IDs")
     unknown = sorted({dep for deps in graph.values() for dep in deps if dep not in graph})
     if unknown: raise EngineExecutionError("M21 unknown dependencies: " + ", ".join(unknown))
-    visiting, visited = set(), set()
-    def check_cycle(node):
-        if node in visiting:
-            raise EngineExecutionError("M21 dependency graph contains a cycle")
-        if node in visited:
-            return
-        visiting.add(node)
-        for dependency in graph[node]:
-            check_cycle(dependency)
-        visiting.remove(node)
-        visited.add(node)
-    for component_id in sorted(graph):
-        check_cycle(component_id)
+    state = {}
+    for root in sorted(graph):
+        if state.get(root) == 2:
+            continue
+        stack = [(root, 0)]
+        while stack:
+            node, index = stack[-1]
+            if state.get(node, 0) == 0:
+                state[node] = 1
+            dependencies = graph[node]
+            if index >= len(dependencies):
+                state[node] = 2
+                stack.pop()
+                continue
+            dependency = dependencies[index]
+            stack[-1] = (node, index + 1)
+            dependency_state = state.get(dependency, 0)
+            if dependency_state == 1:
+                raise EngineExecutionError("M21 dependency graph contains a cycle")
+            if dependency_state == 0:
+                stack.append((dependency, 0))
     kept = set()
     pending = list(roots)
     while pending:
