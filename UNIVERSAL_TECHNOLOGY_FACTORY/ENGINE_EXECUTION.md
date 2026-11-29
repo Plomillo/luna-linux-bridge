@@ -2,8 +2,9 @@
 
 ## Scope of this implementation slice
 
-`runtime/engine_execution.py` adds actual, deterministic, in-process execution for four bounded engine operations:
+`runtime/engine_execution.py` adds actual, deterministic, in-process execution for five bounded engine operations:
 
+- **M03 — Dependency management:** validates dependency identifiers and graph structure, rejects unknown/duplicate/cyclic dependencies, computes a deterministic topological order and evaluates declared capability compatibility.
 - **M10 — Compilation and execution:** compiles up to 32 bounded Python source files into hash-based CPython bytecode artifacts. It rejects unsafe relative paths, caps each file at 64 KiB and total input at 512 KiB, reports syntax diagnostics, and discards all partial artifacts on failure. Compilation does not import or execute the resulting bytecode; artifacts are CPython-version-specific.
 - **M09 — Data and knowledge:** validates up to 10,000 JSON records against a deliberately bounded JSON Schema subset (types, required properties, properties, additionalProperties=false, enum, string length, array length, object property count and numeric bounds).
 - **M14 — Testing and validation:** evaluates a complete acceptance-criterion matrix. Every criterion must have exactly one PASS/FAIL result, bounded UTF-8 evidence content (maximum 1 MB per result), and a SHA-256 digest that is recomputed and matched against that content. Missing results fail closed.
@@ -43,4 +44,4 @@ Run:
 python -m unittest UNIVERSAL_TECHNOLOGY_FACTORY.tests.test_engine_execution -v
 ```
 
-The tests cover Python bytecode compilation and syntax/path/size failures, successful and failed data validation, bounded input size, invalid schemas, non-finite JSON, missing acceptance evidence, evidence-gate behavior, authorization mismatch and unsupported execution paths.
+The tests cover dependency resolution, unknown/cyclic dependency rejection, Python bytecode compilation and syntax/path/size failures, successful and failed data validation, bounded input size, invalid schemas, non-finite JSON, missing acceptance evidence, evidence-gate behavior, authorization mismatch and unsupported execution paths.
