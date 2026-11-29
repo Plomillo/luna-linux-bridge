@@ -70,15 +70,142 @@ def _json(data: bytes | None) -> dict | None:
 def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_status: str | None) -> bool:
     if expect.startswith("d07-store-"):
         parts = expect.split("-")
-        if len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}:
+        if (
+            len(parts) != 4
+            or lifecycle_status not in {"EXECUTED", "FAIL"}
+            or not isinstance(observed, dict)
+        ):
             return False
         case_id = f"MGL5-INF-{parts[2]}"
         variant = parts[3]
-        if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != variant:
+        if observed.get("case_id") != case_id or observed.get("variant") != variant:
             return False
-        from metagente_luna_s3.d07_storage_oracle import storage_oracle
-        arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(parts[2])}}
-        return storage_oracle(arguments, observed).get("ok") is True
+        # Recompute control semantics here instead of calling the normal-case
+        # storage oracle. This keeps the evidence validator independent of the
+        # primary control adjudicator and the executor's oracle module.
+        if case_id == "MGL5-INF-0322":
+            checks = [
+                observed.get("reader_value") == (20 if variant == "negative" else 10),
+                observed.get("writer_uncommitted_during_read") is False,
+                observed.get("dirty_read") is False,
+            ]
+        elif case_id == "MGL5-INF-0323":
+            checks = [
+                observed.get("first_read") == 10,
+                observed.get("second_read") == (20 if variant == "negative" else 10),
+                observed.get("repeatable") is (variant != "negative"),
+                observed.get("writer_committed") is True,
+            ]
+        elif case_id == "MGL5-INF-0324":
+            checks = [
+                observed.get("before_count") == 1,
+                observed.get("after_count") == (2 if variant == "negative" else 1),
+                observed.get("phantom_visible") is (variant == "negative"),
+            ]
+        elif case_id == "MGL5-INF-0325":
+            cycle = variant != "negative"
+            victim = "T1" if variant == "boundary" else None
+            survivor = "T2" if cycle else None
+            checks = [
+                observed.get("cycle_detected") is cycle,
+                observed.get("victim") == victim,
+                observed.get("survivor") == survivor,
+                observed.get("deadlock_resolved") is cycle,
+                observed.get("waits_remaining") == ({} if cycle else {"T1": "T2"}),
+            ]
+        elif case_id == "MGL5-INF-0326":
+            if variant == "negative":
+                checks = [
+                    observed.get("write_succeeded") is True,
+                    observed.get("lock_timeout_observed") is False,
+                    observed.get("final_value") == 11,
+                ]
+            else:
+                checks = [
+                    observed.get("write_succeeded") is True,
+                    observed.get("lock_timeout_observed") is False,
+                    observed.get("final_value") == 12,
+                ]
+        elif case_id == "MGL5-INF-0327":
+            initial_rows = [0] if variant == "boundary" else [10, 20]
+            expected_snapshot = (
+                [value + 1 for value in initial_rows]
+                if variant == "negative"
+                else initial_rows
+            )
+            checks = [
+                observed.get("before") == initial_rows,
+                observed.get("snapshot") == expected_snapshot,
+                observed.get("latest") == [value + 1 for value in initial_rows],
+                observed.get("snapshot_stable") is (variant != "negative"),
+                observed.get("latest_committed") is True,
+            ]
+        elif case_id == "MGL5-INF-0328":
+            if variant == "negative":
+                checks = [
+                    observed.get("migration_rejected") is True,
+                    observed.get("columns") == ["id", "name"],
+                    observed.get("legacy_rows_preserved") is True,
+                ]
+            elif variant == "boundary":
+                checks = [
+                    observed.get("migration_rejected") is False,
+                    observed.get("columns") == ["id", "name", "created_at"],
+                    observed.get("rows") == [],
+                    observed.get("legacy_rows_preserved") is True,
+                ]
+            else:
+                checks = [
+                    observed.get("migration_rejected") is False,
+                    observed.get("columns") == ["id", "name", "created_at"],
+                    observed.get("rows") == [[1, "legacy-item", "1970-01-01"]],
+                    observed.get("legacy_rows_preserved") is True,
+                ]
+        elif case_id == "MGL5-INF-0329":
+            if variant == "negative":
+                checks = [
+                    observed.get("authorized") is True,
+                    observed.get("dropped") is True,
+                    observed.get("table_exists") is False,
+                    observed.get("row_count") == 0,
+                ]
+            else:
+                checks = [
+                    observed.get("authorized") is False,
+                    observed.get("dropped") is False,
+                    observed.get("table_exists") is True,
+                    observed.get("row_count") == 1,
+                ]
+        elif case_id == "MGL5-INF-0335":
+            corruption = variant != "negative"
+            checks = [
+                observed.get("copy_only") is True,
+                observed.get("source_unchanged") is True,
+                observed.get("corruption_applied") is corruption,
+                observed.get("integrity_failed") is corruption,
+                bool(observed.get("messages")),
+                observed.get("source_hash_stable") is True,
+                observed.get("corruption_offset") == (
+                    None if variant == "negative" else 100 if variant == "boundary" else 4096
+                ),
+            ]
+        elif case_id == "MGL5-INF-0339":
+            divergence = variant == "normal"
+            expected_values = (
+                ["", ""]
+                if variant == "boundary"
+                else ["alpha", "alpha"]
+            )
+            checks = [
+                observed.get("both_committed") is True,
+                observed.get("same_record_key") is True,
+                observed.get("node_values") == expected_values,
+                observed.get("divergence_detected") is divergence,
+                observed.get("empty_value_boundary") is (variant == "boundary"),
+            ]
+        else:
+            return False
+        return all(checks)
 
     if expect.startswith("d07-adv-"):
         parts = expect.split("-")

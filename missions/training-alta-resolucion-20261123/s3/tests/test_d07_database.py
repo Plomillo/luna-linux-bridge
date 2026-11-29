@@ -145,3 +145,46 @@ def test_d07_storage_negative_and_boundary_controls_are_independently_adjudicate
 def test_d07_storage_executor_rejects_wrong_seed_and_unknown_case():
     assert storage_probe("MGL5-INF-0335", "normal", {"seed": 325})["rejected"] is True
     assert storage_probe("MGL5-INF-0999", "normal", {"seed": 999})["rejected"] is True
+
+
+def test_d07_mvcc_single_row_boundary_and_independent_control_recomputation(monkeypatch):
+    from metagente_luna_s3 import d07_storage_oracle
+    from metagente_luna_s3.d07_storage_exec import storage_probe
+
+    normal = storage_probe(
+        "MGL5-INF-0327", "normal", {"seed": 327, "rows": [10, 20]}
+    )
+    negative = storage_probe(
+        "MGL5-INF-0327", "negative", {"seed": 327, "rows": [10, 20]}
+    )
+    boundary = storage_probe(
+        "MGL5-INF-0327", "boundary", {"seed": 327, "rows": [0]}
+    )
+    assert normal["before"] == normal["snapshot"] == [10, 20]
+    assert normal["latest"] == [11, 21]
+    assert negative["before"] == [10, 20]
+    assert negative["snapshot"] == negative["latest"] == [11, 21]
+    assert negative["snapshot_stable"] is False
+    assert boundary["before"] == boundary["snapshot"] == [0]
+    assert boundary["latest"] == [1]
+    assert boundary["snapshot_stable"] is True
+    assert boundary["latest_committed"] is True
+
+    assert d07_storage_oracle.storage_oracle(
+        {"case_id": "MGL5-INF-0327", "variant": "boundary", "fixture": {"seed": 327, "rows": [0]}},
+        boundary,
+    )["ok"] is True
+    expect = "d07-store-0327-boundary"
+    assert accepts(expect, boundary, "EXECUTED") is True
+    assert _independent_control_accepts(expect, boundary, "EXECUTED") is True
+
+    # The evidence validator must not reuse the primary storage oracle.
+    monkeypatch.setattr(
+        d07_storage_oracle,
+        "storage_oracle",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("shared oracle dependency")),
+    )
+    assert _independent_control_accepts(expect, boundary, "EXECUTED") is True
+    assert _independent_control_accepts(
+        expect, {**boundary, "latest_committed": False}, "EXECUTED"
+    ) is False

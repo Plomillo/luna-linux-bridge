@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-11-29T12:37:25-03:00",
+  "repository": "Plomillo/luna-linux-bridge",
+  "active_pr": 205,
+  "branch": "work/c05-animal-inf0065-apk-inventory-20261128",
+  "inspected_head": "62f6d01ce2b0a26c75fe33a52d431c1be960c27c",
+  "main_head": "b53ea644c21264360fa2b648e4a545a0db36c137",
+  "source_inventory": 1000,
+  "last_completed_exact_head_population": {
+    "run_id": 46228987587,
+    "independent_validation_run_id": 46228987613,
+    "compiled_executable_plans": 320,
+    "authentic_result_records": 319,
+    "not_run": 680,
+    "additional_rejected_case_count": 1,
+    "additional_rejected_case_ids": [
+      "MGL5-INF-0327"
+    ],
+    "rejection_reason": "independent-case-validation-missing-or-invalid",
+    "c05_status": "NOT_PASSED"
+  },
+  "separate_dossier_inventory": {
+    "artifact_id": 15297187932,
+    "dossier_count": 1000,
+    "planned": 0,
+    "not_run": 1000,
+    "status": "SOURCE_BOUND_BACKLOG_ONLY_NOT_EXECUTION",
+    "warning": "Do not add this dossier inventory to or substitute it for executable-plan coverage."
+  },
+  "case_backlog": [
+    {
+      "case_id": "MGL5-INF-0327",
+      "domain": "D07",
+      "source_lines": [
+        1647,
+        1651
+      ],
+      "source_operation": "Leer snapshot mientras otra sesión confirma actualización.",
+      "normal_plan": "AUTHORED_IN_COMPILED_CANDIDATE",
+      "prior_negative_control": "OBSERVED_AND_ACCEPTED_IN_FAILED_RUN",
+      "prior_boundary_control": "EXECUTED_BUT_REJECTED_BY_INCORRECT_ORACLE_EXPECTATION",
+      "root_cause": "Boundary control shared the two-row normal fixture while oracle expected stale fresh-reader data and latest_committed=false.",
+      "remediation": "Single-row zero-value boundary fixture; corrected WAL snapshot oracle; independent control recomputation without storage_oracle import.",
+      "remediation_status": "COMMITTED_PENDING_EXACT_HEAD_CI_AND_RESTRICTED_VALIDATION",
+      "execution_credit_from_prior_run": 0,
+      "next_gate": "Exact-head unit/adversarial + restricted population + independent validation"
+    }
+  ],
+  "c05_status": "NOT_PASSED",
+  "certification_claimed": false
+}

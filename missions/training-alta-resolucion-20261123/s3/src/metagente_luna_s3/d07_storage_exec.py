@@ -94,10 +94,21 @@ def storage_probe(case_id: str, variant: str, fixture: dict) -> dict:
     if case_id == "MGL5-INF-0327":
         with tempfile.TemporaryDirectory(prefix="c05-d07-mvcc-") as directory:
             path = pathlib.Path(directory) / "mvcc.sqlite"
+            initial_rows = fixture.get("rows", [10, 20])
+            if (
+                not isinstance(initial_rows, list)
+                or not initial_rows
+                or any(type(value) is not int for value in initial_rows)
+                or len(initial_rows) > 2
+            ):
+                return {"rejected": True, "reason": "invalid_mvcc_fixture_rows"}
             setup = sqlite3.connect(path)
             setup.execute("PRAGMA journal_mode=WAL")
             setup.execute("CREATE TABLE item(id INTEGER PRIMARY KEY, value INTEGER NOT NULL)")
-            setup.executemany("INSERT INTO item VALUES(?,?)", [(1, 10), (2, 20)])
+            setup.executemany(
+                "INSERT INTO item VALUES(?,?)",
+                [(index, value) for index, value in enumerate(initial_rows, start=1)],
+            )
             setup.commit()
             setup.close()
             reader = sqlite3.connect(path, timeout=1.0)
@@ -111,11 +122,16 @@ def storage_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 writer.commit()
                 snapshot = [row[0] for row in reader.execute("SELECT value FROM item ORDER BY id")]
                 latest = [row[0] for row in fresh.execute("SELECT value FROM item ORDER BY id")]
-                if variant == "boundary":
-                    expected_latest = [11, 21]
-                else:
-                    expected_latest = [11, 21]
-                return {"case_id": case_id, "variant": variant, "before": before, "snapshot": snapshot, "latest": latest, "snapshot_stable": before == snapshot, "latest_committed": latest == expected_latest}
+                expected_latest = [value + 1 for value in initial_rows]
+                return {
+                    "case_id": case_id,
+                    "variant": variant,
+                    "before": before,
+                    "snapshot": snapshot,
+                    "latest": latest,
+                    "snapshot_stable": before == snapshot,
+                    "latest_committed": latest == expected_latest,
+                }
             finally:
                 fresh.close()
                 writer.close()

@@ -29,9 +29,20 @@ def storage_oracle(arguments: dict, observed: dict) -> dict:
         else:
             checks = [observed.get("write_succeeded") is True, observed.get("lock_timeout_observed") is False, observed.get("final_value") == 12]
     elif case_id == "MGL5-INF-0327":
-        expected_snapshot = [11, 21] if variant == "negative" else [10, 20]
-        expected_latest = [10, 20] if variant == "boundary" else [11, 21]
-        checks = [observed.get("before") == [10, 20], observed.get("snapshot") == expected_snapshot, observed.get("latest") == expected_latest, observed.get("snapshot_stable") is (variant != "negative"), observed.get("latest_committed") is (variant != "boundary")]
+        initial_rows = [0] if variant == "boundary" else [10, 20]
+        expected_snapshot = (
+            [value + 1 for value in initial_rows]
+            if variant == "negative"
+            else initial_rows
+        )
+        expected_latest = [value + 1 for value in initial_rows]
+        checks = [
+            observed.get("before") == initial_rows,
+            observed.get("snapshot") == expected_snapshot,
+            observed.get("latest") == expected_latest,
+            observed.get("snapshot_stable") is (variant != "negative"),
+            observed.get("latest_committed") is True,
+        ]
     elif case_id == "MGL5-INF-0328":
         if variant == "negative":
             checks = [observed.get("migration_rejected") is True, observed.get("columns") == ["id", "name"], observed.get("legacy_rows_preserved") is True]
