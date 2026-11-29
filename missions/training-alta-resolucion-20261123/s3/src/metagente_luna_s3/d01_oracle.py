@@ -200,3 +200,30 @@ def yaml_ambiguous_oracle(arguments: dict, observed: dict) -> dict:
     else:
         ok = observed.get("rejected") is True and observed.get("reason") == "unsupported-yaml-version"
     return {"ok": ok, "method": "fixed YAML 1.1 versus 1.2 scalar-resolution table"}
+
+
+def text_unicode_probe_oracle(arguments: dict, observed: dict) -> dict:
+    mode,text=arguments["mode"],arguments["text"]
+    if mode=="emoji_preserve": ok=observed.get("text")==text and observed.get("utf8_hex")==text.encode().hex()
+    elif mode=="graphemes":
+        import unicodedata
+        n=0; join=False
+        for ch in text:
+            if ch=="\\u200d": join=True
+            elif ch=="\\ufe0f" or 0x1F3FB<=ord(ch)<=0x1F3FF or unicodedata.combining(ch): continue
+            elif join: join=False
+            else: n+=1
+        ok=observed.get("bytes")==len(text.encode()) and observed.get("codepoints")==len(text) and observed.get("graphemes")==n
+    elif mode=="crlf_roundtrip":
+        expected=text.replace("\\r\\n","\\n").replace("\\n","\\r\\n")
+        ok=observed.get("text")==expected and observed.get("bare_lf")==0 and observed.get("bare_cr")==0
+    elif mode=="lf_normalize":
+        expected=text.replace("\\r\\n","\\n").replace("\\r","\\n")
+        ok=observed.get("text")==expected and observed.get("cr_count")==0
+    elif mode in {"csv_roundtrip","csv_multiline"}:
+        import csv,io
+        expected=[[text,"second,field",'quote " safely']]
+        reread=list(csv.reader(io.StringIO(observed.get("serialized",""),newline="")))
+        ok=observed.get("rows")==expected and reread==expected and len(reread)==1
+    else: ok=False
+    return {"ok":ok,"method":"independent byte, newline, Unicode and CSV parser check"}
