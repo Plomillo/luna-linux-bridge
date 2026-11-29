@@ -107,6 +107,12 @@ def run_product_pipeline(
         from runtime.model_pipeline import train_linear_regression
         receipt = train_linear_regression(root, input_path, authorization)
         evidence_path = root / "evidence" / "model-training-receipt.json"
+    elif operation == "RENDER_DOCUMENT" and family == ["F10"]:
+        if input_path is None or parameter is not None:
+            raise OrchestrationError("F10 document rendering requires --input specification and no parameter")
+        from runtime.document_pipeline import render_document
+        receipt = render_document(root, input_path, authorization)
+        evidence_path = root / "evidence" / "document-render-receipt.json"
     elif operation == "RUN_CHAT_SESSION" and family == ["F05"]:
         if input_path is None or parameter is not None:
             raise OrchestrationError("F05 chatbot requires --input conversation JSON and no parameter")
