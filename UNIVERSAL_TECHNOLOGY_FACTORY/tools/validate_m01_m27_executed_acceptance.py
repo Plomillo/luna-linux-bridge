@@ -21,7 +21,7 @@ TEST_FILE = UF_ROOT / "tests" / "test_engine_execution.py"
 sys.path.insert(0, str(UF_ROOT))
 sys.path.insert(0, str(TEST_FILE.parent))
 
-ENGINE_PATTERN = re.compile(r"\.test_(M\d{2})_")
+ENGINE_PATTERN = re.compile(r"\.test_(M\d{2})_", re.IGNORECASE)
 NEGATIVE_MARKERS = (
     "reject", "deny", "block", "fail", "invalid", "mismatch", "tamper",
     "unsupported", "missing", "untrusted", "traversal", "cycle",
@@ -88,7 +88,7 @@ def main() -> int:
     for test in tests:
         name = test.id()
         match = ENGINE_PATTERN.search(name)
-        engine_ids = [match.group(1)] if match else []
+        engine_ids = [match.group(1).upper()] if match else []
         if "test_m03_executes_dependency_graph_and_binds_real_outputs" in name:
             engine_ids = ["M03", "M10", "M16"]
         if "test_m03_resolves_live_engine_capabilities_without_executing_components" in name:
