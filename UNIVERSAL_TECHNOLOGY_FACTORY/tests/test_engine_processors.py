@@ -64,7 +64,7 @@ class EngineProcessorTests(unittest.TestCase):
         self.assertEqual(len(result["ambiguities"]), 1)
         self.assertIn("soon", result["ambiguities"][0]["markers"])
         self.assertEqual(result["classification_status"], "AMBIGUOUS")
-        self.assertEqual(result["classification_method"], "TFIDF_LSA_DISTRIBUTIONAL_COSINE")
+        self.assertEqual(result["classification_method"], "TFIDF_LSA_SOFTMAX_DISTRIBUTIONAL")
 
     def test_m01_uses_semantic_embeddings_for_intent_and_family(self):
         result = process_engine("M01", {"request": "Build a Linux initramfs"})
@@ -72,7 +72,7 @@ class EngineProcessorTests(unittest.TestCase):
         self.assertEqual(result["family_candidates"][0]["category"], "F01", msg=str(result))
         self.assertGreaterEqual(result["intent_candidates"][0]["confidence"], 0.10)
         self.assertGreaterEqual(result["family_candidates"][0]["confidence"], 0.10)
-        self.assertEqual(result["semantic_model"]["embedding_dimension"], 32)
+        self.assertEqual(result["semantic_model"]["embedding_dimension"], 48)
         self.assertEqual(len(result["semantic_model"]["artifact_sha256"]), 64)
         self.assertEqual(len(result["semantic_model"]["corpus_sha256"]), 64)
         self.assertGreaterEqual(result["semantic_model"]["validation_metrics"]["joint_accuracy"], 0.70)
