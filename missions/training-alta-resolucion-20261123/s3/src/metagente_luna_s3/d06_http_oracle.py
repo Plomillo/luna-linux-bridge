@@ -87,9 +87,9 @@ def http_probe_oracle(arguments: dict, observed: dict) -> dict:
             separators=(",", ":"),
         ).encode()
         if variant == "negative":
-            ok = decoded and decompressed != expected
+            ok = decoded and observed.get("accept_encoding_sent") is True and decompressed != expected
         else:
-            ok = decoded and decompressed == expected and observed.get("decompressed_hex") == expected.hex()
+            ok = decoded and observed.get("accept_encoding_sent") is True and decompressed == expected and observed.get("decompressed_hex") == expected.hex()
     elif case_id == "MGL5-INF-0279":
         first_body = bytes.fromhex(observed.get("first_body_hex", ""))
         second_body = bytes.fromhex(observed.get("second_body_hex", ""))
@@ -105,6 +105,7 @@ def http_probe_oracle(arguments: dict, observed: dict) -> dict:
                 and observed.get("validator_sent") == expected_validator
                 and first_body == second_body == b'{"version":1}'
                 and observed.get("cached_body_reused") is False
+                and bytes.fromhex(observed.get("reused_body_hex", "")) == second_body
             )
         else:
             ok = (
@@ -114,6 +115,7 @@ def http_probe_oracle(arguments: dict, observed: dict) -> dict:
                 and first_body == b'{"version":1}'
                 and second_body == b""
                 and observed.get("cached_body_reused") is True
+                and bytes.fromhex(observed.get("reused_body_hex", "")) == first_body
             )
     elif case_id == "MGL5-INF-0280":
         body = bytes.fromhex(observed.get("body_hex", ""))
