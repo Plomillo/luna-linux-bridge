@@ -101,7 +101,7 @@ class IndependentReceiptBindingTests(unittest.TestCase):
             "operation": "BUILD_A",
             "authorization_id": "AUTH-0991",
         }
-        with self.assertRaisesRegex(IndependentValidationError, "authorization operation"):
+        with self.assertRaisesRegex(IndependentValidationError, "does not bind this mission and operation"):
             validate_functional_evidence(
                 root, "UF-PROJ-0991", "BUILD_B", authorization, evidence, receipt
             )
