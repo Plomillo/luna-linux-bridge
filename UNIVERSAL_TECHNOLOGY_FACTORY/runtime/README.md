@@ -151,3 +151,17 @@ Dataset JSON contract:
 ```
 
 Authorization is mission-scoped to operation `TRAIN_LINEAR_REGRESSION` and engine allowlist `["M08"]`. Training and validation rows must be disjoint, feature widths consistent, values finite and bounded, and the dataset must remain within the engine's row/iteration limits. The output is `artifacts/linear-regression-model.json` plus `evidence/model-training-receipt.json`, with training and holdout MSE and SHA-256 binding. This supports bounded full-batch linear regression only. Holdout metrics are recorded without automatic quality approval or certification.
+
+## Authorized F14 image and audio processing
+
+The F14 multimedia starter supports two concrete local media operations:
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py transform-image \
+  workspaces/UF-PROJ-0014 input.ppm flip_horizontal image-auth.json
+
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py normalize-audio \
+  workspaces/UF-PROJ-0014 input.wav 0.95 audio-auth.json
+```
+
+The image operation requires `TRANSFORM_IMAGE` plus engine allowlist `["M25"]`, and transforms binary P6 PPM pixels (horizontal/vertical flip or 90-degree clockwise rotation). The audio operation requires `NORMALIZE_AUDIO` plus `["M26"]`, normalizes uncompressed PCM WAV peak amplitude, then re-inspects the produced WAV with M26. Both create real files under `artifacts/media/` and SHA-256 evidence under `evidence/`. PNG/JPEG are not transformed, video is not rendered/transcoded, and audio peak normalization is not loudness mastering or perceptual-quality assurance.
