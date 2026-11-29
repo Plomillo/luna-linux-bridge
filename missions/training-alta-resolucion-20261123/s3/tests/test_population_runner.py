@@ -351,3 +351,44 @@ def test_contract_adjudication_rejects_any_nonpassing_normal_repetition():
 
     result = population.evaluate_contract(plan, runs)
     assert result["normal_repetitions_pass"] is False
+
+def test_plan_compiler_and_coverage_matrix_require_distinct_independent_oracle(monkeypatch):
+    from metagente_luna_s3 import registry
+
+    scripts = Path(__file__).parents[1] / "scripts"
+
+    def load_script(module_name, filename):
+        spec = importlib.util.spec_from_file_location(module_name, scripts / filename)
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    compiler = load_script("build_c05_executable_plans_oracle_gate", "build_c05_executable_plans.py")
+    coverage = load_script("build_c05_coverage_matrix_oracle_gate", "build_c05_coverage_matrix.py")
+    plans, _ = compiler.compile_plans()
+    case_id = "MGL5-INF-0001"
+    plan = next(item for item in plans if item["CASE_ID"] == case_id)
+    capability_id = plan["normal"]["capability_id"]
+    oracle_id = registry.REGISTRY[capability_id].oracle_id
+
+    with monkeypatch.context() as patch:
+        patch.delitem(registry.ORACLES, oracle_id)
+        errors = population.plan_errors(plan, case_id)
+        assert "normal-independent-oracle-unavailable" in errors
+        compiled, report = compiler.compile_plans()
+        assert case_id not in {item["CASE_ID"] for item in compiled}
+        assert any(
+            item["case_id"] == case_id
+            and item["reason"] == "NORMAL_INDEPENDENT_ORACLE_UNAVAILABLE"
+            for item in report["skipped"]
+        )
+        rows, _ = coverage.build()
+        coverage_row = next(item for item in rows if item["CASE_ID"] == case_id)
+        assert coverage_row["ready_for_execution"] is False
+        assert "NORMAL_INDEPENDENT_ORACLE_UNAVAILABLE" in coverage_row["blockers"]
+
+    with monkeypatch.context() as patch:
+        patch.setitem(registry.ORACLES, oracle_id, registry.EXECUTORS[capability_id])
+        assert registry.capability_oracle_ready(capability_id) is False
+        assert "normal-independent-oracle-unavailable" in population.plan_errors(plan, case_id)
