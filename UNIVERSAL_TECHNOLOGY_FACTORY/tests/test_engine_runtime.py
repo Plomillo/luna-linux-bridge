@@ -28,10 +28,8 @@ class EngineRuntimeTests(unittest.TestCase):
             self.assertEqual(item["adapter_status"], "LIMITED_DETERMINISTIC_PROCESSOR_IMPLEMENTED")
             if item["engine_id"] == "M01":
                 expected = "BOUNDED_SEMANTIC_INFERENCE_AVAILABLE"
-            elif item["engine_id"] in {"M03", "M09", "M10", "M14", "M17"}:
-                expected = "BOUNDED_IN_PROCESS_EXECUTION_AVAILABLE"
             else:
-                expected = "SPECIFICATION_PROCESSING_ONLY"
+                expected = "BOUNDED_IN_PROCESS_EXECUTION_AVAILABLE"
             self.assertEqual(item["execution_status"], expected)
             self.assertEqual(item["certification_status"], "NOT_CERTIFIED")
 
