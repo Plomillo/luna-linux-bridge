@@ -261,3 +261,15 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
 ```
 
 The input file contains `bot` and `messages`. The bot uses literal phrase matching, configured responses, required slots and slot prompts. The only internal action is `chat.respond`, evaluated through M07 default-deny policy; exact authorization is mission-bound to M07. The runtime creates a JSON transcript/session artifact and evidence receipt. It has no LLM, embeddings, natural-language entity extraction, persistent database, external tool calls or generative responses.
+
+## F10 structured document rendering
+
+Render a structured document with citation-linkage validation and a reproducible ZIP:
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
+  workspaces/UF-PROJ-0010 RENDER_DOCUMENT document-auth.json \
+  --input document.json
+```
+
+Input requires a title, language, ordered sections and source registry. Each section's citation IDs must resolve to declared source IDs; source URIs must be absolute HTTP(S). M09 validates the structural schema and M16 packages Markdown, HTML, source registry and output manifest. HTML body/title/headings are escaped; raw HTML is not interpreted. Outputs are written under `artifacts/document/` and evidence under `evidence/document-render-receipt.json`. The renderer supports structured plain text and simple hyphen lists, not full CommonMark, DOCX or PDF; source content is not fetched or verified.
