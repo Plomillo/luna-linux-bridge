@@ -147,8 +147,16 @@ def verify_python_workspace(workspace: Path, authorization: dict[str, Any], time
             or not isinstance(isolation.get("stdout_sha256"), str)
             or not re.fullmatch(r"[0-9a-f]{64}", isolation["stdout_sha256"])
             or not isinstance(isolation.get("stderr_sha256"), str)
-            or not re.fullmatch(r"[0-9a-f]{64}", isolation["stderr_sha256"])):
+            or not re.fullmatch(r"[0-9a-f]{64}", isolation["stderr_sha256"])
+            or isolation.get("certification_status") != "NOT_CERTIFIED"):
         raise PipelineError("isolated acceptance runner returned a malformed execution record")
+    stdout_bytes = isolation["stdout"].encode("utf-8")
+    stderr_bytes = isolation["stderr"].encode("utf-8")
+    if (hashlib.sha256(stdout_bytes).hexdigest() != isolation["stdout_sha256"]
+            or hashlib.sha256(stderr_bytes).hexdigest() != isolation["stderr_sha256"]
+            or isolation.get("output_bytes") != len(stdout_bytes) + len(stderr_bytes)
+            or isolation.get("timeout_seconds") != min(timeout_seconds, 900)):
+        raise PipelineError("isolated acceptance output digest, byte count or timeout does not verify")
     controls = isolation.get("isolation_controls")
     required_controls = {
         "network": "NONE",
