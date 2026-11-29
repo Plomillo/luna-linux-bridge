@@ -577,6 +577,10 @@ def main(argv: list[str] | None = None) -> int:
     pipeline_cmd.add_argument("workspace", type=Path)
     pipeline_cmd.add_argument("authorization", type=Path)
     pipeline_cmd.add_argument("--timeout", type=int, default=30)
+    ingest_cmd = sub.add_parser("ingest-data", help="authorized F06 JSON dataset ingestion and M09 schema validation")
+    ingest_cmd.add_argument("workspace", type=Path)
+    ingest_cmd.add_argument("source", type=Path)
+    ingest_cmd.add_argument("authorization", type=Path)
     validate_cmd = sub.add_parser("validate-workspace", help="verify workspace structure, plan and artifact hashes without executing code")
     validate_cmd.add_argument("workspace", type=Path)
     args = parser.parse_args(argv)
@@ -632,6 +636,14 @@ def main(argv: list[str] | None = None) -> int:
             authorization = json.loads(args.authorization.read_text(encoding="utf-8"))
             receipt = verify_python_workspace(args.workspace, authorization, args.timeout)
             print("UF F02 PIPELINE: " + receipt["result"] + " | tests executed | artifact SHA-256 " + receipt["artifact"]["sha256"])
+        elif args.command == "ingest-data":
+            sys.path.insert(0, str(ROOT))
+            from runtime.data_pipeline import ingest_and_validate_dataset
+            authorization = json.loads(args.authorization.read_text(encoding="utf-8"))
+            receipt = ingest_and_validate_dataset(args.workspace, args.source, authorization)
+            print("UF F06 DATA PIPELINE: " + receipt["result"] + " | records=" + str(receipt["record_count"]) + " | published=" + str(receipt["dataset_published"]))
+            if receipt["result"] != "PASS":
+                return 3
         elif args.command == "seal-workspace":
             hashes = seal_workspace(args.workspace)
             print(f"UF WORKSPACE SEALED: {len(hashes)} artifacts")
