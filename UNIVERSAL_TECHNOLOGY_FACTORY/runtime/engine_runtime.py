@@ -58,16 +58,8 @@ def list_engines() -> list[dict[str, Any]]:
         {
             "engine_id": engine_id,
             **spec,
-            "adapter_status": (
-                "DETERMINISTIC_PROCESSOR_IMPLEMENTED_LIMITED"
-                if engine_id in {"M01", "M02", "M03"}
-                else "PLANNING_ADAPTER_IMPLEMENTED"
-            ),
-            "execution_status": (
-                "LIMITED_DETERMINISTIC_PROCESSING"
-                if engine_id in {"M01", "M02", "M03"}
-                else "NOT_IMPLEMENTED"
-            ),
+            "adapter_status": "LIMITED_DETERMINISTIC_PROCESSOR_IMPLEMENTED",
+            "execution_status": "SPECIFICATION_PROCESSING_ONLY",
             "certification_status": "NOT_CERTIFIED",
         }
         for engine_id, spec in sorted(ENGINE_SPECS.items())
