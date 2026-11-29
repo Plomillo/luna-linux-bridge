@@ -314,6 +314,30 @@ class EngineProcessorTests(unittest.TestCase):
         self.assertTrue(all(item["evidence"] == [] for item in matrix))
         self.assertTrue(all(item["status"] == "EVIDENCE_REQUIRED" for item in matrix))
 
+    def test_m05_assigns_platform_target_ids_without_claiming_validation(self):
+        result = process_engine("M05", {"platform_targets": ["x86_64-linux", "aarch64-linux"]})
+        records = result["os_build_spec"]["platform_target_records"]
+        self.assertEqual([item["target_id"] for item in records], ["PLAT-001", "PLAT-002"])
+        self.assertTrue(all(item["status"] == "NOT_VALIDATED" for item in records))
+
+    def test_m08_assigns_evaluation_criterion_ids(self):
+        result = process_engine("M08", {
+            "training_objective": "Classify documents",
+            "evaluation_criteria": ["F1 >= 0.9", "Recall >= 0.95"],
+        })
+        records = result["evaluation_plan"]["criterion_records"]
+        self.assertEqual([item["criterion_id"] for item in records], ["EVAL-001", "EVAL-002"])
+        self.assertTrue(all(item["status"] == "NOT_EVALUATED" for item in records))
+
+    def test_m15_assigns_threat_ids_without_claiming_assessment(self):
+        result = process_engine("M15", {
+            "assets": ["release binary", "signing key"],
+            "trust_boundaries": ["CI runner", "release storage"],
+        })
+        records = result["threat_register"]
+        self.assertEqual([item["threat_id"] for item in records], ["THR-001", "THR-002"])
+        self.assertTrue(all(item["analysis_status"] == "NOT_ASSESSED" for item in records))
+
     def test_processor_rejects_non_json_values(self):
         with self.assertRaises(EngineDispatchError):
             process_engine("M01", {"request": object()})
