@@ -176,3 +176,36 @@ A valid signed G24 decision yields `certification_status=CERTIFIED` only for the
 - Do not mutate canonical authority, activate the runtime, or propagate certification automatically.
 - G23/G24 signatures and certificates are external release evidence; do not add their private material or secrets to the source repository.
 - No C05 files or workflows are part of this procedure.
+
+
+## Automated protected GitHub authority chain
+
+The repository now includes `.github/workflows/uf-independent-certification.yml`. It is deliberately a privileged `workflow_run` workflow: GitHub only loads this trigger from the repository default branch. It must therefore be present on `main` before any producer completion can activate G23/M17/G24. A copy on a pull-request branch is testable source, not an active authority.
+
+The workflow is fail-closed and uses four isolated jobs:
+
+1. `g23-independent-readback` runs in protected environment `uf-g23-authority`. It downloads the exact producer run's G23 bundle, authenticates the GitHub artifact ZIP digest, safely extracts only the expected regular-file inventory, rebuilds the validator distribution from a separately pinned trusted source commit, verifies its out-of-band SHA-256 pin, performs read-only G23, and signs the report.
+2. `m17-verify` checks out only the candidate commit and receives the signed G23 report plus public trust store. It has no protected environment and no G23/G24 private key. Its job is isolated from both signing jobs.
+3. `g23-receipt-attestation` runs only after M17 terminates, in `uf-g23-authority`, and signs the exact M17 receipt with the G23 identity.
+4. `g24-independent-certification` runs in separate protected environment `uf-g24-authority`. It revalidates the full chain, signs a scope-limited G24 certificate with a distinct key, checks the out-of-band G24 trust-store digest, and verifies the certificate before publishing the final evidence artifact.
+
+### Required protected-environment configuration
+
+A repository administrator must configure both GitHub Actions environments before activation:
+
+- `uf-g23-authority`: required reviewers for the G23 authority; prevent self-review where the repository plan/settings permit; add environment secrets `UF_G23_VALIDATOR_SOURCE_COMMIT`, `UF_G23_VALIDATOR_DISTRIBUTION_SHA256`, `UF_G23_EVALUATOR_ID`, `UF_G23_PRIVATE_KEY_PEM`, and `UF_G23_KEY_ID`.
+- `uf-g24-authority`: a different required-reviewer set/approval path; add environment secrets `UF_G24_AUTHORITY_ID`, `UF_G24_PRIVATE_KEY_PEM`, `UF_G24_KEY_ID`, and `UF_G24_TRUST_STORE_SHA256`.
+
+Do not put signing keys in ordinary repository secrets or variables. The private keys must be generated and retained by their respective authority owners. The G23 and G24 RSA public keys must be different. The G24 trust-store SHA-256 must be calculated from the exact canonical public trust-store bytes expected from the G24 key and pinned out of band before the workflow is enabled.
+
+For the G23 validator pin, choose a reviewed commit already present on the protected default branch and containing the validator, signer, M17 attestor and G24 tools. Build the distribution from that exact commit using the documented builder and independently record the resulting ZIP SHA-256. Set both values as environment secrets; do not copy values from a candidate-controlled artifact as the trust decision.
+
+### Activation and acceptance boundary
+
+The workflow is intentionally not activated by `pull_request` or `workflow_dispatch`. This prevents candidate-controlled workflow code from receiving protected authority credentials. After the workflow has been reviewed and admitted to the default branch, a successful producer run on `uf/certification-chain-v1` triggers the privileged chain. Environment reviewers must approve G23 and G24 independently. The workflow fails if artifacts are expired/missing, hashes differ, source pins are absent, the keys are not provisioned, M17 fails, authority identities/keys collide, or the G24 trust-store pin differs.
+
+A successful G23/M17/G24 chain creates artifact `uf-g24-certified-release-chain` for the exact candidate commit and raw manifest digest. This certificate is scoped to that release only; it does not merge the PR, activate deployment, or mutate canonical authority. The producer manifest remains an immutable historical record of the pre-certification state. The signed G24 certificate is the separate terminal authority evidence; no automatic rewrite or propagation of the producer manifest is performed.
+
+### PR validation
+
+The PR-side regression test `tests/test_uf_independent_certification_workflow.py` checks the trigger, permission boundary, environment separation, M17 key isolation, post-M17 attestation order, and G24 verification chain. These tests validate the workflow contract as source. They do not prove protected environment configuration or execute the privileged workflow while it remains outside the default branch.
