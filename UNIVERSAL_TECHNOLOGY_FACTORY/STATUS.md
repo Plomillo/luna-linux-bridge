@@ -507,3 +507,11 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - Los proveedores ajenos al grafo se exponen como `unrelated_provider_candidates` pero no satisfacen el requisito. Más de un proveedor compatible dentro de los ancestros produce `AMBIGUOUS`, no una selección arbitraria.
 - Pruebas añadidas para proveedor no relacionado, proveedor transitivo y múltiples proveedores compatibles.
 - GitHub Actions UF specification validation #806: PASS; 240 pruebas aprobadas y validador estructural PASS. Commit probado: `ea547960cb834833ac3a892b2313f6878b734302`.
+## Motores M04-M27 — work orders trazables
+
+- Se amplió el contrato de salida de M04-M27 con `work_order`: ID determinista, motor, hash SHA-256 de entrada canónica, campos de entrada, salidas declaradas y estados explícitos.
+- Todos estos work orders quedan `SPECIFICATION_ONLY`, `execution_authorized=false` y `acceptance_status=NOT_VERIFIED`. No se propaga autorización ni certificación.
+- M04 ahora asigna IDs `SWR-NNN` a requisitos de software y genera una matriz requisito-verificación estable; cada fila permanece `NOT_VERIFIED`.
+- Se añadió límite de 4096 elementos para colecciones especializadas y se conserva el límite global de 2 MB por payload.
+- Pruebas añadidas para trazabilidad M04, orden canónico, límites, hash determinista y ausencia de autorización.
+- Alcance honesto: esto fortalece planificación y trazabilidad para M04-M27; no completa por sí solo las implementaciones especializadas ni sustituye sus gates de ejecución/aceptación. CI de esta tranche pendiente.
