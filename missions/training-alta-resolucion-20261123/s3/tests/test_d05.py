@@ -142,3 +142,28 @@ def test_d05_memory_limit_plan_is_child_scoped_and_classifies_oom():
     assert row["observed"]["event"] == "MEMORY_LIMIT_EXHAUSTED"
     assert row["observed"]["ordinary_crash"] is False
     assert row["oracle_result"]["ok"] is True
+
+
+def test_d05_systemd_state_fixture_distinguishes_all_four_states():
+    from metagente_luna_s3.d05_exec import os_probe
+    from metagente_luna_s3.d05_oracle import os_probe_oracle
+
+    expected = {
+        "active": ("loaded", "active", "running"),
+        "inactive": ("loaded", "inactive", "dead"),
+        "failed": ("loaded", "failed", "failed"),
+        "not-found": ("not-found", "inactive", "dead"),
+    }
+    for state, (load, active, sub) in expected.items():
+        args = {"case_id": "MGL5-INF-0227", "variant": "normal",
+                "fixture": {"unit": "mgl5-inf-0227-demo.service", "state": state, "seed": 227}}
+        observed = os_probe(**args)
+        assert (observed["load_state"], observed["active_state"], observed["sub_state"]) == (load, active, sub)
+        assert observed["detected_state"] == state
+        assert os_probe_oracle(args, observed)["ok"] is True
+
+    invalid = {"case_id": "MGL5-INF-0227", "variant": "negative",
+               "fixture": {"unit": "mgl5-inf-0227-demo.service", "state": "active", "seed": 227}}
+    rejected = os_probe(**invalid)
+    assert rejected["rejected"] is True and rejected["queried"] is False
+    assert os_probe_oracle(invalid, rejected)["ok"] is True

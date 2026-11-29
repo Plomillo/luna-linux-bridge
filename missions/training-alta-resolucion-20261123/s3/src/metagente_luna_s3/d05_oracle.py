@@ -218,6 +218,18 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
         expected = "second" if variant == "negative" else "first"
         ok = observed.get("completed") is True and observed.get("selected") == expected and observed.get("absolute_path_verified") is True
         return {"ok": ok, "method": "PATH-order resolution and absolute executable path"}
+    if case_id == "MGL5-INF-0227":
+        if variant == "negative":
+            ok = observed.get("rejected") is True and observed.get("queried") is False
+        else:
+            expected = {"active": ("loaded", "active", "running"), "inactive": ("loaded", "inactive", "dead"),
+                        "failed": ("loaded", "failed", "failed"), "not-found": ("not-found", "inactive", "dead")}
+            state = observed.get("detected_state")
+            load, active, sub = expected.get(state, (None, None, None))
+            ok = (observed.get("rejected") is False and observed.get("queried") is True
+                  and observed.get("load_state") == load and observed.get("active_state") == active
+                  and observed.get("sub_state") == sub and observed.get("raw_properties", "").count("\\n") == 3)
+        return {"ok": ok, "method": "independent systemd show-property fixture parser and state truth table"}
     if case_id == "MGL5-INF-0228":
         import hashlib
         import json

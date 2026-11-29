@@ -600,6 +600,8 @@ def _build() -> None:
     _add("MGL5-INF-0226", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0226","variant":"boundary","fixture":{"pid":"self","seed":226,"boundary":True}}, "d05-0226-boundary")
     _add("MGL5-INF-0234", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0234","variant":"negative","fixture":{"path_order":["second","first"],"seed":234}}, "d05-0234-negative")
     _add("MGL5-INF-0234", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0234","variant":"boundary","fixture":{"path_order":["first"],"seed":234,"boundary":True}}, "d05-0234-boundary")
+    _add("MGL5-INF-0227", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0227","variant":"negative","fixture":{"unit":"mgl5-inf-0227-demo.service","state":"active","seed":227}}, "d05-0227-invalid-state-request-rejected")
+    _add("MGL5-INF-0227", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0227","variant":"boundary","fixture":{"unit":"mgl5-inf-0227-missing.service","state":"not-found","seed":227,"boundary":True}}, "d05-0227-not-found-distinguished")
     _add("MGL5-INF-0228", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0228","variant":"negative","fixture":{"authorized":False,"health_status":200,"seed":228}}, "d05-0228-negative")
     _add("MGL5-INF-0228", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0228","variant":"boundary","fixture":{"authorized":True,"health_status":200,"seed":228,"boundary":True}}, "d05-0228-boundary")
     _add("MGL5-INF-0230", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0230","variant":"negative","fixture":{"unit":"demo.service","start_us":3000000,"end_us":2000000,"entries":[{"timestamp_us":2000000,"priority":4,"unit":"demo.service","message":"worker warning"}],"seed":230}}, "d05-0230-negative")

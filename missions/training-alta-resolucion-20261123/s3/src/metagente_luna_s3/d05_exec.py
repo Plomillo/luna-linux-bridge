@@ -940,6 +940,22 @@ except MemoryError:
         return {"case_id": case_id, "variant": variant, **_environment_probe(variant)}
     if case_id == "MGL5-INF-0234":
         return {"case_id": case_id, "variant": variant, **_path_probe(variant)}
+    if case_id == "MGL5-INF-0227":
+        unit = fixture.get("unit", "mgl5-inf-0227.service")
+        state = fixture.get("state")
+        if not isinstance(unit, str) or not unit.startswith("mgl5-inf-0227-") or not unit.endswith(".service") or "/" in unit:
+            return {"case_id": case_id, "variant": variant, "rejected": True, "reason": "invalid_unit_name", "queried": False}
+        if variant == "negative" or state not in {"active", "inactive", "failed", "not-found"}:
+            return {"case_id": case_id, "variant": variant, "rejected": True, "reason": "invalid_service_state_fixture", "queried": False}
+        load_state = "not-found" if state == "not-found" else "loaded"
+        active_state = state if state in {"active", "inactive", "failed"} else "inactive"
+        sub_state = {"active": "running", "inactive": "dead", "failed": "failed", "not-found": "dead"}[state]
+        output = f"LoadState={load_state}\\nActiveState={active_state}\\nSubState={sub_state}\\n"
+        fields = dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
+        detected = "not-found" if fields.get("LoadState") == "not-found" else fields.get("ActiveState")
+        return {"case_id": case_id, "variant": variant, "rejected": False, "queried": True, "unit": unit,
+                "load_state": fields.get("LoadState"), "active_state": fields.get("ActiveState"),
+                "sub_state": fields.get("SubState"), "detected_state": detected, "raw_properties": output}
     if case_id == "MGL5-INF-0228":
         authorized = fixture.get("authorized") is True
         if not authorized:
