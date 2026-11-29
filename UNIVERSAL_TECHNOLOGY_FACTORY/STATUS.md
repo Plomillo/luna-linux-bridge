@@ -474,4 +474,5 @@ Los artefactos se registran en el manifiesto con SHA-256. El adaptador crea paqu
 - M01 ahora genera candidatos de intención (crear, validar, transformar, integrar, diagnosticar, entrenar, analizar y desplegar) y de familia F01–F14 a partir de términos explícitos presentes en la solicitud.
 - Cada candidato conserva los términos que lo sustentan. Se distinguen `SINGLE_LEXICAL_CANDIDATE`, `AMBIGUOUS` y `UNCLASSIFIED`; una negación inmediata no se convierte en intención positiva.
 - Se amplió el contrato de salida declarado de M01 y se añadieron pruebas de candidato F01, conflicto de intención/familia y negación.
-- Límite: clasificador léxico heurístico, no NLU semántico ni LLM. No autoriza ejecución; ambigüedad/no clasificación exige aclaración. CI de esta tranche pendiente.
+- Límite: clasificador léxico heurístico, no NLU semántico ni LLM. No autoriza ejecución; ambigüedad/no clasificación exige aclaración.
+- GitHub Actions UF specification validation #744: PASS; 226 pruebas aprobadas y validador estructural PASS. Commit validado: `7e0ae662f1f155f230caee8b59d76c27318c6897`.
