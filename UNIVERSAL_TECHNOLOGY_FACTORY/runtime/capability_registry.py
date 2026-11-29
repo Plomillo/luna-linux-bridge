@@ -24,8 +24,16 @@ ENGINE_CAPABILITY_REGISTRY: dict[str, dict[str, Any]] = {
     "M05": {"provides": {**_GENERIC, "operating-system-build": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
     "M06": {"provides": {**_GENERIC, "artifact-lifecycle": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
     "M07": {"provides": {**_GENERIC, "isolated-execution": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
-    "M08": {"provides": {**_GENERIC, "trained-model": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
-    "M09": {"provides": {**_GENERIC, "validated-dataset": {"version": "1", "source_path_prefix": "/result"}},"requires": {}},
+    "M08": {
+        "provides": {**_GENERIC, "trained-model": {"version": "1", "source_path_prefix": "/result"}},
+        "requires": {"validated-dataset": {"version": "1", "target_path_prefix": "/training_data"}},
+        "required_payload_fields": ["training_data"],
+    },
+    "M09": {
+        "provides": {**_GENERIC, "validated-dataset": {"version": "1", "source_path_prefix": "/result/valid_records"}},
+        "requires": {},
+        "required_payload_fields": ["schema", "records"],
+    },
     "M10": {
         "provides": {
             **_GENERIC,
