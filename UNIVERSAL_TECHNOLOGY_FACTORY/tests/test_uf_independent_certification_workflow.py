@@ -55,6 +55,8 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertIn("review_uf_g24_certification.py", g24)
         self.assertIn("sign_uf_g24_certificate.py", g24)
         self.assertIn("verify_uf_g24_certificate.py", g24)
+        self.assertIn("UF_G24_VALIDATOR_SOURCE_COMMIT", g24)
+        self.assertNotIn("secrets.UF_G23_VALIDATOR_SOURCE_COMMIT", g24)
         self.assertIn("--expected-candidate-commit", g24)
         self.assertIn("--expected-manifest-sha256", g24)
 
