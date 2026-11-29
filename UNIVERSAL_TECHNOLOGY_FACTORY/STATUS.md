@@ -94,3 +94,12 @@ La capacidad de diagnóstico es auxiliar y no constituye la fábrica. La ruta fu
 - GitHub Actions: [run 46206705535](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46206705535).
 - Resultado: PASS; 16 pruebas ejecutadas, 16 aprobadas. Incluye creación de workspace, protección contra sobrescritura, rechazo de traversal y validación del adaptador de software Python.
 - Esta ejecución corresponde al commit de scaffolding previo a incorporar el adaptador F02; la nueva suite ampliada queda pendiente de la ejecución CI posterior.
+
+
+## Segundo adaptador de manufactura — F06 datos/conocimiento
+
+- Comando: `runtime/uf_factory.py manufacture-data`.
+- Misión reproducible: `examples/data_knowledge_mission.json`.
+- Artefactos: JSON Schema de registros, dataset inicial vacío, validador Python y pruebas del validador.
+- El adaptador rechaza familias distintas de F06 y no ejecuta código generado.
+- Límite: esquema neutral; los campos de dominio, la ingestión real, la evaluación de calidad y la certificación siguen pendientes.
