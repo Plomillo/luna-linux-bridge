@@ -168,15 +168,15 @@ def profile_dataset(workspace: Path, dataset_path: Path, authorization: dict[str
     if source.is_symlink() or not source.is_file():
         raise DataProfilingError("dataset input must be a regular non-symlink file")
     raw = source.read_bytes()
-    if not raw or len(raw) > 10_000_000:
-        raise DataProfilingError("dataset input must contain 1..10 MB")
+    if not raw or len(raw) > 2_000_000:
+        raise DataProfilingError("dataset input must contain 1..2 MB")
     try:
         records = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object,
                              parse_constant=lambda value: (_ for _ in ()).throw(DataProfilingError(f"non-finite JSON constant: {value}")))
     except (UnicodeError, json.JSONDecodeError) as exc:
         raise DataProfilingError("dataset must be strict UTF-8 JSON without duplicate keys") from exc
-    if not isinstance(records, list) or not 1 <= len(records) <= 100_000:
-        raise DataProfilingError("dataset must contain 1..100000 records")
+    if not isinstance(records, list) or not 1 <= len(records) <= 10_000:
+        raise DataProfilingError("dataset must contain 1..10000 records")
     if any(not isinstance(record, dict) for record in records):
         raise DataProfilingError("every dataset record must be a JSON object")
     try:
