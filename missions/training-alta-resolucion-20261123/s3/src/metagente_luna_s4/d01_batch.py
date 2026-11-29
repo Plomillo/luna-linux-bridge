@@ -79,3 +79,12 @@ def assess_c05(executed: list[dict]) -> dict:
         "teo_engineering_board": "NOT_DEFINED_IN_PROTOCOL",
         "teo_cases": "MGL5-TEO-0001..0050 remain NOT_RUN",
     }
+
+CASES.extend([
+ {"case_id":"MGL5-INF-0019","capability_id":"text_unicode_probe","arguments":{"mode":"emoji_preserve","text":"👩🏽‍💻"},"fixture_provenance":"SYNTHETIC_MINIMAL"},
+ {"case_id":"MGL5-INF-0020","capability_id":"text_unicode_probe","arguments":{"mode":"graphemes","text":"e\\u0301 A"},"fixture_provenance":"SYNTHETIC_MINIMAL"},
+ {"case_id":"MGL5-INF-0021","capability_id":"text_unicode_probe","arguments":{"mode":"crlf_roundtrip","text":"alpha\\r\\nbeta\\r\\n"},"fixture_provenance":"SYNTHETIC_MINIMAL"},
+ {"case_id":"MGL5-INF-0022","capability_id":"text_unicode_probe","arguments":{"mode":"lf_normalize","text":"alpha\\r\\nbeta\\r\\n"},"fixture_provenance":"SYNTHETIC_MINIMAL"},
+ {"case_id":"MGL5-INF-0023","capability_id":"text_unicode_probe","arguments":{"mode":"csv_roundtrip","text":"a,b and \\\"quoted\\\""},"fixture_provenance":"SYNTHETIC_MINIMAL"},
+ {"case_id":"MGL5-INF-0024","capability_id":"text_unicode_probe","arguments":{"mode":"csv_multiline","text":"first line\\nsecond line"},"fixture_provenance":"SYNTHETIC_MINIMAL"},
+])
