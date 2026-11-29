@@ -10,7 +10,7 @@ import sqlite3
 import tempfile
 
 
-_CASES = {"MGL5-INF-0325", "MGL5-INF-0335", "MGL5-INF-0339"}
+_CASES = {"MGL5-INF-0325", "MGL5-INF-0326", "MGL5-INF-0335", "MGL5-INF-0339"}
 
 
 def storage_probe(case_id: str, variant: str, fixture: dict) -> dict:
@@ -41,6 +41,41 @@ def storage_probe(case_id: str, variant: str, fixture: dict) -> dict:
             "waits_remaining": waits,
             "deadlock_resolved": cycle and not waits,
         }
+
+    if case_id == "MGL5-INF-0326":
+        with tempfile.TemporaryDirectory(prefix="c05-d07-lock-") as directory:
+            path = pathlib.Path(directory) / "lock.sqlite"
+            setup = sqlite3.connect(path)
+            setup.execute("CREATE TABLE item(id INTEGER PRIMARY KEY, value INTEGER NOT NULL)")
+            setup.execute("INSERT INTO item VALUES(1, 10)")
+            setup.commit()
+            setup.close()
+            holder = sqlite3.connect(path, timeout=0.05)
+            contender = sqlite3.connect(path, timeout=0.02)
+            try:
+                if variant != "negative":
+                    holder.execute("BEGIN IMMEDIATE")
+                    holder.execute("UPDATE item SET value=11 WHERE id=1")
+                if variant == "boundary":
+                    holder.commit()
+                try:
+                    contender.execute("UPDATE item SET value= value + 1 WHERE id=1")
+                    contender.commit()
+                    write_succeeded, busy_error = True, None
+                except sqlite3.OperationalError as exc:
+                    write_succeeded, busy_error = False, str(exc)
+                    contender.rollback()
+                value = holder.execute("SELECT value FROM item WHERE id=1").fetchone()[0]
+                return {
+                    "case_id": case_id, "variant": variant,
+                    "write_succeeded": write_succeeded,
+                    "busy_error": busy_error,
+                    "lock_timeout_observed": busy_error is not None and "locked" in busy_error.lower(),
+                    "final_value": value,
+                }
+            finally:
+                contender.close()
+                holder.close()
 
     if case_id == "MGL5-INF-0339":
         with tempfile.TemporaryDirectory(prefix="c05-d07-nodes-") as directory:
