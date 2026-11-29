@@ -18,6 +18,7 @@ def verify_python_workspace(workspace: Path, authorization: dict, timeout_second
     manifest_path=root/"project.manifest.json"
     if not root.is_dir() or not manifest_path.is_file(): raise PipelineError("workspace/manifest missing")
     manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
+    if not isinstance(authorization, dict): raise PipelineError("authorization must be a JSON object")
     mission_id=manifest.get("project_id")
     if authorization != {"approved":True,"mission_id":mission_id,"operation":"VERIFY_PYTHON_PRODUCT","authorization_id":authorization.get("authorization_id")} or not isinstance(authorization.get("authorization_id"),str) or not authorization["authorization_id"].strip():
         raise PipelineError("authorization must explicitly bind mission, operation and non-empty authorization_id")
@@ -25,10 +26,13 @@ def verify_python_workspace(workspace: Path, authorization: dict, timeout_second
     if manifest.get("execution_authorized") is not False: raise PipelineError("workspace manifest must remain execution-locked")
     src=root/"src"; tests=root/"tests"
     if not src.is_dir() or not tests.is_dir(): raise PipelineError("generated src/tests directories missing")
-    pyfiles=sorted([p for p in list(src.rglob("*.py"))+list(tests.rglob("*.py")) if p.is_file()])
+    entries=list(src.rglob("*"))+list(tests.rglob("*"))
+    if any(p.is_symlink() for p in entries): raise PipelineError("symlinks are prohibited in source/test trees")
+    if sum(p.stat().st_size for p in entries if p.is_file()) > 2_000_000: raise PipelineError("source/test trees exceed 2 MB limit")
+    pyfiles=sorted([p for p in entries if p.is_file() and p.suffix==".py"])
     if not pyfiles: raise PipelineError("no Python sources or tests")
     for p in pyfiles:
-        if p.is_symlink() or root not in p.resolve().parents: raise PipelineError("symlink or path escape detected")
+        if root not in p.resolve().parents: raise PipelineError("path escape detected")
     compile_errors=[]
     for p in pyfiles:
         try: compile(p.read_text(encoding="utf-8"),str(p.relative_to(root)),"exec")
@@ -39,8 +43,7 @@ def verify_python_workspace(workspace: Path, authorization: dict, timeout_second
         stage=Path(tmp); shutil.copytree(src,stage/"src"); shutil.copytree(tests,stage/"tests")
         env={"PATH":os.environ.get("PATH",""),"PYTHONIOENCODING":"utf-8","PYTHONHASHSEED":"0","PYTHONNOUSERSITE":"1"}
         start=time.monotonic()
-        cmd=[sys.executable,"-I","-m","unittest","discover","-s",str(stage/"tests"),"-p","test*.py","-v"]
-        # -I excludes current path, explicitly add staged src via PYTHONPATH is ignored; run tests with staged src cwd and import path via unittest loader.
+        # -I excludes cwd/site packages; the staged source path is inserted explicitly by the runner.
         cmd=[sys.executable,"-I","-c","import sys,unittest; sys.path.insert(0,sys.argv[1]); suite=unittest.defaultTestLoader.discover(sys.argv[2]); r=unittest.TextTestRunner(verbosity=2).run(suite); sys.exit(0 if r.wasSuccessful() else 1)",str(stage/"src"),str(stage/"tests")]
         try: proc=subprocess.run(cmd,cwd=str(stage),env=env,text=True,capture_output=True,timeout=max(1,min(int(timeout_seconds),120)),check=False)
         except subprocess.TimeoutExpired as e: raise PipelineError("test execution timed out") from e
