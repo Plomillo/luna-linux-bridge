@@ -19,6 +19,11 @@ from pathlib import Path
 from typing import Any
 from review_uf_g24_certification import create_review
 
+try:
+    from tools.uf_kms_rsa_signing import kms_public_key, sign_with_kms
+except ModuleNotFoundError:
+    from uf_kms_rsa_signing import kms_public_key, sign_with_kms
+
 
 def canonical(value: Any) -> bytes:
     return json.dumps(value, sort_keys=True, ensure_ascii=False,
@@ -100,7 +105,9 @@ def main() -> int:
     parser.add_argument("--g23-trust-store", type=Path, required=True)
     parser.add_argument("--m17-attestation", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, required=True)
-    parser.add_argument("--private-key", type=Path, required=True)
+    signing = parser.add_mutually_exclusive_group(required=True)
+    signing.add_argument("--private-key", type=Path)
+    signing.add_argument("--kms-key-id")
     parser.add_argument("--key-id", required=True)
     parser.add_argument("--certificate-out", type=Path, required=True)
     parser.add_argument("--trust-store-out", type=Path, required=True)
@@ -116,8 +123,12 @@ def main() -> int:
         raise SystemExit("G24 review does not match an independent revalidation of the supplied G23, M17 and manifest evidence")
     if args.key_id == review["g23_signer_key_id"]:
         raise SystemExit("G24 key ID must not reuse the G23 signer key ID")
-    modulus_hex, exponent = extract_public_key(args.private_key)
-    public_key = {"n": modulus_hex, "e": exponent}
+    if args.kms_key_id:
+        public_key, _ = kms_public_key(args.kms_key_id)
+        modulus_hex, exponent = public_key["n"], public_key["e"]
+    else:
+        modulus_hex, exponent = extract_public_key(args.private_key)
+        public_key = {"n": modulus_hex, "e": exponent}
     public_fingerprint = hashlib.sha256(canonical(public_key)).hexdigest()
     if public_fingerprint == review["g23_signer_public_key_sha256"]:
         raise SystemExit("G24 must use a distinct RSA public key from G23")
@@ -153,16 +164,19 @@ def main() -> int:
         ],
     }
     certificate["certificate_sha256"] = hashlib.sha256(canonical(certificate)).hexdigest()
-    with tempfile.TemporaryDirectory(prefix="uf-g24-sign-") as temporary:
-        message = Path(temporary) / "certificate.json"
-        signature_path = Path(temporary) / "certificate.sig"
-        message.write_bytes(canonical(certificate))
-        subprocess.run(
-            ["openssl", "dgst", "-sha256", "-sign", str(args.private_key),
-             "-out", str(signature_path), str(message)],
-            check=True, capture_output=True, timeout=30,
-        )
-        signature = signature_path.read_bytes()
+    if args.kms_key_id:
+        _, signature = sign_with_kms(canonical(certificate), args.kms_key_id)
+    else:
+        with tempfile.TemporaryDirectory(prefix="uf-g24-sign-") as temporary:
+            message = Path(temporary) / "certificate.json"
+            signature_path = Path(temporary) / "certificate.sig"
+            message.write_bytes(canonical(certificate))
+            subprocess.run(
+                ["openssl", "dgst", "-sha256", "-sign", str(args.private_key),
+                 "-out", str(signature_path), str(message)],
+                check=True, capture_output=True, timeout=30,
+            )
+            signature = signature_path.read_bytes()
     certificate["certificate_signature"] = {
         "algorithm": "RSA-PKCS1v1_5-SHA256",
         "key_id": args.key_id,

@@ -22,7 +22,7 @@ A producer CI pass is not an independent audit. A test-generated RSA key is not 
 
 ## Reproducible G23 validator distribution
 
-The candidate repository now contains `tools/package_uf_g23_validator_distribution.py`. It builds a deterministic, standard-library-only ZIP containing exactly the standalone G23 readback validator, the separate G23 signing utility, and a machine-readable inventory with per-file SHA-256 values. It excludes candidate runtime code and all private keys. The archive is a transport package, not a trust anchor.
+The candidate repository now contains `tools/package_uf_g23_validator_distribution.py`. It builds a deterministic ZIP containing the standalone G23 readback validator, the G23 signing utility, the AWS KMS RSA signing adapter, and a machine-readable inventory with per-file SHA-256 values. The Python code uses the standard library; the KMS signing path additionally requires the AWS CLI and OpenSSL. It excludes candidate runtime code and all private keys. The archive is a transport package, not a trust anchor.
 
 Build it from the exact reviewed source revision:
 
@@ -34,7 +34,7 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/tools/package_uf_g23_validator_distribution.
 sha256sum /secure-output/uf-g23-validator-distribution.zip
 ```
 
-The archive inventory binds both source files to the exact `source_commit`; the evaluator must verify that it matches the reviewed commit. The builder prints the archive SHA-256, size, inventory SHA-256 and the mandatory `REQUIRES_OUT_OF_BAND_SHA256_PIN` status. The independent G23 authority must inspect the source, reproduce the archive, compare the digest through an authenticated channel, and pin that digest outside the candidate repository before relying on this distribution. A digest copied only from the candidate PR, its workflow, or its artifact metadata is not an independent trust decision. The G23 evaluator must record the pinned distribution digest and use it as `--validator-trust-root-sha`. The distribution builder itself is not the validator and its PASS does not establish trust.
+The archive inventory binds all three source files to the exact `source_commit`; the evaluator must verify that it matches the reviewed commit. The builder prints the archive SHA-256, size, inventory SHA-256 and the mandatory `REQUIRES_OUT_OF_BAND_SHA256_PIN` status. The independent G23 authority must inspect the source, reproduce the archive, compare the digest through an authenticated channel, and pin that digest outside the candidate repository before relying on this distribution. A digest copied only from the candidate PR, its workflow, or its artifact metadata is not an independent trust decision. The G23 evaluator must record the pinned distribution digest and use it as `--validator-trust-root-sha`. The distribution builder itself is not the validator and its PASS does not establish trust.
 
 
 ## Producer-side real-bundle preflight
@@ -193,18 +193,69 @@ The workflow is fail-closed and uses four isolated jobs:
 3. `g23-receipt-attestation` runs only after M17 terminates, in `uf-g23-authority`, and signs the exact M17 receipt with the G23 identity.
 4. `g24-independent-certification` runs in separate protected environment `uf-g24-authority`. It revalidates the full chain, signs a scope-limited G24 certificate with a distinct key, checks the out-of-band G24 trust-store digest, and verifies the certificate before publishing the final evidence artifact.
 
-### Required protected-environment configuration
+### Required protected-environment and KMS configuration
 
-The privileged workflow is additionally fail-closed behind repository variable `UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED`. Leave it unset or set it to anything other than the exact string `true` while configuring the authorities. Set it to `true` only after both environments, reviewer policies, independent keys, trusted source pins, and public trust-store pins have been verified. This prevents a newly merged workflow from attempting authority jobs against incomplete configuration.
+The automated authority chain uses AWS KMS asymmetric RSA keys through GitHub OIDC. Private signing keys remain non-exportable inside KMS; no PEM private key is stored in GitHub, Actions secrets, variables, artifacts, or the repository. The workflow obtains short-lived AWS credentials only after the corresponding protected GitHub Environment approval.
 
-A repository administrator must configure both GitHub Actions environments before activation:
+Configure two distinct GitHub Actions environments, each with required reviewers and no self-approval where supported:
 
-- `uf-g23-authority`: required reviewers for the G23 authority; prevent self-review where the repository plan/settings permit; add environment secrets `UF_G23_VALIDATOR_SOURCE_COMMIT`, `UF_G23_VALIDATOR_DISTRIBUTION_SHA256`, `UF_G23_EVALUATOR_ID`, `UF_G23_PRIVATE_KEY_PEM`, and `UF_G23_KEY_ID`.
-- `uf-g24-authority`: a different required-reviewer set/approval path; add environment secrets `UF_G24_VALIDATOR_SOURCE_COMMIT`, `UF_G24_AUTHORITY_ID`, `UF_G24_PRIVATE_KEY_PEM`, `UF_G24_KEY_ID`, and `UF_G24_TRUST_STORE_SHA256`. The G24 source commit pin is configured independently in this environment; environment-scoped G23 secrets are not visible to G24 jobs.
+- `uf-g23-authority`: G23 reviewers and a dedicated AWS IAM role/key.
+- `uf-g24-authority`: a different reviewer set/approval path and a different AWS IAM role/key.
 
-Do not put signing keys in ordinary repository secrets or variables. The private keys must be generated and retained by their respective authority owners. The G23 and G24 RSA public keys must be different. The G24 trust-store SHA-256 must be calculated from the exact canonical public trust-store bytes expected from the G24 key and pinned out of band before the workflow is enabled.
+Create two distinct AWS KMS asymmetric keys. Each must use `KeyUsage=SIGN_VERIFY`, an RSA key spec of at least 2048 bits, and signing algorithm `RSASSA_PKCS1_V1_5_SHA_256`. The G23 and G24 public-key fingerprints must differ. Disable key export; do not create or retain an exportable private-key copy for this automated path.
 
-For the G23 validator pin, choose a reviewed commit already present on the protected default branch and containing the validator, signer, M17 attestor and G24 tools. Build the distribution from that exact commit using the documented builder and independently record the resulting ZIP SHA-256. Set both values as environment secrets; do not copy values from a candidate-controlled artifact as the trust decision.
+Create separate IAM roles with web-identity trust restricted to this repository and the corresponding GitHub Environment subject:
+
+- G23 role trust subject: `repo:Plomillo/luna-linux-bridge:environment:uf-g23-authority`.
+- G24 role trust subject: `repo:Plomillo/luna-linux-bridge:environment:uf-g24-authority`.
+
+The trust policy must use audience `sts.amazonaws.com`, issuer `https://token.actions.githubusercontent.com`, and the exact subject above. Do not allow branch-wide or repository-wide subjects for these signing roles. Give each role only `kms:DescribeKey`, `kms:GetPublicKey`, and `kms:Sign` on its own exact KMS key ARN. G23's role must not access the G24 key; G24's role must not access the G23 key.
+
+Set only non-secret GitHub Environment variables:
+
+**Environment `uf-g23-authority`:**
+- `UF_AWS_REGION`
+- `UF_G23_AWS_ROLE_ARN`
+- `UF_G23_KMS_KEY_ARN`
+- `UF_G23_KEY_ID`
+- `UF_G23_EVALUATOR_ID`
+- `UF_G23_VALIDATOR_SOURCE_COMMIT`
+- `UF_G23_VALIDATOR_DISTRIBUTION_SHA256`
+- `UF_G23_TRUST_STORE_SHA256`
+
+**Environment `uf-g24-authority`:**
+- `UF_AWS_REGION`
+- `UF_G24_AWS_ROLE_ARN`
+- `UF_G24_KMS_KEY_ARN`
+- `UF_G24_KEY_ID`
+- `UF_G24_AUTHORITY_ID`
+- `UF_G24_VALIDATOR_SOURCE_COMMIT`
+- `UF_G24_TRUST_STORE_SHA256`
+
+Repository policy templates are provided at:
+- `security/uf-g23-oidc-trust-policy.template.json`
+- `security/uf-g24-oidc-trust-policy.template.json`
+- `security/uf-g23-kms-signing-permissions.template.json`
+- `security/uf-g24-kms-signing-permissions.template.json`
+
+Replace only the documented account/key ARN placeholders before creating the two roles and attaching each role's matching single-key permission policy. Create each key as a KMS asymmetric RSA `SIGN_VERIFY` key (for example, `aws kms create-key --key-spec RSA_2048 --key-usage SIGN_VERIFY`). Create separate aliases and retain the returned key ARNs as environment variables. Do not enable key-material export.
+
+After assuming each environment's OIDC role, export its public trust store and calculate the digest with:
+
+```sh
+python UNIVERSAL_TECHNOLOGY_FACTORY/tools/export_uf_kms_public_trust_store.py \
+  --kms-key-id <KMS_KEY_ARN> \
+  --key-id <AUTHORITY_KEY_ID> \
+  --out /secure-output/uf-authority-public-trust-store.json
+```
+
+Authenticate the printed `trust_store_sha256` through an independent channel before setting `UF_G23_TRUST_STORE_SHA256` or `UF_G24_TRUST_STORE_SHA256`. The export contains only RSA public numbers.
+
+The G23 and G24 source commits, key IDs, role ARNs, public trust-store SHA-256 pins and authority identities are public configuration, not credentials. Authenticate each public trust-store digest through a channel independent of this repository and the workflow artifact. The workflow rebuilds the G23 validator distribution from its pinned source commit and compares its digest before readback. G23 and G24 signing calls use short-lived OIDC credentials and the AWS KMS `Sign` API; no private-key bytes are written to the runner.
+
+The G23 trust-store digest is checked immediately after the G23 signer exports the public RSA numbers. The G24 trust-store digest is checked after certificate signing and before final certificate verification. Pin both digests out of band before enabling the chain.
+
+The standalone signer CLIs retain their `--private-key` mode for a separately controlled offline authority that owns its own keystore. The protected GitHub workflow must use `--kms-key-id`; never put a PEM key in an Actions secret or environment variable.
 
 ### Activation and acceptance boundary
 

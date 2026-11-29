@@ -30,10 +30,16 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
     def test_g23_and_g24_use_distinct_protected_environments(self):
         self.assertIn("environment: uf-g23-authority", self.source)
         self.assertIn("environment: uf-g24-authority", self.source)
-        self.assertIn("UF_G23_PRIVATE_KEY_PEM", self.source)
-        self.assertIn("UF_G24_PRIVATE_KEY_PEM", self.source)
+        self.assertIn("aws-actions/configure-aws-credentials@", self.source)
+        self.assertIn("id-token: write", self.source)
+        self.assertIn("--kms-key-id", self.source)
+        self.assertIn("UF_G23_KMS_KEY_ARN", self.source)
+        self.assertIn("UF_G24_KMS_KEY_ARN", self.source)
         self.assertIn("UF_G23_VALIDATOR_DISTRIBUTION_SHA256", self.source)
+        self.assertIn("UF_G23_TRUST_STORE_SHA256", self.source)
         self.assertIn("UF_G24_TRUST_STORE_SHA256", self.source)
+        self.assertNotIn("PRIVATE_KEY_PEM", self.source)
+        self.assertNotIn("secrets.UF_", self.source)
 
     def test_m17_isolated_from_all_private_authority_keys(self):
         m17 = self.source.split("  m17-verify:", 1)[1].split(

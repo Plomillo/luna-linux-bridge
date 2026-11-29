@@ -18,6 +18,7 @@ from pathlib import Path
 DISTRIBUTION_FILES = (
     "tools/validate_uf_g23_release.py",
     "tools/sign_uf_g23_report.py",
+    "tools/uf_kms_rsa_signing.py",
 )
 ARCHIVE_PREFIX = "uf-g23-validator/"
 FIXED_TIME = (2020, 1, 1, 0, 0, 0)

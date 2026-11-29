@@ -21,6 +21,11 @@ import sys
 UF_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(UF_ROOT))
 
+try:
+    from tools.uf_kms_rsa_signing import kms_public_key, sign_with_kms
+except ModuleNotFoundError:
+    from uf_kms_rsa_signing import kms_public_key, sign_with_kms
+
 from tools.review_uf_g24_certification import (
     canonical, load_json, sha256, verify_g23, verify_manifest_binding, verify_m17_receipt,
 )
@@ -53,7 +58,7 @@ def private_key_public(private_key: Path) -> dict[str, Any]:
 
 
 def attest(g23_path: Path, trust_path: Path, m17_path: Path, manifest_path: Path,
-           private_key: Path) -> dict[str, Any]:
+           private_key: Path | None = None, kms_key_id: str | None = None) -> dict[str, Any]:
     g23, _ = load_json(g23_path, "signed G23 report")
     trust, _ = load_json(trust_path, "G23 public trust store")
     m17, _ = load_json(m17_path, "M17 execution receipt")
@@ -63,7 +68,12 @@ def attest(g23_path: Path, trust_path: Path, m17_path: Path, manifest_path: Path
     g23_key_id = verify_g23(g23, trust)
     manifest_sha = verify_manifest_binding(manifest, manifest_raw, g23)
     receipt_sha = verify_m17_receipt(m17, g23, manifest_sha, g23_key_id)
-    public_key = private_key_public(private_key)
+    if bool(private_key) == bool(kms_key_id):
+        raise ValueError("provide exactly one G23 private-key file or KMS key identifier")
+    if kms_key_id:
+        public_key, _ = kms_public_key(kms_key_id)
+    else:
+        public_key = private_key_public(private_key)
     if public_key != trust[g23_key_id]:
         raise ValueError("M17 receipt attestation private key does not match the G23 trusted public key")
     attestation: dict[str, Any] = {
@@ -81,16 +91,19 @@ def attest(g23_path: Path, trust_path: Path, m17_path: Path, manifest_path: Path
         "certification_status": "NOT_CERTIFIED",
     }
     attestation["attestation_sha256"] = sha256(canonical(attestation))
-    with tempfile.TemporaryDirectory(prefix="uf-m17-attest-") as temporary:
-        message = Path(temporary) / "m17-attestation.json"
-        signature_path = Path(temporary) / "m17-attestation.sig"
-        message.write_bytes(canonical(attestation))
-        subprocess.run(
-            ["openssl", "dgst", "-sha256", "-sign", str(private_key),
-             "-out", str(signature_path), str(message)],
-            check=True, capture_output=True, timeout=30,
-        )
-        signature = signature_path.read_bytes()
+    if kms_key_id:
+        _, signature = sign_with_kms(canonical(attestation), kms_key_id)
+    else:
+        with tempfile.TemporaryDirectory(prefix="uf-m17-attest-") as temporary:
+            message = Path(temporary) / "m17-attestation.json"
+            signature_path = Path(temporary) / "m17-attestation.sig"
+            message.write_bytes(canonical(attestation))
+            subprocess.run(
+                ["openssl", "dgst", "-sha256", "-sign", str(private_key),
+                 "-out", str(signature_path), str(message)],
+                check=True, capture_output=True, timeout=30,
+            )
+            signature = signature_path.read_bytes()
     attestation["attestation_signature"] = {
         "algorithm": "RSA-PKCS1v1_5-SHA256",
         "key_id": g23_key_id,
@@ -105,11 +118,13 @@ def main() -> int:
     parser.add_argument("--g23-trust-store", type=Path, required=True)
     parser.add_argument("--m17-receipt", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, required=True)
-    parser.add_argument("--private-key", type=Path, required=True)
+    signing = parser.add_mutually_exclusive_group(required=True)
+    signing.add_argument("--private-key", type=Path)
+    signing.add_argument("--kms-key-id")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     attestation = attest(args.g23_report, args.g23_trust_store, args.m17_receipt,
-                         args.manifest, args.private_key)
+                         args.manifest, args.private_key, args.kms_key_id)
     if args.out.is_symlink():
         raise SystemExit("M17 receipt attestation output cannot be a symlink")
     args.out.parent.mkdir(parents=True, exist_ok=True)
