@@ -5,7 +5,8 @@ from metagente_luna_s3.d07_advanced_exec import advanced_database_probe
 from metagente_luna_s3.d07_advanced_oracle import advanced_database_oracle
 from metagente_luna_s3.d07_database_exec import database_probe
 from metagente_luna_s3.d07_database_oracle import database_probe_oracle
-from metagente_luna_s4.controls import CONTROLS, accepts, run_controls
+from metagente_luna_s4.controls import CONTROLS, _build as build_controls, accepts
+from metagente_luna_s4.runner import execute
 from metagente_luna_s4.d07_database_batch import CASES
 from metagente_luna_s4.independent_validator import _independent_control_accepts
 
@@ -17,6 +18,31 @@ _BASE_IDS = {
 _ADVANCED_IDS = {f"MGL5-INF-{number:04d}" for number in range(310, 322)}
 _BASE_CASES = [item for item in CASES if item["case_id"] in _BASE_IDS]
 _ADVANCED_CASES = [item for item in CASES if item["case_id"] in _ADVANCED_IDS]
+
+
+
+def _run_d07_controls(case_ids: set[str]) -> dict:
+    build_controls()
+    rows = {}
+    for case_id in case_ids:
+        record = {"controls": {}}
+        for kind, item in CONTROLS[case_id].items():
+            metadata = {
+                "definition": f"{kind.upper()} control {item['expect']}",
+                "expected_behavior": f"accepts({item['expect']!r}, observed, lifecycle_status) is true",
+                "source": f"{__file__}:{case_id}:{kind}",
+            }
+            result = execute(
+                item["capability_id"], item["arguments"], case_id,
+                run_kind=kind.upper(), control_metadata=metadata,
+            )
+            record["controls"][kind] = {
+                "execution_status": result["execution_status"],
+                "observed": result["observed"],
+                "accepted": accepts(item["expect"], result["observed"], result["lifecycle_status"]),
+            }
+        rows[case_id] = record
+    return rows
 
 
 def test_d07_database_family_has_eight_source_bound_normal_plans():
@@ -35,7 +61,7 @@ def test_d07_database_normal_operations_match_independent_oracle_three_times():
 
 
 def test_d07_database_negative_and_boundary_controls_are_distinct_and_adjudicated():
-    rows = {row["case_id"]: row for row in run_controls()}
+    rows = _run_d07_controls(_BASE_IDS)
     for item in _BASE_CASES:
         case_id = item["case_id"]
         controls = rows[case_id]["controls"]
@@ -71,7 +97,7 @@ def test_d07_advanced_query_index_and_transaction_cases_match_independent_oracle
 
 
 def test_d07_advanced_negative_and_boundary_controls_are_independently_adjudicated():
-    rows = {row["case_id"]: row for row in run_controls()}
+    rows = _run_d07_controls(_ADVANCED_IDS)
     for item in _ADVANCED_CASES:
         case_id = item["case_id"]
         controls = rows[case_id]["controls"]
