@@ -147,7 +147,7 @@ class EngineProcessorTests(unittest.TestCase):
 
     def test_unimplemented_engine_is_rejected(self):
         with self.assertRaises(EngineDispatchError):
-            process_engine("M04", {"software_requirements": "build"})
+            process_engine("M99", {"software_requirements": "build"})
 
 
 if __name__ == "__main__":
