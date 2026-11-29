@@ -1478,10 +1478,25 @@ def _execute_m15(payload: dict[str, Any]) -> dict[str, Any]:
         label = asset if isinstance(asset, str) else json.dumps(asset, sort_keys=True, ensure_ascii=False)
         matched = [{"threat": name, "control": control} for name, pattern, control in rules if pattern.search(label)]
         register.append({"asset": asset, "candidate_threats": matched, "analysis_status": "HEURISTIC_CANDIDATES_ONLY"})
-    return {"engine_id": "M15", "operation": "HEURISTIC_ASSET_THREAT_SCREEN",
-            "threat_register": register, "trust_boundaries": boundaries,
-            "asset_count": len(assets), "candidate_threat_count": sum(len(x["candidate_threats"]) for x in register),
-            "security_review_required": True, "risk_acceptance_performed": False}
+    candidate_count = sum(len(x["candidate_threats"]) for x in register)
+    report = {
+        "engine_id": "M15",
+        "operation": "HEURISTIC_ASSET_THREAT_SCREEN",
+        "threat_register": register,
+        "trust_boundaries": boundaries,
+        "asset_count": len(assets),
+        "candidate_threat_count": candidate_count,
+        "security_review_required": True,
+        "risk_acceptance_performed": False,
+        "screen_scope": "HEURISTIC_CANDIDATE_SCREEN_ONLY",
+        "result": "PASS" if candidate_count == 0 else "FAIL",
+    }
+    evidence_content = json.dumps(report, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    return {
+        **report,
+        "evidence_content": evidence_content,
+        "evidence_sha256": hashlib.sha256(evidence_content.encode("utf-8")).hexdigest(),
+    }
 
 def _execute_m18(payload: dict[str, Any]) -> dict[str, Any]:
     if payload.get("operation") == "VERIFY_OPERATIONAL_LEDGER":
