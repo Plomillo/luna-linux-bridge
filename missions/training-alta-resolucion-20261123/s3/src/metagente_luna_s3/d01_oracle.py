@@ -240,7 +240,8 @@ def text_unicode_probe_oracle(arguments: dict, observed: dict) -> dict:
         ok=observed.get("value")==parsed and observed.get("duplicate_keys")==duplicate and observed.get("resolution")=="LAST_VALUE_WINS"
 
     elif mode=="json_canonical":
-        import json,hashlib
+        import hashlib
+        import json
         expected=json.dumps(json.loads(text),ensure_ascii=False,sort_keys=True,separators=(",",":"))
         ok=observed.get("canonical")==expected and observed.get("sha256")==hashlib.sha256(expected.encode()).hexdigest()
     elif mode=="xml_namespace":
