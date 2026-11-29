@@ -10,7 +10,7 @@ import sqlite3
 import tempfile
 
 
-_CASES = {"MGL5-INF-0322", "MGL5-INF-0323", "MGL5-INF-0324", "MGL5-INF-0325", "MGL5-INF-0326", "MGL5-INF-0327", "MGL5-INF-0328", "MGL5-INF-0329", "MGL5-INF-0335", "MGL5-INF-0339"}
+_CASES = {"MGL5-INF-0322", "MGL5-INF-0323", "MGL5-INF-0324", "MGL5-INF-0325", "MGL5-INF-0326", "MGL5-INF-0327", "MGL5-INF-0328", "MGL5-INF-0329", "MGL5-INF-0330", "MGL5-INF-0335", "MGL5-INF-0339"}
 
 
 def storage_probe(case_id: str, variant: str, fixture: dict) -> dict:
@@ -242,6 +242,44 @@ def storage_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 return {"case_id": case_id, "variant": variant, "authorized": authorized, "dropped": dropped, "table_exists": table_exists, "row_count": row_count}
             finally:
                 db.close()
+
+    if case_id == "MGL5-INF-0330":
+        with tempfile.TemporaryDirectory(prefix="c05-d07-reversible-migration-") as directory:
+            path = pathlib.Path(directory) / "migration.sqlite"
+            connection = sqlite3.connect(path)
+            try:
+                connection.execute("CREATE TABLE item(id INTEGER PRIMARY KEY, name TEXT NOT NULL)")
+                if variant != "boundary":
+                    connection.execute("INSERT INTO item VALUES(1, 'legacy')")
+                connection.commit()
+                rejected = False
+                migration_reversed = False
+                if variant == "negative":
+                    try:
+                        connection.execute("ALTER TABLE item DROP COLUMN absent_column")
+                    except sqlite3.OperationalError:
+                        rejected = True
+                    connection.commit()
+                else:
+                    connection.execute("ALTER TABLE item ADD COLUMN lifecycle TEXT NOT NULL DEFAULT 'active'")
+                    connection.commit()
+                    connection.execute("ALTER TABLE item DROP COLUMN lifecycle")
+                    connection.commit()
+                    migration_reversed = True
+                columns = [row[1] for row in connection.execute("PRAGMA table_info(item)")]
+                rows = [list(row) for row in connection.execute("SELECT id, name FROM item ORDER BY id")]
+                return {
+                    "case_id": case_id,
+                    "variant": variant,
+                    "rejected": rejected,
+                    "migration_reversed": migration_reversed,
+                    "columns": columns,
+                    "rows": rows,
+                    "row_count": len(rows),
+                    "legacy_preserved": rows == ([[1, "legacy"]] if variant != "boundary" else []),
+                }
+            finally:
+                connection.close()
 
     if case_id == "MGL5-INF-0339":
         with tempfile.TemporaryDirectory(prefix="c05-d07-nodes-") as directory:
