@@ -1507,7 +1507,7 @@ def _m03_runtime_capability_resolution(
     component_order: list[str],
     by_id: dict[str, dict[str, Any]],
     ancestors: dict[str, set[str]],
-) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]]]:
+) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     from .capability_registry import ENGINE_CAPABILITY_REGISTRY, validate_runtime_registry
 
     try:
