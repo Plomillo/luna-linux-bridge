@@ -1,5 +1,7 @@
 """Bounded hs-embed-1 multilingual ONNX semantic classifier for UF M01.
 
+Runtime memory is acceptance-gated at 256 MiB; heavier candidates are rejected.
+
 Training examples are drawn from a checked-in bilingual corpus. Only TRAIN
 records form class exemplars; VALIDATION records are held out and scored before
 the classifier is allowed to serve requests. No lexical category fallback.
