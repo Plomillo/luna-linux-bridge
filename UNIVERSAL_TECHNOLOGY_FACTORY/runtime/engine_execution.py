@@ -1097,7 +1097,7 @@ def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
             or not _SHA256.fullmatch(functional_receipt["receipt_sha256"])
             or not isinstance(checked_outputs, list)
             or isinstance(checked_count, bool) or not isinstance(checked_count, int)
-            or checked_count < 1 or checked_count != len(checked_outputs)):
+            or checked_count < 0 or checked_count != len(checked_outputs)):
         raise EngineExecutionError("M17 independent-validation report lacks complete or safely scoped receipt/output evidence")
     output_paths = set()
     for item in checked_outputs:
@@ -1132,7 +1132,7 @@ def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
         for claim in claims
     ]
     complete = all(row["status"] == "SUPPORTED" for row in matrix)
-    functional_pass = functional_result == "PASS"
+    functional_pass = functional_result == "PASS" and checked_count > 0
     return {
         "engine_id": "M17",
         "operation": "EVIDENCE_GATE_EVALUATION",
