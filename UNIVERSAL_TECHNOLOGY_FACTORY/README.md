@@ -132,3 +132,7 @@ F04 now supports declarative multi-step workflows using a closed registry of six
 ## Functional F05 deterministic chatbot
 
 F05 now has a runnable finite-intent chatbot with phrase matching, slot collection, follow-up prompts, fallback responses and a default-deny M07 policy gate around its internal response action. The session transcript is emitted as a real artifact with hash-bound evidence. This is deterministic rule-based dialogue, not an LLM chatbot or general natural-language understanding system.
+
+## Functional F10 document manufacturing
+
+F10 now renders structured document inputs into Markdown and escaped HTML, validates section/source/citation relationships, and packages outputs plus source register and SHA-256 manifest through M16. Unresolved citations, invalid URIs or schema violations block publication. The scope is structured text output; it does not claim full Markdown/DOCX/PDF layout or factual source verification.
