@@ -48,7 +48,7 @@ class EngineExecutionTests(unittest.TestCase):
         digest = hashlib.sha256(b"test-log").hexdigest()
         result = execute_engine("M14", "UF-PROJ-9001", {
             "acceptance_criteria": ["starts", "handles-invalid"],
-            "test_results": [{"criterion": "starts", "status": "PASS", "evidence_sha256": digest}],
+            "test_results": [{"criterion": "starts", "status": "PASS", "evidence_content": "test-log", "evidence_sha256": digest}],
         }, auth("M14"))
         self.assertEqual(result["result"]["missing"], 1)
         self.assertEqual(result["result"]["result"], "FAIL")
@@ -63,13 +63,20 @@ class EngineExecutionTests(unittest.TestCase):
         self.assertEqual(result["result"]["result"], "PASS")
         self.assertEqual(result["result"]["certification_status"], "NOT_CERTIFIED")
 
+    def test_m14_rejects_evidence_digest_mismatch(self):
+        with self.assertRaises(EngineExecutionError):
+            execute_engine("M14", "UF-PROJ-9001", {
+                "acceptance_criteria": ["starts"],
+                "test_results": [{"criterion": "starts", "status": "PASS", "evidence_content": "real log", "evidence_sha256": "0" * 64}],
+            }, auth("M14"))
+
     def test_m14_rejects_duplicate_or_unknown_criteria(self):
         with self.assertRaises(EngineExecutionError):
             execute_engine("M14", "UF-PROJ-9001", {
                 "acceptance_criteria": ["starts"],
                 "test_results": [
-                    {"criterion": "starts", "status": "PASS", "evidence_sha256": "a" * 64},
-                    {"criterion": "starts", "status": "PASS", "evidence_sha256": "b" * 64},
+                    {"criterion": "starts", "status": "PASS", "evidence_content": "log-a", "evidence_sha256": "a" * 64},
+                    {"criterion": "starts", "status": "PASS", "evidence_content": "log-b", "evidence_sha256": "b" * 64},
                 ],
             }, auth("M14"))
 
@@ -82,10 +89,18 @@ class EngineExecutionTests(unittest.TestCase):
         self.assertEqual(result["result"]["certification_decision"], "BLOCKED")
         self.assertEqual(result["result"]["certification_status"], "NOT_CERTIFIED")
 
+    def test_m17_rejects_evidence_digest_mismatch(self):
+        with self.assertRaises(EngineExecutionError):
+            execute_engine("M17", "UF-PROJ-9001", {
+                "claims": ["tests-pass"],
+                "evidence": [{"claim": "tests-pass", "content": "actual evidence", "sha256": "0" * 64}],
+                "independent_validation": True,
+            }, auth("M17"))
+
     def test_m17_only_marks_complete_evidence_eligible_for_review(self):
         result = execute_engine("M17", "UF-PROJ-9001", {
             "claims": ["tests-pass"],
-            "evidence": [{"claim": "tests-pass", "sha256": "c" * 64}],
+            "evidence": [{"claim": "tests-pass", "content": "tests passed", "sha256": hashlib.sha256(b"tests passed").hexdigest()}],
             "independent_validation": True,
         }, auth("M17"))
         self.assertEqual(result["result"]["certification_decision"], "ELIGIBLE_FOR_INDEPENDENT_REVIEW")

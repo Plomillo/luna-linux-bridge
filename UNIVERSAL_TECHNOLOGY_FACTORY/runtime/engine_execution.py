@@ -215,9 +215,13 @@ def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
     for item in evidence:
         if not isinstance(item, dict) or item.get("claim") not in evidence_by_claim:
             raise EngineExecutionError("M17 evidence references an unknown claim")
+        evidence_content = item.get("content")
         digest = item.get("sha256")
-        if not isinstance(digest, str) or not _SHA256.fullmatch(digest):
-            raise EngineExecutionError("M17 evidence requires a valid SHA-256 digest")
+        if (not isinstance(evidence_content, str) or len(evidence_content.encode("utf-8")) > 1_000_000
+                or not isinstance(digest, str) or not _SHA256.fullmatch(digest)):
+            raise EngineExecutionError("M17 evidence requires bounded UTF-8 content and a valid SHA-256 digest")
+        if hashlib.sha256(evidence_content.encode("utf-8")).hexdigest() != digest:
+            raise EngineExecutionError("M17 evidence SHA-256 does not match supplied content")
         evidence_by_claim[item["claim"]].append(digest)
     matrix = [
         {"claim": claim, "evidence_sha256": sorted(set(evidence_by_claim[claim])),
