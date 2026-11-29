@@ -998,9 +998,20 @@ def _execute_m01_semantic(payload: dict[str, Any]) -> dict[str, Any]:
     family = classify("family")
     decisions = {intent["decision"], family["decision"]}
     overall = "CLASSIFIED" if decisions == {"CLASSIFIED"} else ("AMBIGUOUS" if "AMBIGUOUS" in decisions else "UNCLASSIFIED")
+    normalized_request = re.sub(r"\s+", " ", text_value).strip()
+    planning_objective = (
+        f"{intent['selected_category']}: {normalized_request}"
+        if overall == "CLASSIFIED" else None
+    )
+    planning_deliverable = (
+        f"{family['selected_category']} product-family deliverable"
+        if overall == "CLASSIFIED" else None
+    )
     return {
         "engine_id": "M01", "operation": "SEMANTIC_EMBEDDING_CLASSIFICATION",
-        "normalized_request": re.sub(r"\s+", " ", text_value).strip(),
+        "normalized_request": normalized_request,
+        "planning_objective": planning_objective,
+        "planning_deliverable": planning_deliverable,
         "encoder": {"model_id": model_id, "revision": revision, "artifact_sha256": artifact_sha,
                     "dimension": dimension, "encoder_sha256": encoder_digest},
         "request_embedding_sha256": _canonical_hash(request["embedding"]),
