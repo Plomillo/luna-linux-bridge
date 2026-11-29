@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import stat
+import struct
 import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
@@ -73,6 +74,80 @@ def _validate_zip(path: Path) -> dict[str, Any]:
         if isinstance(exc, IndependentValidationError):
             raise
         raise IndependentValidationError(f"ZIP cannot be reopened or verified: {path.name}") from exc
+
+
+def _inspect_elf_interpreter(payload: bytes, by_path: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Validate ELF headers and resolve PT_INTERP against regular executable CPIO members."""
+    if len(payload) < 16 or payload[:4] != b"\\x7fELF":
+        raise IndependentValidationError("initramfs /init ELF identification is truncated or invalid")
+    elf_class, data_encoding, ident_version = payload[4], payload[5], payload[6]
+    if elf_class not in {1, 2} or data_encoding not in {1, 2} or ident_version != 1:
+        raise IndependentValidationError("initramfs /init ELF class, byte order or version is unsupported")
+    endian = "<" if data_encoding == 1 else ">"
+    header_format = endian + ("HHIIIIIHHHHHH" if elf_class == 1 else "HHIQQQIHHHHHH")
+    header_size = 16 + struct.calcsize(header_format)
+    if len(payload) < header_size:
+        raise IndependentValidationError("initramfs /init ELF header is truncated")
+    fields = struct.unpack_from(header_format, payload, 16)
+    machine = fields[1]
+    program_offset = fields[4]
+    program_entry_size = fields[8]
+    program_count = fields[9]
+    program_format = endian + ("IIIIIIII" if elf_class == 1 else "IIQQQQQQ")
+    minimum_entry_size = struct.calcsize(program_format)
+    if (program_entry_size < minimum_entry_size or program_count > 1024
+            or program_offset > len(payload)
+            or program_offset + program_entry_size * program_count > len(payload)):
+        raise IndependentValidationError("initramfs /init ELF program-header table is invalid or truncated")
+    interpreter = None
+    for index in range(program_count):
+        offset = program_offset + index * program_entry_size
+        header = struct.unpack_from(program_format, payload, offset)
+        program_type = header[0]
+        if elf_class == 1:
+            file_offset, file_size = header[1], header[4]
+        else:
+            file_offset, file_size = header[2], header[5]
+        if program_type != 3:  # PT_INTERP
+            continue
+        if interpreter is not None:
+            raise IndependentValidationError("initramfs /init ELF contains multiple PT_INTERP segments")
+        if file_size < 2 or file_size > 4096 or file_offset + file_size > len(payload):
+            raise IndependentValidationError("initramfs /init ELF PT_INTERP range is invalid")
+        raw_path = payload[file_offset:file_offset + file_size]
+        if raw_path[-1:] != b"\\x00" or b"\\x00" in raw_path[:-1]:
+            raise IndependentValidationError("initramfs /init ELF PT_INTERP path is not singly NUL-terminated")
+        try:
+            interpreter = raw_path[:-1].decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise IndependentValidationError("initramfs /init ELF PT_INTERP path is not UTF-8") from exc
+        if (not interpreter.startswith("/") or interpreter == "/"
+                or any(part in {"", ".", ".."} for part in interpreter.lstrip("/").split("/"))
+                or "\\\\" in interpreter):
+            raise IndependentValidationError("initramfs /init ELF PT_INTERP path is unsafe")
+    if interpreter is None:
+        return {
+            "elf_class": 32 if elf_class == 1 else 64,
+            "elf_machine": machine,
+            "elf_endianness": "little" if data_encoding == 1 else "big",
+            "interpreter_required": False,
+            "interpreter_path": None,
+            "interpreter_verified": True,
+        }
+    relative_interpreter = interpreter.lstrip("/")
+    entry = by_path.get(relative_interpreter)
+    if entry is None or entry["type"] != "file":
+        raise IndependentValidationError(f"initramfs /init ELF interpreter is absent or not a regular file: {interpreter}")
+    if not entry["mode"] & 0o111:
+        raise IndependentValidationError(f"initramfs /init ELF interpreter is not executable: {interpreter}")
+    return {
+        "elf_class": 32 if elf_class == 1 else 64,
+        "elf_machine": machine,
+        "elf_endianness": "little" if data_encoding == 1 else "big",
+        "interpreter_required": True,
+        "interpreter_path": interpreter,
+        "interpreter_verified": True,
+    }
 
 
 def _validate_newc(path: Path) -> dict[str, Any]:
@@ -145,6 +220,10 @@ def _validate_newc(path: Path) -> dict[str, Any]:
     if not init_payload.startswith(b"\x7fELF") and not init_payload.startswith(b"#!"):
         raise IndependentValidationError("initramfs /init is neither an ELF executable nor a shebang script")
     interpreter_path = None
+    elf_report = None
+    if init_payload.startswith(b"\\x7fELF"):
+        elf_report = _inspect_elf_interpreter(init_payload, by_path)
+        interpreter_path = elf_report["interpreter_path"]
     if init_payload.startswith(b"#!"):
         first_line = init_payload.splitlines()[0]
         if len(first_line) > 256:
@@ -170,8 +249,10 @@ def _validate_newc(path: Path) -> dict[str, Any]:
         "directory_count": sum(item["type"] == "directory" for item in entries),
         "init_present": True,
         "init_executable": True,
+        "init_format": "ELF" if elf_report is not None else "SHEBANG" if init_payload.startswith(b"#!") else "UNKNOWN",
         "interpreter_path": ("/" + interpreter_path) if interpreter_path else None,
-        "interpreter_verified": interpreter_path is not None,
+        "interpreter_verified": elf_report["interpreter_verified"] if elf_report is not None else interpreter_path is not None,
+        "elf": elf_report,
     }
 
 
