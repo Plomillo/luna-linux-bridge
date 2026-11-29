@@ -1900,5 +1900,98 @@ class DataProfilingTests(unittest.TestCase):
             for name in ("dataset.json", "dataset-profile.json", "dataset-profile-package.zip"):
                 self.assertIn("artifacts/data/" + name, manifest["artifact_hashes"])
 
+
+class VideoPipelineTests(unittest.TestCase):
+    @staticmethod
+    def _workspace(root):
+        request = mission(
+            mission_id="UF-PROJ-0014", title="MP4 metadata probe",
+            objective="Inspect ISO-BMFF structure and declared media tracks",
+            product_families=["F14"], knowledge_domains=["D07"],
+        )
+        return manufacture_family_template(request, root)
+
+    @staticmethod
+    def _authorization():
+        return {
+            "approved": True, "mission_id": "UF-PROJ-0014",
+            "operation": "PROBE_MP4_VIDEO", "engine_ids": ["M27"],
+            "authorization_id": "F14-MP4-TEST-AUTH",
+        }
+
+    @staticmethod
+    def _box(kind, payload):
+        return (len(payload) + 8).to_bytes(4, "big") + kind + payload
+
+    @classmethod
+    def _mp4(cls):
+        ftyp = cls._box(b"ftyp", b"isom" + (0).to_bytes(4, "big") + b"isom")
+        mvhd_payload = b"\x00\x00\x00\x00" + (0).to_bytes(4, "big") * 2 + (1000).to_bytes(4, "big") + (2000).to_bytes(4, "big") + b"\x00" * 80
+        mvhd = cls._box(b"mvhd", mvhd_payload)
+        hdlr_payload = b"\x00" * 4 + b"\x00" * 4 + b"vide" + b"\x00" * 12 + b"Video\x00"
+        hdlr = cls._box(b"hdlr", hdlr_payload)
+        mdhd_payload = b"\x00" * 4 + (0).to_bytes(4, "big") * 2 + (90000).to_bytes(4, "big") + (180000).to_bytes(4, "big") + b"\x00" * 4
+        mdhd = cls._box(b"mdhd", mdhd_payload)
+        sample_entry = (8).to_bytes(4, "big") + b"avc1"
+        stsd = cls._box(b"stsd", b"\x00" * 4 + (1).to_bytes(4, "big") + sample_entry)
+        stsz = cls._box(b"stsz", b"\x00" * 4 + (0).to_bytes(4, "big") + (3).to_bytes(4, "big") + (4).to_bytes(4, "big") * 3)
+        stbl = cls._box(b"stbl", stsd + stsz)
+        minf = cls._box(b"minf", stbl)
+        mdia = cls._box(b"mdia", mdhd + hdlr + minf)
+        trak = cls._box(b"trak", mdia)
+        moov = cls._box(b"moov", mvhd + trak)
+        mdat = cls._box(b"mdat", b"abcdefghijkl")
+        return ftyp + moov + mdat
+
+    def test_f14_mp4_parser_extracts_duration_track_codec_and_samples(self):
+        from runtime.video_pipeline import inspect_mp4
+        result = inspect_mp4(self._mp4())
+        self.assertEqual(result["container"], "ISO-BMFF/MP4")
+        self.assertEqual(result["major_brand"], "isom")
+        self.assertEqual(result["duration_seconds"], 2.0)
+        self.assertEqual(result["track_count"], 1)
+        track = result["tracks"][0]
+        self.assertEqual(track["handler_type"], "vide")
+        self.assertEqual(track["sample_entry_codecs"], ["avc1"])
+        self.assertEqual(track["sample_count"], 3)
+        self.assertFalse(result["media_decoded"])
+
+    def test_f14_mp4_parser_rejects_truncated_and_invalid_box_sizes(self):
+        from runtime.video_pipeline import inspect_mp4, VideoPipelineError
+        with self.assertRaises(VideoPipelineError):
+            inspect_mp4(b"\x00\x00\x00\x20ftyp")
+        with self.assertRaises(VideoPipelineError):
+            inspect_mp4(self._mp4()[:-2])
+        with self.assertRaises(VideoPipelineError):
+            inspect_mp4(b"\x00\x00\x00\x04ftyp")
+
+    def test_f14_m27_authorized_probe_writes_hash_bound_report(self):
+        from runtime.video_pipeline import probe_mp4_video
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "sample.mp4"
+            source.write_bytes(self._mp4())
+            receipt = probe_mp4_video(workspace, source, self._authorization())
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["metadata"]["duration_seconds"], 2.0)
+            report = workspace / receipt["artifact"]["path"]
+            self.assertEqual(receipt["artifact"]["sha256"], hashlib.sha256(report.read_bytes()).hexdigest())
+            self.assertTrue((workspace / "evidence" / "video-probe-receipt.json").is_file())
+
+    def test_run_pipeline_orchestrates_f14_mp4_probe_and_seals_report(self):
+        from runtime.orchestrator import run_product_pipeline
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = self._workspace(root / "workspaces")
+            source = root / "sample.mp4"
+            source.write_bytes(self._mp4())
+            receipt = run_product_pipeline(workspace, "PROBE_MP4_VIDEO", self._authorization(), source)
+            self.assertEqual(receipt["result"], "PASS")
+            self.assertEqual(receipt["independent_validation"]["result"], "PASS")
+            manifest = json.loads((workspace / "project.manifest.json").read_text(encoding="utf-8"))
+            self.assertIn("artifacts/media/mp4-probe.json", manifest["artifact_hashes"])
+
+
 if __name__ == "__main__":
     unittest.main()
