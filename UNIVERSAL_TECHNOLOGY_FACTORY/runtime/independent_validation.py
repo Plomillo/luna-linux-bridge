@@ -250,7 +250,7 @@ def _validate_newc(path: Path) -> dict[str, Any]:
         "init_present": True,
         "init_executable": True,
         "init_format": "ELF" if elf_report is not None else "SHEBANG" if init_payload.startswith(b"#!") else "UNKNOWN",
-        "interpreter_path": ("/" + interpreter_path) if interpreter_path else None,
+        "interpreter_path": (elf_report["interpreter_path"] if elf_report is not None else ("/" + interpreter_path if interpreter_path else None)),
         "interpreter_verified": elf_report["interpreter_verified"] if elf_report is not None else interpreter_path is not None,
         "elf": elf_report,
     }
