@@ -191,3 +191,21 @@ python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
 For audio use operation `NORMALIZE_AUDIO`, `--input sound.wav` and `--parameter 0.95`.
 
 The orchestrator verifies mission/plan/manifest binding before execution, dispatches only the operation implemented for that product family, records the generated functional evidence, updates the project manifest with output hashes and pipeline history, seals the workspace, and runs the non-executing workspace integrity validator. It emits `evidence/orchestrator-receipt.json`. The overall result is FAIL when functional validation fails even if workspace hashes are intact. The coordinator does not promote certification state.
+
+## F07 arithmetic-language toolchain
+
+The implemented F07 slice accepts a JSON program and runs lexical analysis (M22) plus restricted arithmetic bytecode compilation/evaluation (M23):
+
+```bash
+python UNIVERSAL_TECHNOLOGY_FACTORY/runtime/uf_factory.py run-pipeline \
+  workspaces/UF-PROJ-0007 COMPILE_EVALUATE_PROGRAM language-auth.json \
+  --input program.json
+```
+
+Program shape:
+
+```json
+{"variables":{"base":3},"expressions":["base + 2 * 4","(base ** 2) - 1"]}
+```
+
+The authorization must bind operation `COMPILE_EVALUATE_PROGRAM` and exact engine allowlist `["M22","M23"]`. Output: `artifacts/language/compiled-program.json` and `evidence/language-pipeline-receipt.json`. The toolchain implements only bounded arithmetic expressions, numeric bindings and the AST operations accepted by M23; it is not a general-purpose language/compiler.
