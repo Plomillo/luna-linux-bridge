@@ -6,7 +6,9 @@ import argparse
 import hashlib
 import json
 import re
+import shutil
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -163,6 +165,70 @@ def verify_plan(plan: Any) -> bool:
     return True
 
 
+def scaffold_project(mission: Any, workspace_root: Path) -> Path:
+    """Atomically create an isolated, non-executable workspace for a validated mission."""
+    normalized = validate_mission(mission)
+    plan = create_plan(mission)
+    root = workspace_root.expanduser().resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    project_id = normalized["mission_id"]
+    target = root / project_id
+    if target.exists():
+        raise MissionError(f"project workspace already exists: {target}")
+    stage = Path(tempfile.mkdtemp(prefix=f".{project_id}.staging-", dir=root))
+    try:
+        manifest = {
+            "schema_version": "1.0",
+            "project_id": project_id,
+            "factory": "UNIVERSAL TECHNOLOGY FACTORY",
+            "lifecycle_state": "SPECIFIED",
+            "operation": normalized["operation"],
+            "product_families": normalized["product_families"],
+            "selected_engines": plan["selected_engines"],
+            "contracts": plan["contracts"],
+            "execution_authorized": False,
+            "certification_status": "NOT_APPLICABLE",
+            "artifacts": [
+                {"path": "mission.json", "role": "validated_mission"},
+                {"path": "plan.json", "role": "factory_plan"},
+                {"path": "project.manifest.json", "role": "workspace_manifest"},
+            ],
+            "evidence": [],
+        }
+        files = {
+            "mission.json": mission,
+            "plan.json": plan,
+            "project.manifest.json": manifest,
+        }
+        for name, value in files.items():
+            (stage / name).write_text(
+                json.dumps(value, indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+        readme = (
+            f"# {normalized['title']}\n\n"
+            f"Project ID: `{project_id}`\n\n"
+            f"{normalized['objective']}\n\n"
+            "## Factory state\n\n"
+            "- Lifecycle: `SPECIFIED`\n"
+            "- Execution: `LOCKED`\n"
+            "- Certification: `NOT_APPLICABLE`\n\n"
+            "## Acceptance criteria\n\n"
+            + "".join(f"- [ ] {item}\n" for item in normalized["acceptance_criteria"])
+            + "\nThe workspace is a scaffold, not a completed product. "
+              "No project code has been executed or certified.\n"
+        )
+        (stage / "README.md").write_text(readme, encoding="utf-8")
+        # Atomic same-filesystem rename: an existing project is never overwritten.
+        stage.rename(target)
+        return target
+    except Exception:
+        if stage.exists():
+            shutil.rmtree(stage, ignore_errors=True)
+        raise
+
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -171,6 +237,9 @@ def main(argv: list[str] | None = None) -> int:
     plan_cmd.add_argument("--out", type=Path, required=True)
     verify_cmd = sub.add_parser("verify", help="verify plan hash and execution lock")
     verify_cmd.add_argument("plan", type=Path)
+    scaffold_cmd = sub.add_parser("scaffold", help="create an isolated project workspace without executing it")
+    scaffold_cmd.add_argument("mission", type=Path)
+    scaffold_cmd.add_argument("--workspace-root", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
         if args.command == "plan":
@@ -181,10 +250,15 @@ def main(argv: list[str] | None = None) -> int:
             print(f"UF PLAN CREATED: {result['plan_id']}")
             print(f"Engines: {', '.join(result['selected_engines'])}")
             print("Execution: LOCKED (planning only)")
-        else:
+        elif args.command == "verify":
             result = json.loads(args.plan.read_text(encoding="utf-8"))
             verify_plan(result)
             print(f"UF PLAN VERIFIED: {result['plan_id']}")
+        else:
+            mission = json.loads(args.mission.read_text(encoding="utf-8"))
+            workspace = scaffold_project(mission, args.workspace_root)
+            print(f"UF PROJECT SCAFFOLDED: {workspace}")
+            print("Lifecycle: SPECIFIED | Execution: LOCKED | Certification: NOT_APPLICABLE")
         return 0
     except (OSError, json.JSONDecodeError, MissionError) as exc:
         print(f"UF FAIL-CLOSED: {exc}", file=sys.stderr)
