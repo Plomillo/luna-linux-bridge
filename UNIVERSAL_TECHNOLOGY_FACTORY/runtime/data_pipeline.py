@@ -31,6 +31,13 @@ def _reject_constant(value: str) -> None:
 
 
 def _atomic_write(path: Path, payload: bytes) -> None:
+    cursor = path.parent
+    while cursor != cursor.parent:
+        if cursor.exists() and cursor.is_symlink():
+            raise DataPipelineError(f"refusing symlinked output directory: {cursor}")
+        if (cursor / "project.manifest.json").is_file():
+            break
+        cursor = cursor.parent
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.is_symlink():
         raise DataPipelineError(f"refusing to replace symbolic link: {path}")
