@@ -461,7 +461,7 @@ def seal_workspace(workspace: Path) -> dict[str, str]:
         raise MissionError("workspace contains no artifacts to seal")
     manifest["artifact_hashes"] = hashes
     manifest["artifact_integrity_status"] = "SEALED_SHA256"
-    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return hashes
 
 
