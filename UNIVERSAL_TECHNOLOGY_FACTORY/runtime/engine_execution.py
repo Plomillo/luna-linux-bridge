@@ -44,7 +44,8 @@ def _authorize(engine_id: str, mission_id: Any, authorization: Any) -> str:
     if auth.get("mission_id") != mission_id:
         raise EngineExecutionError("authorization mission_id does not match request")
     engines = auth.get("engine_ids")
-    if not isinstance(engines, list) or engine_id not in engines or len(engines) != len(set(engines)):
+    if (not isinstance(engines, list) or any(not isinstance(item, str) for item in engines)
+            or engine_id not in engines or len(engines) != len(set(engines))):
         raise EngineExecutionError("authorization does not explicitly cover this engine")
     authorization_id = auth.get("authorization_id")
     if not isinstance(authorization_id, str) or not authorization_id.strip() or len(authorization_id) > 128:
@@ -73,6 +74,12 @@ def _json_type_matches(value: Any, expected: str) -> bool:
 def _validate_value(value: Any, schema: Any, path: str, errors: list[dict[str, str]]) -> None:
     if not isinstance(schema, dict):
         raise EngineExecutionError(f"schema at {path} must be an object")
+    allowed_keywords = {"type", "enum", "required", "properties", "additionalProperties",
+                        "minProperties", "maxProperties", "minItems", "maxItems", "items",
+                        "minLength", "maxLength", "minimum", "maximum", "$schema", "title", "description"}
+    unsupported = set(schema) - allowed_keywords
+    if unsupported:
+        raise EngineExecutionError(f"unsupported JSON Schema keywords at {path}: {sorted(unsupported)}")
     expected = schema.get("type")
     if expected is not None:
         if expected not in _SUPPORTED_TYPES:
@@ -173,7 +180,7 @@ def _execute_m14(payload: dict[str, Any]) -> dict[str, Any]:
         digest = item.get("evidence_sha256")
         if criterion not in criteria or criterion in by_criterion:
             raise EngineExecutionError("M14 test result has an unknown or duplicate criterion")
-        if status not in {"PASS", "FAIL"} or not isinstance(digest, str) or not _SHA256.fullmatch(digest):
+        if not isinstance(status, str) or status not in {"PASS", "FAIL"} or not isinstance(digest, str) or not _SHA256.fullmatch(digest):
             raise EngineExecutionError("M14 test result requires PASS/FAIL and a valid evidence SHA-256")
         by_criterion[criterion] = {"criterion": criterion, "status": status, "evidence_sha256": digest}
     matrix = [

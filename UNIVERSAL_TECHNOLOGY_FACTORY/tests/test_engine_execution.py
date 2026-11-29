@@ -36,6 +36,10 @@ class EngineExecutionTests(unittest.TestCase):
         with self.assertRaises(EngineExecutionError):
             execute_engine("M09", "UF-PROJ-9001", {"schema": {"type": "not-a-type"}, "records": [{}]}, auth("M09"))
 
+    def test_m09_rejects_silently_ignored_schema_constraints(self):
+        with self.assertRaises(EngineExecutionError):
+            execute_engine("M09", "UF-PROJ-9001", {"schema": {"type": "string", "pattern": "^[a-z]+$"}, "records": ["abc"]}, auth("M09"))
+
     def test_m09_rejects_non_finite_json_values(self):
         with self.assertRaises(EngineExecutionError):
             execute_engine("M09", "UF-PROJ-9001", {"schema": {}, "records": [float("nan")]}, auth("M09"))
@@ -86,6 +90,11 @@ class EngineExecutionTests(unittest.TestCase):
         }, auth("M17"))
         self.assertEqual(result["result"]["certification_decision"], "ELIGIBLE_FOR_INDEPENDENT_REVIEW")
         self.assertEqual(result["result"]["certification_status"], "NOT_CERTIFIED")
+
+    def test_execution_rejects_malformed_engine_allowlist(self):
+        malformed = {"approved": True, "mission_id": "UF-PROJ-9001", "engine_ids": [{}], "authorization_id": "TEST"}
+        with self.assertRaises(EngineExecutionError):
+            execute_engine("M09", "UF-PROJ-9001", {"schema": {}, "records": []}, malformed)
 
     def test_execution_requires_explicit_approval(self):
         with self.assertRaises(EngineExecutionError):
