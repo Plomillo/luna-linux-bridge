@@ -320,6 +320,7 @@ def train_distributional_encoder(payload: Any) -> dict[str, Any]:
         "corpus_sample_count": len(corpus),
         "training_sample_count": len(train_samples),
         "validation_metrics": metrics,
+        "training_evidence_provenance": "IN_PROCESS_CORPUS_HASHED_NOT_INDEPENDENTLY_ATTESTED",
         "vocabulary": vocabulary_words,
         "embeddings": embeddings,
         "prototypes": prototypes,
@@ -346,6 +347,7 @@ def train_distributional_encoder(payload: Any) -> dict[str, Any]:
         "training_metadata": training_metadata,
         "training_corpus_sha256": corpus_sha256,
         "validation_metrics": metrics,
+        "training_evidence_provenance": "IN_PROCESS_CORPUS_HASHED_NOT_INDEPENDENTLY_ATTESTED",
         "encoder_training_performed": True,
         "execution_authorized": False,
         "certification_status": "NOT_CERTIFIED",
@@ -371,17 +373,72 @@ def classify_text_with_encoder(payload: Any) -> dict[str, Any]:
         raise SemanticEncoderError("M01 encoder artifact is not valid base64") from exc
     if len(artifact) > MAX_ARTIFACT_BYTES or not isinstance(supplied_sha, str) or _sha(artifact) != supplied_sha:
         raise SemanticEncoderError("M01 encoder artifact size or SHA-256 verification failed")
+    def unique_object(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise SemanticEncoderError("M01 encoder artifact contains duplicate JSON keys")
+            result[key] = value
+        return result
+
+    def reject_constant(value):
+        raise SemanticEncoderError(f"M01 encoder artifact contains non-finite JSON value {value}")
+
     try:
-        model = json.loads(artifact.decode("utf-8"))
+        model = json.loads(
+            artifact.decode("utf-8"),
+            object_pairs_hook=unique_object,
+            parse_constant=reject_constant,
+        )
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise SemanticEncoderError("M01 encoder artifact is not valid UTF-8 JSON") from exc
+        raise SemanticEncoderError("M01 encoder artifact is not valid strict UTF-8 JSON") from exc
     required_model = {
         "schema_version", "architecture", "model_id", "revision", "dimension", "normalization",
         "training", "training_metadata", "corpus_sha256", "corpus_sample_count",
-        "training_sample_count", "validation_metrics", "vocabulary", "embeddings", "prototypes",
+        "training_sample_count", "validation_metrics", "training_evidence_provenance", "vocabulary", "embeddings", "prototypes",
     }
     if not isinstance(model, dict) or set(model) != required_model:
         raise SemanticEncoderError("M01 encoder model artifact has an invalid schema")
+    if _canonical(model) != artifact:
+        raise SemanticEncoderError("M01 encoder artifact is not in canonical content-addressed JSON form")
+    if model.get("training_evidence_provenance") != "IN_PROCESS_CORPUS_HASHED_NOT_INDEPENDENTLY_ATTESTED":
+        raise SemanticEncoderError("M01 encoder training provenance marker is invalid")
+    metrics = model.get("validation_metrics")
+    metric_keys = {
+        "sample_count", "intent_accuracy", "family_accuracy", "joint_accuracy",
+        "intent_coverage_at_0_10_similarity_0_03_margin",
+        "family_coverage_at_0_10_similarity_0_03_margin", "validated_sample_results",
+    }
+    if not isinstance(metrics, dict) or set(metrics) != metric_keys:
+        raise SemanticEncoderError("M01 encoder validation metrics have an invalid schema")
+    if (isinstance(metrics["sample_count"], bool) or not isinstance(metrics["sample_count"], int)
+            or not 1 <= metrics["sample_count"] <= MAX_CORPUS
+            or not isinstance(metrics["validated_sample_results"], list)
+            or len(metrics["validated_sample_results"]) != metrics["sample_count"]):
+        raise SemanticEncoderError("M01 encoder validation sample evidence is malformed")
+    for key in (
+        "intent_accuracy", "family_accuracy", "joint_accuracy",
+        "intent_coverage_at_0_10_similarity_0_03_margin",
+        "family_coverage_at_0_10_similarity_0_03_margin",
+    ):
+        value = metrics[key]
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not 0 <= value <= 1:
+            raise SemanticEncoderError(f"M01 encoder metric {key} must be finite and in [0, 1]")
+    for record in metrics["validated_sample_results"]:
+        if (not isinstance(record, dict)
+                or set(record) != {"sample_id", "intent_expected", "intent_predicted", "intent_correct",
+                                   "family_expected", "family_predicted", "family_correct", "known_tokens", "token_count"}
+                or not isinstance(record["sample_id"], str)
+                or record["intent_expected"] not in _INTENTS
+                or record["intent_predicted"] not in _INTENTS | {None}
+                or record["family_expected"] not in _FAMILIES
+                or record["family_predicted"] not in _FAMILIES | {None}
+                or not isinstance(record["intent_correct"], bool)
+                or not isinstance(record["family_correct"], bool)
+                or isinstance(record["known_tokens"], bool) or not isinstance(record["known_tokens"], int)
+                or isinstance(record["token_count"], bool) or not isinstance(record["token_count"], int)
+                or not 0 <= record["known_tokens"] <= record["token_count"] <= 4096):
+            raise SemanticEncoderError("M01 encoder validation record is malformed")
     dimension = model["dimension"]
     if (model["schema_version"] != "1.0" or model["architecture"] != "UF-DISTRIBUTIONAL-SGNS-V1"
             or model["model_id"] != "uf/domain-word-encoder-sgns"
@@ -443,5 +500,6 @@ def classify_text_with_encoder(payload: Any) -> dict[str, Any]:
         "request_token_count": total,
         "out_of_vocabulary_ratio": 1.0 if total == 0 else 1.0 - known / total,
         "model_validation_metrics": model["validation_metrics"],
+        "training_evidence_provenance": model["training_evidence_provenance"],
         "corpus_sha256": model["corpus_sha256"],
     }
