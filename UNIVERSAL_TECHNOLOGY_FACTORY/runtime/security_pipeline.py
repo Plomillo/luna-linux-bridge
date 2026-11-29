@@ -138,7 +138,10 @@ def scan_f09_workspace(workspace: Path, source_root: Path, authorization: dict[s
             or len(authorization["authorization_id"]) > 128):
         raise SecurityPipelineError("authorization must bind STATIC_SECURITY_SCAN to M15 and this mission")
 
-    source = source_root.expanduser().resolve()
+    requested_source = source_root.expanduser()
+    if requested_source.is_symlink():
+        raise SecurityPipelineError("scan source root must not be a symbolic link")
+    source = requested_source.resolve()
     if not source.is_dir():
         raise SecurityPipelineError("scan source must be a directory")
     paths = sorted(source.rglob("*"), key=lambda item: item.as_posix())
@@ -234,7 +237,7 @@ def scan_f09_workspace(workspace: Path, source_root: Path, authorization: dict[s
         "severity_counts": severity_counts,
         "findings_sha256": hashlib.sha256(_canonical(findings)).hexdigest(),
         "threat_engine_receipt_sha256": threat_receipt["receipt_sha256"],
-        "sarif": {"path": "security/scan-results.sarif", "size_bytes": len(sarif_bytes), "sha256": hashlib.sha256(sarif_bytes).hexdigest()},
+        "artifact": {"path": "security/scan-results.sarif", "size_bytes": len(sarif_bytes), "sha256": hashlib.sha256(sarif_bytes).hexdigest()},
         "risk_acceptance": False,
         "limitations": [
             "This is bounded static heuristic analysis, not a complete SAST, DAST, dependency or malware scanner.",
