@@ -121,7 +121,7 @@ def _parse_newc(data: bytes) -> list[dict[str, Any]]:
                 raise OSPipelineError("trailing bytes exist after newc trailer")
             break
         pure = PurePosixPath(name)
-        if (pure.is_absolute() or name in {"", "."} or any(part in {"", ".", ".."} for part in pure.parts)
+        if (pure.is_absolute() or name in {"", "."} or any(part in {"", ".", ".."} for part in name.split("/"))
                 or "\\" in name or name in seen):
             raise OSPipelineError(f"unsafe or duplicated newc path: {name!r}")
         seen.add(name)
