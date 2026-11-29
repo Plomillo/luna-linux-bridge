@@ -106,6 +106,41 @@ class IndependentReceiptBindingTests(unittest.TestCase):
                 root, "UF-PROJ-0991", "BUILD_B", authorization, evidence, receipt
             )
 
+    def test_rejects_duplicate_output_paths_in_receipt(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "evidence").mkdir()
+            (root / "artifacts").mkdir()
+            (root / "project.manifest.json").write_text(
+                json.dumps({"project_id": "UF-PROJ-0991"}), encoding="utf-8"
+            )
+            output = root / "artifacts" / "result.bin"
+            output.write_bytes(b"verified")
+            declaration = {
+                "path": "artifacts/result.bin",
+                "sha256": hashlib.sha256(b"verified").hexdigest(),
+                "size_bytes": len(b"verified"),
+            }
+            receipt = {
+                "mission_id": "UF-PROJ-0991",
+                "operation": "BUILD_A",
+                "authorization_id": "AUTH-0991",
+                "result": "PASS",
+                "outputs": {"first": declaration, "second": dict(declaration)},
+            }
+            receipt["receipt_sha256"] = hashlib.sha256(_canonical(receipt)).hexdigest()
+            evidence = root / "evidence" / "functional-receipt.json"
+            evidence.write_text(json.dumps(receipt), encoding="utf-8")
+            authorization = {
+                "mission_id": "UF-PROJ-0991",
+                "operation": "BUILD_A",
+                "authorization_id": "AUTH-0991",
+            }
+            with self.assertRaisesRegex(IndependentValidationError, "more than once"):
+                validate_functional_evidence(
+                    root, "UF-PROJ-0991", "BUILD_A", authorization, evidence, receipt
+                )
+
     def test_rejects_receipt_without_exact_authorization_id(self):
         root, evidence, receipt = self._workspace(include_authorization=False)
         authorization = {
