@@ -53,7 +53,7 @@ def _canonical_hash(value: Any) -> str:
 
 
 def list_engines() -> list[dict[str, Any]]:
-    """Return a stable registry view; all adapters remain planning-only."""
+    """Return registry contracts and truthful per-engine implementation states."""
     return [
         {
             "engine_id": engine_id,
