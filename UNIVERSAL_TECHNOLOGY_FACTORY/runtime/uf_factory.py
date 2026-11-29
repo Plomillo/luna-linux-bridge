@@ -379,6 +379,85 @@ def manufacture_data_knowledge(mission: Any, workspace_root: Path) -> Path:
         raise
 
 
+
+FAMILY_BLUEPRINTS = {
+    "F01": ("operating-system", ["system/architecture.json", "system/build-plan.json", "security/threat-model.md"]),
+    "F03": ("artificial-intelligence", ["ai/model-card.json", "ai/training-config.json", "ai/evaluation-plan.json"]),
+    "F04": ("intelligent-agent", ["agent/agent-spec.json", "agent/tools.json", "agent/policy.md"]),
+    "F05": ("chatbot", ["chatbot/conversation-spec.json", "chatbot/safety-policy.md", "chatbot/evaluation-cases.json"]),
+    "F07": ("programming-language", ["language/grammar.ebnf", "language/semantics.json", "language/compiler-plan.json"]),
+    "F08": ("infrastructure", ["infrastructure/topology.json", "infrastructure/deployment-plan.md", "infrastructure/security-controls.json"]),
+    "F09": ("security", ["security/scope.json", "security/threat-model.md", "security/verification-plan.json"]),
+    "F10": ("documentary-product", ["document/outline.md", "document/source-register.json", "document/review-checklist.md"]),
+    "F11": ("automation", ["automation/workflow.json", "automation/permissions.json", "automation/rollback-plan.md"]),
+    "F12": ("composite-product", ["integration/components.json", "integration/contracts.json", "integration/verification-plan.md"]),
+    "F13": ("specialized-hardware", ["hardware/requirements.json", "hardware/bill-of-materials.json", "hardware/verification-plan.md"]),
+    "F14": ("multimedia", ["media/storyboard.json", "media/asset-register.json", "media/render-spec.json"]),
+}
+
+
+def manufacture_family_template(mission: Any, workspace_root: Path) -> Path:
+    """Generate a family-specific, auditable starter package for F01/F03-F05/F07-F14."""
+    normalized = validate_mission(mission)
+    if normalized["operation"] != "manufacture" or len(normalized["product_families"]) != 1:
+        raise MissionError("family-template adapter requires one product family and operation=manufacture")
+    family = normalized["product_families"][0]
+    if family not in FAMILY_BLUEPRINTS:
+        raise MissionError(f"no family-template adapter registered for {family}")
+    product_kind, artifact_paths = FAMILY_BLUEPRINTS[family]
+    project = scaffold_project(mission, workspace_root)
+    try:
+        artifact_records = []
+        for relative in artifact_paths:
+            path = project / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if relative.endswith(".md"):
+                content = (
+                    f"# {path.stem.replace('-', ' ').title()}\\n\\n"
+                    f"Product: {normalized['title']}\\n\\n"
+                    f"Objective: {normalized['objective']}\\n\\n"
+                    "## Required specification\\n\\n"
+                    "Complete this document with mission-specific requirements and attach evidence.\\n"
+                )
+            elif relative.endswith(".ebnf"):
+                content = "(* Grammar starter: replace with a complete, versioned grammar. *)\\n"
+            else:
+                content = json.dumps({
+                    "schema_version": "1.0",
+                    "product_family": family,
+                    "product_kind": product_kind,
+                    "mission_id": normalized["mission_id"],
+                    "title": normalized["title"],
+                    "objective": normalized["objective"],
+                    "status": "TEMPLATE_REQUIRES_DOMAIN_SPECIFICATION",
+                    "acceptance_criteria": normalized["acceptance_criteria"],
+                }, indent=2, ensure_ascii=False) + "\\n"
+            path.write_text(content, encoding="utf-8")
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            artifact_records.append({"path": relative, "role": product_kind + "_starter_artifact", "sha256": digest})
+        manifest_path = project / "project.manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["factory_adapter"] = "family-template-v1"
+        manifest["product_kind"] = product_kind
+        manifest["artifacts"].extend(artifact_records)
+        manifest["artifact_integrity"] = "SHA256_RECORDED"
+        manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+        (project / "README.md").write_text(
+            f"# {normalized['title']}\\n\\n{normalized['objective']}\\n\\n"
+            f"Family: {family} — {product_kind}\\n\\n"
+            "## Generated starter artifacts\\n\\n"
+            + "".join(f"- `{item['path']}` — SHA-256: `{item['sha256']}`\\n" for item in artifact_records)
+            + "\\nThis is a family-specific starter package, not a completed product. "
+              "Domain design, implementation, execution, testing, independent validation and certification remain gated.\\n",
+            encoding="utf-8",
+        )
+        return project
+    except Exception:
+        shutil.rmtree(project, ignore_errors=True)
+        raise
+
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -396,6 +475,9 @@ def main(argv: list[str] | None = None) -> int:
     data_cmd = sub.add_parser("manufacture-data", help="generate a data/knowledge product for family F06")
     data_cmd.add_argument("mission", type=Path)
     data_cmd.add_argument("--workspace-root", type=Path, required=True)
+    template_cmd = sub.add_parser("manufacture-template", help="generate a family-specific starter package for F01/F03-F05/F07-F14")
+    template_cmd.add_argument("mission", type=Path)
+    template_cmd.add_argument("--workspace-root", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
         if args.command == "plan":
@@ -420,11 +502,16 @@ def main(argv: list[str] | None = None) -> int:
             workspace = manufacture_python_software(mission, args.workspace_root)
             print(f"UF PRODUCT GENERATED: {workspace}")
             print("Adapter: python-software-v1 | Execution: LOCKED | Certification: NOT_APPLICABLE")
-        else:
+        elif args.command == "manufacture-data":
             mission = json.loads(args.mission.read_text(encoding="utf-8"))
             workspace = manufacture_data_knowledge(mission, args.workspace_root)
             print(f"UF DATA PRODUCT GENERATED: {workspace}")
             print("Adapter: data-knowledge-v1 | Execution: LOCKED | Certification: NOT_APPLICABLE")
+        else:
+            mission = json.loads(args.mission.read_text(encoding="utf-8"))
+            workspace = manufacture_family_template(mission, args.workspace_root)
+            print(f"UF FAMILY STARTER GENERATED: {workspace}")
+            print("Adapter: family-template-v1 | Execution: LOCKED | Certification: NOT_APPLICABLE")
         return 0
     except (OSError, json.JSONDecodeError, MissionError) as exc:
         print(f"UF FAIL-CLOSED: {exc}", file=sys.stderr)
