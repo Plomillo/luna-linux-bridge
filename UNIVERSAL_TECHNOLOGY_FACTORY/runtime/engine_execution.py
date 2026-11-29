@@ -379,7 +379,7 @@ def _execute_m05(payload: dict[str, Any]) -> dict[str, Any]:
         init = next((item for item in normalized if item["path"] == "init"), None)
         if init is None or init["type"] != "file" or not init["mode"] & 0o111:
             raise EngineExecutionError("M05 initramfs requires an executable regular top-level init")
-        if not (init["content"].startswith(b"\\x7fELF") or init["content"].startswith(b"#!")):
+        if not (init["content"].startswith(b"\x7fELF") or init["content"].startswith(b"#!")):
             raise EngineExecutionError("M05 /init must be an ELF executable or shebang script")
         buffer = bytearray()
         manifest = []
@@ -387,7 +387,7 @@ def _execute_m05(payload: dict[str, Any]) -> dict[str, Any]:
             while len(buffer) % 4:
                 buffer.append(0)
         for inode, item in enumerate(sorted(normalized, key=lambda entry: entry["path"]), 1):
-            name = item["path"].encode("utf-8") + b"\\x00"
+            name = item["path"].encode("utf-8") + b"\x00"
             file_mode = (0o040000 if item["type"] == "directory" else 0o100000) | item["mode"]
             fields = [inode, file_mode, 0, 0, 1, 0, len(item["content"]), 0, 0, 0, 0, len(name), 0]
             buffer.extend(b"070701" + b"".join(f"{value:08x}".encode("ascii") for value in fields))
@@ -399,7 +399,7 @@ def _execute_m05(payload: dict[str, Any]) -> dict[str, Any]:
                 "path": item["path"], "type": item["type"], "mode": file_mode,
                 "size_bytes": len(item["content"]), "sha256": hashlib.sha256(item["content"]).hexdigest(),
             })
-        trailer = b"TRAILER!!!\\x00"
+        trailer = b"TRAILER!!!\x00"
         trailer_fields = [len(normalized) + 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, len(trailer), 0]
         buffer.extend(b"070701" + b"".join(f"{value:08x}".encode("ascii") for value in trailer_fields))
         buffer.extend(trailer)
@@ -427,9 +427,9 @@ def _execute_m05(payload: dict[str, Any]) -> dict[str, Any]:
     if raw.startswith(b"070701"): detected = "NEWC_INITRAMFS"
     elif raw.startswith(b"hsqs"): detected = "SQUASHFS"
     elif len(raw) >= 32774 and raw[32769:32774] == b"CD001": detected = "ISO9660"
-    elif raw.startswith(b"\\x1f\\x8b"): detected = "GZIP_COMPRESSED_IMAGE"
-    elif raw.startswith(b"\\xfd7zXZ\\x00"): detected = "XZ_COMPRESSED_IMAGE"
-    elif len(raw) >= 512 and raw[510:512] == b"\\x55\\xaa": detected = "MBR_DISK_IMAGE"
+    elif raw.startswith(b"\x1f\x8b"): detected = "GZIP_COMPRESSED_IMAGE"
+    elif raw.startswith(b"\xfd7zXZ\x00"): detected = "XZ_COMPRESSED_IMAGE"
+    elif len(raw) >= 512 and raw[510:512] == b"\x55\xaa": detected = "MBR_DISK_IMAGE"
     else: detected = "UNKNOWN"
     if expected is not None and expected not in {"NEWC_INITRAMFS", "SQUASHFS", "ISO9660", "GZIP_COMPRESSED_IMAGE", "XZ_COMPRESSED_IMAGE", "MBR_DISK_IMAGE"}:
         raise EngineExecutionError("M05 expected_format is unsupported")
