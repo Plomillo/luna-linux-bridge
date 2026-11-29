@@ -72,14 +72,15 @@ class UFExternalG23SignerTests(unittest.TestCase):
             ], check=True, capture_output=True, timeout=30)
             private_key.chmod(0o600)
             unsigned_path.write_text(json.dumps(self.make_unsigned_report(), indent=2), encoding="utf-8")
-            subprocess.run([
+            signer_run = subprocess.run([
                 sys.executable, str(SIGNER),
                 "--report", str(unsigned_path),
                 "--private-key", str(private_key),
                 "--key-id", "uf-g23-test-key",
                 "--signed-report-out", str(signed_path),
                 "--m17-trust-store-out", str(trust_path),
-            ], check=True, capture_output=True, text=True, timeout=45)
+            ], check=False, capture_output=True, text=True, timeout=45)
+            self.assertEqual(signer_run.returncode, 0, signer_run.stdout + signer_run.stderr)
             signed = json.loads(signed_path.read_text(encoding="utf-8"))
             trust = json.loads(trust_path.read_text(encoding="utf-8"))
             self.assertEqual(signed["attestation_status"], "ATTESTED")
