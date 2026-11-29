@@ -212,7 +212,7 @@ def http_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 decompress_ok = False
             observed.update({
                 "status": status, "headers": headers, "body_hex": body.hex(),
-                "decompressed_hex": decompressed.hex(), "decompress_ok": decompress_ok,
+                "decompressed_hex": decompressed.hex(), "decompress_ok": decompress_ok, "accept_encoding_sent": True,
                 "reference_hex": (b"" if variant == "boundary" else gzip_reference).hex(),
             })
         elif case_id == "MGL5-INF-0279":
@@ -221,11 +221,12 @@ def http_probe(case_id: str, variant: str, fixture: dict) -> dict:
             validator = {"normal": etag, "negative": '"wrong"', "boundary": 'W/"v1"'}[variant]
             second_status, second_headers, second_body = request("GET", "/cache", headers={"If-None-Match": validator})
             reused = second_status == 304 and second_body == b"" and first_body != b""
+            representation = first_body if second_status == 304 else second_body
             observed.update({
                 "first_status": first_status, "first_body_hex": first_body.hex(),
                 "etag": etag, "validator_sent": validator,
                 "second_status": second_status, "second_headers": second_headers,
-                "second_body_hex": second_body.hex(), "cached_body_reused": reused,
+                "second_body_hex": second_body.hex(), "reused_body_hex": representation.hex(), "cached_body_reused": reused,
             })
         elif case_id == "MGL5-INF-0280":
             range_header = {"normal": "bytes=100-199", "negative": "bytes=100-200", "boundary": "bytes=511-511"}[variant]
