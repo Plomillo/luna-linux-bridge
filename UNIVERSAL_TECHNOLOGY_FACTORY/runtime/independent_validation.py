@@ -142,7 +142,7 @@ def _validate_newc(path: Path) -> dict[str, Any]:
     if not init_entry["mode"] & 0o111:
         raise IndependentValidationError("initramfs /init is not executable")
     init_payload = init_entry["payload"]
-    if not init_payload.startswith(b"\\x7fELF") and not init_payload.startswith(b"#!"):
+    if not init_payload.startswith(b"\x7fELF") and not init_payload.startswith(b"#!"):
         raise IndependentValidationError("initramfs /init is neither an ELF executable nor a shebang script")
     interpreter_path = None
     if init_payload.startswith(b"#!"):
