@@ -56,6 +56,8 @@ def test_coverage_matrix_identifies_missing_plan_and_control_reasons():
     assert by_id["MGL5-INF-0231"]["ready_for_execution"] is True
     assert by_id["MGL5-INF-0230"]["ready_for_execution"] is True
     assert by_id["MGL5-INF-0265"]["ready_for_execution"] is True
+    for case_id in (f"MGL5-INF-{number:04d}" for number in range(351, 366)):
+        assert by_id[case_id]["ready_for_execution"] is True
     for case_id in ("MGL5-INF-0281", "MGL5-INF-0282", "MGL5-INF-0283", "MGL5-INF-0284", "MGL5-INF-0285"):
         assert by_id[case_id]["ready_for_execution"] is True
     for case_id in ("MGL5-INF-0301", "MGL5-INF-0302", "MGL5-INF-0303", "MGL5-INF-0304", "MGL5-INF-0305", "MGL5-INF-0306", "MGL5-INF-0307", "MGL5-INF-0309", *[f"MGL5-INF-{number:04d}" for number in range(310, 322)], "MGL5-INF-0322", "MGL5-INF-0323", "MGL5-INF-0324", "MGL5-INF-0325", "MGL5-INF-0326", "MGL5-INF-0327", "MGL5-INF-0328", "MGL5-INF-0329", "MGL5-INF-0330", "MGL5-INF-0335", "MGL5-INF-0339"):
@@ -88,5 +90,5 @@ def test_executable_plan_compiler_matches_all_coverage_ready_case_ids():
     assert compiled_ids == expected_ids
     assert "MGL5-INF-0265" in compiled_ids
     assert report["compiled_executable_plans"] == 340
-    assert report["not_in_plan_set"] == 673
+    assert report["not_in_plan_set"] == 660
     assert report["skipped_specs"] == 0
