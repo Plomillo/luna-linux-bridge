@@ -24,8 +24,11 @@ def main():
     state=m.initialize(str(a.plan),plan_sha)
     # Existing forensic reconciliation is evidence of IN_PROGRESS, not PASS, for C01-C04.
     source_ref=str(a.source_reconciliation)
+    current=m.status()
     for i in range(1,5):
-        m.record_prerequisite(f"C{i:02d}","IN_PROGRESS",source_ref)
+        condition=f"C{i:02d}"
+        if current["prerequisites"][condition]["status"] == "NOT_VERIFIED":
+            m.record_prerequisite(condition,"IN_PROGRESS",source_ref)
     for row in manifest["conditions"]:
         condition=row["condition"]
         task="compile-v4-condition-packet"
@@ -35,9 +38,21 @@ def main():
     # Record the real prior attempt as failed evidence; it is never overwritten or promoted.
     m.register_task("C05","historical-run-46523281622","PREFLIGHT",idempotent=True)
     m.set_task_status("C05","historical-run-46523281622","FAILED","https://github.com/Plomillo/luna-linux-bridge/actions/runs/46523281622")
-    m.set_condition_status("C05","BLOCKED","https://github.com/Plomillo/luna-linux-bridge/actions/runs/46523281622")
-    for condition in CONDITIONS[1:]:
-        m.set_condition_status(condition,"BLOCKED","sequential predecessor gate; execution not started")
+    current=m.status()
+    if current["conditions"]["C05"]["status"] not in {"PASS","IN_PROGRESS"}:
+        if all(current["prerequisites"][f"C{i:02d}"]["status"] == "PASS" for i in range(1,5)):
+            m.set_condition_status("C05","IN_PROGRESS","C01-C04 prerequisite evidence PASS")
+        elif current["conditions"]["C05"]["status"] != "BLOCKED":
+            m.set_condition_status("C05","BLOCKED","C01-C04 prerequisite evidence not PASS")
+    for index,condition in enumerate(CONDITIONS[1:], start=1):
+        current=m.status()
+        previous=CONDITIONS[index-1]
+        if current["conditions"][condition]["status"] == "PASS":
+            continue
+        if current["conditions"][condition]["status"] in {"NOT_STARTED","IN_PROGRESS"} and current["conditions"][previous]["status"] != "PASS":
+            m.set_condition_status(condition,"BLOCKED","sequential predecessor gate; execution not started")
+        elif current["conditions"][condition]["status"] == "BLOCKED" and current["conditions"][previous]["status"] == "PASS":
+            m.set_condition_status(condition,"IN_PROGRESS",f"{previous} PASS; next sequential condition enabled")
     state=m.status()
     print(json.dumps({
         "mission_id":state["mission_id"],"plan_sha256":state["plan_sha256"],
