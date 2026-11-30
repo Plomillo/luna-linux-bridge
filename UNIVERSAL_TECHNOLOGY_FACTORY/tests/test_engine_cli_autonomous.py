@@ -7,6 +7,7 @@ import json
 import os
 import struct
 import wave
+import unittest
 from unittest.mock import patch
 
 from UNIVERSAL_TECHNOLOGY_FACTORY.runtime import engine_cli
@@ -110,96 +111,78 @@ def _requests():
     }
 
 
-def _invoke_cli(engine_id, payload):
-    request = {
-        "mission_id": MISSION,
-        "payload": payload,
-        "authorization": {
-            "approved": True,
-            "mission_id": MISSION,
-            "engine_ids": [engine_id],
-            "authorization_id": "CLI-AUTONOMOUS-TEST",
-        },
-    }
-    stdout, stderr = io.StringIO(), io.StringIO()
-    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr), \
-            patch("sys.stdin", io.StringIO(json.dumps(request))), \
-            patch.dict(os.environ, {}, clear=True):
-        exit_code = engine_cli.main([engine_id])
-    return exit_code, stdout.getvalue(), stderr.getvalue()
-
-
-def test_real_cli_executes_each_registered_engine_without_mocking_adapter():
-    requests = _requests()
-    assert set(requests) == set(engine_cli.ENGINE_IDS)
-    for engine_id in engine_cli.ENGINE_IDS:
-        with contextlib.ExitStack() as stack:
-            if engine_id != "M17":
-                stack.enter_context(patch("sys.stdin", io.StringIO(json.dumps({
-                    "mission_id": MISSION,
-                    "payload": requests[engine_id],
-                    "authorization": {
-                        "approved": True,
+class StandaloneEngineCliAutonomyTests(unittest.TestCase):
+    def test_real_cli_executes_each_registered_engine_without_mocking_adapter(self):
+        requests = _requests()
+        assert set(requests) == set(engine_cli.ENGINE_IDS)
+        for engine_id in engine_cli.ENGINE_IDS:
+            with contextlib.ExitStack() as stack:
+                if engine_id != "M17":
+                    stack.enter_context(patch("sys.stdin", io.StringIO(json.dumps({
                         "mission_id": MISSION,
-                        "engine_ids": [engine_id],
-                        "authorization_id": "CLI-AUTONOMOUS-TEST",
-                    },
-                }))))
-            else:
-                stack.enter_context(patch("sys.stdin", io.StringIO(json.dumps({
-                    "mission_id": MISSION,
-                    "payload": requests[engine_id],
-                    "authorization": {
-                        "approved": True,
+                        "payload": requests[engine_id],
+                        "authorization": {
+                            "approved": True,
+                            "mission_id": MISSION,
+                            "engine_ids": [engine_id],
+                            "authorization_id": "CLI-AUTONOMOUS-TEST",
+                        },
+                    }))))
+                else:
+                    stack.enter_context(patch("sys.stdin", io.StringIO(json.dumps({
                         "mission_id": MISSION,
-                        "engine_ids": [engine_id],
-                        "authorization_id": "CLI-AUTONOMOUS-TEST",
-                    },
-                }))))
-            stdout, stderr = io.StringIO(), io.StringIO()
-            stack.enter_context(contextlib.redirect_stdout(stdout))
-            stack.enter_context(contextlib.redirect_stderr(stderr))
-            stack.enter_context(patch.dict(os.environ, {}, clear=True))
-            exit_code = engine_cli.main([engine_id])
+                        "payload": requests[engine_id],
+                        "authorization": {
+                            "approved": True,
+                            "mission_id": MISSION,
+                            "engine_ids": [engine_id],
+                            "authorization_id": "CLI-AUTONOMOUS-TEST",
+                        },
+                    }))))
+                stdout, stderr = io.StringIO(), io.StringIO()
+                stack.enter_context(contextlib.redirect_stdout(stdout))
+                stack.enter_context(contextlib.redirect_stderr(stderr))
+                stack.enter_context(patch.dict(os.environ, {}, clear=True))
+                exit_code = engine_cli.main([engine_id])
 
-        if engine_id == "M17":
-            assert exit_code == 2, stderr.getvalue()
-            error = json.loads(stderr.getvalue())
-            assert error["status"] == "ERROR"
-            assert "not configured out-of-band" in error["error"]
-            continue
+            if engine_id == "M17":
+                assert exit_code == 2, stderr.getvalue()
+                error = json.loads(stderr.getvalue())
+                assert error["status"] == "ERROR"
+                assert "not configured out-of-band" in error["error"]
+                continue
 
-        assert exit_code == 0, f"{engine_id}: {stderr.getvalue()}"
-        receipt = json.loads(stdout.getvalue())
-        assert receipt["engine_id"] == engine_id
-        assert receipt["mission_id"] == MISSION
-        assert receipt["execution_authorized"] is True
-        assert receipt["execution_mode"] == "BOUNDED_IN_PROCESS_NO_SUBPROCESS"
-        assert receipt["certification_status"] == "NOT_CERTIFIED"
-        assert len(receipt["input_sha256"]) == 64
-        assert len(receipt["receipt_sha256"]) == 64
-        unsigned = dict(receipt)
-        claimed = unsigned.pop("receipt_sha256")
-        canonical = json.dumps(unsigned, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-        assert hashlib.sha256(canonical.encode("utf-8")).hexdigest() == claimed
+            assert exit_code == 0, f"{engine_id}: {stderr.getvalue()}"
+            receipt = json.loads(stdout.getvalue())
+            assert receipt["engine_id"] == engine_id
+            assert receipt["mission_id"] == MISSION
+            assert receipt["execution_authorized"] is True
+            assert receipt["execution_mode"] == "BOUNDED_IN_PROCESS_NO_SUBPROCESS"
+            assert receipt["certification_status"] == "NOT_CERTIFIED"
+            assert len(receipt["input_sha256"]) == 64
+            assert len(receipt["receipt_sha256"]) == 64
+            unsigned = dict(receipt)
+            claimed = unsigned.pop("receipt_sha256")
+            canonical = json.dumps(unsigned, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+            assert hashlib.sha256(canonical.encode("utf-8")).hexdigest() == claimed
 
 
-def test_real_cli_rejects_wrong_engine_authorization_before_adapter_execution():
-    request = {
-        "mission_id": MISSION,
-        "payload": {"expression": "1 + 1", "variables": {}},
-        "authorization": {
-            "approved": True,
+    def test_real_cli_rejects_wrong_engine_authorization_before_adapter_execution(self):
+        request = {
             "mission_id": MISSION,
-            "engine_ids": ["M22"],
-            "authorization_id": "CLI-WRONG-ENGINE",
-        },
-    }
-    stdout, stderr = io.StringIO(), io.StringIO()
-    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr), \
-            patch("sys.stdin", io.StringIO(json.dumps(request))), \
-            patch.dict(os.environ, {}, clear=True):
-        exit_code = engine_cli.main(["M23"])
-    assert exit_code == 2
-    assert not stdout.getvalue()
-    assert "does not explicitly cover this engine" in stderr.getvalue()
+            "payload": {"expression": "1 + 1", "variables": {}},
+            "authorization": {
+                "approved": True,
+                "mission_id": MISSION,
+                "engine_ids": ["M22"],
+                "authorization_id": "CLI-WRONG-ENGINE",
+            },
+        }
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr), \
+                patch("sys.stdin", io.StringIO(json.dumps(request))), \
+                patch.dict(os.environ, {}, clear=True):
+            exit_code = engine_cli.main(["M23"])
+        assert exit_code == 2
+        assert not stdout.getvalue()
+        assert "does not explicitly cover this engine" in stderr.getvalue()
