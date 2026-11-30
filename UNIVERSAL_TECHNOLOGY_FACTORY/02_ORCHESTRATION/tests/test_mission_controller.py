@@ -90,6 +90,27 @@ class MissionControllerTests(unittest.TestCase):
         self.m.set_condition_status("C05", "IN_PROGRESS")
         self.assertEqual(self.m.schedulable(), [{"condition":"C05","task_id":"execute","mode":"EXECUTE"}])
 
+
+    def test_reopening_prior_pass_invalidates_downstream_and_requires_new_attempt(self):
+        for i in range(1,5):
+            self.m.record_prerequisite(f"C{i:02d}", "PASS", f"sha256:{i:064x}")
+        self.m.register_task("C05", "run-1", "EXECUTE")
+        self.m.set_condition_status("C05", "IN_PROGRESS")
+        self.m.set_task_status("C05", "run-1", "PASS", "sha256:" + "a" * 64)
+        self.m.set_condition_status("C05", "PASS", "sha256:" + "b" * 64)
+        self.m.register_task("C06", "run-1", "EXECUTE")
+        self.m.set_condition_status("C06", "IN_PROGRESS")
+        self.m.set_task_status("C06", "run-1", "PASS", "sha256:" + "c" * 64)
+        self.m.set_condition_status("C06", "PASS", "sha256:" + "d" * 64)
+        self.m.set_condition_status("C05", "REOPENED", "regression://C05")
+        state=self.m.status()
+        self.assertEqual(state["conditions"]["C05"]["status"],"REOPENED")
+        self.assertEqual(state["conditions"]["C06"]["status"],"REOPENED")
+        with self.assertRaises(MissionError):
+            self.m.set_condition_status("C05","BLOCKED")
+        self.m.register_task("C05","run-2","EXECUTE")
+        self.assertIn({"condition":"C05","task_id":"run-2","mode":"EXECUTE"},self.m.schedulable())
+
     def test_plan_rebinding_is_rejected(self):
         with self.assertRaises(MissionError):
             self.m.initialize("other.md", "c" * 64)
