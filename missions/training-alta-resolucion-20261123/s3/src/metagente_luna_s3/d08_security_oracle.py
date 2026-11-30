@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import subprocess
+import tempfile
+from pathlib import Path
 
 
 def security_probe_oracle(arguments: dict, observed: dict) -> dict:
@@ -95,4 +98,88 @@ def security_probe_oracle(arguments: dict, observed: dict) -> dict:
         redacted = observed.get("redacted_log", "")
         ok = (observed.get("token_present") is False and observed.get("redaction_marker_present") is bool(token)
               and (not token or token not in redacted))
+    elif case_id == "MGL5-INF-0366":
+        payload = bytes.fromhex(str(fixture.get("payload_hex", "73796e7468657469632d6170706c69636174696f6e")))
+        wire = bytes.fromhex(str(observed.get("encrypted_application_data_hex", "")))
+        ok = (
+            observed.get("handshake_completed") is True
+            and observed.get("memory_bio_only") is True
+            and observed.get("external_network_used") is False
+            and observed.get("tls_version") in {"TLSv1.2", "TLSv1.3"}
+            and isinstance(observed.get("cipher"), str) and bool(observed.get("cipher"))
+            and observed.get("plaintext_visible_on_wire") is False
+            and (not payload or payload not in wire)
+            and observed.get("received_payload_hex") == payload.hex()
+            and observed.get("payload_roundtrip") is True
+        )
+    elif case_id == "MGL5-INF-0367":
+        key = str(fixture.get("key", "synthetic-at-rest-key"))
+        plaintext = bytes.fromhex(str(fixture.get("plaintext_hex", "73796e7468657469632d64617461")))
+        salt = str(fixture.get("salt_hex", "00112233445566778899aabbccddeeff"))
+        if observed.get("rejected") is True:
+            ok = False
+        else:
+            ciphertext = bytes.fromhex(str(observed.get("ciphertext_hex", "")))
+            with tempfile.TemporaryDirectory(prefix="c05-d08-oracle-rest-") as directory:
+                root = Path(directory)
+                cipher_path, plain_path = root / "cipher", root / "plain"
+                cipher_path.write_bytes(ciphertext)
+                result = subprocess.run(
+                    ["openssl", "enc", "-d", "-aes-256-cbc", "-pbkdf2", "-iter", "10000",
+                     "-S", salt, "-pass", "pass:" + key, "-in", str(cipher_path), "-out", str(plain_path)],
+                    capture_output=True, timeout=8, check=False,
+                )
+                recovered = plain_path.read_bytes() if result.returncode == 0 else b""
+            ok = (
+                observed.get("openssl_available") is True
+                and observed.get("algorithm") == "AES-256-CBC-PBKDF2"
+                and bool(ciphertext)
+                and hashlib.sha256(ciphertext).hexdigest() == observed.get("ciphertext_sha256")
+                and observed.get("plaintext_visible") is False
+                and result.returncode == 0 and recovered == plaintext
+                and observed.get("roundtrip") is True
+            )
+    elif case_id == "MGL5-INF-0368":
+        password = str(fixture.get("password", "synthetic-password")).encode()
+        salt_hex = str(fixture.get("salt_hex", "00112233445566778899aabbccddeeff"))
+        n, r, p = fixture.get("n", 16384), fixture.get("r", 8), fixture.get("p", 1)
+        if observed.get("rejected") is True:
+            ok = False
+        else:
+            digest = hashlib.scrypt(password, salt=bytes.fromhex(salt_hex), n=n, r=r, p=p, dklen=32)
+            ok = (
+                observed.get("algorithm") == "scrypt"
+                and observed.get("parameters") == {"n": n, "r": r, "p": p}
+                and observed.get("salt_hex") == salt_hex.lower()
+                and observed.get("digest_hex") == digest.hex()
+                and observed.get("plaintext_stored") is False
+                and observed.get("verification") is True
+            )
+    elif case_id == "MGL5-INF-0369":
+        left = str(fixture.get("left", "synthetic-secret")).encode()
+        right = str(fixture.get("right", "synthetic-secret")).encode()
+        ok = (
+            observed.get("equal") is hmac.compare_digest(left, right)
+            and observed.get("comparison_primitive") == "hmac.compare_digest"
+            and observed.get("primitive_module") == "hmac"
+        )
+    elif case_id == "MGL5-INF-0370":
+        from metagente_luna_s3.d06_tls_fixtures import fixture_material
+        certificate, ca, _ = fixture_material("valid")
+        hostname = str(fixture.get("hostname", "localhost"))
+        with tempfile.TemporaryDirectory(prefix="c05-d08-oracle-chain-") as directory:
+            root = Path(directory)
+            cert_path, ca_path = root / "cert.pem", root / "ca.pem"
+            cert_path.write_text(certificate, encoding="ascii")
+            ca_path.write_text(ca, encoding="ascii")
+            result = subprocess.run(
+                ["openssl", "verify", "-CAfile", str(ca_path), "-no-CApath",
+                 "-purpose", "sslserver", "-verify_hostname", hostname, str(cert_path)],
+                capture_output=True, text=True, timeout=5, check=False,
+            )
+        ok = (observed.get("hostname") == hostname
+              and observed.get("chain_verified") is (result.returncode == 0)
+              and observed.get("hostname_verified") is (result.returncode == 0)
+              and observed.get("openssl_used") is True
+              and observed.get("chain_verified") is (hostname == "localhost"))
     return {"ok": bool(ok), "method": "independent-fixture-policy-recomputation"}
