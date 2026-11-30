@@ -75,6 +75,8 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     if expect == "apk-required-components-present": return lifecycle_status in {"EXECUTED", "FAIL"} and observed.get("zip_valid") is True and observed.get("missing_required") == [] and observed.get("required_present") == ["AndroidManifest.xml", "resources.arsc", "classes.dex"]
     if expect == "apk-dex-missing-detected": return lifecycle_status in {"EXECUTED", "FAIL"} and observed.get("zip_valid") is True and observed.get("missing_required") == ["classes.dex"] and observed.get("required_present") == ["AndroidManifest.xml", "resources.arsc"]
     if expect == "apk-minimal-components-present": return lifecycle_status in {"EXECUTED", "FAIL"} and observed.get("zip_valid") is True and observed.get("missing_required") == [] and observed.get("entry_count") == 3
+    if expect == "zip-central-local-mismatch-detected": return lifecycle_status in {"EXECUTED", "FAIL"} and observed.get("archive_opened") is True and observed.get("discrepancy_detected") is True and observed.get("mismatches") == [{"central_name": "central.bin", "local_name": "local__.bin"}] and observed.get("extraction_performed") is False and observed.get("outside_write") is False
+    if expect == "zip-central-local-single-entry": return lifecycle_status in {"EXECUTED", "FAIL"} and observed.get("archive_opened") is True and observed.get("entry_count") == 1 and observed.get("mismatches") == [] and observed.get("extraction_performed") is False
     if expect == "trapezoid-zero-panels-rejected":
         return lifecycle_status == "REJECTED" and observed is None
     if not isinstance(observed, dict):

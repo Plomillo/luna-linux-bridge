@@ -19,10 +19,11 @@ from metagente_luna_s4.batch4 import CASES as FOURTH
 from metagente_luna_s4.batch5 import CASES as FIFTH
 from metagente_luna_s4.batch6 import CASES as SIXTH
 from metagente_luna_s4.batch7 import CASES as SEVENTH
+from metagente_luna_s4.batch8 import CASES as EIGHTH
 from metagente_luna_s4.d01_batch import CASES as FIRST
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH
 
 
 CONTROLS: dict[str, dict] = {}
@@ -44,6 +45,8 @@ def _build() -> None:
     _add("MGL5-INF-0068", "boundary", "dex_tables", {"payload_hex": _DEX_BOUNDARY_HEX}, "dex-valid-table-indices")
     _add("MGL5-INF-0065", "negative", "apk_inventory", {"entries": [{"name": "AndroidManifest.xml", "data_hex": "3c6d616e69666573742f3e"}, {"name": "resources.arsc", "data_hex": "00"}]}, "apk-dex-missing-detected")
     _add("MGL5-INF-0065", "boundary", "apk_inventory", {"entries": [{"name": "AndroidManifest.xml", "data_hex": "3c6d616e69666573742f3e"}, {"name": "resources.arsc", "data_hex": ""}, {"name": "classes.dex", "data_hex": _DEX_HEX}]}, "apk-minimal-components-present")
+    _add("MGL5-INF-0069", "negative", "zip_central_directory", {"entries": [{"name": "central.bin", "local_name_override": "local__.bin", "data_hex": "78"}]}, "zip-central-local-mismatch-detected")
+    _add("MGL5-INF-0069", "boundary", "zip_central_directory", {"entries": [{"name": "empty.txt", "data_hex": ""}]}, "zip-central-local-single-entry")
     _add("MGL5-INF-0070", "negative", "zip_path_safety", {"entries": [{"name": "../../escape", "data_hex": "78"}]}, "zip-traversal-blocked")
     _add("MGL5-INF-0070", "boundary", "zip_path_safety", {"entries": [{"name": "inside.txt", "data_hex": ""}]}, "zip-safe-empty")
     _add("MGL5-INF-0071", "negative", "zip_crc", {"payload_hex": "0102"}, "zip-corrupt-crc-detected")
@@ -422,6 +425,8 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "apk-required-components-present": return control_completed and observed.get("zip_valid") is True and observed.get("missing_required") == [] and observed.get("required_present") == ["AndroidManifest.xml", "resources.arsc", "classes.dex"]
     if expect == "apk-dex-missing-detected": return control_completed and observed.get("zip_valid") is True and observed.get("missing_required") == ["classes.dex"] and observed.get("required_present") == ["AndroidManifest.xml", "resources.arsc"]
     if expect == "apk-minimal-components-present": return control_completed and observed.get("zip_valid") is True and observed.get("missing_required") == [] and observed.get("entry_count") == 3
+    if expect == "zip-central-local-mismatch-detected": return control_completed and observed.get("archive_opened") is True and observed.get("discrepancy_detected") is True and observed.get("mismatches") == [{"central_name": "central.bin", "local_name": "local__.bin"}] and observed.get("extraction_performed") is False and observed.get("outside_write") is False
+    if expect == "zip-central-local-single-entry": return control_completed and observed.get("archive_opened") is True and observed.get("entry_count") == 1 and observed.get("mismatches") == [] and observed.get("extraction_performed") is False
     if expect == "zip-traversal-blocked": return control_completed and observed.get("blocked") == ["../../escape"] and observed.get("outside_write") is False
     if expect == "zip-safe-empty": return control_completed and observed.get("safe") == ["inside.txt"] and observed.get("blocked") == []
     if expect in {"zip-corrupt-crc-detected", "zip-minimum-member-crc-detected"}: return control_completed and observed.get("crc_error_detected") is True and observed.get("damaged_member_crc32") != observed.get("central_crc32")

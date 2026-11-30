@@ -9,6 +9,8 @@ from pydantic import BaseModel
 from metagente_luna_s3 import (
     apk_exec,
     apk_oracle,
+    zip_central_exec,
+    zip_central_oracle,
     archive_exec,
     archive_oracle,
     batch3_exec,
@@ -230,11 +232,13 @@ _ARCHIVE_SCHEMAS = {
     "tar_truncated": {"type": "object", "required": ["first_hex", "second_hex", "cut_into_second"], "properties": {"first_hex": {"type": "string", "pattern": "^([0-9a-fA-F]{2})+$"}, "second_hex": {"type": "string", "pattern": "^([0-9a-fA-F]{2})+$"}, "cut_into_second": {"type": "integer", "minimum": 0}}, "additionalProperties": False},
     "gzip_crc": {"type": "object", "required": ["payload_hex"], "properties": {"payload_hex": {"type": "string", "pattern": "^([0-9a-fA-F]{2})*$"}}, "additionalProperties": False},
     "apk_inventory": {"type": "object", "required": ["entries"], "properties": {"entries": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["name", "data_hex"], "properties": {"name": {"type": "string", "minLength": 1}, "data_hex": {"type": "string", "pattern": "^([0-9a-fA-F]{2})*$"}}, "additionalProperties": False}}}, "additionalProperties": False},
+    "zip_central_directory": {"type": "object", "required": ["entries"], "properties": {"entries": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["name", "data_hex"], "properties": {"name": {"type": "string", "minLength": 1}, "data_hex": {"type": "string", "pattern": "^([0-9a-fA-F]{2})*$"}, "local_name_override": {"type": "string"}}, "additionalProperties": False}}}, "additionalProperties": False},
 }
 _ARCHIVE_ORACLES = {"zip_path_safety": "archive_path", "zip_crc": "archive_zip_crc", "zip_duplicates": "archive_zip_duplicates", "tar_offsets": "archive_tar_offsets", "tar_truncated": "archive_tar_truncated", "gzip_crc": "archive_gzip_crc"}
 for _archive_name, _archive_oracle in _ARCHIVE_ORACLES.items():
     REGISTRY[_archive_name] = _cap(_archive_name, _archive_oracle, _ARCHIVE_SCHEMAS[_archive_name])
 REGISTRY["apk_inventory"] = _cap("apk_inventory", "apk_inventory_independent", _ARCHIVE_SCHEMAS["apk_inventory"])
+REGISTRY["zip_central_directory"] = _cap("zip_central_directory", "zip_central_directory_independent", _ARCHIVE_SCHEMAS["zip_central_directory"])
 
 _FORMAT_SCHEMAS = {
     "sqlite_header": {"type": "object", "required": ["page_size"], "properties": {"page_size": {"type": "integer", "enum": [512, 1024, 2048, 4096, 8192, 16384, 32768, 65536]}}, "additionalProperties": False},
@@ -371,6 +375,7 @@ REGISTRY.update({
 ORACLES["c05_preflight_blocked_oracle"] = c05_preflight_oracle.blocked_preflight_oracle
 ORACLES.update({"archive_path": archive_oracle.path_oracle, "archive_zip_crc": archive_oracle.crc_oracle, "archive_zip_duplicates": archive_oracle.duplicate_oracle, "archive_tar_offsets": archive_oracle.tar_offsets_oracle, "archive_tar_truncated": archive_oracle.truncated_oracle, "archive_gzip_crc": archive_oracle.gzip_oracle})
 ORACLES["apk_inventory_independent"] = apk_oracle.inventory_oracle
+ORACLES["zip_central_directory_independent"] = zip_central_oracle.independent_oracle
 ORACLES.update({"sqlite_header_independent": format_oracle.sqlite_header_oracle, "sqlite_integrity_independent": format_oracle.sqlite_integrity_oracle, "wasm_header_independent": format_oracle.wasm_header_oracle})
 ORACLES["png_chunks_independent"] = format_oracle.png_chunks_oracle
 ORACLES.update({"unknown_format_independent": format_oracle.unknown_format_oracle, "block_entropy_independent": format_oracle.block_entropy_oracle, "binary_diff_independent": format_oracle.binary_diff_oracle, "bounded_size_independent": format_oracle.bounded_size_oracle, "reproducible_structure_independent": format_oracle.reproducible_oracle})
@@ -482,6 +487,7 @@ EXECUTORS: dict[str, Callable[..., dict]] = {
 
 EXECUTORS.update({"zip_path_safety": archive_exec.zip_path_safety, "zip_crc": archive_exec.zip_crc, "zip_duplicates": archive_exec.zip_duplicates, "tar_offsets": archive_exec.tar_offsets, "tar_truncated": archive_exec.tar_truncated, "gzip_crc": archive_exec.gzip_crc})
 EXECUTORS["apk_inventory"] = apk_exec.inventory
+EXECUTORS["zip_central_directory"] = zip_central_exec.inspect_archive
 EXECUTORS.update({"sqlite_header": format_exec.sqlite_header, "sqlite_integrity": format_exec.sqlite_integrity, "wasm_header": format_exec.wasm_header})
 EXECUTORS["png_chunks"] = format_exec.png_chunks
 EXECUTORS.update({"unknown_format": format_exec.unknown_format, "block_entropy": format_exec.block_entropy, "binary_diff": format_exec.binary_diff, "bounded_declared_size": format_exec.bounded_declared_size, "reproducible_structure": format_exec.reproducible_structure})
