@@ -43,3 +43,14 @@ CASES.extend([
         {"name": "lib-beta", "version": "2.0.0", "direct": False},
     ]}),
 ])
+
+CASES.extend([
+    _case(375, {"dependencies": [{"name": "lib-crypto", "version": "1.0.0"}],
+                "advisories": [{"package": "lib-crypto", "vulnerable_versions": ["1.0.0"],
+                                "cve": "CVE-2026-0375", "database": "MGL5-SYNTHETIC-ADVISORY-2026-01"}]}),
+    _case(376, {"requirements": ["lib-alpha>=1.0", "lib-beta==2.1.0"]}),
+    _case(377, {"manifest": {"lib-alpha": "1.2.3", "lib-beta": "2.0.0"},
+                "lockfile": {"lib-alpha": "1.2.3", "lib-beta": "1.9.0"}}),
+    _case(378, {"candidate": "reqeusts", "known_packages": ["requests", "urllib3", "numpy"],
+                "similarity_threshold": 0.8}),
+])
