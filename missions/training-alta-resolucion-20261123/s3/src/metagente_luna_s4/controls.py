@@ -822,6 +822,19 @@ def _build() -> None:
         elif case_id == "MGL5-INF-0370":
             negative["hostname"] = "wrong.invalid"
             boundary["hostname"] = "localhost"
+        elif case_id == "MGL5-INF-0371":
+            negative["revoked_serials"] = []
+            boundary["revocation_policy"] = "UNAVAILABLE"
+        elif case_id == "MGL5-INF-0372":
+            negative["tamper_signature"] = True
+            boundary["payload_hex"] = ""
+        elif case_id == "MGL5-INF-0373":
+            negative["mutation_offset"] = 999
+            boundary["payload_hex"] = "00"
+            boundary["mutation_offset"] = 0
+        elif case_id == "MGL5-INF-0374":
+            negative["components"] = [{"name": "lib-missing-version", "direct": True}]
+            boundary["components"] = [{"name": "lib-single", "version": "0.0.1", "direct": True}]
         for kind, data in (("negative", negative), ("boundary", boundary)):
             arguments = {"case_id": case_id, "variant": kind, "fixture": data}
             _add(case_id, kind, "d08_security_probe", arguments,
@@ -1775,6 +1788,20 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         if case_id == "MGL5-INF-0368": return observed.get("rejected", False) is (variant == "negative") and (variant == "negative" or observed.get("verification") is True)
         if case_id == "MGL5-INF-0369": return observed.get("equal") is (variant == "boundary")
         if case_id == "MGL5-INF-0370": return observed.get("chain_verified") is (variant == "boundary")
+        if case_id == "MGL5-INF-0371":
+            return (observed.get("accepted") is (variant == "negative")
+                    and observed.get("limitation") is (variant == "boundary")
+                    and observed.get("policy_enforced") is (variant != "boundary"))
+        if case_id == "MGL5-INF-0372":
+            return (observed.get("signature_valid") is (variant != "negative")
+                    and observed.get("altered_bytes_rejected") is True
+                    and observed.get("private_key_exposed") is False)
+        if case_id == "MGL5-INF-0373":
+            return (observed.get("rejected") is (variant == "negative")
+                    and (variant == "negative" or observed.get("alert") is True))
+        if case_id == "MGL5-INF-0374":
+            return (observed.get("complete") is (variant != "negative")
+                    and observed.get("component_count", 0) == (1 if variant == "boundary" else 2 if variant == "normal" else 0))
 
 
     return False
