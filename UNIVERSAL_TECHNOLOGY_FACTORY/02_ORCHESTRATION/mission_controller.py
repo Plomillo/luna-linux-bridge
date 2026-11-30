@@ -231,6 +231,11 @@ class MissionController:
                     continue
                 if any(dep not in item["tasks"] or item["tasks"][dep]["status"] != "PASS" for dep in task["depends_on"]):
                     continue
+                if task["mode"] == "EXECUTE":
+                    preparation_id = f"prepare-v4-dag-g{item['generation']}"
+                    preparation = item["tasks"].get(preparation_id)
+                    if preparation is not None and preparation["status"] != "PASS":
+                        continue
                 if task["mode"] in {"PREFLIGHT", "PREPARE"}:
                     ready.append({"condition": condition, "task_id": task_id, "mode": task["mode"]})
                 elif task["mode"] == "EXECUTE":
