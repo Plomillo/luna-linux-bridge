@@ -70,7 +70,7 @@ jobs:
           }
           out = Path("reports") / "C05_C26_V4_BINDING.json"
           out.parent.mkdir(parents=True, exist_ok=True)
-          out.write_text(json.dumps(state, ensure_ascii=False, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+          out.write_text(json.dumps(state, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
           print("UF_V4_BINDING=" + json.dumps(state, sort_keys=True))
           PY
       - name: Resolve immutable Python base image
@@ -264,7 +264,7 @@ jobs:
           out = Path("reports") / f"C05_C26_CHECKPOINT_{os.environ['RUN_ID']}.json"
           if out.exists():
               raise SystemExit(f"APPEND_ONLY_VIOLATION: refusing to overwrite {out}")
-          out.write_text(json.dumps(state, ensure_ascii=False, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+          out.write_text(json.dumps(state, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
           print("UF_V4_CHECKPOINT=" + json.dumps(state, sort_keys=True))
           PY
       - name: Upload raw container execution evidence
