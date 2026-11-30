@@ -88,7 +88,7 @@ def prepare(packet: dict, plan_sha: str, authorization_id: str) -> dict:
         ],
         "payload":{
           "acceptance_criteria":["V4 preparation packet integrity and gate preservation"],
-          "test_results":[{"criterion":"V4 preparation packet integrity and gate preservation","status":"PENDING","evidence_content":"PENDING","evidence_sha256":"0"*64}]
+          "test_results":[{"criterion":"V4 preparation packet integrity and gate preservation","status":"","evidence_content":"","evidence_sha256":""}]
         }
       }
     ]
