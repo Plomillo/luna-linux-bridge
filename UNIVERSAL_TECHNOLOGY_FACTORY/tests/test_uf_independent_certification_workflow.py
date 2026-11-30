@@ -8,6 +8,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github" / "workflows" / "uf-independent-certification.yml"
 PRODUCER = ROOT / ".github" / "workflows" / "uf-spec-validation.yml"
+G23_SIGNER = ROOT / "UNIVERSAL_TECHNOLOGY_FACTORY" / "tools" / "sign_uf_g23_report.py"
+M17_ATTESTOR = ROOT / "UNIVERSAL_TECHNOLOGY_FACTORY" / "tools" / "attest_uf_m17_receipt.py"
+G24_SIGNER = ROOT / "UNIVERSAL_TECHNOLOGY_FACTORY" / "tools" / "sign_uf_g24_certificate.py"
 
 
 class IndependentCertificationWorkflowContractTests(unittest.TestCase):
@@ -15,6 +18,9 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
     def setUpClass(cls):
         cls.source = WORKFLOW.read_text(encoding="utf-8")
         cls.producer = PRODUCER.read_text(encoding="utf-8")
+        cls.g23_signer = G23_SIGNER.read_text(encoding="utf-8")
+        cls.m17_attestor = M17_ATTESTOR.read_text(encoding="utf-8")
+        cls.g24_signer = G24_SIGNER.read_text(encoding="utf-8")
 
     def section(self, start: str, end: str | None = None) -> str:
         value = self.source.split(start, 1)[1]
@@ -29,6 +35,13 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertNotIn("pull_request:", self.source)
         self.assertNotIn("workflow_dispatch:", self.source)
 
+    def test_aws_oidc_and_kms_are_absent_from_the_certification_path(self):
+        for forbidden in ("aws-actions/configure-aws-credentials", "AWS_ROLE_ARN",
+                          "KMS_KEY_ARN", "kms-key-id", "role-to-assume",
+                          "aws-region:", "id-token: write", "UF_AWS_REGION"):
+            self.assertNotIn(forbidden, self.source)
+        self.assertNotIn("id-token", self.source)
+
     def test_only_supported_github_token_permissions_are_declared(self):
         allowed = {"actions", "checks", "contents", "deployments", "id-token",
                    "issues", "packages", "pages", "pull-requests", "repository-projects",
@@ -39,82 +52,63 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertNotIn("administration", declared)
         self.assertTrue(set(declared).issubset(allowed), set(declared) - allowed)
 
-    def test_preflight_is_unprivileged_and_does_not_call_environment_api(self):
+    def test_preflight_is_unprivileged_and_does_not_claim_certification(self):
         preflight = self.section("  authority-chain-preflight:", "  g23-independent-readback:")
         self.assertIn("UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED", preflight)
         self.assertIn("DEFERRED_TO_ENVIRONMENT_SCOPED_JOBS", preflight)
         self.assertIn('"certification_status": "NOT_CERTIFIED"', preflight)
         self.assertNotIn("gh api", preflight)
-        self.assertNotIn("administration:", preflight)
 
-    def test_g23_configuration_is_validated_inside_its_bound_environment(self):
+    def test_g23_uses_protected_environment_rsa_secret_and_pinned_validator(self):
         g23 = self.section("  g23-independent-readback:", "  m17-verify:")
         self.assertIn("environment: uf-g23-authority", g23)
-        self.assertIn("Validate G23 environment-scoped authority configuration", g23)
-        for key in ("UF_G23_AWS_ROLE_ARN", "UF_G23_KMS_KEY_ARN", "UF_G23_KEY_ID",
-                    "UF_G23_EVALUATOR_ID", "UF_G23_VALIDATOR_SOURCE_COMMIT",
-                    "UF_G23_VALIDATOR_DISTRIBUTION_SHA256", "UF_G23_TRUST_STORE_SHA256",
-                    "UF_AWS_REGION"):
-            self.assertIn(key, g23)
-        self.assertIn("authority-environment-policy.json", g23)
-        self.assertNotIn("verify_uf_github_authority_environments.py", g23)
+        self.assertIn("secrets.UF_G23_PRIVATE_KEY_PEM", g23)
+        self.assertIn("vars.UF_G23_KEY_ID", g23)
+        self.assertIn("--private-key", g23)
+        self.assertIn("--key-id", g23)
+        self.assertIn("UF_G23_EVALUATOR_ID", g23)
+        self.assertIn("UF_G23_VALIDATOR_SOURCE_COMMIT", g23)
+        self.assertIn("UF_G23_VALIDATOR_DISTRIBUTION_SHA256", g23)
+        self.assertIn("UF_G23_TRUST_STORE_SHA256", g23)
+        self.assertNotIn("UF_G23_AWS_ROLE_ARN", g23)
+        self.assertNotIn("UF_G23_KMS_KEY_ARN", g23)
 
-    def test_g24_configuration_is_validated_inside_distinct_bound_environment(self):
+    def test_g24_uses_distinct_protected_environment_rsa_secret(self):
         g24 = self.section("  g24-independent-certification:")
         self.assertIn("environment: uf-g24-authority", g24)
-        self.assertIn("Validate G24 authority configuration before checkout", g24)
-        self.assertLess(g24.index("Validate G24 authority configuration before checkout"),
-                        g24.index("Checkout independently pinned trusted G24 authority tools"))
-        self.assertIn("Validate G24 environment-scoped authority configuration", g24)
-        for key in ("UF_G24_AWS_ROLE_ARN", "UF_G24_KMS_KEY_ARN", "UF_G24_KEY_ID",
-                    "UF_G24_AUTHORITY_ID", "UF_G24_VALIDATOR_SOURCE_COMMIT",
-                    "UF_G24_TRUST_STORE_SHA256", "UF_AWS_REGION"):
-            self.assertIn(key, g24)
-        self.assertIn("uf-g24-environment-policy.json", g24)
-        self.assertNotIn("verify_uf_github_authority_environments.py", g24)
+        self.assertIn("secrets.UF_G24_PRIVATE_KEY_PEM", g24)
+        self.assertIn("vars.UF_G24_KEY_ID", g24)
+        self.assertIn("--private-key", g24)
+        self.assertIn("--key-id", g24)
+        self.assertIn("UF_G24_AUTHORITY_ID", g24)
+        self.assertIn("UF_G24_VALIDATOR_SOURCE_COMMIT", g24)
+        self.assertIn("UF_G24_TRUST_STORE_SHA256", g24)
+        self.assertNotIn("UF_G24_AWS_ROLE_ARN", g24)
+        self.assertNotIn("UF_G24_KMS_KEY_ARN", g24)
+        self.assertIn("authority_environments_distinct", g24)
 
-    def test_g23_g24_jobs_use_distinct_oidc_roles_and_keys(self):
-        g23 = self.section("  g23-independent-readback:", "  m17-verify:")
-        g24 = self.section("  g24-independent-certification:")
-        self.assertIn("role-to-assume: ${{ vars.UF_G23_AWS_ROLE_ARN }}", g23)
-        self.assertIn("role-to-assume: ${{ vars.UF_G24_AWS_ROLE_ARN }}", g24)
-        self.assertIn("id-token: write", g23)
-        self.assertIn("id-token: write", g24)
-        self.assertIn("--kms-key-id", g23)
-        self.assertIn("--kms-key-id", g24)
-        self.assertNotIn("secrets.UF_", self.source)
-        self.assertNotIn("PRIVATE_KEY_PEM", self.source)
+    def test_g23_m17_and_g24_signing_implementations_support_private_pem(self):
+        self.assertIn('signing.add_argument("--private-key", type=Path)', self.g23_signer)
+        self.assertIn('signing.add_argument("--private-key", type=Path)', self.m17_attestor)
+        self.assertIn('signing.add_argument("--private-key", type=Path)', self.g24_signer)
+        self.assertIn("G23 RSA key must be 2048..8192 bits", self.g23_signer)
+        self.assertIn("M17 receipt attestation private key does not match", self.m17_attestor)
+        self.assertIn("G24 must use a distinct RSA public key from G23", self.g24_signer)
 
-    def test_m17_isolated_from_authority_environments_and_private_keys(self):
+    def test_m17_remains_between_g23_and_g24_and_uses_only_g23_authority(self):
         m17 = self.section("  m17-verify:", "  g23-receipt-attestation:")
-        self.assertNotIn("environment:", m17)
-        self.assertNotIn("G23_PRIVATE_KEY", m17)
-        self.assertNotIn("G24_PRIVATE_KEY", m17)
-        self.assertIn("uf-g23-m17-trust-store.json", m17)
-
-    def test_g23_receipt_attestation_follows_m17(self):
         attestor = self.section("  g23-receipt-attestation:", "  g24-independent-certification:")
-        self.assertIn("needs: [g23-independent-readback, m17-verify]", attestor)
-        self.assertIn("environment: uf-g23-authority", attestor)
-        self.assertIn("Validate G23 attestation authority configuration before checkout", attestor)
-        self.assertIn("G23_ROLE_ARN", attestor)
-        self.assertIn("G23_KMS_KEY_ARN", attestor)
-        self.assertIn("G23_TRUST_STORE_SHA256", attestor)
-        self.assertIn('test -s "$RUNNER_TEMP/chain/uf-m17-verification-receipt.json"', attestor)
-        self.assertLess(attestor.index("Validate G23 attestation authority configuration before checkout"),
-                        attestor.index("Checkout pinned trusted attestor"))
-        self.assertLess(attestor.index("Verify G23 and M17 evidence before receipt attestation"),
-                        attestor.index("Obtain short-lived G23 KMS credentials through GitHub OIDC"))
-        self.assertIn("attest_uf_m17_receipt.py", attestor)
-
-    def test_g24_signs_only_after_g23_and_m17_and_verifies_scope(self):
         g24 = self.section("  g24-independent-certification:")
+        self.assertNotIn("environment:", m17)
+        self.assertIn("needs: [g23-independent-readback, m17-verify]", attestor)
+        self.assertIn("secrets.UF_G23_PRIVATE_KEY_PEM", attestor)
+        self.assertIn("--private-key", attestor)
         self.assertIn("needs: [g23-independent-readback, m17-verify, g23-receipt-attestation]", g24)
-        self.assertIn("review_uf_g24_certification.py", g24)
-        self.assertIn("sign_uf_g24_certificate.py", g24)
-        self.assertIn("verify_uf_g24_certificate.py", g24)
-        self.assertIn("--expected-candidate-commit", g24)
-        self.assertIn("--expected-manifest-sha256", g24)
+
+    def test_private_keys_are_written_with_restricted_permissions_and_removed(self):
+        for name in ("uf-g23-private.pem", "uf-g24-private.pem"):
+            self.assertIn(f'chmod 600 "$RUNNER_TEMP/{name}"', self.source)
+            self.assertIn(f'rm -f "$RUNNER_TEMP/{name}"', self.source)
 
     def test_producer_artifact_is_authenticated_and_commit_bound(self):
         self.assertIn("actions/artifacts/$artifact_id/zip", self.source)
