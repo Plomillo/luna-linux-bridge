@@ -91,6 +91,6 @@ def security_probe_oracle(arguments: dict, observed: dict) -> dict:
     elif case_id == "MGL5-INF-0365":
         token = str(fixture.get("token", ""))
         redacted = observed.get("redacted_log", "")
-        ok = (observed.get("token_present") is False and observed.get("redaction_marker_present") is True
+        ok = (observed.get("token_present") is False and observed.get("redaction_marker_present") is bool(token)
               and (not token or token not in redacted))
     return {"ok": bool(ok), "method": "independent-fixture-policy-recomputation"}
