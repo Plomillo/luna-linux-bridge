@@ -164,7 +164,7 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertTrue((target / "uf-release-evidence-manifest.json").is_file())
             self.assertTrue((target / "bundle-index.json").is_file())
-            self.assertEqual(len(list(target.glob("*.json"))), 24)
+            self.assertEqual(len([p for p in target.glob("*.json") if p.name not in {"uf-release-evidence-manifest.json", "bundle-index.json"}]), 24)
             self.assertFalse((target / "evidence-reports").exists())
 
 
