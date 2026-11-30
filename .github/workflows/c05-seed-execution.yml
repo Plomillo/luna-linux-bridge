@@ -101,6 +101,9 @@ jobs:
           ready=controller.schedulable()
           generation=state["conditions"]["C05"]["generation"]
           execute_task="execute-condition" if generation == 0 else f"execute-condition-g{generation}"
+          preparation_task="prepare-v4-dag-g"+str(generation)
+          if state["conditions"]["C05"]["tasks"].get(preparation_task,{}).get("status") != "PASS":
+              raise SystemExit("C05_M03_PREPARATION_GATE_NOT_PASS")
           if not any(x["condition"]=="C05" and x["task_id"]==execute_task and x["mode"]=="EXECUTE" for x in ready):
               raise SystemExit("C05_EXECUTION_TASK_NOT_SCHEDULABLE")
           print("V4_PERSISTENT_BINDING=PASS; C01_C04=PASS; C05_EXECUTION_GATE=OPEN")
