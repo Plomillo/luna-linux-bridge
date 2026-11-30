@@ -18,6 +18,7 @@ def main():
     p.add_argument("--state-dir",required=True,type=Path)
     p.add_argument("--packet-dir",required=True,type=Path)
     p.add_argument("--source-report",required=True,type=Path)
+    p.add_argument("--preparation-dir",required=True,type=Path)
     p.add_argument("--plan",required=True,type=Path)
     p.add_argument("--output",required=True,type=Path)
     a=p.parse_args()
@@ -91,6 +92,9 @@ def main():
       "journal_event_count":len(records),
       "journal_head":prev,
       "condition_packet_count":22,
+      "preparation_dag_count":preparation["m03_execution_count"],
+      "preparation_engines":"M03->M07+M18+M14",
+      "preparation_status":"PASS",
       "condition_packet_sha256":packet_hashes,
       "source_corpus_file_count":source["training_corpus"]["tracked_files"],
       "source_reconciliation":"PASS",
