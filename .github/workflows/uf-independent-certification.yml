@@ -63,7 +63,6 @@ jobs:
     environment: uf-g23-authority
     permissions:
       actions: read
-      administration: read
       contents: read
       id-token: write
     outputs:
@@ -207,7 +206,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \\
+          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \
             --output "$RUNNER_TEMP/uf-authority-environment-policy.json"
 
       - name: Obtain short-lived AWS credentials through GitHub OIDC
@@ -298,7 +297,6 @@ jobs:
     environment: uf-g23-authority
     permissions:
       actions: read
-      administration: read
       contents: read
       id-token: write
     steps:
@@ -325,7 +323,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \\
+          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \
             --output "$RUNNER_TEMP/uf-g23-attestation-environment-policy.json"
 
       - name: Download G23 and M17 evidence
@@ -379,7 +377,6 @@ jobs:
     environment: uf-g24-authority
     permissions:
       actions: read
-      administration: read
       contents: read
       id-token: write
     steps:
@@ -432,7 +429,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \\
+          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \
             --output "$RUNNER_TEMP/uf-g24-environment-policy.json"
 
       - name: Independently review the exact candidate chain
