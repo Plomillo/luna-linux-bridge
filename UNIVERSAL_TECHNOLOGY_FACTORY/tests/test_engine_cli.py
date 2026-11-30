@@ -1,0 +1,61 @@
+import json
+import unittest
+from unittest.mock import patch
+
+from UNIVERSAL_TECHNOLOGY_FACTORY.runtime import engine_cli
+from UNIVERSAL_TECHNOLOGY_FACTORY.runtime.engine_execution import EngineExecutionError
+
+
+class StandaloneEngineCliTests(unittest.TestCase):
+    def test_every_registered_engine_can_be_selected_independently(self):
+        request = {
+            "mission_id": "UF-PROJ-2700",
+            "payload": {"input": "bounded"},
+            "authorization": {
+                "approved": True,
+                "mission_id": "UF-PROJ-2700",
+                "engine_ids": list(engine_cli.ENGINE_IDS),
+                "authorization_id": "test-explicit-approval",
+            },
+        }
+        for engine_id in engine_cli.ENGINE_IDS:
+            with self.subTest(engine_id=engine_id):
+                expected = {"engine_id": engine_id, "receipt_sha256": "a" * 64}
+                with patch.object(engine_cli, "execute_engine", return_value=expected) as execute:
+                    self.assertEqual(engine_cli.run_engine_request(engine_id, request), expected)
+                    execute.assert_called_once_with(
+                        engine_id, request["mission_id"], request["payload"],
+                        request["authorization"],
+                    )
+
+    def test_unknown_engine_fails_closed(self):
+        with self.assertRaisesRegex(EngineExecutionError, "unknown engine"):
+            engine_cli.run_engine_request("M28", {})
+
+    def test_non_object_request_fails_closed(self):
+        with self.assertRaisesRegex(EngineExecutionError, "JSON object"):
+            engine_cli.run_engine_request("M01", [])
+
+    def test_missing_and_extra_request_fields_fail_closed(self):
+        with self.assertRaisesRegex(EngineExecutionError, "missing fields"):
+            engine_cli.run_engine_request("M01", {"mission_id": "UF-PROJ-2700"})
+        with self.assertRaisesRegex(EngineExecutionError, "unsupported fields"):
+            engine_cli.run_engine_request("M01", {
+                "mission_id": "UF-PROJ-2700", "payload": {},
+                "authorization": {}, "execute_shell": True,
+            })
+
+    def test_authorization_is_forwarded_not_synthesized(self):
+        request = {
+            "mission_id": "UF-PROJ-2700", "payload": {},
+            "authorization": {"approved": False},
+        }
+        with patch.object(engine_cli, "execute_engine",
+                          side_effect=EngineExecutionError("explicit execution approval is required")) as execute:
+            with self.assertRaisesRegex(EngineExecutionError, "explicit execution approval"):
+                engine_cli.run_engine_request("M01", request)
+            execute.assert_called_once_with("M01", "UF-PROJ-2700", {}, {"approved": False})
+
+
+if __name__ == "__main__":
+    unittest.main()
