@@ -35,11 +35,13 @@ class MissionControllerTests(unittest.TestCase):
         self.assertEqual(self.m.schedulable(), [{"condition": "C07", "task_id": "independent", "mode": "PREPARE"}])
 
     def test_condition_pass_requires_all_execution_tasks_and_evidence(self):
+        for i in range(1,5):
+            self.m.record_prerequisite(f"C{i:02d}", "PASS", f"sha256:{i:064x}")
         self.m.register_task("C05", "run", "EXECUTE")
         with self.assertRaises(MissionError):
-            self.m.set_condition_status("C05", "PASS", "evidence://x")
+            self.m.set_condition_status("C05", "PASS", "sha256:" + "e" * 64)
         self.m.set_task_status("C05", "run", "PASS", "sha256:" + "b" * 64)
-        self.m.set_condition_status("C05", "PASS", "evidence://c05")
+        self.m.set_condition_status("C05", "PASS", "sha256:" + "f" * 64)
         self.m.register_task("C06", "run", "EXECUTE")
         self.assertEqual(self.m.schedulable(), [{"condition": "C06", "task_id": "run", "mode": "EXECUTE"}])
 
