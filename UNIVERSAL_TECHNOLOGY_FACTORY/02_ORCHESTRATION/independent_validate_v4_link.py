@@ -82,6 +82,10 @@ def main():
             fail(f"{condition} preparation receipt has invalid promotion state")
         if receipt.get("m14_result")!="PASS" or receipt.get("m18_event_count")!=3:
             fail(f"{condition} M14/M18 preparation gates failed")
+        generation=state["conditions"][condition]["generation"]
+        preparation_task=state["conditions"][condition]["tasks"].get(f"prepare-v4-dag-g{generation}")
+        if not preparation_task or preparation_task.get("status")!="PASS" or preparation_task.get("evidence")!="sha256:"+entry["sha256"]:
+            fail(f"{condition} persistent mission state does not bind its M03 preparation receipt")
         if receipt.get("m07_policy")!={"default":"DENY","allowed":4,"denied":4}:
             fail(f"{condition} M07 default-deny policy evidence mismatch")
     if set(state["prerequisites"])!=set(PREREQUISITES): fail("prerequisite identity mismatch")
