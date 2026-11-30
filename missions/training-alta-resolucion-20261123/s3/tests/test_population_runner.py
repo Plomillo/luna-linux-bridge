@@ -197,7 +197,7 @@ def _compiled_case_ids():
     return {plan["CASE_ID"] for plan in plans}
 
 
-def test_163_authored_plans_and_837_explicit_not_run_complete_inventory_not_c05():
+def test_165_authored_plans_and_835_explicit_not_run_complete_inventory_not_c05():
     executable = _compiled_case_ids()
     rejected = [case_id for case_id in population.EXPECTED if case_id not in executable]
     report = {
@@ -210,8 +210,8 @@ def test_163_authored_plans_and_837_explicit_not_run_complete_inventory_not_c05(
         "c05_status": "NOT_PASSED",
     }
 
-    assert len(executable) == 163
-    assert len(rejected) == 837
+    assert len(executable) == 165
+    assert len(rejected) == 835
     assert population.evidence_inventory_complete(report, executable) is True
     assert report["c05_passed"] is False
     assert report["c05_status"] == "NOT_PASSED"
