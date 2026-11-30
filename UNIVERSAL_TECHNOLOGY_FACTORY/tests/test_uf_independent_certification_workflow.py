@@ -28,6 +28,9 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertIn("github.event.workflow_run.head_repository.full_name == github.repository", self.g23)
         self.assertIn("g23-independent-readback:", self.g23)
         self.assertIn("m17-verify:", self.g23)
+        self.assertIn("ensure-g24-authority-environment:", self.g23)
+        self.assertIn("environment: uf-g24-authority", self.g23)
+        self.assertIn("needs: ensure-g24-authority-environment", self.g23)
         self.assertNotIn("pull_request:", self.g23)
         self.assertNotIn("workflow_dispatch:", self.g23)
 
