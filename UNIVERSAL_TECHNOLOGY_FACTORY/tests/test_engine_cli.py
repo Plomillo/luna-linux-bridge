@@ -14,7 +14,7 @@ class StandaloneEngineCliTests(unittest.TestCase):
             "authorization": {
                 "approved": True,
                 "mission_id": "UF-PROJ-2700",
-                "engine_ids": list(engine_cli.ENGINE_IDS),
+                "engine_ids": [engine_id],
                 "authorization_id": "test-explicit-approval",
             },
         }
@@ -31,6 +31,10 @@ class StandaloneEngineCliTests(unittest.TestCase):
     def test_unknown_engine_fails_closed(self):
         with self.assertRaisesRegex(EngineExecutionError, "unknown engine"):
             engine_cli.run_engine_request("M28", {})
+
+    def test_malformed_engine_identifier_fails_closed(self):
+        with self.assertRaisesRegex(EngineExecutionError, "unknown engine"):
+            engine_cli.run_engine_request([], {})
 
     def test_non_object_request_fails_closed(self):
         with self.assertRaisesRegex(EngineExecutionError, "JSON object"):
