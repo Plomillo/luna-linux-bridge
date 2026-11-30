@@ -42,7 +42,7 @@ jobs:
               "environment_configuration_validation": "DEFERRED_TO_ENVIRONMENT_SCOPED_JOBS",
               "secret_values_read": False, "private_keys_accessed": False,
               "certification_status": "NOT_CERTIFIED"
-          }, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+          }, sort_keys=True, indent=2) + "\n", encoding="utf-8")
           PY
           echo "ready=$ready" >> "$GITHUB_OUTPUT"
       - name: Preserve activation preflight evidence
@@ -211,7 +211,7 @@ jobs:
               "environment_binding": "GITHUB_ACTIONS_JOB_ENVIRONMENT",
               "authority_environments_distinct": True,
               "manual_human_reviewers_required": False
-          }, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+          }, sort_keys=True, indent=2) + "\n", encoding="utf-8")
           PY
 
       - name: Obtain short-lived G23 KMS credentials through GitHub OIDC
@@ -396,7 +396,7 @@ jobs:
               "environment_binding": "GITHUB_ACTIONS_JOB_ENVIRONMENT",
               "authority_environments_distinct": True,
               "manual_human_reviewers_required": False
-          }, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+          }, sort_keys=True, indent=2) + "\n", encoding="utf-8")
           PY
 
       - name: Independently review the exact candidate chain
