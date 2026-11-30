@@ -139,6 +139,7 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         import subprocess
         import tempfile
         import zipfile
+        import stat
 
         unpack = self.section(
             "- name: Safely unpack the evidence bundle as data",
@@ -153,10 +154,10 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
             archive = root / "bundle.zip"
             target = root / "evidence-target"  # deliberately absent
             with zipfile.ZipFile(archive, "w") as zf:
-                zf.writestr("uf-release-evidence-manifest.json", "{}")
-                zf.writestr("bundle-index.json", "{}")
-                for index in range(24):
-                    zf.writestr(f"evidence-reports/report-{index:02}.json", "{}")
+                for name in ["uf-release-evidence-manifest.json", "bundle-index.json", *[f"evidence-reports/report-{index:02}.json" for index in range(24)]]:
+                    info = zipfile.ZipInfo(name)
+                    info.external_attr = (stat.S_IFREG | 0o644) << 16
+                    zf.writestr(info, "{}")
             result = subprocess.run(
                 ["python", "-c", script, str(archive), str(target)],
                 capture_output=True, text=True,
