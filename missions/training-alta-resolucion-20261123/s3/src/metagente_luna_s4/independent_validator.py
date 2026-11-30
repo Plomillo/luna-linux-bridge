@@ -1327,7 +1327,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     if expect == "d05-0220-negative":
         return (lifecycle_status in {"EXECUTED", "FAIL"}
                 and isinstance(observed, dict)
-                and observed.get("invalid_option_rejected") is True)
+                and observed.get("invalid_host_namespace_rejected") is True)
     if expect == "d05-0220-boundary":
         return (lifecycle_status in {"EXECUTED", "FAIL"}
                 and isinstance(observed, dict)
