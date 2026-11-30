@@ -118,6 +118,20 @@ class MissionControllerTests(unittest.TestCase):
         self.m.set_condition_status("C05","PASS","sha256:" + "f" * 64)
         self.assertEqual(self.m.status()["conditions"]["C05"]["status"],"PASS")
 
+
+    def test_execution_waits_for_m03_preparation_dag(self):
+        self.m.register_task("C05","compile-v4-condition-packet","PREFLIGHT",idempotent=True)
+        self.m.set_task_status("C05","compile-v4-condition-packet","PASS","sha256:"+"a"*64)
+        self.m.register_task("C05","prepare-v4-dag-g0","PREPARE",depends_on=["compile-v4-condition-packet"],idempotent=True)
+        self.m.register_task("C05","execute-condition","EXECUTE",depends_on=["compile-v4-condition-packet"])
+        for i in range(1,5):
+            self.m.record_prerequisite(f"C{i:02d}","PASS",f"sha256:{i:064x}")
+        self.m.set_condition_status("C05","IN_PROGRESS")
+        ready=self.m.schedulable()
+        self.assertEqual(ready,[{"condition":"C05","task_id":"prepare-v4-dag-g0","mode":"PREPARE"}])
+        self.m.set_task_status("C05","prepare-v4-dag-g0","PASS","sha256:"+"b"*64)
+        self.assertIn({"condition":"C05","task_id":"execute-condition","mode":"EXECUTE"},self.m.schedulable())
+
     def test_plan_rebinding_is_rejected(self):
         with self.assertRaises(MissionError):
             self.m.initialize("other.md", "c" * 64)
