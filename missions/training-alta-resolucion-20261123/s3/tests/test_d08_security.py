@@ -5,6 +5,9 @@ from copy import deepcopy
 from metagente_luna_s3.d08_security_exec import security_probe
 from metagente_luna_s3.d08_security_oracle import security_probe_oracle
 from metagente_luna_s4.d08_batch import CASES
+from metagente_luna_s4 import controls
+from metagente_luna_s4.runner import execute
+from metagente_luna_s4.independent_validator import _independent_control_accepts
 
 
 def test_d08_security_cases_have_independent_normal_oracles():
@@ -23,3 +26,22 @@ def test_d08_oracle_rejects_tampered_observations():
         forged = deepcopy(observed)
         forged["case_id"] = "MGL5-INF-0000"
         assert security_probe_oracle(args, forged)["ok"] is False, spec["case_id"]
+
+
+def test_d08_negative_and_boundary_controls_pass_both_adjudicators():
+    controls._build()
+    for spec in CASES:
+        case_id = spec["case_id"]
+        for kind in ("negative", "boundary"):
+            item = controls.CONTROLS[case_id][kind]
+            result = execute(
+                item["capability_id"], item["arguments"], case_id,
+                run_kind=kind.upper(),
+                control_metadata={
+                    "definition": f"{kind} D08 security control",
+                    "expected_behavior": item["expect"],
+                    "source": f"d08_batch.py:{case_id}:{kind}",
+                },
+            )
+            assert controls.accepts(item["expect"], result["observed"], result["lifecycle_status"]), (case_id, kind, result)
+            assert _independent_control_accepts(item["expect"], result["observed"], result["lifecycle_status"]), (case_id, kind, result)
