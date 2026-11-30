@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+from contextlib import redirect_stdout
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -15,7 +17,7 @@ UF_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(UF_ROOT))
 
 from tools.validate_uf_g23_release import G23ValidationError, verify_release
-from tools.verify_uf_g23_with_m17 import verify_g23_with_m17
+from tools.verify_uf_g23_with_m17 import main as verify_g23_with_m17_main, verify_g23_with_m17
 from tools.review_uf_g24_certification import G24ReviewError, create_review, canonical
 from tools.verify_uf_g24_certificate import G24CertificateError, verify_certificate
 from tools import sign_uf_g24_certificate
@@ -209,6 +211,31 @@ class UFG23G24CertificationTests(unittest.TestCase):
             }]
             return subprocess.CompletedProcess(command, 0, json.dumps(output), "")
         return patch("tools.verify_github_artifact_attestation.subprocess.run", side_effect=fake_run)
+
+    def test_m17_cli_writes_and_summarizes_verified_receipt(self):
+        with tempfile.TemporaryDirectory(prefix="uf-m17-cli-receipt-") as directory:
+            root = Path(directory)
+            _manifest, _candidate, _manifest_sha, g23_path = self.prepare_g23(root)
+            receipt_path = root / "uf-m17-verification-receipt.json"
+            output = io.StringIO()
+            arguments = [
+                "verify_uf_g23_with_m17.py",
+                "--g23-report", str(g23_path),
+                "--repository", "Plomillo/luna-linux-bridge",
+                "--out", str(receipt_path),
+            ]
+            with patch.dict(os.environ, {"GH_TOKEN": "unit-test-token"}, clear=False), \
+                    self.mock_attestation_cli(), patch("sys.argv", arguments), redirect_stdout(output):
+                self.assertEqual(verify_g23_with_m17_main(), 0)
+
+            summary = json.loads(output.getvalue())
+            receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+            self.assertEqual(summary["engine_id"], "M17")
+            self.assertEqual(summary["result"], "PASS")
+            self.assertEqual(summary["certification_decision"], "ELIGIBLE_FOR_INDEPENDENT_REVIEW")
+            self.assertEqual(summary["receipt_sha256"], receipt["receipt_sha256"])
+            self.assertEqual(receipt["result"]["functional_result"], "PASS")
+            self.assertEqual(receipt["certification_status"], "NOT_CERTIFIED")
 
     def test_end_to_end_g23_m17_g24_content_chain_is_keyless_and_commit_bound(self):
         with tempfile.TemporaryDirectory(prefix="uf-g23-g24-keyless-") as directory:
