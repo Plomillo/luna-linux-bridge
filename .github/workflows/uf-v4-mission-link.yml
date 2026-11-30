@@ -5,6 +5,11 @@ on:
     paths:
       - "UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/**"
       - "missions/training-alta-resolucion-20261123/**"
+      - "!UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/**"
+      - "!missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_*/**"
+      - "!missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_*/**"
+      - "!missions/training-alta-resolucion-20261123/s3/reports/V4_SOURCE_RECONCILIATION_*.json"
+      - "!missions/training-alta-resolucion-20261123/s3/reports/V4_LINK_INDEPENDENT_VALIDATION_*.json"
   pull_request:
     branches: [main]
     paths:
@@ -111,7 +116,10 @@ jobs:
             echo "No new append-only mission state to persist."
           else
             git commit -m "chore(uf): persist V4 C05-C26 mission checkpoint"
-            git push origin "HEAD:${{ github.event.pull_request.head.ref || github.ref_name }}"
+            TARGET_REF="${{ github.event.pull_request.head.ref || github.ref_name }}"
+            git fetch origin "$TARGET_REF"
+            git rebase "origin/$TARGET_REF"
+            git push origin "HEAD:$TARGET_REF"
           fi
       - name: Dispatch C05 worker only when persisted predecessor gates are PASS
         if: success()
