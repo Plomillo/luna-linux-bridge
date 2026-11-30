@@ -66,7 +66,7 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertIn("UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED", preflight)
         self.assertIn('"$ACTIVATION_ENABLED" == "true"', preflight)
         self.assertIn("REQUIRED_IN_G23_AND_G24_JOBS", preflight)
-        self.assertIn('echo "ready=true" >> "$GITHUB_OUTPUT"', preflight)
+        self.assertIn('echo "ready=$ready" >> "$GITHUB_OUTPUT"', preflight)
         self.assertIn("UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED", preflight)
         self.assertIn('"certification_status": "NOT_CERTIFIED"', preflight)
         self.assertNotIn("gh api", preflight)
