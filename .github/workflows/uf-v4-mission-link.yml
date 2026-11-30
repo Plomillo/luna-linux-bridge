@@ -90,8 +90,8 @@ jobs:
           python UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/independent_validate_v4_link.py \
             --state-dir UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4 \
             --packet-dir "$PACKET_DIR" \
-            --source-report "$SOURCE_REPORT" \\
-            --preparation-dir "$PREPARATION_DIR" \\
+            --source-report "$SOURCE_REPORT" \
+            --preparation-dir "$PREPARATION_DIR" \
             --plan missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md \
             --output "$VALIDATION_REPORT"
           echo "VALIDATION_REPORT=$VALIDATION_REPORT" >> "$GITHUB_ENV"
