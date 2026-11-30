@@ -97,7 +97,7 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
 
     def test_actions_attestation_signer_is_sha_pinned(self):
         uses = re.findall(r"^\s+uses: (actions/attest@\S+)$", self.g23 + self.g24, re.MULTILINE)
-        self.assertEqual(len(uses), 2)
+        self.assertEqual(len(uses), 3)
         self.assertTrue(all(re.fullmatch(r"actions/attest@[0-9a-f]{40}", item) for item in uses))
 
 
