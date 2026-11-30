@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import textwrap
 import unittest
 from pathlib import Path
 
@@ -120,6 +121,18 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
 
     def test_producer_workflow_still_targets_main(self):
         self.assertIn("  push:\n    branches:\n      - main", self.producer)
+
+
+    def test_g23_bundle_unpack_heredoc_is_valid_python(self):
+        unpack = self.section(
+            "- name: Safely unpack the evidence bundle as data",
+            "- name: Bind candidate to the completed producer run",
+        )
+        match = re.search(r"<<'PY'\\n(?P<script>.*?)\\n\\s+PY(?:\\n|$)", unpack, re.DOTALL)
+        self.assertIsNotNone(match, "G23 bundle-unpack Python heredoc must exist")
+        script = textwrap.dedent(match.group("script"))
+        compile(script, "g23_bundle_unpack.py", "exec")
+        self.assertIn("chr(92) in item.filename", script)
 
 
 if __name__ == "__main__":
