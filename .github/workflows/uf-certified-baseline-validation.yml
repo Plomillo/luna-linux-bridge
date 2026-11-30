@@ -30,4 +30,4 @@ jobs:
       - name: Test fail-closed certification scope and state separation
         env:
           PYTHONPATH: UNIVERSAL_TECHNOLOGY_FACTORY
-        run: python -m unittest UNIVERSAL_TECHNOLOGY_FACTORY/tests/test_certification_manifest.py -v
+        run: python -m unittest discover -s UNIVERSAL_TECHNOLOGY_FACTORY/tests -p "test_certification_manifest.py" -v
