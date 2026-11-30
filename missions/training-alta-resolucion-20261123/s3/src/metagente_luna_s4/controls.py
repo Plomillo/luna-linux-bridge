@@ -809,7 +809,7 @@ def _build() -> None:
             boundary["token"] = ""
         elif case_id == "MGL5-INF-0366":
             negative["hostname"] = "wrong.invalid"
-            boundary["payload_hex"] = ""
+            boundary["payload_hex"] = "00"
         elif case_id == "MGL5-INF-0367":
             negative["salt_hex"] = "invalid"
             boundary["plaintext_hex"] = ""
