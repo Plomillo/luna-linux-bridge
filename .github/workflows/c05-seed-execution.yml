@@ -24,6 +24,55 @@ jobs:
         working-directory: missions/training-alta-resolucion-20261123/s3
     steps:
       - uses: actions/checkout@v4
+      - name: Bind approved V4 master plan to C05 factory execution
+        id: v4_binding
+        env:
+          PLAN_PATH: reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md
+          MISSION_ID: UF-C05-C26-V4-20261130
+          REPOSITORY: ${{ github.repository }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          COMMIT: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -Eeuo pipefail
+          python - <<'PY'
+          import hashlib, json, os, re
+          from pathlib import Path
+          plan_path = Path(os.environ["PLAN_PATH"])
+          if not plan_path.is_file():
+              raise SystemExit(f"V4_PLAN_MISSING: {plan_path}")
+          raw = plan_path.read_bytes()
+          text = raw.decode("utf-8")
+          conditions = [f"C{i:02d}" for i in range(5, 27)]
+          sequence = " → ".join(conditions)
+          if sequence not in text:
+              raise SystemExit("V4_SEQUENCE_MISMATCH: expected ordered C05→C26 sequence not found")
+          required = ["REPAIR", "BLOCKED", "checkpoint", "append-only", "C05"]
+          missing = [term for term in required if term.lower() not in text.lower()]
+          if missing:
+              raise SystemExit("V4_OPERATIONAL_RULES_MISSING: " + ",".join(missing))
+          state = {
+              "schema": "louksna.uf.mission-binding.v1",
+              "mission_id": os.environ["MISSION_ID"],
+              "plan_version": "4.0",
+              "plan_path": str(plan_path),
+              "plan_sha256": hashlib.sha256(raw).hexdigest(),
+              "repository": os.environ["REPOSITORY"],
+              "branch": os.environ["BRANCH"],
+              "source_commit": os.environ["COMMIT"],
+              "workflow_run_id": int(os.environ["RUN_ID"]),
+              "authorization": "EXPLICIT_USER_INSTRUCTION_TO_EXECUTE_V4",
+              "authorized_scope": "C05-C26 sequential mission; existing C05 execution workflow only",
+              "condition_order": conditions,
+              "initial_state": "C05_EXECUTION_PREFLIGHT_BOUND",
+              "continuity_state": "NOT_YET_IMPLEMENTED_BY_THIS_WORKFLOW",
+              "certification": "NOT_GRANTED"
+          }
+          out = Path("reports") / "C05_C26_V4_BINDING.json"
+          out.parent.mkdir(parents=True, exist_ok=True)
+          out.write_text(json.dumps(state, ensure_ascii=False, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+          print("UF_V4_BINDING=" + json.dumps(state, sort_keys=True))
+          PY
       - name: Resolve immutable Python base image
         run: |
           docker pull python:3.12-slim
@@ -181,6 +230,43 @@ jobs:
               "meaning": f"{executable_count} executable plans have complete source-grounded plans; {not_run_count} source-bound NOT_RUN cases remain unimplemented; C05 remains closed to certification",
           }, sort_keys=True))
           PY
+      - name: Persist V4 mission checkpoint after C05 execution
+        if: always() && steps.v4_binding.outcome == 'success'
+        env:
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -Eeuo pipefail
+          python - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          binding_path = Path("reports/C05_C26_V4_BINDING.json")
+          binding = json.loads(binding_path.read_text(encoding="utf-8"))
+          report_path = Path("reports/C05_POPULATION_REPORT.json")
+          report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else {}
+          passed = report.get("c05_passed") is True and report.get("c05_status") == "PASS"
+          state = {
+              **binding,
+              "checkpoint_id": f"CP-C05-RUN-{os.environ['RUN_ID']}",
+              "checkpoint_status": "C05_PASS" if passed else "C05_NOT_PASSED",
+              "current_condition": "C05",
+              "current_condition_status": report.get("c05_status", "EXECUTION_INCOMPLETE"),
+              "c05_expected": report.get("expected"),
+              "c05_authentic_results": report.get("authentic_results"),
+              "c05_not_run": report.get("not_run"),
+              "next_condition": "C06" if passed else None,
+              "next_condition_status": "PENDING_PREDECESSOR_PASS" if passed else "BLOCKED_BY_C05",
+              "continuity_state": "READY_FOR_NEXT_CONDITION_REQUIRES_CONTINUATION_WORKER" if passed else "C05_REPAIR_AND_REEXECUTION_REQUIRED",
+              "workflow_run_url": os.environ["RUN_URL"],
+              "report_sha256": hashlib.sha256(report_path.read_bytes()).hexdigest() if report_path.is_file() else None,
+              "certification": "NOT_GRANTED"
+          }
+          out = Path("reports") / f"C05_C26_CHECKPOINT_{os.environ['RUN_ID']}.json"
+          if out.exists():
+              raise SystemExit(f"APPEND_ONLY_VIOLATION: refusing to overwrite {out}")
+          out.write_text(json.dumps(state, ensure_ascii=False, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+          print("UF_V4_CHECKPOINT=" + json.dumps(state, sort_keys=True))
+          PY
       - name: Upload raw container execution evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -196,6 +282,8 @@ jobs:
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_LEDGER.jsonl
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_REPORT.json
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_BLOCKERS.jsonl
+            missions/training-alta-resolucion-20261123/s3/reports/C05_C26_V4_BINDING.json
+            missions/training-alta-resolucion-20261123/s3/reports/C05_C26_CHECKPOINT_*.json
           if-no-files-found: error
           retention-days: 90
       - name: Detect and report the first C05 failure immediately
