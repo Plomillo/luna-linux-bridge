@@ -186,6 +186,11 @@ class MissionController:
             fcntl.flock(lock, fcntl.LOCK_EX)
             state = self._derive()
             index = CONDITIONS.index(condition)
+            current_status = state["conditions"][condition]["status"]
+            if current_status == "PASS" and status != "REOPENED":
+                raise MissionError("PASS is immutable; use an evidence-backed REOPENED transition")
+            if status == "REOPENED" and not evidence:
+                raise MissionError("REOPENED requires a recorded regression/invalidating-evidence reference")
             if condition == "C05" and status in {"IN_PROGRESS", "PASS"} and any(v["status"] != "PASS" for v in state["prerequisites"].values()):
                 raise MissionError("C05 execution gate closed: C01-C04 prerequisite evidence is not PASS")
             if status == "IN_PROGRESS" and index and state["conditions"][CONDITIONS[index-1]]["status"] != "PASS":
@@ -200,6 +205,15 @@ class MissionController:
                 if index and state["conditions"][CONDITIONS[index-1]]["status"] != "PASS":
                     raise MissionError("predecessor condition not PASS")
             self._append({"kind": "condition_status", "condition": condition, "status": status, "evidence": evidence})
+            if status == "REOPENED":
+                for downstream in CONDITIONS[index + 1:]:
+                    downstream_state = self._derive()["conditions"][downstream]["status"]
+                    if downstream_state == "PASS":
+                        self._append({"kind": "condition_status", "condition": downstream, "status": "REOPENED",
+                                      "evidence": f"dependency {condition} reopened: {evidence}"})
+                    elif downstream_state != "BLOCKED":
+                        self._append({"kind": "condition_status", "condition": downstream, "status": "BLOCKED",
+                                      "evidence": f"dependency {condition} reopened: {evidence}"})
             return self._derive()
 
     def schedulable(self) -> list[dict[str, str]]:
