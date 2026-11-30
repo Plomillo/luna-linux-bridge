@@ -64,23 +64,25 @@ G24 must:
 
 The final artifact is `uf-g24-certified-release-chain`. It must contain the review, certificate, verification result and authority-environment policy evidence. A content-only PASS is not enough: the G24 attestation must verify against the exact certificate bytes.
 
-## 5. Non-secret GitHub configuration
+## 5. Non-secret GitHub authority configuration
 
 The only authority environments are:
 - `uf-g23-authority` for G23 readback and M17 execution.
 - `uf-g24-authority` for independent G24 certification.
 
-The workflows require the following non-secret configuration values to establish evaluator identity and source integrity:
+Validator provenance and authority identities are pinned directly in the version-controlled workflows; no repository/environment variables or owner-side secret provisioning are required:
 
-| Environment | Variable | Purpose |
-|---|---|---|
-| G23 | `UF_G23_EVALUATOR_ID` | Distinct external G23 evaluator identity |
-| G23 | `UF_G23_VALIDATOR_SOURCE_COMMIT` | Exact trusted validator source commit |
-| G23 | `UF_G23_VALIDATOR_DISTRIBUTION_SHA256` | Independently pinned distribution digest |
-| G24 | `UF_G24_AUTHORITY_ID` | Distinct G24 certification authority identity |
-| G24 | `UF_G24_VALIDATOR_SOURCE_COMMIT` | Exact trusted G24 validator source commit |
+| Contract | Immutable value |
+|---|---|
+| G23 validator source commit | `d233d7357951f04d3de895180b646f506025e475` |
+| G23 reproducible validator distribution SHA-256 | `6f3c4dece45e0a30ce14130658fae902241ee4beb293ae723ae051c358870d0b` |
+| G23 evaluator identity | `github-actions:Plomillo/luna-linux-bridge/.github/workflows/uf-g23-m17-authority.yml` |
+| G24 validator source commit | `d233d7357951f04d3de895180b646f506025e475` |
+| G24 authority identity | `github-actions:Plomillo/luna-linux-bridge/.github/workflows/uf-g24-independent-certification.yml` |
 
-There is no AWS, KMS, cloud-role, cloud-region, stored private-key or activation-switch configuration. GitHub Artifact Attestations use short-lived Sigstore identity certificates tied to the actual workflow identity. The G23 and G24 workflows are separate so their signer identities are independently verifiable.
+The G23 source commit is checked out by full SHA and the distribution is rebuilt and byte-verified against the pinned digest before readback. G24 checks out the same immutable validator source. Distinct GitHub Environment names and distinct signed workflow identities are verified during the chain.
+
+There is no AWS, KMS, cloud-role, cloud-region, stored private-key or activation-switch configuration. GitHub Artifact Attestations use short-lived Sigstore identity certificates tied to the actual workflow identity. The GitHub Environments are execution boundaries; they do not require externally supplied keys or additional authority variables.
 
 ## 6. Formal acceptance and scope
 

@@ -56,6 +56,8 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertIn("VALIDATOR_SOURCE_COMMIT: " + pinned, self.g23)
         self.assertIn("ref: " + pinned, self.g23)
         self.assertIn("G23_EVALUATOR_ID: github-actions:Plomillo/luna-linux-bridge/.github/workflows/uf-g23-m17-authority.yml", self.g23)
+        self.assertIn("VALIDATOR_DISTRIBUTION_SHA256: 6f3c4dece45e0a30ce14130658fae902241ee4beb293ae723ae051c358870d0b", self.g23)
+        self.assertNotIn("PIN_PENDING", self.g23)
         self.assertIn("G24_VALIDATOR_SOURCE_COMMIT: " + pinned, self.g24)
         self.assertIn("ref: " + pinned, self.g24)
         self.assertNotIn("vars.UF_G23_VALIDATOR_SOURCE_COMMIT", self.g23)
