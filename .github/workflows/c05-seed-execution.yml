@@ -34,7 +34,7 @@ jobs:
           MISSION_ID: UF-C05-C26-V4-20261130
           REPOSITORY: ${{ github.repository }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
-          COMMIT: ${{ github.sha }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
           RUN_ID: ${{ github.run_id }}
         run: |
           set -Eeuo pipefail
