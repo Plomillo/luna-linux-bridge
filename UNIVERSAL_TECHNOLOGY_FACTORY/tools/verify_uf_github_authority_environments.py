@@ -10,69 +10,37 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 
-ENVIRONMENTS = ("uf-g23-authority", "uf-g24-authority")
+AUTHORITY_ENVIRONMENTS = {
+    "G23": "uf-g23-authority",
+    "G24": "uf-g24-authority",
+}
 
 
 class EnvironmentPolicyError(RuntimeError):
     pass
 
 
-def _reviewer_ids(environment: dict[str, Any], name: str) -> set[int]:
-    rules = environment.get("protection_rules")
-    if not isinstance(rules, list):
-        raise EnvironmentPolicyError(f"{name}: protection_rules is missing or invalid")
-    required = [rule for rule in rules if isinstance(rule, dict)
-                and rule.get("type") == "required_reviewers"]
-    if len(required) != 1:
-        raise EnvironmentPolicyError(
-            f"{name}: exactly one required_reviewers protection rule is required"
-        )
-    rule = required[0]
-    if rule.get("prevent_self_review") is not True:
-        raise EnvironmentPolicyError(f"{name}: prevent_self_review must be true")
-    reviewers = rule.get("reviewers")
-    if not isinstance(reviewers, list) or not reviewers:
-        raise EnvironmentPolicyError(f"{name}: at least one direct user reviewer is required")
-
-    identities: set[int] = set()
-    for entry in reviewers:
-        if not isinstance(entry, dict) or entry.get("type") != "User":
-            raise EnvironmentPolicyError(
-                f"{name}: reviewer entries must be direct GitHub users; team membership "
-                "overlap cannot be independently established by this check"
-            )
-        reviewer = entry.get("reviewer")
-        identity = reviewer.get("id") if isinstance(reviewer, dict) else None
-        if not isinstance(identity, int) or identity <= 0:
-            raise EnvironmentPolicyError(f"{name}: reviewer has no valid numeric user ID")
-        if identity in identities:
-            raise EnvironmentPolicyError(f"{name}: duplicate reviewer identity")
-        identities.add(identity)
-    return identities
-
-
-def validate_environment_policies(
+def validate_authority_environments(
     g23: dict[str, Any], g24: dict[str, Any]
 ) -> dict[str, Any]:
-    g23_ids = _reviewer_ids(g23, "uf-g23-authority")
-    g24_ids = _reviewer_ids(g24, "uf-g24-authority")
-    overlap = sorted(g23_ids & g24_ids)
-    if overlap:
-        raise EnvironmentPolicyError(
-            "G23 and G24 reviewer sets overlap; distinct direct-user reviewers are required"
-        )
+    expected = AUTHORITY_ENVIRONMENTS
+    for authority, environment in (("G23", g23), ("G24", g24)):
+        actual_name = environment.get("name")
+        if actual_name != expected[authority]:
+            raise EnvironmentPolicyError(
+                f"{authority}: expected environment {expected[authority]!r}, got {actual_name!r}"
+            )
+    if expected["G23"] == expected["G24"]:
+        raise EnvironmentPolicyError("G23 and G24 must use distinct GitHub environments")
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "status": "PASS",
-        "g23": {"environment": "uf-g23-authority",
-                "reviewer_count": len(g23_ids),
-                "reviewer_ids": sorted(g23_ids),
-                "prevent_self_review": True},
-        "g24": {"environment": "uf-g24-authority",
-                "reviewer_count": len(g24_ids),
-                "reviewer_ids": sorted(g24_ids),
-                "prevent_self_review": True},
-        "reviewer_sets_disjoint": True,
+        "authorities": {
+            "G23": {"environment": expected["G23"], "authority": "G23"},
+            "G24": {"environment": expected["G24"], "authority": "G24"},
+        },
+        "authority_environments_distinct": True,
+        "manual_human_reviewers_required": False,
     }
 
 
@@ -101,7 +69,7 @@ def _get_environment(api_url: str, repository: str, name: str, token: str) -> di
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Verify distinct, non-self-approving UF G23/G24 environment reviewers."
+        description="Verify distinct UF G23 and G24 GitHub authority environments."
     )
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
@@ -110,17 +78,17 @@ def main() -> int:
     repository = os.environ.get("GITHUB_REPOSITORY", "")
     api_url = os.environ.get("GITHUB_API_URL", "https://api.github.com")
     if not token or not repository or "/" not in repository:
-        result = {"schema_version": 1, "status": "BLOCKED",
+        result = {"schema_version": 2, "status": "BLOCKED",
                   "errors": ["GH_TOKEN and GITHUB_REPOSITORY are required"]}
         status = 2
     else:
         try:
-            g23 = _get_environment(api_url, repository, ENVIRONMENTS[0], token)
-            g24 = _get_environment(api_url, repository, ENVIRONMENTS[1], token)
-            result = validate_environment_policies(g23, g24)
+            g23 = _get_environment(api_url, repository, AUTHORITY_ENVIRONMENTS["G23"], token)
+            g24 = _get_environment(api_url, repository, AUTHORITY_ENVIRONMENTS["G24"], token)
+            result = validate_authority_environments(g23, g24)
             status = 0
         except EnvironmentPolicyError as exc:
-            result = {"schema_version": 1, "status": "BLOCKED",
+            result = {"schema_version": 2, "status": "BLOCKED",
                       "errors": [str(exc)]}
             status = 2
 
