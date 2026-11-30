@@ -756,7 +756,7 @@ def _build() -> None:
         elif case_id == "MGL5-INF-0352":
             negative["ports"] = [70000]
             negative["scope"] = "0.0.0.0"
-            boundary["ports"] = [1]
+            boundary["ports"] = [49504]
         elif case_id == "MGL5-INF-0353":
             negative["password"] = "wrong"
             boundary["password"] = ""
