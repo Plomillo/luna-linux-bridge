@@ -956,7 +956,7 @@ _D08_SECURITY_SCHEMA = {
     "type": "object",
     "required": ["case_id", "variant", "fixture"],
     "properties": {
-        "case_id": {"type": "string", "pattern": "^MGL5-INF-03(5[1-9]|60)$"},
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-03(5[1-9]|6[0-5])$"},
         "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
         "fixture": {"type": "object"},
     },
