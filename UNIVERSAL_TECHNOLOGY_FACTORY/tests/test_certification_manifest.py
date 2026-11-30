@@ -20,6 +20,10 @@ class CertifiedBaselineManifestTests(unittest.TestCase):
         self.data["certification_status"] = "not_certified"
         self.assertTrue(any("must be certified" in e for e in validate_manifest(self.data)))
 
+    def test_unrecognized_release_commit_is_rejected(self) -> None:
+        self.data["certification_evidence"]["release_commit"] = "0" * 40
+        self.assertTrue(any("certified baseline identity" in e for e in validate_manifest(self.data)))
+
     def test_malformed_artifact_digest_is_rejected(self) -> None:
         self.data["certification_evidence"]["g24_certified_artifact"]["sha256"] = "bad"
         self.assertTrue(any("SHA-256 malformed" in e for e in validate_manifest(self.data)))
