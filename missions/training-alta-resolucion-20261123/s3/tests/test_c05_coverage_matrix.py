@@ -48,7 +48,7 @@ def test_coverage_matrix_identifies_missing_plan_and_control_reasons():
     assert by_id["MGL5-INF-0065"]["ready_for_execution"] is True
     assert by_id["MGL5-INF-0065"]["normal_capability"] == "apk_inventory"
     assert by_id["MGL5-INF-0069"]["ready_for_execution"] is True
-    assert by_id["MGL5-INF-0069"]["normal_capability"] == "zip_central_directory
+    assert by_id["MGL5-INF-0069"]["normal_capability"] == "zip_central_directory"
     assert by_id["MGL5-INF-0106"]["interpreter_status"] == "READY"
     assert by_id["MGL5-INF-0106"]["ready_for_execution"] is True
     assert "INTERPRETER_CANDIDATE_NOT_READY" not in by_id["MGL5-INF-0106"]["blockers"]
