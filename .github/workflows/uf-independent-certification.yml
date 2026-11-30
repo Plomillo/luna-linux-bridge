@@ -319,6 +319,12 @@ jobs:
           ref: ${{ vars.UF_G23_VALIDATOR_SOURCE_COMMIT }}
           path: trusted-validator
           persist-credentials: false
+      - name: Reverify distinct authority environments before G23 receipt attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \\
+            --output "$RUNNER_TEMP/uf-g23-attestation-environment-policy.json"
 
       - name: Download G23 and M17 evidence
         uses: actions/download-artifact@v4
