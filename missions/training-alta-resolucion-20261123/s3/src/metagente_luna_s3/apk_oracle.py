@@ -1,5 +1,6 @@
 """Independent reference checks for the INF-0065 APK inventory output."""
 from __future__ import annotations
+
 import hashlib
 import io
 import zipfile

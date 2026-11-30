@@ -1,5 +1,6 @@
 """Minimal APK ZIP inventory capability for source case INF-0065."""
 from __future__ import annotations
+
 import hashlib
 import io
 import zipfile
