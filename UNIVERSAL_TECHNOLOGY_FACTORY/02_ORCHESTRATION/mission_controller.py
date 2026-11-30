@@ -183,7 +183,7 @@ class MissionController:
             return self._derive()
 
     def set_condition_status(self, condition: str, status: str, evidence: str | None = None) -> dict[str, Any]:
-        if condition not in CONDITIONS or status not in {"IN_PROGRESS", "BLOCKED", "FAILED", "PASS", "REOPENED"}:
+        if condition not in CONDITIONS or status not in {"IN_PROGRESS", "BLOCKED", "FAILED", "AWAITING_VALIDATION", "PASS", "REOPENED"}:
             raise MissionError("invalid condition transition")
         with self._locked() as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
@@ -199,6 +199,8 @@ class MissionController:
             if status == "IN_PROGRESS" and index and state["conditions"][CONDITIONS[index-1]]["status"] != "PASS":
                 raise MissionError(f"{condition} execution gate closed: predecessor not PASS")
             if status == "PASS":
+                if current_status != "AWAITING_VALIDATION":
+                    raise MissionError("condition PASS requires prior AWAITING_VALIDATION")
                 if not evidence or not __import__("re").fullmatch(r"sha256:[0-9a-f]{64}", evidence):
                     raise MissionError("condition PASS requires SHA-256-bound checkpoint evidence")
                 tasks = state["conditions"][condition]["tasks"]
