@@ -59,6 +59,18 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertIn("authority-environment-policy.json", g23)
         self.assertNotIn("verify_uf_github_authority_environments.py", g23)
 
+    def test_g23_configuration_fails_before_trusted_checkout_or_candidate_execution(self):
+        g23 = self.section("  g23-independent-readback:", "  m17-verify:")
+        validation = g23.index("Validate G23 environment-scoped authority configuration")
+        checkout = g23.index("Checkout pinned trusted validator source")
+        download = g23.index("Download and authenticate exact producer artifact archive")
+        execution = g23.index("Execute read-only G23 against the exact run artifacts")
+        signing = g23.index("Obtain short-lived G23 KMS credentials through GitHub OIDC")
+        self.assertLess(validation, checkout)
+        self.assertLess(validation, download)
+        self.assertLess(validation, execution)
+        self.assertLess(validation, signing)
+
     def test_g24_configuration_is_validated_inside_distinct_bound_environment(self):
         g24 = self.section("  g24-independent-certification:")
         self.assertIn("environment: uf-g24-authority", g24)
