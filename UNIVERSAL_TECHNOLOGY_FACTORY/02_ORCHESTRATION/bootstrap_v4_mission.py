@@ -22,6 +22,7 @@ def main():
         raise SystemExit("source reconciliation missing or incorrectly opens C05 gate")
     m=MissionController(a.state_dir)
     state=m.initialize(str(a.plan),plan_sha)
+    state=m.recover_interrupted()
     # Existing forensic reconciliation is evidence of IN_PROGRESS, not PASS, for C01-C04.
     source_ref=str(a.source_reconciliation)
     current=m.status()
