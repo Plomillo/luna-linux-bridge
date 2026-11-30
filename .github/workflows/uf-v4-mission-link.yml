@@ -38,12 +38,19 @@ jobs:
             --output-dir "$OUT"
           echo "PACKET_DIR=$OUT" >> "$GITHUB_ENV"
           echo "PACKET_MANIFEST=$OUT/manifest.json" >> "$GITHUB_ENV"
+      - name: Read and hash normative sources and the complete tracked training corpus
+        run: |
+          set -Eeuo pipefail
+          SOURCE_REPORT="missions/training-alta-resolucion-20261123/s3/reports/V4_SOURCE_RECONCILIATION_${GITHUB_RUN_ID}.json"
+          python UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/reconcile_v4_sources.py --output "$SOURCE_REPORT"
+          echo "SOURCE_REPORT=$SOURCE_REPORT" >> "$GITHUB_ENV"
       - name: Bootstrap append-only C05-C26 mission queue
         run: |
           python UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/bootstrap_v4_mission.py \
             --plan missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md \
             --packet-manifest "$PACKET_MANIFEST" \
-            --state-dir UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4
+            --state-dir UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4 \\
+            --source-reconciliation "$SOURCE_REPORT"
       - name: Verify journal, snapshot, ordering and fail-closed C05 gate
         env:
           PYTHONPATH: UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
@@ -70,7 +77,7 @@ jobs:
           set -Eeuo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$PACKET_DIR" UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
+          git add "$PACKET_DIR" "$SOURCE_REPORT" UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
           if git diff --cached --quiet; then
             echo "No new append-only mission state to persist."
           else
