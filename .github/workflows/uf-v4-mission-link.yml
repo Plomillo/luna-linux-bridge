@@ -84,6 +84,18 @@ jobs:
             --plan missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md \
             --output "$VALIDATION_REPORT"
           echo "VALIDATION_REPORT=$VALIDATION_REPORT" >> "$GITHUB_ENV"
+      - name: Persist append-only mission journal and condition packets to this branch
+        run: |
+          set -Eeuo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$PACKET_DIR" "$SOURCE_REPORT" "$VALIDATION_REPORT" UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
+          if git diff --cached --quiet; then
+            echo "No new append-only mission state to persist."
+          else
+            git commit -m "chore(uf): persist V4 C05-C26 mission checkpoint"
+            git push origin "HEAD:${{ github.event.pull_request.head.ref || github.ref_name }}"
+          fi
       - name: Dispatch C05 worker only when persisted predecessor gates are PASS
         if: success()
         uses: actions/github-script@v7
@@ -109,15 +121,3 @@ jobs:
               ref
             });
             core.info("C05 worker dispatched from the persisted V4 queue.");
-      - name: Persist append-only mission journal and condition packets to this branch
-        run: |
-          set -Eeuo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$PACKET_DIR" "$SOURCE_REPORT" "$VALIDATION_REPORT" UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
-          if git diff --cached --quiet; then
-            echo "No new append-only mission state to persist."
-          else
-            git commit -m "chore(uf): persist V4 C05-C26 mission checkpoint"
-            git push origin "HEAD:${{ github.event.pull_request.head.ref || github.ref_name }}"
-          fi
