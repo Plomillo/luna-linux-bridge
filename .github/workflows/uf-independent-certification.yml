@@ -307,6 +307,18 @@ jobs:
       contents: read
       id-token: write
     steps:
+      - name: Validate G23 attestation authority configuration before checkout
+        env:
+          G23_ROLE_ARN: ${{ vars.UF_G23_AWS_ROLE_ARN }}
+          G23_KMS_KEY_ARN: ${{ vars.UF_G23_KMS_KEY_ARN }}
+          G23_SOURCE_COMMIT: ${{ vars.UF_G23_VALIDATOR_SOURCE_COMMIT }}
+          G23_TRUST_STORE_SHA256: ${{ vars.UF_G23_TRUST_STORE_SHA256 }}
+          AWS_REGION: ${{ vars.UF_AWS_REGION }}
+        run: |
+          set -euo pipefail
+          test -n "$G23_ROLE_ARN" && test -n "$G23_KMS_KEY_ARN" && test -n "$AWS_REGION"
+          [[ "$G23_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$G23_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
       - name: Checkout pinned trusted attestor
         uses: actions/checkout@v4
         with:
@@ -321,18 +333,9 @@ jobs:
           path: ${{ runner.temp }}/chain
           merge-multiple: true
 
-      - name: Validate G23 receipt-attestation environment before OIDC
-        env:
-          G23_ROLE_ARN: ${{ vars.UF_G23_AWS_ROLE_ARN }}
-          G23_KMS_KEY_ARN: ${{ vars.UF_G23_KMS_KEY_ARN }}
-          G23_TRUST_STORE_SHA256: ${{ vars.UF_G23_TRUST_STORE_SHA256 }}
-          AWS_REGION: ${{ vars.UF_AWS_REGION }}
+      - name: Verify G23 and M17 evidence before receipt attestation
         run: |
           set -euo pipefail
-          test -n "$G23_ROLE_ARN"
-          test -n "$G23_KMS_KEY_ARN"
-          test -n "$AWS_REGION"
-          [[ "$G23_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
           test -s "$RUNNER_TEMP/chain/uf-g23-readback-signed.json"
           test -s "$RUNNER_TEMP/chain/uf-g23-m17-trust-store.json"
           test -s "$RUNNER_TEMP/chain/uf-m17-verification-receipt.json"
@@ -376,6 +379,21 @@ jobs:
       contents: read
       id-token: write
     steps:
+      - name: Validate G24 authority configuration before checkout
+        env:
+          G24_ROLE_ARN: ${{ vars.UF_G24_AWS_ROLE_ARN }}
+          G24_KMS_KEY_ARN: ${{ vars.UF_G24_KMS_KEY_ARN }}
+          G24_KEY_ID: ${{ vars.UF_G24_KEY_ID }}
+          G24_AUTHORITY_ID: ${{ vars.UF_G24_AUTHORITY_ID }}
+          G24_SOURCE_COMMIT: ${{ vars.UF_G24_VALIDATOR_SOURCE_COMMIT }}
+          G24_TRUST_STORE_SHA256: ${{ vars.UF_G24_TRUST_STORE_SHA256 }}
+          AWS_REGION: ${{ vars.UF_AWS_REGION }}
+        run: |
+          set -euo pipefail
+          test -n "$G24_ROLE_ARN" && test -n "$G24_KMS_KEY_ARN" && test -n "$G24_KEY_ID"
+          test -n "$G24_AUTHORITY_ID" && test -n "$AWS_REGION"
+          [[ "$G24_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$G24_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
       - name: Checkout independently pinned trusted G24 authority tools
         uses: actions/checkout@v4
         with:
