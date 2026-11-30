@@ -19,7 +19,7 @@ ENGINE_IDS = tuple(sorted(ENGINE_SPECS))
 
 def run_engine_request(engine_id: str, request: Any) -> dict[str, Any]:
     """Execute exactly one independently selected engine from a JSON request."""
-    if engine_id not in ENGINE_SPECS:
+    if not isinstance(engine_id, str) or engine_id not in ENGINE_SPECS:
         raise EngineExecutionError(f"unknown engine identifier: {engine_id!r}")
     if not isinstance(request, dict):
         raise EngineExecutionError("request must be a JSON object")
