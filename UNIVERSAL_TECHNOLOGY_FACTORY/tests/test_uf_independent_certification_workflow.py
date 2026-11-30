@@ -46,7 +46,7 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
             self.assertIn("id-token: write", workflow)
             self.assertIn("attestations: write", workflow)
             self.assertIn("actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6", workflow)
-        self.assertIn("attestations: read", self.g23)
+        self.assertIn("attestations: write", self.g23)
         self.assertNotIn("administration:", self.g23 + self.g24)
 
     def test_g23_m17_g24_are_ordered_and_bound_to_exact_artifacts(self):
