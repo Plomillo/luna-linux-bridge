@@ -45,9 +45,9 @@ CASES.extend([
 ])
 
 CASES.extend([
-    _case(375, {"dependencies": [{"name": "lib-crypto", "version": "1.0.0"}],
-                "advisories": [{"package": "lib-crypto", "vulnerable_versions": ["1.0.0"],
-                                "cve": "CVE-2026-0375", "database": "MGL5-SYNTHETIC-ADVISORY-2026-01"}]}),
+    _case(375, {"dependencies": [{"name": "log4j-core", "version": "2.14.1"}],
+                "advisories": [{"package": "log4j-core", "vulnerable_versions": ["2.14.1"],
+                                "cve": "CVE-2021-44228", "database": "NVD-CVE-2021-44228-static-fixture-snapshot"}]}),
     _case(376, {"requirements": ["lib-alpha>=1.0", "lib-beta==2.1.0"]}),
     _case(377, {"manifest": {"lib-alpha": "1.2.3", "lib-beta": "2.0.0"},
                 "lockfile": {"lib-alpha": "1.2.3", "lib-beta": "1.9.0"}}),
