@@ -133,7 +133,7 @@ def _security_probe(case_id: str, variant: str, fixture: dict) -> dict:
     if case_id == "MGL5-INF-0365":
         import re
         raw = str(fixture.get("log", ""))
-        redacted = re.sub(r"(?i)(token\\s*[=:]\\s*)[^\\s,;]+", r"\\1[REDACTED]", raw)
+        redacted = re.sub(r"(?i)(token\s*[=:]\s*)[^\s,;]+", r"\1[REDACTED]", raw)
         token = str(fixture.get("token", ""))
         return {"case_id": case_id, "redacted_log": redacted,
                 "token_present": bool(token and token in redacted),
