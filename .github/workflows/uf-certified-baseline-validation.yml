@@ -1,0 +1,33 @@
+name: UF certified-baseline manifest validation
+on:
+  push:
+    branches: [plan/uf-c05-c26-master-20261130]
+    paths:
+      - "UNIVERSAL_TECHNOLOGY_FACTORY/uf.manifest.json"
+      - "UNIVERSAL_TECHNOLOGY_FACTORY/validate_certification_manifest.py"
+      - "UNIVERSAL_TECHNOLOGY_FACTORY/tests/test_certification_manifest.py"
+      - ".github/workflows/uf-certified-baseline-validation.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "UNIVERSAL_TECHNOLOGY_FACTORY/uf.manifest.json"
+      - "UNIVERSAL_TECHNOLOGY_FACTORY/validate_certification_manifest.py"
+      - "UNIVERSAL_TECHNOLOGY_FACTORY/tests/test_certification_manifest.py"
+      - ".github/workflows/uf-certified-baseline-validation.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  certify-manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate certified baseline evidence binding
+        run: python UNIVERSAL_TECHNOLOGY_FACTORY/validate_certification_manifest.py
+      - name: Test fail-closed certification scope and state separation
+        env:
+          PYTHONPATH: UNIVERSAL_TECHNOLOGY_FACTORY
+        run: python -m unittest UNIVERSAL_TECHNOLOGY_FACTORY/tests/test_certification_manifest.py -v
