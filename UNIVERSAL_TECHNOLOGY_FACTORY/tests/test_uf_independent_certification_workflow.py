@@ -62,6 +62,9 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
     def test_g24_configuration_is_validated_inside_distinct_bound_environment(self):
         g24 = self.section("  g24-independent-certification:")
         self.assertIn("environment: uf-g24-authority", g24)
+        self.assertIn("Validate G24 authority configuration before checkout", g24)
+        self.assertLess(g24.index("Validate G24 authority configuration before checkout"),
+                        g24.index("Checkout independently pinned trusted G24 authority tools"))
         self.assertIn("Validate G24 environment-scoped authority configuration", g24)
         for key in ("UF_G24_AWS_ROLE_ARN", "UF_G24_KMS_KEY_ARN", "UF_G24_KEY_ID",
                     "UF_G24_AUTHORITY_ID", "UF_G24_VALIDATOR_SOURCE_COMMIT",
@@ -93,12 +96,14 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         attestor = self.section("  g23-receipt-attestation:", "  g24-independent-certification:")
         self.assertIn("needs: [g23-independent-readback, m17-verify]", attestor)
         self.assertIn("environment: uf-g23-authority", attestor)
-        self.assertIn("Validate G23 receipt-attestation environment before OIDC", attestor)
+        self.assertIn("Validate G23 attestation authority configuration before checkout", attestor)
         self.assertIn("G23_ROLE_ARN", attestor)
         self.assertIn("G23_KMS_KEY_ARN", attestor)
         self.assertIn("G23_TRUST_STORE_SHA256", attestor)
         self.assertIn('test -s "$RUNNER_TEMP/chain/uf-m17-verification-receipt.json"', attestor)
-        self.assertLess(attestor.index("Validate G23 receipt-attestation environment before OIDC"),
+        self.assertLess(attestor.index("Validate G23 attestation authority configuration before checkout"),
+                        attestor.index("Checkout pinned trusted attestor"))
+        self.assertLess(attestor.index("Verify G23 and M17 evidence before receipt attestation"),
                         attestor.index("Obtain short-lived G23 KMS credentials through GitHub OIDC"))
         self.assertIn("attest_uf_m17_receipt.py", attestor)
 
