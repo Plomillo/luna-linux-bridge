@@ -9,7 +9,10 @@ import re
 from pathlib import Path
 from typing import Any
 
-from tools.verify_github_artifact_attestation import verify_github_artifact_attestation
+try:
+    from tools.verify_github_artifact_attestation import verify_github_artifact_attestation
+except ModuleNotFoundError:
+    from verify_github_artifact_attestation import verify_github_artifact_attestation
 
 
 class G24ReviewError(ValueError):
