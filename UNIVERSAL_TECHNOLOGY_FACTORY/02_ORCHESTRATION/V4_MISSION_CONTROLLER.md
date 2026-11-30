@@ -38,6 +38,6 @@ The mission controller records each packet compilation and each current-generati
 
 The V4 link validation covers the exact source-plan binding, 22 ordered condition packets, 22 M03 preparation DAG receipts, M07/M14/M18 results, the hash-chained persistent journal, and the C01-C04/C05-C26 fail-closed gates.
 
-This does **not** certify C05 or any later condition. The historical C05 run #46523281622 executed 163 cases and left 837 NOT_RUN; it remains a failed/partial historical attempt. The existing C05 worker is gated by the persisted C01-C04 PASS state.
+This does **not** certify C05 or any later condition. The historical C05 run #46523281622 executed 163 cases and left 837 NOT_RUN; it remains a failed/partial historical attempt. Its evidence is preserved and is not silently promoted to current C05 PASS. The C05 worker is gated by the persisted C01-C04 PASS state and now refuses to execute any Docker case unless the plan compiler has all 1,000 source-bound plans with both controls. This prevents rerunning the 163 historical cases as false progress while the 837-case plan gap remains.
 
 The C06-C26 condition-execution workers are not yet registered as executable workflow adapters. Their preparation DAGs are complete, but no dispatcher may claim that condition work has executed until a real worker is implemented and validated for that condition. The mission controller will fail closed rather than dispatch a placeholder.
