@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import difflib
 import json
 import re
 import socket
@@ -352,6 +353,51 @@ def _security_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 "direct_count": sum(1 for item in components if item.get("direct") is True),
                 "transitive_count": sum(1 for item in components if item.get("direct") is not True),
                 "serialization_sha256": hashlib.sha256(json.dumps(bom, sort_keys=True, separators=(",", ":")).encode()).hexdigest()}
+
+
+    if case_id == "MGL5-INF-0375":
+        dependencies = fixture.get("dependencies", [])
+        advisories = fixture.get("advisories", [])
+        findings = []
+        for dependency in dependencies:
+            for advisory in advisories:
+                if (dependency.get("name") == advisory.get("package")
+                        and dependency.get("version") in advisory.get("vulnerable_versions", [])):
+                    findings.append({"package": dependency["name"], "version": dependency["version"],
+                                     "cve": advisory["cve"], "database": advisory["database"]})
+        return {"case_id": case_id, "scanned_count": len(dependencies), "findings": findings,
+                "database_referenced": all(bool(item.get("database")) for item in findings),
+                "install_attempted": False}
+    if case_id == "MGL5-INF-0376":
+        requirements = fixture.get("requirements", [])
+        unpinned = []
+        for requirement in requirements:
+            value = str(requirement).strip()
+            if "==" not in value or value.endswith(".*"):
+                unpinned.append(value)
+        return {"case_id": case_id, "requirements": requirements, "unpinned": unpinned,
+                "reproducible": not unpinned, "risk_reported": bool(unpinned)}
+    if case_id == "MGL5-INF-0377":
+        manifest = fixture.get("manifest", {})
+        lockfile = fixture.get("lockfile", {})
+        mismatches = [{"package": name, "manifest_version": version,
+                       "lockfile_version": lockfile.get(name)}
+                      for name, version in sorted(manifest.items()) if lockfile.get(name) != version]
+        extras = sorted(set(lockfile) - set(manifest))
+        return {"case_id": case_id, "mismatches": mismatches, "lockfile_only": extras,
+                "aligned": not mismatches and not extras, "reproducible": not mismatches and not extras,
+                "build_claim_allowed": not mismatches and not extras}
+    if case_id == "MGL5-INF-0378":
+        candidate = str(fixture.get("candidate", ""))
+        known = [str(item) for item in fixture.get("known_packages", [])]
+        matches = [(name, difflib.SequenceMatcher(None, candidate.lower(), name.lower()).ratio())
+                   for name in known if name.lower() != candidate.lower()]
+        matches.sort(key=lambda item: (-item[1], item[0]))
+        closest = matches[0] if matches else (None, 0.0)
+        flagged = closest[1] >= float(fixture.get("similarity_threshold", 0.8))
+        return {"case_id": case_id, "candidate": candidate, "closest_package": closest[0],
+                "similarity": closest[1], "threshold": float(fixture.get("similarity_threshold", 0.8)),
+                "typosquatting_suspected": flagged, "install_attempted": False}
 
     return {"rejected": True, "reason": "case_not_implemented"}
 
