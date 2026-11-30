@@ -69,6 +69,17 @@ def _source_record(case_id: str, source: bytes, text: str, lines: list[bytes]) -
     return metadata, excerpt
 
 
+
+def _find_control_catalog_line(control_lines: list[str], case_id: str, kind: str) -> int | None:
+    """Find a declared control independent of harmless Python whitespace."""
+    pattern = re.compile(
+        rf'_add\\(\\s*"{re.escape(case_id)}"\\s*,\\s*"{re.escape(kind)}"\\s*,'
+    )
+    return next(
+        (number for number, line in enumerate(control_lines, start=1) if pattern.search(line)),
+        None,
+    )
+
 def compile_plans() -> tuple[list[dict], dict]:
     source = SOURCE_PATH.read_bytes()
     text = source.decode("utf-8")
@@ -113,11 +124,7 @@ def compile_plans() -> tuple[list[dict], dict]:
             control = controls[kind]
             if not isinstance(control.get("arguments"), dict) or not isinstance(control.get("expect"), str):
                 raise ValueError(f"incomplete {kind} control: {case_id}")
-            catalog_line = next(
-                (number for number, line in enumerate(control_lines, start=1)
-                 if f'_add("{case_id}", "{kind}",' in line),
-                None,
-            )
+            catalog_line = _find_control_catalog_line(control_lines, case_id, kind)
             if catalog_line is None:
                 raise ValueError(f"control source line missing: {case_id}:{kind}")
             expect = control["expect"]
