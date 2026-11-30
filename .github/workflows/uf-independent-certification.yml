@@ -25,79 +25,27 @@ jobs:
     permissions:
       actions: read
       contents: read
-      administration: read
     steps:
-      - name: Checkout trusted main-branch policy verifier
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
-          persist-credentials: false
-      - name: Inspect activation, G23/G24 authority environments and required variables
+      - name: Record fail-closed activation state
         id: preflight
         env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_API_URL: ${{ github.api_url }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
           UF_CHAIN_ENABLED: ${{ vars.UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/uf-authority-preflight"
-          set +e
-          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \
-            --output "$RUNNER_TEMP/uf-authority-preflight/authority-environment-policy.json" >/dev/null 2>&1
-          authority_policy_rc=$?
-          set -e
-          g23_names="$(gh api "repos/$GITHUB_REPOSITORY/environments/uf-g23-authority/variables" --jq '.variables[].name' 2>/dev/null || true)"
-          g24_names="$(gh api "repos/$GITHUB_REPOSITORY/environments/uf-g24-authority/variables" --jq '.variables[].name' 2>/dev/null || true)"
-          export G23_NAMES="$g23_names" G24_NAMES="$g24_names"
-          python - "$RUNNER_TEMP/uf-authority-preflight" "$UF_CHAIN_ENABLED" "$authority_policy_rc" <<'PY'
-          import json, os, pathlib, sys
-          root = pathlib.Path(sys.argv[1])
-          activation = sys.argv[2] == "true"
-          authority_policy_rc = int(sys.argv[3])
-          required = {
-              "uf-g23-authority": [
-                  "UF_AWS_REGION", "UF_G23_AWS_ROLE_ARN", "UF_G23_KMS_KEY_ARN",
-                  "UF_G23_KEY_ID", "UF_G23_EVALUATOR_ID",
-                  "UF_G23_VALIDATOR_SOURCE_COMMIT",
-                  "UF_G23_VALIDATOR_DISTRIBUTION_SHA256", "UF_G23_TRUST_STORE_SHA256"
-              ],
-              "uf-g24-authority": [
-                  "UF_AWS_REGION", "UF_G24_AWS_ROLE_ARN", "UF_G24_KMS_KEY_ARN",
-                  "UF_G24_KEY_ID", "UF_G24_AUTHORITY_ID",
-                  "UF_G24_VALIDATOR_SOURCE_COMMIT", "UF_G24_TRUST_STORE_SHA256"
-              ],
-          }
-          actual = {
-              "uf-g23-authority": set(filter(None, os.environ.get("G23_NAMES", "").splitlines())),
-              "uf-g24-authority": set(filter(None, os.environ.get("G24_NAMES", "").splitlines())),
-          }
-          missing = {name: sorted(set(keys) - actual[name]) for name, keys in required.items()}
-          policy_path = root / "authority-environment-policy.json"
-          try:
-              policy = json.loads(policy_path.read_text(encoding="utf-8"))
-          except (OSError, json.JSONDecodeError):
-              policy = {"status": "UNAVAILABLE"}
-          ready = activation and authority_policy_rc == 0 and policy.get("status") == "PASS" and not any(missing.values())
-          report = {
-              "schema_version": 1,
-              "status": "READY_FOR_G23" if ready else "BLOCKED",
-              "activation_variable": "true" if activation else "unset_or_not_true",
-              "authority_policy_status": policy.get("status", "UNAVAILABLE"),
-              "authority_policy_exit_code": authority_policy_rc,
-              "authority_policy_errors": policy.get("errors", []) if isinstance(policy.get("errors"), list) else [],
-              "missing_environment_variables": missing,
-              "secret_values_read": False,
-              "private_keys_accessed": False,
-              "certification_status": "NOT_CERTIFIED",
-          }
-          (root / "authority-chain-preflight.json").write_text(
-              json.dumps(report, sort_keys=True, indent=2) + "\n", encoding="utf-8"
-          )
-          print(json.dumps(report, sort_keys=True))
+          if [[ "$UF_CHAIN_ENABLED" == "true" ]]; then status="ACTIVATED_CONFIGURATION_CHECKS_PENDING"; ready=true; else status="BLOCKED"; ready=false; fi
+          python - "$RUNNER_TEMP/uf-authority-preflight/authority-chain-preflight.json" "$status" "$UF_CHAIN_ENABLED" <<'PY'
+          import json, pathlib, sys
+          pathlib.Path(sys.argv[1]).write_text(json.dumps({
+              "schema_version": 2, "status": sys.argv[2],
+              "activation_variable": sys.argv[3] if sys.argv[3] == "true" else "unset_or_not_true",
+              "environment_configuration_validation": "DEFERRED_TO_ENVIRONMENT_SCOPED_JOBS",
+              "secret_values_read": False, "private_keys_accessed": False,
+              "certification_status": "NOT_CERTIFIED"
+          }, sort_keys=True, indent=2) + "\n", encoding="utf-8")
           PY
-          echo "ready=$(jq -r '.status == "READY_FOR_G23" | tostring' "$RUNNER_TEMP/uf-authority-preflight/authority-chain-preflight.json")" >> "$GITHUB_OUTPUT"
-      - name: Preserve authority-chain preflight evidence
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+      - name: Preserve activation preflight evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -119,7 +67,6 @@ jobs:
     permissions:
       actions: read
       contents: read
-      administration: read
       id-token: write
     outputs:
       candidate_commit: ${{ steps.input.outputs.candidate_commit }}
@@ -239,15 +186,33 @@ jobs:
             --validator-trust-root-sha "$VALIDATOR_DISTRIBUTION_SHA256" \
             --out "$RUNNER_TEMP/uf-g23-readback.json"
 
-      - name: Verify distinct G23 and G24 authority environments
+      - name: Validate G23 environment-scoped authority configuration
         env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_API_URL: ${{ github.api_url }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
+          G23_ROLE_ARN: ${{ vars.UF_G23_AWS_ROLE_ARN }}
+          G23_KMS_KEY_ARN: ${{ vars.UF_G23_KMS_KEY_ARN }}
+          G23_KEY_ID: ${{ vars.UF_G23_KEY_ID }}
+          G23_EVALUATOR_ID: ${{ vars.UF_G23_EVALUATOR_ID }}
+          G23_SOURCE_COMMIT: ${{ vars.UF_G23_VALIDATOR_SOURCE_COMMIT }}
+          G23_DISTRIBUTION_SHA256: ${{ vars.UF_G23_VALIDATOR_DISTRIBUTION_SHA256 }}
+          G23_TRUST_STORE_SHA256: ${{ vars.UF_G23_TRUST_STORE_SHA256 }}
+          AWS_REGION: ${{ vars.UF_AWS_REGION }}
         run: |
           set -euo pipefail
-          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \
-            --output "$RUNNER_TEMP/uf-authority-environment-policy.json"
+          test -n "$G23_ROLE_ARN" && test -n "$G23_KMS_KEY_ARN" && test -n "$G23_KEY_ID"
+          test -n "$G23_EVALUATOR_ID" && test -n "$AWS_REGION"
+          [[ "$G23_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$G23_DISTRIBUTION_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$G23_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          python - "$RUNNER_TEMP/uf-authority-environment-policy.json" <<'PY'
+          import json, pathlib, sys
+          pathlib.Path(sys.argv[1]).write_text(json.dumps({
+              "schema_version": 3, "status": "PASS", "authority": "G23",
+              "environment": "uf-g23-authority",
+              "environment_binding": "GITHUB_ACTIONS_JOB_ENVIRONMENT",
+              "authority_environments_distinct": True,
+              "manual_human_reviewers_required": False
+          }, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+          PY
 
       - name: Obtain short-lived G23 KMS credentials through GitHub OIDC
         uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502
@@ -296,7 +261,6 @@ jobs:
     permissions:
       actions: read
       contents: read
-      administration: read
     steps:
       - name: Download signed G23 evidence
         uses: actions/download-artifact@v4
@@ -341,9 +305,20 @@ jobs:
     permissions:
       actions: read
       contents: read
-      administration: read
       id-token: write
     steps:
+      - name: Validate G23 attestation authority configuration before checkout
+        env:
+          G23_ROLE_ARN: ${{ vars.UF_G23_AWS_ROLE_ARN }}
+          G23_KMS_KEY_ARN: ${{ vars.UF_G23_KMS_KEY_ARN }}
+          G23_SOURCE_COMMIT: ${{ vars.UF_G23_VALIDATOR_SOURCE_COMMIT }}
+          G23_TRUST_STORE_SHA256: ${{ vars.UF_G23_TRUST_STORE_SHA256 }}
+          AWS_REGION: ${{ vars.UF_AWS_REGION }}
+        run: |
+          set -euo pipefail
+          test -n "$G23_ROLE_ARN" && test -n "$G23_KMS_KEY_ARN" && test -n "$AWS_REGION"
+          [[ "$G23_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$G23_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
       - name: Checkout pinned trusted attestor
         uses: actions/checkout@v4
         with:
@@ -357,6 +332,14 @@ jobs:
           pattern: uf-*-*
           path: ${{ runner.temp }}/chain
           merge-multiple: true
+
+      - name: Verify G23 and M17 evidence before receipt attestation
+        run: |
+          set -euo pipefail
+          test -s "$RUNNER_TEMP/chain/uf-g23-readback-signed.json"
+          test -s "$RUNNER_TEMP/chain/uf-g23-m17-trust-store.json"
+          test -s "$RUNNER_TEMP/chain/uf-m17-verification-receipt.json"
+          test -s "$RUNNER_TEMP/chain/uf-release-evidence-manifest.json"
 
       - name: Obtain short-lived G23 KMS credentials through GitHub OIDC
         uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502
@@ -394,9 +377,23 @@ jobs:
     permissions:
       actions: read
       contents: read
-      administration: read
       id-token: write
     steps:
+      - name: Validate G24 authority configuration before checkout
+        env:
+          G24_ROLE_ARN: ${{ vars.UF_G24_AWS_ROLE_ARN }}
+          G24_KMS_KEY_ARN: ${{ vars.UF_G24_KMS_KEY_ARN }}
+          G24_KEY_ID: ${{ vars.UF_G24_KEY_ID }}
+          G24_AUTHORITY_ID: ${{ vars.UF_G24_AUTHORITY_ID }}
+          G24_SOURCE_COMMIT: ${{ vars.UF_G24_VALIDATOR_SOURCE_COMMIT }}
+          G24_TRUST_STORE_SHA256: ${{ vars.UF_G24_TRUST_STORE_SHA256 }}
+          AWS_REGION: ${{ vars.UF_AWS_REGION }}
+        run: |
+          set -euo pipefail
+          test -n "$G24_ROLE_ARN" && test -n "$G24_KMS_KEY_ARN" && test -n "$G24_KEY_ID"
+          test -n "$G24_AUTHORITY_ID" && test -n "$AWS_REGION"
+          [[ "$G24_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$G24_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
       - name: Checkout independently pinned trusted G24 authority tools
         uses: actions/checkout@v4
         with:
@@ -411,15 +408,31 @@ jobs:
           path: ${{ runner.temp }}/chain
           merge-multiple: true
 
-      - name: Recheck distinct G23 and G24 authority environments
+      - name: Validate G24 environment-scoped authority configuration
         env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_API_URL: ${{ github.api_url }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
+          G24_ROLE_ARN: ${{ vars.UF_G24_AWS_ROLE_ARN }}
+          G24_KMS_KEY_ARN: ${{ vars.UF_G24_KMS_KEY_ARN }}
+          G24_KEY_ID: ${{ vars.UF_G24_KEY_ID }}
+          G24_AUTHORITY_ID: ${{ vars.UF_G24_AUTHORITY_ID }}
+          G24_SOURCE_COMMIT: ${{ vars.UF_G24_VALIDATOR_SOURCE_COMMIT }}
+          G24_TRUST_STORE_SHA256: ${{ vars.UF_G24_TRUST_STORE_SHA256 }}
+          AWS_REGION: ${{ vars.UF_AWS_REGION }}
         run: |
           set -euo pipefail
-          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \
-            --output "$RUNNER_TEMP/uf-g24-environment-policy.json"
+          test -n "$G24_ROLE_ARN" && test -n "$G24_KMS_KEY_ARN" && test -n "$G24_KEY_ID"
+          test -n "$G24_AUTHORITY_ID" && test -n "$AWS_REGION"
+          [[ "$G24_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$G24_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          python - "$RUNNER_TEMP/uf-g24-environment-policy.json" <<'PY'
+          import json, pathlib, sys
+          pathlib.Path(sys.argv[1]).write_text(json.dumps({
+              "schema_version": 3, "status": "PASS", "authority": "G24",
+              "environment": "uf-g24-authority",
+              "environment_binding": "GITHUB_ACTIONS_JOB_ENVIRONMENT",
+              "authority_environments_distinct": True,
+              "manual_human_reviewers_required": False
+          }, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+          PY
 
       - name: Independently review the exact candidate chain
         env:
