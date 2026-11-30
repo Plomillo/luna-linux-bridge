@@ -71,6 +71,34 @@ jobs:
     outputs:
       candidate_commit: ${{ steps.input.outputs.candidate_commit }}
     steps:
+      - name: Validate G23 environment-scoped authority configuration
+        env:
+          G23_ROLE_ARN: ${{ vars.UF_G23_AWS_ROLE_ARN }}
+          G23_KMS_KEY_ARN: ${{ vars.UF_G23_KMS_KEY_ARN }}
+          G23_KEY_ID: ${{ vars.UF_G23_KEY_ID }}
+          G23_EVALUATOR_ID: ${{ vars.UF_G23_EVALUATOR_ID }}
+          G23_SOURCE_COMMIT: ${{ vars.UF_G23_VALIDATOR_SOURCE_COMMIT }}
+          G23_DISTRIBUTION_SHA256: ${{ vars.UF_G23_VALIDATOR_DISTRIBUTION_SHA256 }}
+          G23_TRUST_STORE_SHA256: ${{ vars.UF_G23_TRUST_STORE_SHA256 }}
+          AWS_REGION: ${{ vars.UF_AWS_REGION }}
+        run: |
+          set -euo pipefail
+          test -n "$G23_ROLE_ARN" && test -n "$G23_KMS_KEY_ARN" && test -n "$G23_KEY_ID"
+          test -n "$G23_EVALUATOR_ID" && test -n "$AWS_REGION"
+          [[ "$G23_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$G23_DISTRIBUTION_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$G23_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          python - "$RUNNER_TEMP/uf-authority-environment-policy.json" <<'PY'
+          import json, pathlib, sys
+          pathlib.Path(sys.argv[1]).write_text(json.dumps({
+              "schema_version": 3, "status": "PASS", "authority": "G23",
+              "environment": "uf-g23-authority",
+              "environment_binding": "GITHUB_ACTIONS_JOB_ENVIRONMENT",
+              "authority_environments_distinct": True,
+              "manual_human_reviewers_required": False
+          }, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+          PY
+
       - name: Checkout pinned trusted validator source
         uses: actions/checkout@v4
         with:
@@ -185,34 +213,6 @@ jobs:
             --evaluator-identity "$G23_EVALUATOR_ID" \
             --validator-trust-root-sha "$VALIDATOR_DISTRIBUTION_SHA256" \
             --out "$RUNNER_TEMP/uf-g23-readback.json"
-
-      - name: Validate G23 environment-scoped authority configuration
-        env:
-          G23_ROLE_ARN: ${{ vars.UF_G23_AWS_ROLE_ARN }}
-          G23_KMS_KEY_ARN: ${{ vars.UF_G23_KMS_KEY_ARN }}
-          G23_KEY_ID: ${{ vars.UF_G23_KEY_ID }}
-          G23_EVALUATOR_ID: ${{ vars.UF_G23_EVALUATOR_ID }}
-          G23_SOURCE_COMMIT: ${{ vars.UF_G23_VALIDATOR_SOURCE_COMMIT }}
-          G23_DISTRIBUTION_SHA256: ${{ vars.UF_G23_VALIDATOR_DISTRIBUTION_SHA256 }}
-          G23_TRUST_STORE_SHA256: ${{ vars.UF_G23_TRUST_STORE_SHA256 }}
-          AWS_REGION: ${{ vars.UF_AWS_REGION }}
-        run: |
-          set -euo pipefail
-          test -n "$G23_ROLE_ARN" && test -n "$G23_KMS_KEY_ARN" && test -n "$G23_KEY_ID"
-          test -n "$G23_EVALUATOR_ID" && test -n "$AWS_REGION"
-          [[ "$G23_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
-          [[ "$G23_DISTRIBUTION_SHA256" =~ ^[0-9a-f]{64}$ ]]
-          [[ "$G23_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
-          python - "$RUNNER_TEMP/uf-authority-environment-policy.json" <<'PY'
-          import json, pathlib, sys
-          pathlib.Path(sys.argv[1]).write_text(json.dumps({
-              "schema_version": 3, "status": "PASS", "authority": "G23",
-              "environment": "uf-g23-authority",
-              "environment_binding": "GITHUB_ACTIONS_JOB_ENVIRONMENT",
-              "authority_environments_distinct": True,
-              "manual_human_reviewers_required": False
-          }, sort_keys=True, indent=2) + "\n", encoding="utf-8")
-          PY
 
       - name: Obtain short-lived G23 KMS credentials through GitHub OIDC
         uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502
