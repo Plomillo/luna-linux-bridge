@@ -39,6 +39,16 @@ jobs:
             --output-dir "$OUT"
           echo "PACKET_DIR=$OUT" >> "$GITHUB_ENV"
           echo "PACKET_MANIFEST=$OUT/manifest.json" >> "$GITHUB_ENV"
+      - name: Execute 22 anticipatory preparation DAGs through UF M03
+        run: |
+          set -Eeuo pipefail
+          OUT="missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_${GITHUB_RUN_ID}"
+          PLAN_SHA="$(python -c 'import json,os; print(json.load(open(os.environ["PACKET_MANIFEST"]))["plan_sha256"])')"
+          python UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/execute_v4_preparation_dags.py \
+            --packet-dir "$PACKET_DIR" \
+            --plan-sha256 "$PLAN_SHA" \
+            --output-dir "$OUT"
+          echo "PREPARATION_DIR=$OUT" >> "$GITHUB_ENV"
       - name: Read and hash normative sources and the complete tracked training corpus
         run: |
           set -Eeuo pipefail
@@ -80,7 +90,8 @@ jobs:
           python UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/independent_validate_v4_link.py \
             --state-dir UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4 \
             --packet-dir "$PACKET_DIR" \
-            --source-report "$SOURCE_REPORT" \
+            --source-report "$SOURCE_REPORT" \\
+            --preparation-dir "$PREPARATION_DIR" \\
             --plan missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md \
             --output "$VALIDATION_REPORT"
           echo "VALIDATION_REPORT=$VALIDATION_REPORT" >> "$GITHUB_ENV"
@@ -89,7 +100,7 @@ jobs:
           set -Eeuo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$PACKET_DIR" "$SOURCE_REPORT" "$VALIDATION_REPORT" UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
+          git add "$PACKET_DIR" "$PREPARATION_DIR" "$SOURCE_REPORT" "$VALIDATION_REPORT" UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
           if git diff --cached --quiet; then
             echo "No new append-only mission state to persist."
           else
