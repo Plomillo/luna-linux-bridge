@@ -6,7 +6,7 @@ import hmac
 import json
 
 
-def security_probe(case_id: str, variant: str, fixture: dict) -> dict:
+def _security_probe(case_id: str, variant: str, fixture: dict) -> dict:
     if not isinstance(fixture, dict):
         return {"rejected": True, "reason": "fixture_must_be_object"}
     if variant not in {"normal", "negative", "boundary"}:
@@ -88,3 +88,9 @@ def security_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 "new_session_authorized": rotated,
                 "distinct_identifiers": old != new}
     return {"rejected": True, "reason": "case_not_implemented"}
+
+
+def security_probe(case_id: str, variant: str, fixture: dict) -> dict:
+    observed = _security_probe(case_id, variant, fixture)
+    observed["variant"] = variant
+    return observed
