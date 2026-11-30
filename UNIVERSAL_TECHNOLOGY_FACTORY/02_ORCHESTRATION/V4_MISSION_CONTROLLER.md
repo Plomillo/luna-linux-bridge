@@ -12,7 +12,7 @@
 
 The mission workflow compiles all 22 V4 condition sections (C05-C26) into immutable, hash-bound packets. It then executes one preparation DAG per condition through the real UF M03 runtime, using M07 default-deny policy evaluation, M18 evidence/telemetry aggregation, and M14 packet-integrity validation.
 
-These 22 DAGs are **preparation operations**, not execution of the conditions themselves. Their receipts are bound to the parent V4 mission and exact V4 plan hash. They do not open condition gates or grant certification.
+These 22 DAGs are **preparation operations**, not execution of the conditions themselves. Their receipts are bound to the parent V4 mission and exact V4 plan hash. They validate packet integrity, M07 default-deny policy, M18 evidence provenance and M14 acceptance-evidence integrity. They do not yet execute the V4 M01→M02 condition-specific task decomposition; that remains a separate pending integration. They do not open condition gates or grant certification.
 
 The mission controller records each packet compilation and each current-generation M03 preparation receipt as a task. An EXECUTE task is not schedulable until its corresponding preparation task is PASS.
 
