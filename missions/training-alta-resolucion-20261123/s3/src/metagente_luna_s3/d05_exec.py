@@ -1252,7 +1252,7 @@ except MemoryError:
 def _mount_namespace_probe(variant: str) -> dict:
     """Compare the restricted worker mount namespace with its recorded host-runner namespace."""
     current = os.readlink("/proc/self/ns/mnt")
-    host_namespace = os.environ.get("MGL5_HOST_MNT_NS")
+    host_namespace = fixture.get("host_namespace_override", os.environ.get("MGL5_HOST_MNT_NS"))
     valid_host = isinstance(host_namespace, str) and bool(re.fullmatch(r"mnt:\[\d+\]", host_namespace))
     different = valid_host and current != host_namespace
     if variant == "boundary":
