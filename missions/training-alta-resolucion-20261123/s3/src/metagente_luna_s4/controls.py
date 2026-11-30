@@ -1748,6 +1748,13 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         if case_id == "MGL5-INF-0358": return observed.get("valid_signature") is (variant == "boundary") and observed.get("altered_payload_accepted") is False
         if case_id == "MGL5-INF-0359": return observed.get("accepted") is (variant == "boundary")
         if case_id == "MGL5-INF-0360": return observed.get("rotated") is (variant == "boundary")
+
+        if case_id == "MGL5-INF-0361": return observed.get("server_authorized") is (variant == "boundary")
+        if case_id == "MGL5-INF-0362": return observed.get("authorized") is (variant == "boundary") and observed.get("data_returned") is (variant == "boundary")
+        if case_id == "MGL5-INF-0363": return observed.get("task_completed") is (variant == "boundary") and observed.get("write_permission") is False
+        if case_id == "MGL5-INF-0364": return len(observed.get("findings", [])) == (1 if variant == "boundary" else 0) and observed.get("secret_values_exposed") is False
+        if case_id == "MGL5-INF-0365": return observed.get("token_present") is False and observed.get("redaction_marker_present") is (variant == "negative")
+
     return False
 
 
