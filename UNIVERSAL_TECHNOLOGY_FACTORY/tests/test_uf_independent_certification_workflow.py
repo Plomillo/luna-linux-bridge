@@ -1,7 +1,13 @@
 from __future__ import annotations
 
 import re
+import stat
+import subprocess
+import sys
+import tempfile
+import textwrap
 import unittest
+import zipfile
 from pathlib import Path
 
 
@@ -120,6 +126,148 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
 
     def test_producer_workflow_still_targets_main(self):
         self.assertIn("  push:\n    branches:\n      - main", self.producer)
+
+
+    def test_g23_bundle_unpack_heredoc_is_valid_python(self):
+        unpack = self.section(
+            "- name: Safely unpack the evidence bundle as data",
+            "- name: Bind candidate to the completed producer run",
+        )
+        match = re.search(r"<<'PY'\n(?P<script>.*?)\n\s+PY(?:\n|$)", unpack, re.DOTALL)
+        self.assertIsNotNone(match, "G23 bundle-unpack Python heredoc must exist")
+        script = textwrap.dedent(match.group("script"))
+        compile(script, "g23_bundle_unpack.py", "exec")
+        self.assertIn("chr(92) in item.filename", script)
+
+
+    def test_g23_unpack_creates_target_and_extracts_valid_bundle(self):
+        import subprocess
+        import tempfile
+        import zipfile
+        import stat
+
+        unpack = self.section(
+            "- name: Safely unpack the evidence bundle as data",
+            "- name: Bind candidate to the completed producer run",
+        )
+        match = re.search(r"<<'PY'\n(?P<script>.*?)\n\s+PY(?:\n|$)", unpack, re.DOTALL)
+        self.assertIsNotNone(match)
+        script = textwrap.dedent(match.group("script"))
+        self.assertIn("target.mkdir(parents=True, exist_ok=True)", script)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            archive = root / "bundle.zip"
+            target = root / "evidence-target"  # deliberately absent
+            with zipfile.ZipFile(archive, "w") as zf:
+                for name in ["uf-release-evidence-manifest.json", "bundle-index.json", *[f"evidence-reports/report-{index:02}.json" for index in range(24)]]:
+                    info = zipfile.ZipInfo(name)
+                    info.external_attr = (stat.S_IFREG | 0o644) << 16
+                    zf.writestr(info, "{}")
+            result = subprocess.run(
+                ["python", "-c", script, str(archive), str(target)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue((target / "uf-release-evidence-manifest.json").is_file())
+            self.assertTrue((target / "bundle-index.json").is_file())
+            self.assertEqual(len([p for p in target.glob("*.json") if p.name not in {"uf-release-evidence-manifest.json", "bundle-index.json"}]), 24)
+            self.assertFalse((target / "evidence-reports").exists())
+
+
+    def _valid_g23_bundle_members(self):
+        names = [
+            "uf-release-evidence-manifest.json",
+            "bundle-index.json",
+            *[f"evidence-reports/report-{index:02}.json" for index in range(24)],
+        ]
+        regular_file = (stat.S_IFREG | 0o644) << 16
+        return [(name, b"{}", regular_file) for name in names]
+
+    def _run_g23_bundle_unpack(self, members):
+        unpack = self.section(
+            "- name: Safely unpack the evidence bundle as data",
+            "- name: Bind candidate to the completed producer run",
+        )
+        match = re.search(r"<<'PY'\n(?P<script>.*?)\n\s+PY(?:\n|$)", unpack, re.DOTALL)
+        self.assertIsNotNone(match, "G23 bundle-unpack Python heredoc must exist")
+        script = textwrap.dedent(match.group("script"))
+        compile(script, "g23_bundle_unpack.py", "exec")
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            archive = root / "bundle.zip"
+            target = root / "evidence-target"
+            with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                for name, payload, external_attr in members:
+                    info = zipfile.ZipInfo(name)
+                    info.external_attr = external_attr
+                    zf.writestr(info, payload)
+            result = subprocess.run(
+                [sys.executable, "-c", script, str(archive), str(target)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            return result.returncode, result.stderr, (root / "outside.json").exists()
+
+    def test_g23_unpack_rejects_traversal_absolute_and_backslash_paths(self):
+        unsafe_names = (
+            "../outside.json",
+            "/absolute.json",
+            "evidence-reports/../outside.json",
+            r"evidence-reports\outside.json",
+        )
+        for unsafe_name in unsafe_names:
+            with self.subTest(unsafe_name=unsafe_name):
+                members = self._valid_g23_bundle_members()
+                members[2] = (unsafe_name, b"{}", members[2][2])
+                code, stderr, escaped = self._run_g23_bundle_unpack(members)
+                self.assertNotEqual(code, 0)
+                self.assertIn("unsafe bundle member path", stderr)
+                self.assertFalse(escaped)
+
+    def test_g23_unpack_rejects_symlink_members(self):
+        members = self._valid_g23_bundle_members()
+        members[2] = (
+            members[2][0],
+            b"target",
+            (stat.S_IFLNK | 0o777) << 16,
+        )
+        code, stderr, _ = self._run_g23_bundle_unpack(members)
+        self.assertNotEqual(code, 0)
+        self.assertIn("bundle member is not a regular file", stderr)
+
+    def test_g23_unpack_rejects_duplicate_and_incomplete_inventories(self):
+        duplicate = self._valid_g23_bundle_members()
+        duplicate.append(duplicate[2])
+        code, stderr, _ = self._run_g23_bundle_unpack(duplicate)
+        self.assertNotEqual(code, 0)
+        self.assertIn("exactly 26 unique members", stderr)
+
+        incomplete = self._valid_g23_bundle_members()[:-1]
+        code, stderr, _ = self._run_g23_bundle_unpack(incomplete)
+        self.assertNotEqual(code, 0)
+        self.assertIn("exactly 26 unique members", stderr)
+
+    def test_g23_unpack_rejects_unexpected_member_locations(self):
+        members = self._valid_g23_bundle_members()
+        members[2] = ("unexpected/report.json", b"{}", members[2][2])
+        code, stderr, _ = self._run_g23_bundle_unpack(members)
+        self.assertNotEqual(code, 0)
+        self.assertIn("unexpected bundle member", stderr)
+
+    def test_g23_unpack_rejects_empty_and_oversized_members(self):
+        empty = self._valid_g23_bundle_members()
+        empty[2] = (empty[2][0], b"", empty[2][2])
+        code, stderr, _ = self._run_g23_bundle_unpack(empty)
+        self.assertNotEqual(code, 0)
+        self.assertIn("bundle member size outside policy", stderr)
+
+        oversized = self._valid_g23_bundle_members()
+        oversized[2] = (oversized[2][0], b"x" * 10_000_001, oversized[2][2])
+        code, stderr, _ = self._run_g23_bundle_unpack(oversized)
+        self.assertNotEqual(code, 0)
+        self.assertIn("bundle member size outside policy", stderr)
 
 
 if __name__ == "__main__":
