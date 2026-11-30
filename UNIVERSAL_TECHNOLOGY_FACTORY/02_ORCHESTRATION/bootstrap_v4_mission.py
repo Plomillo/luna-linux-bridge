@@ -35,7 +35,9 @@ def main():
         m.register_task(condition,task,"PREFLIGHT",idempotent=True)
         if m.status()["conditions"][condition]["tasks"][task]["status"] == "PENDING":
             m.set_task_status(condition,task,"PASS","sha256:"+row["sha256"])
-        m.register_task(condition,"execute-condition","EXECUTE",depends_on=[task],idempotent=False)
+        generation=m.status()["conditions"][condition]["generation"]
+        execute_task="execute-condition" if generation == 0 else f"execute-condition-g{generation}"
+        m.register_task(condition,execute_task,"EXECUTE",depends_on=[task],idempotent=False)
     # Record the real prior attempt as failed evidence; it is never overwritten or promoted.
     m.register_task("C05","historical-run-46523281622","PREFLIGHT",idempotent=True)
     if m.status()["conditions"]["C05"]["tasks"]["historical-run-46523281622"]["status"] == "PENDING":
