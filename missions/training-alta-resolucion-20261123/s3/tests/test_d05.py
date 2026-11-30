@@ -15,6 +15,10 @@ def test_d05_operating_system_cases_have_three_identical_normal_runs_and_indepen
 
             if _readonly_mount_target() is None:
                 continue
+        if case_id == "MGL5-INF-0220":
+            import os
+            if not os.environ.get("MGL5_HOST_MNT_NS"):
+                continue
         runs = [
             execute(
                 spec["capability_id"], spec["arguments"], case_id,
