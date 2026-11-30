@@ -195,7 +195,7 @@ The workflow is fail-closed and uses four isolated jobs:
 
 ### Required protected-environment and KMS configuration
 
-The automated authority chain uses AWS KMS asymmetric RSA keys through GitHub OIDC. Private signing keys remain non-exportable inside KMS; no PEM private key is stored in GitHub, Actions secrets, variables, artifacts, or the repository. The workflow obtains short-lived AWS credentials only after the corresponding protected GitHub Environment approval.
+The automated authority chain uses AWS KMS asymmetric RSA keys through GitHub OIDC. Private signing keys remain non-exportable inside KMS; no PEM private key is stored in GitHub, Actions secrets, variables, artifacts, or the repository. The workflow obtains short-lived AWS credentials only inside the corresponding G23 or G24 GitHub Environment execution boundary, with OIDC trust restricted to that exact environment subject.
 
 Configure two distinct GitHub Actions environments as the execution boundaries for the two machine-verifiable authorities. Human reviewers are not a UF requirement and are not used as proxies for G23 or G24. The workflow calls `tools/verify_uf_github_authority_environments.py` before each authority signing phase and records that the exact G23 and G24 environment identities are present and distinct. The cryptographic separation is enforced by distinct AWS IAM roles, non-exportable KMS signing keys, authority identities, public-key fingerprints and independently pinned trust stores. Configure:
 
