@@ -30,6 +30,7 @@ from metagente_luna_s4.d06_http_batch import CASES as FIFTEENTH
 from metagente_luna_s4.d06_tcp_batch import CASES as SIXTEENTH
 from metagente_luna_s4.d06_tls_batch import CASES as D06_TLS
 from metagente_luna_s4.d07_database_batch import CASES as SEVENTEENTH
+from metagente_luna_s4.d08_batch import CASES as D08_SECURITY
 from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
 from metagente_luna_s4.runner import execute
 
@@ -743,6 +744,52 @@ def _build() -> None:
     _add("MGL5-INF-0284", "boundary", "d06_tls_probe", {"fixture_id": "untrusted", "hostname": "127.0.0.1", "client_min_version": "TLS1.2", "client_max_version": "TLS1.2", "server_min_version": "TLS1.2", "server_max_version": "TLS1.2"}, "tls-untrusted-ca-rejected")
     _add("MGL5-INF-0285", "negative", "d06_tls_probe", {"fixture_id": "valid", "hostname": "localhost", "client_min_version": "TLS1.3", "client_max_version": "TLS1.3", "server_min_version": "TLS1.2", "server_max_version": "TLS1.2"}, "tls-version-mismatch-rejected")
     _add("MGL5-INF-0285", "boundary", "d06_tls_probe", {"fixture_id": "valid", "hostname": "localhost", "client_min_version": "TLS1.2", "client_max_version": "TLS1.2", "server_min_version": "TLS1.2", "server_max_version": "TLS1.2"}, "tls-version-12-negotiated")
+
+    for spec in D08_SECURITY:
+        case_id = spec["case_id"]
+        fixture = spec["arguments"]["fixture"]
+        negative = dict(fixture)
+        boundary = dict(fixture)
+        if case_id == "MGL5-INF-0351":
+            negative["trust_boundaries"] = []
+            boundary = {"assets": ["api"], "actors": ["user"], "trust_boundaries": ["client-api"]}
+        elif case_id == "MGL5-INF-0352":
+            negative["ports"] = [70000]
+            boundary["ports"] = [1]
+        elif case_id == "MGL5-INF-0353":
+            negative["password"] = "wrong"
+            boundary["password"] = ""
+            boundary["users"] = {"synthetic-user": {"password": ""}}
+        elif case_id == "MGL5-INF-0354":
+            negative["password"] = "synthetic-correct"
+            boundary["username"] = "missing-user"
+        elif case_id == "MGL5-INF-0355":
+            negative["users"] = {"synthetic-user": {"password": "synthetic-correct"}}
+            boundary["users"] = {}
+        elif case_id == "MGL5-INF-0356":
+            negative["mfa_verified"] = False
+            boundary["mfa_verified"] = True
+        elif case_id == "MGL5-INF-0357":
+            negative["token"] = {"signature_valid": True, "expires_at": 999}
+            boundary["token"] = {"signature_valid": True, "expires_at": 1000}
+        elif case_id == "MGL5-INF-0358":
+            import hashlib as _hashlib
+            import hmac as _hmac
+            key = str(fixture.get("key", "synthetic-test-key")).encode()
+            payload = str(fixture.get("payload", "synthetic-payload")).encode()
+            negative["signature"] = "0" * 64
+            boundary["signature"] = _hmac.new(key, payload, _hashlib.sha256).hexdigest()
+        elif case_id == "MGL5-INF-0359":
+            negative["token"] = {"signature_valid": True, "audience": "other"}
+            boundary["token"] = {"signature_valid": True, "audience": fixture["expected_audience"]}
+        elif case_id == "MGL5-INF-0360":
+            negative["old_session"] = negative["new_session"] = "same-session"
+            boundary["old_session"] = "old-session"
+            boundary["new_session"] = "new-session"
+        for kind, data in (("negative", negative), ("boundary", boundary)):
+            arguments = {"case_id": case_id, "variant": kind, "fixture": data}
+            _add(case_id, kind, "d08_security_probe", arguments,
+                 f"d08-{case_id[-4:]}-{kind}")
 
 
 def accepts(expect: str, observed: dict, status: str) -> bool:
@@ -1661,6 +1708,25 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         if case_id == "MGL5-INF-0199": return observed.get("identical") is False if variant == "negative" else observed.get("identical") is True
         if case_id == "MGL5-INF-0200": return observed.get("syntax_error") is not None if variant == "negative" else observed.get("equivalent") is True and observed.get("interpreter_value") == 7
 
+
+    if expect.startswith("d08-"):
+        parts = expect.split("-")
+        if len(parts) != 3 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        number, variant = parts[1], parts[2]
+        case_id = f"MGL5-INF-{number}"
+        if observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        if case_id in {"MGL5-INF-0351"}: return observed.get("justified") is (variant == "boundary")
+        if case_id == "MGL5-INF-0352": return observed.get("rejected") is (variant == "negative") and observed.get("loopback_only") is (variant != "negative")
+        if case_id == "MGL5-INF-0353": return observed.get("authenticated") is (variant == "boundary") and observed.get("secret_exposed") is False
+        if case_id == "MGL5-INF-0354": return observed.get("denied") is (variant != "negative") and observed.get("secret_exposed") is False
+        if case_id == "MGL5-INF-0355": return observed.get("responses_equivalent") is True and observed.get("secret_exposed") is False
+        if case_id == "MGL5-INF-0356": return observed.get("access_granted") is (variant == "boundary")
+        if case_id == "MGL5-INF-0357": return observed.get("accepted") is (variant == "boundary")
+        if case_id == "MGL5-INF-0358": return observed.get("valid_signature") is (variant == "boundary") and observed.get("altered_payload_accepted") is False
+        if case_id == "MGL5-INF-0359": return observed.get("accepted") is (variant == "boundary")
+        if case_id == "MGL5-INF-0360": return observed.get("rotated") is (variant == "boundary")
     return False
 
 
