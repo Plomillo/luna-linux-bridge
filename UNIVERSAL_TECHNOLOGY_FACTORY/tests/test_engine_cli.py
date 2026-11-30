@@ -28,6 +28,24 @@ class StandaloneEngineCliTests(unittest.TestCase):
                         request["authorization"],
                     )
 
+    def test_cli_executes_real_m23_adapter_and_returns_bound_receipt(self):
+        request = {
+            "mission_id": "UF-PROJ-2700",
+            "payload": {"expression": "x * 3 + 2", "variables": {"x": 4}},
+            "authorization": {
+                "approved": True,
+                "mission_id": "UF-PROJ-2700",
+                "engine_ids": ["M23"],
+                "authorization_id": "test-m23-approval",
+            },
+        }
+        receipt = engine_cli.run_engine_request("M23", request)
+        self.assertEqual(receipt["result"]["value"], 14)
+        self.assertEqual(receipt["engine_id"], "M23")
+        self.assertEqual(receipt["execution_authorized"], True)
+        self.assertEqual(receipt["certification_status"], "NOT_CERTIFIED")
+        self.assertEqual(len(receipt["receipt_sha256"]), 64)
+
     def test_unknown_engine_fails_closed(self):
         with self.assertRaisesRegex(EngineExecutionError, "unknown engine"):
             engine_cli.run_engine_request("M28", {})
