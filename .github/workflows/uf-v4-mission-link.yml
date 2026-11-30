@@ -4,9 +4,10 @@ on:
     branches: [main]
     paths:
       - "UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/**"
-      - "missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md"
+      - "missions/training-alta-resolucion-20261123/**"
   workflow_dispatch:
 permissions:
+  actions: write
   contents: write
   pull-requests: read
 concurrency:
@@ -83,6 +84,31 @@ jobs:
             --plan missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md \
             --output "$VALIDATION_REPORT"
           echo "VALIDATION_REPORT=$VALIDATION_REPORT" >> "$GITHUB_ENV"
+      - name: Dispatch C05 worker only when persisted predecessor gates are PASS
+        if: success()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const path = "UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json";
+            const state = JSON.parse(fs.readFileSync(path, "utf8"));
+            const prereqsPass = ["C01","C02","C03","C04"].every(id => state.prerequisites[id]?.status === "PASS");
+            const generation = state.conditions.C05.generation || 0;
+            const taskId = generation === 0 ? "execute-condition" : "execute-condition-g" + generation;
+            const task = state.conditions.C05.tasks[taskId];
+            const ready = prereqsPass && state.conditions.C05.status === "IN_PROGRESS" && task?.status === "PENDING";
+            if (!ready) {
+              core.info("C05 worker not dispatched: persistent predecessor or task gate remains closed.");
+              return;
+            }
+            const ref = context.payload.pull_request?.head?.ref || context.ref.replace("refs/heads/", "");
+            await github.rest.actions.createWorkflowDispatch({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: "c05-seed-execution.yml",
+              ref
+            });
+            core.info("C05 worker dispatched from the persisted V4 queue.");
       - name: Persist append-only mission journal and condition packets to this branch
         run: |
           set -Eeuo pipefail
