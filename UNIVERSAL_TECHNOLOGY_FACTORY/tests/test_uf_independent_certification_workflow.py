@@ -37,7 +37,7 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertIn('workflows: ["UF specification validation"]', self.source)
         self.assertIn("types: [completed]", self.source)
         self.assertIn("github.event.workflow_run.head_branch == 'main'", self.source)
-        self.assertNotIn("UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED", self.source)
+        self.assertIn("vars.UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED", self.source)
         self.assertNotIn("pull_request:", self.source)
         self.assertNotIn("workflow_dispatch:", self.source)
 
