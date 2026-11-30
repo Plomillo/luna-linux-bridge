@@ -197,6 +197,7 @@ def test_d05_environment_variable_is_child_scoped_and_secret_free():
 
 def test_mount_namespace_probe_compares_host_and_worker_namespace_identities():
     import os
+
     from metagente_luna_s3.d05_exec import os_probe
     from metagente_luna_s3.d05_oracle import os_probe_oracle
     current = os.readlink("/proc/self/ns/mnt")
