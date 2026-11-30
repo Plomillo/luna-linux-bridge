@@ -49,6 +49,8 @@ from metagente_luna_s3 import (
     d07_database_oracle,
     d07_storage_exec,
     d07_storage_oracle,
+    d08_security_exec,
+    d08_security_oracle,
     d10_git_exec,
     d10_git_oracle,
     format_exec,
@@ -949,3 +951,19 @@ EXECUTORS["d06_tls_probe"] = d06_tls_exec.tls_probe
 ORACLES["d06_tls_independent"] = d06_tls_oracle.tls_probe_oracle
 
 
+
+_D08_SECURITY_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-03(5[1-9]|60)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d08_security_probe"] = _cap(
+    "d08_security_probe", "d08_security_probe_independent", _D08_SECURITY_SCHEMA
+)
+EXECUTORS["d08_security_probe"] = d08_security_exec.security_probe
+ORACLES["d08_security_probe_independent"] = d08_security_oracle.security_probe_oracle
