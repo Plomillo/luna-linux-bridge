@@ -95,7 +95,6 @@ def main() -> int:
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     certificate, _ = load_json(args.certificate, "G24 certificate")
-    certificate["attestation_repository"] = args.repository
     result = verify_certificate(certificate, args.expected_candidate_commit,
                                 args.expected_manifest_sha256)
     proof = verify_github_artifact_attestation(
