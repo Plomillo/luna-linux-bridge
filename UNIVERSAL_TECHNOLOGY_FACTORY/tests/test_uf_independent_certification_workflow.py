@@ -33,7 +33,7 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         allowed = {"actions", "checks", "contents", "deployments", "id-token",
                    "issues", "packages", "pages", "pull-requests", "repository-projects",
                    "security-events", "statuses"}
-        declared = re.findall(r"^\s{6}([a-z][a-z-]+):\\s*(?:read|write|none)\\s*$",
+        declared = re.findall(r"^\s{6}([a-z][a-z-]+):\s*(?:read|write|none)\s*$",
                               self.source, re.MULTILINE)
         self.assertTrue(declared)
         self.assertNotIn("administration", declared)
