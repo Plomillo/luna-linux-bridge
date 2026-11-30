@@ -128,7 +128,7 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
             "- name: Safely unpack the evidence bundle as data",
             "- name: Bind candidate to the completed producer run",
         )
-        match = re.search(r"<<'PY'\\n(?P<script>.*?)\\n\\s+PY(?:\\n|$)", unpack, re.DOTALL)
+        match = re.search(r"<<'PY'\n(?P<script>.*?)\n\s+PY(?:\n|$)", unpack, re.DOTALL)
         self.assertIsNotNone(match, "G23 bundle-unpack Python heredoc must exist")
         script = textwrap.dedent(match.group("script"))
         compile(script, "g23_bundle_unpack.py", "exec")
