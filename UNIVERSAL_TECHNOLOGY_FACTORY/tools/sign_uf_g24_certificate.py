@@ -9,7 +9,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from tools.review_uf_g24_certification import canonical, create_review
+try:
+    from tools.review_uf_g24_certification import canonical, create_review
+except ModuleNotFoundError:
+    from review_uf_g24_certification import canonical, create_review
 
 
 G24_WORKFLOW_PATH = ".github/workflows/uf-g24-independent-certification.yml"
