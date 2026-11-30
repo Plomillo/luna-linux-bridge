@@ -25,6 +25,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      administration: read
     steps:
       - name: Checkout trusted main-branch policy verifier
         uses: actions/checkout@v4
@@ -118,6 +119,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      administration: read
       id-token: write
     outputs:
       candidate_commit: ${{ steps.input.outputs.candidate_commit }}
@@ -237,7 +239,7 @@ jobs:
             --validator-trust-root-sha "$VALIDATOR_DISTRIBUTION_SHA256" \
             --out "$RUNNER_TEMP/uf-g23-readback.json"
 
-      - name: Verify independent G23 and G24 environment G23/G24 authority environment controls
+      - name: Verify distinct G23 and G24 authority environments
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_API_URL: ${{ github.api_url }}
@@ -294,6 +296,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      administration: read
     steps:
       - name: Download signed G23 evidence
         uses: actions/download-artifact@v4
@@ -338,6 +341,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      administration: read
       id-token: write
     steps:
       - name: Checkout pinned trusted attestor
@@ -390,6 +394,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      administration: read
       id-token: write
     steps:
       - name: Checkout independently pinned trusted G24 authority tools
@@ -406,7 +411,7 @@ jobs:
           path: ${{ runner.temp }}/chain
           merge-multiple: true
 
-      - name: Recheck independent G23 and G24 environment G23/G24 authority environment controls
+      - name: Recheck distinct G23 and G24 authority environments
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_API_URL: ${{ github.api_url }}
@@ -414,7 +419,7 @@ jobs:
         run: |
           set -euo pipefail
           python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \
-            --output "$RUNNER_TEMP/uf-g24-environment-authority-environment-policy.json"
+            --output "$RUNNER_TEMP/uf-g24-environment-policy.json"
 
       - name: Independently review the exact candidate chain
         env:
@@ -479,6 +484,6 @@ jobs:
             ${{ runner.temp }}/uf-g24-certificate.json
             ${{ runner.temp }}/uf-g24-public-trust-store.json
             ${{ runner.temp }}/uf-g24-verification.json
-            ${{ runner.temp }}/uf-g24-environment-authority-environment-policy.json
+            ${{ runner.temp }}/uf-g24-environment-policy.json
           if-no-files-found: error
           retention-days: 90
