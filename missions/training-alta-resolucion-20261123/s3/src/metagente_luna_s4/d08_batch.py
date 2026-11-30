@@ -6,7 +6,7 @@ def _case(number, fixture):
 
 CASES = [
     _case(351, {"assets": ["api", "database"], "actors": ["user", "administrator"], "trust_boundaries": ["client-api", "api-database"]}),
-    _case(352, {"ports": [8080], "scope": "127.0.0.1"}),
+    _case(352, {"ports": [49504], "scope": "127.0.0.1"}),
     _case(353, {"users": {"synthetic-user": {"password": "synthetic-correct"}}, "username": "synthetic-user", "password": "synthetic-correct"}),
     _case(354, {"users": {"synthetic-user": {"password": "synthetic-correct"}}, "username": "synthetic-user", "password": "synthetic-wrong"}),
     _case(355, {"users": {"synthetic-user": {"password": "synthetic-correct"}}, "username": "unknown-user", "password": "synthetic-wrong"}),
