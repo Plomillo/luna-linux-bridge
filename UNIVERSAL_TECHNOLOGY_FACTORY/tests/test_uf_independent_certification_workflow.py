@@ -74,7 +74,7 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertLess(self.g23.index("g23-independent-readback:"), self.g23.index("m17-verify:"))
         self.assertIn("uf-g23-readback-attested.json", self.g23)
         self.assertIn("uf-m17-verification-receipt.json", self.g23)
-        m17_job = self.g23.split("  m17-verify:\\n", 1)[1]
+        m17_job = self.g23[self.g23.index("  m17-verify:"): ]
         self.assertIn("ref: ${{ github.event.workflow_run.head_sha }}", m17_job)
         self.assertIn("path: candidate", m17_job)
         self.assertIn("python candidate/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_g23_with_m17.py", m17_job)
