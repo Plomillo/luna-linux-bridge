@@ -75,6 +75,19 @@ class MissionControllerTests(unittest.TestCase):
         self.assertEqual(state["conditions"]["C05"]["tasks"]["safe"]["status"], "PENDING")
         self.assertEqual(state["conditions"]["C05"]["tasks"]["unsafe"]["status"], "BLOCKED")
 
+
+    def test_c05_cannot_open_until_all_four_prerequisites_pass(self):
+        for i in range(1,5):
+            self.m.record_prerequisite(f"C{i:02d}", "IN_PROGRESS", "audit://historical-reconciliation")
+        self.m.register_task("C05", "execute", "EXECUTE")
+        with self.assertRaises(MissionError):
+            self.m.set_condition_status("C05", "IN_PROGRESS")
+        self.assertEqual(self.m.schedulable(), [])
+        for i in range(1,5):
+            self.m.record_prerequisite(f"C{i:02d}", "PASS", f"sha256:{i:064x}")
+        self.m.set_condition_status("C05", "IN_PROGRESS")
+        self.assertEqual(self.m.schedulable(), [{"condition":"C05","task_id":"execute","mode":"EXECUTE"}])
+
     def test_plan_rebinding_is_rejected(self):
         with self.assertRaises(MissionError):
             self.m.initialize("other.md", "c" * 64)
