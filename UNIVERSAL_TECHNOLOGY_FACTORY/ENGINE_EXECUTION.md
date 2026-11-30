@@ -32,37 +32,15 @@
 - **M14 — Testing and validation:** evaluates a complete acceptance-criterion matrix. Every criterion must have exactly one PASS/FAIL result, bounded UTF-8 evidence content (maximum 1 MB per result), and a SHA-256 digest that is recomputed and matched against that content. Missing results fail closed.
 - **M17 — Evidence and certification:** checks claim-to-evidence coverage, recomputes every supplied UTF-8 evidence-content SHA-256 (maximum 1 MB per item), validates the complete independent-readback report and its canonical SHA-256, then verifies an RSA PKCS#1 v1.5/SHA-256 signature against the out-of-band `UF_M17_TRUSTED_RSA_KEYS` trust store. Complete evidence with a trusted signature can become eligible for independent review; M17 never certifies the product.
 
-## M17 external report attestation
+## M17 keyless external report attestation
 
-M17 does not trust a public key supplied in the mission payload or report. The verifier reads a JSON trust store from the execution environment variable `UF_M17_TRUSTED_RSA_KEYS`. Its shape is a mapping from key IDs to RSA public parameters:
+M17 consumes the complete independent-readback report and validates its canonical SHA-256, mission binding, receipt, output inventory and claim-to-evidence coverage. It does not maintain signing keys or a public-key trust store.
 
-```json
-{
-  "independent-validator-2026": {
-    "n": "<lowercase-or-uppercase-hex-RSA-modulus>",
-    "e": 65537
-  }
-}
-```
+Before calling the bounded M17 engine, the trusted launcher `tools/verify_uf_g23_with_m17.py` invokes `gh attestation verify` against the exact G23 report bytes. The launcher requires a verified GitHub Artifact Attestation for this repository, source ref `refs/heads/main`, the SLSA provenance predicate, and the exact signer workflow `<repository>/.github/workflows/uf-g23-m17-authority.yml`. The resulting structured receipt is bound to the report's SHA-256 and signer identity and passed to M17 as `github_attestation_verification`.
 
-The modulus must be an odd integer of 2048–8192 bits. The report must include exactly `report_signature` with `algorithm=RSA-PKCS1v1_5-SHA256`, a trusted `key_id` and base64 signature bytes. The signature covers canonical JSON for the complete report with only `report_signature` removed; this includes `report_sha256`. The private key must remain outside the UF runtime and outside untrusted pull-request execution. The independent readback process does not sign its own report. Without an out-of-band trust store and a valid signature, M17 denies eligibility.
+The engine rejects a missing proof, a different repository/workflow, a non-main source ref, a different predicate, a missing verified signing certificate, or a subject digest that does not match the exact G23 report. The trusted launcher—not an arbitrary caller or a boolean in the mission payload—obtains the proof from the GitHub CLI verification command. The G23 workflow subsequently creates a distinct GitHub Artifact Attestation over the exact M17 receipt; G24 verifies that receipt independently.
 
-Provision trust keys through protected runtime configuration, not repository payloads, mission files or PR-controlled inputs. Key custody, rotation/revocation, signer separation and external review are operational responsibilities and remain required before certification. RSA verification proves that the signature matches the configured public key; it does not establish semantic correctness or organizational independence by itself.
-
-## M17 external report attestation
-
-M17 does not trust a public key supplied in the mission payload or report. The verifier reads a JSON trust store from `UF_M17_TRUSTED_RSA_KEYS`, mapping key IDs to RSA public parameters (`n` as hexadecimal modulus and `e` as integer exponent). The modulus must be odd and 2048–8192 bits. The report must declare `attestation_status=ATTESTED` and contain `report_signature` with `algorithm=RSA-PKCS1v1_5-SHA256`, a trusted `key_id` and base64 signature bytes. The signature covers canonical JSON for the complete report with only `report_signature` removed, including `report_sha256`.
-
-The internal readback process deliberately emits `attestation_status=UNATTESTED` and never signs its own report. A separately controlled signer may use `tools/attest_independent_report.py` after reviewing the report:
-
-```bash
-python UNIVERSAL_TECHNOLOGY_FACTORY/tools/attest_independent_report.py \
-  --report workspace/evidence/independent-validation-report.json \
-  --private-key /secure/attestation/private.pem \
-  --key-id independent-validator-2026
-```
-
-Keep the private key outside the UF runtime and outside untrusted pull-request execution. Provision the matching public key through protected runtime configuration, never through mission payloads or repository-controlled input. Key custody, rotation/revocation, signer separation and external review remain operational gates. A valid signature proves correspondence with the configured key, not semantic correctness or organizational independence by itself.
+GitHub's short-lived Sigstore identity certificate replaces stored private keys and externally provisioned RSA trust stores. G23 and G24 use separate workflow files and therefore separate signer workflow identities. A valid attestation binds bytes to a repository/workflow identity; the separate G24 review still checks semantic acceptance, evidence completeness, candidate/manifest binding and distinct authority identity. M17 only returns `ELIGIBLE_FOR_INDEPENDENT_REVIEW`; it never certifies UF.
 
 ## Authorization and safety boundary
 
