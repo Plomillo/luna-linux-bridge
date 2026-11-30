@@ -20,13 +20,18 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
 
     if case_id == "MGL5-INF-0220":
         if variant == "negative":
-            ok=observed.get("invalid_option_rejected") is True and observed.get("exit_code")!=0
-            return {"ok":ok,"method":"unshare invalid-option rejection"}
+            ok = observed.get("invalid_host_namespace_rejected") is True and observed.get("namespace_diff_verified") is False
+            return {"ok": ok, "method": "invalid host namespace identity rejected"}
         if variant == "boundary":
-            ok=observed.get("proc_readable") is True and isinstance(observed.get("self_namespace"),str) and observed.get("self_namespace").startswith("mnt:[")
-            return {"ok":ok,"method":"read-only namespace inode identity"}
-        ok=observed.get("namespace_diff_verified") is True and observed.get("child_namespace")!=observed.get("self_namespace")
-        return {"ok":ok,"method":"parent/child mount namespace inode comparison; no privileged changes to host"}
+            ok = (observed.get("proc_readable") is True
+                  and observed.get("host_namespace_known") is True
+                  and isinstance(observed.get("self_namespace"), str))
+            return {"ok": ok, "method": "read-only current and host namespace identity"}
+        ok = (observed.get("namespace_diff_verified") is True
+              and observed.get("container_mount_namespace_verified") is True
+              and observed.get("self_namespace") != observed.get("host_namespace")
+              and observed.get("comparison_source") == "host-runner-namespace-injected-before-docker-execution")
+        return {"ok": ok, "method": "independent host-runner versus restricted-worker mount namespace inode comparison"}
     if case_id == "MGL5-INF-0201":
         uname = platform.uname()
         source = Path(arguments.get("fixture", {}).get("os_release_path", "/etc/os-release"))
