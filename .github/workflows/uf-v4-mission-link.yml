@@ -49,7 +49,7 @@ jobs:
           python UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/bootstrap_v4_mission.py \
             --plan missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md \
             --packet-manifest "$PACKET_MANIFEST" \
-            --state-dir UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4 \\
+            --state-dir UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4 \
             --source-reconciliation "$SOURCE_REPORT"
       - name: Verify journal, snapshot, ordering and fail-closed C05 gate
         env:
