@@ -1712,7 +1712,7 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
 
     if expect.startswith("d08-"):
         parts = expect.split("-")
-        if len(parts) != 3 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+        if len(parts) != 3 or status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
             return False
         number, variant = parts[1], parts[2]
         case_id = f"MGL5-INF-{number}"
