@@ -2127,13 +2127,6 @@ def _verify_m17_github_attestation(report: dict[str, Any], proof: Any) -> str:
     return expected_workflow
 
 
-def _canonical_hash_bytes(value: Any) -> bytes:
-    try:
-        return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
-    except (TypeError, ValueError) as exc:
-        raise EngineExecutionError("M17 signed report must contain finite JSON values only") from exc
-
-
 def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
     claims = payload.get("claims")
     evidence = payload.get("evidence")
@@ -2214,7 +2207,8 @@ def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
         raise EngineExecutionError("M17 independent-validation report SHA-256 is missing")
     unhashed_report = dict(report)
     unhashed_report.pop("report_sha256", None)
-    unhashed_report.pop("report_signature", None)
+    if "report_signature" in report:
+        raise EngineExecutionError("M17 rejects legacy embedded RSA report signatures")
     if _canonical_hash(unhashed_report) != report_digest:
         raise EngineExecutionError("M17 independent-validation report SHA-256 does not verify")
 
