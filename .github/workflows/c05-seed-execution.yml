@@ -7,12 +7,12 @@ on:
   workflow_dispatch:
 permissions:
   actions: read
-  contents: read
+  contents: write
   issues: write
   pull-requests: write
 
 concurrency:
-  group: c05-seed-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: uf-v4-mission-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -24,6 +24,9 @@ jobs:
         working-directory: missions/training-alta-resolucion-20261123/s3
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          fetch-depth: 0
       - name: Bind approved V4 master plan to C05 factory execution
         id: v4_binding
         env:
@@ -74,6 +77,7 @@ jobs:
           print("UF_V4_BINDING=" + json.dumps(state, sort_keys=True))
           PY
       - name: Enforce persisted V4 mission and C01-C04 predecessor gates
+        id: v4_gate
         env:
           PYTHONPATH: ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
         run: |
@@ -101,6 +105,32 @@ jobs:
               raise SystemExit("C05_EXECUTION_TASK_NOT_SCHEDULABLE")
           print("V4_PERSISTENT_BINDING=PASS; C01_C04=PASS; C05_EXECUTION_GATE=OPEN")
           PY
+      - name: Persist C05 RUNNING state before starting the worker
+        id: c05_running
+        if: success() && steps.v4_gate.outcome == 'success'
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          set -Eeuo pipefail
+          PYTHONPATH=../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION python - <<'PY'
+          import os
+          from mission_controller import MissionController
+          root="../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4"
+          m=MissionController(root)
+          state=m.status()
+          generation=state["conditions"]["C05"]["generation"]
+          task_id="execute-condition" if generation == 0 else f"execute-condition-g{generation}"
+          task=state["conditions"]["C05"]["tasks"].get(task_id)
+          if not task or task["status"] != "PENDING":
+              raise SystemExit("C05 task is not safely startable")
+          m.set_task_status("C05",task_id,"RUNNING")
+          print("C05_TASK_RUNNING="+task_id)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
+          git commit -m "chore(uf): persist C05 execution start checkpoint"
+          git push origin "HEAD:$BRANCH"
       - name: Resolve immutable Python base image
         run: |
           docker pull python:3.12-slim
@@ -295,6 +325,44 @@ jobs:
           out.write_text(json.dumps(state, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
           print("UF_V4_CHECKPOINT=" + json.dumps(state, sort_keys=True))
           PY
+      - name: Persist C05 result and validation gate in mission journal
+        if: always() && steps.c05_running.outcome == 'success'
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -Eeuo pipefail
+          PYTHONPATH=../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION python - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          from mission_controller import MissionController
+          state_dir=Path("../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")
+          m=MissionController(state_dir)
+          state=m.status()
+          generation=state["conditions"]["C05"]["generation"]
+          task_id="execute-condition" if generation == 0 else f"execute-condition-g{generation}"
+          report_path=Path("reports/C05_POPULATION_REPORT.json")
+          checkpoint=Path("reports")/f"C05_C26_CHECKPOINT_{os.environ['RUN_ID']}.json"
+          if not checkpoint.is_file():
+              raise SystemExit("C05 checkpoint missing; refusing to synthesize terminal status")
+          evidence="sha256:"+hashlib.sha256(checkpoint.read_bytes()).hexdigest()
+          report=json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else {}
+          if report.get("c05_passed") is True and report.get("c05_status")=="PASS":
+              report_hash="sha256:"+hashlib.sha256(report_path.read_bytes()).hexdigest()
+              m.set_task_status("C05",task_id,"PASS",report_hash)
+              m.set_condition_status("C05","AWAITING_VALIDATION",evidence)
+              print("C05_STATE=AWAITING_VALIDATION")
+          else:
+              status="BLOCKED" if not report or report.get("not_run",0)>0 else "FAILED"
+              m.set_task_status("C05",task_id,status,evidence)
+              m.set_condition_status("C05",status,evidence)
+              print("C05_STATE="+status)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
+          git commit -m "chore(uf): persist C05 execution result checkpoint"
+          git push origin "HEAD:$BRANCH"
       - name: Upload raw container execution evidence
         if: always() && steps.v4_binding.outcome == 'success'
         uses: actions/upload-artifact@v4
