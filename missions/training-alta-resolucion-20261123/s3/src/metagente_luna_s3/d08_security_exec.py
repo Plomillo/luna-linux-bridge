@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import re
 import socket
 import ssl
@@ -273,6 +274,85 @@ def _security_probe(case_id: str, variant: str, fixture: dict) -> dict:
                     "hostname_verified": result.returncode == 0,
                     "verification_output": (result.stdout + result.stderr).strip()[:300],
                     "openssl_used": True}
+
+    if case_id == "MGL5-INF-0371":
+        certificate = fixture.get("certificate", {})
+        serial = str(certificate.get("serial", ""))
+        policy = fixture.get("revocation_policy", "ENFORCE")
+        revoked = serial in set(fixture.get("revoked_serials", []))
+        enforced = policy == "ENFORCE"
+        limitation = not enforced
+        return {"case_id": case_id, "serial": serial, "issuer": certificate.get("issuer"),
+                "revoked": revoked, "accepted": (not revoked) if enforced else False,
+                "policy_enforced": enforced, "limitation": limitation,
+                "decision": "REVOKED" if revoked and enforced else "LIMITATION" if limitation else "ACCEPTED"}
+    if case_id == "MGL5-INF-0372":
+        payload = bytes.fromhex(str(fixture.get("payload_hex", "7369676e65642d6172746966616374")))
+        with tempfile.TemporaryDirectory(prefix="c05-d08-sign-") as directory:
+            root = Path(directory)
+            private_key, public_key = root / "private.pem", root / "public.pem"
+            source, signature = root / "artifact.bin", root / "artifact.sig"
+            source.write_bytes(payload)
+            generated = subprocess.run(["openssl", "genpkey", "-algorithm", "ED25519", "-out", str(private_key)],
+                                       capture_output=True, timeout=5, check=False)
+            exported = subprocess.run(["openssl", "pkey", "-in", str(private_key), "-pubout", "-out", str(public_key)],
+                                      capture_output=True, timeout=5, check=False) if generated.returncode == 0 else generated
+            signed = subprocess.run(["openssl", "pkeyutl", "-sign", "-inkey", str(private_key), "-rawin",
+                                      "-in", str(source), "-out", str(signature)],
+                                     capture_output=True, timeout=5, check=False) if exported.returncode == 0 else exported
+            if signed.returncode != 0:
+                return {"case_id": case_id, "openssl_available": False, "signature_valid": False,
+                        "stderr": (generated.stderr + exported.stderr + signed.stderr).decode("utf-8", "replace")[:240]}
+            signature_bytes = signature.read_bytes()
+            if variant == "negative":
+                signature_bytes = bytes([signature_bytes[0] ^ 1]) + signature_bytes[1:]
+                signature.write_bytes(signature_bytes)
+            verify = subprocess.run(["openssl", "pkeyutl", "-verify", "-pubin", "-inkey", str(public_key),
+                                     "-rawin", "-in", str(source), "-sigfile", str(signature)],
+                                    capture_output=True, timeout=5, check=False)
+            tampered = root / "tampered.bin"
+            tampered.write_bytes(payload + b"\\x00")
+            tamper_verify = subprocess.run(["openssl", "pkeyutl", "-verify", "-pubin", "-inkey", str(public_key),
+                                             "-rawin", "-in", str(tampered), "-sigfile", str(signature)],
+                                            capture_output=True, timeout=5, check=False)
+            return {"case_id": case_id, "openssl_available": True, "algorithm": "Ed25519",
+                    "public_key_pem": public_key.read_text(encoding="ascii"),
+                    "signature_hex": signature_bytes.hex(), "payload_sha256": hashlib.sha256(payload).hexdigest(),
+                    "signature_valid": verify.returncode == 0,
+                    "altered_bytes_rejected": tamper_verify.returncode != 0,
+                    "private_key_exposed": False}
+    if case_id == "MGL5-INF-0373":
+        payload = bytearray.fromhex(str(fixture.get("payload_hex", "414243")))
+        offset = fixture.get("mutation_offset", 0)
+        if not payload or not isinstance(offset, int) or offset < 0 or offset >= len(payload):
+            return {"case_id": case_id, "rejected": True, "reason": "mutation_offset_out_of_range",
+                    "hash_before": hashlib.sha256(payload).hexdigest()}
+        before = hashlib.sha256(payload).hexdigest()
+        payload[offset] ^= int(fixture.get("mutation_mask", 1)) & 0xFF
+        after = hashlib.sha256(payload).hexdigest()
+        return {"case_id": case_id, "rejected": False, "hash_before": before,
+                "hash_after": after, "alert": before != after,
+                "changed_byte_offset": offset, "mutated_payload_hex": bytes(payload).hex()}
+    if case_id == "MGL5-INF-0374":
+        components = fixture.get("components", [])
+        normalized = []
+        for item in components:
+            if not isinstance(item, dict) or not item.get("name") or not item.get("version"):
+                return {"case_id": case_id, "rejected": False, "complete": False,
+                        "missing_component_metadata": True, "components": []}
+            normalized.append({"type": "library", "name": str(item["name"]),
+                               "version": str(item["version"]),
+                               "scope": "required" if item.get("direct") else "optional"})
+        normalized.sort(key=lambda item: (item["name"], item["version"]))
+        bom = {"bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
+               "metadata": {"component": {"type": "application", "name": "mgl5-fixture", "version": "1.0.0"}},
+               "components": normalized}
+        return {"case_id": case_id, "rejected": False, "complete": True, "sbom": bom,
+                "component_count": len(normalized),
+                "direct_count": sum(1 for item in components if item.get("direct") is True),
+                "transitive_count": sum(1 for item in components if item.get("direct") is not True),
+                "serialization_sha256": hashlib.sha256(json.dumps(bom, sort_keys=True, separators=(",", ":")).encode()).hexdigest()}
+
     return {"rejected": True, "reason": "case_not_implemented"}
 
 
