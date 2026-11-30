@@ -94,7 +94,7 @@ def verify_g23_with_m17(report_path: Path, repository: str, signer_workflow: str
     if (result.get("certification_decision") != "ELIGIBLE_FOR_INDEPENDENT_REVIEW"
             or result.get("certification_status") != "NOT_CERTIFIED"
             or result.get("independent_validation_report_hash_verified") is not True
-            or result.get("independent_validation_report_signature_verified") is not True
+            or result.get("independent_validation_report_attestation_verified") is not True
             or result.get("independent_validation_attestation_identity") != proof["signer_workflow"]
             or result.get("independent_validation_report_sha256") != report.get("report_sha256")):
         raise ValueError("M17 did not validate the exact G23 GitHub attestation")
