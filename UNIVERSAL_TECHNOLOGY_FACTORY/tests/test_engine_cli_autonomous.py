@@ -53,11 +53,27 @@ def _independent_report():
             "format_check": "BYTE_HASH_ONLY",
         }],
         "certification_status": "NOT_CERTIFIED",
-        "attestation_status": "UNATTESTED",
+        "attestation_status": "ATTESTED",
+        "attestation_provider": "GITHUB_ACTIONS_ARTIFACT_ATTESTATIONS",
+        "attestation_workflow_path": ".github/workflows/uf-g23-m17-authority.yml",
     }
     canonical = json.dumps(report, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     report["report_sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
     return report
+
+
+def _keyless_proof(report):
+    encoded = json.dumps(report, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    return {
+        "schema_version": "1.0",
+        "verification_status": "VERIFIED",
+        "provider": "GITHUB_ACTIONS_ARTIFACT_ATTESTATIONS",
+        "repository": "Plomillo/luna-linux-bridge",
+        "signer_workflow": "Plomillo/luna-linux-bridge/.github/workflows/uf-g23-m17-authority.yml",
+        "source_ref": "refs/heads/main",
+        "predicate_type": "https://slsa.dev/provenance/v1",
+        "subject_sha256": hashlib.sha256(encoded).hexdigest(),
+    }
 
 
 def _requests():
@@ -92,7 +108,8 @@ def _requests():
         "M16": {"files": [{"path": "readme.txt",
                             "content_base64": base64.b64encode(b"UF").decode("ascii")}]},
         "M17": {"mission_id": MISSION, "claims": ["independent-validation"],
-                "evidence": [], "independent_validation": _independent_report()},
+                "evidence": [], "independent_validation": _independent_report(),
+                "github_attestation_verification": _keyless_proof(_independent_report())},
         "M18": {"events": [{"name": "cli", "severity": "INFO", "duration_ms": 1}]},
         "M19": {"values": [-1.0, 0.0, 1.0], "max_abs_error": 0.01},
         "M20": {"content_base64": base64.b64encode(b"repeat" * 20).decode("ascii")},
@@ -189,59 +206,38 @@ class StandaloneEngineCliAutonomyTests(unittest.TestCase):
 
 
     @unittest.skipUnless(shutil.which("openssl"), "OpenSSL CLI is required for the M17 CLI signature test")
-    def test_real_cli_executes_m17_with_out_of_band_ephemeral_test_signer(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            private_key = root / "private.pem"
-            public_key = root / "public.pem"
-            report_path = root / "independent-report.json"
-            subprocess.run([
-                "openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048",
-                "-out", str(private_key),
-            ], check=True, capture_output=True, timeout=20)
-            private_key.chmod(0o600)
-            subprocess.run([
-                "openssl", "pkey", "-in", str(private_key), "-pubout", "-out", str(public_key),
-            ], check=True, capture_output=True, timeout=10)
-            modulus_output = subprocess.run([
-                "openssl", "rsa", "-pubin", "-in", str(public_key), "-modulus", "-noout",
-            ], check=True, capture_output=True, text=True, timeout=10).stdout.strip()
-            modulus = modulus_output.partition("=")[2].lower()
-            assert len(modulus) == 512
-
-            report_path.write_text(json.dumps(_independent_report()), encoding="utf-8")
-            attest_report(report_path, private_key, "ci-test-key")
-            signed_report = json.loads(report_path.read_text(encoding="utf-8"))
-            evidence_content = "CLI M17 integration test evidence"
-            request = {
+    def test_real_cli_executes_m17_with_verified_keyless_attestation_handoff(self):
+        report = _independent_report()
+        evidence_content = "CLI M17 keyless attestation integration test evidence"
+        request = {
+            "mission_id": MISSION,
+            "payload": {
                 "mission_id": MISSION,
-                "payload": {
-                    "mission_id": MISSION,
-                    "claims": ["cli-m17-signature-verification"],
-                    "evidence": [{
-                        "claim": "cli-m17-signature-verification",
-                        "content": evidence_content,
-                        "sha256": hashlib.sha256(evidence_content.encode("utf-8")).hexdigest(),
-                    }],
-                    "independent_validation": signed_report,
-                },
-                "authorization": {
-                    "approved": True,
-                    "mission_id": MISSION,
-                    "engine_ids": ["M17"],
-                    "authorization_id": "CLI-M17-EPHEMERAL-TEST",
-                },
-            }
-            trusted_keys = {"ci-test-key": {"n": modulus, "e": 65537}}
-            stdout, stderr = io.StringIO(), io.StringIO()
-            with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr), \
-                    patch("sys.stdin", io.StringIO(json.dumps(request))), \
-                    patch.dict(os.environ, {"UF_M17_TRUSTED_RSA_KEYS": json.dumps(trusted_keys)}, clear=True):
-                exit_code = engine_cli.main(["M17"])
-
+                "claims": ["cli-m17-keyless-attestation"],
+                "evidence": [{
+                    "claim": "cli-m17-keyless-attestation",
+                    "content": evidence_content,
+                    "sha256": hashlib.sha256(evidence_content.encode("utf-8")).hexdigest(),
+                }],
+                "independent_validation": report,
+                "github_attestation_verification": _keyless_proof(report),
+            },
+            "authorization": {
+                "approved": True,
+                "mission_id": MISSION,
+                "engine_ids": ["M17"],
+                "authorization_id": "CLI-M17-KEYLESS-TEST",
+            },
+        }
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr), \
+                patch("sys.stdin", io.StringIO(json.dumps(request))), \
+                patch.dict(os.environ, {}, clear=True):
+            exit_code = engine_cli.main(["M17"])
         assert exit_code == 0, stderr.getvalue()
         receipt = json.loads(stdout.getvalue())
         assert receipt["engine_id"] == "M17"
         assert receipt["result"]["certification_decision"] == "ELIGIBLE_FOR_INDEPENDENT_REVIEW"
-        assert receipt["result"]["independent_validation_report_signature_verified"] is True
+        assert receipt["result"]["independent_validation_report_attestation_verified"] is True
+        assert receipt["result"]["independent_validation_attestation_identity"] == _keyless_proof(report)["signer_workflow"]
         assert receipt["certification_status"] == "NOT_CERTIFIED"
