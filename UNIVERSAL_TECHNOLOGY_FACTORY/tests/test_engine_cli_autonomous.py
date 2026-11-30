@@ -107,8 +107,7 @@ def _requests():
         "M16": {"files": [{"path": "readme.txt",
                             "content_base64": base64.b64encode(b"UF").decode("ascii")}]},
         "M17": {"mission_id": MISSION, "claims": ["independent-validation"],
-                "evidence": [], "independent_validation": _independent_report(),
-                "github_attestation_verification": _keyless_proof(_independent_report())},
+                "evidence": [], "independent_validation": _independent_report()},
         "M18": {"events": [{"name": "cli", "severity": "INFO", "duration_ms": 1}]},
         "M19": {"values": [-1.0, 0.0, 1.0], "max_abs_error": 0.01},
         "M20": {"content_base64": base64.b64encode(b"repeat" * 20).decode("ascii")},
@@ -165,7 +164,7 @@ class StandaloneEngineCliAutonomyTests(unittest.TestCase):
                 assert exit_code == 2, stderr.getvalue()
                 error = json.loads(stderr.getvalue())
                 assert error["status"] == "ERROR"
-                assert "not marked ATTESTED" in error["error"]
+                assert "requires a verified GitHub artifact-attestation receipt" in error["error"]
                 continue
 
             assert exit_code == 0, f"{engine_id}: {stderr.getvalue()}"
