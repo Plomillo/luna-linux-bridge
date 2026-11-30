@@ -24,3 +24,11 @@ CASES.extend([
     _case(364, {"marker": "SYNTHETIC_SECRET_", "files": {"config.txt": "safe=true\\napi_key=SYNTHETIC_SECRET_DEMO"}}),
     _case(365, {"token": "SYNTHETIC_TOKEN_VALUE", "log": "request=/api token=SYNTHETIC_TOKEN_VALUE status=200"}),
 ])
+
+CASES.extend([
+    _case(366, {"hostname": "localhost", "payload_hex": "73796e7468657469632d6170706c69636174696f6e"}),
+    _case(367, {"key": "synthetic-at-rest-key", "plaintext_hex": "73796e7468657469632d64617461", "salt_hex": "00112233445566778899aabbccddeeff"}),
+    _case(368, {"password": "synthetic-password", "salt_hex": "00112233445566778899aabbccddeeff", "n": 16384, "r": 8, "p": 1}),
+    _case(369, {"left": "synthetic-secret", "right": "synthetic-secret"}),
+    _case(370, {"hostname": "localhost"}),
+])
