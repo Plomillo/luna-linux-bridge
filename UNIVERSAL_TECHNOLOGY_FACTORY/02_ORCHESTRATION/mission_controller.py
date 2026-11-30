@@ -245,9 +245,18 @@ class MissionController:
             fcntl.flock(lock, fcntl.LOCK_EX)
             state = self._derive()
             current = state["prerequisites"][condition]["status"]
-            if current == "PASS" and status != "PASS":
-                raise MissionError("prerequisite PASS is immutable; reopen with a separately audited event")
+            if current == "PASS" and status not in {"PASS", "REOPENED"}:
+                raise MissionError("prerequisite PASS is immutable; use an evidence-backed REOPENED transition")
+            if status == "REOPENED" and not evidence:
+                raise MissionError("prerequisite REOPENED requires regression evidence")
             self._append({"kind": "prerequisite_status", "condition": condition, "status": status, "evidence": evidence})
+            if status == "REOPENED":
+                for downstream in CONDITIONS:
+                    downstream_state = self._derive()["conditions"][downstream]["status"]
+                    next_status = "REOPENED" if downstream_state == "PASS" else "BLOCKED"
+                    if downstream_state != next_status:
+                        self._append({"kind": "condition_status", "condition": downstream, "status": next_status,
+                                      "evidence": f"prerequisite {condition} reopened: {evidence}"})
             return self._derive()
 
     def recover_interrupted(self) -> dict[str, Any]:
