@@ -4,10 +4,10 @@ from copy import deepcopy
 
 from metagente_luna_s3.d08_security_exec import security_probe
 from metagente_luna_s3.d08_security_oracle import security_probe_oracle
-from metagente_luna_s4.d08_batch import CASES
 from metagente_luna_s4 import controls
-from metagente_luna_s4.runner import execute
+from metagente_luna_s4.d08_batch import CASES
 from metagente_luna_s4.independent_validator import _independent_control_accepts
+from metagente_luna_s4.runner import execute
 
 
 def test_d08_security_cases_have_independent_normal_oracles():
