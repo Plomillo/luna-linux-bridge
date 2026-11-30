@@ -19,11 +19,13 @@ Rama: `uf/axiomatic-foundation-v1`
 | Procesadores deterministas limitados M01–M27 | IMPLEMENTED — 27/27; CI 55/55 PASS |
 | Ejecución especializada completa M01–M27 | NOT IMPLEMENTED |
 | Ejecución real de pipelines | IMPLEMENTED — 14 verticales por familia, con alcance acotado |\n| Segunda pasada de evidencia/artefactos | IMPLEMENTED — recibos, hashes, ZIP, JSON y CPIO |
-| Certificación funcional de UF | NOT CERTIFIED |
+| Certificación funcional de UF | **CERTIFIED — G23 + M17 + G24 keyless attestation verified on `main` commit `9ff3a30cdb369b821b839a1d40ebbe0997b063d5`** |
 
-## Límite de esta iteración
+## Estado certificado y límites de alcance
 
-La base documental permanece separada de la operación completa. UF ya contiene verticales ejecutables acotadas en las 14 familias, además del runtime común de autorización, orquestación, sellado y validación. Esto no significa que todas las capacidades especializadas de cada familia, los 27 motores completos ni la certificación funcional estén terminados.
+**UF está CERTIFIED** mediante la cadena independiente G23 → M17 → G24, con attestations keyless verificadas y certificado G24 publicado para el candidato exacto en `main` (`9ff3a30cdb369b821b839a1d40ebbe0997b063d5`). La certificación valida la cadena de evidencia, readback, revisión independiente y certificado de release del alcance registrado; **no** declara terminadas ni certificadas universalmente todas las capacidades posibles de las 14 familias o los 27 motores. Las implementaciones siguen siendo acotadas y sus límites técnicos deben respetarse.
+
+Los registros históricos de este archivo que muestran `NOT CERTIFIED`, “certification pending” o “branch not merged” describen estados anteriores a la certificación actual y no constituyen el estado vigente.
 
 ## Registro de cambios
 
@@ -658,4 +660,16 @@ This entry supersedes the historical RSA/KMS implementation notes above for the 
 - Required non-secret trust configuration is limited to pinned G23/G24 validator source commits, the G23 validator distribution SHA-256, and distinct G23 evaluator/G24 authority identities.
 - Acceptance remains fail-closed: producer PASS, independently verified G23, eligible M17 receipt, independent G24 review, and a verified G24 attestation bound to the exact candidate commit and release-manifest digest are all required.
 
-Branch implementation is under review and has not been merged or run as a completed main-branch certification. Do not interpret this implementation record as a UF certificate. The product state changes to `CERTIFIED` only after the complete main-branch workflow chain publishes and verifies its G24 certificate.
+Historical note: this paragraph described the pre-release implementation state and is superseded by the certification record below. The implementation has since been merged and the complete main-branch chain has run successfully.
+
+
+## UF certification release — VERIFIED — 2026-11-30
+
+- **Product state: CERTIFIED.** The completed certification chain ran on the repository's main branch for exact candidate commit `9ff3a30cdb369b821b839a1d40ebbe0997b063d5`.
+- PR #223 was merged. Producer validation run [46474822975](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46474822975): PASS.
+- Independent G23 + M17 authority run [46475104701](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46475104701): PASS. G23 readback report and M17 receipt were generated and keyless-attested; M17 verified the G23 attestation before execution.
+- Independent G24 certification run [46475307259](https://github.com/Plomillo/luna-linux-bridge/actions/runs/46475307259): PASS. G24 independently verified the exact G23/M17 evidence, issued the scoped certificate, created a distinct keyless attestation, verified the certificate against the candidate commit and release-manifest digest, and published the attested release artifact.
+- Published artifact: `uf-g24-certified-release-chain`; artifact ID `15405166848`; SHA-256 `0cad3b33bbfbf1368fb8e89baaa80ad3b42e0956e248f212d120090bdee7f2b1`.
+- Certification evidence scope: trusted producer validation, independent readback G23, M17 verification of G23 evidence and receipt attestation, separate G24 authority review, exact-candidate/release-manifest binding, keyless signature verification, and publication of the G24 certificate.
+- **Scope disclaimer:** UF's functional implementations remain bounded. Certification of the release/evidence chain must not be misrepresented as complete specialized implementation, universal functional acceptance, security certification, or operational capability for every conceivable product.
+- Previous `NOT CERTIFIED` statements in this status file are historical snapshots; this section and the status table are authoritative for the current release state.
