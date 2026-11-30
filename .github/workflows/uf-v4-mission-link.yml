@@ -1,5 +1,10 @@
 name: UF V4 persistent mission-link validation
 on:
+  push:
+    branches: [plan/uf-c05-c26-master-20261130]
+    paths:
+      - "UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/**"
+      - "missions/training-alta-resolucion-20261123/**"
   pull_request:
     branches: [main]
     paths:
