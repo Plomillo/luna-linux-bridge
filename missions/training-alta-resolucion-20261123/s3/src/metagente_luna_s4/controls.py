@@ -835,6 +835,19 @@ def _build() -> None:
         elif case_id == "MGL5-INF-0374":
             negative["components"] = [{"name": "lib-missing-version", "direct": True}]
             boundary["components"] = [{"name": "lib-single", "version": "0.0.1", "direct": True}]
+        elif case_id == "MGL5-INF-0375":
+            negative["dependencies"] = [{"name": "lib-crypto", "version": "2.0.0"}]
+            boundary["dependencies"] = []
+        elif case_id == "MGL5-INF-0376":
+            negative["requirements"] = ["lib-alpha==1.0.0"]
+            boundary["requirements"] = []
+        elif case_id == "MGL5-INF-0377":
+            negative["lockfile"] = dict(fixture.get("manifest", {}))
+            boundary["manifest"] = {}
+            boundary["lockfile"] = {}
+        elif case_id == "MGL5-INF-0378":
+            negative["candidate"] = "requests"
+            boundary["candidate"] = "numpy"
         for kind, data in (("negative", negative), ("boundary", boundary)):
             arguments = {"case_id": case_id, "variant": kind, "fixture": data}
             _add(case_id, kind, "d08_security_probe", arguments,
@@ -1802,6 +1815,14 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         if case_id == "MGL5-INF-0374":
             return (observed.get("complete") is (variant != "negative")
                     and observed.get("component_count", 0) == (1 if variant == "boundary" else 2 if variant == "normal" else 0))
+        if case_id == "MGL5-INF-0375":
+            return len(observed.get("findings", [])) == (1 if variant == "normal" else 0) and observed.get("install_attempted") is False
+        if case_id == "MGL5-INF-0376":
+            return observed.get("reproducible") is (variant != "normal") and bool(observed.get("unpinned")) is (variant == "normal")
+        if case_id == "MGL5-INF-0377":
+            return observed.get("aligned") is (variant != "normal") and observed.get("build_claim_allowed") is (variant != "normal")
+        if case_id == "MGL5-INF-0378":
+            return observed.get("typosquatting_suspected") is (variant == "normal") and observed.get("install_attempted") is False
 
 
     return False
