@@ -321,6 +321,23 @@ jobs:
           path: ${{ runner.temp }}/chain
           merge-multiple: true
 
+      - name: Validate G23 receipt-attestation environment before OIDC
+        env:
+          G23_ROLE_ARN: ${{ vars.UF_G23_AWS_ROLE_ARN }}
+          G23_KMS_KEY_ARN: ${{ vars.UF_G23_KMS_KEY_ARN }}
+          G23_TRUST_STORE_SHA256: ${{ vars.UF_G23_TRUST_STORE_SHA256 }}
+          AWS_REGION: ${{ vars.UF_AWS_REGION }}
+        run: |
+          set -euo pipefail
+          test -n "$G23_ROLE_ARN"
+          test -n "$G23_KMS_KEY_ARN"
+          test -n "$AWS_REGION"
+          [[ "$G23_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          test -s "$RUNNER_TEMP/chain/uf-g23-readback-signed.json"
+          test -s "$RUNNER_TEMP/chain/uf-g23-m17-trust-store.json"
+          test -s "$RUNNER_TEMP/chain/uf-m17-verification-receipt.json"
+          test -s "$RUNNER_TEMP/chain/uf-release-evidence-manifest.json"
+
       - name: Obtain short-lived G23 KMS credentials through GitHub OIDC
         uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502
         with:
