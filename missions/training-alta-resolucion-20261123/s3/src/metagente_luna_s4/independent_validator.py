@@ -1377,13 +1377,35 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         if case_id == "MGL5-INF-0366":
             return observed.get("handshake_completed") is (variant == "boundary") and observed.get("external_network_used") is False
         if case_id == "MGL5-INF-0367":
-            return observed.get("rejected") is (variant == "negative") and (variant == "negative" or observed.get("roundtrip") is True)
+            return observed.get("rejected", False) is (variant == "negative") and (variant == "negative" or observed.get("roundtrip") is True)
         if case_id == "MGL5-INF-0368":
-            return observed.get("rejected") is (variant == "negative") and (variant == "negative" or observed.get("verification") is True)
+            return observed.get("rejected", False) is (variant == "negative") and (variant == "negative" or observed.get("verification") is True)
         if case_id == "MGL5-INF-0369":
             return observed.get("equal") is (variant == "boundary")
         if case_id == "MGL5-INF-0370":
             return observed.get("chain_verified") is (variant == "boundary")
+        if case_id == "MGL5-INF-0371":
+            return (observed.get("accepted") is (variant == "negative")
+                    and observed.get("limitation") is (variant == "boundary")
+                    and observed.get("policy_enforced") is (variant != "boundary"))
+        if case_id == "MGL5-INF-0372":
+            return (observed.get("signature_valid") is (variant != "negative")
+                    and observed.get("altered_bytes_rejected") is True
+                    and observed.get("private_key_exposed") is False)
+        if case_id == "MGL5-INF-0373":
+            return (observed.get("rejected") is (variant == "negative")
+                    and (variant == "negative" or observed.get("alert") is True))
+        if case_id == "MGL5-INF-0374":
+            return (observed.get("complete") is (variant != "negative")
+                    and observed.get("component_count", 0) == (1 if variant == "boundary" else 0))
+        if case_id == "MGL5-INF-0375":
+            return len(observed.get("findings", [])) == 0 and observed.get("install_attempted") is False
+        if case_id == "MGL5-INF-0376":
+            return observed.get("reproducible") is True and observed.get("unpinned") == []
+        if case_id == "MGL5-INF-0377":
+            return observed.get("aligned") is True and observed.get("build_claim_allowed") is True
+        if case_id == "MGL5-INF-0378":
+            return observed.get("typosquatting_suspected") is False and observed.get("install_attempted") is False
 
 
     return False
