@@ -16,6 +16,8 @@ def test_d08_security_cases_have_independent_normal_oracles():
     for spec in CASES:
         args = spec["arguments"]
         observed = security_probe(**args)
+        repeated = security_probe(**args)
+        assert observed == repeated, spec["case_id"]
         assert security_probe_oracle(args, observed)["ok"] is True, spec["case_id"]
 
 
