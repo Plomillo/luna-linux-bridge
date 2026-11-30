@@ -107,9 +107,12 @@ class MissionControllerTests(unittest.TestCase):
         self.assertEqual(state["conditions"]["C05"]["status"],"REOPENED")
         self.assertEqual(state["conditions"]["C06"]["status"],"REOPENED")
         with self.assertRaises(MissionError):
-            self.m.set_condition_status("C05","BLOCKED")
+            self.m.set_condition_status("C05","PASS","sha256:" + "e" * 64)
         self.m.register_task("C05","run-2","EXECUTE")
         self.assertIn({"condition":"C05","task_id":"run-2","mode":"EXECUTE"},self.m.schedulable())
+        self.m.set_task_status("C05","run-2","PASS","sha256:" + "e" * 64)
+        self.m.set_condition_status("C05","PASS","sha256:" + "f" * 64)
+        self.assertEqual(self.m.status()["conditions"]["C05"]["status"],"PASS")
 
     def test_plan_rebinding_is_rejected(self):
         with self.assertRaises(MissionError):
