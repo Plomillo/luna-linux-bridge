@@ -82,6 +82,7 @@ class MissionController:
 
     def _derive(self) -> dict[str, Any]:
         state = {"schema": SCHEMA, "mission_id": "UF-C05-C26-V4-20261130",
+                 "prerequisites": {f"C{i:02d}": {"status": "NOT_VERIFIED", "evidence": None} for i in range(1, 5)},
                  "conditions": {c: {"status": "NOT_STARTED", "tasks": {}} for c in CONDITIONS},
                  "event_count": 0, "journal_head": ZERO_HASH}
         for record in self._events():
@@ -90,6 +91,9 @@ class MissionController:
                 state["plan_path"] = e["plan_path"]
                 state["plan_sha256"] = e["plan_sha256"]
                 state["authorization"] = e.get("authorization", "USER_AUTHORIZED_V4_EXECUTION")
+            if e["kind"] == "prerequisite_status":
+                state["prerequisites"][e["condition"]] = {"status": e["status"], "evidence": e.get("evidence")}
+                continue
             c = e.get("condition")
             if c not in state["conditions"]:
                 continue
@@ -181,6 +185,8 @@ class MissionController:
             fcntl.flock(lock, fcntl.LOCK_EX)
             state = self._derive()
             index = CONDITIONS.index(condition)
+            if condition == "C05" and status == "IN_PROGRESS" and any(v["status"] != "PASS" for v in state["prerequisites"].values()):
+                raise MissionError("C05 execution gate closed: C01-C04 prerequisite evidence is not PASS")
             if status == "IN_PROGRESS" and index and state["conditions"][CONDITIONS[index-1]]["status"] != "PASS":
                 raise MissionError(f"{condition} execution gate closed: predecessor not PASS")
             if status == "PASS":
@@ -208,9 +214,24 @@ class MissionController:
                 elif task["mode"] == "EXECUTE":
                     idx = CONDITIONS.index(condition)
                     predecessor_ok = idx == 0 or state["conditions"][CONDITIONS[idx-1]]["status"] == "PASS"
-                    if predecessor_ok and item["status"] in {"NOT_STARTED", "IN_PROGRESS"}:
+                    prerequisites_ok = condition != "C05" or all(v["status"] == "PASS" for v in state["prerequisites"].values())
+                    if predecessor_ok and prerequisites_ok and item["status"] in {"NOT_STARTED", "IN_PROGRESS"}:
                         ready.append({"condition": condition, "task_id": task_id, "mode": "EXECUTE"})
         return ready
+
+    def record_prerequisite(self, condition: str, status: str, evidence: str) -> dict[str, Any]:
+        if condition not in {"C01", "C02", "C03", "C04"} or status not in {"IN_PROGRESS", "BLOCKED", "FAILED", "PASS", "REOPENED"}:
+            raise MissionError("invalid prerequisite status")
+        if status == "PASS" and not evidence:
+            raise MissionError("prerequisite PASS requires evidence")
+        with self._locked() as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            state = self._derive()
+            current = state["prerequisites"][condition]["status"]
+            if current == "PASS" and status != "PASS":
+                raise MissionError("prerequisite PASS is immutable; reopen with a separately audited event")
+            self._append({"kind": "prerequisite_status", "condition": condition, "status": status, "evidence": evidence})
+            return self._derive()
 
     def recover_interrupted(self) -> dict[str, Any]:
         """Recover RUNNING tasks conservatively after process/session loss."""
