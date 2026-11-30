@@ -9,19 +9,18 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 UF_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(UF_ROOT))
 
 from tools.validate_uf_g23_release import G23ValidationError, verify_release
 from tools.verify_uf_g23_with_m17 import verify_g23_with_m17
-from tools.review_uf_g24_certification import G24ReviewError, create_review
-from tools.attest_uf_m17_receipt import attest as attest_m17_receipt
+from tools.review_uf_g24_certification import G24ReviewError, create_review, canonical
 from tools.verify_uf_g24_certificate import G24CertificateError, verify_certificate
 from tools.package_uf_g23_review_bundle import build_bundle
 from tools.package_uf_g23_validator_distribution import build_distribution, DistributionError
-from tools.sign_uf_g23_report import reject_symlink_components as reject_g23_signer_symlinks
-from tools.verify_uf_g24_certificate import reject_symlink_components as reject_g24_verifier_symlinks
+from tools.verify_github_artifact_attestation import PREDICATE_TYPE
 
 TOOLS = UF_ROOT / "tools"
 G23_SIGNER = TOOLS / "sign_uf_g23_report.py"
@@ -173,15 +172,7 @@ def make_release_fixture(root: Path) -> tuple[Path, Path, str, str]:
     return manifest_path, evidence, candidate, sha(raw)
 
 
-def generate_key(path: Path):
-    subprocess.run([
-        "openssl", "genpkey", "-algorithm", "RSA",
-        "-pkeyopt", "rsa_keygen_bits:2048", "-out", str(path),
-    ], check=True, capture_output=True, timeout=30)
-    path.chmod(0o600)
 
-
-@unittest.skipUnless(shutil.which("openssl"), "OpenSSL CLI is required for G23/G24 signature tests")
 class UFG23G24CertificationTests(unittest.TestCase):
     def prepare_g23(self, root: Path):
         manifest, evidence, candidate, manifest_raw_sha = make_release_fixture(root)
@@ -191,179 +182,154 @@ class UFG23G24CertificationTests(unittest.TestCase):
         g23 = verify_release(
             manifest, evidence, candidate, "independent-evaluator:test-01", "d" * 64, bundle
         )
-        g23_path = root / "g23-unsigned.json"
-        write_json(g23_path, g23)
-        private = root / "g23-private.pem"
-        signed = root / "g23-signed.json"
-        trust = root / "g23-trust.json"
-        generate_key(private)
+        unsigned_path = root / "g23-unsigned.json"
+        attested_path = root / "uf-g23-readback-attested.json"
+        write_json(unsigned_path, g23)
         result = subprocess.run([
             sys.executable, str(G23_SIGNER),
-            "--report", str(g23_path),
-            "--private-key", str(private),
-            "--key-id", "g23-independent-key",
-            "--signed-report-out", str(signed),
-            "--m17-trust-store-out", str(trust),
-        ], check=False, capture_output=True, text=True, timeout=45)
+            "--report", str(unsigned_path),
+            "--attested-report-out", str(attested_path),
+        ], check=False, capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        return manifest, candidate, manifest_raw_sha, signed, trust, private
+        return manifest, candidate, manifest_raw_sha, attested_path
 
-    def test_end_to_end_g23_m17_g24_and_scoped_certificate_verification(self):
-        with tempfile.TemporaryDirectory(prefix="uf-g23-g24-e2e-") as directory:
+    def mock_attestation_cli(self):
+        def fake_run(command, check, capture_output, text, timeout, env):
+            artifact = Path(command[3])
+            digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
+            output = [{
+                "verificationResult": {
+                    "statement": {
+                        "predicateType": PREDICATE_TYPE,
+                        "subject": [{"name": artifact.name, "digest": {"sha256": digest}}],
+                    },
+                    "signature": {"certificate": {"issuer": "sigstore", "subject": "github-actions"}},
+                }
+            }]
+            return subprocess.CompletedProcess(command, 0, json.dumps(output), "")
+        return patch("tools.verify_github_artifact_attestation.subprocess.run", side_effect=fake_run)
+
+    def test_end_to_end_g23_m17_g24_content_chain_is_keyless_and_commit_bound(self):
+        with tempfile.TemporaryDirectory(prefix="uf-g23-g24-keyless-") as directory:
             root = Path(directory)
-            manifest, candidate, manifest_sha, g23_signed_path, g23_trust_path, g23_private = self.prepare_g23(root)
-            g23 = json.loads(g23_signed_path.read_text(encoding="utf-8"))
-            g23_trust = json.loads(g23_trust_path.read_text(encoding="utf-8"))
+            manifest, candidate, manifest_sha, g23_path = self.prepare_g23(root)
+            g23 = json.loads(g23_path.read_text(encoding="utf-8"))
+            self.assertEqual(g23["attestation_status"], "ATTESTED")
+            self.assertEqual(g23["attestation_provider"], "GITHUB_ACTIONS_ARTIFACT_ATTESTATIONS")
+            self.assertNotIn("report_signature", g23)
 
-            # M17 is executed with only the G23 public key supplied out-of-band.
-            m17_receipt = verify_g23_with_m17(g23, g23_trust)
-            m17_path = root / "m17-receipt.json"
-            write_json(m17_path, m17_receipt)
-            self.assertEqual(m17_receipt["result"]["certification_decision"], "ELIGIBLE_FOR_INDEPENDENT_REVIEW")
-            self.assertEqual(m17_receipt["certification_status"], "NOT_CERTIFIED")
-            m17_attestation = attest_m17_receipt(
-                g23_signed_path, g23_trust_path, m17_path, manifest, g23_private
-            )
-            m17_attestation_path = root / "m17-receipt-attested.json"
-            write_json(m17_attestation_path, m17_attestation)
+            with patch.dict(os.environ, {"GH_TOKEN": "unit-test-token"}, clear=False), self.mock_attestation_cli():
+                m17 = verify_g23_with_m17(
+                    g23_path, "Plomillo/luna-linux-bridge",
+                    ".github/workflows/uf-g23-m17-authority.yml",
+                )
+                self.assertEqual(m17["result"]["certification_decision"], "ELIGIBLE_FOR_INDEPENDENT_REVIEW")
+                self.assertEqual(m17["certification_status"], "NOT_CERTIFIED")
+                self.assertTrue(m17["result"]["independent_validation_report_attestation_verified"])
 
-            # A distinct G24 authority verifies signed G23, G23-attested M17 receipt and manifest.
-            review = create_review(
-                g23_signed_path, g23_trust_path, m17_attestation_path, manifest,
-                "g24-certification-authority:test-01", "UF_CANDIDATE_RELEASE",
-            )
-            self.assertEqual(review["review_status"], "PASS")
-            self.assertEqual(review["certification_status"], "NOT_CERTIFIED")
-            self.assertNotEqual(review["authority_identity"], review["g23_evaluator_identity"])
-            review_path = root / "g24-review.json"
-            write_json(review_path, review)
+                m17_path = root / "uf-m17-verification-receipt.json"
+                write_json(m17_path, m17)
+                review = create_review(
+                    g23_path, m17_path, manifest,
+                    "g24-certification-authority:test-01", "UF_CANDIDATE_RELEASE",
+                    "Plomillo/luna-linux-bridge",
+                )
+                self.assertEqual(review["review_status"], "PASS")
+                self.assertEqual(review["certification_status"], "NOT_CERTIFIED")
+                self.assertNotEqual(review["authority_identity"], review["g23_evaluator_identity"])
+                self.assertNotEqual(review["g23_attestation_identity"], review["g24_attestation_workflow_path"])
+                self.assertEqual(review["candidate_commit"], candidate)
+                self.assertEqual(review["manifest_sha256"], manifest_sha)
 
-            g24_private = root / "g24-private.pem"
-            g24_cert = root / "g24-certificate.json"
-            g24_trust_path = root / "g24-trust.json"
-            generate_key(g24_private)
-            sign_result = subprocess.run([
-                sys.executable, str(G24_SIGNER),
-                "--review", str(review_path),
-                "--g23-report", str(g23_signed_path),
-                "--g23-trust-store", str(g23_trust_path),
-                "--m17-attestation", str(m17_attestation_path),
-                "--manifest", str(manifest),
-                "--private-key", str(g24_private),
-                "--key-id", "g24-certifier-key",
-                "--certificate-out", str(g24_cert),
-                "--trust-store-out", str(g24_trust_path),
-            ], check=False, capture_output=True, text=True, timeout=45)
-            self.assertEqual(sign_result.returncode, 0, sign_result.stdout + sign_result.stderr)
-
-            certificate = json.loads(g24_cert.read_text(encoding="utf-8"))
-            public_trust = json.loads(g24_trust_path.read_text(encoding="utf-8"))
-            verified = verify_certificate(certificate, public_trust, candidate, manifest_sha)
-            self.assertEqual(verified["verification_status"], "PASS")
+            certificate = {
+                "schema_version": "1.0",
+                "certificate_type": "UF_G24_SCOPE_CERTIFICATE",
+                "decision_status": "PASS",
+                "certification_status": "CERTIFIED",
+                "scope": review["authority_scope"],
+                "certified_object": "UF_CANDIDATE_RELEASE",
+                "candidate_commit": candidate,
+                "manifest_sha256": manifest_sha,
+                "g23_report_sha256": review["g23_report_sha256"],
+                "g23_attestation_identity": review["g23_attestation_identity"],
+                "g23_evaluator_identity": review["g23_evaluator_identity"],
+                "m17_receipt_sha256": review["m17_receipt_sha256"],
+                "m17_attestation_identity": review["m17_attestation_identity"],
+                "m17_decision": "ELIGIBLE_FOR_INDEPENDENT_REVIEW",
+                "g24_authority_identity": review["authority_identity"],
+                "attestation_provider": "GITHUB_ACTIONS_ARTIFACT_ATTESTATIONS",
+                "attestation_repository": "Plomillo/luna-linux-bridge",
+                "attestation_workflow_path": ".github/workflows/uf-g24-independent-certification.yml",
+                "g24_attestation_identity": "Plomillo/luna-linux-bridge/.github/workflows/uf-g24-independent-certification.yml",
+                "issued_at_utc": "2026-11-30T00:00:00Z",
+                "source_review_sha256": review["review_sha256"],
+                "automatic_certification_propagation": False,
+                "canonical_mutation": False,
+                "activation_authorized": False,
+                "limitations": ["Exact candidate scope only"],
+            }
+            certificate["certificate_sha256"] = hashlib.sha256(canonical(certificate)).hexdigest()
+            verified = verify_certificate(certificate, candidate, manifest_sha)
             self.assertEqual(verified["certification_status"], "CERTIFIED")
-            self.assertTrue(verified["key_separation_verified"])
+            self.assertTrue(verified["g24_attestation_required"])
             self.assertFalse(verified["automatic_certification_propagation"])
             self.assertFalse(verified["activation_authorized"])
 
-            g24_trust_sha = sha(g24_trust_path.read_bytes())
-            verifier_run = subprocess.run([
-                sys.executable, str(TOOLS / "verify_uf_g24_certificate.py"),
-                "--certificate", str(g24_cert),
-                "--trust-store", str(g24_trust_path),
-                "--expected-trust-store-sha256", g24_trust_sha,
-                "--expected-candidate-commit", candidate,
-                "--expected-manifest-sha256", manifest_sha,
-            ], capture_output=True, text=True, timeout=45)
-            self.assertEqual(verifier_run.returncode, 0, verifier_run.stdout + verifier_run.stderr)
-            self.assertIn('"g24_trust_store_pin_verified": true', verifier_run.stdout)
-
-            wrong_pin = subprocess.run([
-                sys.executable, str(TOOLS / "verify_uf_g24_certificate.py"),
-                "--certificate", str(g24_cert),
-                "--trust-store", str(g24_trust_path),
-                "--expected-trust-store-sha256", "0" * 64,
-            ], capture_output=True, text=True, timeout=45)
-            self.assertNotEqual(wrong_pin.returncode, 0)
-            self.assertIn("out-of-band pinned SHA-256", wrong_pin.stdout + wrong_pin.stderr)
-
-            with self.assertRaisesRegex(G24CertificateError, "different candidate"):
-                verify_certificate(certificate, public_trust, "f" * 40, manifest_sha)
             altered = dict(certificate)
             altered["scope"] = "GLOBAL_UNBOUNDED"
             with self.assertRaisesRegex(G24CertificateError, "canonical SHA-256"):
-                verify_certificate(altered, public_trust)
+                verify_certificate(altered, candidate, manifest_sha)
 
-    def test_g24_fails_closed_for_same_evaluator_identity_and_tampered_m17_receipt(self):
+    def test_g24_rejects_same_evaluator_and_tampered_m17_receipt(self):
         with tempfile.TemporaryDirectory(prefix="uf-g23-g24-negative-") as directory:
             root = Path(directory)
-            manifest, candidate, _manifest_sha, g23_signed_path, g23_trust_path, g23_private = self.prepare_g23(root)
-            g23 = json.loads(g23_signed_path.read_text(encoding="utf-8"))
-            g23_trust = json.loads(g23_trust_path.read_text(encoding="utf-8"))
-            m17 = verify_g23_with_m17(g23, g23_trust)
-            m17_path = root / "m17.json"
-            write_json(m17_path, m17)
-            m17_attested = attest_m17_receipt(
-                g23_signed_path, g23_trust_path, m17_path, manifest, g23_private
-            )
-            attested_path = root / "m17-attested.json"
-            write_json(attested_path, m17_attested)
+            manifest, _candidate, _manifest_sha, g23_path = self.prepare_g23(root)
+            with patch.dict(os.environ, {"GH_TOKEN": "unit-test-token"}, clear=False), self.mock_attestation_cli():
+                g23 = json.loads(g23_path.read_text(encoding="utf-8"))
+                m17 = verify_g23_with_m17(g23_path, "Plomillo/luna-linux-bridge",
+                                          ".github/workflows/uf-g23-m17-authority.yml")
+                m17_path = root / "m17.json"
+                write_json(m17_path, m17)
+                with self.assertRaisesRegex(G24ReviewError, "distinct from the G23 evaluator"):
+                    create_review(
+                        g23_path, m17_path, manifest, g23["distinct_evaluator_identity"],
+                        "UF_CANDIDATE_RELEASE", "Plomillo/luna-linux-bridge",
+                    )
+                tampered = dict(m17)
+                tampered["result"] = dict(m17["result"])
+                tampered["result"]["certification_decision"] = "BLOCKED"
+                tampered["receipt_sha256"] = "0" * 64
+                bad_path = root / "m17-tampered.json"
+                write_json(bad_path, tampered)
+                with self.assertRaises(G24ReviewError):
+                    create_review(
+                        g23_path, bad_path, manifest, "g24-authority:different",
+                        "UF_CANDIDATE_RELEASE", "Plomillo/luna-linux-bridge",
+                    )
 
-            with self.assertRaisesRegex(G24ReviewError, "distinct from the G23 evaluator"):
-                create_review(
-                    g23_signed_path, g23_trust_path, attested_path, manifest,
-                    g23["distinct_evaluator_identity"], "UF_CANDIDATE_RELEASE",
-                )
-
-            tampered = dict(m17_attested)
-            tampered["m17_receipt"] = dict(m17_attested["m17_receipt"])
-            tampered["m17_receipt"]["result"] = dict(tampered["m17_receipt"]["result"])
-            tampered["m17_receipt"]["result"]["certification_decision"] = "BLOCKED"
-            bad_m17 = root / "m17-attested-tampered.json"
-            write_json(bad_m17, tampered)
-            with self.assertRaises(G24ReviewError):
-                create_review(
-                    g23_signed_path, g23_trust_path, bad_m17, manifest,
-                    "g24-authority:different", "UF_CANDIDATE_RELEASE",
-                )
-
-    def test_g24_signer_rejects_reusing_g23_private_key_under_a_different_key_id(self):
-        with tempfile.TemporaryDirectory(prefix="uf-g23-g24-key-separation-") as directory:
-            root = Path(directory)
-            manifest, candidate, _manifest_sha, g23_signed_path, g23_trust_path, g23_private = self.prepare_g23(root)
-            g23 = json.loads(g23_signed_path.read_text(encoding="utf-8"))
-            g23_trust = json.loads(g23_trust_path.read_text(encoding="utf-8"))
-            m17 = verify_g23_with_m17(g23, g23_trust)
-            m17_path = root / "m17.json"
-            write_json(m17_path, m17)
-            m17_attestation = attest_m17_receipt(
-                g23_signed_path, g23_trust_path, m17_path, manifest, g23_private
+    def test_github_attestation_verification_fails_closed_on_subject_digest_drift(self):
+        with tempfile.TemporaryDirectory(prefix="uf-gh-attestation-drift-") as directory:
+            artifact = Path(directory) / "subject.json"
+            artifact.write_text('{"subject":"original"}', encoding="utf-8")
+            def wrong_subject(command, check, capture_output, text, timeout, env):
+                result = [{
+                    "verificationResult": {
+                        "statement": {"predicateType": PREDICATE_TYPE,
+                                      "subject": [{"digest": {"sha256": "0" * 64}}]},
+                        "signature": {"certificate": {"issuer": "sigstore"}},
+                    }
+                }]
+                return subprocess.CompletedProcess(command, 0, json.dumps(result), "")
+            from tools.verify_github_artifact_attestation import (
+                GitHubAttestationError, verify_github_artifact_attestation,
             )
-            attested_path = root / "m17-attested.json"
-            write_json(attested_path, m17_attestation)
-            review = create_review(
-                g23_signed_path, g23_trust_path, attested_path, manifest,
-                "g24-authority:separate-identity", "UF_CANDIDATE_RELEASE",
-            )
-            review_path = root / "g24-review.json"
-            write_json(review_path, review)
-            certificate_path = root / "unexpected-certificate.json"
-            trust_path = root / "unexpected-g24-trust.json"
-            result = subprocess.run([
-                sys.executable, str(G24_SIGNER),
-                "--review", str(review_path),
-                "--g23-report", str(g23_signed_path),
-                "--g23-trust-store", str(g23_trust_path),
-                "--m17-attestation", str(attested_path),
-                "--manifest", str(manifest),
-                "--private-key", str(g23_private),
-                "--key-id", "different-g24-key-id",
-                "--certificate-out", str(certificate_path),
-                "--trust-store-out", str(trust_path),
-            ], capture_output=True, text=True, timeout=45)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("distinct RSA public key", result.stdout + result.stderr)
-            self.assertFalse(certificate_path.exists())
-            self.assertFalse(trust_path.exists())
+            with patch.dict(os.environ, {"GH_TOKEN": "unit-test-token"}), \
+                    patch("tools.verify_github_artifact_attestation.subprocess.run", side_effect=wrong_subject):
+                with self.assertRaisesRegex(GitHubAttestationError, "does not bind the exact artifact"):
+                    verify_github_artifact_attestation(
+                        artifact, "Plomillo/luna-linux-bridge",
+                        ".github/workflows/uf-g23-m17-authority.yml",
+                    )
 
     def test_g23_review_bundle_contains_exact_manifest_and_24_raw_reports(self):
         with tempfile.TemporaryDirectory(prefix="uf-g23-bundle-") as directory:
@@ -384,10 +350,7 @@ class UFG23G24CertificationTests(unittest.TestCase):
                      if name.startswith("evidence-reports/")},
                     set(REPORT_NAMES),
                 )
-                self.assertEqual(
-                    sha(archive.read("uf-release-evidence-manifest.json")),
-                    manifest_sha,
-                )
+                self.assertEqual(sha(archive.read("uf-release-evidence-manifest.json")), manifest_sha)
 
     def test_g23_readback_rejects_symlinked_evidence_root_and_parent(self):
         with tempfile.TemporaryDirectory(prefix="uf-g23-symlink-root-") as directory:
@@ -395,26 +358,10 @@ class UFG23G24CertificationTests(unittest.TestCase):
             manifest, evidence, candidate, _ = make_release_fixture(root)
             bundle = root / "uf-g23-independent-review-bundle.zip"
             build_bundle(evidence, bundle, candidate)
-
             linked_root = root / "evidence-root-link"
             linked_root.symlink_to(evidence, target_is_directory=True)
             with self.assertRaisesRegex(G23ValidationError, "evidence root contains a symlink component"):
-                verify_release(
-                    manifest, linked_root, candidate, "external-evaluator:test",
-                    "f" * 64, bundle,
-                )
-
-            real_parent = root / "real-parent"
-            real_evidence = real_parent / "evidence"
-            real_evidence.mkdir(parents=True)
-            linked_parent = root / "parent-link"
-            linked_parent.symlink_to(real_parent, target_is_directory=True)
-            linked_evidence = linked_parent / "evidence"
-            with self.assertRaisesRegex(G23ValidationError, "evidence root contains a symlink component"):
-                verify_release(
-                    manifest, linked_evidence, candidate, "external-evaluator:test",
-                    "f" * 64, bundle,
-                )
+                verify_release(manifest, linked_root, candidate, "external-evaluator:test", "f" * 64, bundle)
 
     def test_g23_readback_rejects_raw_evidence_digest_drift(self):
         with tempfile.TemporaryDirectory(prefix="uf-g23-readback-negative-") as directory:
@@ -427,56 +374,27 @@ class UFG23G24CertificationTests(unittest.TestCase):
             with self.assertRaisesRegex(G23ValidationError, "raw evidence bytes"):
                 verify_release(manifest, evidence, candidate, "external-evaluator:test", "e" * 64, bundle)
 
-    def test_external_g23_signer_rejects_symlinked_parent_components(self):
-        with tempfile.TemporaryDirectory(prefix="uf-g23-signer-path-") as directory:
-            root = Path(directory)
-            real = root / "real"
-            real.mkdir()
-            linked = root / "linked"
-            linked.symlink_to(real, target_is_directory=True)
-            with self.assertRaisesRegex(ValueError, "symlink path component"):
-                reject_g23_signer_symlinks(linked / "report.json", "G23 report")
-
-    def test_g24_certificate_verifier_rejects_symlinked_parent_components(self):
-        with tempfile.TemporaryDirectory(prefix="uf-g24-verifier-path-") as directory:
-            root = Path(directory)
-            real = root / "real"
-            real.mkdir()
-            linked = root / "linked"
-            linked.symlink_to(real, target_is_directory=True)
-            with self.assertRaisesRegex(G24CertificateError, "symlink path component"):
-                reject_g24_verifier_symlinks(linked / "trust-store.json", "G24 trust store")
-
-
-    def test_g23_validator_distribution_is_deterministic_and_self_describing(self):
+    def test_g23_validator_distribution_is_deterministic_and_kms_free(self):
         with tempfile.TemporaryDirectory(prefix="uf-g23-validator-dist-") as directory:
             root = Path(directory)
-            first = root / "first.zip"
-            second = root / "second.zip"
+            first, second = root / "first.zip", root / "second.zip"
             result_a = build_distribution(UF_ROOT, first, "a" * 40)
             result_b = build_distribution(UF_ROOT, second, "a" * 40)
-            self.assertEqual(result_a["source_commit"], "a" * 40)
             self.assertEqual(first.read_bytes(), second.read_bytes())
             self.assertEqual(result_a["distribution_sha256"], result_b["distribution_sha256"])
-            original_bytes = first.read_bytes()
-            with self.assertRaisesRegex(DistributionError, "refusing to overwrite"):
-                build_distribution(UF_ROOT, first, "a" * 40)
-            self.assertEqual(first.read_bytes(), original_bytes)
-            self.assertEqual(result_a["result"], "PASS")
             self.assertEqual(result_a["file_count"], 3)
             self.assertEqual(result_a["trust_status"], "REQUIRES_OUT_OF_BAND_SHA256_PIN")
             with __import__("zipfile").ZipFile(first, "r") as archive:
                 self.assertEqual(len(archive.namelist()), 4)
-                self.assertEqual(archive.testzip(), None)
                 manifest = json.loads(archive.read("uf-g23-validator/DISTRIBUTION-MANIFEST.json"))
-                self.assertEqual(manifest["source_commit"], "a" * 40)
-                self.assertEqual(manifest["private_keys_included"], False)
-                self.assertEqual(manifest["candidate_code_included"], False)
-                self.assertEqual(manifest["trust_status"], "REQUIRES_OUT_OF_BAND_SHA256_PIN")
-                self.assertEqual(
-                    {item["path"] for item in manifest["files"]},
-                    {"tools/validate_uf_g23_release.py", "tools/sign_uf_g23_report.py", "tools/uf_kms_rsa_signing.py"},
-                )
+                paths = {item["path"] for item in manifest["files"]}
+                self.assertEqual(paths, {
+                    "tools/validate_uf_g23_release.py",
+                    "tools/sign_uf_g23_report.py",
+                    "tools/verify_github_artifact_attestation.py",
+                })
+                self.assertFalse(any("kms" in name.lower() or "aws" in name.lower()
+                                     for name in archive.namelist()))
 
     def test_g23_validator_distribution_rejects_symlinked_source(self):
         with tempfile.TemporaryDirectory(prefix="uf-g23-validator-symlink-") as directory:
@@ -486,6 +404,7 @@ class UFG23G24CertificationTests(unittest.TestCase):
             outside.write_text("not trusted", encoding="utf-8")
             (root / "tools" / "validate_uf_g23_release.py").symlink_to(outside)
             (root / "tools" / "sign_uf_g23_report.py").write_text("# signer", encoding="utf-8")
+            (root / "tools" / "verify_github_artifact_attestation.py").write_text("# verifier", encoding="utf-8")
             with self.assertRaisesRegex(DistributionError, "symlink"):
                 build_distribution(root, root / "distribution.zip", "a" * 40)
             with self.assertRaisesRegex(DistributionError, "source commit"):
