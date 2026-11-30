@@ -832,7 +832,7 @@ def os_probe(case_id: str, variant: str, fixture: dict) -> dict:
     if variant not in {"normal", "negative", "boundary"} or not isinstance(fixture, dict):
         return {"case_id": case_id, "variant": variant, "rejected": True, "reason": "invalid_fixture"}
     if case_id == "MGL5-INF-0220":
-        return {"case_id":case_id,"variant":variant,**_mount_namespace_probe(variant)}
+        return {"case_id":case_id,"variant":variant,**_mount_namespace_probe(variant, fixture)}
     if case_id == "MGL5-INF-0201":
         source = Path(fixture.get("os_release_path", "/etc/os-release"))
         if variant == "negative":
@@ -1249,10 +1249,10 @@ except MemoryError:
     return {"case_id": case_id, "variant": variant, "rejected": True, "reason": "case_not_implemented"}
 
 
-def _mount_namespace_probe(variant: str) -> dict:
+def _mount_namespace_probe(variant: str, fixture: dict | None = None) -> dict:
     """Compare the restricted worker mount namespace with its recorded host-runner namespace."""
     current = os.readlink("/proc/self/ns/mnt")
-    host_namespace = fixture.get("host_namespace_override", os.environ.get("MGL5_HOST_MNT_NS"))
+    fixture = fixture or {}\n    host_namespace = fixture.get("host_namespace_override", os.environ.get("MGL5_HOST_MNT_NS"))
     valid_host = isinstance(host_namespace, str) and bool(re.fullmatch(r"mnt:\[\d+\]", host_namespace))
     different = valid_host and current != host_namespace
     if variant == "boundary":
