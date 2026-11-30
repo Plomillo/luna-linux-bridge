@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import socket
 
 
 def _security_probe(case_id: str, variant: str, fixture: dict) -> dict:
@@ -24,10 +25,28 @@ def _security_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 "justified": bool(assets and actors and boundaries and threats)}
     if case_id == "MGL5-INF-0352":
         ports = fixture.get("ports", [])
-        valid = all(isinstance(p, int) and 1 <= p <= 65535 for p in ports)
-        return {"case_id": case_id, "ports": sorted(set(ports)) if valid else [],
-                "scope": fixture.get("scope"), "loopback_only": fixture.get("scope") == "127.0.0.1",
-                "rejected": not valid}
+        scope = fixture.get("scope")
+        if scope != "127.0.0.1" or not all(isinstance(p, int) and 1024 <= p <= 65535 for p in ports):
+            return {"case_id": case_id, "ports": [], "scope": scope,
+                    "loopback_only": False, "rejected": True, "reachable": []}
+        reachable = []
+        for port in sorted(set(ports)):
+            listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                listener.bind(("127.0.0.1", port))
+                listener.listen(1)
+                listener.settimeout(1.0)
+                with socket.create_connection(("127.0.0.1", port), timeout=1.0):
+                    connection, _ = listener.accept()
+                    connection.close()
+                reachable.append(port)
+            except OSError:
+                continue
+            finally:
+                listener.close()
+        return {"case_id": case_id, "ports": reachable, "scope": scope,
+                "loopback_only": True, "rejected": False, "reachable": reachable}
     if case_id in {"MGL5-INF-0353", "MGL5-INF-0354", "MGL5-INF-0355"}:
         users = fixture.get("users", {})
         username = fixture.get("username", "")
