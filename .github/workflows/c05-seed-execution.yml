@@ -47,7 +47,7 @@ jobs:
           sequence = " → ".join(conditions)
           if sequence not in text:
               raise SystemExit("V4_SEQUENCE_MISMATCH: expected ordered C05→C26 sequence not found")
-          required = ["REPAIR", "BLOCKED", "checkpoint", "append-only", "C05"]
+          required = ["reparación", "BLOCKED", "checkpoint", "append-only", "C05"]
           missing = [term for term in required if term.lower() not in text.lower()]
           if missing:
               raise SystemExit("V4_OPERATIONAL_RULES_MISSING: " + ",".join(missing))
@@ -268,7 +268,7 @@ jobs:
           print("UF_V4_CHECKPOINT=" + json.dumps(state, sort_keys=True))
           PY
       - name: Upload raw container execution evidence
-        if: always()
+        if: always() && steps.v4_binding.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: c05-seed-0254-container-${{ github.sha }}
