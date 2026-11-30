@@ -95,7 +95,7 @@ class MissionController:
                 continue
             condition = state["conditions"][c]
             if e["kind"] == "task_registered":
-                condition["tasks"][e["task_id"]] = {"mode": e["mode"], "status": "PENDING", "depends_on": e["depends_on"]}
+                condition["tasks"][e["task_id"]] = {"mode": e["mode"], "status": "PENDING", "depends_on": e["depends_on"], "idempotent": e.get("idempotent", False)}
             elif e["kind"] == "task_status":
                 condition["tasks"][e["task_id"]]["status"] = e["status"]
                 condition["tasks"][e["task_id"]]["evidence"] = e.get("evidence")
@@ -142,7 +142,7 @@ class MissionController:
             self._write_snapshot(state)
             return state
 
-    def register_task(self, condition: str, task_id: str, mode: str, depends_on: list[str] | None = None) -> dict[str, Any]:
+    def register_task(self, condition: str, task_id: str, mode: str, depends_on: list[str] | None = None, idempotent: bool = False) -> dict[str, Any]:
         if condition not in CONDITIONS or mode not in {"PREFLIGHT", "PREPARE", "EXECUTE"} or not task_id.strip():
             raise MissionError("invalid task registration")
         with self._locked() as lock:
@@ -150,11 +150,11 @@ class MissionController:
             state = self._derive()
             tasks = state["conditions"][condition]["tasks"]
             if task_id in tasks:
-                if tasks[task_id]["mode"] != mode or tasks[task_id]["depends_on"] != (depends_on or []):
+                if tasks[task_id]["mode"] != mode or tasks[task_id]["depends_on"] != (depends_on or []) or tasks[task_id]["idempotent"] != idempotent:
                     raise MissionError("idempotency conflict for existing task")
                 return state
             self._append({"kind": "task_registered", "condition": condition, "task_id": task_id,
-                          "mode": mode, "depends_on": depends_on or []})
+                          "mode": mode, "depends_on": depends_on or [], "idempotent": idempotent})
             return self._derive()
 
     def set_task_status(self, condition: str, task_id: str, status: str, evidence: str | None = None) -> dict[str, Any]:
@@ -201,6 +201,8 @@ class MissionController:
             for task_id, task in item["tasks"].items():
                 if task["status"] != "PENDING":
                     continue
+                if any(item not in item["tasks"] or item["tasks"][item]["status"] != "PASS" for item in task["depends_on"]):
+                    continue
                 if task["mode"] in {"PREFLIGHT", "PREPARE"}:
                     ready.append({"condition": condition, "task_id": task_id, "mode": task["mode"]})
                 elif task["mode"] == "EXECUTE":
@@ -209,6 +211,22 @@ class MissionController:
                     if predecessor_ok and item["status"] in {"NOT_STARTED", "IN_PROGRESS"}:
                         ready.append({"condition": condition, "task_id": task_id, "mode": "EXECUTE"})
         return ready
+
+    def recover_interrupted(self) -> dict[str, Any]:
+        """Recover RUNNING tasks conservatively after process/session loss."""
+        with self._locked() as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            state = self._derive()
+            for condition, item in state["conditions"].items():
+                for task_id, task in item["tasks"].items():
+                    if task["status"] != "RUNNING":
+                        continue
+                    target = "PENDING" if task.get("idempotent") else "BLOCKED"
+                    evidence = "recovery://idempotent-replay" if target == "PENDING" else "recovery://manual-reconciliation-required"
+                    self._append({"kind": "task_status", "condition": condition, "task_id": task_id,
+                                  "status": target, "evidence": evidence})
+                    state = self._derive()
+            return state
 
     def status(self) -> dict[str, Any]:
         return self._derive()
@@ -222,6 +240,7 @@ def main() -> None:
     init.add_argument("--plan", required=True)
     init.add_argument("--plan-sha256", required=True)
     sub.add_parser("status")
+    sub.add_parser("recover")
     ready = sub.add_parser("ready")
     args = parser.parse_args()
     controller = MissionController(args.state_dir)
@@ -229,6 +248,8 @@ def main() -> None:
         result = controller.initialize(args.plan, args.plan_sha256)
     elif args.command == "status":
         result = controller.status()
+    elif args.command == "recover":
+        result = controller.recover_interrupted()
     else:
         result = {"schedulable": controller.schedulable()}
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
