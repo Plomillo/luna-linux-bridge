@@ -1,6 +1,8 @@
 """Minimal APK ZIP inventory capability for source case INF-0065."""
 from __future__ import annotations
-import hashlib, io, zipfile
+import hashlib
+import io
+import zipfile
 _REQUIRED = ("AndroidManifest.xml", "resources.arsc", "classes.dex")
 def inventory(entries: list[dict]) -> dict:
     buffer = io.BytesIO()

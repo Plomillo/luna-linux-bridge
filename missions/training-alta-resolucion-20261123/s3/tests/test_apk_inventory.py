@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 from metagente_luna_s3.apk_exec import inventory
 from metagente_luna_s3.apk_oracle import inventory_oracle
 from metagente_luna_s4.batch7 import CASES

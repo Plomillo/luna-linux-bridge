@@ -1,6 +1,8 @@
 """Independent reference checks for the INF-0065 APK inventory output."""
 from __future__ import annotations
-import hashlib, io, zipfile
+import hashlib
+import io
+import zipfile
 _REQUIRED = ("AndroidManifest.xml", "resources.arsc", "classes.dex")
 def inventory_oracle(arguments: dict, observed: dict) -> dict:
     expected_names = [entry["name"] for entry in arguments["entries"]]
