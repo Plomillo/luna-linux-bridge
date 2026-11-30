@@ -51,7 +51,7 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
             self.assertIn("verify_uf_github_authority_environments.py", job)
             self.assertIn("python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py", job)
         self.assertIn("uf-authority-environment-policy.json", g23)
-        self.assertIn("uf-g24-environment-authority-policy.json", g24)
+        self.assertIn("uf-g24-environment-policy.json", g24)
 
     def test_candidate_commit_is_bound_to_the_exact_producer_run(self):
         binding = self.source.split(
