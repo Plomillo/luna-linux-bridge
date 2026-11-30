@@ -1770,6 +1770,13 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         if case_id == "MGL5-INF-0364": return len(observed.get("findings", [])) == (1 if variant == "boundary" else 0) and observed.get("secret_values_exposed") is False
         if case_id == "MGL5-INF-0365": return observed.get("token_present") is False and observed.get("redaction_marker_present") is (variant == "negative")
 
+        if case_id == "MGL5-INF-0366": return observed.get("handshake_completed") is (variant == "boundary") and observed.get("external_network_used") is False
+        if case_id == "MGL5-INF-0367": return observed.get("rejected") is (variant == "negative") and (variant == "negative" or observed.get("roundtrip") is True)
+        if case_id == "MGL5-INF-0368": return observed.get("rejected") is (variant == "negative") and (variant == "negative" or observed.get("verification") is True)
+        if case_id == "MGL5-INF-0369": return observed.get("equal") is (variant == "boundary")
+        if case_id == "MGL5-INF-0370": return observed.get("chain_verified") is (variant == "boundary")
+
+
     return False
 
 
