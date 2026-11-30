@@ -61,7 +61,8 @@ jobs:
             --plan missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md \
             --packet-manifest "$PACKET_MANIFEST" \
             --state-dir UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4 \
-            --source-reconciliation "$SOURCE_REPORT"
+            --source-reconciliation "$SOURCE_REPORT" \
+            --preparation-manifest "$PREPARATION_DIR/manifest.json"
       - name: Verify journal, snapshot, ordering and fail-closed C05 gate
         env:
           PYTHONPATH: UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
