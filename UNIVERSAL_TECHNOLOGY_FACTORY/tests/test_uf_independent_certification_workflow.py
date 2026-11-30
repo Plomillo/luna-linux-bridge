@@ -93,7 +93,7 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertIn("UF_G24_VALIDATOR_SOURCE_COMMIT", g24)
         self.assertIn("UF_G24_TRUST_STORE_SHA256", g24)
         self.assertNotIn("PRIVATE_KEY_PEM", g24)
-        self.assertIn("authority_environments_distinct", g24)
+        self.assertIn("verify_uf_github_authority_environments.py", g24)
 
     def test_g23_m17_and_g24_signing_implementations_support_kms(self):
         self.assertIn('signing.add_argument("--kms-key-id")', self.g23_signer)
