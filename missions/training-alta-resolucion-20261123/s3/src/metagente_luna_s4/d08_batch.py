@@ -32,3 +32,14 @@ CASES.extend([
     _case(369, {"left": "synthetic-secret", "right": "synthetic-secret"}),
     _case(370, {"hostname": "localhost"}),
 ])
+
+CASES.extend([
+    _case(371, {"certificate": {"serial": "0371-LEAF", "issuer": "CN=MGL5-LAB-CA"},
+                "revocation_policy": "ENFORCE", "revoked_serials": ["0371-LEAF"]}),
+    _case(372, {"payload_hex": "7369676e65642d61727469666163742d30333732"}),
+    _case(373, {"payload_hex": "4d474c352d494e462d30333733", "mutation_offset": 0, "mutation_mask": 1}),
+    _case(374, {"components": [
+        {"name": "lib-alpha", "version": "1.2.3", "direct": True},
+        {"name": "lib-beta", "version": "2.0.0", "direct": False},
+    ]}),
+])
