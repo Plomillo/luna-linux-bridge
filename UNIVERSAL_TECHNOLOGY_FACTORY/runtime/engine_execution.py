@@ -1107,22 +1107,10 @@ def _execute_m01(payload: dict[str, Any]) -> dict[str, Any]:
         raise EngineExecutionError(str(exc)) from exc
     text = result["normalized_request"]
     words = re.findall(r"[\w]+(?:['’-][\w]+)*", text.casefold(), flags=re.UNICODE)
-    classified = result.get("classification_status") == "SEMANTIC_CLASSIFIED"
-    intents = result.get("intent_candidates", [])
-    families = result.get("family_candidates", [])
-    planning_objective = ""
-    planning_deliverable = ""
-    if classified and intents and families:
-        planning_objective = f"{intents[0]['category']}: {text}"
-        planning_deliverable = families[0]["category"]
     return {"engine_id": "M01", "operation": "NORMALIZE_AND_ANALYZE_REQUEST",
             **result, "token_count": len(words), "unique_token_count": len(set(words)),
             "normalized_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
-            "analysis_status": "COMPLETED", "intent_inferred": classified,
-            "planning_objective": planning_objective,
-            "planning_deliverable": planning_deliverable,
-            "planning_classification_status": result.get("classification_status", "UNCLASSIFIED"),
-            "planning_deliverable_provenance": "M01_SEMANTIC_FAMILY_CLASSIFICATION_ONLY"}
+            "analysis_status": "COMPLETED", "intent_inferred": False}
 
 def _m02_timestamp(value: Any, label: str):
     from datetime import datetime
