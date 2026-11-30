@@ -202,16 +202,12 @@ jobs:
           [[ "$G23_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
           [[ "$G23_DISTRIBUTION_SHA256" =~ ^[0-9a-f]{64}$ ]]
           [[ "$G23_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
-          python - "$RUNNER_TEMP/uf-authority-environment-policy.json" <<'PY'
-          import json, pathlib, sys
-          pathlib.Path(sys.argv[1]).write_text(json.dumps({
-              "schema_version": 4, "status": "PASS", "authority": "G23",
-              "environment": "uf-g23-authority",
-              "environment_binding": "GITHUB_ACTIONS_JOB_ENVIRONMENT",
-              "authority_environments_distinct": True,
-              "signing_backend": "AWS_KMS_OIDC_NON_EXPORTABLE_RSA"
-          }, sort_keys=True, indent=2) + "\n", encoding="utf-8")
-          PY
+      - name: Verify G23 and G24 GitHub authority environments against live API
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \\
+            --output "$RUNNER_TEMP/uf-authority-environment-policy.json"
 
       - name: Obtain short-lived AWS credentials through GitHub OIDC
         uses: aws-actions/configure-aws-credentials@v4
@@ -423,16 +419,12 @@ jobs:
           test -n "$G24_KEY_ID" && test -n "$G24_AUTHORITY_ID"
           [[ "$G24_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
           [[ "$G24_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
-          python - "$RUNNER_TEMP/uf-g24-environment-policy.json" <<'PY'
-          import json, pathlib, sys
-          pathlib.Path(sys.argv[1]).write_text(json.dumps({
-              "schema_version": 4, "status": "PASS", "authority": "G24",
-              "environment": "uf-g24-authority",
-              "environment_binding": "GITHUB_ACTIONS_JOB_ENVIRONMENT",
-              "authority_environments_distinct": True,
-              "signing_backend": "AWS_KMS_OIDC_NON_EXPORTABLE_RSA"
-          }, sort_keys=True, indent=2) + "\n", encoding="utf-8")
-          PY
+      - name: Verify distinct GitHub authority environments against live API
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \\
+            --output "$RUNNER_TEMP/uf-g24-environment-policy.json"
 
       - name: Independently review the exact candidate chain
         env:
