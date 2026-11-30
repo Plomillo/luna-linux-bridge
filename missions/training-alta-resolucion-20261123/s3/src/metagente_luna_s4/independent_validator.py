@@ -72,6 +72,9 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     # A negative control may be rejected by the normal oracle while still
     # satisfying its own independently specified negative/boundary contract.
     # REJECTED is reserved for the schema-level trapezoid control below.
+    if expect == "apk-required-components-present": return lifecycle_status in {"EXECUTED", "FAIL"} and observed.get("zip_valid") is True and observed.get("missing_required") == [] and observed.get("required_present") == ["AndroidManifest.xml", "resources.arsc", "classes.dex"]
+    if expect == "apk-dex-missing-detected": return lifecycle_status in {"EXECUTED", "FAIL"} and observed.get("zip_valid") is True and observed.get("missing_required") == ["classes.dex"] and observed.get("required_present") == ["AndroidManifest.xml", "resources.arsc"]
+    if expect == "apk-minimal-components-present": return lifecycle_status in {"EXECUTED", "FAIL"} and observed.get("zip_valid") is True and observed.get("missing_required") == [] and observed.get("entry_count") == 3
     if expect == "trapezoid-zero-panels-rejected":
         return lifecycle_status == "REJECTED" and observed is None
     if not isinstance(observed, dict):
