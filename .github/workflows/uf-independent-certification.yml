@@ -221,11 +221,13 @@ jobs:
           role-session-name: uf-g23-readback-${{ github.run_id }}
       - name: Sign G23 readback with non-exportable AWS KMS key
         env:
+          G23_KMS_KEY_ARN: ${{ vars.UF_G23_KMS_KEY_ARN }}
           G23_KEY_ID: ${{ vars.UF_G23_KEY_ID }}
           G23_TRUST_STORE_SHA256: ${{ vars.UF_G23_TRUST_STORE_SHA256 }}
         run: |
           set -euo pipefail
-          test -n "$G23_KEY_ID"
+          test -n "$G23_KEY_ID" && test -n "$G23_KMS_KEY_ARN"
+          test "$(aws kms describe-key --key-id "$G23_KEY_ID" --query 'KeyMetadata.Arn' --output text)" = "$G23_KMS_KEY_ARN"
           python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/sign_uf_g23_report.py \
             --report "$RUNNER_TEMP/uf-g23-readback.json" \
             --kms-key-id "$G23_KEY_ID" \
@@ -457,11 +459,13 @@ jobs:
           role-session-name: uf-g24-certify-${{ github.run_id }}
       - name: Sign scoped G24 certificate with distinct G24 AWS KMS
         env:
+          G24_KMS_KEY_ARN: ${{ vars.UF_G24_KMS_KEY_ARN }}
           G24_KEY_ID: ${{ vars.UF_G24_KEY_ID }}
           G24_TRUST_STORE_SHA256: ${{ vars.UF_G24_TRUST_STORE_SHA256 }}
         run: |
           set -euo pipefail
-          test -n "$G24_KEY_ID"
+          test -n "$G24_KEY_ID" && test -n "$G24_KMS_KEY_ARN"
+          test "$(aws kms describe-key --key-id "$G24_KEY_ID" --query 'KeyMetadata.Arn' --output text)" = "$G24_KMS_KEY_ARN"
           [[ "$G24_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
           python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/sign_uf_g24_certificate.py \
             --review "$RUNNER_TEMP/uf-g24-review.json" \
