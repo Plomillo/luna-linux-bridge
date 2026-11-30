@@ -99,7 +99,7 @@ class EngineExecutionTests(unittest.TestCase):
         self.assertEqual(gate["independent_validation_report_sha256"], report["report_sha256"])
 
         altered = dict(report)
-        altered["mission_id"] = "UF-PROJ-9002"
+        altered["functional_result"] = "FAIL"
         with self.assertRaisesRegex(EngineExecutionError, "SHA-256 does not verify"):
             execute_engine("M17", "UF-PROJ-9001", {
                 **payload, "independent_validation": altered,
