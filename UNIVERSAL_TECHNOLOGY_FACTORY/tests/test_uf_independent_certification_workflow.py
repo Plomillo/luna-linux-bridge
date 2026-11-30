@@ -62,10 +62,12 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
 
     def test_preflight_is_unprivileged_and_does_not_claim_certification(self):
         preflight = self.section("  authority-chain-preflight:", "  g23-independent-readback:")
-        self.assertIn('"activation_gate": "REMOVED"', preflight)
+        self.assertIn('"activation_gate": sys.argv[3]', preflight)
+        self.assertIn("UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED", preflight)
+        self.assertIn('"$ACTIVATION_ENABLED" == "true"', preflight)
         self.assertIn("REQUIRED_IN_G23_AND_G24_JOBS", preflight)
         self.assertIn('echo "ready=true" >> "$GITHUB_OUTPUT"', preflight)
-        self.assertNotIn("UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED", preflight)
+        self.assertIn("UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED", preflight)
         self.assertIn('"certification_status": "NOT_CERTIFIED"', preflight)
         self.assertNotIn("gh api", preflight)
 
