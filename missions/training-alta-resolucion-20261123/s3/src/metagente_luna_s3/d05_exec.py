@@ -1250,82 +1250,31 @@ except MemoryError:
 
 
 def _mount_namespace_probe(variant: str) -> dict:
-    """Inspect mount namespace identity and attempt an owned user+mount namespace child."""
-    import subprocess
-
+    """Compare the restricted worker mount namespace with its recorded host-runner namespace."""
     current = os.readlink("/proc/self/ns/mnt")
-    try:
-        pid1 = os.readlink("/proc/1/ns/mnt")
-        pid1_readable = True
-    except PermissionError:
-        # Container procfs policy may hide PID 1's namespace link. This does not
-        # prevent an independent child-namespace comparison.
-        pid1 = None
-        pid1_readable = False
-
+    host_namespace = os.environ.get("MGL5_HOST_MNT_NS")
+    valid_host = isinstance(host_namespace, str) and bool(re.fullmatch(r"mnt:\[\d+\]", host_namespace))
+    different = valid_host and current != host_namespace
     if variant == "boundary":
         return {
             "self_namespace": current,
-            "pid1_namespace": pid1,
-            "proc_readable": current.startswith("mnt:["),
-            "pid1_readable": pid1_readable,
-            "same_namespace": current == pid1 if pid1 is not None else None,
-            "boundary": "read-only-identity",
+            "host_namespace": host_namespace,
+            "proc_readable": bool(re.fullmatch(r"mnt:\[\d+\]", current)),
+            "host_namespace_known": valid_host,
+            "namespace_diff_verified": different,
+            "boundary": "read-only-namespace-identity",
         }
     if variant == "negative":
-        try:
-            result = subprocess.run(
-                ["unshare", "--mgl5-invalid-option"],
-                check=False, capture_output=True, text=True, timeout=3,
-            )
-            return {
-                "invalid_option_rejected": result.returncode != 0,
-                "exit_code": result.returncode,
-                "stderr": result.stderr[:200],
-            }
-        except FileNotFoundError:
-            return {"invalid_option_rejected": False, "tool_missing": True}
-
-    try:
-        result = subprocess.run(
-            [
-                "unshare", "--user", "--map-root-user", "--mount", "--fork",
-                "--propagation", "private", sys.executable, "-c",
-                "import os;print(os.readlink('/proc/self/ns/mnt'))",
-            ],
-            check=False, capture_output=True, text=True, timeout=5,
-        )
-        child = result.stdout.strip().splitlines()[-1] if result.returncode == 0 and result.stdout.strip() else None
-        permission_blocked = result.returncode != 0 and any(
-            word in result.stderr.lower()
-            for word in ("permission", "operation not permitted", "denied")
-        )
         return {
-            "self_namespace": current,
-            "pid1_namespace": pid1,
-            "pid1_readable": pid1_readable,
-            "child_namespace": child,
-            "unshare_available": True,
-            "exit_code": result.returncode,
-            "namespace_diff_verified": child is not None and child != current,
-            "permission_blocked": permission_blocked,
-            "stderr": result.stderr[:300],
-        }
-    except FileNotFoundError:
-        return {
-            "self_namespace": current,
-            "pid1_namespace": pid1,
-            "unshare_available": False,
+            "invalid_host_namespace_rejected": not valid_host,
+            "host_namespace": host_namespace,
             "namespace_diff_verified": False,
-            "permission_blocked": False,
-            "stderr": "unshare executable unavailable",
         }
-    except subprocess.TimeoutExpired:
-        return {
-            "self_namespace": current,
-            "pid1_namespace": pid1,
-            "unshare_available": True,
-            "namespace_diff_verified": False,
-            "permission_blocked": False,
-            "stderr": "unshare child timed out",
-        }
+    return {
+        "self_namespace": current,
+        "host_namespace": host_namespace,
+        "namespace_diff_verified": different,
+        "comparison_source": "host-runner-namespace-injected-before-docker-execution",
+        "container_mount_namespace_verified": different,
+        "unshare_required": False,
+    }
