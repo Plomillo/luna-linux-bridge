@@ -644,3 +644,18 @@ Esta ampliación actualiza el límite funcional descrito en el bloque M01 anteri
 - El orquestador exige que el trace actual llegue a `INTEGRITY_VALIDATED`, vuelve a sellar el ledger como artefacto del workspace, revalida la integridad y vincula hash, contadores y alertas en su recibo.
 - Límites: observabilidad local por workspace; aún no exporta a un backend remoto ni envía notificaciones externas. La cadena hash no equivale a firma externa, almacenamiento WORM ni atestación independiente.
 - Se añadieron pruebas de cadena completa, trace incompleto, orden inválido, manipulación, claves JSON duplicadas, symlink, cambio de autorización y preservación de estado fallido. La validación de CI para la cabeza posterior a estos cambios está pendiente.
+
+
+## Current UF certification implementation — keyless G23 / M17 / G24
+
+This entry supersedes the historical RSA/KMS implementation notes above for the active certification path; those earlier notes are retained as historical records, not current operating instructions.
+
+- The active G23 authority workflow is `.github/workflows/uf-g23-m17-authority.yml`; it is bound to successful producer workflow runs on the repository's `main` branch.
+- G23's exact readback report is attested with GitHub Artifact Attestations. The workflow identity and exact subject digest are verified through `gh attestation verify`.
+- M17 executes only after the trusted launcher verifies the exact G23 attestation. Its receipt remains `ELIGIBLE_FOR_INDEPENDENT_REVIEW` and `NOT_CERTIFIED`; the G23 workflow separately attests the exact receipt.
+- The active G24 authority workflow is `.github/workflows/uf-g24-independent-certification.yml`. It uses a separate GitHub Environment and signer workflow identity, independently verifies G23 and M17, and attests the exact scoped G24 certificate.
+- AWS, KMS, AWS roles, AWS credentials, RSA trust stores, stored private-key signing and the old activation switch have been removed from the active certification implementation.
+- Required non-secret trust configuration is limited to pinned G23/G24 validator source commits, the G23 validator distribution SHA-256, and distinct G23 evaluator/G24 authority identities.
+- Acceptance remains fail-closed: producer PASS, independently verified G23, eligible M17 receipt, independent G24 review, and a verified G24 attestation bound to the exact candidate commit and release-manifest digest are all required.
+
+Branch implementation is under review and has not been merged or run as a completed main-branch certification. Do not interpret this implementation record as a UF certificate. The product state changes to `CERTIFIED` only after the complete main-branch workflow chain publishes and verifies its G24 certificate.

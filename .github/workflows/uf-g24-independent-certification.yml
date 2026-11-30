@@ -1,0 +1,132 @@
+name: UF G24 independent certification
+
+on:
+  workflow_run:
+    workflows: ["UF G23-M17 authority chain"]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: uf-g24-independent-certification-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  g24-independent-certification:
+    if: >-
+      ${{ github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.head_repository.full_name == github.repository &&
+          github.event.workflow_run.head_branch == 'main' }}
+    runs-on: ubuntu-latest
+    environment: uf-g24-authority
+    permissions:
+      actions: read
+      attestations: write
+      contents: read
+      id-token: write
+    steps:
+      - name: Download exact G23 and M17 artifacts from the completed authority run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTHORITY_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          [[ "$AUTHORITY_RUN_ID" =~ ^[0-9]+$ ]]
+          mkdir -p "$RUNNER_TEMP/chain/g23" "$RUNNER_TEMP/chain/m17"
+          gh run download "$AUTHORITY_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name uf-g23-authority-output --dir "$RUNNER_TEMP/chain/g23"
+          gh run download "$AUTHORITY_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name uf-m17-verification-receipt --dir "$RUNNER_TEMP/chain/m17"
+          test -s "$RUNNER_TEMP/chain/g23/uf-g23-readback-attested.json"
+          test -s "$RUNNER_TEMP/chain/g23/uf-release-evidence-manifest.json"
+          test -s "$RUNNER_TEMP/chain/m17/uf-m17-verification-receipt.json"
+
+      - name: Validate independent G24 authority identity and pinned validator source
+        env:
+          G24_AUTHORITY_ID: ${{ vars.UF_G24_AUTHORITY_ID }}
+          G24_VALIDATOR_SOURCE_COMMIT: ${{ vars.UF_G24_VALIDATOR_SOURCE_COMMIT }}
+        run: |
+          set -euo pipefail
+          test -n "$G24_AUTHORITY_ID"
+          [[ "$G24_VALIDATOR_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+
+      - name: Checkout the independently pinned G24 validator
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ vars.UF_G24_VALIDATOR_SOURCE_COMMIT }}
+          path: trusted-validator
+          persist-credentials: false
+
+      - name: Set up isolated G24 review runtime
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Recheck separate G23 and G24 GitHub authority environments
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \
+            --output "$RUNNER_TEMP/uf-g24-environment-policy.json"
+
+      - name: Independently verify G23 and M17 keyless attestations and review exact candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          G24_AUTHORITY_ID: ${{ vars.UF_G24_AUTHORITY_ID }}
+        run: |
+          set -euo pipefail
+          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/review_uf_g24_certification.py \
+            --g23-report "$RUNNER_TEMP/chain/g23/uf-g23-readback-attested.json" \
+            --m17-receipt "$RUNNER_TEMP/chain/m17/uf-m17-verification-receipt.json" \
+            --manifest "$RUNNER_TEMP/chain/g23/uf-release-evidence-manifest.json" \
+            --repository "$GITHUB_REPOSITORY" \
+            --authority-identity "$G24_AUTHORITY_ID" \
+            --authority-scope UF_CANDIDATE_RELEASE \
+            --out "$RUNNER_TEMP/uf-g24-review.json"
+
+      - name: Prepare G24 certificate for its independent keyless signature
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/sign_uf_g24_certificate.py \
+            --review "$RUNNER_TEMP/uf-g24-review.json" \
+            --g23-report "$RUNNER_TEMP/chain/g23/uf-g23-readback-attested.json" \
+            --m17-receipt "$RUNNER_TEMP/chain/m17/uf-m17-verification-receipt.json" \
+            --manifest "$RUNNER_TEMP/chain/g23/uf-release-evidence-manifest.json" \
+            --repository "$GITHUB_REPOSITORY" \
+            --certificate-out "$RUNNER_TEMP/uf-g24-certificate.json"
+
+      - name: Create distinct G24 Sigstore attestation
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: ${{ runner.temp }}/uf-g24-certificate.json
+
+      - name: Verify signed G24 certificate against exact commit and manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_CANDIDATE_COMMIT: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_CANDIDATE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          manifest_sha="$(sha256sum "$RUNNER_TEMP/chain/g23/uf-release-evidence-manifest.json" | cut -d ' ' -f 1)"
+          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_g24_certificate.py \
+            --certificate "$RUNNER_TEMP/uf-g24-certificate.json" \
+            --repository "$GITHUB_REPOSITORY" \
+            --expected-candidate-commit "$EXPECTED_CANDIDATE_COMMIT" \
+            --expected-manifest-sha256 "$manifest_sha" \
+            --out "$RUNNER_TEMP/uf-g24-verification.json"
+
+      - name: Publish formally attested UF G24 certificate
+        uses: actions/upload-artifact@v4
+        with:
+          name: uf-g24-certified-release-chain
+          path: |
+            ${{ runner.temp }}/uf-g24-review.json
+            ${{ runner.temp }}/uf-g24-certificate.json
+            ${{ runner.temp }}/uf-g24-verification.json
+            ${{ runner.temp }}/uf-g24-environment-policy.json
+          if-no-files-found: error
+          retention-days: 90

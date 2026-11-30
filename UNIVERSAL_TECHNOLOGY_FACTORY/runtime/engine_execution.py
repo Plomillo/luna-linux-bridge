@@ -2106,82 +2106,25 @@ def _execute_m14(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _verify_m17_report_signature(report: dict[str, Any]) -> str:
-    """Verify an external RSA/SHA-256 attestation against out-of-band trusted keys."""
-    signature_record = report.get("report_signature")
-    if not isinstance(signature_record, dict) or set(signature_record) != {"algorithm", "key_id", "signature_base64"}:
-        raise EngineExecutionError("M17 requires an external report_signature with algorithm, key_id and signature_base64")
-    if signature_record.get("algorithm") != "RSA-PKCS1v1_5-SHA256":
-        raise EngineExecutionError("M17 report signature algorithm is unsupported")
-    key_id = signature_record.get("key_id")
-    if not isinstance(key_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,128}", key_id):
-        raise EngineExecutionError("M17 report signature key_id is invalid")
-    configured = os.environ.get("UF_M17_TRUSTED_RSA_KEYS")
-    if not configured:
-        raise EngineExecutionError("M17 trusted public keys are not configured out-of-band")
-    if len(configured) > 65536:
-        raise EngineExecutionError("M17 trusted-key configuration exceeds 64 KiB")
-    try:
-        trusted_keys = json.loads(configured, object_pairs_hook=lambda pairs: _unique_key_object(pairs))
-    except (TypeError, json.JSONDecodeError) as exc:
-        raise EngineExecutionError("M17 trusted public-key configuration is invalid JSON") from exc
-    if not isinstance(trusted_keys, dict) or len(trusted_keys) > 32:
-        raise EngineExecutionError("M17 trust store must be an object with at most 32 keys")
-    if key_id not in trusted_keys:
-        raise EngineExecutionError("M17 report signer is not in the out-of-band trust store")
-    key = trusted_keys[key_id]
-    if not isinstance(key, dict) or set(key) != {"n", "e"}:
-        raise EngineExecutionError("M17 trusted RSA public key must contain exactly n and e")
-    modulus_hex, exponent = key.get("n"), key.get("e")
-    if (not isinstance(modulus_hex, str) or not re.fullmatch(r"[0-9a-fA-F]+", modulus_hex)
-            or isinstance(exponent, bool) or not isinstance(exponent, int)
-            or exponent < 3 or exponent > 0xFFFFFFFF or exponent % 2 == 0):
-        raise EngineExecutionError("M17 trusted RSA public-key parameters are malformed")
-    modulus = int(modulus_hex, 16)
-    bit_length = modulus.bit_length()
-    if bit_length < 2048 or bit_length > 8192 or modulus % 2 == 0:
-        raise EngineExecutionError("M17 trusted RSA modulus must be an odd 2048..8192-bit integer")
-    encoded_signature = signature_record.get("signature_base64")
-    if not isinstance(encoded_signature, str) or len(encoded_signature) > 2048:
-        raise EngineExecutionError("M17 report signature encoding is missing or oversized")
-    try:
-        signature = base64.b64decode(encoded_signature, validate=True)
-    except (ValueError, TypeError) as exc:
-        raise EngineExecutionError("M17 report signature is not valid base64") from exc
-    width = (bit_length + 7) // 8
-    if len(signature) != width:
-        raise EngineExecutionError("M17 report signature length does not match trusted RSA modulus")
-    signature_integer = int.from_bytes(signature, "big")
-    if signature_integer >= modulus:
-        raise EngineExecutionError("M17 report signature integer is outside RSA modulus")
-    unsigned = dict(report)
-    unsigned.pop("report_signature", None)
-    digest = hashlib.sha256(_canonical_hash_bytes(unsigned)).digest()
-    digest_info = bytes.fromhex("3031300d060960864801650304020105000420") + digest
-    padding_length = width - len(digest_info) - 3
-    if padding_length < 8:
-        raise EngineExecutionError("M17 trusted RSA modulus is too short for SHA-256")
-    expected = b"\x00\x01" + (b"\xff" * padding_length) + b"\x00" + digest_info
-    actual = pow(signature_integer, exponent, modulus).to_bytes(width, "big")
-    if actual != expected:
-        raise EngineExecutionError("M17 independent-validation report signature verification failed")
-    return key_id
-
-
-def _unique_key_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    result: dict[str, Any] = {}
-    for key, value in pairs:
-        if key in result:
-            raise EngineExecutionError(f"M17 trusted-key configuration contains duplicate key: {key}")
-        result[key] = value
-    return result
-
-
-def _canonical_hash_bytes(value: Any) -> bytes:
-    try:
-        return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
-    except (TypeError, ValueError) as exc:
-        raise EngineExecutionError("M17 signed report must contain finite JSON values only") from exc
+def _verify_m17_github_attestation(report: dict[str, Any], proof: Any) -> str:
+    """Accept only a GitHub CLI verification receipt bound to the exact G23 bytes."""
+    if not isinstance(proof, dict):
+        raise EngineExecutionError("M17 requires a verified GitHub artifact-attestation receipt")
+    repository = proof.get("repository")
+    expected_workflow = f"{repository}/.github/workflows/uf-g23-m17-authority.yml"
+    if (proof.get("schema_version") != "1.0"
+            or proof.get("verification_status") != "VERIFIED"
+            or proof.get("provider") != "GITHUB_ACTIONS_ARTIFACT_ATTESTATIONS"
+            or not isinstance(repository, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository)
+            or proof.get("signer_workflow") != expected_workflow
+            or report.get("attestation_status") != "ATTESTED"
+            or report.get("attestation_provider") != "GITHUB_ACTIONS_ARTIFACT_ATTESTATIONS"
+            or report.get("attestation_workflow_path") != ".github/workflows/uf-g23-m17-authority.yml"
+            or proof.get("source_ref") != "refs/heads/main"
+            or proof.get("predicate_type") != "https://slsa.dev/provenance/v1"
+            or proof.get("subject_sha256") != _canonical_hash(report)):
+        raise EngineExecutionError("M17 GitHub attestation proof does not bind the exact G23 report and authority workflow")
+    return expected_workflow
 
 
 def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
@@ -2264,11 +2207,12 @@ def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
         raise EngineExecutionError("M17 independent-validation report SHA-256 is missing")
     unhashed_report = dict(report)
     unhashed_report.pop("report_sha256", None)
-    unhashed_report.pop("report_signature", None)
+    if "report_signature" in report:
+        raise EngineExecutionError("M17 rejects legacy embedded RSA report signatures")
     if _canonical_hash(unhashed_report) != report_digest:
         raise EngineExecutionError("M17 independent-validation report SHA-256 does not verify")
 
-    trusted_key_id = _verify_m17_report_signature(report)
+    attestation_identity = _verify_m17_github_attestation(report, payload.get("github_attestation_verification"))
 
     matrix = [
         {"claim": claim, "evidence_sha256": sorted(set(evidence_by_claim[claim])),
@@ -2285,8 +2229,8 @@ def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
         "functional_result": functional_result,
         "independent_validation_present": True,
         "independent_validation_report_hash_verified": True,
-        "independent_validation_report_signature_verified": True,
-        "independent_validation_trusted_key_id": trusted_key_id,
+        "independent_validation_report_attestation_verified": True,
+        "independent_validation_attestation_identity": attestation_identity,
         "independent_validation_report_sha256": report_digest,
         "certification_decision": "ELIGIBLE_FOR_INDEPENDENT_REVIEW" if complete and functional_pass else "BLOCKED",
         "certification_status": "NOT_CERTIFIED",

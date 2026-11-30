@@ -19,9 +19,8 @@ from pathlib import Path
 UF_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(UF_ROOT))
 
-from runtime.engine_execution import EngineExecutionError, _verify_m17_report_signature, execute_engine
+from runtime.engine_execution import EngineExecutionError, _verify_m17_github_attestation, execute_engine
 from runtime.independent_validation import _validate_newc
-from tools.attest_independent_report import attest_report
 
 
 def auth(engine, mission="UF-PROJ-9001"):
@@ -51,6 +50,8 @@ def independent_report(mission="UF-PROJ-9001", functional_result="PASS"):
         }],
         "certification_status": "NOT_CERTIFIED",
         "attestation_status": "ATTESTED",
+        "attestation_provider": "GITHUB_ACTIONS_ARTIFACT_ATTESTATIONS",
+        "attestation_workflow_path": ".github/workflows/uf-g23-m17-authority.yml",
         "limitations": ["Internal readback only"],
     }
     canonical = json.dumps(report, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
@@ -60,101 +61,68 @@ def independent_report(mission="UF-PROJ-9001", functional_result="PASS"):
 
 class EngineExecutionTests(unittest.TestCase):
     def setUp(self):
-        verifier = patch("runtime.engine_execution._verify_m17_report_signature", return_value="TEST-KEY")
+        verifier = patch("runtime.engine_execution._verify_m17_github_attestation", return_value="Plomillo/luna-linux-bridge/.github/workflows/uf-g23-m17-authority.yml")
         verifier.start()
         self.addCleanup(verifier.stop)
 
-    def test_m17_signature_verification_fails_closed_without_out_of_band_trust_store(self):
-        report = {"report_signature": {
-            "algorithm": "RSA-PKCS1v1_5-SHA256",
-            "key_id": "independent-validator",
-            "signature_base64": "AA==",
-        }}
-        with patch.dict(os.environ, {}, clear=True):
-            with self.assertRaisesRegex(EngineExecutionError, "not configured out-of-band"):
-                _verify_m17_report_signature(report)
+    def test_m17_verifies_keyless_github_attestation_and_rejects_tampered_report(self):
+        report = independent_report()
+        signer = "Plomillo/luna-linux-bridge/.github/workflows/uf-g23-m17-authority.yml"
+        proof = {
+            "schema_version": "1.0",
+            "verification_status": "VERIFIED",
+            "provider": "GITHUB_ACTIONS_ARTIFACT_ATTESTATIONS",
+            "repository": "Plomillo/luna-linux-bridge",
+            "signer_workflow": signer,
+            "source_ref": "refs/heads/main",
+            "predicate_type": "https://slsa.dev/provenance/v1",
+            "subject_sha256": hashlib.sha256(json.dumps(
+                report, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False
+            ).encode("utf-8")).hexdigest(),
+        }
+        evidence_content = "independent acceptance evidence"
+        payload = {
+            "mission_id": "UF-PROJ-9001",
+            "claims": ["acceptance-suite-pass"],
+            "evidence": [{
+                "claim": "acceptance-suite-pass",
+                "content": evidence_content,
+                "sha256": hashlib.sha256(evidence_content.encode("utf-8")).hexdigest(),
+            }],
+            "independent_validation": report,
+            "github_attestation_verification": proof,
+        }
+        gate = execute_engine("M17", "UF-PROJ-9001", payload, auth("M17"))["result"]
+        self.assertEqual(gate["certification_decision"], "ELIGIBLE_FOR_INDEPENDENT_REVIEW")
+        self.assertTrue(gate["independent_validation_report_attestation_verified"])
+        self.assertEqual(gate["independent_validation_attestation_identity"], signer)
+        self.assertEqual(gate["independent_validation_report_sha256"], report["report_sha256"])
 
-    def test_m17_signature_verification_rejects_untrusted_signer(self):
-        report = {"report_signature": {
-            "algorithm": "RSA-PKCS1v1_5-SHA256",
-            "key_id": "untrusted-validator",
-            "signature_base64": "AA==",
-        }}
-        with patch.dict(os.environ, {"UF_M17_TRUSTED_RSA_KEYS": json.dumps({"trusted": {"n": "f" * 512, "e": 65537}})}):
-            with self.assertRaisesRegex(EngineExecutionError, "not in the out-of-band trust store"):
-                _verify_m17_report_signature(report)
+        altered = dict(report)
+        altered["functional_result"] = "FAIL"
+        with self.assertRaisesRegex(EngineExecutionError, "SHA-256 does not verify"):
+            execute_engine("M17", "UF-PROJ-9001", {
+                **payload, "independent_validation": altered,
+            }, auth("M17"))
 
-    @unittest.skipUnless(shutil.which("openssl"), "OpenSSL CLI is required for RSA signature integration test")
-    def test_m17_verifies_real_rsa_signature_and_detects_tampering(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            private_key = root / "private.pem"
-            public_key = root / "public.pem"
-            message_path = root / "report.json"
-            signature_path = root / "report.sig"
-            subprocess.run([
-                "openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048",
-                "-out", str(private_key),
-            ], check=True, capture_output=True, timeout=20)
-            private_key.chmod(0o600)
-            subprocess.run([
-                "openssl", "pkey", "-in", str(private_key), "-pubout", "-out", str(public_key),
-            ], check=True, capture_output=True, timeout=20)
-            modulus_output = subprocess.run([
-                "openssl", "rsa", "-pubin", "-in", str(public_key), "-modulus", "-noout",
-            ], check=True, capture_output=True, text=True, timeout=10).stdout.strip()
-            modulus = modulus_output.partition("=")[2].lower()
-            self.assertEqual(len(modulus), 512)
-            report = {
-                "schema_version": "1.0",
-                "validator": "UF-INDEPENDENT-READBACK-V1",
-                "result": "PASS",
-                "certification_status": "NOT_CERTIFIED",
-                "attestation_status": "UNATTESTED",
-                "mission_id": "UF-PROJ-9001",
-            }
-            report_path = root / "independent-report.json"
-            report_path.write_text(json.dumps(report), encoding="utf-8")
-            attest_report(report_path, private_key, "ci-test-key")
-            report = json.loads(report_path.read_text(encoding="utf-8"))
-            self.assertEqual(report["attestation_status"], "ATTESTED")
-            self.assertIn("report_signature", report)
-            trust = {"ci-test-key": {"n": modulus, "e": 65537}}
-            with patch.dict(os.environ, {"UF_M17_TRUSTED_RSA_KEYS": json.dumps(trust)}):
-                self.assertEqual(_verify_m17_report_signature(report), "ci-test-key")
-                m17_report = independent_report()
-                m17_report["attestation_status"] = "UNATTESTED"
-                m17_report.pop("report_sha256")
-                report_path.write_text(json.dumps(m17_report), encoding="utf-8")
-                attest_report(report_path, private_key, "ci-test-key")
-                m17_report = json.loads(report_path.read_text(encoding="utf-8"))
-                evidence_content = "independent acceptance evidence"
-                with patch("runtime.engine_execution._verify_m17_report_signature", new=_verify_m17_report_signature):
-                    gate = execute_engine("M17", "UF-PROJ-9001", {
-                        "mission_id": "UF-PROJ-9001",
-                        "claims": ["acceptance-suite-pass"],
-                        "evidence": [{
-                            "claim": "acceptance-suite-pass",
-                            "content": evidence_content,
-                            "sha256": hashlib.sha256(evidence_content.encode("utf-8")).hexdigest(),
-                        }],
-                        "independent_validation": m17_report,
-                    }, auth("M17"))["result"]
-                self.assertEqual(gate["certification_decision"], "ELIGIBLE_FOR_INDEPENDENT_REVIEW")
-                self.assertTrue(gate["independent_validation_report_signature_verified"])
-                self.assertEqual(gate["independent_validation_trusted_key_id"], "ci-test-key")
-                report["mission_id"] = "UF-PROJ-9002"
-                with self.assertRaisesRegex(EngineExecutionError, "signature verification failed"):
-                    _verify_m17_report_signature(report)
-
-    def test_m17_signature_verification_rejects_unsupported_algorithm(self):
-        report = {"report_signature": {
-            "algorithm": "SHA1",
-            "key_id": "independent-validator",
-            "signature_base64": "AA==",
-        }}
-        with self.assertRaisesRegex(EngineExecutionError, "algorithm is unsupported"):
-            _verify_m17_report_signature(report)
+    def test_m17_keyless_attestation_rejects_missing_or_wrong_proof(self):
+        report = independent_report()
+        with self.assertRaisesRegex(EngineExecutionError, "requires a verified GitHub artifact-attestation receipt"):
+            _verify_m17_github_attestation(report, None)
+        proof = {
+            "schema_version": "1.0",
+            "verification_status": "VERIFIED",
+            "provider": "GITHUB_ACTIONS_ARTIFACT_ATTESTATIONS",
+            "repository": "Plomillo/luna-linux-bridge",
+            "signer_workflow": "Plomillo/luna-linux-bridge/.github/workflows/untrusted.yml",
+            "source_ref": "refs/heads/main",
+            "predicate_type": "https://slsa.dev/provenance/v1",
+            "subject_sha256": hashlib.sha256(json.dumps(
+                report, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False
+            ).encode("utf-8")).hexdigest(),
+        }
+        with self.assertRaisesRegex(EngineExecutionError, "does not bind the exact G23 report"):
+            _verify_m17_github_attestation(report, proof)
 
     def test_m04_creates_deterministic_source_bundle_archive(self):
         result = execute_engine("M04", "UF-PROJ-9001", {"files": [{"path": "src/app.py", "content": "VALUE = 7\n"}]}, auth("M04"))["result"]
@@ -1146,8 +1114,8 @@ class EngineExecutionTests(unittest.TestCase):
         }, auth("M17"))
         self.assertEqual(result["result"]["certification_decision"], "ELIGIBLE_FOR_INDEPENDENT_REVIEW")
         self.assertTrue(result["result"]["independent_validation_report_hash_verified"])
-        self.assertTrue(result["result"]["independent_validation_report_signature_verified"])
-        self.assertEqual(result["result"]["independent_validation_trusted_key_id"], "TEST-KEY")
+        self.assertTrue(result["result"]["independent_validation_report_attestation_verified"])
+        self.assertEqual(result["result"]["independent_validation_attestation_identity"], "Plomillo/luna-linux-bridge/.github/workflows/uf-g23-m17-authority.yml")
         self.assertEqual(result["result"]["certification_status"], "NOT_CERTIFIED")
 
 
