@@ -201,7 +201,7 @@ class MissionController:
             for task_id, task in item["tasks"].items():
                 if task["status"] != "PENDING":
                     continue
-                if any(item not in item["tasks"] or item["tasks"][item]["status"] != "PASS" for item in task["depends_on"]):
+                if any(dep not in item["tasks"] or item["tasks"][dep]["status"] != "PASS" for dep in task["depends_on"]):
                     continue
                 if task["mode"] in {"PREFLIGHT", "PREPARE"}:
                     ready.append({"condition": condition, "task_id": task_id, "mode": task["mode"]})
