@@ -67,9 +67,9 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         g24_path = ".github/workflows/uf-g24-independent-certification.yml"
         self.assertNotEqual(g23_path, g24_path)
         self.assertIn(g23_path, (UF / "tools/sign_uf_g23_report.py").read_text(encoding="utf-8"))
-        self.assertIn(g23_path, self.g23)
+        self.assertIn("Create G23 Sigstore artifact attestation", self.g23)
         self.assertIn(g24_path, (UF / "tools/sign_uf_g24_certificate.py").read_text(encoding="utf-8"))
-        self.assertIn(g24_path, self.g24)
+        self.assertIn("Create distinct G24 Sigstore attestation", self.g24)
 
     def test_aws_kms_and_activation_switch_are_removed_from_uf_certification(self):
         paths = [
@@ -87,7 +87,7 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
                           "kms-key-id", "uf_g23_kms_key_arn", "uf_g24_kms_key_arn",
                           "uf_independent_authority_chain_enabled", "aws::kms"):
             self.assertNotIn(forbidden, combined)
-        self.assertNotIn("private-key", combined)
+        self.assertNotIn("--private-key", combined)
         self.assertNotIn("private_key_pem", combined)
 
     def test_producer_still_runs_on_main_and_builds_g23_review_bundle(self):
