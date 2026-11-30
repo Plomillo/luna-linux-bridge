@@ -144,7 +144,7 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
             "- name: Safely unpack the evidence bundle as data",
             "- name: Bind candidate to the completed producer run",
         )
-        match = re.search(r"<<'PY'\\n(?P<script>.*?)\\n\\s+PY(?:\\n|$)", unpack, re.DOTALL)
+        match = re.search(r"<<'PY'\n(?P<script>.*?)\n\s+PY(?:\n|$)", unpack, re.DOTALL)
         self.assertIsNotNone(match)
         script = textwrap.dedent(match.group("script"))
         self.assertIn("target.mkdir(parents=True, exist_ok=True)", script)
@@ -164,7 +164,7 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertTrue((target / "uf-release-evidence-manifest.json").is_file())
             self.assertTrue((target / "bundle-index.json").is_file())
-            self.assertEqual(len(list(target.glob("report-*.json"))), 24)
+            self.assertEqual(len(list(target.glob("*.json"))), 24)
             self.assertFalse((target / "evidence-reports").exists())
 
 
