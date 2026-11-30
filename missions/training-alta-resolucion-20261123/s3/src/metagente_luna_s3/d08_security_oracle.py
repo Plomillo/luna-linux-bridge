@@ -20,7 +20,8 @@ def security_probe_oracle(arguments: dict, observed: dict) -> dict:
     elif case_id == "MGL5-INF-0352":
         ports = fixture.get("ports", [])
         ok = (observed.get("ports") == sorted(set(ports)) and observed.get("scope") == "127.0.0.1"
-              and observed.get("loopback_only") is True and observed.get("rejected") is False)
+              and observed.get("loopback_only") is True and observed.get("rejected") is False
+              and observed.get("reachable") == sorted(set(ports)))
     elif case_id == "MGL5-INF-0353":
         users = fixture.get("users", {})
         user = fixture.get("username")
