@@ -634,3 +634,17 @@ La creación y revisión de este plan no ejecuta C05 ni C06–C26, no modifica l
 **Estado esperado al aprobar V2:** `MASTER_PLAN_APPROVED`; misión aún en el estado real que determine el último checkpoint verificado.
 
 **Objetivo:** UF se hace cargo de la orquestación de todo el recorrido C05–C26 dentro del alcance aprobado, y avanza automáticamente de una condición a la siguiente, sin saltos, sin exigir al usuario que diseñe cada plan sucesivo y sin fingir capacidades o resultados.
+
+
+---
+
+## AVISO DE VERSIÓN — V2 SUPERSEDIDA POR V3 (2026-11-30)
+
+Esta V2 se conserva íntegra como registro histórico de la primera ampliación C05–C26. Tras la auditoría forense del release UF certificado, se detectó que su descripción de las capacidades UF subestimaba el alcance real de los 27 motores, las 14 familias, la ejecución DAG, los pipelines y las cadenas intermotor. **V2 no debe utilizarse como plan operativo vigente.**
+
+La revisión corregida y vigente para evaluación es:
+
+- Auditoría: UF_FORENSIC_CAPABILITY_AUDIT_20261130.md
+- Plan maestro: C05_C26_UF_MASTER_EXECUTION_PLAN_V3_20261130.md
+
+V3 conserva la secuencia C05–C26 y los gates contractuales, pero toma como baseline el release UF certificado exacto 9ff3a30cdb369b821b839a1d40ebbe0997b063d5, reutiliza las operaciones ejecutables M01–M27, los pipelines F01–F14 y las integraciones verificadas, y restringe los GAP a capacidades específicas aún no cubiertas. Esta anotación no borra ni reescribe el contenido histórico de V2.
