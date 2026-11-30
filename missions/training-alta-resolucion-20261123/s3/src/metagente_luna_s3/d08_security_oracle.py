@@ -161,7 +161,7 @@ def security_probe_oracle(arguments: dict, observed: dict) -> dict:
         ok = (
             observed.get("equal") is hmac.compare_digest(left, right)
             and observed.get("comparison_primitive") == "hmac.compare_digest"
-            and observed.get("primitive_module") == "hmac"
+            and observed.get("primitive_module") == hmac.compare_digest.__module__
         )
     elif case_id == "MGL5-INF-0370":
         from metagente_luna_s3.d06_tls_fixtures import fixture_material
