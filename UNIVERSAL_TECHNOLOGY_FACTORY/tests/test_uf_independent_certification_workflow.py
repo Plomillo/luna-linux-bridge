@@ -33,7 +33,7 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         allowed = {"actions", "checks", "contents", "deployments", "id-token",
                    "issues", "packages", "pages", "pull-requests", "repository-projects",
                    "security-events", "statuses"}
-        declared = re.findall(r"^\\s{6}([a-z][a-z-]+):\\s*(?:read|write|none)\\s*$",
+        declared = re.findall(r"^\s{6}([a-z][a-z-]+):\\s*(?:read|write|none)\\s*$",
                               self.source, re.MULTILINE)
         self.assertTrue(declared)
         self.assertNotIn("administration", declared)
@@ -111,7 +111,7 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertIn('test "$candidate" = "$PRODUCER_HEAD_SHA"', self.source)
 
     def test_producer_workflow_still_targets_main(self):
-        self.assertIn("  push:\\n    branches:\\n      - main", self.producer)
+        self.assertIn("  push:\n    branches:\n      - main", self.producer)
 
 
 if __name__ == "__main__":
