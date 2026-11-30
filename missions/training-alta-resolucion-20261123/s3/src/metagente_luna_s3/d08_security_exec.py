@@ -105,6 +105,39 @@ def _security_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 "old_session_authorized": not rotated and authenticated,
                 "new_session_authorized": rotated,
                 "distinct_identifiers": old != new}
+    if case_id == "MGL5-INF-0361":
+        allowed = fixture.get("actor_role") == fixture.get("required_role")
+        return {"case_id": case_id, "server_authorized": allowed,
+                "actor_role": fixture.get("actor_role"),
+                "required_role": fixture.get("required_role")}
+    if case_id == "MGL5-INF-0362":
+        same_owner = fixture.get("requester") == fixture.get("resource_owner")
+        return {"case_id": case_id, "authorized": same_owner,
+                "data_returned": same_owner, "owner_match": same_owner}
+    if case_id == "MGL5-INF-0363":
+        permissions = set(fixture.get("permissions", []))
+        operation = fixture.get("operation", "read")
+        allowed = operation in permissions
+        return {"case_id": case_id, "task_completed": allowed,
+                "write_permission": "write" in permissions,
+                "effective_permissions": sorted(permissions)}
+    if case_id == "MGL5-INF-0364":
+        marker = str(fixture.get("marker", "SYNTHETIC_SECRET_"))
+        findings = []
+        for filename, content in fixture.get("files", {}).items():
+            for line_number, line in enumerate(str(content).splitlines(), start=1):
+                if marker and marker in line:
+                    findings.append({"file": filename, "line": line_number, "redacted": True})
+        return {"case_id": case_id, "findings": findings,
+                "secret_values_exposed": False}
+    if case_id == "MGL5-INF-0365":
+        import re
+        raw = str(fixture.get("log", ""))
+        redacted = re.sub(r"(?i)(token\\s*[=:]\\s*)[^\\s,;]+", r"\\1[REDACTED]", raw)
+        token = str(fixture.get("token", ""))
+        return {"case_id": case_id, "redacted_log": redacted,
+                "token_present": bool(token and token in redacted),
+                "redaction_marker_present": "[REDACTED]" in redacted}
     return {"rejected": True, "reason": "case_not_implemented"}
 
 
