@@ -807,6 +807,21 @@ def _build() -> None:
             negative["token"] = "SYNTHETIC_TOKEN_NEGATIVE"
             boundary["log"] = "request=/health status=200"
             boundary["token"] = ""
+        elif case_id == "MGL5-INF-0366":
+            negative["hostname"] = "wrong.invalid"
+            boundary["payload_hex"] = ""
+        elif case_id == "MGL5-INF-0367":
+            negative["salt_hex"] = "invalid"
+            boundary["plaintext_hex"] = ""
+        elif case_id == "MGL5-INF-0368":
+            negative["n"] = 1000
+            boundary["password"] = ""
+        elif case_id == "MGL5-INF-0369":
+            negative["right"] = "different-secret"
+            boundary["left"] = boundary["right"] = ""
+        elif case_id == "MGL5-INF-0370":
+            negative["hostname"] = "wrong.invalid"
+            boundary["hostname"] = "localhost"
         for kind, data in (("negative", negative), ("boundary", boundary)):
             arguments = {"case_id": case_id, "variant": kind, "fixture": data}
             _add(case_id, kind, "d08_security_probe", arguments,
