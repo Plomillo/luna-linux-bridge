@@ -32,7 +32,7 @@ The mission controller records each packet compilation and each current-generati
 - A completed PASS task cannot be silently downgraded.
 - RUNNING idempotent work is requeued after interruption. RUNNING non-idempotent work is moved to BLOCKED and requires reconciliation before retry.
 - Journal integrity, plan binding, task dependencies, condition ordering, and predecessor gates are checked on load.
-- The workflow commits the journal and snapshot to the authorized working branch. It does not depend on conversation memory or temporary workflow artifacts for mission state.
+- The workflow commits the journal, snapshot, preparation receipts and independent validation report to the authorized working branch. Branch updates on this mission path re-run the controller; bot-authored persistence commits do not recursively trigger the workflow. It does not depend on conversation memory or temporary workflow artifacts for mission state.
 
 ## Current verified boundary
 
