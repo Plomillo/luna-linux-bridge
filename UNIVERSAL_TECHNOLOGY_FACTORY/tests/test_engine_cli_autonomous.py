@@ -5,12 +5,17 @@ import hashlib
 import io
 import json
 import os
+import shutil
 import struct
+import subprocess
+import tempfile
+from pathlib import Path
 import wave
 import unittest
 from unittest.mock import patch
 
 from UNIVERSAL_TECHNOLOGY_FACTORY.runtime import engine_cli
+from UNIVERSAL_TECHNOLOGY_FACTORY.tools.attest_independent_report import attest_report
 
 
 MISSION = "UF-PROJ-9001"
@@ -181,3 +186,62 @@ class StandaloneEngineCliAutonomyTests(unittest.TestCase):
         assert exit_code == 2
         assert not stdout.getvalue()
         assert "does not explicitly cover this engine" in stderr.getvalue()
+
+
+    @unittest.skipUnless(shutil.which("openssl"), "OpenSSL CLI is required for the M17 CLI signature test")
+    def test_real_cli_executes_m17_with_out_of_band_ephemeral_test_signer(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            private_key = root / "private.pem"
+            public_key = root / "public.pem"
+            report_path = root / "independent-report.json"
+            subprocess.run([
+                "openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048",
+                "-out", str(private_key),
+            ], check=True, capture_output=True, timeout=20)
+            private_key.chmod(0o600)
+            subprocess.run([
+                "openssl", "pkey", "-in", str(private_key), "-pubout", "-out", str(public_key),
+            ], check=True, capture_output=True, timeout=10)
+            modulus_output = subprocess.run([
+                "openssl", "rsa", "-pubin", "-in", str(public_key), "-modulus", "-noout",
+            ], check=True, capture_output=True, text=True, timeout=10).stdout.strip()
+            modulus = modulus_output.partition("=")[2].lower()
+            assert len(modulus) == 512
+
+            report_path.write_text(json.dumps(_independent_report()), encoding="utf-8")
+            attest_report(report_path, private_key, "ci-test-key")
+            signed_report = json.loads(report_path.read_text(encoding="utf-8"))
+            evidence_content = "CLI M17 integration test evidence"
+            request = {
+                "mission_id": MISSION,
+                "payload": {
+                    "mission_id": MISSION,
+                    "claims": ["cli-m17-signature-verification"],
+                    "evidence": [{
+                        "claim": "cli-m17-signature-verification",
+                        "content": evidence_content,
+                        "sha256": hashlib.sha256(evidence_content.encode("utf-8")).hexdigest(),
+                    }],
+                    "independent_validation": signed_report,
+                },
+                "authorization": {
+                    "approved": True,
+                    "mission_id": MISSION,
+                    "engine_ids": ["M17"],
+                    "authorization_id": "CLI-M17-EPHEMERAL-TEST",
+                },
+            }
+            trusted_keys = {"ci-test-key": {"n": modulus, "e": 65537}}
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr), \
+                    patch("sys.stdin", io.StringIO(json.dumps(request))), \
+                    patch.dict(os.environ, {"UF_M17_TRUSTED_RSA_KEYS": json.dumps(trusted_keys)}, clear=True):
+                exit_code = engine_cli.main(["M17"])
+
+        assert exit_code == 0, stderr.getvalue()
+        receipt = json.loads(stdout.getvalue())
+        assert receipt["engine_id"] == "M17"
+        assert receipt["result"]["certification_decision"] == "ELIGIBLE_FOR_INDEPENDENT_REVIEW"
+        assert receipt["result"]["independent_validation_report_signature_verified"] is True
+        assert receipt["certification_status"] == "NOT_CERTIFIED"
