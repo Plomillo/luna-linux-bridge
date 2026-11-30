@@ -51,6 +51,11 @@ def _independent_report():
     }
     canonical = json.dumps(report, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     report["report_sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    report["report_signature"] = {
+        "algorithm": "RSA-PKCS1v1_5-SHA256",
+        "key_id": "independent-validator-test",
+        "signature_base64": "AA==",
+    }
     return report
 
 
