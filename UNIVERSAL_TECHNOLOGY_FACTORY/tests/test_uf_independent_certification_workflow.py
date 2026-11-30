@@ -31,7 +31,7 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertIn('workflows: ["UF specification validation"]', self.source)
         self.assertIn("types: [completed]", self.source)
         self.assertIn("github.event.workflow_run.head_branch == 'main'", self.source)
-        self.assertIn("vars.UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED == 'true'", self.source)
+        self.assertNotIn("UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED", self.source)
         self.assertNotIn("pull_request:", self.source)
         self.assertNotIn("workflow_dispatch:", self.source)
 
@@ -54,8 +54,10 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
 
     def test_preflight_is_unprivileged_and_does_not_claim_certification(self):
         preflight = self.section("  authority-chain-preflight:", "  g23-independent-readback:")
-        self.assertIn("UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED", preflight)
-        self.assertIn("DEFERRED_TO_ENVIRONMENT_SCOPED_JOBS", preflight)
+        self.assertIn('"activation_gate": "REMOVED"', preflight)
+        self.assertIn("REQUIRED_IN_G23_AND_G24_JOBS", preflight)
+        self.assertIn('echo "ready=true" >> "$GITHUB_OUTPUT"', preflight)
+        self.assertNotIn("UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED", preflight)
         self.assertIn('"certification_status": "NOT_CERTIFIED"', preflight)
         self.assertNotIn("gh api", preflight)
 

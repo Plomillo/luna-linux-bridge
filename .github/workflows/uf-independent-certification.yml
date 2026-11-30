@@ -26,26 +26,24 @@ jobs:
       actions: read
       contents: read
     steps:
-      - name: Record fail-closed activation state
+      - name: Record certification-chain preflight
         id: preflight
-        env:
-          UF_CHAIN_ENABLED: ${{ vars.UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/uf-authority-preflight"
-          if [[ "$UF_CHAIN_ENABLED" == "true" ]]; then status="ACTIVATED_CONFIGURATION_CHECKS_PENDING"; ready=true; else status="BLOCKED"; ready=false; fi
-          python - "$RUNNER_TEMP/uf-authority-preflight/authority-chain-preflight.json" "$status" "$UF_CHAIN_ENABLED" <<'PY'
+          status="READY_FOR_AUTHORITY_CONFIGURATION_VALIDATION"
+          python - "$RUNNER_TEMP/uf-authority-preflight/authority-chain-preflight.json" "$status" <<'PY'
           import json, pathlib, sys
           pathlib.Path(sys.argv[1]).write_text(json.dumps({
-              "schema_version": 2, "status": sys.argv[2],
-              "activation_variable": sys.argv[3] if sys.argv[3] == "true" else "unset_or_not_true",
-              "environment_configuration_validation": "DEFERRED_TO_ENVIRONMENT_SCOPED_JOBS",
+              "schema_version": 3, "status": sys.argv[2],
+              "activation_gate": "REMOVED",
+              "environment_configuration_validation": "REQUIRED_IN_G23_AND_G24_JOBS",
               "secret_values_read": False, "private_keys_accessed": False,
               "certification_status": "NOT_CERTIFIED"
           }, sort_keys=True, indent=2) + "\n", encoding="utf-8")
           PY
-          echo "ready=$ready" >> "$GITHUB_OUTPUT"
-      - name: Preserve activation preflight evidence
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - name: Preserve certification preflight evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -58,7 +56,6 @@ jobs:
     needs: authority-chain-preflight
     if: >-
       ${{ needs.authority-chain-preflight.outputs.ready == 'true' &&
-          vars.UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED == 'true' &&
           github.event.workflow_run.conclusion == 'success' &&
           github.event.workflow_run.head_repository.full_name == github.repository &&
           github.event.workflow_run.head_branch == 'main' }}
