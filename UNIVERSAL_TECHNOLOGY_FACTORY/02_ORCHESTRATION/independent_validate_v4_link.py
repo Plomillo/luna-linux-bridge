@@ -64,6 +64,26 @@ def main():
         path=root/relative
         if not path.is_file() or path.stat().st_size!=entry["size_bytes"] or sha(path.read_bytes())!=entry["sha256"]:
             fail("training corpus file drift: "+entry["path"])
+    preparation=json.loads((a.preparation_dir/"manifest.json").read_text(encoding="utf-8"))
+    context=json.loads((a.preparation_dir/"execution-context.json").read_text(encoding="utf-8"))
+    if preparation.get("plan_sha256")!=plan_sha or preparation.get("count")!=22 or preparation.get("m03_execution_count")!=22:
+        fail("preparation DAG manifest is not bound to all 22 V4 conditions")
+    if context.get("parent_mission_id")!="UF-C05-C26-V4-20261130" or context.get("execution_context_id")!="UF-PROJ-9026" or context.get("condition_execution_authorized") is not False:
+        fail("preparation execution context is not bound or improperly authorized")
+    for entry in preparation["conditions"]:
+        condition=entry["condition"]
+        raw=(a.preparation_dir/f"{condition}.json").read_bytes()
+        receipt=json.loads(raw)
+        if sha(raw)!=entry["sha256"] or receipt.get("m03_receipt_sha256") is None:
+            fail(f"{condition} preparation receipt hash/identity mismatch")
+        if receipt.get("parent_mission_id")!="UF-C05-C26-V4-20261130" or receipt.get("condition")!=condition:
+            fail(f"{condition} preparation receipt mission binding mismatch")
+        if receipt.get("preparation_status")!="PREPARED_AND_VALIDATED" or receipt.get("condition_execution")!="NOT_EXECUTED" or receipt.get("certification")!="NOT_GRANTED":
+            fail(f"{condition} preparation receipt has invalid promotion state")
+        if receipt.get("m14_result")!="PASS" or receipt.get("m18_event_count")!=3:
+            fail(f"{condition} M14/M18 preparation gates failed")
+        if receipt.get("m07_policy")!={"default":"DENY","allowed":4,"denied":4}:
+            fail(f"{condition} M07 default-deny policy evidence mismatch")
     if set(state["prerequisites"])!=set(PREREQUISITES): fail("prerequisite identity mismatch")
     prereq_statuses={k:v["status"] for k,v in state["prerequisites"].items()}
     if any(value not in {"IN_PROGRESS","PASS"} for value in prereq_statuses.values()): fail("invalid C01-C04 prerequisite state")
@@ -92,6 +112,9 @@ def main():
       "journal_event_count":len(records),
       "journal_head":prev,
       "condition_packet_count":22,
+      "preparation_dag_count":preparation["m03_execution_count"],
+      "preparation_dag_engines":"M03-M07-M18-M14",
+      "preparation_status":"PASS",
       "preparation_dag_count":preparation["m03_execution_count"],
       "preparation_engines":"M03->M07+M18+M14",
       "preparation_status":"PASS",
