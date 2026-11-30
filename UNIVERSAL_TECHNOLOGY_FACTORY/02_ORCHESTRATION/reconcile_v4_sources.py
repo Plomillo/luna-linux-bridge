@@ -29,7 +29,7 @@ def hash_file(path: Path) -> dict:
                         valid=data[:exc.start].decode("utf-8")
                         lines+=valid.count("\n")
                         tail=data[exc.start:]
-    return {"path":str(path),"size_bytes":size,"sha256":h.hexdigest(),"utf8_text":utf8,"newline_count":lines if utf8 else None}
+    return {"path":str(path.relative_to(Path.cwd())),"size_bytes":size,"sha256":h.hexdigest(),"utf8_text":utf8,"newline_count":lines if utf8 else None}
 
 def main():
     p=argparse.ArgumentParser()
