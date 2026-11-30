@@ -1323,6 +1323,35 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         if case_id == "MGL5-INF-0198": return observed.get("accepted") is (variant == "negative")
         if case_id == "MGL5-INF-0199": return observed.get("identical") is (variant == "boundary")
         if case_id == "MGL5-INF-0200": return (observed.get("syntax_error") is not None) if variant == "negative" else (observed.get("equivalent") is True and observed.get("interpreter_value") == 7)
+
+    if expect.startswith("d08-"):
+        parts = expect.split("-")
+        if len(parts) != 3 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        number, variant = parts[1], parts[2]
+        case_id = f"MGL5-INF-{number}"
+        if observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        if case_id == "MGL5-INF-0351":
+            return observed.get("justified") is (variant == "boundary")
+        if case_id == "MGL5-INF-0352":
+            return observed.get("rejected") is (variant == "negative") and observed.get("loopback_only") is (variant != "negative")
+        if case_id == "MGL5-INF-0353":
+            return observed.get("authenticated") is (variant == "boundary") and observed.get("secret_exposed") is False
+        if case_id == "MGL5-INF-0354":
+            return observed.get("denied") is (variant != "negative") and observed.get("secret_exposed") is False
+        if case_id == "MGL5-INF-0355":
+            return observed.get("responses_equivalent") is True and observed.get("secret_exposed") is False
+        if case_id == "MGL5-INF-0356":
+            return observed.get("access_granted") is (variant == "boundary")
+        if case_id == "MGL5-INF-0357":
+            return observed.get("accepted") is (variant == "boundary")
+        if case_id == "MGL5-INF-0358":
+            return observed.get("valid_signature") is (variant == "boundary") and observed.get("altered_payload_accepted") is False
+        if case_id == "MGL5-INF-0359":
+            return observed.get("accepted") is (variant == "boundary")
+        if case_id == "MGL5-INF-0360":
+            return observed.get("rotated") is (variant == "boundary")
     return False
 
 
