@@ -836,7 +836,7 @@ def _build() -> None:
             negative["components"] = [{"name": "lib-missing-version", "direct": True}]
             boundary["components"] = [{"name": "lib-single", "version": "0.0.1", "direct": True}]
         elif case_id == "MGL5-INF-0375":
-            negative["dependencies"] = [{"name": "lib-crypto", "version": "2.0.0"}]
+            negative["dependencies"] = [{"name": "log4j-core", "version": "2.17.1"}]
             boundary["dependencies"] = []
         elif case_id == "MGL5-INF-0376":
             negative["requirements"] = ["lib-alpha==1.0.0"]
