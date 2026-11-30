@@ -105,6 +105,7 @@ class MissionController:
                 condition["tasks"][e["task_id"]]["evidence"] = e.get("evidence")
             elif e["kind"] == "condition_status":
                 condition["status"] = e["status"]
+                condition["evidence"] = e.get("evidence")
         rows = self._events()
         state["event_count"] = len(rows)
         state["journal_head"] = rows[-1]["event_hash"] if rows else ZERO_HASH
@@ -185,11 +186,13 @@ class MissionController:
             fcntl.flock(lock, fcntl.LOCK_EX)
             state = self._derive()
             index = CONDITIONS.index(condition)
-            if condition == "C05" and status == "IN_PROGRESS" and any(v["status"] != "PASS" for v in state["prerequisites"].values()):
+            if condition == "C05" and status in {"IN_PROGRESS", "PASS"} and any(v["status"] != "PASS" for v in state["prerequisites"].values()):
                 raise MissionError("C05 execution gate closed: C01-C04 prerequisite evidence is not PASS")
             if status == "IN_PROGRESS" and index and state["conditions"][CONDITIONS[index-1]]["status"] != "PASS":
                 raise MissionError(f"{condition} execution gate closed: predecessor not PASS")
             if status == "PASS":
+                if not evidence or not __import__("re").fullmatch(r"sha256:[0-9a-f]{64}", evidence):
+                    raise MissionError("condition PASS requires SHA-256-bound checkpoint evidence")
                 tasks = state["conditions"][condition]["tasks"]
                 required = [t for t in tasks.values() if t["mode"] == "EXECUTE"]
                 if not evidence or not required or any(t["status"] != "PASS" for t in required):
@@ -222,8 +225,8 @@ class MissionController:
     def record_prerequisite(self, condition: str, status: str, evidence: str) -> dict[str, Any]:
         if condition not in {"C01", "C02", "C03", "C04"} or status not in {"IN_PROGRESS", "BLOCKED", "FAILED", "PASS", "REOPENED"}:
             raise MissionError("invalid prerequisite status")
-        if status == "PASS" and not evidence:
-            raise MissionError("prerequisite PASS requires evidence")
+        if status == "PASS" and (not evidence or not __import__("re").fullmatch(r"sha256:[0-9a-f]{64}", evidence)):
+            raise MissionError("prerequisite PASS requires SHA-256-bound checkpoint evidence")
         with self._locked() as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             state = self._derive()
