@@ -1258,12 +1258,12 @@ def _mount_namespace_probe(variant: str) -> dict:
         return {"self_namespace":current,"pid1_namespace":pid1,"proc_readable":True,"same_namespace":current==pid1,"boundary":"read-only-identity"}
     if variant == "negative":
         try:
-            result=subprocess.run(["unshare","--mgl5-invalid-option"],capture_output=True,text=True,timeout=3)
+            result=subprocess.run(["unshare","--mgl5-invalid-option"],check=False, capture_output=True,text=True,timeout=3)
             return {"invalid_option_rejected":result.returncode!=0,"exit_code":result.returncode,"stderr":result.stderr[:200]}
         except FileNotFoundError:
             return {"invalid_option_rejected":False,"tool_missing":True}
     try:
-        result=subprocess.run(["unshare","--mount","--fork","--propagation","private",sys.executable,"-c","import os;print(os.readlink('/proc/self/ns/mnt'))"],capture_output=True,text=True,timeout=5)
+        result=subprocess.run(["unshare","--mount","--fork","--propagation","private",sys.executable,"-c","import os;print(os.readlink('/proc/self/ns/mnt'))"],check=False, capture_output=True,text=True,timeout=5)
         child=result.stdout.strip().splitlines()[-1] if result.returncode==0 and result.stdout.strip() else None
         return {"self_namespace":current,"pid1_namespace":pid1,"child_namespace":child,"unshare_available":True,"exit_code":result.returncode,"namespace_diff_verified":child is not None and child!=current,"permission_blocked":result.returncode!=0 and any(word in result.stderr.lower() for word in ("permission","operation not permitted","denied")),"stderr":result.stderr[:300]}
     except FileNotFoundError:
