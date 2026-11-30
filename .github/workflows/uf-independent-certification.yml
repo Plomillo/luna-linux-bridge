@@ -31,7 +31,7 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
-      - name: Inspect activation, protected reviewers and required environment variables
+      - name: Inspect activation, G23/G24 authority environments and required variables
         id: preflight
         env:
           GH_TOKEN: ${{ github.token }}
@@ -43,17 +43,17 @@ jobs:
           mkdir -p "$RUNNER_TEMP/uf-authority-preflight"
           set +e
           python UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \
-            --output "$RUNNER_TEMP/uf-authority-preflight/reviewer-policy.json" >/dev/null 2>&1
-          reviewer_rc=$?
+            --output "$RUNNER_TEMP/uf-authority-preflight/authority-environment-policy.json" >/dev/null 2>&1
+          authority_policy_rc=$?
           set -e
           g23_names="$(gh api "repos/$GITHUB_REPOSITORY/environments/uf-g23-authority/variables" --jq '.variables[].name' 2>/dev/null || true)"
           g24_names="$(gh api "repos/$GITHUB_REPOSITORY/environments/uf-g24-authority/variables" --jq '.variables[].name' 2>/dev/null || true)"
           export G23_NAMES="$g23_names" G24_NAMES="$g24_names"
-          python - "$RUNNER_TEMP/uf-authority-preflight" "$UF_CHAIN_ENABLED" "$reviewer_rc" <<'PY'
+          python - "$RUNNER_TEMP/uf-authority-preflight" "$UF_CHAIN_ENABLED" "$authority_policy_rc" <<'PY'
           import json, os, pathlib, sys
           root = pathlib.Path(sys.argv[1])
           activation = sys.argv[2] == "true"
-          reviewer_rc = int(sys.argv[3])
+          authority_policy_rc = int(sys.argv[3])
           required = {
               "uf-g23-authority": [
                   "UF_AWS_REGION", "UF_G23_AWS_ROLE_ARN", "UF_G23_KMS_KEY_ARN",
@@ -72,19 +72,19 @@ jobs:
               "uf-g24-authority": set(filter(None, os.environ.get("G24_NAMES", "").splitlines())),
           }
           missing = {name: sorted(set(keys) - actual[name]) for name, keys in required.items()}
-          policy_path = root / "reviewer-policy.json"
+          policy_path = root / "authority-environment-policy.json"
           try:
               policy = json.loads(policy_path.read_text(encoding="utf-8"))
           except (OSError, json.JSONDecodeError):
               policy = {"status": "UNAVAILABLE"}
-          ready = activation and reviewer_rc == 0 and policy.get("status") == "PASS" and not any(missing.values())
+          ready = activation and authority_policy_rc == 0 and policy.get("status") == "PASS" and not any(missing.values())
           report = {
               "schema_version": 1,
               "status": "READY_FOR_G23" if ready else "BLOCKED",
               "activation_variable": "true" if activation else "unset_or_not_true",
-              "reviewer_policy_status": policy.get("status", "UNAVAILABLE"),
-              "reviewer_policy_exit_code": reviewer_rc,
-              "reviewer_policy_errors": policy.get("errors", []) if isinstance(policy.get("errors"), list) else [],
+              "authority_policy_status": policy.get("status", "UNAVAILABLE"),
+              "authority_policy_exit_code": authority_policy_rc,
+              "authority_policy_errors": policy.get("errors", []) if isinstance(policy.get("errors"), list) else [],
               "missing_environment_variables": missing,
               "secret_values_read": False,
               "private_keys_accessed": False,
@@ -237,7 +237,7 @@ jobs:
             --validator-trust-root-sha "$VALIDATOR_DISTRIBUTION_SHA256" \
             --out "$RUNNER_TEMP/uf-g23-readback.json"
 
-      - name: Verify independent G23 and G24 environment reviewer controls
+      - name: Verify independent G23 and G24 environment G23/G24 authority environment controls
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_API_URL: ${{ github.api_url }}
@@ -406,7 +406,7 @@ jobs:
           path: ${{ runner.temp }}/chain
           merge-multiple: true
 
-      - name: Recheck independent G23 and G24 environment reviewer controls
+      - name: Recheck independent G23 and G24 environment G23/G24 authority environment controls
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_API_URL: ${{ github.api_url }}
@@ -414,7 +414,7 @@ jobs:
         run: |
           set -euo pipefail
           python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_github_authority_environments.py \
-            --output "$RUNNER_TEMP/uf-g24-environment-reviewer-policy.json"
+            --output "$RUNNER_TEMP/uf-g24-environment-authority-environment-policy.json"
 
       - name: Independently review the exact candidate chain
         env:
@@ -479,6 +479,6 @@ jobs:
             ${{ runner.temp }}/uf-g24-certificate.json
             ${{ runner.temp }}/uf-g24-public-trust-store.json
             ${{ runner.temp }}/uf-g24-verification.json
-            ${{ runner.temp }}/uf-g24-environment-reviewer-policy.json
+            ${{ runner.temp }}/uf-g24-environment-authority-environment-policy.json
           if-no-files-found: error
           retention-days: 90
