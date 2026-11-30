@@ -70,15 +70,26 @@ def _source_record(case_id: str, source: bytes, text: str, lines: list[bytes]) -
 
 
 
-def _find_control_catalog_line(control_lines: list[str], case_id: str, kind: str) -> int | None:
+def _find_control_catalog_line(control_lines: list[str], case_id: str, kind: str, capability_id: str | None = None) -> int | None:
     """Find a declared control independent of harmless Python whitespace."""
     pattern = re.compile(
         rf'_add\(\s*"{re.escape(case_id)}"\s*,\s*"{re.escape(kind)}"\s*,'
     )
-    return next(
+    literal = next(
         (number for number, line in enumerate(control_lines, start=1) if pattern.search(line)),
         None,
     )
+    if literal is not None:
+        return literal
+    if capability_id == "d08_security_probe":
+        dynamic_pattern = re.compile(
+            r'_add\(\s*case_id\s*,\s*kind\s*,\s*"d08_security_probe"\s*,'
+        )
+        return next(
+            (number for number, line in enumerate(control_lines, start=1) if dynamic_pattern.search(line)),
+            None,
+        )
+    return None
 
 def compile_plans() -> tuple[list[dict], dict]:
     source = SOURCE_PATH.read_bytes()
@@ -124,7 +135,7 @@ def compile_plans() -> tuple[list[dict], dict]:
             control = controls[kind]
             if not isinstance(control.get("arguments"), dict) or not isinstance(control.get("expect"), str):
                 raise ValueError(f"incomplete {kind} control: {case_id}")
-            catalog_line = _find_control_catalog_line(control_lines, case_id, kind)
+            catalog_line = _find_control_catalog_line(control_lines, case_id, kind, control["capability_id"])
             if catalog_line is None:
                 raise ValueError(f"control source line missing: {case_id}:{kind}")
             expect = control["expect"]
