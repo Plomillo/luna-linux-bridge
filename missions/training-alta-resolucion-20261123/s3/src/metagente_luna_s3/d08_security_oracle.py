@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import subprocess
 import tempfile
 from pathlib import Path
@@ -182,4 +183,83 @@ def security_probe_oracle(arguments: dict, observed: dict) -> dict:
               and observed.get("hostname_verified") is (result.returncode == 0)
               and observed.get("openssl_used") is True
               and observed.get("chain_verified") is (hostname == "localhost"))
+
+    elif case_id == "MGL5-INF-0371":
+        certificate = fixture.get("certificate", {})
+        serial = str(certificate.get("serial", ""))
+        policy = fixture.get("revocation_policy", "ENFORCE")
+        revoked = serial in set(fixture.get("revoked_serials", []))
+        enforced = policy == "ENFORCE"
+        ok = (observed.get("serial") == serial
+              and observed.get("issuer") == certificate.get("issuer")
+              and observed.get("revoked") is revoked
+              and observed.get("policy_enforced") is enforced
+              and observed.get("limitation") is (not enforced)
+              and observed.get("accepted") is ((not revoked) if enforced else False)
+              and observed.get("decision") == ("REVOKED" if revoked and enforced else "LIMITATION" if not enforced else "ACCEPTED"))
+    elif case_id == "MGL5-INF-0372":
+        payload = bytes.fromhex(str(fixture.get("payload_hex", "7369676e65642d6172746966616374")))
+        with tempfile.TemporaryDirectory(prefix="c05-d08-oracle-sign-") as directory:
+            root = Path(directory)
+            pub, source, signature = root / "public.pem", root / "artifact.bin", root / "artifact.sig"
+            pub.write_text(str(observed.get("public_key_pem", "")), encoding="ascii")
+            source.write_bytes(payload)
+            signature.write_bytes(bytes.fromhex(str(observed.get("signature_hex", ""))))
+            verified = subprocess.run(["openssl", "pkeyutl", "-verify", "-pubin", "-inkey", str(pub),
+                                       "-rawin", "-in", str(source), "-sigfile", str(signature)],
+                                      capture_output=True, timeout=5, check=False)
+            changed = root / "changed.bin"
+            changed.write_bytes(payload + b"\\x00")
+            changed_result = subprocess.run(["openssl", "pkeyutl", "-verify", "-pubin", "-inkey", str(pub),
+                                              "-rawin", "-in", str(changed), "-sigfile", str(signature)],
+                                             capture_output=True, timeout=5, check=False)
+        ok = (observed.get("openssl_available") is True
+              and observed.get("algorithm") == "Ed25519"
+              and observed.get("payload_sha256") == hashlib.sha256(payload).hexdigest()
+              and observed.get("signature_valid") is (verified.returncode == 0)
+              and observed.get("signature_valid") is (variant != "negative")
+              and observed.get("altered_bytes_rejected") is (changed_result.returncode != 0)
+              and observed.get("private_key_exposed") is False)
+    elif case_id == "MGL5-INF-0373":
+        payload = bytearray.fromhex(str(fixture.get("payload_hex", "414243")))
+        offset = fixture.get("mutation_offset", 0)
+        if not payload or not isinstance(offset, int) or offset < 0 or offset >= len(payload):
+            ok = (observed.get("rejected") is True
+                  and observed.get("reason") == "mutation_offset_out_of_range"
+                  and observed.get("hash_before") == hashlib.sha256(payload).hexdigest())
+        else:
+            before = hashlib.sha256(payload).hexdigest()
+            payload[offset] ^= int(fixture.get("mutation_mask", 1)) & 0xFF
+            after = hashlib.sha256(payload).hexdigest()
+            ok = (observed.get("rejected") is False
+                  and observed.get("hash_before") == before
+                  and observed.get("hash_after") == after
+                  and observed.get("alert") is (before != after)
+                  and observed.get("changed_byte_offset") == offset
+                  and observed.get("mutated_payload_hex") == bytes(payload).hex())
+    elif case_id == "MGL5-INF-0374":
+        components = fixture.get("components", [])
+        normalized = []
+        complete = True
+        for item in components:
+            if not isinstance(item, dict) or not item.get("name") or not item.get("version"):
+                complete = False
+                break
+            normalized.append({"type": "library", "name": str(item["name"]),
+                               "version": str(item["version"]),
+                               "scope": "required" if item.get("direct") else "optional"})
+        if complete:
+            normalized.sort(key=lambda item: (item["name"], item["version"]))
+            bom = {"bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
+                   "metadata": {"component": {"type": "application", "name": "mgl5-fixture", "version": "1.0.0"}},
+                   "components": normalized}
+            ok = (observed.get("complete") is True and observed.get("sbom") == bom
+                  and observed.get("component_count") == len(normalized)
+                  and observed.get("direct_count") == sum(1 for item in components if item.get("direct") is True)
+                  and observed.get("transitive_count") == sum(1 for item in components if item.get("direct") is not True)
+                  and observed.get("serialization_sha256") == hashlib.sha256(json.dumps(bom, sort_keys=True, separators=(",", ":")).encode()).hexdigest())
+        else:
+            ok = (observed.get("complete") is False and observed.get("missing_component_metadata") is True
+                  and observed.get("components") == [])
+
     return {"ok": bool(ok), "method": "independent-fixture-policy-recomputation"}
