@@ -95,7 +95,9 @@ jobs:
           if state["conditions"]["C05"]["status"] != "IN_PROGRESS":
               raise SystemExit("C05_NOT_ENABLED_IN_PERSISTENT_MISSION_STATE")
           ready=controller.schedulable()
-          if not any(x["condition"]=="C05" and x["task_id"]=="execute-condition" and x["mode"]=="EXECUTE" for x in ready):
+          generation=state["conditions"]["C05"]["generation"]
+          execute_task="execute-condition" if generation == 0 else f"execute-condition-g{generation}"
+          if not any(x["condition"]=="C05" and x["task_id"]==execute_task and x["mode"]=="EXECUTE" for x in ready):
               raise SystemExit("C05_EXECUTION_TASK_NOT_SCHEDULABLE")
           print("V4_PERSISTENT_BINDING=PASS; C01_C04=PASS; C05_EXECUTION_GATE=OPEN")
           PY
