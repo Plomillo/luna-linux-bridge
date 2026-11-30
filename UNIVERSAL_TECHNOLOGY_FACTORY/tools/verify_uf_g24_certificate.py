@@ -9,8 +9,12 @@ import re
 from pathlib import Path
 from typing import Any
 
-from tools.review_uf_g24_certification import canonical, load_json
-from tools.verify_github_artifact_attestation import verify_github_artifact_attestation
+try:
+    from tools.review_uf_g24_certification import canonical, load_json
+    from tools.verify_github_artifact_attestation import verify_github_artifact_attestation
+except ModuleNotFoundError:
+    from review_uf_g24_certification import canonical, load_json
+    from verify_github_artifact_attestation import verify_github_artifact_attestation
 
 
 class G24CertificateError(ValueError):
