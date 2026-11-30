@@ -36,8 +36,10 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertIn("github.event.workflow_run.head_branch == 'main'", self.g24)
         self.assertIn("github.event.workflow_run.head_repository.full_name == github.repository", self.g24)
         self.assertIn("environment: uf-g24-authority", self.g24)
-        self.assertIn("vars.UF_G24_AUTHORITY_ID", self.g24)
-        self.assertIn("vars.UF_G24_VALIDATOR_SOURCE_COMMIT", self.g24)
+        self.assertIn("G24_AUTHORITY_ID: github-actions:Plomillo/luna-linux-bridge/.github/workflows/uf-g24-independent-certification.yml", self.g24)
+        self.assertIn("G24_VALIDATOR_SOURCE_COMMIT: d233d7357951f04d3de895180b646f506025e475", self.g24)
+        self.assertNotIn("vars.UF_G24_AUTHORITY_ID", self.g24)
+        self.assertNotIn("vars.UF_G24_VALIDATOR_SOURCE_COMMIT", self.g24)
         self.assertNotIn("aws", self.g24.lower())
         self.assertNotIn("kms", self.g24.lower())
 
@@ -48,6 +50,19 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
             self.assertIn("actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6", workflow)
         self.assertIn("attestations: write", self.g23)
         self.assertNotIn("administration:", self.g23 + self.g24)
+
+    def test_authority_validator_commits_and_identities_are_pinned_without_external_variables(self):
+        pinned = "d233d7357951f04d3de895180b646f506025e475"
+        self.assertIn("VALIDATOR_SOURCE_COMMIT: " + pinned, self.g23)
+        self.assertIn("ref: " + pinned, self.g23)
+        self.assertIn("G23_EVALUATOR_ID: github-actions:Plomillo/luna-linux-bridge/.github/workflows/uf-g23-m17-authority.yml", self.g23)
+        self.assertIn("G24_VALIDATOR_SOURCE_COMMIT: " + pinned, self.g24)
+        self.assertIn("ref: " + pinned, self.g24)
+        self.assertNotIn("vars.UF_G23_VALIDATOR_SOURCE_COMMIT", self.g23)
+        self.assertNotIn("vars.UF_G23_VALIDATOR_DISTRIBUTION_SHA256", self.g23)
+        self.assertNotIn("vars.UF_G23_EVALUATOR_ID", self.g23)
+        self.assertNotIn("vars.UF_G24_VALIDATOR_SOURCE_COMMIT", self.g24)
+        self.assertNotIn("vars.UF_G24_AUTHORITY_ID", self.g24)
 
     def test_g23_m17_g24_are_ordered_and_bound_to_exact_artifacts(self):
         self.assertLess(self.g23.index("g23-independent-readback:"), self.g23.index("m17-verify:"))
