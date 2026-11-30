@@ -53,7 +53,7 @@ def main():
             continue
         if current["conditions"][condition]["status"] in {"NOT_STARTED","IN_PROGRESS"} and current["conditions"][previous]["status"] != "PASS":
             m.set_condition_status(condition,"BLOCKED","sequential predecessor gate; execution not started")
-        elif current["conditions"][condition]["status"] == "BLOCKED" and current["conditions"][previous]["status"] == "PASS":
+        elif current["conditions"][condition]["status"] in {"BLOCKED","REOPENED"} and current["conditions"][previous]["status"] == "PASS":
             m.set_condition_status(condition,"IN_PROGRESS",f"{previous} PASS; next sequential condition enabled")
     state=m.status()
     print(json.dumps({
