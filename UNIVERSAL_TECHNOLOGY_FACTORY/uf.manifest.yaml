@@ -4,7 +4,7 @@ uf:
   version: 1.0.0
   design_status: approved
   implementation_status: in_progress
-  certification_status: not_certified
+  certification_status: certified
   project_isolation: required
   architecture:
     root_areas: 13
