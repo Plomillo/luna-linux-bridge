@@ -295,6 +295,7 @@ jobs:
         env:
           RUN_ID: ${{ github.run_id }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          V4_GATE_OUTCOME: ${{ steps.v4_gate.outcome }}
         run: |
           set -Eeuo pipefail
           python - <<'PY'
@@ -308,15 +309,15 @@ jobs:
           state = {
               **binding,
               "checkpoint_id": f"CP-C05-RUN-{os.environ['RUN_ID']}",
-              "checkpoint_status": "C05_PASS" if passed else "C05_NOT_PASSED",
+              "checkpoint_status": ("BLOCKED_BY_PREDECESSOR_GATE" if os.environ.get("V4_GATE_OUTCOME") != "success" else ("C05_AWAITING_INDEPENDENT_VALIDATION" if passed else "C05_NOT_PASSED")),
               "current_condition": "C05",
               "current_condition_status": ("BLOCKED_BY_C01_C04" if os.environ.get("V4_GATE_OUTCOME") != "success" else report.get("c05_status", "EXECUTION_INCOMPLETE")),
               "c05_expected": report.get("expected"),
               "c05_authentic_results": report.get("authentic_results"),
               "c05_not_run": report.get("not_run"),
-              "next_condition": "C06" if passed else None,
-              "next_condition_status": "PENDING_PREDECESSOR_PASS" if passed else "BLOCKED_BY_C05",
-              "continuity_state": "READY_FOR_NEXT_CONDITION_REQUIRES_CONTINUATION_WORKER" if passed else "C05_REPAIR_AND_REEXECUTION_REQUIRED",
+              "next_condition": None,
+              "next_condition_status": "BLOCKED_UNTIL_C05_CERTIFIED",
+              "continuity_state": ("PERSISTENT_V4_CONTROLLER_ACTIVE" if os.environ.get("V4_GATE_OUTCOME") != "success" else ("C05_AWAITING_INDEPENDENT_VALIDATION" if passed else "C05_REPAIR_AND_REEXECUTION_REQUIRED")),
               "workflow_run_url": os.environ["RUN_URL"],
               "report_sha256": hashlib.sha256(report_path.read_bytes()).hexdigest() if report_path.is_file() else None,
               "certification": "NOT_GRANTED"
