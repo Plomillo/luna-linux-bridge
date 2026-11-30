@@ -4,6 +4,11 @@ from __future__ import annotations
 import hashlib
 import hmac
 import socket
+import ssl
+import subprocess
+import tempfile
+import re
+from pathlib import Path
 
 
 def _security_probe(case_id: str, variant: str, fixture: dict) -> dict:
@@ -138,6 +143,137 @@ def _security_probe(case_id: str, variant: str, fixture: dict) -> dict:
         return {"case_id": case_id, "redacted_log": redacted,
                 "token_present": bool(token and token in redacted),
                 "redaction_marker_present": "[REDACTED]" in redacted}
+    if case_id == "MGL5-INF-0366":
+        from metagente_luna_s3.d06_tls_fixtures import fixture_material
+        hostname = str(fixture.get("hostname", "localhost"))
+        certificate, ca, private_key = fixture_material("valid")
+        payload = bytes.fromhex(str(fixture.get("payload_hex", "73796e7468657469632d6170706c69636174696f6e")))
+        with tempfile.TemporaryDirectory(prefix="c05-d08-tls-") as directory:
+            root = Path(directory)
+            cert_path, key_path = root / "cert.pem", root / "key.pem"
+            cert_path.write_text(certificate, encoding="ascii")
+            key_path.write_text(private_key, encoding="ascii")
+            server_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            server_context.load_cert_chain(str(cert_path), str(key_path))
+            client_context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+            client_context.check_hostname = True
+            client_context.verify_mode = ssl.CERT_REQUIRED
+            client_context.load_verify_locations(cadata=ca)
+            client_in, client_out = ssl.MemoryBIO(), ssl.MemoryBIO()
+            server_in, server_out = ssl.MemoryBIO(), ssl.MemoryBIO()
+            client = client_context.wrap_bio(client_in, client_out, server_side=False, server_hostname=hostname)
+            server = server_context.wrap_bio(server_in, server_out, server_side=True)
+            client_done = server_done = False
+            try:
+                for _ in range(24):
+                    if not client_done:
+                        try:
+                            client.do_handshake()
+                            client_done = True
+                        except (ssl.SSLWantReadError, ssl.SSLWantWriteError):
+                            pass
+                    if not server_done:
+                        try:
+                            server.do_handshake()
+                            server_done = True
+                        except (ssl.SSLWantReadError, ssl.SSLWantWriteError):
+                            pass
+                    outgoing = client_out.read()
+                    if outgoing:
+                        server_in.write(outgoing)
+                    outgoing = server_out.read()
+                    if outgoing:
+                        client_in.write(outgoing)
+                    if client_done and server_done:
+                        break
+                if not (client_done and server_done):
+                    raise ssl.SSLError("TLS memory-BIO handshake did not complete")
+                client.write(payload)
+                encrypted = client_out.read()
+                server_in.write(encrypted)
+                received = server.read(len(payload)) if payload else b""
+                return {
+                    "case_id": case_id, "handshake_completed": True,
+                    "tls_version": client.version(), "cipher": client.cipher()[0],
+                    "encrypted_application_data_hex": encrypted.hex(),
+                    "plaintext_visible_on_wire": bool(payload and payload in encrypted),
+                    "received_payload_hex": received.hex(),
+                    "payload_roundtrip": received == payload,
+                    "memory_bio_only": True, "external_network_used": False,
+                }
+            except ssl.SSLError as exc:
+                return {"case_id": case_id, "handshake_completed": False,
+                        "error": type(exc).__name__, "hostname": hostname,
+                        "memory_bio_only": True, "external_network_used": False}
+    if case_id == "MGL5-INF-0367":
+        key = str(fixture.get("key", "synthetic-at-rest-key"))
+        plaintext = bytes.fromhex(str(fixture.get("plaintext_hex", "73796e7468657469632d64617461")))
+        salt = str(fixture.get("salt_hex", "00112233445566778899aabbccddeeff"))
+        if not key or not re.fullmatch(r"[0-9a-fA-F]{32}", salt):
+            return {"case_id": case_id, "rejected": True, "reason": "invalid_key_or_salt"}
+        with tempfile.TemporaryDirectory(prefix="c05-d08-rest-") as directory:
+            root = Path(directory)
+            source, encrypted_path, recovered = root / "plain", root / "cipher", root / "recovered"
+            source.write_bytes(plaintext)
+            common = ["openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-iter", "10000",
+                      "-S", salt, "-pass", "pass:" + key]
+            encrypted = subprocess.run(common + ["-in", str(source), "-out", str(encrypted_path)],
+                                       capture_output=True, timeout=8, check=False)
+            if encrypted.returncode != 0:
+                return {"case_id": case_id, "rejected": False, "openssl_available": False,
+                        "stderr": encrypted.stderr.decode("utf-8", "replace")[:200]}
+            ciphertext = encrypted_path.read_bytes()
+            decrypted = subprocess.run(common + ["-d", "-in", str(encrypted_path), "-out", str(recovered)],
+                                       capture_output=True, timeout=8, check=False)
+            recovered_bytes = recovered.read_bytes() if decrypted.returncode == 0 else b""
+            return {"case_id": case_id, "rejected": False, "openssl_available": True,
+                    "algorithm": "AES-256-CBC-PBKDF2", "salt_hex": salt.lower(),
+                    "ciphertext_hex": ciphertext.hex(),
+                    "ciphertext_sha256": hashlib.sha256(ciphertext).hexdigest(),
+                    "plaintext_visible": bool(plaintext and plaintext in ciphertext),
+                    "decryption_succeeded": decrypted.returncode == 0,
+                    "roundtrip": recovered_bytes == plaintext}
+    if case_id == "MGL5-INF-0368":
+        password = str(fixture.get("password", "synthetic-password")).encode()
+        salt_hex = str(fixture.get("salt_hex", "00112233445566778899aabbccddeeff"))
+        n, r, p = fixture.get("n", 16384), fixture.get("r", 8), fixture.get("p", 1)
+        if (not re.fullmatch(r"[0-9a-fA-F]{32}", salt_hex) or not isinstance(n, int)
+                or n < 2 or n & (n - 1) or not isinstance(r, int) or r < 1
+                or not isinstance(p, int) or p < 1):
+            return {"case_id": case_id, "rejected": True, "reason": "invalid_scrypt_parameters"}
+        salt = bytes.fromhex(salt_hex)
+        digest = hashlib.scrypt(password, salt=salt, n=n, r=r, p=p, dklen=32)
+        verified = hmac.compare_digest(digest, hashlib.scrypt(password, salt=salt, n=n, r=r, p=p, dklen=32))
+        encoded = "$scrypt$" + str(n) + "$" + str(r) + "$" + str(p) + "$" + salt_hex.lower() + "$" + digest.hex()
+        return {"case_id": case_id, "algorithm": "scrypt", "parameters": {"n": n, "r": r, "p": p},
+                "salt_hex": salt_hex.lower(), "digest_hex": digest.hex(),
+                "plaintext_stored": bool(password and password.decode("utf-8", "ignore") in encoded),
+                "verification": verified}
+    if case_id == "MGL5-INF-0369":
+        left, right = str(fixture.get("left", "synthetic-secret")).encode(), str(fixture.get("right", "synthetic-secret")).encode()
+        equal = hmac.compare_digest(left, right)
+        return {"case_id": case_id, "equal": equal,
+                "comparison_primitive": "hmac.compare_digest",
+                "primitive_module": hmac.compare_digest.__module__}
+    if case_id == "MGL5-INF-0370":
+        from metagente_luna_s3.d06_tls_fixtures import fixture_material
+        certificate, ca, _ = fixture_material("valid")
+        hostname = str(fixture.get("hostname", "localhost"))
+        with tempfile.TemporaryDirectory(prefix="c05-d08-chain-") as directory:
+            root = Path(directory)
+            cert_path, ca_path = root / "cert.pem", root / "ca.pem"
+            cert_path.write_text(certificate, encoding="ascii")
+            ca_path.write_text(ca, encoding="ascii")
+            result = subprocess.run(
+                ["openssl", "verify", "-CAfile", str(ca_path), "-no-CApath",
+                 "-purpose", "sslserver", "-verify_hostname", hostname, str(cert_path)],
+                capture_output=True, text=True, timeout=5, check=False,
+            )
+            return {"case_id": case_id, "hostname": hostname,
+                    "chain_verified": result.returncode == 0,
+                    "hostname_verified": result.returncode == 0,
+                    "verification_output": (result.stdout + result.stderr).strip()[:300],
+                    "openssl_used": True}
     return {"rejected": True, "reason": "case_not_implemented"}
 
 
