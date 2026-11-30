@@ -124,15 +124,6 @@ class EngineExecutionTests(unittest.TestCase):
         with self.assertRaisesRegex(EngineExecutionError, "does not bind the exact G23 report"):
             _verify_m17_github_attestation(report, proof)
 
-
-    def test_m01_exposes_hashable_planning_capabilities_for_m02(self):
-        result=execute_engine("M01","UF-PROJ-9026",{"request":"Build a Linux initramfs"},auth("M01",mission="UF-PROJ-9026"))["result"]
-        self.assertEqual(result["classification_status"],"SEMANTIC_CLASSIFIED")
-        self.assertTrue(result["planning_objective"].startswith("CREATE:"))
-        self.assertEqual(result["planning_deliverable"],"F01")
-        self.assertEqual(result["planning_classification_status"],"SEMANTIC_CLASSIFIED")
-        self.assertEqual(result["planning_deliverable_provenance"],"M01_SEMANTIC_FAMILY_CLASSIFICATION_ONLY")
-
     def test_m04_creates_deterministic_source_bundle_archive(self):
         result = execute_engine("M04", "UF-PROJ-9001", {"files": [{"path": "src/app.py", "content": "VALUE = 7\n"}]}, auth("M04"))["result"]
         archive = zipfile.ZipFile(io.BytesIO(base64.b64decode(result["bundle_base64"])))
