@@ -9,6 +9,8 @@ def security_probe_oracle(arguments: dict, observed: dict) -> dict:
     case_id = arguments.get("case_id")
     fixture = arguments.get("fixture")
     variant = arguments.get("variant")
+    if observed.get("case_id") != case_id:
+        return {"ok": False, "method": "case identity mismatch"}
     if not isinstance(fixture, dict) or variant not in {"normal", "negative", "boundary"}:
         return {"ok": False, "method": "independent-fixture-policy-recomputation"}
     ok = False
