@@ -787,6 +787,26 @@ def _build() -> None:
             negative["old_session"] = negative["new_session"] = "same-session"
             boundary["old_session"] = "old-session"
             boundary["new_session"] = "new-session"
+        elif case_id == "MGL5-INF-0361":
+            negative["actor_role"] = "user"
+            boundary["actor_role"] = boundary["required_role"] = "administrator"
+        elif case_id == "MGL5-INF-0362":
+            negative["requester"] = "user-A"
+            negative["resource_owner"] = "user-B"
+            boundary["requester"] = boundary["resource_owner"] = "user-A"
+        elif case_id == "MGL5-INF-0363":
+            negative["permissions"] = ["read"]
+            negative["operation"] = "write"
+            boundary["permissions"] = ["read"]
+            boundary["operation"] = "read"
+        elif case_id == "MGL5-INF-0364":
+            negative["files"] = {"safe.txt": "no credentials here"}
+            boundary["files"] = {"one.txt": "key=SYNTHETIC_SECRET_BOUNDARY"}
+        elif case_id == "MGL5-INF-0365":
+            negative["log"] = "token=SYNTHETIC_TOKEN_NEGATIVE status=403"
+            negative["token"] = "SYNTHETIC_TOKEN_NEGATIVE"
+            boundary["log"] = "request=/health status=200"
+            boundary["token"] = ""
         for kind, data in (("negative", negative), ("boundary", boundary)):
             arguments = {"case_id": case_id, "variant": kind, "fixture": data}
             _add(case_id, kind, "d08_security_probe", arguments,
