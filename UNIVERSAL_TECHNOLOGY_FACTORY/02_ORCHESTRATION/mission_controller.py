@@ -232,7 +232,7 @@ class MissionController:
                     idx = CONDITIONS.index(condition)
                     predecessor_ok = idx == 0 or state["conditions"][CONDITIONS[idx-1]]["status"] == "PASS"
                     prerequisites_ok = condition != "C05" or all(v["status"] == "PASS" for v in state["prerequisites"].values())
-                    if predecessor_ok and prerequisites_ok and item["status"] in {"NOT_STARTED", "IN_PROGRESS"}:
+                    if predecessor_ok and prerequisites_ok and item["status"] in {"NOT_STARTED", "IN_PROGRESS", "REOPENED"}:
                         ready.append({"condition": condition, "task_id": task_id, "mode": "EXECUTE"})
         return ready
 
