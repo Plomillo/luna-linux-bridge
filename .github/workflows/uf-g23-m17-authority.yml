@@ -197,7 +197,7 @@ jobs:
           path: |
             ${{ runner.temp }}/uf-g23-readback-attested.json
             ${{ runner.temp }}/uf-authority-environment-policy.json
-            ${{ runner.temp }}/evidence/uf-release-evidence-manifest.json
+            ${{ runner.temp }}/uf-release-evidence-manifest.json
           if-no-files-found: error
           retention-days: 30
 
