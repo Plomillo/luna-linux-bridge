@@ -135,5 +135,38 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertIn("chr(92) in item.filename", script)
 
 
+    def test_g23_unpack_creates_target_and_extracts_valid_bundle(self):
+        import subprocess
+        import tempfile
+        import zipfile
+
+        unpack = self.section(
+            "- name: Safely unpack the evidence bundle as data",
+            "- name: Bind candidate to the completed producer run",
+        )
+        match = re.search(r"<<'PY'\\n(?P<script>.*?)\\n\\s+PY(?:\\n|$)", unpack, re.DOTALL)
+        self.assertIsNotNone(match)
+        script = textwrap.dedent(match.group("script"))
+        self.assertIn("target.mkdir(parents=True, exist_ok=True)", script)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            archive = root / "bundle.zip"
+            target = root / "evidence-target"  # deliberately absent
+            with zipfile.ZipFile(archive, "w") as zf:
+                zf.writestr("uf-release-evidence-manifest.json", "{}")
+                zf.writestr("bundle-index.json", "{}")
+                for index in range(24):
+                    zf.writestr(f"evidence-reports/report-{index:02}.json", "{}")
+            result = subprocess.run(
+                ["python", "-c", script, str(archive), str(target)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue((target / "uf-release-evidence-manifest.json").is_file())
+            self.assertTrue((target / "bundle-index.json").is_file())
+            self.assertEqual(len(list(target.glob("report-*.json"))), 24)
+            self.assertFalse((target / "evidence-reports").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
