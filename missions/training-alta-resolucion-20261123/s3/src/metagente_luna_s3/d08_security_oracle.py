@@ -1,9 +1,9 @@
 """Independent D08 oracle; recomputes policy outcomes from fixture inputs."""
 from __future__ import annotations
 
+import difflib
 import hashlib
 import hmac
-import difflib
 import json
 import subprocess
 import tempfile
