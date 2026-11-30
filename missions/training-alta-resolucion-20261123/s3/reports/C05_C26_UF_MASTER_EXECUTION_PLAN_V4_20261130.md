@@ -316,8 +316,6 @@ La jerarquía de fuentes es:
 4. V4: plan de ejecución subordinado; organiza cómo UF utiliza sus capacidades para cumplir las fuentes anteriores. No puede cambiar sus requisitos.
 5. Contrato operacional 2.1: método obligatorio de ejecución forense, reparación, validación, evidencia, seguridad y cierre dentro del repositorio autorizado; no altera los criterios sustantivos de C01–C26.
 
-La separación de memoria es explícita: no se incorporan a este plan obligaciones sobre heap Android, consumo de memoria del cliente ChatGPT ni prevención de cierres de la aplicación conversacional. **C21 sí conserva íntegramente el requisito funcional de UF/LOUKSNA de memoria persistente transaccional de 15 capas, adjuntos, cola y recuperación.** Son ámbitos distintos.
-
 ## 11.2 Identificación obligatoria de misión antes de cada unidad de ejecución
 
 Antes de iniciar una unidad material y al recuperar una misión interrumpida, UF debe identificar y registrar:
