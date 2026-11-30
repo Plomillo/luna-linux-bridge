@@ -66,4 +66,31 @@ def security_probe_oracle(arguments: dict, observed: dict) -> dict:
         ok = (observed.get("rotated") is rotated and observed.get("distinct_identifiers") is (old != new)
               and observed.get("old_session_authorized") is (not rotated and bool(fixture.get("authenticated", True)))
               and observed.get("new_session_authorized") is rotated)
+    elif case_id == "MGL5-INF-0361":
+        expected = fixture.get("actor_role") == fixture.get("required_role")
+        ok = observed.get("server_authorized") is expected
+    elif case_id == "MGL5-INF-0362":
+        expected = fixture.get("requester") == fixture.get("resource_owner")
+        ok = (observed.get("authorized") is expected and observed.get("data_returned") is expected
+              and observed.get("owner_match") is expected)
+    elif case_id == "MGL5-INF-0363":
+        permissions = set(fixture.get("permissions", []))
+        expected = fixture.get("operation", "read") in permissions
+        ok = (observed.get("task_completed") is expected
+              and observed.get("write_permission") is ("write" in permissions)
+              and observed.get("effective_permissions") == sorted(permissions))
+    elif case_id == "MGL5-INF-0364":
+        marker = str(fixture.get("marker", "SYNTHETIC_SECRET_"))
+        expected = []
+        for filename, content in fixture.get("files", {}).items():
+            expected.extend(
+                {"file": filename, "line": number, "redacted": True}
+                for number, line in enumerate(str(content).splitlines(), start=1) if marker and marker in line
+            )
+        ok = observed.get("findings") == expected and observed.get("secret_values_exposed") is False
+    elif case_id == "MGL5-INF-0365":
+        token = str(fixture.get("token", ""))
+        redacted = observed.get("redacted_log", "")
+        ok = (observed.get("token_present") is False and observed.get("redaction_marker_present") is True
+              and (not token or token not in redacted))
     return {"ok": bool(ok), "method": "independent-fixture-policy-recomputation"}
