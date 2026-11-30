@@ -10,18 +10,22 @@ def main():
     p.add_argument("--plan",required=True,type=Path)
     p.add_argument("--packet-manifest",required=True,type=Path)
     p.add_argument("--state-dir",required=True,type=Path)
+    p.add_argument("--source-reconciliation",required=True,type=Path)
     a=p.parse_args()
     plan_raw=a.plan.read_bytes()
     plan_sha=hashlib.sha256(plan_raw).hexdigest()
     manifest=json.loads(a.packet_manifest.read_text(encoding="utf-8"))
     if manifest["plan_sha256"] != plan_sha or manifest["count"] != 22:
         raise SystemExit("V4 packet manifest does not bind to the exact V4 plan")
+    source=json.loads(a.source_reconciliation.read_text(encoding="utf-8"))
+    if source.get("source_reconciliation") != "PASS" or source.get("c05_execution_eligible") is not False:
+        raise SystemExit("source reconciliation missing or incorrectly opens C05 gate")
     m=MissionController(a.state_dir)
     state=m.initialize(str(a.plan),plan_sha)
     # Existing forensic reconciliation is evidence of IN_PROGRESS, not PASS, for C01-C04.
-    historical="missions/training-alta-resolucion-20261123/s3/reports/FORENSIC_RECONCILIATION_26_CONDITIONS_20261127.md"
+    source_ref=str(a.source_reconciliation)
     for i in range(1,5):
-        m.record_prerequisite(f"C{i:02d}","IN_PROGRESS",historical)
+        m.record_prerequisite(f"C{i:02d}","IN_PROGRESS",source_ref)
     for row in manifest["conditions"]:
         condition=row["condition"]
         task="compile-v4-condition-packet"
