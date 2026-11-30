@@ -385,7 +385,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
       - name: Detect and report the first C05 failure immediately
-        if: failure()
+        if: failure() && steps.c05_running.outcome == 'success'
         uses: actions/github-script@v7
         with:
           script: |
