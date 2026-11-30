@@ -15,6 +15,9 @@ on:
     paths:
       - "UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/**"
       - "missions/training-alta-resolucion-20261123/**"
+      - "!UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/**"
+      - "!missions/training-alta-resolucion-20261123/s3/reports/**"
+      - "missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_*.md"
   workflow_dispatch:
 permissions:
   actions: write
