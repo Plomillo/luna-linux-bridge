@@ -198,6 +198,7 @@ jobs:
           set -euo pipefail
           test -n "$AWS_REGION" && test -n "$AWS_ROLE_ARN" && test -n "$G23_KMS_KEY_ARN"
           test -n "$G23_KEY_ID" && test -n "$G23_EVALUATOR_ID"
+          [[ "$G23_KMS_KEY_ARN" == arn:aws:kms:"$AWS_REGION":*:key/* ]]
           [[ "$G23_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
           [[ "$G23_DISTRIBUTION_SHA256" =~ ^[0-9a-f]{64}$ ]]
           [[ "$G23_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
@@ -303,10 +304,15 @@ jobs:
     steps:
       - name: Validate G23 attestation authority configuration before checkout
         env:
+          G23_KEY_ID: ${{ vars.UF_G23_KEY_ID }}
+          G23_KMS_KEY_ARN: ${{ vars.UF_G23_KMS_KEY_ARN }}
+          AWS_REGION: ${{ vars.UF_AWS_REGION }}
+          AWS_ROLE_ARN: ${{ vars.UF_G23_AWS_ROLE_ARN }}
           G23_SOURCE_COMMIT: ${{ vars.UF_G23_VALIDATOR_SOURCE_COMMIT }}
           G23_TRUST_STORE_SHA256: ${{ vars.UF_G23_TRUST_STORE_SHA256 }}
         run: |
           set -euo pipefail
+          test -n "$AWS_REGION" && test -n "$AWS_ROLE_ARN" && test -n "$G23_KMS_KEY_ARN" && test -n "$G23_KEY_ID"
           [[ "$G23_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
           [[ "$G23_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
       - name: Checkout pinned trusted attestor
@@ -343,6 +349,8 @@ jobs:
           G23_KMS_KEY_ARN: ${{ vars.UF_G23_KMS_KEY_ARN }}
         run: |
           set -euo pipefail
+          test -n "$G23_KEY_ID" && test -n "$G23_KMS_KEY_ARN"
+          test "$(aws kms describe-key --key-id "$G23_KEY_ID" --query 'KeyMetadata.Arn' --output text)" = "$G23_KMS_KEY_ARN"
           python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/attest_uf_m17_receipt.py \
             --g23-report "$RUNNER_TEMP/chain/uf-g23-readback-signed.json" \
             --g23-trust-store "$RUNNER_TEMP/chain/uf-g23-m17-trust-store.json" \
@@ -381,6 +389,7 @@ jobs:
           set -euo pipefail
           test -n "$AWS_REGION" && test -n "$AWS_ROLE_ARN" && test -n "$G24_KMS_KEY_ARN"
           test -n "$G24_KEY_ID" && test -n "$G24_AUTHORITY_ID"
+          [[ "$G24_KMS_KEY_ARN" == arn:aws:kms:"$AWS_REGION":*:key/* ]]
           [[ "$G24_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
           [[ "$G24_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
       - name: Checkout independently pinned trusted G24 authority tools
@@ -399,12 +408,16 @@ jobs:
 
       - name: Validate G24 environment-scoped authority configuration
         env:
+          AWS_REGION: ${{ vars.UF_AWS_REGION }}
+          AWS_ROLE_ARN: ${{ vars.UF_G24_AWS_ROLE_ARN }}
+          G24_KMS_KEY_ARN: ${{ vars.UF_G24_KMS_KEY_ARN }}
           G24_KEY_ID: ${{ vars.UF_G24_KEY_ID }}
           G24_AUTHORITY_ID: ${{ vars.UF_G24_AUTHORITY_ID }}
           G24_SOURCE_COMMIT: ${{ vars.UF_G24_VALIDATOR_SOURCE_COMMIT }}
           G24_TRUST_STORE_SHA256: ${{ vars.UF_G24_TRUST_STORE_SHA256 }}
         run: |
           set -euo pipefail
+          test -n "$AWS_REGION" && test -n "$AWS_ROLE_ARN" && test -n "$G24_KMS_KEY_ARN"
           test -n "$G24_KEY_ID" && test -n "$G24_AUTHORITY_ID"
           [[ "$G24_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
           [[ "$G24_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
