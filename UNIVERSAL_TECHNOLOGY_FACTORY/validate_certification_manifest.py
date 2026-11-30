@@ -10,11 +10,17 @@ from pathlib import Path
 
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
-REQUIRED_RUNS = (
-    "producer_workflow_run",
-    "independent_validation_workflow_run",
-    "g24_certification_workflow_run",
-)
+EXPECTED_RELEASE = "9ff3a30cdb369b821b839a1d40ebbe0997b063d5"
+EXPECTED_RUNS = {
+    "producer_workflow_run": 46474822975,
+    "independent_validation_workflow_run": 46475104701,
+    "g24_certification_workflow_run": 46475307259,
+}
+EXPECTED_ARTIFACT = {
+    "id": 15405166848,
+    "name": "uf-g24-certified-release-chain",
+    "sha256": "0cad3b33bbfbf1368fb8e89baaa80ad3b42e0956e248f212d120090bdee7f2b1",
+}
 
 
 def validate_manifest(data: dict) -> list[str]:
@@ -30,19 +36,24 @@ def validate_manifest(data: dict) -> list[str]:
     commit = evidence.get("release_commit", "")
     if not HEX40.fullmatch(commit):
         errors.append("release_commit must be a 40-character lowercase SHA")
-    for key in REQUIRED_RUNS:
-        if not isinstance(evidence.get(key), int) or evidence[key] <= 0:
-            errors.append(f"{key} must be a positive workflow run ID")
+    elif commit != EXPECTED_RELEASE:
+        errors.append("release_commit differs from the certified baseline identity")
+    for key, expected in EXPECTED_RUNS.items():
+        if evidence.get(key) != expected:
+            errors.append(f"{key} differs from recorded certification chain")
+
     artifact = evidence.get("g24_certified_artifact")
     if not isinstance(artifact, dict):
         errors.append("G24 certified artifact evidence is required")
     else:
         if not isinstance(artifact.get("id"), int) or artifact["id"] <= 0:
             errors.append("G24 artifact ID must be a positive integer")
-        if artifact.get("name") != "uf-g24-certified-release-chain":
+        if artifact.get("name") != EXPECTED_ARTIFACT["name"]:
             errors.append("G24 artifact name mismatch")
         if not HEX64.fullmatch(artifact.get("sha256", "")):
             errors.append("G24 artifact SHA-256 malformed")
+        if artifact != EXPECTED_ARTIFACT:
+            errors.append("G24 artifact evidence differs from certified baseline record")
     if evidence.get("evidence_record") != "UNIVERSAL_TECHNOLOGY_FACTORY/uf.manifest.json":
         errors.append("evidence_record must bind to this canonical manifest")
     if "does not claim remote artifact retrieval" not in evidence.get("verification_policy", ""):
