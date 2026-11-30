@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 G23_WORKFLOW = ROOT / ".github/workflows/uf-g23-m17-authority.yml"
 G24_WORKFLOW = ROOT / ".github/workflows/uf-g24-independent-certification.yml"
-PRODUCER = ROOT / ".github/workflows/uf-specification-validation.yml"
+PRODUCER = ROOT / ".github/workflows/uf-spec-validation.yml"
 UF = ROOT / "UNIVERSAL_TECHNOLOGY_FACTORY"
 
 
