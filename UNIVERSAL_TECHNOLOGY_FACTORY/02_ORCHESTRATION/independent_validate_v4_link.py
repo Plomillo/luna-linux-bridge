@@ -63,11 +63,26 @@ def main():
         path=root/relative
         if not path.is_file() or path.stat().st_size!=entry["size_bytes"] or sha(path.read_bytes())!=entry["sha256"]:
             fail("training corpus file drift: "+entry["path"])
-    if state["prerequisites"]!={k:{"status":"IN_PROGRESS","evidence":v["evidence"]} for k,v in state["prerequisites"].items()}: fail("unexpected C01-C04 prerequisite state")
     if set(state["prerequisites"])!=set(PREREQUISITES): fail("prerequisite identity mismatch")
-    if state["conditions"]["C05"]["status"]!="BLOCKED": fail("C05 gate is not closed while C01-C04 are IN_PROGRESS")
-    if any(state["conditions"][c]["status"]!="BLOCKED" for c in CONDITIONS[1:]): fail("a downstream condition is not blocked by its predecessor")
-    if any(state["conditions"][c]["status"]=="PASS" for c in CONDITIONS): fail("condition PASS was fabricated")
+    prereq_statuses={k:v["status"] for k,v in state["prerequisites"].items()}
+    if any(value not in {"IN_PROGRESS","PASS"} for value in prereq_statuses.values()): fail("invalid C01-C04 prerequisite state")
+    prereqs_pass=all(value=="PASS" for value in prereq_statuses.values())
+    c05_status=state["conditions"]["C05"]["status"]
+    if not prereqs_pass and c05_status not in {"BLOCKED","REOPENED","FAILED"}: fail("C05 opened without C01-C04 PASS")
+    if prereqs_pass and c05_status not in {"IN_PROGRESS","AWAITING_VALIDATION","PASS","BLOCKED","FAILED","REOPENED"}: fail("C05 state invalid after prerequisite PASS")
+    for index,condition in enumerate(CONDITIONS[1:],start=1):
+        previous=CONDITIONS[index-1]
+        current=state["conditions"][condition]["status"]
+        previous_status=state["conditions"][previous]["status"]
+        if previous_status!="PASS" and current not in {"BLOCKED","REOPENED","FAILED"}:
+            fail(f"{condition} opened before {previous} PASS")
+        if current=="PASS":
+            if previous_status!="PASS": fail(f"{condition} PASS without predecessor PASS")
+            generation=state["conditions"][condition]["generation"]
+            tasks=[t for t in state["conditions"][condition]["tasks"].values() if t["mode"]=="EXECUTE" and t["generation"]==generation]
+            if not tasks or any(t["status"]!="PASS" for t in tasks): fail(f"{condition} PASS without current-generation execution tasks PASS")
+    historical=state["conditions"]["C05"]["tasks"].get("historical-run-46523281622")
+    if not historical or historical["status"]!="FAILED": fail("partial historical C05 run not retained in mission journal")
     report={
       "schema":"louksna.uf.v4.link-independent-validation.v1",
       "result":"PASS",
@@ -82,7 +97,8 @@ def main():
       "C01_C04":"IN_PROGRESS_NOT_PASS",
       "C05":"BLOCKED_FAIL_CLOSED",
       "C06_C26":"BLOCKED_BY_SEQUENTIAL_DEPENDENCIES",
-      "execution_started":False,
+      "v4_queue_execution_started":any(t["mode"]=="EXECUTE" and t["status"] in {"RUNNING","PASS","FAILED"} for item in state["conditions"].values() for t in item["tasks"].values()),
+      "historical_c05_execution":"RUN_46523281622_PARTIAL_NOT_PASSED",
       "certification":"NOT_GRANTED"
     }
     a.output.parent.mkdir(parents=True,exist_ok=True)
