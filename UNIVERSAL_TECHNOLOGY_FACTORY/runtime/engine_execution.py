@@ -2235,7 +2235,7 @@ def _execute_m17(payload: dict[str, Any]) -> dict[str, Any]:
         "functional_result": functional_result,
         "independent_validation_present": True,
         "independent_validation_report_hash_verified": True,
-        "independent_validation_report_signature_verified": True,
+        "independent_validation_report_attestation_verified": True,
         "independent_validation_attestation_identity": attestation_identity,
         "independent_validation_report_sha256": report_digest,
         "certification_decision": "ELIGIBLE_FOR_INDEPENDENT_REVIEW" if complete and functional_pass else "BLOCKED",
