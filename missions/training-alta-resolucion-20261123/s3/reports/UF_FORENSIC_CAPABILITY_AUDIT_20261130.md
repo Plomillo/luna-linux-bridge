@@ -367,3 +367,51 @@ El contador global C01–C26 solo puede ser 26/26 si C01–C04 también están v
 Esta V3 corrige el modelo de capacidades y define la utilización integral de UF. Su creación no ejecuta C05 ni C06–C26, no genera RUN_ID contractuales, no modifica el contrato ni certifica METAGENTE LUNA/LOUKSNA. La ejecución comienza solo tras aprobación explícita del hash de V3 y verificación del último estado contractual.
 
 **Resultado esperado:** una sola misión maestra gobernada por UF; C05 se cierra primero y UF continúa automáticamente C06, C07, C08… hasta C26, sin pedir que el usuario vuelva a diseñar cada fase y sin saltarse ningún gate.
+
+---
+
+## 10. Censo adicional del código de pipelines (baseline certificado)
+
+Se inspeccionaron los módulos de runtime de las 14 familias en el commit certificado 9ff3a30cdb369b821b839a1d40ebbe0997b063d5. El censo confirma que no son únicamente documentos de diseño: hay módulos ejecutables especializados con funciones concretas.
+
+| Familia | Módulo runtime | Tamaño inspeccionado | Función de entrada / responsabilidad |
+|---|---|---:|---|
+| F01 | runtime/os_pipeline.py | 382 líneas | build_linux_initramfs; genera newc, valida rutas/entradas, manifiesto y paquete. |
+| F02 | runtime/software_pipeline.py | 271 líneas | verify_python_workspace; compila, ejecuta tests generados en runner digest-pinned, empaqueta y produce recibo. |
+| F03 | runtime/model_pipeline.py | 212 líneas | train_linear_regression; entrenamiento y holdout acotados. |
+| F03 | runtime/classification_pipeline.py | 284 líneas | train_logistic_classifier; clasificación binaria, métricas y holdout. |
+| F04 | runtime/agent_pipeline.py | 265 líneas | run_agent_workflow; workflow multi-paso con seis herramientas built-in: M23, M22, M09, M03, M11 y M12. |
+| F05 | runtime/chatbot_pipeline.py | 269 líneas | run_chat_session; intención finita, slots, follow-up, fallback y sesión. |
+| F06 | runtime/data_pipeline.py | 164 líneas | ingest_and_validate_dataset; JSON estricto, schema y publicación atómica. |
+| F07 | runtime/language_pipeline.py | 161 líneas | compile_arithmetic_program; lexer M22 + compilador/evaluador M23 restringido. |
+| F08 | runtime/infrastructure_pipeline.py | 309 líneas | build_container_topology; Compose digest-pinned, interfaces, puertos y presupuestos. |
+| F09 | runtime/security_pipeline.py | 252 líneas | scan_f09_workspace; scanner estático Python/configuración y SARIF. |
+| F10 | runtime/document_pipeline.py | 326 líneas | render_document; valida estructura/fuentes/citas, render seguro y paquete. |
+| F11 | runtime/automation_pipeline.py | 338 líneas | run_automation; evento, reglas, DAG de cinco acciones built-in e idempotencia/replay. |
+| F12 | runtime/integration_pipeline.py | 248 líneas | integrate_components; dependencias, interfaces/versiones y paquete determinista. |
+| F13 | runtime/hardware_pipeline.py | 308 líneas | create_hardware_bom; BOM, costes, presupuesto, CSV/JSON y paquete. |
+| F14 | runtime/media_pipeline.py | 181 líneas | transform_ppm_image / normalize_wav_audio; imagen PPM y audio WAV PCM. |
+| F14 | runtime/video_pipeline.py | 384 líneas | inspect_mp4 / probe_mp4_video; inspección ISO-BMFF/MP4 y metadatos de pistas. |
+
+Los 16 módulos anteriores suman 4.334 líneas de runtime de pipelines de familia. Esta cifra es un inventario de líneas de los módulos identificados, no una métrica de calidad ni de cobertura universal.
+
+### Hallazgos operacionales concretos
+
+- F01 aplica límites explícitos a cantidad de archivos, tamaño individual, total y tamaño del archivo newc; normaliza el formato y valida el initramfs generado.
+- F02 ejecuta únicamente workspaces generados/confiables en la imagen Docker fijada por digest. El propio módulo declara que no es un sandbox de seguridad de sistema operativo para código arbitrario.
+- F03 separa train/holdout y rechaza fuga de datos; hay dos rutas de aprendizaje supervisado acotado: regresión lineal y clasificación logística binaria.
+- F04 ejecuta workflows de agente reales, con referencias entre outputs y gate M07; las seis herramientas están cerradas a operaciones UF built-in. No usa shell, red, LLM ni código arbitrario.
+- F05 es un chatbot ejecutable de intención/slots y sesión, no un chatbot LLM general.
+- F06 rechaza claves JSON duplicadas y constantes no estándar, valida registros y publica solo después de aceptación total.
+- F07 crea un artefacto de programa compilado/evaluado en un lenguaje aritmético restringido.
+- F08 valida imágenes fijadas por digest, puertos, contratos y recursos agregados; genera topología, no aprovisiona cloud ni despliega servicios.
+- F09 produce SARIF y conserva REVIEW_REQUIRED; es scanner estático acotado, no análisis total de seguridad.
+- F10 verifica relaciones entre secciones, fuentes y citas, escapa HTML y empaqueta artefactos.
+- F11 ejecuta reglas/eventos sobre acciones built-in, conserva replay ledger local y bloquea IDs duplicados; no es listener externo distribuido.
+- F12 resuelve dependencias y compatibilidad de interfaces/versiones antes de publicar paquete.
+- F13 valida cantidades, costes, presupuesto, orden de ensamblaje y neutraliza fórmulas CSV; no fabrica hardware físico.
+- F14 procesa bytes PPM/WAV reales y genera outputs; la inspección MP4 es estructural, no decodificación/renderizado.
+
+### Resultado del censo
+
+La evidencia respalda que UF ya ejecuta pipelines funcionales de 14 familias y compone motores reales. El plan C05–C26 debe orquestar estas capacidades existentes como bloques de manufactura y reservar trabajo nuevo para extensiones de producto no cubiertas, sin rebajar el estado de los motores a «adaptadores» ni declarar capacidades universales no demostradas.
