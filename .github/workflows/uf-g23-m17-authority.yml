@@ -219,8 +219,8 @@ jobs:
       - name: Checkout the exact candidate without credentials
         uses: actions/checkout@v4
         with:
-          ref: d233d7357951f04d3de895180b646f506025e475
-          path: trusted-validator
+          ref: ${{ github.event.workflow_run.head_sha }}
+          path: candidate
           persist-credentials: false
 
       - name: Set up isolated M17 runtime
@@ -236,7 +236,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_g23_with_m17.py \
+          python candidate/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_g23_with_m17.py \
             --g23-report "$RUNNER_TEMP/g23/uf-g23-readback-attested.json" \
             --repository "$GITHUB_REPOSITORY" \
             --out "$RUNNER_TEMP/uf-m17-verification-receipt.json"
