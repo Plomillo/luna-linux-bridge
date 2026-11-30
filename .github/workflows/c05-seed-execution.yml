@@ -35,6 +35,7 @@ jobs:
           COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
           RUN_ID: ${{ github.run_id }}
           V4_GATE_OUTCOME: ${{ steps.v4_gate.outcome }}
+          PLAN_GATE_OUTCOME: ${{ steps.c05_plan_gate.outcome }}
         run: |
           set -Eeuo pipefail
           python - <<'PY'
@@ -184,6 +185,21 @@ jobs:
           python scripts/build_c05_executable_plans.py \
             --output reports/C05_EXECUTABLE_PLANS.jsonl \
             --report reports/C05_EXECUTABLE_PLANS_SUMMARY.json
+      - name: Require complete 1,000-case plan coverage before any Docker execution
+        id: c05_plan_gate
+        run: |
+          set -Eeuo pipefail
+          python - <<'PY'
+          import json, sys
+          from pathlib import Path
+          summary=json.loads(Path("reports/C05_EXECUTABLE_PLANS_SUMMARY.json").read_text(encoding="utf-8"))
+          compiled=summary.get("compiled_executable_plans")
+          not_in_plan=summary.get("not_in_plan_set")
+          print(json.dumps({"compiled_executable_plans":compiled,"not_in_plan_set":not_in_plan,"required":1000},sort_keys=True))
+          if compiled != 1000 or not_in_plan != 0:
+              print("C05_PLAN_COVERAGE_GATE_CLOSED: do not rerun already-authenticated cases; materialize source-bound plans and both controls for every remaining case.")
+              sys.exit(78)
+          PY
       - name: Execute compiled batch in pinned restricted Docker image
         id: population
         run: |
@@ -309,9 +325,9 @@ jobs:
           state = {
               **binding,
               "checkpoint_id": f"CP-C05-RUN-{os.environ['RUN_ID']}",
-              "checkpoint_status": ("BLOCKED_BY_PREDECESSOR_GATE" if os.environ.get("V4_GATE_OUTCOME") != "success" else ("C05_AWAITING_INDEPENDENT_VALIDATION" if passed else "C05_NOT_PASSED")),
+              "checkpoint_status": ("BLOCKED_BY_PREDECESSOR_GATE" if os.environ.get("V4_GATE_OUTCOME") != "success" else ("BLOCKED_INCOMPLETE_PLAN_COVERAGE" if os.environ.get("PLAN_GATE_OUTCOME") != "success" else ("C05_AWAITING_INDEPENDENT_VALIDATION" if passed else "C05_NOT_PASSED"))),
               "current_condition": "C05",
-              "current_condition_status": ("BLOCKED_BY_C01_C04" if os.environ.get("V4_GATE_OUTCOME") != "success" else report.get("c05_status", "EXECUTION_INCOMPLETE")),
+              "current_condition_status": ("BLOCKED_BY_C01_C04" if os.environ.get("V4_GATE_OUTCOME") != "success" else ("BLOCKED_BY_MISSING_CASE_PLANS" if os.environ.get("PLAN_GATE_OUTCOME") != "success" else report.get("c05_status", "EXECUTION_INCOMPLETE"))),
               "c05_expected": report.get("expected"),
               "c05_authentic_results": report.get("authentic_results"),
               "c05_not_run": report.get("not_run"),
@@ -386,7 +402,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
       - name: Detect and report the first C05 failure immediately
-        if: failure() && steps.c05_running.outcome == 'success'
+        if: failure() && steps.population.outcome == 'failure'
         uses: actions/github-script@v7
         with:
           script: |
