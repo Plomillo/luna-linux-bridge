@@ -64,6 +64,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      id-token: write
     outputs:
       candidate_commit: ${{ steps.input.outputs.candidate_commit }}
     steps:
@@ -190,10 +191,9 @@ jobs:
           G23_SOURCE_COMMIT: ${{ vars.UF_G23_VALIDATOR_SOURCE_COMMIT }}
           G23_DISTRIBUTION_SHA256: ${{ vars.UF_G23_VALIDATOR_DISTRIBUTION_SHA256 }}
           G23_TRUST_STORE_SHA256: ${{ vars.UF_G23_TRUST_STORE_SHA256 }}
-          G23_PRIVATE_KEY_PEM: ${{ secrets.UF_G23_PRIVATE_KEY_PEM }}
-        run: |
+                  run: |
           set -euo pipefail
-          test -n "$G23_PRIVATE_KEY_PEM" && test -n "$G23_KEY_ID" && test -n "$G23_EVALUATOR_ID"
+          test -n "$G23_KEY_ID" && test -n "$G23_EVALUATOR_ID"
           [[ "$G23_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
           [[ "$G23_DISTRIBUTION_SHA256" =~ ^[0-9a-f]{64}$ ]]
           [[ "$G23_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
@@ -204,30 +204,31 @@ jobs:
               "environment": "uf-g23-authority",
               "environment_binding": "GITHUB_ACTIONS_JOB_ENVIRONMENT",
               "authority_environments_distinct": True,
-              "signing_backend": "PROTECTED_GITHUB_ENVIRONMENT_RSA_SECRET"
+              "signing_backend": "AWS_KMS_OIDC_NON_EXPORTABLE_RSA"
           }, sort_keys=True, indent=2) + "\n", encoding="utf-8")
           PY
 
-      - name: Sign G23 readback with protected G23 RSA authority key
+      - name: Obtain short-lived AWS credentials through GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.UF_G23_AWS_ROLE_ARN }}
+          aws-region: ${{ vars.UF_AWS_REGION }}
+          role-session-name: uf-g23-readback-${{ github.run_id }}
+      - name: Sign G23 readback with non-exportable AWS KMS key
         env:
-          G23_PRIVATE_KEY_PEM: ${{ secrets.UF_G23_PRIVATE_KEY_PEM }}
-          G23_KEY_ID: ${{ vars.UF_G23_KEY_ID }}
+                    G23_KEY_ID: ${{ vars.UF_G23_KEY_ID }}
           G23_TRUST_STORE_SHA256: ${{ vars.UF_G23_TRUST_STORE_SHA256 }}
         run: |
           set -euo pipefail
-          test -n "$G23_PRIVATE_KEY_PEM" && test -n "$G23_KEY_ID"
-          umask 077
-          printf '%s\n' "$G23_PRIVATE_KEY_PEM" > "$RUNNER_TEMP/uf-g23-private.pem"
-          chmod 600 "$RUNNER_TEMP/uf-g23-private.pem"
+          test -n "$G23_KEY_ID"
           python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/sign_uf_g23_report.py \
             --report "$RUNNER_TEMP/uf-g23-readback.json" \
-            --private-key "$RUNNER_TEMP/uf-g23-private.pem" \
+            --kms-key-id "$G23_KEY_ID" \
             --key-id "$G23_KEY_ID" \
             --signed-report-out "$RUNNER_TEMP/uf-g23-readback-signed.json" \
             --m17-trust-store-out "$RUNNER_TEMP/uf-g23-m17-trust-store.json"
           actual="$(sha256sum "$RUNNER_TEMP/uf-g23-m17-trust-store.json" | cut -d ' ' -f 1)"
           test "$actual" = "$G23_TRUST_STORE_SHA256"
-          rm -f "$RUNNER_TEMP/uf-g23-private.pem"
 
       - name: Normalize G23 artifact layout
         run: cp "$RUNNER_TEMP/evidence/uf-release-evidence-manifest.json" "$RUNNER_TEMP/uf-release-evidence-manifest.json"
@@ -294,16 +295,15 @@ jobs:
     permissions:
       actions: read
       contents: read
+      id-token: write
     steps:
       - name: Validate G23 attestation authority configuration before checkout
         env:
-          G23_PRIVATE_KEY_PEM: ${{ secrets.UF_G23_PRIVATE_KEY_PEM }}
-          G23_SOURCE_COMMIT: ${{ vars.UF_G23_VALIDATOR_SOURCE_COMMIT }}
+                    G23_SOURCE_COMMIT: ${{ vars.UF_G23_VALIDATOR_SOURCE_COMMIT }}
           G23_TRUST_STORE_SHA256: ${{ vars.UF_G23_TRUST_STORE_SHA256 }}
         run: |
           set -euo pipefail
-          test -n "$G23_PRIVATE_KEY_PEM"
-          [[ "$G23_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+                    [[ "$G23_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
           [[ "$G23_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
       - name: Checkout pinned trusted attestor
         uses: actions/checkout@v4
@@ -327,23 +327,23 @@ jobs:
           test -s "$RUNNER_TEMP/chain/uf-m17-verification-receipt.json"
           test -s "$RUNNER_TEMP/chain/uf-release-evidence-manifest.json"
 
-      - name: Attest the completed M17 receipt with the protected G23 RSA key
+      - name: Obtain short-lived AWS credentials through GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.UF_G23_AWS_ROLE_ARN }}
+          aws-region: ${{ vars.UF_AWS_REGION }}
+          role-session-name: uf-g23-m17-attest-${{ github.run_id }}
+      - name: Attest the completed M17 receipt with G23 AWS KMS
         env:
-          G23_PRIVATE_KEY_PEM: ${{ secrets.UF_G23_PRIVATE_KEY_PEM }}
-        run: |
+                  run: |
           set -euo pipefail
-          test -n "$G23_PRIVATE_KEY_PEM"
-          umask 077
-          printf '%s\n' "$G23_PRIVATE_KEY_PEM" > "$RUNNER_TEMP/uf-g23-private.pem"
-          chmod 600 "$RUNNER_TEMP/uf-g23-private.pem"
-          python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/attest_uf_m17_receipt.py \
+                    python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/attest_uf_m17_receipt.py \
             --g23-report "$RUNNER_TEMP/chain/uf-g23-readback-signed.json" \
             --g23-trust-store "$RUNNER_TEMP/chain/uf-g23-m17-trust-store.json" \
             --m17-receipt "$RUNNER_TEMP/chain/uf-m17-verification-receipt.json" \
             --manifest "$RUNNER_TEMP/chain/uf-release-evidence-manifest.json" \
-            --private-key "$RUNNER_TEMP/uf-g23-private.pem" \
+            --kms-key-id "$G23_KEY_ID" \
             --out "$RUNNER_TEMP/uf-m17-verification-receipt-attested.json"
-          rm -f "$RUNNER_TEMP/uf-g23-private.pem"
 
       - name: Publish G23-attested M17 receipt
         uses: actions/upload-artifact@v4
@@ -360,6 +360,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      id-token: write
     steps:
       - name: Validate G24 authority configuration before checkout
         env:
@@ -367,10 +368,9 @@ jobs:
           G24_AUTHORITY_ID: ${{ vars.UF_G24_AUTHORITY_ID }}
           G24_SOURCE_COMMIT: ${{ vars.UF_G24_VALIDATOR_SOURCE_COMMIT }}
           G24_TRUST_STORE_SHA256: ${{ vars.UF_G24_TRUST_STORE_SHA256 }}
-          G24_PRIVATE_KEY_PEM: ${{ secrets.UF_G24_PRIVATE_KEY_PEM }}
-        run: |
+                  run: |
           set -euo pipefail
-          test -n "$G24_PRIVATE_KEY_PEM" && test -n "$G24_KEY_ID" && test -n "$G24_AUTHORITY_ID"
+          test -n "$G24_KEY_ID" && test -n "$G24_AUTHORITY_ID"
           [[ "$G24_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
           [[ "$G24_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
       - name: Checkout independently pinned trusted G24 authority tools
@@ -393,10 +393,9 @@ jobs:
           G24_AUTHORITY_ID: ${{ vars.UF_G24_AUTHORITY_ID }}
           G24_SOURCE_COMMIT: ${{ vars.UF_G24_VALIDATOR_SOURCE_COMMIT }}
           G24_TRUST_STORE_SHA256: ${{ vars.UF_G24_TRUST_STORE_SHA256 }}
-          G24_PRIVATE_KEY_PEM: ${{ secrets.UF_G24_PRIVATE_KEY_PEM }}
-        run: |
+                  run: |
           set -euo pipefail
-          test -n "$G24_PRIVATE_KEY_PEM" && test -n "$G24_KEY_ID" && test -n "$G24_AUTHORITY_ID"
+          test -n "$G24_KEY_ID" && test -n "$G24_AUTHORITY_ID"
           [[ "$G24_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
           [[ "$G24_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
           python - "$RUNNER_TEMP/uf-g24-environment-policy.json" <<'PY'
@@ -406,7 +405,7 @@ jobs:
               "environment": "uf-g24-authority",
               "environment_binding": "GITHUB_ACTIONS_JOB_ENVIRONMENT",
               "authority_environments_distinct": True,
-              "signing_backend": "PROTECTED_GITHUB_ENVIRONMENT_RSA_SECRET"
+              "signing_backend": "AWS_KMS_OIDC_NON_EXPORTABLE_RSA"
           }, sort_keys=True, indent=2) + "\n", encoding="utf-8")
           PY
 
@@ -427,29 +426,30 @@ jobs:
             --authority-scope UF_CANDIDATE_RELEASE \
             --out "$RUNNER_TEMP/uf-g24-review.json"
 
-      - name: Sign scoped G24 certificate with the distinct protected G24 RSA key
+      - name: Obtain short-lived AWS credentials through GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.UF_G24_AWS_ROLE_ARN }}
+          aws-region: ${{ vars.UF_AWS_REGION }}
+          role-session-name: uf-g24-certify-${{ github.run_id }}
+      - name: Sign scoped G24 certificate with distinct G24 AWS KMS
         env:
-          G24_PRIVATE_KEY_PEM: ${{ secrets.UF_G24_PRIVATE_KEY_PEM }}
-          G24_KEY_ID: ${{ vars.UF_G24_KEY_ID }}
+                    G24_KEY_ID: ${{ vars.UF_G24_KEY_ID }}
           G24_TRUST_STORE_SHA256: ${{ vars.UF_G24_TRUST_STORE_SHA256 }}
         run: |
           set -euo pipefail
-          test -n "$G24_PRIVATE_KEY_PEM" && test -n "$G24_KEY_ID"
+          test -n "$G24_KEY_ID"
           [[ "$G24_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
-          umask 077
-          printf '%s\n' "$G24_PRIVATE_KEY_PEM" > "$RUNNER_TEMP/uf-g24-private.pem"
-          chmod 600 "$RUNNER_TEMP/uf-g24-private.pem"
           python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/sign_uf_g24_certificate.py \
             --review "$RUNNER_TEMP/uf-g24-review.json" \
             --g23-report "$RUNNER_TEMP/chain/uf-g23-readback-signed.json" \
             --g23-trust-store "$RUNNER_TEMP/chain/uf-g23-m17-trust-store.json" \
             --m17-attestation "$RUNNER_TEMP/chain/uf-m17-verification-receipt-attested.json" \
             --manifest "$RUNNER_TEMP/chain/uf-release-evidence-manifest.json" \
-            --private-key "$RUNNER_TEMP/uf-g24-private.pem" \
+            --kms-key-id "$G24_KEY_ID" \
             --key-id "$G24_KEY_ID" \
             --certificate-out "$RUNNER_TEMP/uf-g24-certificate.json" \
             --trust-store-out "$RUNNER_TEMP/uf-g24-public-trust-store.json"
-          rm -f "$RUNNER_TEMP/uf-g24-private.pem"
           actual="$(sha256sum "$RUNNER_TEMP/uf-g24-public-trust-store.json" | cut -d ' ' -f 1)"
           test "$actual" = "$G24_TRUST_STORE_SHA256"
           python trusted-validator/UNIVERSAL_TECHNOLOGY_FACTORY/tools/verify_uf_g24_certificate.py \
