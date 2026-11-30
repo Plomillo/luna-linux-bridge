@@ -86,6 +86,10 @@ class MissionController:
                  "event_count": 0, "journal_head": ZERO_HASH}
         for record in self._events():
             e = record["event"]
+            if e["kind"] == "mission_initialized":
+                state["plan_path"] = e["plan_path"]
+                state["plan_sha256"] = e["plan_sha256"]
+                state["authorization"] = e.get("authorization", "USER_AUTHORIZED_V4_EXECUTION")
             c = e.get("condition")
             if c not in state["conditions"]:
                 continue
@@ -131,7 +135,7 @@ class MissionController:
                 return state
             self._append({"kind": "mission_initialized", "mission_id": "UF-C05-C26-V4-20261130",
                           "plan_path": plan_path, "plan_sha256": plan_sha256,
-                          "condition_order": list(CONDITIONS), "created_at": int(time.time())})
+                          "authorization": "USER_AUTHORIZED_V4_EXECUTION", "condition_order": list(CONDITIONS), "created_at": int(time.time())})
             state = self._derive()
             state["plan_path"] = plan_path
             state["plan_sha256"] = plan_sha256
