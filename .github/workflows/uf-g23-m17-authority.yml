@@ -115,7 +115,7 @@ jobs:
       - name: Rebuild and verify the independently pinned validator distribution
         env:
           VALIDATOR_SOURCE_COMMIT: d233d7357951f04d3de895180b646f506025e475
-          VALIDATOR_DISTRIBUTION_SHA256: PIN_PENDING
+          VALIDATOR_DISTRIBUTION_SHA256: 6f3c4dece45e0a30ce14130658fae902241ee4beb293ae723ae051c358870d0b
         run: |
           set -euo pipefail
           [[ "$VALIDATOR_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
@@ -125,7 +125,7 @@ jobs:
             --source-commit "$VALIDATOR_SOURCE_COMMIT"
           read -r actual_distribution_sha256 _ <<< "$(sha256sum "$RUNNER_TEMP/trusted-g23-validator.zip")"
           echo "G23_TRUSTED_VALIDATOR_DISTRIBUTION_SHA256=$actual_distribution_sha256"
-          [[ "$VALIDATOR_DISTRIBUTION_SHA256" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::PIN_PENDING: record the distribution SHA-256 above in this workflow"; exit 1; }
+          [[ "$VALIDATOR_DISTRIBUTION_SHA256" =~ ^[0-9a-f]{64}$ ]]
           echo "$VALIDATOR_DISTRIBUTION_SHA256  $RUNNER_TEMP/trusted-g23-validator.zip" | sha256sum --check -
           mkdir "$RUNNER_TEMP/trusted-validator"
           python -m zipfile -e "$RUNNER_TEMP/trusted-g23-validator.zip" "$RUNNER_TEMP/trusted-validator"
@@ -134,7 +134,7 @@ jobs:
       - name: Execute read-only G23 against the exact run artifacts
         env:
           G23_EVALUATOR_ID: github-actions:Plomillo/luna-linux-bridge/.github/workflows/uf-g23-m17-authority.yml
-          VALIDATOR_DISTRIBUTION_SHA256: PIN_PENDING
+          VALIDATOR_DISTRIBUTION_SHA256: 6f3c4dece45e0a30ce14130658fae902241ee4beb293ae723ae051c358870d0b
         run: |
           set -euo pipefail
           test -n "$G23_EVALUATOR_ID"
@@ -151,7 +151,7 @@ jobs:
         env:
           G23_EVALUATOR_ID: github-actions:Plomillo/luna-linux-bridge/.github/workflows/uf-g23-m17-authority.yml
           VALIDATOR_SOURCE_COMMIT: d233d7357951f04d3de895180b646f506025e475
-          VALIDATOR_DISTRIBUTION_SHA256: PIN_PENDING
+          VALIDATOR_DISTRIBUTION_SHA256: 6f3c4dece45e0a30ce14130658fae902241ee4beb293ae723ae051c358870d0b
         run: |
           set -euo pipefail
           test -n "$G23_EVALUATOR_ID"
