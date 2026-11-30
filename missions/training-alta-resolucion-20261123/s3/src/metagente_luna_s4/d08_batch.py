@@ -16,3 +16,11 @@ CASES = [
     _case(359, {"token": {"signature_valid": True, "audience": "service-A"}, "expected_audience": "service-B"}),
     _case(360, {"old_session": "session-before-auth", "new_session": "session-after-auth", "authenticated": True}),
 ]
+
+CASES.extend([
+    _case(361, {"actor_role": "user", "required_role": "administrator"}),
+    _case(362, {"requester": "user-A", "resource_owner": "user-B"}),
+    _case(363, {"permissions": ["read"], "operation": "read"}),
+    _case(364, {"marker": "SYNTHETIC_SECRET_", "files": {"config.txt": "safe=true\\napi_key=SYNTHETIC_SECRET_DEMO"}}),
+    _case(365, {"token": "SYNTHETIC_TOKEN_VALUE", "log": "request=/api token=SYNTHETIC_TOKEN_VALUE status=200"}),
+])
