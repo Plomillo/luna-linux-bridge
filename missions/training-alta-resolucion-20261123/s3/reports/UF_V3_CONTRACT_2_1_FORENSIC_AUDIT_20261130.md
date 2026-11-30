@@ -161,3 +161,18 @@ V3 permanece intacta como antecedente. No se modificaron PROTODEFINITIVO.txt, el
 - PR #230: **abierta, draft, no fusionada**.
 - Próximo gate contractual: aprobación del plan hash-bound según PROTODEFINITIVO.txt y, antes de ejecutar C05, lectura/reconciliación completa de las fuentes obligatorias y verificación de C01–C04 sin reinicio por defecto.
 
+
+
+## 8. Registro de persistencia y verificación de V4
+
+- **V4:** `missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md`
+- **Blob V4 final:** `087f026a5d3f6c20d2cc617bc13712e330ac4a37`
+- **Commit de última actualización V4:** `b18bf54e7719ed4f486de72bba58216f610c8ab6`
+- **Tamaño V4:** 48.725 caracteres.
+- **Auditoría:** blob `841a15c3ba6a596e0b493eb33a488382f8fbdcc6`, 14.307 caracteres.
+- **HEAD de PR #230 verificado:** `b18bf54e7719ed4f486de72bba58216f610c8ab6`.
+- **PR #230:** abierta, draft, no fusionada.
+- **Verificaciones de contenido:** encabezado V4; ciclo de reparación; clasificación A–J; separación de estados; preservación de C05–C26; exclusión de texto sobre heap/cliente ChatGPT del plan V4.
+- **Integridad histórica:** V3 no fue modificada. V2, V1, `PROTODEFINITIVO.txt`, el programa reproducible y el corpus histórico no fueron modificados.
+- **Ejecución técnica:** no se ejecutaron workflows ni condiciones C05–C26; el cambio es documental y no declara PASS ni certificación.
+
