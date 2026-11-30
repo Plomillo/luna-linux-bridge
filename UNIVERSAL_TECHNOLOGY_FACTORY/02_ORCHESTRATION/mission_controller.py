@@ -83,7 +83,7 @@ class MissionController:
     def _derive(self) -> dict[str, Any]:
         state = {"schema": SCHEMA, "mission_id": "UF-C05-C26-V4-20261130",
                  "prerequisites": {f"C{i:02d}": {"status": "NOT_VERIFIED", "evidence": None} for i in range(1, 5)},
-                 "conditions": {c: {"status": "NOT_STARTED", "tasks": {}} for c in CONDITIONS},
+                 "conditions": {c: {"status": "NOT_STARTED", "generation": 0, "tasks": {}} for c in CONDITIONS},
                  "event_count": 0, "journal_head": ZERO_HASH}
         for record in self._events():
             e = record["event"]
@@ -99,13 +99,15 @@ class MissionController:
                 continue
             condition = state["conditions"][c]
             if e["kind"] == "task_registered":
-                condition["tasks"][e["task_id"]] = {"mode": e["mode"], "status": "PENDING", "depends_on": e["depends_on"], "idempotent": e.get("idempotent", False)}
+                condition["tasks"][e["task_id"]] = {"mode": e["mode"], "status": "PENDING", "depends_on": e["depends_on"], "idempotent": e.get("idempotent", False), "generation": e.get("generation", 0)}
             elif e["kind"] == "task_status":
                 condition["tasks"][e["task_id"]]["status"] = e["status"]
                 condition["tasks"][e["task_id"]]["evidence"] = e.get("evidence")
             elif e["kind"] == "condition_status":
                 condition["status"] = e["status"]
                 condition["evidence"] = e.get("evidence")
+                if e["status"] == "REOPENED":
+                    condition["generation"] += 1
         rows = self._events()
         state["event_count"] = len(rows)
         state["journal_head"] = rows[-1]["event_hash"] if rows else ZERO_HASH
@@ -154,12 +156,13 @@ class MissionController:
             fcntl.flock(lock, fcntl.LOCK_EX)
             state = self._derive()
             tasks = state["conditions"][condition]["tasks"]
+            generation = state["conditions"][condition]["generation"]
             if task_id in tasks:
                 if tasks[task_id]["mode"] != mode or tasks[task_id]["depends_on"] != (depends_on or []) or tasks[task_id]["idempotent"] != idempotent:
                     raise MissionError("idempotency conflict for existing task")
                 return state
             self._append({"kind": "task_registered", "condition": condition, "task_id": task_id,
-                          "mode": mode, "depends_on": depends_on or [], "idempotent": idempotent})
+                          "mode": mode, "depends_on": depends_on or [], "idempotent": idempotent, "generation": generation})
             return self._derive()
 
     def set_task_status(self, condition: str, task_id: str, status: str, evidence: str | None = None) -> dict[str, Any]:
@@ -199,7 +202,7 @@ class MissionController:
                 if not evidence or not __import__("re").fullmatch(r"sha256:[0-9a-f]{64}", evidence):
                     raise MissionError("condition PASS requires SHA-256-bound checkpoint evidence")
                 tasks = state["conditions"][condition]["tasks"]
-                required = [t for t in tasks.values() if t["mode"] == "EXECUTE"]
+                required = [t for t in tasks.values() if t["mode"] == "EXECUTE" and t["generation"] == state["conditions"][condition]["generation"]]
                 if not evidence or not required or any(t["status"] != "PASS" for t in required):
                     raise MissionError("condition PASS requires evidence and all EXECUTE tasks PASS")
                 if index and state["conditions"][CONDITIONS[index-1]]["status"] != "PASS":
@@ -222,7 +225,7 @@ class MissionController:
         for condition in CONDITIONS:
             item = state["conditions"][condition]
             for task_id, task in item["tasks"].items():
-                if task["status"] != "PENDING":
+                if task["status"] != "PENDING" or task["generation"] != item["generation"]:
                     continue
                 if any(dep not in item["tasks"] or item["tasks"][dep]["status"] != "PASS" for dep in task["depends_on"]):
                     continue
