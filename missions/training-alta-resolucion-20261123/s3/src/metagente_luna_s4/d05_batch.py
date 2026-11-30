@@ -45,4 +45,4 @@ CASES = [
 ]
 
 
-    {"case_id":"MGL5-INF-0220","capability_id":"d05_os_probe","arguments":{"case_id":"MGL5-INF-0220","variant":"normal","fixture":{"seed":220,"attempt_unshare":True}},"fixture_provenance":"Source-backed read-only namespace identity and owned-child unshare attempt; no host namespace mutation."},
+CASES.append({"case_id":"MGL5-INF-0220","capability_id":"d05_os_probe","arguments":{"case_id":"MGL5-INF-0220","variant":"normal","fixture":{"seed":220,"attempt_unshare":True}},"fixture_provenance":"Source-backed namespace identity and owned-child unshare attempt; no host namespace mutation."})
