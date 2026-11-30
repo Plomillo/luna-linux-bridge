@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "design_status": "approved",
   "implementation_status": "in_progress",
-  "certification_status": "certified",
+  "certification_status": "not_certified",
   "architecture": {
     "root_areas": 13,
     "transversal_knowledge_registry": 8,
