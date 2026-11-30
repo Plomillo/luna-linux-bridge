@@ -415,3 +415,8 @@ Los 16 módulos anteriores suman 4.334 líneas de runtime de pipelines de famili
 ### Resultado del censo
 
 La evidencia respalda que UF ya ejecuta pipelines funcionales de 14 familias y compone motores reales. El plan C05–C26 debe orquestar estas capacidades existentes como bloques de manufactura y reservar trabajo nuevo para extensiones de producto no cubiertas, sin rebajar el estado de los motores a «adaptadores» ni declarar capacidades universales no demostradas.
+
+
+### Corrección aritmética del censo
+
+La suma de las 16 cifras de líneas de la tabla anterior es **4.354 líneas**, no 4.334. Se corrige aquí el total agregado; las cifras individuales por módulo permanecen sin cambios.
