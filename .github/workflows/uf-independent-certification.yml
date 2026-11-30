@@ -113,7 +113,7 @@ jobs:
               for item in infos:
                   path = pathlib.PurePosixPath(item.filename)
                   mode = item.external_attr >> 16
-                  if path.is_absolute() or ".." in path.parts or "\" in item.filename:
+                  if path.is_absolute() or ".." in path.parts or chr(92) in item.filename:
                       raise SystemExit("unsafe bundle member path")
                   if not stat.S_ISREG(mode):
                       raise SystemExit("bundle member is not a regular file")
