@@ -197,10 +197,12 @@ The workflow is fail-closed and uses four isolated jobs:
 
 The automated authority chain uses AWS KMS asymmetric RSA keys through GitHub OIDC. Private signing keys remain non-exportable inside KMS; no PEM private key is stored in GitHub, Actions secrets, variables, artifacts, or the repository. The workflow obtains short-lived AWS credentials only after the corresponding protected GitHub Environment approval.
 
-Configure two distinct GitHub Actions environments. Each must have a required-reviewers protection rule with `prevent_self_review=true`. Use direct GitHub user reviewers (not teams) so the workflow can verify reviewer identity separation, and ensure the G23 and G24 reviewer ID sets are disjoint. The workflow calls `tools/verify_uf_github_authority_environments.py` before each authority signing phase and preserves the resulting reviewer-policy evidence in the G23 and G24 artifacts. The check fails closed if either environment is missing its reviewer rule, self-review prevention is disabled, a reviewer is duplicated, or the G23/G24 user sets overlap. Configure:
+Configure two distinct GitHub Actions environments as the execution boundaries for the two machine-verifiable authorities. Human reviewers are not a UF requirement and are not used as proxies for G23 or G24. The workflow calls `tools/verify_uf_github_authority_environments.py` before each authority signing phase and records that the exact G23 and G24 environment identities are present and distinct. The cryptographic separation is enforced by distinct AWS IAM roles, non-exportable KMS signing keys, authority identities, public-key fingerprints and independently pinned trust stores. Configure:
 
-- `uf-g23-authority`: G23 reviewers and a dedicated AWS IAM role/key.
-- `uf-g24-authority`: a different reviewer set/approval path and a different AWS IAM role/key.
+- `uf-g23-authority`: G23 execution boundary, dedicated evaluator identity, AWS IAM role and KMS key.
+- `uf-g24-authority`: G24 execution boundary, distinct certification identity, AWS IAM role and distinct KMS key.
+
+GitHub required-human-reviewer rules are optional administrative controls, not UF certification criteria. Do not treat a GitHub user or team reviewer as G23 or G24 authority evidence.
 
 Create two distinct AWS KMS asymmetric keys. Each must use `KeyUsage=SIGN_VERIFY`, an RSA key spec of at least 2048 bits, and signing algorithm `RSASSA_PKCS1_V1_5_SHA_256`. The G23 and G24 public-key fingerprints must differ. Disable key export; do not create or retain an exportable private-key copy for this automated path.
 
