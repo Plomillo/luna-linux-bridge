@@ -41,12 +41,14 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertNotIn("pull_request:", self.source)
         self.assertNotIn("workflow_dispatch:", self.source)
 
-    def test_aws_oidc_and_kms_are_absent_from_the_certification_path(self):
-        for forbidden in ("aws-actions/configure-aws-credentials", "AWS_ROLE_ARN",
-                          "KMS_KEY_ARN", "kms-key-id", "role-to-assume",
-                          "aws-region:", "id-token: write", "UF_AWS_REGION"):
-            self.assertNotIn(forbidden, self.source)
-        self.assertNotIn("id-token", self.source)
+    def test_aws_oidc_and_kms_are_required_for_the_certification_path(self):
+        for required in ("aws-actions/configure-aws-credentials@v4", "UF_G23_AWS_ROLE_ARN",
+                         "UF_G24_AWS_ROLE_ARN", "UF_G23_KMS_KEY_ARN", "UF_G24_KMS_KEY_ARN",
+                         "kms-key-id", "role-to-assume", "aws-region:",
+                         "id-token: write", "UF_AWS_REGION"):
+            self.assertIn(required, self.source)
+        self.assertNotIn("PRIVATE_KEY_PEM", self.source)
+        self.assertEqual(self.source.count("verify_uf_github_authority_environments.py"), 3)
 
     def test_only_supported_github_token_permissions_are_declared(self):
         allowed = {"actions", "checks", "contents", "deployments", "id-token",
@@ -67,56 +69,60 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         self.assertIn('"certification_status": "NOT_CERTIFIED"', preflight)
         self.assertNotIn("gh api", preflight)
 
-    def test_g23_uses_protected_environment_rsa_secret_and_pinned_validator(self):
+    def test_g23_uses_oidc_kms_and_pinned_independent_validator(self):
         g23 = self.section("  g23-independent-readback:", "  m17-verify:")
         self.assertIn("environment: uf-g23-authority", g23)
-        self.assertIn("secrets.UF_G23_PRIVATE_KEY_PEM", g23)
+        self.assertIn("vars.UF_G23_AWS_ROLE_ARN", g23)
+        self.assertIn("vars.UF_G23_KMS_KEY_ARN", g23)
         self.assertIn("vars.UF_G23_KEY_ID", g23)
-        self.assertIn("--private-key", g23)
-        self.assertIn("--key-id", g23)
+        self.assertIn("--kms-key-id", g23)
         self.assertIn("UF_G23_EVALUATOR_ID", g23)
         self.assertIn("UF_G23_VALIDATOR_SOURCE_COMMIT", g23)
         self.assertIn("UF_G23_VALIDATOR_DISTRIBUTION_SHA256", g23)
         self.assertIn("UF_G23_TRUST_STORE_SHA256", g23)
-        self.assertNotIn("UF_G23_AWS_ROLE_ARN", g23)
-        self.assertNotIn("UF_G23_KMS_KEY_ARN", g23)
+        self.assertNotIn("PRIVATE_KEY_PEM", g23)
 
-    def test_g24_uses_distinct_protected_environment_rsa_secret(self):
+    def test_g24_uses_distinct_oidc_kms_authority(self):
         g24 = self.section("  g24-independent-certification:")
         self.assertIn("environment: uf-g24-authority", g24)
-        self.assertIn("secrets.UF_G24_PRIVATE_KEY_PEM", g24)
+        self.assertIn("vars.UF_G24_AWS_ROLE_ARN", g24)
+        self.assertIn("vars.UF_G24_KMS_KEY_ARN", g24)
         self.assertIn("vars.UF_G24_KEY_ID", g24)
-        self.assertIn("--private-key", g24)
-        self.assertIn("--key-id", g24)
+        self.assertIn("--kms-key-id", g24)
         self.assertIn("UF_G24_AUTHORITY_ID", g24)
         self.assertIn("UF_G24_VALIDATOR_SOURCE_COMMIT", g24)
         self.assertIn("UF_G24_TRUST_STORE_SHA256", g24)
-        self.assertNotIn("UF_G24_AWS_ROLE_ARN", g24)
-        self.assertNotIn("UF_G24_KMS_KEY_ARN", g24)
+        self.assertNotIn("PRIVATE_KEY_PEM", g24)
         self.assertIn("authority_environments_distinct", g24)
 
-    def test_g23_m17_and_g24_signing_implementations_support_private_pem(self):
-        self.assertIn('signing.add_argument("--private-key", type=Path)', self.g23_signer)
-        self.assertIn('signing.add_argument("--private-key", type=Path)', self.m17_attestor)
-        self.assertIn('signing.add_argument("--private-key", type=Path)', self.g24_signer)
+    def test_g23_m17_and_g24_signing_implementations_support_kms(self):
+        self.assertIn('signing.add_argument("--kms-key-id")', self.g23_signer)
+        self.assertIn('signing.add_argument("--kms-key-id")', self.m17_attestor)
+        self.assertIn('signing.add_argument("--kms-key-id")', self.g24_signer)
+        self.assertIn("sign_with_kms", self.g23_signer)
+        self.assertIn("sign_with_kms", self.m17_attestor)
+        self.assertIn("sign_with_kms", self.g24_signer)
         self.assertIn("G23 RSA key must be 2048..8192 bits", self.g23_signer)
         self.assertIn("M17 receipt attestation private key does not match", self.m17_attestor)
         self.assertIn("G24 must use a distinct RSA public key from G23", self.g24_signer)
 
-    def test_m17_remains_between_g23_and_g24_and_uses_only_g23_authority(self):
+    def test_m17_remains_between_g23_and_g24_and_uses_only_g23_kms_authority(self):
         m17 = self.section("  m17-verify:", "  g23-receipt-attestation:")
         attestor = self.section("  g23-receipt-attestation:", "  g24-independent-certification:")
         g24 = self.section("  g24-independent-certification:")
         self.assertNotIn("environment:", m17)
         self.assertIn("needs: [g23-independent-readback, m17-verify]", attestor)
-        self.assertIn("secrets.UF_G23_PRIVATE_KEY_PEM", attestor)
-        self.assertIn("--private-key", attestor)
+        self.assertIn("vars.UF_G23_AWS_ROLE_ARN", attestor)
+        self.assertIn("vars.UF_G23_KMS_KEY_ARN", attestor)
+        self.assertIn("--kms-key-id", attestor)
+        self.assertNotIn("PRIVATE_KEY_PEM", attestor)
         self.assertIn("needs: [g23-independent-readback, m17-verify, g23-receipt-attestation]", g24)
 
-    def test_private_keys_are_written_with_restricted_permissions_and_removed(self):
-        for name in ("uf-g23-private.pem", "uf-g24-private.pem"):
-            self.assertIn(f'chmod 600 "$RUNNER_TEMP/{name}"', self.source)
-            self.assertIn(f'rm -f "$RUNNER_TEMP/{name}"', self.source)
+    def test_private_signing_material_never_enters_the_workflow(self):
+        self.assertNotIn("PRIVATE_KEY_PEM", self.source)
+        self.assertNotIn("uf-g23-private.pem", self.source)
+        self.assertNotIn("uf-g24-private.pem", self.source)
+        self.assertNotIn("--private-key", self.source)
 
     def test_producer_artifact_is_authenticated_and_commit_bound(self):
         self.assertIn("actions/artifacts/$artifact_id/zip", self.source)
