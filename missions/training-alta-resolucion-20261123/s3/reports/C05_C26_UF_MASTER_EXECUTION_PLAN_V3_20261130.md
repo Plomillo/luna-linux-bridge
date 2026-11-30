@@ -259,3 +259,41 @@ C05–C26 PASS en orden; checkpoints completos; METAGENTE LUNA certificado en C1
 Esta V3 corrige el modelo de capacidades y define la utilización integral de UF. Su creación no ejecuta C05 ni C06–C26, no genera RUN_ID contractuales, no modifica el contrato ni certifica METAGENTE/LOUKSNA. La ejecución comienza solo tras aprobación explícita del hash V3 y verificación del estado contractual.
 
 **Resultado esperado:** una sola misión maestra gobernada por UF; C05 se cierra primero y UF continúa automáticamente C06, C07, C08… hasta C26, sin pedir al usuario que vuelva a diseñar cada fase y sin saltarse gates.
+
+---
+
+## 10. Addendum obligatorio — fuentes reproducibles y reanudación exacta
+
+Este apartado se incorpora de forma append-only a V3. No reemplaza, reescribe ni altera las secciones anteriores, la V1 de C05, el contrato ni los artefactos históricos.
+
+### 10.1 Fuentes obligatorias antes de ejecutar C05
+
+UF y el equipo ejecutor DEBEN leer íntegramente, registrar y reconciliar estas fuentes antes de autorizar la primera ejecución contractual de C05:
+
+1. **Autoridad contractual:** `PROTODEFINITIVO.txt`. Es la única autoridad para condiciones, orden, cantidades, criterios PASS, artefactos obligatorios, gates y reglas de transición. No se modifica.
+2. **Especificación reproducible obligatoria:** `PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt`, en la raíz del repositorio. Es una entrada normativa-operativa obligatoria para la ejecución reproducible de los 1.000 casos INF: conserva IDs, títulos, operaciones y criterios PASS y establece fixtures deterministas, oráculo independiente, controles negativos/de frontera, repeticiones, estados y evidencia mínima. Debe leerse completa, no solo su encabezado ni una muestra. SHA/blob observado en `main` al preparar este addendum: `c259b6bca37fdfc9711ffda07b3e388e3b9774ff`; verificar nuevamente la referencia y el hash del contenido exacto en la rama/candidato de ejecución antes de usarla. La lectura no autoriza a cambiar sus criterios ni a marcar casos como ejecutados.
+3. **Fuente operacional e histórica:** el corpus completo `missions/training-alta-resolucion-20261123/`, incluidos sus registros raíz y todos sus subdirectorios/archivos pertinentes al entrenamiento, C05, resultados, defectos, checkpoints, evolución, validaciones, adjudicaciones, informes y evidencias. Debe inventariarse y leerse íntegramente antes de la ejecución; no basta con leer únicamente `s3/reports` ni el plan. Registrar por archivo ruta, commit/blob, tamaño, hash SHA-256 cuando sea calculable, estado de lectura, relevancia y relaciones de procedencia. Distinguir hechos ejecutados, propuestas, hipótesis, resultados históricos y estados vigentes. El corpus informa el estado y la continuidad; no puede contradecir ni modificar `PROTODEFINITIVO.txt` o los criterios preservados del programa reproducible.
+4. **Plan de continuidad:** `C05_UF_INTEGRATED_EXECUTION_PLAN_V1_20261130.md` y los informes/planes históricos relacionados se leen para conservar decisiones, oleadas, casos, hallazgos y trabajo previo, sin sustituir esta V3 ni reescribir el historial.
+
+### 10.2 Reconciliación de fuentes y conflictos
+
+UF debe generar un registro de lectura y reconciliación con referencias exactas, hashes, fechas/commits y estado por fuente. Si existe discrepancia:
+- prevalece `PROTODEFINITIVO.txt` para el contrato;
+- el programa reproducible conserva sus IDs, operaciones, criterios PASS y requisitos de evidencia dentro de su ámbito;
+- el corpus histórico aporta evidencia y contexto, pero un registro histórico no equivale por sí solo a PASS vigente;
+- no se resuelve ninguna colisión mediante modificación silenciosa, inferencia o sustitución;
+- una contradicción que afecte un criterio, un conteo, la identidad de un caso o la validez de evidencia bloquea únicamente la operación afectada hasta adjudicación trazable, sin reiniciar automáticamente toda la misión.
+
+### 10.3 Punto de reanudación: C05; C01–C04 no se reinician
+
+La misión se reanuda en **C05**, no en C01. Antes de C05, UF realiza solo una verificación de prerrequisitos C01–C04: localiza sus expedientes y evidencias existentes, verifica integridad/hash, commit, criterios, dictámenes y estado actual, y registra PASS/FAIL/BLOCKED/INCONCLUSIVE/NOT_RUN según evidencia real. Esta comprobación no constituye reejecución de C01–C04.
+
+Queda prohibido reiniciar o repetir C01–C04 por defecto, reconstruirlos desde cero o consumir recursos de ejecución en ellos cuando sus evidencias válidas ya existan. Si se detecta una brecha material, regresión, evidencia ausente o inválida, UF debe describir el impacto y proponer/remediar exclusivamente el prerrequisito afectado, con alcance mínimo, trazabilidad y autorización aplicable. Nunca presumir PASS ni convertir una revisión documental en ejecución.
+
+Tras esa verificación, el punto de trabajo es el estado real pendiente de **C05**, reconciliado con V1, el registro de casos, los resultados, defectos, checkpoints y el corpus completo. UF continúa C05 y, una vez alcanzado PASS verificable, avanza en orden C06, C07 … C26 bajo los gates ya definidos. No vuelve a solicitar al usuario que rediseñe cada condición.
+
+### 10.4 Gate de lectura previo a ejecución
+
+No se emite autorización de ejecución C05 mientras falte cualquiera de estas evidencias: (a) lectura completa de `PROTODEFINITIVO.txt`; (b) lectura completa y hash-bound de `PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt`; (c) inventario y lectura completa del corpus operacional/histórico indicado, con excepciones de acceso declaradas; (d) reconciliación del estado C01–C04 sin reejecución por defecto; (e) identificación del checkpoint exacto de reanudación C05. Una fuente inaccesible, truncada o parcialmente leída se registra como GAP y bloquea solo las operaciones que dependan de ella. No se declara lectura completa por haber inspeccionado índices, nombres, resúmenes o fragmentos.
+
+**Invariante:** contrato intacto; programa reproducible preservado; corpus histórico inmutable; C01–C04 verificados como prerrequisitos sin reinicio automático; C05 como punto de reanudación; C05→C26 en secuencia; evidencia antes de PASS; fail-closed.
