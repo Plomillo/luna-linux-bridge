@@ -41,6 +41,7 @@ class MissionControllerTests(unittest.TestCase):
         with self.assertRaises(MissionError):
             self.m.set_condition_status("C05", "PASS", "sha256:" + "e" * 64)
         self.m.set_task_status("C05", "run", "PASS", "sha256:" + "b" * 64)
+        self.m.set_condition_status("C05", "AWAITING_VALIDATION", "sha256:" + "f" * 64)
         self.m.set_condition_status("C05", "PASS", "sha256:" + "f" * 64)
         self.m.register_task("C06", "run", "EXECUTE")
         self.assertEqual(self.m.schedulable(), [{"condition": "C06", "task_id": "run", "mode": "EXECUTE"}])
@@ -97,10 +98,12 @@ class MissionControllerTests(unittest.TestCase):
         self.m.register_task("C05", "run-1", "EXECUTE")
         self.m.set_condition_status("C05", "IN_PROGRESS")
         self.m.set_task_status("C05", "run-1", "PASS", "sha256:" + "a" * 64)
+        self.m.set_condition_status("C05", "AWAITING_VALIDATION", "sha256:" + "b" * 64)
         self.m.set_condition_status("C05", "PASS", "sha256:" + "b" * 64)
         self.m.register_task("C06", "run-1", "EXECUTE")
         self.m.set_condition_status("C06", "IN_PROGRESS")
         self.m.set_task_status("C06", "run-1", "PASS", "sha256:" + "c" * 64)
+        self.m.set_condition_status("C06", "AWAITING_VALIDATION", "sha256:" + "d" * 64)
         self.m.set_condition_status("C06", "PASS", "sha256:" + "d" * 64)
         self.m.set_condition_status("C05", "REOPENED", "regression://C05")
         state=self.m.status()
@@ -111,6 +114,7 @@ class MissionControllerTests(unittest.TestCase):
         self.m.register_task("C05","run-2","EXECUTE")
         self.assertIn({"condition":"C05","task_id":"run-2","mode":"EXECUTE"},self.m.schedulable())
         self.m.set_task_status("C05","run-2","PASS","sha256:" + "e" * 64)
+        self.m.set_condition_status("C05","AWAITING_VALIDATION","sha256:" + "f" * 64)
         self.m.set_condition_status("C05","PASS","sha256:" + "f" * 64)
         self.assertEqual(self.m.status()["conditions"]["C05"]["status"],"PASS")
 
