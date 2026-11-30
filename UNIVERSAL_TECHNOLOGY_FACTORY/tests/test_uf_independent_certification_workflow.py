@@ -73,6 +73,9 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
     def test_g23_m17_g24_are_ordered_and_bound_to_exact_artifacts(self):
         self.assertLess(self.g23.index("g23-independent-readback:"), self.g23.index("m17-verify:"))
         self.assertIn("uf-g23-readback-attested.json", self.g23)
+        publish_g23 = self.g23[self.g23.index("      - name: Publish signed G23 evidence"):]
+        self.assertIn("${{ runner.temp }}/uf-release-evidence-manifest.json", publish_g23)
+        self.assertNotIn("${{ runner.temp }}/evidence/uf-release-evidence-manifest.json", publish_g23)
         self.assertIn("uf-m17-verification-receipt.json", self.g23)
         m17_job = self.g23[self.g23.index("  m17-verify:"): ]
         self.assertIn("ref: ${{ github.event.workflow_run.head_sha }}", m17_job)
