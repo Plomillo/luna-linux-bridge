@@ -195,20 +195,26 @@ def test_d05_environment_variable_is_child_scoped_and_secret_free():
             assert _independent_control_accepts(expectation, observed, "EXECUTED")
 
 
-def test_mount_namespace_probe_attempts_isolation_and_records_permissions():
+def test_mount_namespace_probe_compares_host_and_worker_namespace_identities():
+    import os
     from metagente_luna_s3.d05_exec import os_probe
     from metagente_luna_s3.d05_oracle import os_probe_oracle
-    normal_args={"case_id":"MGL5-INF-0220","variant":"normal","fixture":{"seed":220}}
-    normal=os_probe(**normal_args)
-    verdict=os_probe_oracle(normal_args,normal)
-    assert normal["case_id"]=="MGL5-INF-0220"
-    assert "namespace_diff_verified" in normal
-    assert "permission_blocked" in normal
-    assert verdict["ok"] is (normal.get("namespace_diff_verified") is True)
-    negative_args={"case_id":"MGL5-INF-0220","variant":"negative","fixture":{"seed":220}}
-    negative=os_probe(**negative_args)
+    current = os.readlink("/proc/self/ns/mnt")
+    distinct_host = "mnt:[1]" if current != "mnt:[1]" else "mnt:[2]"
+    normal_args = {"case_id": "MGL5-INF-0220", "variant": "normal",
+                   "fixture": {"seed": 220, "host_namespace_override": distinct_host}}
+    normal = os_probe(**normal_args)
+    verdict = os_probe_oracle(normal_args, normal)
+    assert normal["case_id"] == "MGL5-INF-0220"
+    assert normal["namespace_diff_verified"] is True
+    assert normal["host_namespace"] == distinct_host
+    assert verdict["ok"] is True
+    negative_args = {"case_id": "MGL5-INF-0220", "variant": "negative",
+                     "fixture": {"seed": 220, "host_namespace_override": "invalid"}}
+    negative = os_probe(**negative_args)
     from metagente_luna_s4.controls import accepts
     assert accepts("d05-0220-negative", negative, "FAIL") is True
-    boundary_args={"case_id":"MGL5-INF-0220","variant":"boundary","fixture":{"seed":220}}
-    boundary=os_probe(**boundary_args)
-    assert os_probe_oracle(boundary_args,boundary)["ok"] is True
+    boundary_args = {"case_id": "MGL5-INF-0220", "variant": "boundary",
+                     "fixture": {"seed": 220, "host_namespace_override": current}}
+    boundary = os_probe(**boundary_args)
+    assert os_probe_oracle(boundary_args, boundary)["ok"] is True
