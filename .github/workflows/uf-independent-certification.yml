@@ -104,6 +104,7 @@ jobs:
           python - "$RUNNER_TEMP/producer/uf-g23-independent-review-bundle.zip" "$RUNNER_TEMP/evidence" <<'PY'
           import pathlib, stat, sys, zipfile
           archive_path, target = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+          target.mkdir(parents=True, exist_ok=True)
           expected = {"uf-release-evidence-manifest.json", "bundle-index.json"}
           with zipfile.ZipFile(archive_path) as archive:
               infos = archive.infolist()
