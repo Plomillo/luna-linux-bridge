@@ -28,21 +28,32 @@ jobs:
     steps:
       - name: Record certification-chain preflight
         id: preflight
+        env:
+          ACTIVATION_ENABLED: ${{ vars.UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/uf-authority-preflight"
-          status="READY_FOR_AUTHORITY_CONFIGURATION_VALIDATION"
-          python - "$RUNNER_TEMP/uf-authority-preflight/authority-chain-preflight.json" "$status" <<'PY'
+          if [[ "$ACTIVATION_ENABLED" == "true" ]]; then
+            status="READY_FOR_AUTHORITY_CONFIGURATION_VALIDATION"
+            activation_gate="ENABLED"
+            ready="true"
+          else
+            status="BLOCKED_ACTIVATION_SWITCH_NOT_TRUE"
+            activation_gate="DISABLED_OR_MISSING"
+            ready="false"
+          fi
+          python - "$RUNNER_TEMP/uf-authority-preflight/authority-chain-preflight.json" "$status" "$activation_gate" <<'PY'
           import json, pathlib, sys
           pathlib.Path(sys.argv[1]).write_text(json.dumps({
-              "schema_version": 3, "status": sys.argv[2],
-              "activation_gate": "REMOVED",
+              "schema_version": 4, "status": sys.argv[2],
+              "activation_gate": sys.argv[3],
+              "activation_variable": "UF_INDEPENDENT_AUTHORITY_CHAIN_ENABLED",
               "environment_configuration_validation": "REQUIRED_IN_G23_AND_G24_JOBS",
               "secret_values_read": False, "private_keys_accessed": False,
               "certification_status": "NOT_CERTIFIED"
           }, sort_keys=True, indent=2) + "\n", encoding="utf-8")
           PY
-          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
       - name: Preserve certification preflight evidence
         if: always()
         uses: actions/upload-artifact@v4
