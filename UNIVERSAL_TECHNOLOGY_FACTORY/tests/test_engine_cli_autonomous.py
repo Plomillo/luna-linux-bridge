@@ -15,7 +15,6 @@ import unittest
 from unittest.mock import patch
 
 from UNIVERSAL_TECHNOLOGY_FACTORY.runtime import engine_cli
-from UNIVERSAL_TECHNOLOGY_FACTORY.tools.attest_independent_report import attest_report
 
 
 MISSION = "UF-PROJ-9001"
@@ -205,7 +204,6 @@ class StandaloneEngineCliAutonomyTests(unittest.TestCase):
         assert "does not explicitly cover this engine" in stderr.getvalue()
 
 
-    @unittest.skipUnless(shutil.which("openssl"), "OpenSSL CLI is required for the M17 CLI signature test")
     def test_real_cli_executes_m17_with_verified_keyless_attestation_handoff(self):
         report = _independent_report()
         evidence_content = "CLI M17 keyless attestation integration test evidence"
