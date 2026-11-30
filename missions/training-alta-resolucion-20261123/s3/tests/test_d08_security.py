@@ -12,7 +12,7 @@ from metagente_luna_s4.runner import execute
 
 def test_d08_security_cases_have_independent_normal_oracles():
     assert len(CASES) == 20
-    assert len({row["case_id"] for row in CASES}) == 10
+    assert len({row["case_id"] for row in CASES}) == 20
     for spec in CASES:
         args = spec["arguments"]
         observed = security_probe(**args)
