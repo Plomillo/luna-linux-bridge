@@ -93,6 +93,13 @@ class IndependentCertificationWorkflowContractTests(unittest.TestCase):
         attestor = self.section("  g23-receipt-attestation:", "  g24-independent-certification:")
         self.assertIn("needs: [g23-independent-readback, m17-verify]", attestor)
         self.assertIn("environment: uf-g23-authority", attestor)
+        self.assertIn("Validate G23 receipt-attestation environment before OIDC", attestor)
+        self.assertIn("G23_ROLE_ARN", attestor)
+        self.assertIn("G23_KMS_KEY_ARN", attestor)
+        self.assertIn("G23_TRUST_STORE_SHA256", attestor)
+        self.assertIn('test -s "$RUNNER_TEMP/chain/uf-m17-verification-receipt.json"', attestor)
+        self.assertLess(attestor.index("Validate G23 receipt-attestation environment before OIDC"),
+                        attestor.index("Obtain short-lived G23 KMS credentials through GitHub OIDC"))
         self.assertIn("attest_uf_m17_receipt.py", attestor)
 
     def test_g24_signs_only_after_g23_and_m17_and_verifies_scope(self):
