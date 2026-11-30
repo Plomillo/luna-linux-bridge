@@ -18,6 +18,7 @@ from tools.validate_uf_g23_release import G23ValidationError, verify_release
 from tools.verify_uf_g23_with_m17 import verify_g23_with_m17
 from tools.review_uf_g24_certification import G24ReviewError, create_review, canonical
 from tools.verify_uf_g24_certificate import G24CertificateError, verify_certificate
+from tools import sign_uf_g24_certificate
 from tools.package_uf_g23_review_bundle import build_bundle
 from tools.package_uf_g23_validator_distribution import build_distribution, DistributionError
 from tools.verify_github_artifact_attestation import PREDICATE_TYPE
@@ -279,6 +280,61 @@ class UFG23G24CertificationTests(unittest.TestCase):
             altered["scope"] = "GLOBAL_UNBOUNDED"
             with self.assertRaisesRegex(G24CertificateError, "canonical SHA-256"):
                 verify_certificate(altered, candidate, manifest_sha)
+
+    def test_g24_keyless_certificate_signer_binds_exact_review_and_distinct_workflow(self):
+        with tempfile.TemporaryDirectory(prefix="uf-g24-keyless-signer-") as directory:
+            root = Path(directory)
+            manifest, candidate, manifest_sha, g23_path = self.prepare_g23(root)
+            with patch.dict(os.environ, {"GH_TOKEN": "unit-test-token"}, clear=False), self.mock_attestation_cli():
+                m17 = verify_g23_with_m17(
+                    g23_path, "Plomillo/luna-linux-bridge",
+                    ".github/workflows/uf-g23-m17-authority.yml",
+                )
+                m17_path = root / "m17-receipt.json"
+                write_json(m17_path, m17)
+                review = create_review(
+                    g23_path, m17_path, manifest, "g24-certifier:test-02",
+                    "UF_CANDIDATE_RELEASE", "Plomillo/luna-linux-bridge",
+                )
+                review_path = root / "g24-review.json"
+                write_json(review_path, review)
+                certificate_path = root / "g24-certificate.json"
+
+                def verified_subject(path, repository, workflow, source_ref="refs/heads/main"):
+                    return {
+                        "schema_version": "1.0",
+                        "verification_status": "VERIFIED",
+                        "provider": "GITHUB_ACTIONS_ARTIFACT_ATTESTATIONS",
+                        "repository": repository,
+                        "signer_workflow": f"{repository}/{workflow}",
+                        "source_ref": source_ref,
+                        "predicate_type": PREDICATE_TYPE,
+                        "subject_sha256": sha(Path(path).read_bytes()),
+                    }
+
+                with patch("tools.review_uf_g24_certification.verify_github_artifact_attestation",
+                           side_effect=verified_subject), \
+                        patch("sys.argv", [
+                            "sign_uf_g24_certificate.py",
+                            "--review", str(review_path),
+                            "--g23-report", str(g23_path),
+                            "--m17-receipt", str(m17_path),
+                            "--manifest", str(manifest),
+                            "--repository", "Plomillo/luna-linux-bridge",
+                            "--certificate-out", str(certificate_path),
+                        ]):
+                    self.assertEqual(sign_uf_g24_certificate.main(), 0)
+
+            certificate = json.loads(certificate_path.read_text(encoding="utf-8"))
+            verified = verify_certificate(certificate, candidate, manifest_sha)
+            self.assertEqual(verified["verification_status"], "CONTENT_VALID")
+            self.assertEqual(verified["certification_status"], "CERTIFIED")
+            self.assertEqual(
+                certificate["g24_attestation_identity"],
+                "Plomillo/luna-linux-bridge/.github/workflows/uf-g24-independent-certification.yml",
+            )
+            self.assertNotIn("certificate_signature", certificate)
+            self.assertNotIn("g24_signer_key_id", certificate)
 
     def test_g24_rejects_same_evaluator_and_tampered_m17_receipt(self):
         with tempfile.TemporaryDirectory(prefix="uf-g23-g24-negative-") as directory:
