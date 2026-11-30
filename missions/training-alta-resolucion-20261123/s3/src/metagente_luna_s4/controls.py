@@ -615,7 +615,7 @@ def _build() -> None:
     _add("MGL5-INF-0246", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0246","variant":"boundary","fixture":{"source":"/dev/null","seed":246,"boundary":True}}, "d05-0246-boundary")
     _add("MGL5-INF-0236", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0236","variant":"negative","fixture":{"library":"libc.so.6","install":False,"seed":236}}, "d05-0236-negative")
     _add("MGL5-INF-0236", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0236","variant":"boundary","fixture":{"library":"libmgl5_missing_0236.so","install":False,"seed":236,"boundary":True}}, "d05-0236-boundary")
-    _add("MGL5-INF-0220","negative","d05_os_probe",{"case_id":"MGL5-INF-0220","variant":"negative","fixture":{"seed":220,"invalid_option":True}},"d05-0220-negative")
+    _add("MGL5-INF-0220","negative","d05_os_probe",{"case_id":"MGL5-INF-0220","variant":"negative","fixture":{"seed":220,"invalid_option":True,"host_namespace_override":"invalid"}},"d05-0220-negative")
     _add("MGL5-INF-0220","boundary","d05_os_probe",{"case_id":"MGL5-INF-0220","variant":"boundary","fixture":{"seed":220,"read_only":True}},"d05-0220-boundary")
     _add("MGL5-INF-0237", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0237","variant":"negative","fixture":{"source":"missing","seed":237}}, "d05-0237-negative")
     _add("MGL5-INF-0237", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0237","variant":"boundary","fixture":{"process_user":"unprivileged","seed":237,"boundary":True}}, "d05-0237-boundary")
@@ -987,7 +987,7 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         if case_id == "MGL5-INF-0219":
             return observed.get("path_rejected") is True if variant == "negative" else observed.get("total_consistent") is True and observed.get("free_consistent") is True
         if case_id == "MGL5-INF-0220":
-            if variant == "negative": return observed.get("invalid_option_rejected") is True
+            if variant == "negative": return observed.get("invalid_host_namespace_rejected") is True
             return observed.get("proc_readable") is True and observed.get("self_namespace","").startswith("mnt:[")
         if case_id == "MGL5-INF-0218":
             if variant == "negative":
