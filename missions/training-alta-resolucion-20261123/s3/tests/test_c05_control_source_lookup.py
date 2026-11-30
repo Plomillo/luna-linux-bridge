@@ -17,3 +17,5 @@ def test_control_catalog_lookup_accepts_python_whitespace_variants():
     assert COMPILER._find_control_catalog_line(lines, "MGL5-INF-0220", "negative") == 1
     assert COMPILER._find_control_catalog_line(lines, "MGL5-INF-0220", "boundary") == 2
     assert COMPILER._find_control_catalog_line(lines, "MGL5-INF-0220", "missing") is None
+    dynamic = ['_add(case_id, kind, "d08_security_probe", arguments, expect)']
+    assert COMPILER._find_control_catalog_line(dynamic, "MGL5-INF-0366", "negative", "d08_security_probe") == 1
