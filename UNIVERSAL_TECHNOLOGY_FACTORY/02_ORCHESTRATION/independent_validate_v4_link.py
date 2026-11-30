@@ -58,7 +58,9 @@ def main():
     if source["training_program"]["sha256"]!="f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf": fail("training-program hash mismatch")
     if source["training_corpus"]["all_tracked_files_read_and_hashed"] is not True or source["training_corpus"]["tracked_files"]!=len(source["training_corpus"]["entries"]): fail("training corpus incomplete")
     for entry in source["training_corpus"]["entries"]:
-        path=root/entry["path"]
+        recorded=Path(entry["path"])
+        relative=recorded.relative_to(root) if recorded.is_absolute() else recorded
+        path=root/relative
         if not path.is_file() or path.stat().st_size!=entry["size_bytes"] or sha(path.read_bytes())!=entry["sha256"]:
             fail("training corpus file drift: "+entry["path"])
     if state["prerequisites"]!={k:{"status":"IN_PROGRESS","evidence":v["evidence"]} for k,v in state["prerequisites"].items()}: fail("unexpected C01-C04 prerequisite state")
