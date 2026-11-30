@@ -210,8 +210,8 @@ def test_353_authored_plans_and_647_explicit_not_run_complete_inventory_not_c05(
         "c05_status": "NOT_PASSED",
     }
 
-    assert len(executable) == 345
-    assert len(rejected) == 655
+    assert len(executable) == 353
+    assert len(rejected) == 647
     assert population.evidence_inventory_complete(report, executable) is True
     assert report["c05_passed"] is False
     assert report["c05_status"] == "NOT_PASSED"
