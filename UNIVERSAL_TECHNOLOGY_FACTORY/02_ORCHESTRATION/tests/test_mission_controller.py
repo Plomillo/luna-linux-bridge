@@ -56,6 +56,25 @@ class MissionControllerTests(unittest.TestCase):
         with self.assertRaises((MissionError, KeyError)):
             self.m.status()
 
+
+    def test_task_dependencies_gate_only_the_dependent_task(self):
+        self.m.register_task("C05", "base", "PREFLIGHT")
+        self.m.register_task("C05", "dependent", "PREPARE", depends_on=["base"])
+        self.m.register_task("C06", "independent", "PREFLIGHT")
+        ready = self.m.schedulable()
+        self.assertEqual({x["task_id"] for x in ready}, {"base", "independent"})
+        self.m.set_task_status("C05", "base", "PASS", "sha256:" + "d" * 64)
+        self.assertIn("dependent", {x["task_id"] for x in self.m.schedulable()})
+
+    def test_crash_recovery_requeues_only_declared_idempotent_work(self):
+        self.m.register_task("C05", "safe", "PREPARE", idempotent=True)
+        self.m.register_task("C05", "unsafe", "EXECUTE", idempotent=False)
+        self.m.set_task_status("C05", "safe", "RUNNING")
+        self.m.set_task_status("C05", "unsafe", "RUNNING")
+        state = self.m.recover_interrupted()
+        self.assertEqual(state["conditions"]["C05"]["tasks"]["safe"]["status"], "PENDING")
+        self.assertEqual(state["conditions"]["C05"]["tasks"]["unsafe"]["status"], "BLOCKED")
+
     def test_plan_rebinding_is_rejected(self):
         with self.assertRaises(MissionError):
             self.m.initialize("other.md", "c" * 64)
