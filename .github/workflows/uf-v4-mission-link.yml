@@ -1,0 +1,79 @@
+name: UF V4 persistent mission-link validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/**"
+      - "missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: read
+concurrency:
+  group: uf-v4-mission-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  compile-and-persist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test persistent mission controller and condition compiler
+        env:
+          PYTHONPATH: UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
+        run: python -m unittest discover -s UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/tests -v
+      - name: Compile all 22 hash-bound condition packets without opening execution gates
+        id: packets
+        run: |
+          set -Eeuo pipefail
+          OUT="missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_${GITHUB_RUN_ID}"
+          python UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/compile_v4_condition_packets.py \
+            --plan missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md \
+            --output-dir "$OUT"
+          echo "PACKET_DIR=$OUT" >> "$GITHUB_ENV"
+          echo "PACKET_MANIFEST=$OUT/manifest.json" >> "$GITHUB_ENV"
+      - name: Bootstrap append-only C05-C26 mission queue
+        run: |
+          python UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/bootstrap_v4_mission.py \
+            --plan missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md \
+            --packet-manifest "$PACKET_MANIFEST" \
+            --state-dir UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4
+      - name: Verify journal, snapshot, ordering and fail-closed C05 gate
+        env:
+          PYTHONPATH: UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
+        run: |
+          python - <<'PY'
+          from mission_controller import MissionController, MissionError
+          m=MissionController("UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")
+          s=m.status()
+          assert len(s["conditions"]) == 22
+          assert list(s["conditions"]) == [f"C{i:02d}" for i in range(5,27)]
+          assert all(s["prerequisites"][f"C{i:02d}"]["status"] == "IN_PROGRESS" for i in range(1,5))
+          assert s["conditions"]["C05"]["status"] == "BLOCKED"
+          assert m.schedulable() == []
+          try:
+              m.set_condition_status("C05","IN_PROGRESS")
+          except MissionError:
+              pass
+          else:
+              raise AssertionError("C05 opened without C01-C04 PASS")
+          print("V4_QUEUE=PASS; C05_GATE=FAIL_CLOSED; C05_C26_PACKETS=22; EXECUTION=NOT_STARTED")
+          PY
+      - name: Persist append-only mission journal and condition packets to this branch
+        run: |
+          set -Eeuo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$PACKET_DIR" UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
+          if git diff --cached --quiet; then
+            echo "No new append-only mission state to persist."
+          else
+            git commit -m "chore(uf): persist V4 C05-C26 mission checkpoint"
+            git push origin "HEAD:${{ github.event.pull_request.head.ref || github.ref_name }}"
+          fi
