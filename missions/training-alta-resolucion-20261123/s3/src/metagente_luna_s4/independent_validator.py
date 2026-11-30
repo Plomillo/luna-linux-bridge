@@ -1324,6 +1324,16 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         if case_id == "MGL5-INF-0199": return observed.get("identical") is (variant == "boundary")
         if case_id == "MGL5-INF-0200": return (observed.get("syntax_error") is not None) if variant == "negative" else (observed.get("equivalent") is True and observed.get("interpreter_value") == 7)
 
+    if expect == "d05-0220-negative":
+        return (lifecycle_status in {"EXECUTED", "FAIL"}
+                and isinstance(observed, dict)
+                and observed.get("invalid_option_rejected") is True)
+    if expect == "d05-0220-boundary":
+        return (lifecycle_status in {"EXECUTED", "FAIL"}
+                and isinstance(observed, dict)
+                and observed.get("proc_readable") is True
+                and isinstance(observed.get("self_namespace"), str)
+                and observed["self_namespace"].startswith("mnt:["))
     if expect.startswith("d08-"):
         parts = expect.split("-")
         if len(parts) != 3 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
