@@ -203,7 +203,8 @@ def test_mount_namespace_probe_attempts_isolation_and_records_permissions():
     assert verdict["ok"] is (normal.get("namespace_diff_verified") is True)
     negative_args={"case_id":"MGL5-INF-0220","variant":"negative","fixture":{"seed":220}}
     negative=os_probe(**negative_args)
-    from metagente_luna_s4.controls import accepts\n    assert accepts("d05-0220-negative", negative, "FAIL") is True
+    from metagente_luna_s4.controls import accepts
+    assert accepts("d05-0220-negative", negative, "FAIL") is True
     boundary_args={"case_id":"MGL5-INF-0220","variant":"boundary","fixture":{"seed":220}}
     boundary=os_probe(**boundary_args)
     assert os_probe_oracle(boundary_args,boundary)["ok"] is True
