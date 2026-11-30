@@ -48,15 +48,10 @@ def _independent_report():
             "format_check": "BYTE_HASH_ONLY",
         }],
         "certification_status": "NOT_CERTIFIED",
-        "attestation_status": "ATTESTED",
+        "attestation_status": "UNATTESTED",
     }
     canonical = json.dumps(report, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     report["report_sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-    report["report_signature"] = {
-        "algorithm": "RSA-PKCS1v1_5-SHA256",
-        "key_id": "independent-validator-test",
-        "signature_base64": "AA==",
-    }
     return report
 
 
@@ -149,7 +144,7 @@ class StandaloneEngineCliAutonomyTests(unittest.TestCase):
                 assert exit_code == 2, stderr.getvalue()
                 error = json.loads(stderr.getvalue())
                 assert error["status"] == "ERROR"
-                assert "not configured out-of-band" in error["error"]
+                assert "not marked ATTESTED" in error["error"]
                 continue
 
             assert exit_code == 0, f"{engine_id}: {stderr.getvalue()}"
