@@ -755,6 +755,7 @@ def _build() -> None:
             boundary = {"assets": ["api"], "actors": ["user"], "trust_boundaries": ["client-api"]}
         elif case_id == "MGL5-INF-0352":
             negative["ports"] = [70000]
+            negative["scope"] = "0.0.0.0"
             boundary["ports"] = [1]
         elif case_id == "MGL5-INF-0353":
             negative["password"] = "wrong"
