@@ -1,9 +1,9 @@
 """D08 security probes for synthetic, repository-owned fixtures (INF-0351..0360)."""
 from __future__ import annotations
 
+import difflib
 import hashlib
 import hmac
-import difflib
 import json
 import re
 import socket
