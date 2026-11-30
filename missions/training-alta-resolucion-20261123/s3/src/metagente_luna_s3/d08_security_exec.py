@@ -3,11 +3,11 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import re
 import socket
 import ssl
 import subprocess
 import tempfile
-import re
 from pathlib import Path
 
 
