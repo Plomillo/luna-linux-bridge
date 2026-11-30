@@ -73,7 +73,7 @@ def _source_record(case_id: str, source: bytes, text: str, lines: list[bytes]) -
 def _find_control_catalog_line(control_lines: list[str], case_id: str, kind: str) -> int | None:
     """Find a declared control independent of harmless Python whitespace."""
     pattern = re.compile(
-        rf'_add\\(\\s*"{re.escape(case_id)}"\\s*,\\s*"{re.escape(kind)}"\\s*,'
+        rf'_add\(\s*"{re.escape(case_id)}"\s*,\s*"{re.escape(kind)}"\s*,'
     )
     return next(
         (number for number, line in enumerate(control_lines, start=1) if pattern.search(line)),
