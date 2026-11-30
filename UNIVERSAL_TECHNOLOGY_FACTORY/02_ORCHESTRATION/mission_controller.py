@@ -158,7 +158,7 @@ class MissionController:
             tasks = state["conditions"][condition]["tasks"]
             generation = state["conditions"][condition]["generation"]
             if task_id in tasks:
-                if tasks[task_id]["mode"] != mode or tasks[task_id]["depends_on"] != (depends_on or []) or tasks[task_id]["idempotent"] != idempotent:
+                if tasks[task_id]["mode"] != mode or tasks[task_id]["depends_on"] != (depends_on or []) or tasks[task_id]["idempotent"] != idempotent or tasks[task_id]["generation"] != generation:
                     raise MissionError("idempotency conflict for existing task")
                 return state
             self._append({"kind": "task_registered", "condition": condition, "task_id": task_id,
