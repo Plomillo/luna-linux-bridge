@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import difflib
 import json
 import subprocess
 import tempfile
@@ -261,5 +262,52 @@ def security_probe_oracle(arguments: dict, observed: dict) -> dict:
         else:
             ok = (observed.get("complete") is False and observed.get("missing_component_metadata") is True
                   and observed.get("components") == [])
+
+
+    elif case_id == "MGL5-INF-0375":
+        dependencies = fixture.get("dependencies", [])
+        advisories = fixture.get("advisories", [])
+        expected = []
+        for dependency in dependencies:
+            for advisory in advisories:
+                if (dependency.get("name") == advisory.get("package")
+                        and dependency.get("version") in advisory.get("vulnerable_versions", [])):
+                    expected.append({"package": dependency["name"], "version": dependency["version"],
+                                     "cve": advisory["cve"], "database": advisory["database"]})
+        ok = (observed.get("scanned_count") == len(dependencies)
+              and observed.get("findings") == expected
+              and observed.get("database_referenced") is all(bool(item.get("database")) for item in expected)
+              and observed.get("install_attempted") is False)
+    elif case_id == "MGL5-INF-0376":
+        requirements = fixture.get("requirements", [])
+        expected = [str(item).strip() for item in requirements
+                    if "==" not in str(item).strip() or str(item).strip().endswith(".*")]
+        ok = (observed.get("requirements") == requirements
+              and observed.get("unpinned") == expected
+              and observed.get("reproducible") is (not expected)
+              and observed.get("risk_reported") is bool(expected))
+    elif case_id == "MGL5-INF-0377":
+        manifest, lockfile = fixture.get("manifest", {}), fixture.get("lockfile", {})
+        mismatches = [{"package": name, "manifest_version": version,
+                       "lockfile_version": lockfile.get(name)}
+                      for name, version in sorted(manifest.items()) if lockfile.get(name) != version]
+        extras = sorted(set(lockfile) - set(manifest))
+        aligned = not mismatches and not extras
+        ok = (observed.get("mismatches") == mismatches and observed.get("lockfile_only") == extras
+              and observed.get("aligned") is aligned and observed.get("reproducible") is aligned
+              and observed.get("build_claim_allowed") is aligned)
+    elif case_id == "MGL5-INF-0378":
+        candidate = str(fixture.get("candidate", ""))
+        known = [str(item) for item in fixture.get("known_packages", [])]
+        matches = [(name, difflib.SequenceMatcher(None, candidate.lower(), name.lower()).ratio())
+                   for name in known if name.lower() != candidate.lower()]
+        matches.sort(key=lambda item: (-item[1], item[0]))
+        closest = matches[0] if matches else (None, 0.0)
+        threshold = float(fixture.get("similarity_threshold", 0.8))
+        flagged = closest[1] >= threshold
+        ok = (observed.get("candidate") == candidate and observed.get("closest_package") == closest[0]
+              and observed.get("similarity") == closest[1] and observed.get("threshold") == threshold
+              and observed.get("typosquatting_suspected") is flagged
+              and observed.get("install_attempted") is False)
 
     return {"ok": bool(ok), "method": "independent-fixture-policy-recomputation"}
