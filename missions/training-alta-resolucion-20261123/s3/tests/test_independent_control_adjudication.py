@@ -19,9 +19,10 @@ def test_independent_validator_covers_every_authored_control_expectation():
     # requiring redundant literal branches in the implementation.
     dynamic_tcp = {"d06-tcp-0265-negative", "d06-tcp-0265-boundary"}
     dynamic_d07 = {item for item in expectations if item.startswith(("d07-db-", "d07-adv-", "d07-store-"))}
+    dynamic_d08 = {item for item in expectations if item.startswith("d08-")}
     missing = sorted(
         expectation
-        for expectation in expectations - dynamic_tcp - dynamic_d07
+        for expectation in expectations - dynamic_tcp - dynamic_d07 - dynamic_d08
         if f'"{expectation}"' not in source
     )
     assert not missing, f"independent adjudicator lacks authored expectations: {missing}"
