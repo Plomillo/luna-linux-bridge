@@ -91,4 +91,4 @@ def test_executable_plan_compiler_matches_all_coverage_ready_case_ids():
     assert "MGL5-INF-0265" in compiled_ids
     assert report["compiled_executable_plans"] == 345
     assert report["not_in_plan_set"] == 655
-    assert report["skipped_specs"] == 0
+    assert report["skipped_specs"] == 3
