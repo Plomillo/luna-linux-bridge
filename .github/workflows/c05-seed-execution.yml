@@ -211,7 +211,7 @@ jobs:
             reports/C05_POPULATION_REPORT.json \
             "$LUNA_C05_SANDBOX_IMAGE"
       - name: Detect Docker population failure before downstream gates
-        if: failure()
+        if: failure() && steps.population.outcome == 'failure'
         uses: actions/github-script@v7
         with:
           script: |
