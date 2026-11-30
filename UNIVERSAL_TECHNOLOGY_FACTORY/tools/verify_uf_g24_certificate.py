@@ -86,6 +86,9 @@ def verify_certificate(certificate: dict[str, Any], expected_commit: str | None 
         "g23_attestation_identity": expected_g23_identity,
         "g24_attestation_identity": expected_g24_identity,
         "g24_attestation_required": True,
+        "automatic_certification_propagation": False,
+        "canonical_mutation": False,
+        "activation_authorized": False,
     }
 
 
