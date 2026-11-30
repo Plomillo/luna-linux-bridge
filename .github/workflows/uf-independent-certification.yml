@@ -67,6 +67,8 @@ jobs:
       id-token: write
     outputs:
       candidate_commit: ${{ steps.input.outputs.candidate_commit }}
+      g23_kms_key_arn: ${{ steps.authority-inputs.outputs.g23_kms_key_arn }}
+      g23_role_arn: ${{ steps.authority-inputs.outputs.g23_role_arn }}
     steps:
       - name: Checkout pinned trusted validator source
         uses: actions/checkout@v4
@@ -185,6 +187,7 @@ jobs:
             --out "$RUNNER_TEMP/uf-g23-readback.json"
 
       - name: Validate G23 environment-scoped authority configuration
+        id: authority-inputs
         env:
           G23_KEY_ID: ${{ vars.UF_G23_KEY_ID }}
           G23_EVALUATOR_ID: ${{ vars.UF_G23_EVALUATOR_ID }}
@@ -202,6 +205,8 @@ jobs:
           [[ "$G23_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
           [[ "$G23_DISTRIBUTION_SHA256" =~ ^[0-9a-f]{64}$ ]]
           [[ "$G23_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          echo "g23_kms_key_arn=$G23_KMS_KEY_ARN" >> "$GITHUB_OUTPUT"
+          echo "g23_role_arn=$AWS_ROLE_ARN" >> "$GITHUB_OUTPUT"
       - name: Verify G23 and G24 GitHub authority environments against live API
         env:
           GH_TOKEN: ${{ github.token }}
@@ -382,6 +387,8 @@ jobs:
     steps:
       - name: Validate G24 authority configuration before checkout
         env:
+          G23_KMS_KEY_ARN: ${{ needs.g23-independent-readback.outputs.g23_kms_key_arn }}
+          G23_ROLE_ARN: ${{ needs.g23-independent-readback.outputs.g23_role_arn }}
           G24_KEY_ID: ${{ vars.UF_G24_KEY_ID }}
           G24_AUTHORITY_ID: ${{ vars.UF_G24_AUTHORITY_ID }}
           G24_SOURCE_COMMIT: ${{ vars.UF_G24_VALIDATOR_SOURCE_COMMIT }}
@@ -393,6 +400,8 @@ jobs:
           set -euo pipefail
           test -n "$AWS_REGION" && test -n "$AWS_ROLE_ARN" && test -n "$G24_KMS_KEY_ARN"
           test -n "$G24_KEY_ID" && test -n "$G24_AUTHORITY_ID"
+          test "$G23_KMS_KEY_ARN" != "$G24_KMS_KEY_ARN"
+          test "$G23_ROLE_ARN" != "$AWS_ROLE_ARN"
           [[ "$G24_KMS_KEY_ARN" == arn:aws:kms:"$AWS_REGION":*:key/* ]]
           [[ "$G24_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
           [[ "$G24_TRUST_STORE_SHA256" =~ ^[0-9a-f]{64}$ ]]
