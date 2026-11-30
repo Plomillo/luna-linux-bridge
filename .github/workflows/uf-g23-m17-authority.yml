@@ -219,7 +219,7 @@ jobs:
       - name: Checkout the exact candidate without credentials
         uses: actions/checkout@v4
         with:
-          ref: d233d7357951f04d3de895180b646f506025e475
+          ref: 136425e8166a9b812bc8d1b036368ac1e3b45d1d
           path: trusted-validator
           persist-credentials: false
 
