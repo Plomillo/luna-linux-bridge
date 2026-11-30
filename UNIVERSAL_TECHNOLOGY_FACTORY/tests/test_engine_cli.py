@@ -13,17 +13,17 @@ class StandaloneEngineCliTests(unittest.TestCase):
         self.assertEqual(set(_ADAPTERS), expected)
 
     def test_every_registered_engine_can_be_selected_independently(self):
-        request = {
-            "mission_id": "UF-PROJ-2700",
-            "payload": {"input": "bounded"},
-            "authorization": {
-                "approved": True,
-                "mission_id": "UF-PROJ-2700",
-                "engine_ids": [engine_id],
-                "authorization_id": "test-explicit-approval",
-            },
-        }
         for engine_id in engine_cli.ENGINE_IDS:
+            request = {
+                "mission_id": "UF-PROJ-2700",
+                "payload": {"input": "bounded"},
+                "authorization": {
+                    "approved": True,
+                    "mission_id": "UF-PROJ-2700",
+                    "engine_ids": [engine_id],
+                    "authorization_id": "test-explicit-approval",
+                },
+            }
             with self.subTest(engine_id=engine_id):
                 expected = {"engine_id": engine_id, "receipt_sha256": "a" * 64}
                 with patch.object(engine_cli, "execute_engine", return_value=expected) as execute:
@@ -45,7 +45,7 @@ class StandaloneEngineCliTests(unittest.TestCase):
             },
         }
         receipt = engine_cli.run_engine_request("M23", request)
-        self.assertEqual(receipt["result"]["value"], 14)
+        self.assertEqual(receipt["result"]["result_value"], 14)
         self.assertEqual(receipt["engine_id"], "M23")
         self.assertEqual(receipt["execution_authorized"], True)
         self.assertEqual(receipt["certification_status"], "NOT_CERTIFIED")
