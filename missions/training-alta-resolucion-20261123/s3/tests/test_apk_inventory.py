@@ -4,6 +4,7 @@ from metagente_luna_s3.apk_exec import inventory
 from metagente_luna_s3.apk_oracle import inventory_oracle
 from metagente_luna_s4.batch7 import CASES
 
+
 def test_apk_inventory_required_components_and_independent_oracle():
     plan = CASES[0]
     observed = inventory(**plan["arguments"])

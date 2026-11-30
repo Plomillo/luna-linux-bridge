@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import io
 import zipfile
+
 _REQUIRED = ("AndroidManifest.xml", "resources.arsc", "classes.dex")
 def inventory(entries: list[dict]) -> dict:
     buffer = io.BytesIO()

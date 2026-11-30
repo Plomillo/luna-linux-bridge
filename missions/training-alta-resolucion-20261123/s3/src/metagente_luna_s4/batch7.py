@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from metagente_luna_s4.batch2 import _DEX_HEX
+
 CASES = [{
     "case_id": "MGL5-INF-0065",
     "capability_id": "apk_inventory",

@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import io
 import zipfile
+
 _REQUIRED = ("AndroidManifest.xml", "resources.arsc", "classes.dex")
 def inventory_oracle(arguments: dict, observed: dict) -> dict:
     expected_names = [entry["name"] for entry in arguments["entries"]]
