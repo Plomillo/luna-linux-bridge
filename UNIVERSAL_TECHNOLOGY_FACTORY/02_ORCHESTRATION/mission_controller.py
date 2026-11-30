@@ -1,0 +1,234 @@
+#!/usr/bin/env python3
+"""Recoverable C05-C26 mission controller (stdlib only).
+
+The controller separates anticipatory preparation from condition execution:
+- PREFLIGHT/PREPARE work may be registered for later conditions without opening them.
+- EXECUTE is released only for the first non-PASS condition whose predecessor is PASS.
+- A BLOCKED task is local; independent tasks remain schedulable.
+- Journal events are append-only, hash chained, fsynced, and checked on every load.
+- State snapshots are atomically replaced and can be reconstructed from the journal.
+"""
+from __future__ import annotations
+
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+import tempfile
+import time
+from pathlib import Path
+from typing import Any
+
+CONDITIONS = tuple(f"C{i:02d}" for i in range(5, 27))
+TERMINAL = {"PASS", "FAILED", "BLOCKED"}
+TASK_STATES = {"PENDING", "READY", "RUNNING", "BLOCKED", "FAILED", "PASS"}
+ZERO_HASH = "0" * 64
+SCHEMA = "louksna.uf.mission-state.v1"
+
+
+class MissionError(RuntimeError):
+    pass
+
+
+def canonical(value: Any) -> bytes:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+
+
+def digest(value: Any) -> str:
+    return hashlib.sha256(canonical(value)).hexdigest()
+
+
+class MissionController:
+    def __init__(self, root: str | Path):
+        self.root = Path(root)
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.snapshot = self.root / "mission-state.json"
+        self.journal = self.root / "mission-events.jsonl"
+        self.lockfile = self.root / ".mission.lock"
+
+    def _locked(self):
+        return self.lockfile.open("a+b")
+
+    def _append(self, event: dict[str, Any]) -> None:
+        previous = ZERO_HASH
+        if self.journal.exists():
+            for row in self.journal.read_text(encoding="utf-8").splitlines():
+                if row.strip():
+                    previous = json.loads(row)["event_hash"]
+        body = {"sequence": sum(1 for x in self.journal.read_text(encoding="utf-8").splitlines() if x.strip()) + 1 if self.journal.exists() else 1,
+                "previous_hash": previous, "event": event}
+        record = {**body, "event_hash": digest(body)}
+        with self.journal.open("ab") as stream:
+            stream.write(canonical(record) + b"\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+
+    def _events(self) -> list[dict[str, Any]]:
+        if not self.journal.exists():
+            return []
+        rows = []
+        previous = ZERO_HASH
+        for expected, line in enumerate(self.journal.read_text(encoding="utf-8").splitlines(), 1):
+            if not line.strip():
+                continue
+            record = json.loads(line)
+            body = {k: record[k] for k in ("sequence", "previous_hash", "event")}
+            if record["sequence"] != expected or record["previous_hash"] != previous or record["event_hash"] != digest(body):
+                raise MissionError(f"journal integrity failure at event {expected}")
+            previous = record["event_hash"]
+            rows.append(record)
+        return rows
+
+    def _derive(self) -> dict[str, Any]:
+        state = {"schema": SCHEMA, "mission_id": "UF-C05-C26-V4-20261130",
+                 "conditions": {c: {"status": "NOT_STARTED", "tasks": {}} for c in CONDITIONS},
+                 "event_count": 0, "journal_head": ZERO_HASH}
+        for record in self._events():
+            e = record["event"]
+            c = e.get("condition")
+            if c not in state["conditions"]:
+                continue
+            condition = state["conditions"][c]
+            if e["kind"] == "task_registered":
+                condition["tasks"][e["task_id"]] = {"mode": e["mode"], "status": "PENDING", "depends_on": e["depends_on"]}
+            elif e["kind"] == "task_status":
+                condition["tasks"][e["task_id"]]["status"] = e["status"]
+                condition["tasks"][e["task_id"]]["evidence"] = e.get("evidence")
+            elif e["kind"] == "condition_status":
+                condition["status"] = e["status"]
+        rows = self._events()
+        state["event_count"] = len(rows)
+        state["journal_head"] = rows[-1]["event_hash"] if rows else ZERO_HASH
+        self._write_snapshot(state)
+        return state
+
+    def _write_snapshot(self, state: dict[str, Any]) -> None:
+        payload = canonical(state) + b"\n"
+        fd, name = tempfile.mkstemp(prefix=".mission-state.", dir=self.root)
+        try:
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(payload)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(name, self.snapshot)
+            directory = os.open(self.root, os.O_RDONLY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
+        finally:
+            if os.path.exists(name):
+                os.unlink(name)
+
+    def initialize(self, plan_path: str, plan_sha256: str) -> dict[str, Any]:
+        with self._locked() as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            if self.journal.exists() and self._events():
+                state = self._derive()
+                if state.get("plan_sha256") not in (None, plan_sha256):
+                    raise MissionError("plan hash mismatch; refusing silent rebind")
+                return state
+            self._append({"kind": "mission_initialized", "mission_id": "UF-C05-C26-V4-20261130",
+                          "plan_path": plan_path, "plan_sha256": plan_sha256,
+                          "condition_order": list(CONDITIONS), "created_at": int(time.time())})
+            state = self._derive()
+            state["plan_path"] = plan_path
+            state["plan_sha256"] = plan_sha256
+            self._write_snapshot(state)
+            return state
+
+    def register_task(self, condition: str, task_id: str, mode: str, depends_on: list[str] | None = None) -> dict[str, Any]:
+        if condition not in CONDITIONS or mode not in {"PREFLIGHT", "PREPARE", "EXECUTE"} or not task_id.strip():
+            raise MissionError("invalid task registration")
+        with self._locked() as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            state = self._derive()
+            tasks = state["conditions"][condition]["tasks"]
+            if task_id in tasks:
+                if tasks[task_id]["mode"] != mode or tasks[task_id]["depends_on"] != (depends_on or []):
+                    raise MissionError("idempotency conflict for existing task")
+                return state
+            self._append({"kind": "task_registered", "condition": condition, "task_id": task_id,
+                          "mode": mode, "depends_on": depends_on or []})
+            return self._derive()
+
+    def set_task_status(self, condition: str, task_id: str, status: str, evidence: str | None = None) -> dict[str, Any]:
+        if status not in TASK_STATES:
+            raise MissionError("invalid task state")
+        with self._locked() as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            state = self._derive()
+            task = state["conditions"][condition]["tasks"].get(task_id)
+            if not task:
+                raise MissionError("unknown task")
+            if task["status"] == "PASS" and status != "PASS":
+                raise MissionError("PASS is immutable; reopen through a new audited mission event")
+            if status == "PASS" and not evidence:
+                raise MissionError("PASS requires an evidence reference")
+            self._append({"kind": "task_status", "condition": condition, "task_id": task_id,
+                          "status": status, "evidence": evidence})
+            return self._derive()
+
+    def set_condition_status(self, condition: str, status: str, evidence: str | None = None) -> dict[str, Any]:
+        if condition not in CONDITIONS or status not in {"IN_PROGRESS", "BLOCKED", "FAILED", "PASS", "REOPENED"}:
+            raise MissionError("invalid condition transition")
+        with self._locked() as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            state = self._derive()
+            index = CONDITIONS.index(condition)
+            if status == "IN_PROGRESS" and index and state["conditions"][CONDITIONS[index-1]]["status"] != "PASS":
+                raise MissionError(f"{condition} execution gate closed: predecessor not PASS")
+            if status == "PASS":
+                tasks = state["conditions"][condition]["tasks"]
+                required = [t for t in tasks.values() if t["mode"] == "EXECUTE"]
+                if not evidence or not required or any(t["status"] != "PASS" for t in required):
+                    raise MissionError("condition PASS requires evidence and all EXECUTE tasks PASS")
+                if index and state["conditions"][CONDITIONS[index-1]]["status"] != "PASS":
+                    raise MissionError("predecessor condition not PASS")
+            self._append({"kind": "condition_status", "condition": condition, "status": status, "evidence": evidence})
+            return self._derive()
+
+    def schedulable(self) -> list[dict[str, str]]:
+        state = self._derive()
+        ready = []
+        for condition in CONDITIONS:
+            item = state["conditions"][condition]
+            for task_id, task in item["tasks"].items():
+                if task["status"] != "PENDING":
+                    continue
+                if task["mode"] in {"PREFLIGHT", "PREPARE"}:
+                    ready.append({"condition": condition, "task_id": task_id, "mode": task["mode"]})
+                elif task["mode"] == "EXECUTE":
+                    idx = CONDITIONS.index(condition)
+                    predecessor_ok = idx == 0 or state["conditions"][CONDITIONS[idx-1]]["status"] == "PASS"
+                    if predecessor_ok and item["status"] in {"NOT_STARTED", "IN_PROGRESS"}:
+                        ready.append({"condition": condition, "task_id": task_id, "mode": "EXECUTE"})
+        return ready
+
+    def status(self) -> dict[str, Any]:
+        return self._derive()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--state-dir", required=True)
+    sub = parser.add_subparsers(dest="command", required=True)
+    init = sub.add_parser("init")
+    init.add_argument("--plan", required=True)
+    init.add_argument("--plan-sha256", required=True)
+    sub.add_parser("status")
+    ready = sub.add_parser("ready")
+    args = parser.parse_args()
+    controller = MissionController(args.state_dir)
+    if args.command == "init":
+        result = controller.initialize(args.plan, args.plan_sha256)
+    elif args.command == "status":
+        result = controller.status()
+    else:
+        result = {"schedulable": controller.schedulable()}
+    print(json.dumps(result, ensure_ascii=False, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
