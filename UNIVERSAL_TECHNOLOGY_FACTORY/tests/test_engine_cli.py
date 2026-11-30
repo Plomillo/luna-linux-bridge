@@ -3,10 +3,15 @@ import unittest
 from unittest.mock import patch
 
 from UNIVERSAL_TECHNOLOGY_FACTORY.runtime import engine_cli
-from UNIVERSAL_TECHNOLOGY_FACTORY.runtime.engine_execution import EngineExecutionError
+from UNIVERSAL_TECHNOLOGY_FACTORY.runtime.engine_execution import EngineExecutionError, _ADAPTERS
 
 
 class StandaloneEngineCliTests(unittest.TestCase):
+    def test_all_27_registered_engines_have_real_execution_adapters(self):
+        expected = {f"M{number:02d}" for number in range(1, 28)}
+        self.assertEqual(set(engine_cli.ENGINE_IDS), expected)
+        self.assertEqual(set(_ADAPTERS), expected)
+
     def test_every_registered_engine_can_be_selected_independently(self):
         request = {
             "mission_id": "UF-PROJ-2700",
