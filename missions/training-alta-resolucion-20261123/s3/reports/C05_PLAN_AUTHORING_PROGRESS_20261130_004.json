@@ -1,0 +1,127 @@
+{
+  "mission": "UF-C05-C26",
+  "checkpoint": "C05_D07_DATABASE_ADVANCED_STORAGE_FAMILY_VALIDATED",
+  "source": {
+    "path": "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt",
+    "sha256": "f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf",
+    "size_bytes": 862771,
+    "lines": 5124
+  },
+  "code_commit": "0c9a61b2083461237f115ab695fa1883e23a4b15",
+  "validated_merge_commit": "13b97e5d25c444739e63145ff6ca3ff561b86b60",
+  "workflow": {
+    "name": "C05 automated independent validation",
+    "run_id": 46545235411,
+    "conclusion": "success",
+    "tests": "178 passed; 6 warnings; 97.63 seconds",
+    "compileall": "PASS",
+    "ruff": "PASS",
+    "source_backlog_compilation": "PASS",
+    "coverage_compilation": "PASS",
+    "teo_dossier_compilation": "PASS"
+  },
+  "artifacts": [
+    {
+      "id": 15438172484,
+      "name": "c05-case-coverage-13b97e5d25c444739e63145ff6ca3ff561b86b60",
+      "sha256": "eda625c8fc1b59df4f22a1b642203a4f87d6c50fec6161283899652fdfd61189"
+    },
+    {
+      "id": 15439165554,
+      "name": "c05-source-plan-backlog-13b97e5d25c444739e63145ff6ca3ff561b86b60",
+      "sha256": "a17ad461aa05711d67d9bd3db3903dd6a487a1b49fce2861cf48b5f2fd186882"
+    },
+    {
+      "id": 15439050664,
+      "name": "c05-teo-dossiers-13b97e5d25c444739e63145ff6ca3ff561b86b60",
+      "sha256": "73f90abce9995d7020d3762917b87b053bdef94a6b57a9062a2fb7fd69c2c282"
+    }
+  ],
+  "coverage": {
+    "source_defined": 1000,
+    "normal_spec_defined": 212,
+    "negative_control_defined": 212,
+    "boundary_control_defined": 212,
+    "ready_for_execution": 212,
+    "blocked": 788,
+    "interpreter_candidates": 16,
+    "interpreter_ready": 16
+  },
+  "append": [
+    {
+      "family": "D06 DNS",
+      "case_ids": [
+        "MGL5-INF-0257",
+        "MGL5-INF-0258",
+        "MGL5-INF-0259",
+        "MGL5-INF-0260",
+        "MGL5-INF-0261",
+        "MGL5-INF-0262",
+        "MGL5-INF-0263"
+      ],
+      "normal_plans": 7,
+      "negative_controls": 7,
+      "boundary_controls": 7,
+      "independent_adjudication": "PASS"
+    },
+    {
+      "family": "D06 HTTP",
+      "case_range": "MGL5-INF-0272..MGL5-INF-0280",
+      "normal_plans": 9,
+      "negative_controls": 9,
+      "boundary_controls": 9,
+      "independent_adjudication": "PASS"
+    },
+    {
+      "family": "D07 database/advanced/storage",
+      "case_ids": [
+        "MGL5-INF-0301",
+        "MGL5-INF-0302",
+        "MGL5-INF-0303",
+        "MGL5-INF-0304",
+        "MGL5-INF-0305",
+        "MGL5-INF-0306",
+        "MGL5-INF-0307",
+        "MGL5-INF-0309",
+        "MGL5-INF-0310",
+        "MGL5-INF-0311",
+        "MGL5-INF-0312",
+        "MGL5-INF-0313",
+        "MGL5-INF-0314",
+        "MGL5-INF-0315",
+        "MGL5-INF-0316",
+        "MGL5-INF-0317",
+        "MGL5-INF-0318",
+        "MGL5-INF-0319",
+        "MGL5-INF-0320",
+        "MGL5-INF-0321",
+        "MGL5-INF-0322",
+        "MGL5-INF-0323",
+        "MGL5-INF-0324",
+        "MGL5-INF-0325",
+        "MGL5-INF-0326",
+        "MGL5-INF-0327",
+        "MGL5-INF-0328",
+        "MGL5-INF-0329",
+        "MGL5-INF-0330",
+        "MGL5-INF-0335",
+        "MGL5-INF-0339"
+      ],
+      "normal_plans": 31,
+      "negative_controls": 31,
+      "boundary_controls": 31,
+      "independent_adjudication": "PASS"
+    }
+  ],
+  "execution_state": "NOT_EXECUTED_BY_THIS_VALIDATION_WORKFLOW",
+  "c05_status": "BLOCKED",
+  "prerequisites": {
+    "C01": "IN_PROGRESS",
+    "C02": "IN_PROGRESS",
+    "C03": "IN_PROGRESS",
+    "C04": "IN_PROGRESS"
+  },
+  "certification": "NOT_PASSED",
+  "non_propagation": "UF baseline certification does not propagate to C05-C26",
+  "note": "Plan readiness is not population execution. This checkpoint binds the D07 append to the exact code and merge commits above; 788 source-defined cases remain without complete normal, negative, and boundary plans."
+}
