@@ -447,7 +447,7 @@ def _functional_population_passes(rows: list[dict]) -> bool:
 
 def _load_source_validation_modules() -> None:
     """Use the exact C05 checkout for producer/oracle adjudication."""
-    source_root_value = os.environ.get("C05_SOURCE_PYTHONPATH")
+    source_root_value = os.environ.get("C05_VALIDATION_PYTHONPATH") or os.environ.get("C05_SOURCE_PYTHONPATH")
     if not source_root_value:
         return
     source_root = Path(source_root_value).resolve()
