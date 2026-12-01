@@ -100,18 +100,37 @@ jobs:
             const { execFileSync } = require("child_process");
             const owner = context.repo.owner;
             const repo = context.repo.repo;
-            const c05Branch = "work/c05-animal-inf0065-apk-inventory-20261128";
+            const pullHeadRepo = context.payload.pull_request?.head?.repo?.full_name;
+            if (pullHeadRepo && pullHeadRepo !== \`${owner}/${repo}\`) {
+              core.info("Skipping C05 lease reconciliation for a fork PR; its branch cannot own this repository state.");
+              return;
+            }
+            const c05Branch = context.payload.pull_request?.head?.ref || context.ref.replace(/^refs\\/heads\\//, "");
+            if (!c05Branch || c05Branch.startsWith("refs/")) {
+              throw new Error("Cannot resolve the branch that owns the current mission-state snapshot.");
+            }
             const branch = await github.rest.repos.getBranch({ owner, repo, branch: c05Branch });
             const headSha = branch.data.commit.sha;
             const response = await github.rest.actions.listWorkflowRuns({
               owner, repo, workflow_id: "c05-seed-execution.yml",
               branch: c05Branch, per_page: 100
             });
-            const exact = response.data.workflow_runs
-              .filter(run => run.head_sha === headSha)
+            const branchRuns = response.data.workflow_runs
               .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-            const active = exact.find(run => run.status !== "completed");
-            const completed = exact.find(run => run.status === "completed");
+            const active = branchRuns.find(run => run.status !== "completed");
+            const completed = branchRuns.find(run => run.status === "completed");
+            const eventsPath = "UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl";
+            const journal = fs.existsSync(eventsPath)
+              ? fs.readFileSync(eventsPath, "utf8").split("\\n").filter(Boolean).map(line => JSON.parse(line))
+              : [];
+            const pendingCheckpoint = journal.reverse().find(row =>
+              row.event?.kind === "task_status"
+              && row.event?.condition === "C05"
+              && row.event?.task_id === "execute-condition"
+              && row.event?.status === "PENDING"
+              && (/^sha256:[0-9a-f]{64}$/.test(row.event?.evidence || "")
+                  || /^recovery:\\/\\/c05-population-run\\//.test(row.event?.evidence || ""))
+            );
             const statePath = "UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json";
             const state = JSON.parse(fs.readFileSync(statePath, "utf8"));
             const task = state.conditions.C05.tasks["execute-condition"];
@@ -123,6 +142,9 @@ jobs:
             if (active) {
               target = "RUNNING";
               evidence = "github-actions-reconciliation:active-run:" + active.id + ":" + active.html_url;
+            } else if (pendingCheckpoint && (!completed || completed.conclusion !== "success")) {
+              target = "PENDING";
+              evidence = pendingCheckpoint.event.evidence;
             } else if (completed) {
               target = "BLOCKED";
               evidence = "github-actions-reconciliation:completed-run:" + completed.id + ":" + completed.conclusion + ":" + completed.html_url;
