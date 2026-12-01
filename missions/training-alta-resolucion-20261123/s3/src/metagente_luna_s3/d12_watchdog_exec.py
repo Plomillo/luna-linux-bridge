@@ -37,6 +37,40 @@ def _has_cycle(graph: dict[str, list[str]]) -> bool:
     return any(visit(node) for node in graph)
 
 
+def _deadlock_probe() -> dict:
+    lock_a = threading.Lock()
+    lock_b = threading.Lock()
+    barrier = threading.Barrier(2, timeout=0.5)
+    waiting: dict[str, bool] = {}
+
+    def worker(name: str, first: threading.Lock, second: threading.Lock) -> None:
+        first.acquire()
+        try:
+            barrier.wait()
+            acquired = second.acquire(timeout=0.02)
+            waiting[name] = not acquired
+            if acquired:
+                second.release()
+        finally:
+            first.release()
+
+    first = threading.Thread(target=worker, args=("worker-A", lock_a, lock_b), daemon=True)
+    second = threading.Thread(target=worker, args=("worker-B", lock_b, lock_a), daemon=True)
+    first.start()
+    second.start()
+    first.join(timeout=0.5)
+    second.join(timeout=0.5)
+    cycle = waiting.get("worker-A") is True and waiting.get("worker-B") is True
+    graph = {"worker-A": ["worker-B"], "worker-B": ["worker-A"]} if cycle else {}
+    return {
+        "wait_for_graph": graph,
+        "cycle_detected": _has_cycle(graph),
+        "bounded_lock_wait_seconds": 0.02,
+        "threads_released_after_probe": not first.is_alive() and not second.is_alive(),
+        "both_waiters_observed": cycle,
+    }
+
+
 def _watchdog_process(timeout_seconds: float, infinite: bool) -> dict:
     with tempfile.TemporaryDirectory(prefix="c05-watchdog-child-") as directory:
         started = Path(directory) / "started.marker"
@@ -184,13 +218,17 @@ def d12_watchdog_probe(case_id: str, variant: str, fixture: dict) -> dict:
             "traffic_routed": ready,
         }
     elif number == 583:
-        graph = {"worker-A": ["worker-B"], "worker-B": ["worker-A"]} if variant != "negative" else {"worker-A": ["worker-B"], "worker-B": []}
-        artifact = {
-            "wait_for_graph": graph,
-            "cycle_detected": _has_cycle(graph),
-            "bounded_lock_wait_seconds": 0.02,
-            "threads_released_after_probe": True,
-        }
+        if variant == "negative":
+            graph = {"worker-A": ["worker-B"], "worker-B": []}
+            artifact = {
+                "wait_for_graph": graph,
+                "cycle_detected": _has_cycle(graph),
+                "bounded_lock_wait_seconds": 0.02,
+                "threads_released_after_probe": True,
+                "both_waiters_observed": False,
+            }
+        else:
+            artifact = _deadlock_probe()
     elif number == 584:
         heartbeat = {"last": time.monotonic(), "count": 0}
         stop = threading.Event()
