@@ -85,7 +85,12 @@ def select_reusable_rows(current_plans: list[dict], previous_plans: list[dict], 
     for case_id,plan in old.items():
         if case_id not in current: raise ValueError("previously executed plan disappeared: "+case_id)
         if canonical(plan)!=canonical(current[case_id]):
-            raise ValueError("previously executed plan changed; do not replay or reuse: "+case_id)
+            changed=sorted(key for key in set(plan)|set(current[case_id])
+                if canonical({"value":plan.get(key)})!=canonical({"value":current[case_id].get(key)}))
+            raise ValueError("previously executed plan changed; do not replay or reuse: "
+                +case_id+"; differing_top_level_fields="+",".join(changed)
+                +"; prior_sha256="+hashlib.sha256(canonical(plan)).hexdigest()
+                +"; current_sha256="+hashlib.sha256(canonical(current[case_id])).hexdigest())
     reused={}
     for case_id,row in ledger.items():
         status=row.get("execution_status")
