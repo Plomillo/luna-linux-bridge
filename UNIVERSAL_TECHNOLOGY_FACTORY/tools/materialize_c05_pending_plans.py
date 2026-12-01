@@ -204,7 +204,7 @@ def main():
         for row in rows:
             ident=get_id(row); meta=row.get("source_metadata") or row.get("source") or {}; excerpt=row.get("source_excerpt") or meta.get("excerpt"); fields=extract_source_fields(excerpt,ident)
             request="\n".join(v for v in (fields["title"],fields["domain"],fields["operation"],fields["fixture_instruction"],fields["pass_criterion"],fields["oracle_requirement"]) if v) or excerpt
-            candidate={"schema_version":"1.0","mission_id":MISSION,"case_id":ident,
+            candidate={"schema_version":"1.0","mission_id":MISSION,"case_id":ident,"obligation_class":"MANDATORY_C05_SOURCE_TRAINING_CASE","obligation_status":"OPEN_IMPLEMENTATION_REQUIRED","source_population_unique_verified":True,
               "source":{"file":meta.get("source_file") or meta.get("file"),"file_sha256":source_hash,"excerpt_sha256":meta.get("excerpt_sha256"),"line_start":meta.get("line_start"),"line_end":meta.get("line_end"),"source_blob":meta.get("source_blob")},
               "source_fields":fields,"m03_dependency_preflight":graph,"m01":{},"m02_plan":None,
               "negative_control":{"status":"PENDING_SPECIALIZED_C05_ADAPTER","source_requirement":fields["negative_requirement"]},
@@ -236,11 +236,11 @@ def main():
       "source_c05_backlog_artifact_id":args.backlog_artifact_id,"source_c05_coverage_artifact_id":args.coverage_artifact_id,
       "source_c05_backlog_artifact_name":args.backlog_artifact_name,"source_c05_coverage_artifact_name":args.coverage_artifact_name,
       "source_file_sha256":source_hash,"source_case_count":len(backlog),"coverage_ready_count":len(compiled_ids),"pending_source_case_count":len(rows),
-      "candidate_count":len(rows),"candidate_jsonl":str(output),"candidate_jsonl_sha256":output_sha,
+      "candidate_count":len(rows),"mandatory_work_item_count":len(rows),"source_population_unique_verified":True,"duplicate_source_case_ids":0,"candidate_jsonl":str(output),"candidate_jsonl_sha256":output_sha,
       "m01_training":{"corpus_sha256":sha(Path(args.training_corpus).read_bytes()),"receipt_sha256":training["receipt_sha256"],"model_artifact_sha256":model_sha,"encoder_sha256":trained.get("encoder_sha256"),"validation_metrics":trained.get("validation_metrics"),"independent_attestation":"NOT_PERFORMED"},
       "m03_dependency_preflight":graph,"counts":dict(counts),"by_source_domain":dict(domains),"by_m01_family":dict(families),
       "c05_executable_plans_created":0,"negative_controls_authored":0,"boundary_controls_authored":0,"c05_execution_authorized":0,
-      "certification_status":"NOT_CERTIFIED","terminal_state":"DRAFTS_MATERIALIZED_PENDING_SPECIALIZED_EXECUTORS_CONTROLS_AND_C05_COMPILATION"}
+      "certification_status":"NOT_CERTIFIED","terminal_state":"MANDATORY_WORK_ORDERS_PERSISTED_PENDING_EXECUTABLE_PLANS_CONTROLS_AND_C05_COMPILATION"}
     summary_path.parent.mkdir(parents=True,exist_ok=True); summary_path.write_text(json.dumps(summary,indent=2,sort_keys=True,ensure_ascii=False)+"\n",encoding="utf-8")
     print(json.dumps({"candidate_count":len(rows),"counts":dict(counts),"by_m01_family":dict(families),"candidate_jsonl_sha256":output_sha,"certification_status":"NOT_CERTIFIED"},sort_keys=True))
     return 0
