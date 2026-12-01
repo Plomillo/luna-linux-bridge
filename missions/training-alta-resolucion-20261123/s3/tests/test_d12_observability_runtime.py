@@ -4,7 +4,9 @@ import copy
 import json
 
 from metagente_luna_s3.d12_observability_runtime_exec import observability_runtime_probe
-from metagente_luna_s3.d12_observability_runtime_oracle import observability_runtime_oracle
+from metagente_luna_s3.d12_observability_runtime_oracle import (
+    observability_runtime_oracle,
+)
 from metagente_luna_s4.batch4 import CASES as BATCH4
 from metagente_luna_s4.controls import CONTROLS, _build, accepts
 from metagente_luna_s4.d12_observability_runtime_batch import CASES as D12_RUNTIME
