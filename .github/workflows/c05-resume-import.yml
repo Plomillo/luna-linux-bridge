@@ -154,7 +154,7 @@ jobs:
           done
           exit 1
       - name: Dispatch C05 incremental worker after resume evidence commit
-        if: (steps.import.outcome == 'success' && steps.required.outputs.required == 'true') || steps.required.outputs.required == 'false'
+        if: (steps.import.outcome == 'success' && steps.required.outputs.required == 'true') || (steps.required.outputs.required == 'false' && steps.required.outputs.worker_eligible == 'true')
         uses: actions/github-script@v7
         with:
           script: |
