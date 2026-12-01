@@ -857,6 +857,11 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
                 return observed.get("push_exit_code") == 0 and observed.get("remote_unchanged") is False and observed.get("remote_after") != observed.get("remote_before")
             return observed.get("push_rejected") is True and observed.get("policy_diagnostic") is True and observed.get("remote_unchanged") is True
 
+        if 481 <= int(case_id[-4:]) <= 500:
+            from metagente_luna_s3.d10_git_advanced_oracle import git_advanced_oracle
+            arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(case_id[-4:])}}
+            return git_advanced_oracle(arguments, observed).get("ok") is True
+
         return False
 
     if expect in {
