@@ -221,6 +221,6 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add missions/training-alta-resolucion-20261123/s3/reports/UF_C05_V4_INDEX_VALIDATION_RUN_46568148122.json
+          git add missions/training-alta-resolucion-20261123/s3/reports/UF_C05_V4_INDEX_VALIDATION_RUN_46568148122-2.json missions/training-alta-resolucion-20261123/s3/reports/UF_C05_CASE_WORKLIST_*_RUN_46568148122.jsonl missions/training-alta-resolucion-20261123/s3/reports/UF_C05_CASE_WORKLIST_MANIFEST_RUN_46568148122.json
           git commit -m "docs(uf-c05): validate persisted 634 candidate indexes"
           git push origin HEAD:refs/heads/plan/uf-c05-c26-master-20261130
