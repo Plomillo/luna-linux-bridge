@@ -7,7 +7,7 @@ from metagente_luna_s4.runner import execute
 
 
 def test_git_initialization_has_three_identical_normal_runs_and_object_oracle():
-    assert len(CASES) == 1
+    assert CASES[0]["case_id"] == "MGL5-INF-0451"
     spec = CASES[0]
     runs = [
         execute(spec["capability_id"], spec["arguments"], spec["case_id"])
@@ -58,3 +58,50 @@ def test_git_oracle_rejects_mutated_object_identity_and_external_network_claim()
     assert git_probe_oracle(arguments, observed)["ok"] is True
     assert git_probe_oracle(arguments, {**observed, "head_oid": "0" * 40})["ok"] is False
     assert git_probe_oracle(arguments, {**observed, "external_network_used": True})["ok"] is False
+
+
+def test_d10_git_cases_0452_to_0455_have_three_reproducible_runs_and_controls():
+    controls._build()
+    for spec in CASES:
+        number = int(spec["case_id"][-4:])
+        if number not in {452, 453, 454, 455}:
+            continue
+        runs = [
+            execute(spec["capability_id"], spec["arguments"], spec["case_id"])
+            for _ in range(3)
+        ]
+        assert all(row["result_status"] == "PASS" for row in runs), (spec["case_id"], runs)
+        assert all(row["oracle_result"]["ok"] is True for row in runs)
+        stable_fields = {
+            "MGL5-INF-0452": ("head_oid", "commit_count", "identity", "worktree_clean"),
+            "MGL5-INF-0453": ("before_oid", "after_oid", "current_blob_hex", "commit_count"),
+            "MGL5-INF-0454": ("requested_branch", "branch", "branch_exists", "head_oid"),
+            "MGL5-INF-0455": ("base_oid", "feature_oid", "head_oid", "head_parents", "merge_base_oid"),
+        }[spec["case_id"]]
+        snapshots = [{key: row["observed"][key] for key in stable_fields} for row in runs]
+        assert snapshots[0] == snapshots[1] == snapshots[2]
+        for kind in ("negative", "boundary"):
+            item = controls.CONTROLS[spec["case_id"]][kind]
+            result = execute(
+                item["capability_id"], item["arguments"], spec["case_id"],
+                run_kind=kind.upper(),
+                control_metadata={
+                    "definition": f"{kind.upper()} source control for {spec['case_id']}",
+                    "expected_behavior": item["expect"],
+                    "source": f"d10_git_batch.py:{spec['case_id']}:{kind}",
+                },
+            )
+            assert result["result_status"] == "PASS", (spec["case_id"], kind, result)
+            assert controls.accepts(item["expect"], result["observed"], result["lifecycle_status"])
+            assert _independent_control_accepts(item["expect"], result["observed"], result["lifecycle_status"])
+
+
+def test_d10_git_extended_oracle_rejects_forged_head_and_source_binding():
+    from metagente_luna_s3.d10_git_exec import git_probe
+    from metagente_luna_s3.d10_git_oracle import git_probe_oracle
+
+    arguments = {"case_id": "MGL5-INF-0454", "variant": "normal", "fixture": {"seed": 454}}
+    observed = git_probe(**arguments)
+    assert git_probe_oracle(arguments, observed)["ok"] is True
+    assert git_probe_oracle(arguments, {**observed, "head_oid": "0" * 40})["ok"] is False
+    assert git_probe_oracle({**arguments, "fixture": {"seed": 453}}, observed)["ok"] is False
