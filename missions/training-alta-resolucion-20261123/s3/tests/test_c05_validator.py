@@ -64,9 +64,8 @@ def _source_reference(case_id):
     return metadata, excerpt_text
 
 
-def _valid_row_with_artifacts(tmp_path):
-    case_id = "MGL5-INF-0001"
-    image_id = "sha256:" + "a" * 64
+def _valid_row_with_artifacts(tmp_path, case_id="MGL5-INF-0001", image_id=None):
+    image_id = image_id or ("sha256:" + "a" * 64)
     repetitions = []
     controls = []
     run_specs = [
@@ -77,7 +76,7 @@ def _valid_row_with_artifacts(tmp_path):
         ("BOUNDARY", {"sample": "boundary"}, {"definition": "boundary input", "expected_behavior": "accept boundary", "source": "test-spec"}),
     ]
     for index, (kind, input_value, control) in enumerate(run_specs, start=1):
-        run_id = f"run-0001-{index:04d}"
+        run_id = f"run-{case_id[-4:]}-{index:04d}"
         oracle_source = _write_artifact(tmp_path, f"{run_id}/oracle_source.py", "def oracle(value): return value == 1")
         producer_source = _write_artifact(tmp_path, f"{run_id}/producer_source.py", "def producer(value): return value + 0")
         source_metadata, source_excerpt_text = _source_reference(case_id)
@@ -168,6 +167,28 @@ def test_population_intersection_is_exact():
     assert report["m0_fail_without_helper"] == 894
     assert report["identity"] == "83 + 3 + 894 = 980"
     assert report["contractual_pass"] == 0
+
+
+def test_population_rejects_multiple_restricted_worker_images(tmp_path):
+    first = _valid_row_with_artifacts(
+        tmp_path, "MGL5-INF-0001", "sha256:" + "a" * 64
+    )
+    second = _valid_row_with_artifacts(
+        tmp_path, "MGL5-INF-0002", "sha256:" + "b" * 64
+    )
+    rows = _population("NOT_RUN")
+    rows[0] = first
+    rows[1] = second
+
+    verdict = validate(rows, evidence_root=tmp_path)
+
+    assert verdict["evidence_consistency_problems"] == [
+        "sandbox-image-not-uniform-across-executed-population"
+    ]
+    assert verdict["sandbox_image_ids"] == [
+        "sha256:" + "a" * 64,
+        "sha256:" + "b" * 64,
+    ]
 
 
 def test_withdrawn_claims_stay_out_of_contractual_pass():
