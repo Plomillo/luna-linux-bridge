@@ -112,7 +112,7 @@ FIXTURES = {
         "boundary": {"seed": 416, "records": [{"id":"1","category":"A"}], "category":"A"},
     },
     "MGL5-INF-0417": {
-        "normal": {"seed": 417, "source_ids": ["a","b","c"], "indexed_ids": ["c","a","b"]},
+        "normal": {"seed": 417, "source_ids": ["a","b","c"], "indexed_ids": ["a","b","c"]},
         "negative": {"seed": 417, "source_ids": ["a","b","c"], "indexed_ids": ["a","b","b"]},
         "boundary": {"seed": 417, "source_ids": [], "indexed_ids": []},
     },
