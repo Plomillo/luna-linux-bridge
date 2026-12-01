@@ -147,7 +147,7 @@ def main():
     output.parent.mkdir(parents=True,exist_ok=True)
     with output.open("x",encoding="utf-8",newline="\n") as handle:
         for row in rows:
-            ident=get_id(row); excerpt=row["source_excerpt"]; meta=row.get("source_metadata") or {}; fields=extract_source_fields(excerpt,ident)
+            ident=get_id(row); meta=row.get("source_metadata") or row.get("source") or {}; excerpt=row.get("source_excerpt") or meta.get("excerpt"); fields=extract_source_fields(excerpt,ident)
             request="\n".join(v for v in (fields["title"],fields["domain"],fields["operation"],fields["fixture_instruction"],fields["pass_criterion"],fields["oracle_requirement"]) if v) or excerpt
             candidate={"schema_version":"1.0","mission_id":MISSION,"case_id":ident,
               "source":{"file":meta.get("source_file") or meta.get("file"),"file_sha256":source_hash,"excerpt_sha256":meta.get("excerpt_sha256"),"line_start":meta.get("line_start"),"line_end":meta.get("line_end"),"source_blob":meta.get("source_blob")},
