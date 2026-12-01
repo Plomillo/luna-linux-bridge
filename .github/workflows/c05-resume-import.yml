@@ -108,15 +108,23 @@ jobs:
           path=Path("reports")/name
           raw=path.read_bytes(); digest=hashlib.sha256(raw).hexdigest()
           report=json.loads(raw)
-          if report.get("result")!="PASS" or report.get("reusable_pass_count")!=163 or report.get("new_plan_count")!=49 or report.get("not_yet_planned_count")!=788:
-              raise SystemExit("C05_RESUME_IMPORT_COUNTS_OR_VALIDATION_MISMATCH")
+          if report.get("result")!="PASS" or report.get("previous_plan_count")!=163:
+              raise SystemExit("C05_RESUME_IMPORT_PRIOR_POPULATION_MISMATCH")
+          if report.get("reusable_pass_count",0)+report.get("reexecution_required_count",0)!=163:
+              raise SystemExit("C05_RESUME_IMPORT_REUSE_INVALIDATION_PARTITION_MISMATCH")
+          if report.get("new_plan_count",0)<=0 or report.get("not_yet_planned_count")!=1000-report.get("current_plan_count"):
+              raise SystemExit("C05_RESUME_IMPORT_CURRENT_PLAN_COVERAGE_MISMATCH")
+          if report.get("reexecution_required_count")!=len(report.get("invalidated_case_ids",[])):
+              raise SystemExit("C05_RESUME_IMPORT_INVALIDATION_INVENTORY_MISMATCH")
           m=MissionController(Path("../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4"))
           state=m.status()
           if state["conditions"]["C05"]["status"]!="IN_PROGRESS" or any(state["prerequisites"][f"C{i:02d}"]["status"]!="PASS" for i in range(1,5)):
               raise SystemExit("C05_OR_PREDECESSOR_GATE_CHANGED_DURING_IMPORT")
           evidence=f"resume-report:missions/training-alta-resolucion-20261123/s3/reports/{name}#sha256:{digest}"
           m.set_task_status("C05","resume-existing-population-evidence","PASS",evidence)
-          print(json.dumps({"resume_task":"PASS","reused_cases":163,"new_plans":49,"unplanned":788,"C05":"NOT_PASSED"},sort_keys=True))
+          print(json.dumps({"resume_task":"PASS","reused_cases":report["reusable_pass_count"],
+              "reexecution_required":report["reexecution_required_count"],"new_plans":report["new_plan_count"],
+              "unplanned":report["not_yet_planned_count"],"C05":"NOT_PASSED"},sort_keys=True))
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
