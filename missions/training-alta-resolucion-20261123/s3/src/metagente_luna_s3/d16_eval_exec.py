@@ -244,8 +244,3 @@ def d16_0760(case_id: str, variant: str, fixture: dict) -> dict:
     differences = [{"evidence_id": ids[i], "truth": truth[i], "oracle": oracle[i]} for i in range(len(truth)) if _canonical(truth[i]) != _canonical(oracle[i])]
     evidence = {"evidence_ids": ids, "truth_outputs": truth}
     return {"case_id": case_id, "variant": variant, "rejected": False, "fault_detected": bool(differences), "consistent": not differences, "discrepancies": differences, "external_evidence_sha256": hashlib.sha256(_canonical(evidence)).hexdigest()}
-
-
-def d16_0761(case_id: str, variant: str, fixture: dict) -> dict:
-    _identity("MGL5-INF-0761", case_id, variant)
-    return _rejected(case_id, variant, "case-not-authored-in-this-batch")
