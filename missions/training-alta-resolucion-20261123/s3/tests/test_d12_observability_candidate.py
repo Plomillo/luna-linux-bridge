@@ -65,6 +65,8 @@ def test_d12_simulation_candidates_remain_unmaterialized_in_c05_coverage():
     assert summary["counts"]["source_defined"] == 1000
     assert summary["counts"]["ready_for_execution"] + summary["counts"]["blocked"] == 1000
     assert summary["certification"] == "NOT_PASSED"
+    assert summary["counts"]["ready_for_execution"] == 499
+    assert summary["counts"]["blocked"] == 501
 
 
 def test_d12_probe_rejects_unbound_case_ids_variants_and_seed_mismatch():

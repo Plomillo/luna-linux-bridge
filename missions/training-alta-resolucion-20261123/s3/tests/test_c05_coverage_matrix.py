@@ -31,9 +31,18 @@ def test_coverage_matrix_accounts_for_every_source_case_without_promoting_missin
     assert summary["counts"]["normal_spec_incomplete"] == 0
     assert summary["certification"] == "NOT_PASSED"
     assert summary["duplicate_case_ids"] == []
-    assert summary["counts"]["ready_for_execution"] == 501
-    assert summary["counts"]["blocked"] == 499
+    assert summary["counts"]["ready_for_execution"] == 499
+    assert summary["counts"]["blocked"] == 501
     assert by_id["MGL5-INF-0503"]["normal_capability"] == "d11_orchestration_probe"
+    for case_id in ("MGL5-INF-0065", "MGL5-INF-0066"):
+        assert by_id[case_id]["source_defined"] is True
+        assert by_id[case_id]["normal_spec_defined"] is False
+        assert by_id[case_id]["ready_for_execution"] is False
+        assert set(by_id[case_id]["blockers"]) == {
+            "NORMAL_EXECUTION_SPEC_MISSING",
+            "NEGATIVE_CONTROL_MISSING",
+            "BOUNDARY_CONTROL_MISSING",
+        }
 
 
 def test_coverage_matrix_identifies_missing_plan_and_control_reasons():

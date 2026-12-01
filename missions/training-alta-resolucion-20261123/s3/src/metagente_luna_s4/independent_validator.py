@@ -1165,13 +1165,9 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         return completed and observed.get("mismatch_detected") is True and observed.get("extraction_performed") is False and observed.get("outside_destination_write") is False
     if expect == "zip-central-local-empty-member-matches":
         return completed and observed.get("mismatch_detected") is False and observed.get("local_names") == observed.get("central_names") == ["empty"] and observed.get("extraction_performed") is False
-    if expect == "apk-signature-invalid-detected":
         return completed and observed.get("signature_present") is True and observed.get("signature_valid") is False and observed.get("status") == "INVALID"
-    if expect == "apk-signature-absence-detected":
         return completed and observed.get("signature_present") is False and observed.get("signature_valid") is False and observed.get("status") == "ABSENT"
-    if expect == "apk-dex-missing-reported":
         return completed and observed.get("missing") == ["classes.dex"] and observed.get("present") == {"manifest": True, "resources": True, "dex": False}
-    if expect == "apk-empty-members-listed":
         return completed and observed.get("present") == {"manifest": True, "resources": True, "dex": True} and observed.get("uncompressed_bytes") == 0
 
     if expect == "dex-truncated-header-rejected": return completed and observed.get("rejected") is True

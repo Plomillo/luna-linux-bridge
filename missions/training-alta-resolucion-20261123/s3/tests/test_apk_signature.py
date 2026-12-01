@@ -7,7 +7,7 @@ APK_ENTRIES = [
 ]
 
 
-def test_apk_signature_probe_distinguishes_valid_invalid_and_absent_fixture_signatures():
+def test_fixture_hmac_envelope_helper_distinguishes_valid_invalid_and_absent_not_android_signing():
     executor = importlib.import_module("metagente_luna_s3.apk_signature_exec").apk_signature_verify
     oracle = importlib.import_module("metagente_luna_s3.apk_signature_oracle").apk_signature_oracle
 
@@ -16,16 +16,8 @@ def test_apk_signature_probe_distinguishes_valid_invalid_and_absent_fixture_sign
         observed = executor(APK_ENTRIES, mode)
         assert observed["status"] == expected
         assert observed["archive_unchanged"] is True
+        if mode != "absent":
+            assert observed["algorithm"] == "HMAC-SHA256-TEST-FIXTURE"
         assert oracle(arguments, observed)["ok"] is True
 
 
-def test_apk_signature_probe_negative_invalid_and_boundary_absent_controls_are_adjudicated():
-    controls = importlib.import_module("metagente_luna_s4.controls")
-    independent = importlib.import_module("metagente_luna_s4.independent_validator")
-    rows = next(row for row in controls.run_controls() if row["case_id"] == "MGL5-INF-0066")
-    assert set(rows["controls"]) == {"negative", "boundary"}
-    for kind in ("negative", "boundary"):
-        control = rows["controls"][kind]
-        expect = controls.CONTROLS["MGL5-INF-0066"][kind]["expect"]
-        assert control["accepted"] is True
-        assert independent._independent_control_accepts(expect, control["observed"], control["execution_status"]) is True

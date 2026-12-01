@@ -7,10 +7,6 @@ from collections.abc import Callable
 from pydantic import BaseModel
 
 from metagente_luna_s3 import (
-    apk_inventory_exec,
-    apk_inventory_oracle,
-    apk_signature_exec,
-    apk_signature_oracle,
     archive_exec,
     archive_oracle,
     batch3_exec,
@@ -281,31 +277,6 @@ _ARCHIVE_ORACLES = {"zip_path_safety": "archive_path", "zip_crc": "archive_zip_c
 for _archive_name, _archive_oracle in _ARCHIVE_ORACLES.items():
     REGISTRY[_archive_name] = _cap(_archive_name, _archive_oracle, _ARCHIVE_SCHEMAS[_archive_name])
 
-REGISTRY["apk_inventory"] = _cap(
-    "apk_inventory",
-    "apk_inventory_independent",
-    {
-        "type": "object",
-        "required": ["entries"],
-        "properties": {
-            "entries": {
-                "type": "array",
-                "minItems": 1,
-                "items": {
-                    "type": "object",
-                    "required": ["name", "data_hex"],
-                    "properties": {
-                        "name": {"type": "string", "minLength": 1},
-                        "data_hex": {"type": "string", "pattern": "^([0-9a-fA-F]{2})*$"},
-                    },
-                    "additionalProperties": False,
-                },
-            },
-        },
-        "additionalProperties": False,
-    },
-)
-
 REGISTRY["zip_central_compare"] = _cap(
     "zip_central_compare",
     "zip_central_independent",
@@ -327,32 +298,6 @@ REGISTRY["zip_central_compare"] = _cap(
                 },
             },
             "tamper_central_name": {"type": "boolean"},
-        },
-        "additionalProperties": False,
-    },
-)
-
-REGISTRY["apk_signature_verify"] = _cap(
-    "apk_signature_verify",
-    "apk_signature_independent",
-    {
-        "type": "object",
-        "required": ["entries", "signature_mode"],
-        "properties": {
-            "entries": {
-                "type": "array",
-                "minItems": 1,
-                "items": {
-                    "type": "object",
-                    "required": ["name", "data_hex"],
-                    "properties": {
-                        "name": {"type": "string", "minLength": 1},
-                        "data_hex": {"type": "string", "pattern": "^([0-9a-fA-F]{2})*$"},
-                    },
-                    "additionalProperties": False,
-                },
-            },
-            "signature_mode": {"type": "string", "enum": ["valid", "invalid", "absent"]},
         },
         "additionalProperties": False,
     },
@@ -511,8 +456,6 @@ ORACLES["elf_rpath_runpath_independent"] = format_oracle.elf_rpath_runpath_oracl
 ORACLES["pe_inspect_independent"] = format_oracle.pe_inspect_oracle
 
 ORACLES["d09_ml_reference"] = d09_ml_oracle.d09_ml_oracle
-ORACLES["apk_inventory_independent"] = apk_inventory_oracle.apk_inventory_oracle
-ORACLES["apk_signature_independent"] = apk_signature_oracle.apk_signature_oracle
 ORACLES["zip_central_independent"] = zip_central_oracle.zip_central_compare_oracle
 
 EXECUTORS: dict[str, Callable[..., dict]] = {
@@ -607,8 +550,6 @@ EXECUTORS: dict[str, Callable[..., dict]] = {
 }
 
 EXECUTORS["d09_ml_probe"] = d09_ml_exec.d09_ml_probe
-EXECUTORS["apk_inventory"] = apk_inventory_exec.apk_inventory
-EXECUTORS["apk_signature_verify"] = apk_signature_exec.apk_signature_verify
 EXECUTORS["zip_central_compare"] = zip_central_exec.zip_central_compare
 
 EXECUTORS.update({"zip_path_safety": archive_exec.zip_path_safety, "zip_crc": archive_exec.zip_crc, "zip_duplicates": archive_exec.zip_duplicates, "tar_offsets": archive_exec.tar_offsets, "tar_truncated": archive_exec.tar_truncated, "gzip_crc": archive_exec.gzip_crc})
