@@ -16,7 +16,7 @@ from metagente_luna_s4.batch4 import CASES as BATCH4
 from metagente_luna_s4.batch5 import CASES as BATCH5
 from metagente_luna_s4.batch6 import CASES as BATCH6, OPERATIONS as BATCH6_OPERATIONS
 from metagente_luna_s4.controls import CONTROLS, _build as build_controls
-from metagente_luna_s4.independent_validator import d11_independent_dispatch_ready
+from metagente_luna_s4.independent_validator import d11_independent_dispatch_ready, d12_runtime_dispatch_ready
 from metagente_luna_s4.d01_batch import CASES as D01
 from metagente_luna_s4.d03_batch import CASES as D03
 from metagente_luna_s4.d03_engineering_batch import CASES as D03_ENGINEERING
@@ -33,6 +33,7 @@ from metagente_luna_s4.d08_batch import CASES as D08_SECURITY
 from metagente_luna_s4.d09_ml_batch import CASES as D09_ML
 from metagente_luna_s4.d10_git_batch import CASES as D10_GIT
 from metagente_luna_s4.d11_orchestration_batch import CASES as D11_ORCHESTRATION
+from metagente_luna_s4.d12_observability_runtime_batch import CASES as D12_RUNTIME
 
 ROOT = Path(__file__).resolve().parents[4]
 SOURCE = ROOT / "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
@@ -48,7 +49,7 @@ def build() -> tuple[list[dict], dict]:
         match.group(1)
         for match in re.finditer(r"(?m)^\[(MGL5-INF-\d{4})\]", text)
     }
-    specs = APK_CASES + D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6 + D03 + D03_ENGINEERING + D04_COMPILER + D04_BACKEND + D04_RUNTIME + D05 + D06_DNS + D10_GIT + D06_HTTP + D06_TCP + D06_TLS + D07_DATABASE + D08_SECURITY + D09_ML + D11_ORCHESTRATION
+    specs = APK_CASES + D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6 + D03 + D03_ENGINEERING + D04_COMPILER + D04_BACKEND + D04_RUNTIME + D05 + D06_DNS + D10_GIT + D06_HTTP + D06_TCP + D06_TLS + D07_DATABASE + D08_SECURITY + D09_ML + D11_ORCHESTRATION + D12_RUNTIME
     by_id: dict[str, dict] = {}
     duplicates: set[str] = set()
     for spec in specs:
@@ -61,6 +62,7 @@ def build() -> tuple[list[dict], dict]:
 
     build_controls()
     d11_dispatch_ready = d11_independent_dispatch_ready()
+    d12_dispatch_ready = d12_runtime_dispatch_ready()
     interpreter_by_id = {}
     for candidate_id, instruction in BATCH6_OPERATIONS:
         interpretation = interpret(instruction)
@@ -109,7 +111,8 @@ def build() -> tuple[list[dict], dict]:
         elif controls["boundary"].get("capability_id") not in REGISTRY:
             reasons.append("BOUNDARY_CAPABILITY_UNREGISTERED")
         has_d11_controls = any(control.get("expect", "").startswith("d11-orch-") for control in controls.values())
-        if has_d11_controls and not d11_dispatch_ready:
+        has_d12_controls = any(control.get("expect", "").startswith("d12-observability-") for control in controls.values())
+        if (has_d11_controls and not d11_dispatch_ready) or (has_d12_controls and not d12_dispatch_ready):
             reasons.append("INDEPENDENT_CONTROL_ADJUDICATION_MISSING")
         if case_id in duplicates:
             reasons.append("DUPLICATE_NORMAL_SPEC")
@@ -125,7 +128,7 @@ def build() -> tuple[list[dict], dict]:
             "interpreter_missing": interpreter.get("missing", []) if interpreter else [],
             "negative_control_defined": "negative" in controls,
             "boundary_control_defined": "boundary" in controls,
-            "independent_control_adjudication_complete": (not has_d11_controls or d11_dispatch_ready),
+            "independent_control_adjudication_complete": ((not has_d11_controls or d11_dispatch_ready) and (not has_d12_controls or d12_dispatch_ready)),
             "ready_for_execution": not reasons,
             "blockers": reasons,
         })
