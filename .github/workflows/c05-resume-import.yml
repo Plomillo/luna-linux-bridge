@@ -1,5 +1,8 @@
 name: C05 import and validate prior population evidence
 on:
+  push:
+    branches:
+      - plan/uf-c05-c26-master-20261130
   workflow_dispatch:
 permissions:
   actions: read
