@@ -1,6 +1,5 @@
 """Independent adjudicator for source-bound D10 Git governance cases INF-0481..0500."""
 from __future__ import annotations
-import hashlib, json
 
 PR_PATHS = [
     "missions/training-alta-resolucion-20261123/s3/reports/C05_PENDING_OBLIGATION_LEDGER_20261201.json",
