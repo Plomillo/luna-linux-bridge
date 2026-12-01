@@ -419,7 +419,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
 
     if expect.startswith("d09-"):
         parts = expect.split("-")
-        if (len(parts) != 3 or parts[1] not in {f"{number:04d}" for number in range(401, 411)}
+        if (len(parts) != 3 or parts[1] not in {f"{number:04d}" for number in range(401, 418)}
                 or parts[2] not in {"negative", "boundary"}
                 or lifecycle_status not in {"EXECUTED", "FAIL"}
                 or not isinstance(observed, dict)):
@@ -451,6 +451,20 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
                 return observed.get("rejected") is True and observed.get("reason") == "threshold_out_of_range"
             metrics = observed.get("metrics_by_threshold", [])
             return len(metrics) == 2 and metrics[0].get("threshold") == 0.0 and metrics[1].get("threshold") == 1.0 and metrics[0].get("confusion_matrix") == {"tp": 50, "fp": 50, "tn": 0, "fn": 0} and metrics[1].get("confusion_matrix") == {"tp": 0, "fp": 0, "tn": 50, "fn": 50}
+        if case_id == "MGL5-INF-0411":
+            return observed.get("rejected") is (variant=="negative") and observed.get("cosines")==([-1.0] if variant=="boundary" else [1.0,0.0,-1.0])
+        if case_id == "MGL5-INF-0412":
+            return observed.get("rejected") is (variant=="negative") and observed.get("dot_product")== (0 if variant=="boundary" else 14)
+        if case_id == "MGL5-INF-0413":
+            return observed.get("finite") is (variant!="negative") and observed.get("rejected") is (variant=="negative")
+        if case_id == "MGL5-INF-0414":
+            return (observed.get("rejected") is True) if variant=="negative" else (observed.get("nearest_ids")==([0,1] if variant=="boundary" else [0]) and observed.get("rejected") is False)
+        if case_id == "MGL5-INF-0415":
+            return observed.get("meets_threshold") is (variant!="negative") and observed.get("recall_at_k")== (0.0 if variant=="negative" else 1.0)
+        if case_id == "MGL5-INF-0416":
+            return observed.get("filtered_ids")== (["1"] if variant=="boundary" else ([] if variant=="negative" else ["1","3"])) and observed.get("leakage") is False
+        if case_id == "MGL5-INF-0417":
+            return (observed.get("rejected") is True) if variant=="negative" else (observed.get("ids_match") is True and observed.get("order_stable") is (variant=="normal"))
         return False
 
     """Independent control adjudication; unknown expectation IDs fail closed."""
