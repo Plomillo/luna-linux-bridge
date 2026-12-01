@@ -41,7 +41,7 @@ def _has_cycle(graph: dict[str, list[str]]) -> bool:
 def _deadlock_probe() -> dict:
     lock_a = threading.Lock()
     lock_b = threading.Lock()
-    barrier = threading.Barrier(2, timeout=0.5)
+    barrier = threading.Barrier(2, timeout=2.0)
     waiting: dict[str, bool] = {}
 
     def worker(name: str, first: threading.Lock, second: threading.Lock) -> None:
@@ -59,8 +59,8 @@ def _deadlock_probe() -> dict:
     second = threading.Thread(target=worker, args=("worker-B", lock_b, lock_a), daemon=True)
     first.start()
     second.start()
-    first.join(timeout=0.5)
-    second.join(timeout=0.5)
+    first.join(timeout=1.0)
+    second.join(timeout=1.0)
     cycle = waiting.get("worker-A") is True and waiting.get("worker-B") is True
     graph = {"worker-A": ["worker-B"], "worker-B": ["worker-A"]} if cycle else {}
     return {
