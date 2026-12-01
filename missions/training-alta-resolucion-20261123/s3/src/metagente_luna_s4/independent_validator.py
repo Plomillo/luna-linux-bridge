@@ -288,6 +288,17 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(parts[2])}}
         return database_probe_oracle(arguments, observed).get("ok") is True
 
+    if expect.startswith("d12-resilience-"):
+        parts = expect.split("-")
+        if (len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}
+                or parts[2] not in {f"{number:04d}" for number in range(573, 578)}
+                or parts[3] not in {"negative", "boundary"}):
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != parts[3]:
+            return False
+        return _independent_d12_resilience_control_accepts(expect, observed)
+
     if expect.startswith("d12-sli-"):
         parts = expect.split("-")
         if (len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}
@@ -2737,3 +2748,91 @@ def d12_sli_dispatch_ready() -> bool:
     source = inspect.getsource(_independent_control_accepts)
     dispatch = "return _independent_d12_sli_control_accepts(expect, observed)"
     return callable(globals().get("_independent_d12_sli_control_accepts")) and dispatch in source
+
+
+
+def _independent_d12_resilience_control_accepts(expect: str, observed: dict) -> bool:
+    """Recompute D12 resilience controls independently from the raw artifact."""
+    parts = expect.split("-")
+    if len(parts) != 4 or parts[0:2] != ["d12", "resilience"] or not parts[2].isdigit():
+        return False
+    number = int(parts[2])
+    variant = parts[3]
+    artifact = observed.get("artifact")
+    if not 573 <= number <= 577 or variant not in {"negative", "boundary"} or not isinstance(artifact, dict):
+        return False
+    encoded = json.dumps(artifact, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    if (hashlib.sha256(encoded).hexdigest() != observed.get("artifact_sha256")
+            or len(encoded) != observed.get("artifact_bytes")
+            or observed.get("fixture_root_removed_on_return") is not True
+            or observed.get("external_network_used") is not False
+            or observed.get("host_services_mutated") is not False
+            or observed.get("worktree_mutated") is not False):
+        return False
+    if number == 573:
+        failures = 4 if variant == "negative" else 5
+        opened = failures >= 5
+        return (
+            artifact.get("consecutive_failures") == failures
+            and artifact.get("threshold") == 5
+            and artifact.get("state") == ("OPEN" if opened else "CLOSED")
+            and artifact.get("open_transition") is opened
+            and artifact.get("subsequent_call_allowed") is (not opened)
+        )
+    if number == 574:
+        successes = 1 if variant == "negative" else 2
+        state = "CLOSED" if successes == 2 else "HALF_OPEN"
+        return (
+            artifact.get("initial_state") == "OPEN"
+            and artifact.get("probe_limit") == 2
+            and artifact.get("probes_executed") == successes
+            and artifact.get("successful_probes") == successes
+            and artifact.get("successes_required_to_close") == 2
+            and artifact.get("state") == state
+            and artifact.get("normal_requests_allowed") is (state == "CLOSED")
+        )
+    if number == 575:
+        a_req = 5 if variant == "negative" else 2
+        b_req = 0 if variant == "boundary" else 2
+        return (
+            artifact.get("capacity_per_group") == 2
+            and artifact.get("group_a_requested") == a_req
+            and artifact.get("group_a_allocated") == min(a_req, 2)
+            and artifact.get("group_a_rejected") == max(0, a_req - 2)
+            and artifact.get("group_b_requested") == b_req
+            and artifact.get("group_b_allocated") == min(b_req, 2)
+            and artifact.get("group_b_reserved_capacity_preserved") is True
+        )
+    if number == 576:
+        requested = 100 if variant == "negative" else 3
+        return (
+            artifact.get("requests") == 10
+            and artifact.get("requested_retry_limit") == requested
+            and artifact.get("effective_retry_limit") == 3
+            and artifact.get("configured_cap") == 3
+            and artifact.get("retry_count") == 3
+            and artifact.get("total_attempts") == 13
+            and artifact.get("backoff_ms") == [100, 200, 300]
+            and artifact.get("policy_clamped") is (variant == "negative")
+            and artifact.get("amplification_bounded") is True
+        )
+    if number == 577:
+        optional_up = variant == "boundary"
+        core_up = variant != "negative"
+        return (
+            artifact.get("optional_service") == "recommendations"
+            and artifact.get("optional_service_available") is optional_up
+            and artifact.get("core_service_available") is core_up
+            and artifact.get("main_operational") is core_up
+            and artifact.get("fallback_active") is (core_up and not optional_up)
+            and artifact.get("degradation_announced") is (not optional_up)
+            and artifact.get("normal_recommendations_active") is optional_up
+        )
+    return False
+
+
+def d12_resilience_dispatch_ready() -> bool:
+    """Fail closed unless the independent resilience adjudicator is wired."""
+    source = inspect.getsource(_independent_control_accepts)
+    dispatch = "return _independent_d12_resilience_control_accepts(expect, observed)"
+    return callable(globals().get("_independent_d12_resilience_control_accepts")) and dispatch in source
