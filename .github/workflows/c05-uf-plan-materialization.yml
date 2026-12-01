@@ -20,16 +20,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout UF work branch
+        uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
           fetch-depth: 0
 
-      - uses: actions/setup-python@v5
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Resolve exact C05 PR #205 run and artifact
+      - name: Resolve exact C05 PR #205 source revision and validation run
         id: c05
         uses: actions/github-script@v7
         with:
@@ -40,75 +42,80 @@ jobs:
             const headSha = pr.data.head.sha;
             const runs = await github.rest.actions.listWorkflowRuns({
               owner: context.repo.owner, repo: context.repo.repo,
-              workflow_id: "c05-seed-execution.yml", branch, per_page: 30
+              workflow_id: "c05-automated-validation.yml", branch, per_page: 50
             });
             const run = runs.data.workflow_runs.find(item => item.head_sha === headSha && item.status === "completed");
-            if (!run) throw new Error("No completed C05 run for exact PR #205 head " + headSha);
-            const artifacts = await github.rest.actions.listWorkflowRunArtifacts({
-              owner: context.repo.owner, repo: context.repo.repo, run_id: run.id, per_page: 100
-            });
-            const artifact = artifacts.data.artifacts.find(item => !item.expired && item.name.startsWith("c05-seed-"));
-            if (!artifact) throw new Error("Exact C05 run has no non-expired seed artifact.");
+            if (!run) throw new Error("No completed C05 validation run for exact source SHA " + headSha);
             core.setOutput("source_branch", branch);
             core.setOutput("source_head_sha", headSha);
             core.setOutput("source_run_id", String(run.id));
-            core.setOutput("artifact_id", String(artifact.id));
-            core.setOutput("artifact_name", artifact.name);
+            core.setOutput("source_run_conclusion", String(run.conclusion));
 
       - name: Checkout exact C05 source commit
         uses: actions/checkout@v4
         with:
           ref: ${{ steps.c05.outputs.source_head_sha }}
           path: c05-source
-          sparse-checkout: PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt
-          sparse-checkout-cone-mode: false
+          fetch-depth: 1
 
-      - name: Download exact C05 population artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: ${{ steps.c05.outputs.artifact_name }}
-          run-id: ${{ steps.c05.outputs.source_run_id }}
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/c05-population-artifact
+      - name: Install C05 source-analysis dependencies
+        working-directory: c05-source/missions/training-alta-resolucion-20261123/s3
+        run: python -m pip install --disable-pip-version-check -e ".[dev]"
 
-      - name: Run UF M01/M02 planning and M03 dependency preflight
+      - name: Rebuild exact source backlog and per-case coverage from the C05 commit
+        working-directory: c05-source/missions/training-alta-resolucion-20261123/s3
         run: |
           set -euo pipefail
-          RUN_ID="${{ steps.c05.outputs.source_run_id }}"
-          OUTPUT="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_647_RUN_"$RUN_ID".jsonl"
-          SUMMARY="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_647_RUN_"$RUN_ID"_SUMMARY.json"
+          python scripts/build_c05_source_backlog.py
+          python scripts/build_c05_coverage_matrix.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          reports = Path("reports")
+          backlog = [json.loads(x) for x in (reports / "C05_SOURCE_PLAN_BACKLOG.jsonl").read_text(encoding="utf-8").splitlines() if x]
+          coverage = [json.loads(x) for x in (reports / "C05_COVERAGE_MATRIX.jsonl").read_text(encoding="utf-8").splitlines() if x]
+          pending = sum(row.get("ready_for_execution") is not True for row in coverage)
+          ready = len(coverage) - pending
+          assert len(backlog) == len(coverage) == 1000
+          assert len({row["CASE_ID"] for row in backlog}) == 1000
+          assert len({row["CASE_ID"] for row in coverage}) == 1000
+          print(json.dumps({"source_cases": len(backlog), "coverage_ready": ready, "pending_to_materialize": pending}, sort_keys=True))
+          PY
+
+      - name: Run UF M01 interpretation, M02 planning, and M03 dependency preflight
+        run: |
+          set -euo pipefail
+          RUN_ID="${{ github.run_id }}"
+          REPORT_DIR="missions/training-alta-resolucion-20261123/s3/reports"
+          OUTPUT="$REPORT_DIR/UF_C05_PLAN_CANDIDATES_RUN_${RUN_ID}.jsonl"
+          SUMMARY="$REPORT_DIR/UF_C05_PLAN_CANDIDATES_RUN_${RUN_ID}_SUMMARY.json"
           python UNIVERSAL_TECHNOLOGY_FACTORY/tools/materialize_c05_pending_plans.py \
-            --artifact-root "${{ runner.temp }}/c05-population-artifact" \
+            --artifact-root "c05-source/missions/training-alta-resolucion-20261123/s3/reports" \
             --source "c05-source/PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt" \
             --output "$OUTPUT" --summary "$SUMMARY" \
-            --source-run-id "$RUN_ID" \
+            --source-run-id "${{ steps.c05.outputs.source_run_id }}" \
             --source-head-sha "${{ steps.c05.outputs.source_head_sha }}" \
-            --source-branch "${{ steps.c05.outputs.source_branch }}" \
-            --artifact-id "${{ steps.c05.outputs.artifact_id }}" \
-            --artifact-name "${{ steps.c05.outputs.artifact_name }}"
-          python -c 'import json,sys; d=json.load(open(sys.argv[1],encoding="utf-8")); print(json.dumps({k:d[k] for k in ("candidate_count","counts","by_m01_family","candidate_jsonl_sha256","certification_status")},ensure_ascii=False,sort_keys=True))' "$SUMMARY"
+            --source-branch "${{ steps.c05.outputs.source_branch }}"
+          python -c 'import json,sys; d=json.load(open(sys.argv[1],encoding="utf-8")); print(json.dumps({k:d[k] for k in ("candidate_count","coverage_ready_count","counts","by_m01_family","candidate_jsonl_sha256","certification_status")},ensure_ascii=False,sort_keys=True))' "$SUMMARY"
 
-      - name: Persist append-only drafts to UF branch
+      - name: Persist append-only UF planning evidence
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          RUN_ID="${{ steps.c05.outputs.source_run_id }}"
-          OUTPUT="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_647_RUN_"$RUN_ID".jsonl"
-          SUMMARY="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_647_RUN_"$RUN_ID"_SUMMARY.json"
-          git add "$OUTPUT" "$SUMMARY"
-          if ! git diff --cached --quiet; then
-            git commit -m "docs(c05): persist UF-generated drafts for 647 pending cases"
-            git push origin "HEAD:$GITHUB_REF_NAME"
-          fi
+          RUN_ID="${{ github.run_id }}"
+          REPORT_DIR="missions/training-alta-resolucion-20261123/s3/reports"
+          git add "$REPORT_DIR/UF_C05_PLAN_CANDIDATES_RUN_${RUN_ID}.jsonl" "$REPORT_DIR/UF_C05_PLAN_CANDIDATES_RUN_${RUN_ID}_SUMMARY.json"
+          git commit -m "docs(c05): persist UF-generated plans for current pending population"
+          git push origin "HEAD:${{ github.ref_name }}"
 
-      - name: Upload generated plan artifacts
+      - name: Upload UF plan materialization evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: c05-uf-plan-candidates-${{ steps.c05.outputs.source_run_id }}
+          name: c05-uf-plan-candidates-${{ github.run_id }}
           path: |
-            missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_647_RUN_${{ steps.c05.outputs.source_run_id }}.jsonl
-            missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_647_RUN_${{ steps.c05.outputs.source_run_id }}_SUMMARY.json
+            missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_RUN_${{ github.run_id }}.jsonl
+            missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_RUN_${{ github.run_id }}_SUMMARY.json
           if-no-files-found: warn
           retention-days: 90
