@@ -351,7 +351,7 @@ def d16_0768_oracle(arguments: dict, observed: dict) -> dict:
         and observed.get("sample_count") == len(values)
         and observed.get("rss_max_mib") == peak
         and math.isclose(observed.get("rss_average_mib", float("nan")), average, rel_tol=0, abs_tol=1e-12)
-        and observed.get("rss_max_mib") != observed.get("rss_average_mib") or len(set(values)) == 1
+        and (observed.get("rss_max_mib") != observed.get("rss_average_mib") or len(set(values)) == 1)
     )
     return _answer(ok, "independent-rss-peak-and-average")
 
