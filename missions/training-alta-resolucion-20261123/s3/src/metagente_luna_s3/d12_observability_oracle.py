@@ -81,6 +81,7 @@ def observability_oracle(arguments: dict, observed: dict) -> dict:
         expected = 99 if variant == "negative" else 100
         ok = (observed.get("successful_operations") == expected
               and observed.get("counter_value") == expected
+              and observed.get("counter_exact") is (variant != "negative")
               and observed.get("mismatch_detected") is (variant == "negative"))
     elif number == 556:
         expected = 1 if variant == "negative" else 0
