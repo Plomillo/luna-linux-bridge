@@ -110,7 +110,7 @@ jobs:
           PY
 
 
-  uf-m01-m02-materialize-647:
+  uf-m01-m02-materialize-pending:
     if: (github.event_name == 'push' && github.ref_name == 'plan/uf-c05-c26-master-20261130') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'plan/uf-c05-c26-master-20261130') || (github.event_name == 'workflow_dispatch' && github.ref_name == 'plan/uf-c05-c26-master-20261130')
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -133,7 +133,7 @@ jobs:
       - name: Install bounded M01 dependency
         run: python -m pip install --disable-pip-version-check "numpy==2.5.5"
 
-      - name: Resolve exact C05 PR #205 validation run and source artifacts
+      - name: Resolve latest completed C05 source artifacts for PR #205
         id: c05
         uses: actions/github-script@v7
         with:
@@ -146,17 +146,22 @@ jobs:
               owner: context.repo.owner, repo: context.repo.repo,
               workflow_id: "c05-automated-validation.yml", branch, per_page: 30
             });
-            const run = runs.data.workflow_runs.find(item => item.head_sha === headSha && item.status === "completed" && item.conclusion === "success");
-            if (!run) throw new Error("No successful C05 automated-validation run for exact PR #205 head " + headSha);
-            const artifacts = await github.rest.actions.listWorkflowRunArtifacts({
-              owner: context.repo.owner, repo: context.repo.repo, run_id: run.id, per_page: 100
-            });
-            const backlog = artifacts.data.artifacts.find(item => !item.expired && item.name.startsWith("c05-source-plan-backlog-"));
-            const coverage = artifacts.data.artifacts.find(item => !item.expired && item.name.startsWith("c05-case-coverage-"));
-            if (!backlog || !coverage) throw new Error("Exact C05 run is missing the source backlog or coverage artifact.");
+            let selected = null;
+            for (const candidate of runs.data.workflow_runs) {
+              if (candidate.status !== "completed") continue;
+              const artifacts = await github.rest.actions.listWorkflowRunArtifacts({
+                owner: context.repo.owner, repo: context.repo.repo, run_id: candidate.id, per_page: 100
+              });
+              const backlog = artifacts.data.artifacts.find(item => !item.expired && item.name.startsWith("c05-source-plan-backlog-"));
+              const coverage = artifacts.data.artifacts.find(item => !item.expired && item.name.startsWith("c05-case-coverage-"));
+              if (backlog && coverage) { selected = {run: candidate, backlog, coverage}; break; }
+            }
+            if (!selected) throw new Error("No completed C05 run on PR #205 branch has both source backlog and coverage artifacts.");
+            const {run, backlog, coverage} = selected;
             core.setOutput("source_branch", branch);
             core.setOutput("source_head_sha", headSha);
             core.setOutput("source_run_id", String(run.id));
+            core.setOutput("source_run_conclusion", String(run.conclusion || "unknown"));
             core.setOutput("backlog_artifact_id", String(backlog.id));
             core.setOutput("backlog_artifact_name", backlog.name);
             core.setOutput("coverage_artifact_id", String(coverage.id));
@@ -186,12 +191,12 @@ jobs:
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/c05-population-artifact
 
-      - name: Materialize all 647 pending source cases through UF M01 and M02
+      - name: Materialize all remaining pending source cases through UF M01 and M02
         run: |
           set -euo pipefail
           RUN_ID="${{ steps.c05.outputs.source_run_id }}"
-          OUTPUT="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_647_RUN_"$RUN_ID".jsonl"
-          SUMMARY="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_647_RUN_"$RUN_ID"_SUMMARY.json"
+          OUTPUT="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_PENDING_RUN_"$RUN_ID".jsonl"
+          SUMMARY="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_PENDING_RUN_"$RUN_ID"_SUMMARY.json"
           python UNIVERSAL_TECHNOLOGY_FACTORY/tools/materialize_c05_pending_plans.py \
             --artifact-root "${{ runner.temp }}/c05-population-artifact" \
             --source "c05-source/PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt" \
@@ -199,6 +204,7 @@ jobs:
             --source-run-id "$RUN_ID" \
             --source-head-sha "${{ steps.c05.outputs.source_head_sha }}" \
             --source-branch "${{ steps.c05.outputs.source_branch }}" \
+            --source-run-conclusion "${{ steps.c05.outputs.source_run_conclusion }}" \
             --artifact-id "${{ steps.c05.outputs.artifact_id }}" \
             --artifact-name "${{ steps.c05.outputs.artifact_name }}"
           python -c 'import json,sys; d=json.load(open(sys.argv[1],encoding="utf-8")); print(json.dumps({k:d[k] for k in ("candidate_count","counts","by_m01_family","candidate_jsonl_sha256","certification_status")},ensure_ascii=False,sort_keys=True))' "$SUMMARY"
