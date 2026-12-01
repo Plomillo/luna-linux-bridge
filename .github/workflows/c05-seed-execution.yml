@@ -661,6 +661,7 @@ jobs:
           RUN_ID: ${{ github.run_id }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           V4_GATE_OUTCOME: ${{ steps.v4_gate.outcome }}
+          PLAN_GATE_OUTCOME: ${{ steps.c05_plan_gate.outcome }}
         run: |
           set -Eeuo pipefail
           python - <<'PY'
