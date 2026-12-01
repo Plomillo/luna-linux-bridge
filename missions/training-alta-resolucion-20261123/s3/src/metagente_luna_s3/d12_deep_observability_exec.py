@@ -66,7 +66,7 @@ def _udp_probe(drop_every: int, count: int = 100) -> dict:
                     rtts.append((time.perf_counter() - started) * 1000.0)
                 else:
                     lost.append(sequence)
-            except socket.timeout:
+            except TimeoutError:
                 lost.append(sequence)
     finally:
         client.close()
@@ -445,7 +445,6 @@ def d12_deep_observability_probe(case_id: str, variant: str, fixture: dict) -> d
         "host_services_mutated": False,
         "worktree_mutated": False,
     }
-    temp_root: str | None = None
     with tempfile.TemporaryDirectory(prefix=f"c05-d12-deep-{number:04d}-") as temp_root:
         fixture_path = Path(temp_root) / "fixture.json"
         artifact_path = Path(temp_root) / "artifact.json"
