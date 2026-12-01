@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
 from .c05_validator import EXPECTED, _validate_repetition, validate
@@ -30,7 +31,7 @@ def current_module_sha256(module_name: str) -> str | None:
         not part.isidentifier() for part in module_name.split(".")
     ):
         return None
-    source_root = Path(__file__).resolve().parents[2] / "src"
+    source_root = Path(os.environ.get("C05_SOURCE_PYTHONPATH", Path(__file__).resolve().parents[2] / "src"))
     source_path = source_root.joinpath(*module_name.split(".")).with_suffix(".py")
     if not source_path.is_file():
         return None
