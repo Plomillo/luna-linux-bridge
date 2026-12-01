@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[4]
 UF_ROOT = ROOT / "UNIVERSAL_TECHNOLOGY_FACTORY"
 sys.path.insert(0, str(UF_ROOT))
 
-from tools.materialize_c05_pending_plans import partition_source_population
+from tools.materialize_c05_pending_plans import build_m02_payload, partition_source_population
 
 
 def test_pending_population_is_derived_from_exact_coverage_not_hardcoded():
@@ -36,3 +36,22 @@ def test_pending_population_rejects_duplicate_or_missing_case_identity():
     coverage[-1]["CASE_ID"] = coverage[0]["CASE_ID"]
     with pytest.raises(ValueError, match="unique cases"):
         partition_source_population(backlog, coverage)
+
+
+def test_m02_materializes_source_bound_plan_without_authorizing_execution():
+    fields = {
+        "title": "UTF-8 ASCII",
+        "domain": "D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN",
+        "operation": 'Codificar "Luna-2026" en UTF-8 y decodificarlo.',
+        "fixture_instruction": "FX-MGL5-INF-0001; seed=0001; literales=8, 2026.",
+        "pass_criterion": "El texto recuperado es idéntico y los bytes coinciden con el vector UTF-8.",
+        "oracle_requirement": "Decoder alternativo independiente.",
+        "negative_requirement": None,
+        "boundary_requirement": None,
+        "missing_fields": [],
+    }
+    payload = build_m02_payload("MGL5-INF-0001", fields, None)
+    assert payload["objective"].startswith("Source-derived objective")
+    assert any("vector UTF-8" in item for item in payload["acceptance_criteria"])
+    assert "execution_authorized" not in payload
+    assert any("Do not invent fixture literals" in item for item in payload["constraints"])
