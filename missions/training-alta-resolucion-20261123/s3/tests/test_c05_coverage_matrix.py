@@ -18,9 +18,9 @@ def test_coverage_matrix_accounts_for_every_source_case_without_promoting_missin
         f"MGL5-INF-{number:04d}" for number in range(1, 1001)
     ]
     assert summary["counts"]["source_defined"] == 1000
-    assert summary["counts"]["normal_spec_defined"] == 245
+    assert summary["counts"]["normal_spec_defined"] == 246
     assert summary["counts"]["ready_for_execution"] == 245
-    assert summary["counts"]["blocked"] == 755
+    assert summary["counts"]["blocked"] == 754
     assert summary["counts"]["interpreter_candidates"] == 16
     assert summary["counts"]["interpreter_ready"] == 16
     assert summary["counts"]["interpreter_blocked"] == 0
