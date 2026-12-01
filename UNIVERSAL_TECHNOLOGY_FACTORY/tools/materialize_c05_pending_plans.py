@@ -182,7 +182,9 @@ def main():
     output_sha=sha(output.read_bytes())
     summary={"schema_version":"1.0","mission_id":MISSION,"generated_at_utc":datetime.now(timezone.utc).isoformat(),
       "source_c05_run_id":args.source_run_id,"source_c05_run_conclusion":args.source_run_conclusion,"source_c05_head_sha":args.source_head_sha,"source_c05_branch":args.source_branch,
-      "source_c05_artifact_id":args.artifact_id,"source_c05_artifact_name":args.artifact_name,\n      "source_c05_backlog_artifact_id":args.backlog_artifact_id,"source_c05_coverage_artifact_id":args.coverage_artifact_id,\n      "source_c05_backlog_artifact_name":args.backlog_artifact_name,"source_c05_coverage_artifact_name":args.coverage_artifact_name,
+      "source_c05_artifact_id":args.artifact_id,"source_c05_artifact_name":args.artifact_name,
+      "source_c05_backlog_artifact_id":args.backlog_artifact_id,"source_c05_coverage_artifact_id":args.coverage_artifact_id,
+      "source_c05_backlog_artifact_name":args.backlog_artifact_name,"source_c05_coverage_artifact_name":args.coverage_artifact_name,
       "source_file_sha256":source_hash,"source_case_count":len(backlog),"coverage_ready_count":len(compiled_ids),"pending_source_case_count":len(rows),
       "candidate_count":len(rows),"candidate_jsonl":str(output),"candidate_jsonl_sha256":output_sha,
       "m01_training":{"corpus_sha256":sha(Path(args.training_corpus).read_bytes()),"receipt_sha256":training["receipt_sha256"],"model_artifact_sha256":model_sha,"encoder_sha256":trained.get("encoder_sha256"),"validation_metrics":trained.get("validation_metrics"),"independent_attestation":"NOT_PERFORMED"},
