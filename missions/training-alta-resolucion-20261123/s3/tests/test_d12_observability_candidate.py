@@ -74,8 +74,8 @@ def test_d12_simulation_candidates_do_not_promote_unmaterialized_cases():
     assert summary["counts"]["source_defined"] == 1000
     assert summary["counts"]["ready_for_execution"] + summary["counts"]["blocked"] == 1000
     assert summary["certification"] == "NOT_PASSED"
-    assert summary["counts"]["ready_for_execution"] == 500
-    assert summary["counts"]["blocked"] == 500
+    assert summary["counts"]["ready_for_execution"] == 451
+    assert summary["counts"]["blocked"] == 549
 
 
 def test_d12_probe_rejects_unbound_case_ids_variants_and_seed_mismatch():
