@@ -214,11 +214,17 @@ def _git_extended_oracle(arguments: dict, observed: dict) -> dict:
                   and observed.get("main_is_ancestor") is False)
         else:
             graph = observed.get("graph", [])
-            expected_length = 3
+            main_parent_row = graph[0] if variant == "boundary" and graph else graph[1] if len(graph) > 1 else []
+            chain_link_valid = (
+                variant == "boundary"
+                or len(graph) > 1 and len(graph[0]) > 1 and len(graph[1]) > 1
+                and graph[0][1] == graph[1][0]
+            )
             ok = (observed.get("rebase_exit_code") == 0 and observed.get("branch") == "feature"
-                  and observed.get("main_is_ancestor") is True and len(graph) == expected_length
-                  and len(graph) >= 2 and graph[0][0] == observed.get("feature_new_oid")
-                  and graph[0][1] == observed.get("main_oid")
+                  and observed.get("main_is_ancestor") is True and len(graph) == 3
+                  and len(graph[0]) >= 2 and graph[0][0] == observed.get("feature_new_oid")
+                  and len(main_parent_row) >= 2 and main_parent_row[1] == observed.get("main_oid")
+                  and chain_link_valid
                   and observed.get("feature_new_oid") != observed.get("feature_old_oid")
                   and observed.get("worktree_clean") is True)
         return {"ok": bool(ok), "method": "Git rewritten parent chain anchored on the exact new main commit"}

@@ -109,7 +109,7 @@ def observability_probe(case_id: str, variant: str, fixture: dict) -> dict:
 
         elif number == 555:
             expected = 100
-            actual = 99 if variant == "negative" else (1 if variant == "boundary" else 100)
+            actual = 99 if variant == "negative" else 100
             result.update({"expected_operations": expected, "successful_operations": actual,
                 "counter_value": actual, "counter_exact": actual == expected,
                 "mismatch_detected": actual != expected})

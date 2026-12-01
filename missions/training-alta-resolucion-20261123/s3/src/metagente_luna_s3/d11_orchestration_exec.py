@@ -111,7 +111,7 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 else:
                     invalid.append(item)
             result.update({"input_count": len(inputs), "valid_output_count": len(outputs), "outputs": outputs,
-                "invalid_count": len(invalid), "invalid_rejected": len(invalid) == (1 if variant == "negative" else 0)})
+                "invalid_count": len(invalid), "invalid_rejected": bool(invalid) and len(invalid) == 1})
 
         elif number == 503:
             if variant == "normal":

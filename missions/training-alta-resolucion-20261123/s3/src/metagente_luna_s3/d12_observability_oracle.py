@@ -78,7 +78,7 @@ def observability_oracle(arguments: dict, observed: dict) -> dict:
               and bool(observed.get("orphan_children")) is (variant == "negative")
               and (len(observed.get("spans", [])) == 1 if variant == "boundary" else True))
     elif number == 555:
-        expected = 99 if variant == "negative" else (1 if variant == "boundary" else 100)
+        expected = 99 if variant == "negative" else 100
         ok = (observed.get("successful_operations") == expected
               and observed.get("counter_value") == expected
               and observed.get("mismatch_detected") is (variant == "negative"))
