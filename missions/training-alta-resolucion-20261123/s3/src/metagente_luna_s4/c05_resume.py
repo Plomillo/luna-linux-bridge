@@ -151,7 +151,7 @@ def build_artifact_report(artifact_root: Path, *, run_id: int, artifact_id: int,
     seed=validate_seed_evidence(artifact_root/"C05_SEED_0254_EVIDENCE")
     current_count=len(current_plans) if current_plans is not None else len(previous_plans)
     if current_count<len(previous_plans): raise ValueError("current plan population regressed")
-    invalidated=sorted(set(row["CASE_ID"] for row in previous_plans)-set(reusable))
+    invalidated=sorted({row["CASE_ID"] for row in previous_plans}-set(reusable))
     return {
         "schema":"louksna.c05.resumable-artifact.v1","result":"PASS",
         "source_run_id":run_id,"artifact_id":artifact_id,"artifact_name":artifact_name,
