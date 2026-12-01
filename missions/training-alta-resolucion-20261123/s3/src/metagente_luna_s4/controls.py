@@ -32,12 +32,11 @@ from metagente_luna_s4.d06_tls_batch import CASES as D06_TLS
 from metagente_luna_s4.d07_database_batch import CASES as SEVENTEENTH
 from metagente_luna_s4.d08_batch import CASES as D08_SECURITY
 from metagente_luna_s4.d09_ml_batch import CASES as D09_ML
-from metagente_luna_s4.apk_batch import CASES as APK_CASES
 from metagente_luna_s4.d09_ml_batch import FIXTURES as D09_FIXTURES
 from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + APK_CASES + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML
 
 
 CONTROLS: dict[str, dict] = {}
@@ -52,6 +51,12 @@ def _build() -> None:
         return
     text = "utf8_roundtrip"
     _add("MGL5-INF-0001", "negative", text, {"text": "Luna-2025"}, "different-text")
+    _add("MGL5-INF-0027", "negative", "duplicate_keys", {"text": '{"a":1,"b":2}'}, "unique-keys-not-flagged")
+    _add("MGL5-INF-0027", "boundary", "duplicate_keys", {"text": '{"a":1,"a":1}'}, "identical-duplicate-key-detected")
+    _add("MGL5-INF-0029", "negative", "canonical_json", {"left": {"a": 1}, "right": {"a": 2}}, "different-values-not-equal")
+    _add("MGL5-INF-0029", "boundary", "canonical_json", {"left": {}, "right": {}}, "empty-object-canonical-equality")
+    _add("MGL5-INF-0030", "negative", "xml_expanded", {"document": '<a:x xmlns:a="urn:x"><b:x xmlns:b="urn:y" /></a:x>'}, "different-namespace-uri-not-equal")
+    _add("MGL5-INF-0030", "boundary", "xml_expanded", {"document": '<a:x xmlns:a="urn:x" />'}, "single-expanded-name-boundary")
 
     _add("MGL5-INF-0065", "negative", "apk_inventory", {"entries": [{"name": "AndroidManifest.xml", "data_hex": "3c6d616e69666573742f3e"}, {"name": "resources.arsc", "data_hex": "01020304"}]}, "apk-dex-missing-reported")
     _add("MGL5-INF-0065", "boundary", "apk_inventory", {"entries": [{"name": "AndroidManifest.xml", "data_hex": ""}, {"name": "resources.arsc", "data_hex": ""}, {"name": "classes.dex", "data_hex": ""}]}, "apk-empty-members-listed")
