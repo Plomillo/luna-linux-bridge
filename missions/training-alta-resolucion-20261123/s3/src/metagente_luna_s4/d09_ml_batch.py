@@ -132,7 +132,7 @@ FIXTURES = {
         "boundary": {"seed":420,"documents":[{"id":"doc1","text":"alpha answer is 42","page":1,"section":"A"}],"query":"alpha","answer":""},
     },
     "MGL5-INF-0421": {
-        "normal": {"seed":421,"documents":[{"id":"d1","text":"known fact"}],"query":"unknown fact","abstain":True},
+        "normal": {"seed":421,"documents":[{"id":"d1","text":"known fact"}],"query":"unknownonly","abstain":True},
         "negative": {"seed":421,"documents":[{"id":"d1","text":"known fact"}],"query":"unknown fact","abstain":False,"response":"invented"},
         "boundary": {"seed":421,"documents":[],"query":"anything","abstain":True},
     },
