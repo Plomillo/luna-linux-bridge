@@ -10,6 +10,10 @@ on:
       - .github/workflows/c05-uf-plan-materialization.yml
   workflow_dispatch:
 
+concurrency:
+  group: c05-uf-plan-materialization-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   actions: read
   contents: write
@@ -30,6 +34,12 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Install bounded UF M01 runtime and test runner
+        run: python -m pip install --disable-pip-version-check "numpy==2.5.5" "pytest>=8,<9"
+
+      - name: Run UF plan-materializer regression tests
+        run: python -m pytest -q UNIVERSAL_TECHNOLOGY_FACTORY/tests/test_c05_uf_plan_materialization.py
 
       - name: Resolve exact C05 PR #205 source revision and validation run
         id: c05
