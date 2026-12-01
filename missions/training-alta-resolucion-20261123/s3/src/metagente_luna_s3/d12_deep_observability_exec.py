@@ -10,6 +10,7 @@ import time
 import tempfile
 import tracemalloc
 import uuid
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 
 
@@ -393,7 +394,7 @@ def d12_deep_observability_probe(case_id: str, variant: str, fixture: dict) -> d
     elif number == 596:
         artifact = _postmortem(incomplete=variant == "negative")
     elif number == 597:
-        count = 20 if variant == "negative" else 10 if variant == "boundary" else 0
+        count = 20 if variant == "negative" else 1 if variant == "boundary" else 0
         artifact = _canary(count)
     elif number == 598:
         artifact = _chaos_probe(stop_canary=variant != "negative")
@@ -411,17 +412,25 @@ def d12_deep_observability_probe(case_id: str, variant: str, fixture: dict) -> d
         thread.start()
         worker.set()
         thread.join(timeout=0.2)
+        latency_limit = 10.0
+        packet_loss_limit = 1.0
+        latency_met = latency_ms <= latency_limit
+        packet_met = packet["loss_percent"] <= packet_loss_limit
         artifact = {
             "latency_injected": variant != "negative",
             "latency_ms": latency_ms,
+            "latency_limit_ms": latency_limit,
+            "latency_slo_met": latency_met,
             "packet_loss_percent": packet["loss_percent"],
+            "packet_loss_limit_percent": packet_loss_limit,
+            "packet_loss_slo_met": packet_met,
             "worker_removed": True,
             "worker_stopped": not thread.is_alive(),
             "cpu_work": cpu,
             "packet_evidence": packet,
-            "all_three_detected": variant != "negative" and packet["loss_percent"] == 5.0 and not thread.is_alive(),
-            "service_slo_met": variant != "negative",
-            "service_declared_noncompliant": variant == "negative",
+            "all_three_detected": variant != "negative" and latency_ms > latency_limit and packet["loss_percent"] > packet_loss_limit and not thread.is_alive(),
+            "service_slo_met": latency_met and packet_met,
+            "service_declared_noncompliant": not (latency_met and packet_met),
         }
 
     payload = _encode(artifact)
