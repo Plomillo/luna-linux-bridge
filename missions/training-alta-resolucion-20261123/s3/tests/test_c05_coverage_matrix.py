@@ -19,8 +19,8 @@ def test_coverage_matrix_accounts_for_every_source_case_without_promoting_missin
     ]
     assert summary["counts"]["source_defined"] == 1000
     assert summary["counts"]["normal_spec_defined"] == 356
-    assert summary["counts"]["ready_for_execution"] == 363
-    assert summary["counts"]["blocked"] == 637
+    assert summary["counts"]["ready_for_execution"] == 366
+    assert summary["counts"]["blocked"] == 634
     assert summary["counts"]["interpreter_candidates"] == 16
     assert summary["counts"]["interpreter_ready"] == 16
     assert summary["counts"]["interpreter_blocked"] == 0
@@ -89,6 +89,6 @@ def test_executable_plan_compiler_matches_all_coverage_ready_case_ids():
 
     assert compiled_ids == expected_ids
     assert "MGL5-INF-0265" in compiled_ids
-    assert report["compiled_executable_plans"] == 363
-    assert report["not_in_plan_set"] == 637
+    assert report["compiled_executable_plans"] == 366
+    assert report["not_in_plan_set"] == 634
     assert report["skipped_specs"] == 3

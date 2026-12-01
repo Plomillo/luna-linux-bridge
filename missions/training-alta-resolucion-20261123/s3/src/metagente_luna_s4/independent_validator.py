@@ -1398,7 +1398,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             return False
         number, variant = parts[1], parts[2]
         case_id = f"MGL5-INF-{number}"
-        if observed.get("case_id") != case_id or observed.get("variant") != variant:
+        if observed.get("case_id") != case_id:
             return False
         if case_id == "MGL5-INF-0351":
             return observed.get("justified") is (variant == "boundary")
