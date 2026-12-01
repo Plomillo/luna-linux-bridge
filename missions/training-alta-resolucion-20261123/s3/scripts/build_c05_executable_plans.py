@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 from metagente_luna_s3.registry import REGISTRY
+from metagente_luna_s4.apk_batch import CASES as APK_CASES
 from metagente_luna_s4.batch2 import CASES as BATCH2
 from metagente_luna_s4.batch3 import CASES as BATCH3
 from metagente_luna_s4.batch4 import CASES as BATCH4
@@ -15,6 +16,7 @@ from metagente_luna_s4.batch5 import CASES as BATCH5
 from metagente_luna_s4.batch6 import CASES as BATCH6, OPERATIONS as BATCH6_OPERATIONS
 from metagente_luna_s3.interpret import interpret
 from metagente_luna_s4.controls import CONTROLS, _build as build_controls
+from metagente_luna_s4.independent_validator import d11_independent_dispatch_ready, d12_runtime_dispatch_ready
 from metagente_luna_s4.d01_batch import CASES as D01
 from metagente_luna_s4.d03_batch import CASES as D03
 from metagente_luna_s4.d03_engineering_batch import CASES as D03_ENGINEERING
@@ -27,6 +29,8 @@ from metagente_luna_s4.d06_http_batch import CASES as D06_HTTP
 from metagente_luna_s4.d06_tcp_batch import CASES as D06_TCP
 from metagente_luna_s4.d06_tls_batch import CASES as D06_TLS
 from metagente_luna_s4.d10_git_batch import CASES as D10_GIT
+from metagente_luna_s4.d11_orchestration_batch import CASES as D11_ORCHESTRATION
+from metagente_luna_s4.d12_observability_runtime_batch import CASES as D12_RUNTIME
 from metagente_luna_s4.d07_database_batch import CASES as D07_DATABASE
 from metagente_luna_s4.d08_batch import CASES as D08_SECURITY
 from metagente_luna_s4.d09_ml_batch import CASES as D09_ML
@@ -35,7 +39,7 @@ from metagente_luna_s4.d09_ml_batch import CASES as D09_ML
 ROOT = Path(__file__).resolve().parents[4]
 SOURCE_PATH = ROOT / "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
 CONTROL_PATH = Path(__file__).resolve().parents[1] / "src" / "metagente_luna_s4" / "controls.py"
-CASE_SPECS = D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6 + D03 + D03_ENGINEERING + D04_COMPILER + D04_BACKEND + D04_RUNTIME + D05 + D06_DNS + D10_GIT + D06_HTTP + D06_TCP + D06_TLS + D07_DATABASE + D08_SECURITY + D09_ML
+CASE_SPECS = APK_CASES + D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6 + D03 + D03_ENGINEERING + D04_COMPILER + D04_BACKEND + D04_RUNTIME + D05 + D06_DNS + D10_GIT + D06_HTTP + D06_TCP + D06_TLS + D07_DATABASE + D08_SECURITY + D09_ML + D11_ORCHESTRATION + D12_RUNTIME
 
 def _source_record(case_id: str, source: bytes, text: str, lines: list[bytes]) -> tuple[dict, str]:
     match = re.search(rf"(?m)^\[{re.escape(case_id)}\].*?(?=^\[MGL5-INF-|\Z)", text, re.S)
@@ -106,6 +110,8 @@ def compile_plans() -> tuple[list[dict], dict]:
     lines = source.splitlines(keepends=True)
     control_lines = CONTROL_PATH.read_text(encoding="utf-8").splitlines()
     build_controls()
+    d11_dispatch_ready = d11_independent_dispatch_ready()
+    d12_dispatch_ready = d12_runtime_dispatch_ready()
     normal_by_id = {}
     for spec in CASE_SPECS:
         case_id = spec.get("case_id")
@@ -121,6 +127,11 @@ def compile_plans() -> tuple[list[dict], dict]:
         controls = CONTROLS.get(case_id, {})
         if set(controls) != {"negative", "boundary"}:
             skipped.append({"case_id": case_id, "reason": "BOTH_CONTROLS_NOT_AUTHORED"})
+            continue
+        has_d11_controls = any(control.get("expect", "").startswith("d11-orch-") for control in controls.values())
+        has_d12_controls = any(control.get("expect", "").startswith("d12-observability-") for control in controls.values())
+        if (has_d11_controls and not d11_dispatch_ready) or (has_d12_controls and not d12_dispatch_ready):
+            skipped.append({"case_id": case_id, "reason": "INDEPENDENT_CONTROL_ADJUDICATION_MISSING"})
             continue
         all_specs = [normal, controls["negative"], controls["boundary"]]
         if any(spec.get("capability_id") not in REGISTRY for spec in all_specs):

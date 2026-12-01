@@ -11,8 +11,9 @@ def test_fourth_batch_meets_the_stated_results():
     assert by_id["MGL5-INF-0142"]["bytes_read"] == 0
     assert by_id["MGL5-INF-0142"]["reason"] == "parent-segment"
     assert by_id["MGL5-INF-0411"]["values"] == [1.0, 0.0, -1.0]
-    assert by_id["MGL5-INF-0555"]["completed"] == 100
-    assert by_id["MGL5-INF-0555"]["ids"] == list(range(100))
+    assert by_id["MGL5-INF-0555"]["successful_operations"] == 100
+    assert by_id["MGL5-INF-0555"]["counter_value"] == 100
+    assert by_id["MGL5-INF-0555"]["counter_exact"] is True
     assert by_id["MGL5-INF-0561"]["statuses"].count(200) == 99
     assert by_id["MGL5-INF-0561"]["statuses"].count(500) == 1
     assert by_id["MGL5-INF-0620"]["method"] == "trapezoidal"

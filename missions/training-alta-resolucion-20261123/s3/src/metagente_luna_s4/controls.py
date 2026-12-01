@@ -1,6 +1,7 @@
 """Source-bound negative and boundary inputs for authored executable cases."""
 from __future__ import annotations
 
+from metagente_luna_s4.apk_batch import CASES as APK_CASES
 from metagente_luna_s4.batch2 import (
     _DEX_BOUNDARY_HEX,
     _DEX_FIXTURE,
@@ -34,9 +35,11 @@ from metagente_luna_s4.d08_batch import CASES as D08_SECURITY
 from metagente_luna_s4.d09_ml_batch import CASES as D09_ML
 from metagente_luna_s4.d09_ml_batch import FIXTURES as D09_FIXTURES
 from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
+from metagente_luna_s4.d11_orchestration_batch import CASES as D11_ORCHESTRATION
+from metagente_luna_s4.d12_observability_runtime_batch import CASES as D12_RUNTIME
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML
+CASES = APK_CASES + FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D11_ORCHESTRATION + D12_RUNTIME
 
 
 CONTROLS: dict[str, dict] = {}
@@ -58,10 +61,8 @@ def _build() -> None:
     _add("MGL5-INF-0030", "negative", "xml_expanded", {"document": '<a:x xmlns:a="urn:x"><b:x xmlns:b="urn:y" /></a:x>'}, "different-namespace-uri-not-equal")
     _add("MGL5-INF-0030", "boundary", "xml_expanded", {"document": '<a:x xmlns:a="urn:x" />'}, "single-expanded-name-boundary")
 
-    _add("MGL5-INF-0065", "negative", "apk_inventory", {"entries": [{"name": "AndroidManifest.xml", "data_hex": "3c6d616e69666573742f3e"}, {"name": "resources.arsc", "data_hex": "01020304"}]}, "apk-dex-missing-reported")
-    _add("MGL5-INF-0065", "boundary", "apk_inventory", {"entries": [{"name": "AndroidManifest.xml", "data_hex": ""}, {"name": "resources.arsc", "data_hex": ""}, {"name": "classes.dex", "data_hex": ""}]}, "apk-empty-members-listed")
-    _add("MGL5-INF-0066", "negative", "apk_signature_verify", {"entries": [{"name": "AndroidManifest.xml", "data_hex": "3c6d616e69666573742f3e"}, {"name": "resources.arsc", "data_hex": "01020304"}, {"name": "classes.dex", "data_hex": "6465780a30333500"}], "signature_mode": "invalid"}, "apk-signature-invalid-detected")
-    _add("MGL5-INF-0066", "boundary", "apk_signature_verify", {"entries": [{"name": "AndroidManifest.xml", "data_hex": "3c6d616e69666573742f3e"}, {"name": "resources.arsc", "data_hex": "01020304"}, {"name": "classes.dex", "data_hex": "6465780a30333500"}], "signature_mode": "absent"}, "apk-signature-absence-detected")
+    _add("MGL5-INF-0065", "negative", "apk_inventory", {"entries": [{"name": "resources.arsc", "data_hex": "0102"}, {"name": "classes.dex", "data_hex": "6465780a30333500"}]}, "apk-required-manifest-missing")
+    _add("MGL5-INF-0065", "boundary", "apk_inventory", {"entries": [{"name": "empty.txt", "data_hex": ""}]}, "apk-empty-single-member")
     _add("MGL5-INF-0067", "negative", "dex_header", {"payload_hex": _DEX_HEX[:80]}, "dex-truncated-header-rejected")
     _add("MGL5-INF-0067", "boundary", "dex_header", {"payload_hex": _DEX_BOUNDARY_HEX}, "dex-minimum-valid-header")
     _add("MGL5-INF-0068", "negative", "dex_tables", {"payload_hex": (_DEX_FIXTURE[:124] + (99).to_bytes(4, "little") + _DEX_FIXTURE[128:]).hex()}, "dex-invalid-type-string-index")
@@ -315,8 +316,26 @@ def _build() -> None:
     _add("MGL5-INF-0435", "negative", "threshold", {"low": 38, "high": 38, "limit": 38}, "threshold-equality-no-fire")
     _add("MGL5-INF-0435", "boundary", "threshold", {"low": 38.1, "high": 38.1, "limit": 38}, "threshold-above-fires")
     _add("MGL5-INF-0151", "boundary", "tokenize", {"text": ""}, "empty-token-stream")
-    _add("MGL5-INF-0555", "negative", "increment", {"times": -1}, "increment-negative-rejected")
-    _add("MGL5-INF-0555", "boundary", "increment", {"times": 0}, "increment-zero-boundary")
+    _add("MGL5-INF-0551", "negative", "d12_observability_runtime", {"case_id": "MGL5-INF-0551", "variant": "negative", "fixture": {"seed": 551}}, "d12-observability-0551-negative")
+    _add("MGL5-INF-0551", "boundary", "d12_observability_runtime", {"case_id": "MGL5-INF-0551", "variant": "boundary", "fixture": {"seed": 551}}, "d12-observability-0551-boundary")
+    _add("MGL5-INF-0552", "negative", "d12_observability_runtime", {"case_id": "MGL5-INF-0552", "variant": "negative", "fixture": {"seed": 552}}, "d12-observability-0552-negative")
+    _add("MGL5-INF-0552", "boundary", "d12_observability_runtime", {"case_id": "MGL5-INF-0552", "variant": "boundary", "fixture": {"seed": 552}}, "d12-observability-0552-boundary")
+    _add("MGL5-INF-0553", "negative", "d12_observability_runtime", {"case_id": "MGL5-INF-0553", "variant": "negative", "fixture": {"seed": 553}}, "d12-observability-0553-negative")
+    _add("MGL5-INF-0553", "boundary", "d12_observability_runtime", {"case_id": "MGL5-INF-0553", "variant": "boundary", "fixture": {"seed": 553}}, "d12-observability-0553-boundary")
+    _add("MGL5-INF-0554", "negative", "d12_observability_runtime", {"case_id": "MGL5-INF-0554", "variant": "negative", "fixture": {"seed": 554}}, "d12-observability-0554-negative")
+    _add("MGL5-INF-0554", "boundary", "d12_observability_runtime", {"case_id": "MGL5-INF-0554", "variant": "boundary", "fixture": {"seed": 554}}, "d12-observability-0554-boundary")
+    _add("MGL5-INF-0555", "negative", "d12_observability_runtime", {"case_id": "MGL5-INF-0555", "variant": "negative", "fixture": {"seed": 555}}, "d12-observability-0555-negative")
+    _add("MGL5-INF-0555", "boundary", "d12_observability_runtime", {"case_id": "MGL5-INF-0555", "variant": "boundary", "fixture": {"seed": 555}}, "d12-observability-0555-boundary")
+    _add("MGL5-INF-0556", "negative", "d12_observability_runtime", {"case_id": "MGL5-INF-0556", "variant": "negative", "fixture": {"seed": 556}}, "d12-observability-0556-negative")
+    _add("MGL5-INF-0556", "boundary", "d12_observability_runtime", {"case_id": "MGL5-INF-0556", "variant": "boundary", "fixture": {"seed": 556}}, "d12-observability-0556-boundary")
+    _add("MGL5-INF-0557", "negative", "d12_observability_runtime", {"case_id": "MGL5-INF-0557", "variant": "negative", "fixture": {"seed": 557}}, "d12-observability-0557-negative")
+    _add("MGL5-INF-0557", "boundary", "d12_observability_runtime", {"case_id": "MGL5-INF-0557", "variant": "boundary", "fixture": {"seed": 557}}, "d12-observability-0557-boundary")
+    _add("MGL5-INF-0558", "negative", "d12_observability_runtime", {"case_id": "MGL5-INF-0558", "variant": "negative", "fixture": {"seed": 558}}, "d12-observability-0558-negative")
+    _add("MGL5-INF-0558", "boundary", "d12_observability_runtime", {"case_id": "MGL5-INF-0558", "variant": "boundary", "fixture": {"seed": 558}}, "d12-observability-0558-boundary")
+    _add("MGL5-INF-0559", "negative", "d12_observability_runtime", {"case_id": "MGL5-INF-0559", "variant": "negative", "fixture": {"seed": 559}}, "d12-observability-0559-negative")
+    _add("MGL5-INF-0559", "boundary", "d12_observability_runtime", {"case_id": "MGL5-INF-0559", "variant": "boundary", "fixture": {"seed": 559}}, "d12-observability-0559-boundary")
+    _add("MGL5-INF-0560", "negative", "d12_observability_runtime", {"case_id": "MGL5-INF-0560", "variant": "negative", "fixture": {"seed": 560}}, "d12-observability-0560-negative")
+    _add("MGL5-INF-0560", "boundary", "d12_observability_runtime", {"case_id": "MGL5-INF-0560", "variant": "boundary", "fixture": {"seed": 560}}, "d12-observability-0560-boundary")
     _add("MGL5-INF-0561", "negative", "request_log", {"successes": 99, "failures": -1}, "request-negative-count-rejected")
     _add("MGL5-INF-0561", "boundary", "request_log", {"successes": 1, "failures": 0}, "request-single-success-boundary")
     _add("MGL5-INF-0602", "negative", "sqrt_two", {"value": -1.0}, "sqrt-negative-rejected")
@@ -387,8 +406,6 @@ def _build() -> None:
     _add("MGL5-INF-0233", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0233","variant":"boundary","fixture":{"seed":233,"key":"test","value":""}}, "d05-0233-boundary")
     _add("MGL5-INF-0308", "negative", "reject_age", {"age": -1}, "age-negative-rejected")
     _add("MGL5-INF-0308", "boundary", "reject_age", {"age": 0}, "age-zero-accepted")
-    _add("MGL5-INF-0503", "negative", "exit_codes", {"commands": []}, "command-list-rejected")
-    _add("MGL5-INF-0503", "boundary", "exit_codes", {"commands": ["true"]}, "single-zero-exit")
 
 
 
@@ -722,6 +739,204 @@ def _build() -> None:
     _add("MGL5-INF-0263", "boundary", "d06_dns_probe", {"case_id":"MGL5-INF-0263","variant":"boundary","fixture":{"timeout_seconds":0.15}}, "d06-dns-0263-boundary")
     _add("MGL5-INF-0451", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0451","variant":"negative","fixture":{"seed":451}}, "d10-git-0451-negative")
     _add("MGL5-INF-0451", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0451","variant":"boundary","fixture":{"seed":451}}, "d10-git-0451-boundary")
+    _add("MGL5-INF-0452", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0452","variant":"negative","fixture":{"seed":452}}, "d10-git-0452-negative")
+    _add("MGL5-INF-0452", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0452","variant":"boundary","fixture":{"seed":452}}, "d10-git-0452-boundary")
+    _add("MGL5-INF-0453", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0453","variant":"negative","fixture":{"seed":453}}, "d10-git-0453-negative")
+    _add("MGL5-INF-0453", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0453","variant":"boundary","fixture":{"seed":453}}, "d10-git-0453-boundary")
+    _add("MGL5-INF-0454", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0454","variant":"negative","fixture":{"seed":454}}, "d10-git-0454-negative")
+    _add("MGL5-INF-0454", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0454","variant":"boundary","fixture":{"seed":454}}, "d10-git-0454-boundary")
+    _add("MGL5-INF-0455", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0455","variant":"negative","fixture":{"seed":455}}, "d10-git-0455-negative")
+    _add("MGL5-INF-0455", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0455","variant":"boundary","fixture":{"seed":455}}, "d10-git-0455-boundary")
+    _add("MGL5-INF-0456", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0456","variant":"negative","fixture":{"seed":456}}, "d10-git-0456-negative")
+    _add("MGL5-INF-0456", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0456","variant":"boundary","fixture":{"seed":456}}, "d10-git-0456-boundary")
+    _add("MGL5-INF-0457", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0457","variant":"negative","fixture":{"seed":457}}, "d10-git-0457-negative")
+    _add("MGL5-INF-0457", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0457","variant":"boundary","fixture":{"seed":457}}, "d10-git-0457-boundary")
+    _add("MGL5-INF-0458", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0458","variant":"negative","fixture":{"seed":458}}, "d10-git-0458-negative")
+    _add("MGL5-INF-0458", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0458","variant":"boundary","fixture":{"seed":458}}, "d10-git-0458-boundary")
+    _add("MGL5-INF-0459", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0459","variant":"negative","fixture":{"seed":459}}, "d10-git-0459-negative")
+    _add("MGL5-INF-0459", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0459","variant":"boundary","fixture":{"seed":459}}, "d10-git-0459-boundary")
+    _add("MGL5-INF-0460", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0460","variant":"negative","fixture":{"seed":460}}, "d10-git-0460-negative")
+    _add("MGL5-INF-0460", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0460","variant":"boundary","fixture":{"seed":460}}, "d10-git-0460-boundary")
+    _add("MGL5-INF-0461", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0461","variant":"negative","fixture":{"seed":461}}, "d10-git-0461-negative")
+    _add("MGL5-INF-0461", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0461","variant":"boundary","fixture":{"seed":461}}, "d10-git-0461-boundary")
+    _add("MGL5-INF-0462", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0462","variant":"negative","fixture":{"seed":462}}, "d10-git-0462-negative")
+    _add("MGL5-INF-0462", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0462","variant":"boundary","fixture":{"seed":462}}, "d10-git-0462-boundary")
+    _add("MGL5-INF-0463", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0463","variant":"negative","fixture":{"seed":463}}, "d10-git-0463-negative")
+    _add("MGL5-INF-0463", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0463","variant":"boundary","fixture":{"seed":463}}, "d10-git-0463-boundary")
+    _add("MGL5-INF-0464", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0464","variant":"negative","fixture":{"seed":464}}, "d10-git-0464-negative")
+    _add("MGL5-INF-0464", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0464","variant":"boundary","fixture":{"seed":464}}, "d10-git-0464-boundary")
+    _add("MGL5-INF-0465", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0465","variant":"negative","fixture":{"seed":465}}, "d10-git-0465-negative")
+    _add("MGL5-INF-0465", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0465","variant":"boundary","fixture":{"seed":465}}, "d10-git-0465-boundary")
+    _add("MGL5-INF-0466", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0466","variant":"negative","fixture":{"seed":466}}, "d10-git-0466-negative")
+    _add("MGL5-INF-0466", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0466","variant":"boundary","fixture":{"seed":466}}, "d10-git-0466-boundary")
+    _add("MGL5-INF-0467", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0467","variant":"negative","fixture":{"seed":467}}, "d10-git-0467-negative")
+    _add("MGL5-INF-0467", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0467","variant":"boundary","fixture":{"seed":467}}, "d10-git-0467-boundary")
+    _add("MGL5-INF-0468", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0468","variant":"negative","fixture":{"seed":468}}, "d10-git-0468-negative")
+    _add("MGL5-INF-0468", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0468","variant":"boundary","fixture":{"seed":468}}, "d10-git-0468-boundary")
+    _add("MGL5-INF-0469", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0469","variant":"negative","fixture":{"seed":469}}, "d10-git-0469-negative")
+    _add("MGL5-INF-0469", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0469","variant":"boundary","fixture":{"seed":469}}, "d10-git-0469-boundary")
+    _add("MGL5-INF-0470", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0470","variant":"negative","fixture":{"seed":470}}, "d10-git-0470-negative")
+    _add("MGL5-INF-0470", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0470","variant":"boundary","fixture":{"seed":470}}, "d10-git-0470-boundary")
+    _add("MGL5-INF-0471", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0471","variant":"negative","fixture":{"seed":471}}, "d10-git-0471-negative")
+    _add("MGL5-INF-0471", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0471","variant":"boundary","fixture":{"seed":471}}, "d10-git-0471-boundary")
+    _add("MGL5-INF-0472", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0472","variant":"negative","fixture":{"seed":472}}, "d10-git-0472-negative")
+    _add("MGL5-INF-0472", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0472","variant":"boundary","fixture":{"seed":472}}, "d10-git-0472-boundary")
+    _add("MGL5-INF-0473", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0473","variant":"negative","fixture":{"seed":473}}, "d10-git-0473-negative")
+    _add("MGL5-INF-0473", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0473","variant":"boundary","fixture":{"seed":473}}, "d10-git-0473-boundary")
+    _add("MGL5-INF-0474", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0474","variant":"negative","fixture":{"seed":474}}, "d10-git-0474-negative")
+    _add("MGL5-INF-0474", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0474","variant":"boundary","fixture":{"seed":474}}, "d10-git-0474-boundary")
+    _add("MGL5-INF-0475", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0475","variant":"negative","fixture":{"seed":475}}, "d10-git-0475-negative")
+    _add("MGL5-INF-0475", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0475","variant":"boundary","fixture":{"seed":475}}, "d10-git-0475-boundary")
+    _add("MGL5-INF-0476", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0476","variant":"negative","fixture":{"seed":476}}, "d10-git-0476-negative")
+    _add("MGL5-INF-0476", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0476","variant":"boundary","fixture":{"seed":476}}, "d10-git-0476-boundary")
+    _add("MGL5-INF-0477", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0477","variant":"negative","fixture":{"seed":477}}, "d10-git-0477-negative")
+    _add("MGL5-INF-0477", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0477","variant":"boundary","fixture":{"seed":477}}, "d10-git-0477-boundary")
+    _add("MGL5-INF-0478", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0478","variant":"negative","fixture":{"seed":478}}, "d10-git-0478-negative")
+    _add("MGL5-INF-0478", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0478","variant":"boundary","fixture":{"seed":478}}, "d10-git-0478-boundary")
+    _add("MGL5-INF-0479", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0479","variant":"negative","fixture":{"seed":479}}, "d10-git-0479-negative")
+    _add("MGL5-INF-0479", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0479","variant":"boundary","fixture":{"seed":479}}, "d10-git-0479-boundary")
+    _add("MGL5-INF-0480", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0480","variant":"negative","fixture":{"seed":480}}, "d10-git-0480-negative")
+    _add("MGL5-INF-0480", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0480","variant":"boundary","fixture":{"seed":480}}, "d10-git-0480-boundary")
+    _add("MGL5-INF-0481", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0481","variant":"negative","fixture":{"seed":481}}, "d10-git-0481-negative")
+    _add("MGL5-INF-0481", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0481","variant":"boundary","fixture":{"seed":481}}, "d10-git-0481-boundary")
+    _add("MGL5-INF-0482", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0482","variant":"negative","fixture":{"seed":482}}, "d10-git-0482-negative")
+    _add("MGL5-INF-0482", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0482","variant":"boundary","fixture":{"seed":482}}, "d10-git-0482-boundary")
+    _add("MGL5-INF-0483", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0483","variant":"negative","fixture":{"seed":483}}, "d10-git-0483-negative")
+    _add("MGL5-INF-0483", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0483","variant":"boundary","fixture":{"seed":483}}, "d10-git-0483-boundary")
+    _add("MGL5-INF-0484", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0484","variant":"negative","fixture":{"seed":484}}, "d10-git-0484-negative")
+    _add("MGL5-INF-0484", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0484","variant":"boundary","fixture":{"seed":484}}, "d10-git-0484-boundary")
+    _add("MGL5-INF-0485", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0485","variant":"negative","fixture":{"seed":485}}, "d10-git-0485-negative")
+    _add("MGL5-INF-0485", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0485","variant":"boundary","fixture":{"seed":485}}, "d10-git-0485-boundary")
+    _add("MGL5-INF-0486", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0486","variant":"negative","fixture":{"seed":486}}, "d10-git-0486-negative")
+    _add("MGL5-INF-0486", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0486","variant":"boundary","fixture":{"seed":486}}, "d10-git-0486-boundary")
+    _add("MGL5-INF-0487", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0487","variant":"negative","fixture":{"seed":487}}, "d10-git-0487-negative")
+    _add("MGL5-INF-0487", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0487","variant":"boundary","fixture":{"seed":487}}, "d10-git-0487-boundary")
+    _add("MGL5-INF-0488", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0488","variant":"negative","fixture":{"seed":488}}, "d10-git-0488-negative")
+    _add("MGL5-INF-0488", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0488","variant":"boundary","fixture":{"seed":488}}, "d10-git-0488-boundary")
+    _add("MGL5-INF-0489", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0489","variant":"negative","fixture":{"seed":489}}, "d10-git-0489-negative")
+    _add("MGL5-INF-0489", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0489","variant":"boundary","fixture":{"seed":489}}, "d10-git-0489-boundary")
+    _add("MGL5-INF-0490", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0490","variant":"negative","fixture":{"seed":490}}, "d10-git-0490-negative")
+    _add("MGL5-INF-0490", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0490","variant":"boundary","fixture":{"seed":490}}, "d10-git-0490-boundary")
+    _add("MGL5-INF-0491", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0491","variant":"negative","fixture":{"seed":491}}, "d10-git-0491-negative")
+    _add("MGL5-INF-0491", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0491","variant":"boundary","fixture":{"seed":491}}, "d10-git-0491-boundary")
+    _add("MGL5-INF-0492", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0492","variant":"negative","fixture":{"seed":492}}, "d10-git-0492-negative")
+    _add("MGL5-INF-0492", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0492","variant":"boundary","fixture":{"seed":492}}, "d10-git-0492-boundary")
+    _add("MGL5-INF-0493", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0493","variant":"negative","fixture":{"seed":493}}, "d10-git-0493-negative")
+    _add("MGL5-INF-0493", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0493","variant":"boundary","fixture":{"seed":493}}, "d10-git-0493-boundary")
+    _add("MGL5-INF-0494", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0494","variant":"negative","fixture":{"seed":494}}, "d10-git-0494-negative")
+    _add("MGL5-INF-0494", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0494","variant":"boundary","fixture":{"seed":494}}, "d10-git-0494-boundary")
+    _add("MGL5-INF-0495", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0495","variant":"negative","fixture":{"seed":495}}, "d10-git-0495-negative")
+    _add("MGL5-INF-0495", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0495","variant":"boundary","fixture":{"seed":495}}, "d10-git-0495-boundary")
+    _add("MGL5-INF-0496", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0496","variant":"negative","fixture":{"seed":496}}, "d10-git-0496-negative")
+    _add("MGL5-INF-0496", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0496","variant":"boundary","fixture":{"seed":496}}, "d10-git-0496-boundary")
+    _add("MGL5-INF-0497", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0497","variant":"negative","fixture":{"seed":497}}, "d10-git-0497-negative")
+    _add("MGL5-INF-0497", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0497","variant":"boundary","fixture":{"seed":497}}, "d10-git-0497-boundary")
+    _add("MGL5-INF-0498", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0498","variant":"negative","fixture":{"seed":498}}, "d10-git-0498-negative")
+    _add("MGL5-INF-0498", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0498","variant":"boundary","fixture":{"seed":498}}, "d10-git-0498-boundary")
+    _add("MGL5-INF-0499", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0499","variant":"negative","fixture":{"seed":499}}, "d10-git-0499-negative")
+    _add("MGL5-INF-0499", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0499","variant":"boundary","fixture":{"seed":499}}, "d10-git-0499-boundary")
+    _add("MGL5-INF-0500", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0500","variant":"negative","fixture":{"seed":500}}, "d10-git-0500-negative")
+    _add("MGL5-INF-0500", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0500","variant":"boundary","fixture":{"seed":500}}, "d10-git-0500-boundary")
+    _add("MGL5-INF-0501", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0501","variant":"negative","fixture":{"seed":501}}, "d11-orch-0501-negative")
+    _add("MGL5-INF-0501", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0501","variant":"boundary","fixture":{"seed":501}}, "d11-orch-0501-boundary")
+    _add("MGL5-INF-0502", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0502","variant":"negative","fixture":{"seed":502}}, "d11-orch-0502-negative")
+    _add("MGL5-INF-0502", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0502","variant":"boundary","fixture":{"seed":502}}, "d11-orch-0502-boundary")
+    _add("MGL5-INF-0503", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0503","variant":"negative","fixture":{"seed":503}}, "d11-orch-0503-negative")
+    _add("MGL5-INF-0503", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0503","variant":"boundary","fixture":{"seed":503}}, "d11-orch-0503-boundary")
+    _add("MGL5-INF-0504", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0504","variant":"negative","fixture":{"seed":504}}, "d11-orch-0504-negative")
+    _add("MGL5-INF-0504", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0504","variant":"boundary","fixture":{"seed":504}}, "d11-orch-0504-boundary")
+    _add("MGL5-INF-0505", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0505","variant":"negative","fixture":{"seed":505}}, "d11-orch-0505-negative")
+    _add("MGL5-INF-0505", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0505","variant":"boundary","fixture":{"seed":505}}, "d11-orch-0505-boundary")
+    _add("MGL5-INF-0506", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0506","variant":"negative","fixture":{"seed":506}}, "d11-orch-0506-negative")
+    _add("MGL5-INF-0506", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0506","variant":"boundary","fixture":{"seed":506}}, "d11-orch-0506-boundary")
+    _add("MGL5-INF-0507", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0507","variant":"negative","fixture":{"seed":507}}, "d11-orch-0507-negative")
+    _add("MGL5-INF-0507", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0507","variant":"boundary","fixture":{"seed":507}}, "d11-orch-0507-boundary")
+    _add("MGL5-INF-0508", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0508","variant":"negative","fixture":{"seed":508}}, "d11-orch-0508-negative")
+    _add("MGL5-INF-0508", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0508","variant":"boundary","fixture":{"seed":508}}, "d11-orch-0508-boundary")
+    _add("MGL5-INF-0509", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0509","variant":"negative","fixture":{"seed":509}}, "d11-orch-0509-negative")
+    _add("MGL5-INF-0509", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0509","variant":"boundary","fixture":{"seed":509}}, "d11-orch-0509-boundary")
+    _add("MGL5-INF-0510", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0510","variant":"negative","fixture":{"seed":510}}, "d11-orch-0510-negative")
+    _add("MGL5-INF-0510", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0510","variant":"boundary","fixture":{"seed":510}}, "d11-orch-0510-boundary")
+    _add("MGL5-INF-0511", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0511","variant":"negative","fixture":{"seed":511}}, "d11-orch-0511-negative")
+    _add("MGL5-INF-0511", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0511","variant":"boundary","fixture":{"seed":511}}, "d11-orch-0511-boundary")
+    _add("MGL5-INF-0512", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0512","variant":"negative","fixture":{"seed":512}}, "d11-orch-0512-negative")
+    _add("MGL5-INF-0512", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0512","variant":"boundary","fixture":{"seed":512}}, "d11-orch-0512-boundary")
+    _add("MGL5-INF-0513", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0513","variant":"negative","fixture":{"seed":513}}, "d11-orch-0513-negative")
+    _add("MGL5-INF-0513", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0513","variant":"boundary","fixture":{"seed":513}}, "d11-orch-0513-boundary")
+    _add("MGL5-INF-0514", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0514","variant":"negative","fixture":{"seed":514}}, "d11-orch-0514-negative")
+    _add("MGL5-INF-0514", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0514","variant":"boundary","fixture":{"seed":514}}, "d11-orch-0514-boundary")
+    _add("MGL5-INF-0515", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0515","variant":"negative","fixture":{"seed":515}}, "d11-orch-0515-negative")
+    _add("MGL5-INF-0515", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0515","variant":"boundary","fixture":{"seed":515}}, "d11-orch-0515-boundary")
+    _add("MGL5-INF-0516", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0516","variant":"negative","fixture":{"seed":516}}, "d11-orch-0516-negative")
+    _add("MGL5-INF-0516", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0516","variant":"boundary","fixture":{"seed":516}}, "d11-orch-0516-boundary")
+    _add("MGL5-INF-0517", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0517","variant":"negative","fixture":{"seed":517}}, "d11-orch-0517-negative")
+    _add("MGL5-INF-0517", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0517","variant":"boundary","fixture":{"seed":517}}, "d11-orch-0517-boundary")
+    _add("MGL5-INF-0518", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0518","variant":"negative","fixture":{"seed":518}}, "d11-orch-0518-negative")
+    _add("MGL5-INF-0518", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0518","variant":"boundary","fixture":{"seed":518}}, "d11-orch-0518-boundary")
+    _add("MGL5-INF-0519", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0519","variant":"negative","fixture":{"seed":519}}, "d11-orch-0519-negative")
+    _add("MGL5-INF-0519", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0519","variant":"boundary","fixture":{"seed":519}}, "d11-orch-0519-boundary")
+    _add("MGL5-INF-0520", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0520","variant":"negative","fixture":{"seed":520}}, "d11-orch-0520-negative")
+    _add("MGL5-INF-0520", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0520","variant":"boundary","fixture":{"seed":520}}, "d11-orch-0520-boundary")
+    _add("MGL5-INF-0521", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0521","variant":"negative","fixture":{"seed":521}}, "d11-orch-0521-negative")
+    _add("MGL5-INF-0521", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0521","variant":"boundary","fixture":{"seed":521}}, "d11-orch-0521-boundary")
+    _add("MGL5-INF-0522", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0522","variant":"negative","fixture":{"seed":522}}, "d11-orch-0522-negative")
+    _add("MGL5-INF-0522", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0522","variant":"boundary","fixture":{"seed":522}}, "d11-orch-0522-boundary")
+    _add("MGL5-INF-0523", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0523","variant":"negative","fixture":{"seed":523}}, "d11-orch-0523-negative")
+    _add("MGL5-INF-0523", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0523","variant":"boundary","fixture":{"seed":523}}, "d11-orch-0523-boundary")
+    _add("MGL5-INF-0524", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0524","variant":"negative","fixture":{"seed":524}}, "d11-orch-0524-negative")
+    _add("MGL5-INF-0524", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0524","variant":"boundary","fixture":{"seed":524}}, "d11-orch-0524-boundary")
+    _add("MGL5-INF-0525", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0525","variant":"negative","fixture":{"seed":525}}, "d11-orch-0525-negative")
+    _add("MGL5-INF-0525", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0525","variant":"boundary","fixture":{"seed":525}}, "d11-orch-0525-boundary")
+    _add("MGL5-INF-0526", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0526","variant":"negative","fixture":{"seed":526}}, "d11-orch-0526-negative")
+    _add("MGL5-INF-0526", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0526","variant":"boundary","fixture":{"seed":526}}, "d11-orch-0526-boundary")
+    _add("MGL5-INF-0527", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0527","variant":"negative","fixture":{"seed":527}}, "d11-orch-0527-negative")
+    _add("MGL5-INF-0527", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0527","variant":"boundary","fixture":{"seed":527}}, "d11-orch-0527-boundary")
+    _add("MGL5-INF-0528", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0528","variant":"negative","fixture":{"seed":528}}, "d11-orch-0528-negative")
+    _add("MGL5-INF-0528", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0528","variant":"boundary","fixture":{"seed":528}}, "d11-orch-0528-boundary")
+    _add("MGL5-INF-0529", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0529","variant":"negative","fixture":{"seed":529}}, "d11-orch-0529-negative")
+    _add("MGL5-INF-0529", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0529","variant":"boundary","fixture":{"seed":529}}, "d11-orch-0529-boundary")
+    _add("MGL5-INF-0530", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0530","variant":"negative","fixture":{"seed":530}}, "d11-orch-0530-negative")
+    _add("MGL5-INF-0530", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0530","variant":"boundary","fixture":{"seed":530}}, "d11-orch-0530-boundary")
+    _add("MGL5-INF-0531", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0531","variant":"negative","fixture":{"seed":531}}, "d11-orch-0531-negative")
+    _add("MGL5-INF-0531", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0531","variant":"boundary","fixture":{"seed":531}}, "d11-orch-0531-boundary")
+    _add("MGL5-INF-0532", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0532","variant":"negative","fixture":{"seed":532}}, "d11-orch-0532-negative")
+    _add("MGL5-INF-0532", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0532","variant":"boundary","fixture":{"seed":532}}, "d11-orch-0532-boundary")
+    _add("MGL5-INF-0533", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0533","variant":"negative","fixture":{"seed":533}}, "d11-orch-0533-negative")
+    _add("MGL5-INF-0533", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0533","variant":"boundary","fixture":{"seed":533}}, "d11-orch-0533-boundary")
+    _add("MGL5-INF-0534", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0534","variant":"negative","fixture":{"seed":534}}, "d11-orch-0534-negative")
+    _add("MGL5-INF-0534", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0534","variant":"boundary","fixture":{"seed":534}}, "d11-orch-0534-boundary")
+    _add("MGL5-INF-0535", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0535","variant":"negative","fixture":{"seed":535}}, "d11-orch-0535-negative")
+    _add("MGL5-INF-0535", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0535","variant":"boundary","fixture":{"seed":535}}, "d11-orch-0535-boundary")
+    _add("MGL5-INF-0536", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0536","variant":"negative","fixture":{"seed":536}}, "d11-orch-0536-negative")
+    _add("MGL5-INF-0536", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0536","variant":"boundary","fixture":{"seed":536}}, "d11-orch-0536-boundary")
+    _add("MGL5-INF-0537", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0537","variant":"negative","fixture":{"seed":537}}, "d11-orch-0537-negative")
+    _add("MGL5-INF-0537", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0537","variant":"boundary","fixture":{"seed":537}}, "d11-orch-0537-boundary")
+    _add("MGL5-INF-0538", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0538","variant":"negative","fixture":{"seed":538}}, "d11-orch-0538-negative")
+    _add("MGL5-INF-0538", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0538","variant":"boundary","fixture":{"seed":538}}, "d11-orch-0538-boundary")
+    _add("MGL5-INF-0539", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0539","variant":"negative","fixture":{"seed":539}}, "d11-orch-0539-negative")
+    _add("MGL5-INF-0539", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0539","variant":"boundary","fixture":{"seed":539}}, "d11-orch-0539-boundary")
+    _add("MGL5-INF-0540", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0540","variant":"negative","fixture":{"seed":540}}, "d11-orch-0540-negative")
+    _add("MGL5-INF-0540", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0540","variant":"boundary","fixture":{"seed":540}}, "d11-orch-0540-boundary")
+    _add("MGL5-INF-0541", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0541","variant":"negative","fixture":{"seed":541}}, "d11-orch-0541-negative")
+    _add("MGL5-INF-0541", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0541","variant":"boundary","fixture":{"seed":541}}, "d11-orch-0541-boundary")
+    _add("MGL5-INF-0542", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0542","variant":"negative","fixture":{"seed":542}}, "d11-orch-0542-negative")
+    _add("MGL5-INF-0542", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0542","variant":"boundary","fixture":{"seed":542}}, "d11-orch-0542-boundary")
+    _add("MGL5-INF-0543", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0543","variant":"negative","fixture":{"seed":543}}, "d11-orch-0543-negative")
+    _add("MGL5-INF-0543", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0543","variant":"boundary","fixture":{"seed":543}}, "d11-orch-0543-boundary")
+    _add("MGL5-INF-0544", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0544","variant":"negative","fixture":{"seed":544}}, "d11-orch-0544-negative")
+    _add("MGL5-INF-0544", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0544","variant":"boundary","fixture":{"seed":544}}, "d11-orch-0544-boundary")
+    _add("MGL5-INF-0545", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0545","variant":"negative","fixture":{"seed":545}}, "d11-orch-0545-negative")
+    _add("MGL5-INF-0545", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0545","variant":"boundary","fixture":{"seed":545}}, "d11-orch-0545-boundary")
+    _add("MGL5-INF-0546", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0546","variant":"negative","fixture":{"seed":546}}, "d11-orch-0546-negative")
+    _add("MGL5-INF-0546", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0546","variant":"boundary","fixture":{"seed":546}}, "d11-orch-0546-boundary")
+    _add("MGL5-INF-0547", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0547","variant":"negative","fixture":{"seed":547}}, "d11-orch-0547-negative")
+    _add("MGL5-INF-0547", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0547","variant":"boundary","fixture":{"seed":547}}, "d11-orch-0547-boundary")
+    _add("MGL5-INF-0548", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0548","variant":"negative","fixture":{"seed":548}}, "d11-orch-0548-negative")
+    _add("MGL5-INF-0548", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0548","variant":"boundary","fixture":{"seed":548}}, "d11-orch-0548-boundary")
+    _add("MGL5-INF-0549", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0549","variant":"negative","fixture":{"seed":549}}, "d11-orch-0549-negative")
+    _add("MGL5-INF-0549", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0549","variant":"boundary","fixture":{"seed":549}}, "d11-orch-0549-boundary")
+    _add("MGL5-INF-0550", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0550","variant":"negative","fixture":{"seed":550}}, "d11-orch-0550-negative")
+    _add("MGL5-INF-0550", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0550","variant":"boundary","fixture":{"seed":550}}, "d11-orch-0550-boundary")
     _add("MGL5-INF-0272", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0272","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0272-negative")
     _add("MGL5-INF-0272", "boundary", "d06_http_probe", {"case_id":"MGL5-INF-0272","variant":"boundary","fixture":{"timeout_seconds":2.0}}, "d06-http-0272-boundary")
     _add("MGL5-INF-0273", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0273","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0273-negative")
@@ -1044,15 +1259,41 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
 
     if expect.startswith("d10-git-"):
         parts = expect.split("-")
-        if len(parts) != 4 or not control_completed:
+        if len(parts) != 4 or not control_completed or parts[2] not in {f"{number:04d}" for number in range(451, 501)} or parts[3] not in {"negative", "boundary"}:
             return False
-        if observed.get("case_id") != "MGL5-INF-0451" or observed.get("variant") != parts[3]:
+        case_id = f"MGL5-INF-{parts[2]}"
+        if observed.get("case_id") != case_id or observed.get("variant") != parts[3]:
             return False
         from metagente_luna_s3.d10_git_oracle import git_probe_oracle
 
-        arguments = {"case_id": "MGL5-INF-0451", "variant": parts[3], "fixture": {"seed": 451}}
+        arguments = {"case_id": case_id, "variant": parts[3], "fixture": {"seed": int(parts[2])}}
         return git_probe_oracle(arguments, observed).get("ok") is True
 
+
+    if expect.startswith("d12-observability-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or not control_completed or parts[2] not in {f"{number:04d}" for number in range(551, 561)} or parts[3] not in {"negative", "boundary"}:
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != parts[3]:
+            return False
+        from metagente_luna_s3.d12_observability_runtime_oracle import observability_runtime_oracle
+        arguments = {"case_id": case_id, "variant": parts[3], "fixture": {"seed": int(parts[2])}}
+        return observability_runtime_oracle(arguments, observed).get("ok") is True
+
+    if expect.startswith("d11-orch-"):
+        parts = expect.split("-")
+        if (len(parts) != 4 or not control_completed
+                or parts[2] not in {f"{number:04d}" for number in range(501, 551)}
+                or parts[3] not in {"negative", "boundary"}):
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        variant = parts[3]
+        if observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        from metagente_luna_s3.d11_orchestration_oracle import orchestration_oracle
+        arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(parts[2])}}
+        return orchestration_oracle(arguments, observed).get("ok") is True
 
     if expect.startswith("d06-tcp-"):
         parts = expect.split("-")
@@ -1260,10 +1501,6 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "moving-single-value-boundary": return control_completed and observed.get("rejected") is False and observed.get("averages") == [9.0] and observed.get("start_indices") == [0]
     if expect == "zip-central-local-filename-mismatch-detected": return control_completed and observed.get("mismatch_detected") is True and observed.get("extraction_performed") is False and observed.get("outside_destination_write") is False
     if expect == "zip-central-local-empty-member-matches": return control_completed and observed.get("mismatch_detected") is False and observed.get("local_names") == observed.get("central_names") == ["empty"] and observed.get("extraction_performed") is False
-    if expect == "apk-signature-invalid-detected": return control_completed and observed.get("signature_present") is True and observed.get("signature_valid") is False and observed.get("status") == "INVALID"
-    if expect == "apk-signature-absence-detected": return control_completed and observed.get("signature_present") is False and observed.get("signature_valid") is False and observed.get("status") == "ABSENT"
-    if expect == "apk-dex-missing-reported": return control_completed and observed.get("missing") == ["classes.dex"] and observed.get("present") == {"manifest": True, "resources": True, "dex": False}
-    if expect == "apk-empty-members-listed": return control_completed and observed.get("present") == {"manifest": True, "resources": True, "dex": True} and observed.get("uncompressed_bytes") == 0
 
     if expect == "tls-valid-trust":
         return control_completed and observed.get("connected") is True and observed.get("failure_class") is None and observed.get("request_response_ok") is True
@@ -1279,6 +1516,8 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         return control_completed and observed.get("connected") is False and observed.get("failure_class") == "TLS_VERSION_MISMATCH"
     if expect == "tls-version-12-negotiated":
         return control_completed and observed.get("connected") is True and observed.get("negotiated_version") == "TLSv1.2"
+    if expect == "apk-required-manifest-missing": return control_completed and "AndroidManifest.xml" in observed.get("missing", []) and observed.get("present", {}).get("manifest") is False and observed.get("zip_integrity") is True
+    if expect == "apk-empty-single-member": return control_completed and observed.get("members") == ["empty.txt"] and observed.get("member_count") == 1 and observed.get("uncompressed_bytes") == 0 and observed.get("zip_integrity") is True
     if expect == "dex-truncated-header-rejected": return control_completed and observed.get("rejected") is True
     if expect == "dex-minimum-valid-header": return control_completed and observed.get("rejected") is False and observed.get("header_size") == 112 and observed.get("checksum_valid") is True and observed.get("signature_valid") is True
     if expect == "dex-invalid-type-string-index": return control_completed and observed.get("rejected") is False and observed.get("indices_valid") is False

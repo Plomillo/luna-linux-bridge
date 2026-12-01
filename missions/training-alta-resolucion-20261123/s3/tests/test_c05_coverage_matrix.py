@@ -12,22 +12,52 @@ SPEC.loader.exec_module(coverage)
 
 def test_coverage_matrix_accounts_for_every_source_case_without_promoting_missing_plans():
     rows, summary = coverage.build()
+    by_id = {row["CASE_ID"]: row for row in rows}
 
     assert len(rows) == 1000
     assert [row["CASE_ID"] for row in rows] == [
         f"MGL5-INF-{number:04d}" for number in range(1, 1001)
     ]
     assert summary["counts"]["source_defined"] == 1000
-    assert summary["counts"]["normal_spec_defined"] == 404
-    assert summary["counts"]["ready_for_execution"] == 404
-    assert summary["counts"]["blocked"] == 596
+    ready = summary["counts"]["ready_for_execution"]
+    blocked = summary["counts"]["blocked"]
+    assert summary["counts"]["normal_spec_defined"] == ready + summary["counts"]["normal_spec_incomplete"]
+    assert ready + blocked == summary["counts"]["source_defined"] == 1000
     assert summary["counts"]["interpreter_candidates"] == 16
     assert summary["counts"]["interpreter_ready"] == 16
     assert summary["counts"]["interpreter_blocked"] == 0
     assert summary["counts"]["interpreter_registered"] == 16
-    assert summary["counts"]["no_normal_spec_and_no_interpreter_candidate"] == 596
-    assert summary["counts"]["normal_spec_incomplete"] == 0
+    assert summary["counts"]["no_normal_spec_and_no_interpreter_candidate"] == blocked - summary["counts"]["normal_spec_incomplete"]
+    assert summary["counts"]["normal_spec_incomplete"] == 1
+    assert summary["counts"]["independent_control_adjudication_missing"] == 0
     assert summary["certification"] == "NOT_PASSED"
+    assert summary["duplicate_case_ids"] == []
+    assert summary["counts"]["ready_for_execution"] == 510
+    assert summary["counts"]["blocked"] == 490
+    assert by_id["MGL5-INF-0555"]["normal_spec_defined"] is True
+    assert by_id["MGL5-INF-0555"]["normal_capability"] == "d12_observability_runtime"
+    assert by_id["MGL5-INF-0555"]["ready_for_execution"] is True
+    assert by_id["MGL5-INF-0561"]["normal_spec_defined"] is True
+    assert by_id["MGL5-INF-0561"]["normal_capability"] == "request_log"
+    assert by_id["MGL5-INF-0561"]["ready_for_execution"] is True
+    for number in range(551, 561):
+        case_id = f"MGL5-INF-{number:04d}"
+        assert by_id[case_id]["normal_capability"] == "d12_observability_runtime"
+        assert by_id[case_id]["normal_spec_defined"] is True
+        assert by_id[case_id]["ready_for_execution"] is True
+    assert by_id["MGL5-INF-0562"]["normal_spec_defined"] is False
+    assert by_id["MGL5-INF-0562"]["ready_for_execution"] is False
+    assert by_id["MGL5-INF-0503"]["normal_capability"] == "d11_orchestration_probe"
+    assert by_id["MGL5-INF-0503"]["ready_for_execution"] is True
+    assert "INDEPENDENT_CONTROL_ADJUDICATION_MISSING" not in by_id["MGL5-INF-0503"]["blockers"]
+    assert by_id["MGL5-INF-0065"]["source_defined"] is True
+    assert by_id["MGL5-INF-0065"]["normal_spec_defined"] is True
+    assert by_id["MGL5-INF-0065"]["ready_for_execution"] is True
+    assert by_id["MGL5-INF-0066"]["normal_spec_defined"] is True
+    assert by_id["MGL5-INF-0066"]["ready_for_execution"] is False
+    assert "NORMAL_CAPABILITY_UNREGISTERED" in by_id["MGL5-INF-0066"]["blockers"]
+    assert "NEGATIVE_CONTROL_MISSING" in by_id["MGL5-INF-0066"]["blockers"]
+    assert "BOUNDARY_CONTROL_MISSING" in by_id["MGL5-INF-0066"]["blockers"]
 
 
 def test_coverage_matrix_identifies_missing_plan_and_control_reasons():
@@ -67,7 +97,7 @@ def test_coverage_matrix_identifies_missing_plan_and_control_reasons():
     assert by_id["MGL5-INF-0106"]["interpreter_status"] == "READY"
     assert by_id["MGL5-INF-0106"]["ready_for_execution"] is True
     assert "INTERPRETER_CANDIDATE_NOT_READY" not in by_id["MGL5-INF-0106"]["blockers"]
-    assert summary["blocker_counts"]["NORMAL_EXECUTION_SPEC_MISSING"] == 596
+    assert summary["blocker_counts"]["NORMAL_EXECUTION_SPEC_MISSING"] == summary["counts"]["blocked"] - summary["counts"]["normal_spec_incomplete"]
 
 
 def test_require_complete_gate_fails_closed_for_incomplete_population(monkeypatch):
@@ -89,6 +119,8 @@ def test_executable_plan_compiler_matches_all_coverage_ready_case_ids():
 
     assert compiled_ids == expected_ids
     assert "MGL5-INF-0265" in compiled_ids
-    assert report["compiled_executable_plans"] == 404
-    assert report["not_in_plan_set"] == 596
-    assert report["skipped_specs"] == 0
+    assert report["compiled_executable_plans"] == len(expected_ids)
+    assert report["not_in_plan_set"] == 1000 - len(expected_ids)
+    rows, _ = coverage.build()
+    expected_skipped = sum(row["normal_spec_defined"] and not row["ready_for_execution"] for row in rows)
+    assert report["skipped_specs"] == expected_skipped

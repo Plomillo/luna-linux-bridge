@@ -25,7 +25,6 @@ CASES = [
     {"case_id": "MGL5-INF-0256", "capability_id": "mask_bits", "arguments": {"mask": "255.0.255.0"}},
     {"case_id": "MGL5-INF-0308", "capability_id": "reject_age", "arguments": {}},
     {"case_id": "MGL5-INF-0141", "capability_id": "parameterized_name", "arguments": {}},
-    {"case_id": "MGL5-INF-0503", "capability_id": "exit_codes", "arguments": {}},
     {"case_id": "MGL5-INF-0602", "capability_id": "sqrt_two", "arguments": {"value": 2.0}},
     {"case_id": "MGL5-INF-0607", "capability_id": "compensated_sum", "arguments": {"start": 1.0, "increment": 1e-8, "count": 100000}},
     {"case_id": "MGL5-INF-0616", "capability_id": "newton_root", "arguments": {"initial": 1.0, "target": 2.0}},

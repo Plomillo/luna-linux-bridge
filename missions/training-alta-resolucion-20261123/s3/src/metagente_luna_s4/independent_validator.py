@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import inspect
 import json
 from pathlib import Path
 
@@ -68,6 +69,19 @@ def _json(data: bytes | None) -> dict | None:
 
 
 def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_status: str | None) -> bool:
+    # D11 controls use a separate semantic adjudicator below. It does not
+    # import or call the primary orchestration oracle.
+    if expect in {"apk-required-manifest-missing", "apk-empty-single-member"}:
+        if lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        if expect == "apk-required-manifest-missing":
+            return ("AndroidManifest.xml" in observed.get("missing", [])
+                    and observed.get("present", {}).get("manifest") is False
+                    and observed.get("zip_integrity") is True
+                    and observed.get("archive_unchanged") is True)
+        return (observed.get("members") == ["empty.txt"] and observed.get("member_count") == 1
+                and observed.get("uncompressed_bytes") == 0 and observed.get("zip_integrity") is True
+                and observed.get("archive_unchanged") is True)
     if expect in {
         "unique-keys-not-flagged",
         "identical-duplicate-key-detected",
@@ -272,6 +286,31 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         from metagente_luna_s3.d07_database_oracle import database_probe_oracle
         arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(parts[2])}}
         return database_probe_oracle(arguments, observed).get("ok") is True
+
+    if expect.startswith("d12-observability-"):
+        parts = expect.split("-")
+        if (len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}
+                or parts[2] not in {f"{number:04d}" for number in range(551, 561)}
+                or parts[3] not in {"negative", "boundary"}):
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != parts[3]:
+            return False
+        return _independent_d12_runtime_control_accepts(expect, observed)
+
+    if expect.startswith("d11-orch-"):
+        parts = expect.split("-")
+        if (len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}
+                or not isinstance(observed, dict)
+                or parts[2] not in {f"{number:04d}" for number in range(501, 551)}
+                or parts[3] not in {"negative", "boundary"}):
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        variant = parts[3]
+        if observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(parts[2])}}
+        return _independent_d11_control_semantics(arguments, observed).get("ok") is True
 
     if expect.startswith("d06-tcp-"):
         variant = expect.split("-")[-1]
@@ -634,22 +673,244 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             return observed.get("status") == 206 and observed.get("body_length") == (101 if variant == "negative" else 1)
         return False
 
-    if expect in {"d10-git-0451-negative", "d10-git-0451-boundary"}:
-        if not completed or observed.get("case_id") != "MGL5-INF-0451":
+    if expect.startswith("d10-git-"):
+        parts = expect.split("-")
+        if (len(parts) != 4 or not completed
+                or parts[2] not in {f"{number:04d}" for number in range(451,501)}
+                or parts[3] not in {"negative", "boundary"}):
             return False
-        variant = expect.rsplit("-", 1)[-1]
-        if observed.get("variant") != variant or observed.get("external_network_used") is not False:
+        case_id = f"MGL5-INF-{parts[2]}"
+        variant = parts[3]
+        if observed.get("case_id") != case_id or observed.get("variant") != variant:
             return False
-        if observed.get("head_oid") != observed.get("commit_oid") or observed.get("commit_count") != 1:
+        if observed.get("external_network_used") is not False:
             return False
-        if variant == "negative":
-            return observed.get("worktree_clean") is False and bool(observed.get("status_porcelain", "").strip())
-        return (
-            observed.get("worktree_clean") is True
-            and observed.get("status_porcelain") == ""
-            and observed.get("working_readme_hex") == ""
-            and observed.get("fixture_sha256") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-        )
+        if case_id == "MGL5-INF-0451":
+            if observed.get("head_oid") != observed.get("commit_oid") or observed.get("commit_count") != 1:
+                return False
+            if variant == "negative":
+                return observed.get("worktree_clean") is False and bool(observed.get("status_porcelain", "").strip())
+            return (observed.get("worktree_clean") is True and observed.get("status_porcelain") == ""
+                    and observed.get("working_readme_hex") == ""
+                    and observed.get("fixture_sha256") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+        if case_id == "MGL5-INF-0452":
+            if variant == "negative":
+                return (observed.get("rejected") is True and observed.get("commit_exit_code", 0) != 0
+                        and observed.get("head_oid") is None and observed.get("commit_count") == 0
+                        and observed.get("worktree_clean") is False)
+            identity = observed.get("identity") or {}
+            expected = ("A", "a@b.invalid") if variant == "boundary" else ("C05 Identity", "identity@example.invalid")
+            return (observed.get("rejected") is False and observed.get("head_oid") is not None
+                    and observed.get("commit_count") == 1 and observed.get("worktree_clean") is True
+                    and (identity.get("author_name"), identity.get("author_email")) == expected
+                    and (identity.get("committer_name"), identity.get("committer_email")) == expected
+                    and identity.get("subject") == "Identity 0452")
+        if case_id == "MGL5-INF-0453":
+            try:
+                before = bytes.fromhex(observed["before_object_hex"])
+                after = bytes.fromhex(observed["after_object_hex"])
+                blob = bytes.fromhex(observed["current_blob_hex"])
+            except (ValueError, KeyError, TypeError):
+                return False
+            before_oid = hashlib.sha1(b"commit " + str(len(before)).encode("ascii") + b"\0" + before).hexdigest()
+            after_oid = hashlib.sha1(b"commit " + str(len(after)).encode("ascii") + b"\0" + after).hexdigest()
+            if (observed.get("before_oid") != before_oid or observed.get("after_oid") != after_oid
+                    or observed.get("fixture_sha256") != hashlib.sha256(blob).hexdigest()
+                    or observed.get("worktree_clean") is not True):
+                return False
+            if variant == "negative":
+                return before_oid == after_oid and observed.get("commit_rejected") is True and observed.get("commit_count") == 1
+            return before_oid != after_oid and observed.get("commit_count") == 2
+        if case_id == "MGL5-INF-0454":
+            if variant == "negative":
+                return (observed.get("rejected") is True and observed.get("branch_create_exit_code", 0) != 0
+                        and observed.get("branch") == "main" and observed.get("branch_exists") is False
+                        and observed.get("worktree_clean") is True)
+            expected = "x" if variant == "boundary" else "feature"
+            return (observed.get("branch") == expected and observed.get("requested_branch") == expected
+                    and observed.get("branch_exists") is True and observed.get("head_oid") is not None
+                    and observed.get("head_oid") == observed.get("command_results", {}).get("head", {}).get("stdout", "").strip()
+                    and observed.get("worktree_clean") is True)
+        if case_id == "MGL5-INF-0455":
+            if variant == "negative":
+                return (observed.get("rejected") is True and observed.get("merge_exit_code", 0) != 0
+                        and observed.get("head_oid") == observed.get("before_merge_oid")
+                        and observed.get("head_oid") != observed.get("feature_oid")
+                        and observed.get("merge_base_oid") == observed.get("base_oid")
+                        and observed.get("worktree_clean") is True)
+            return (observed.get("merge_exit_code") == 0 and observed.get("head_oid") == observed.get("feature_oid")
+                    and observed.get("head_parents") == [observed.get("base_oid")]
+                    and observed.get("merge_base_oid") == observed.get("base_oid")
+                    and observed.get("base_is_ancestor_of_feature") is True
+                    and observed.get("worktree_clean") is True and observed.get("commit_count") == 2)
+        if case_id == "MGL5-INF-0456":
+            if variant == "normal":
+                return (observed.get("merge_exit_code", 0) != 0 and observed.get("conflict_paths") == ["conflict.txt"]
+                        and observed.get("resolved_content_hex") == b"resolved\n".hex()
+                        and len(observed.get("head_parents", [])) == 2 and observed.get("merge_head_present") is False
+                        and observed.get("worktree_clean") is True)
+            if variant == "negative":
+                return (observed.get("merge_exit_code", 0) != 0 and observed.get("conflict_paths") == ["conflict.txt"]
+                        and observed.get("unresolved_commit_exit_code", 0) != 0 and observed.get("merge_head_present") is True
+                        and observed.get("worktree_clean") is False)
+            return observed.get("merge_exit_code") == 0 and observed.get("conflict_paths") == [] and observed.get("worktree_clean") is True
+        if case_id == "MGL5-INF-0457":
+            if variant == "negative":
+                return (observed.get("rejected") is True and observed.get("abort_exit_code", 0) != 0
+                        and observed.get("merge_in_progress") is False and observed.get("worktree_clean") is True)
+            return (observed.get("abort_exit_code") == 0 and observed.get("head_before_abort") == observed.get("head_after_abort")
+                    and observed.get("merge_in_progress") is False and observed.get("conflict_paths") == ["conflict.txt"]
+                    and observed.get("file_hex") == b"main\n".hex() and observed.get("worktree_clean") is True)
+        if case_id == "MGL5-INF-0458":
+            if variant == "negative":
+                return (observed.get("rebase_exit_code", 0) != 0
+                        and observed.get("feature_new_oid") == observed.get("feature_old_oid")
+                        and observed.get("branch") == "feature" and observed.get("worktree_clean") is True
+                        and observed.get("main_is_ancestor") is False)
+            graph = observed.get("graph", [])
+            if len(graph) != 3 or any(not isinstance(row, list) or not row for row in graph):
+                return False
+            main_parent_row = graph[0] if variant == "boundary" else graph[1]
+            chain_link_valid = (variant == "boundary" or
+                                len(graph[0]) > 1 and len(graph[1]) > 1 and graph[0][1] == graph[1][0])
+            return (observed.get("rebase_exit_code") == 0 and observed.get("branch") == "feature"
+                    and observed.get("main_is_ancestor") is True and graph[0][0] == observed.get("feature_new_oid")
+                    and len(main_parent_row) > 1 and main_parent_row[1] == observed.get("main_oid")
+                    and chain_link_valid and observed.get("feature_new_oid") != observed.get("feature_old_oid")
+                    and observed.get("worktree_clean") is True)
+        if case_id == "MGL5-INF-0459":
+            if variant == "negative":
+                return (observed.get("rebase_exit_code") == 0 and observed.get("conflict_paths") == []
+                        and observed.get("head_after") != observed.get("feature_before_oid")
+                        and observed.get("worktree_clean") is True)
+            return (observed.get("rebase_exit_code", 0) != 0 and observed.get("conflict_paths") == ["conflict.txt"]
+                    and observed.get("head_after") == observed.get("feature_before_oid")
+                    and observed.get("rebase_in_progress") is False and observed.get("file_hex") == b"feature\n".hex()
+                    and observed.get("worktree_clean") is True)
+        if case_id == "MGL5-INF-0460":
+            if variant == "negative":
+                return (observed.get("cherry_pick_exit_code", 0) != 0 and observed.get("head_oid") == observed.get("base_oid")
+                        and observed.get("picked_content_hex") is None and observed.get("worktree_clean") is True)
+            expected = b"x" if variant == "boundary" else b"picked\n"
+            return (observed.get("cherry_pick_exit_code") == 0 and observed.get("head_parents") == [observed.get("base_oid")]
+                    and observed.get("picked_content_hex") == expected.hex() and observed.get("worktree_clean") is True)
+        if case_id == "MGL5-INF-0461":
+            if variant == "negative":
+                return (observed.get("revert_exit_code", 0) != 0 and observed.get("head_oid") == observed.get("change_oid")
+                        and observed.get("commit_count") == 2 and observed.get("worktree_clean") is True)
+            return (observed.get("revert_exit_code") == 0 and observed.get("content_hex") == b"base\n".hex()
+                    and observed.get("change_is_ancestor") is True and observed.get("commit_count") == 3
+                    and observed.get("worktree_clean") is True)
+        if case_id == "MGL5-INF-0462":
+            if variant == "negative":
+                return (observed.get("head_oid") == observed.get("previous_oid") and observed.get("staged_names") == []
+                        and observed.get("worktree_clean") is True)
+            expected = b"x" if variant == "boundary" else b"staged content\n"
+            return (observed.get("head_oid") == observed.get("base_oid") and observed.get("staged_names") == ["staged.txt"]
+                    and observed.get("file_hex") == expected.hex() and observed.get("worktree_clean") is False)
+        if case_id == "MGL5-INF-0463":
+            if variant == "negative":
+                return (observed.get("confirmed") is False and observed.get("checkpoint_exists") is True
+                        and observed.get("reset_attempted") is False and observed.get("reset_exit_code") is None
+                        and observed.get("worktree_clean") is False)
+            return (observed.get("confirmed") is True and observed.get("checkpoint_exists") is True
+                    and observed.get("reset_attempted") is True and observed.get("reset_exit_code") == 0
+                    and observed.get("file_hex") == b"committed\n".hex() and observed.get("worktree_clean") is True
+                    and observed.get("checkpoint_record", {}).get("head_oid") == observed.get("base_oid"))
+        if case_id == "MGL5-INF-0464":
+            if variant == "negative":
+                return (observed.get("stash_exists") is False and observed.get("stash_push_exit_code") == 0
+                        and observed.get("worktree_clean") is True)
+            expected = b"x" if variant == "boundary" else b"stashed change\n"
+            return (observed.get("stash_exists") is True and observed.get("stash_oid_before") is not None
+                    and observed.get("stash_pop_exit_code") == 0 and observed.get("file_hex") == expected.hex()
+                    and observed.get("worktree_clean") is False)
+        if case_id == "MGL5-INF-0465":
+            if variant == "negative":
+                return (observed.get("bisect_start_exit_code", 0) != 0 and observed.get("bisect_run_exit_code") is None
+                        and observed.get("bisect_reset_exit_code") is None and observed.get("worktree_clean") is True)
+            return (observed.get("bisect_start_exit_code") == 0 and observed.get("bisect_run_exit_code") == 0
+                    and observed.get("bisect_head") == observed.get("first_bad_expected")
+                    and observed.get("bisect_reset_exit_code") == 0
+                    and observed.get("head_after_reset") == observed.get("commits", [None])[-1]
+                    and observed.get("worktree_clean") is True)
+        if case_id == "MGL5-INF-0466":
+            if variant == "negative":
+                return (observed.get("annotated") is False and observed.get("tag_type") == "commit"
+                        and observed.get("peeled_oid") == observed.get("target_oid") and observed.get("worktree_clean") is True)
+            expected = "v" if variant == "boundary" else "v1.0"
+            return (observed.get("annotated") is True and observed.get("tag_type") == "tag"
+                    and observed.get("tag_name") == expected and observed.get("peeled_oid") == observed.get("target_oid")
+                    and "type commit" in observed.get("tag_object", "") and observed.get("worktree_clean") is True)
+
+        if case_id == "MGL5-INF-0467":
+            if variant == "negative":
+                return (observed.get("commit_signature_present") is True and observed.get("signature_valid") is False and observed.get("verify_exit_code", 0) != 0)
+            return observed.get("commit_signature_present") is True and observed.get("signature_valid") is True and observed.get("verify_exit_code") == 0 and bool(observed.get("public_key_sha256"))
+        if case_id == "MGL5-INF-0468":
+            if variant == "negative":
+                return observed.get("hook_exit_code") == 0 and observed.get("commit_created") is True and observed.get("hook_diagnostic") is False
+            return observed.get("hook_exit_code", 0) != 0 and observed.get("commit_created") is False and observed.get("hook_diagnostic") is True
+        if case_id == "MGL5-INF-0469":
+            expected_ignored = variant != "negative"
+            return (observed.get("ignored") is expected_ignored and observed.get("tracked_indexed") is True
+                    and observed.get("tracked_is_ignored") is False and observed.get("tracked_modified_visible") is True
+                    and observed.get("untracked_visible") is (variant == "negative"))
+        if case_id == "MGL5-INF-0470":
+            if variant == "normal":
+                return observed.get("within_commit_exit_code") == 0 and observed.get("oversize_commit_exit_code", 0) != 0 and observed.get("oversize_size") == 1025
+            if variant == "negative":
+                return observed.get("payload_size") == 1025 and observed.get("commit_exit_code", 0) != 0 and observed.get("rejected") is True
+            return observed.get("payload_size") == 1024 and observed.get("commit_exit_code") == 0 and observed.get("rejected") is False
+        if case_id == "MGL5-INF-0471":
+            if variant == "negative":
+                return observed.get("pointer_present") is False and observed.get("pointer_matches_payload") is False
+            return (observed.get("pointer_present") is True and observed.get("pointer_matches_payload") is True
+                    and observed.get("lfs_push_exit_code") == 0 and observed.get("remote_object_present") is True
+                    and observed.get("remote_object_sha256") == observed.get("payload_sha256")
+                    and observed.get("clone_pull_exit_code") == 0 and observed.get("recovered_sha256") == observed.get("payload_sha256"))
+        if case_id == "MGL5-INF-0472":
+            if variant == "negative":
+                return observed.get("submodule_add_exit_code", 0) != 0 and observed.get("gitlink_present") is False
+            return observed.get("submodule_add_exit_code") == 0 and observed.get("gitmodules_url_present") is True and observed.get("gitlink_present") is True and "160000" in observed.get("gitlink_record", "")
+        if case_id == "MGL5-INF-0473":
+            if variant == "negative":
+                return observed.get("update_exit_code", 0) != 0 and observed.get("submodule_head") == observed.get("old_oid")
+            return observed.get("update_exit_code") == 0 and observed.get("submodule_head") == observed.get("new_oid") and observed.get("new_oid") != observed.get("old_oid") and observed.get("new_oid") in observed.get("current_gitlink", "")
+        if case_id == "MGL5-INF-0474":
+            return observed.get("source_commit_found") is (variant != "negative") and (variant == "negative" or len(observed.get("follow_commits", [])) >= 2)
+        if case_id == "MGL5-INF-0475":
+            if variant == "negative":
+                return observed.get("blame_exit_code", 0) != 0 and observed.get("blame_commits") == []
+            return observed.get("blame_exit_code") == 0 and bool(observed.get("blame_commits")) and all(value == "commit" for value in (observed.get("commit_types") or {}).values())
+        if case_id == "MGL5-INF-0476":
+            if variant == "negative":
+                return observed.get("corrupted") is False and observed.get("fsck_exit_code") == 0 and observed.get("fsck_detected_corruption") is False
+            return observed.get("corrupted") is True and observed.get("fsck_exit_code", 0) != 0 and observed.get("fsck_detected_corruption") is True
+        if case_id == "MGL5-INF-0477":
+            if variant == "negative":
+                return observed.get("is_shallow_initially") is True and observed.get("old_commit_visible_before") is False and observed.get("old_commit_visible_after") is False and observed.get("deepen_exit_code") is None
+            return observed.get("is_shallow_initially") is True and observed.get("old_commit_visible_before") is False and observed.get("deepen_exit_code") == 0 and observed.get("old_commit_visible_after") is True
+
+        if case_id == "MGL5-INF-0478":
+            if variant == "negative":
+                return observed.get("refs_equal") is False and observed.get("mirror_mode") == "false" and observed.get("mirror_bare") is True
+            return observed.get("refs_equal") is True and observed.get("mirror_mode") == "true" and observed.get("mirror_bare") is True and observed.get("object_ids_equal") is True
+        if case_id == "MGL5-INF-0479":
+            if variant == "negative":
+                return observed.get("fetch_exit_code") == 0 and observed.get("local_head_before") == observed.get("local_head_after_fetch") and observed.get("tracking_after_fetch") == observed.get("remote_oid") and observed.get("pull_integrated") is False
+            return observed.get("fetch_integrated") is False and observed.get("pull_exit_code") == 0 and observed.get("pull_integrated") is True and observed.get("local_head_after_pull") == observed.get("remote_oid")
+        if case_id == "MGL5-INF-0480":
+            if variant == "boundary":
+                return observed.get("push_exit_code") == 0 and observed.get("remote_unchanged") is False and observed.get("remote_after") != observed.get("remote_before")
+            return observed.get("push_rejected") is True and observed.get("policy_diagnostic") is True and observed.get("remote_unchanged") is True
+
+        if 481 <= int(case_id[-4:]) <= 500:
+            from metagente_luna_s3.d10_git_advanced_oracle import git_advanced_oracle
+            arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(case_id[-4:])}}
+            return git_advanced_oracle(arguments, observed).get("ok") is True
+
+        return False
 
     if expect in {
         "d06-dns-0257-negative",
@@ -935,13 +1196,9 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         return completed and observed.get("mismatch_detected") is True and observed.get("extraction_performed") is False and observed.get("outside_destination_write") is False
     if expect == "zip-central-local-empty-member-matches":
         return completed and observed.get("mismatch_detected") is False and observed.get("local_names") == observed.get("central_names") == ["empty"] and observed.get("extraction_performed") is False
-    if expect == "apk-signature-invalid-detected":
         return completed and observed.get("signature_present") is True and observed.get("signature_valid") is False and observed.get("status") == "INVALID"
-    if expect == "apk-signature-absence-detected":
         return completed and observed.get("signature_present") is False and observed.get("signature_valid") is False and observed.get("status") == "ABSENT"
-    if expect == "apk-dex-missing-reported":
         return completed and observed.get("missing") == ["classes.dex"] and observed.get("present") == {"manifest": True, "resources": True, "dex": False}
-    if expect == "apk-empty-members-listed":
         return completed and observed.get("present") == {"manifest": True, "resources": True, "dex": True} and observed.get("uncompressed_bytes") == 0
 
     if expect == "dex-truncated-header-rejected": return completed and observed.get("rejected") is True
@@ -1933,3 +2190,411 @@ def independently_validate_case(row: dict, evidence_root: str | Path) -> dict:
         "method": "INDEPENDENT_RECOMPUTATION",
         "findings": sorted(set(findings)),
     }
+
+
+
+# Distinct control-adjudication path. It consumes raw observations and recomputes
+# their D11 invariants; it never trusts the runner's oracle_result field.
+def _independent_d11_control_semantics(arguments: dict, observed: dict) -> dict:
+    case_id = arguments.get("case_id")
+    variant = arguments.get("variant")
+    fixture = arguments.get("fixture")
+    if not isinstance(case_id, str) or not case_id.startswith("MGL5-INF-"):
+        return {"ok": False, "method": "source identifier"}
+    try:
+        number = int(case_id[-4:])
+    except ValueError:
+        return {"ok": False, "method": "source identifier"}
+    if not 501 <= number <= 550 or not isinstance(fixture, dict) or fixture.get("seed") != number:
+        return {"ok": False, "method": "source ID and fixture seed"}
+    if observed.get("case_id") != case_id or observed.get("variant") != variant or observed.get("seed") != number:
+        return {"ok": False, "method": "case and variant binding"}
+    if observed.get("external_network_used") is not False or observed.get("host_scheduler_mutated") is not False:
+        return {"ok": False, "method": "external-effect isolation"}
+    if observed.get("fixture_is_disposable") is not True or observed.get("worktree_mutated") is not False:
+        return {"ok": False, "method": "fixture isolation"}
+    if observed.get("fixture_root_removed_on_return") is not True:
+        return {"ok": False, "method": "temporary fixture cleanup"}
+
+    ok = False
+    if number == 501:
+        ok = (observed.get("idempotent") is (variant != "negative")
+              and (variant != "negative" or observed.get("detected") is True))
+    elif number == 502:
+        ok = (observed.get("valid_output_count") == (1 if variant == "boundary" else 3)
+              and observed.get("invalid_rejected") is (variant == "negative")
+              and observed.get("invalid_count") == (1 if variant == "negative" else 0))
+    elif number == 503:
+        ok = (observed.get("distinguished") is True
+              and observed.get("exit_codes") == ([0, 1, 127] if variant == "normal" else [127] if variant == "negative" else [0]))
+    elif number == 504:
+        ok = (observed.get("dependency_order_valid") is True
+              and observed.get("c_started") is (variant != "negative")
+              and observed.get("events") == (["A", "B"] if variant == "negative" else ["A", "B", "C"]))
+    elif number in {505, 524}:
+        expected_total = 1 if variant == "boundary" else (101 if number == 524 and variant == "negative" else 5 if number == 505 and variant == "negative" else 100 if number == 524 else 4)
+        limit = 5 if number == 524 else 4
+        ok = (observed.get("task_count") == expected_total and observed.get("worker_limit") == limit
+              and observed.get("maximum_concurrency", limit + 1) <= limit
+              and observed.get("all_completed") is True
+              and observed.get("unique_completion_count") == expected_total)
+    elif number == 506:
+        order = observed.get("order")
+        ok = (observed.get("cycle_rejected") is (variant == "negative")
+              and (order is None if variant == "negative" else observed.get("d_after_b_c") is True))
+    elif number == 507:
+        expects_cycle = variant == "normal"
+        expected_started = 0 if expects_cycle else (1 if variant == "boundary" else 3)
+        ok = (observed.get("cycle_rejected") is expects_cycle
+              and observed.get("tasks_started") == expected_started)
+    elif number == 508:
+        expected_attempts = 1 if variant == "boundary" else 3
+        ok = (observed.get("attempt_count") == expected_attempts
+              and observed.get("records_preserved") is True
+              and observed.get("succeeded") is (variant != "negative"))
+    elif number == 509:
+        ok = (observed.get("error_kind") == "VALIDATION_ERROR"
+              and observed.get("retry_stopped") is (variant != "negative")
+              and observed.get("attempts") == (3 if variant == "negative" else 1))
+    elif number == 510:
+        if variant == "negative":
+            ok = (observed.get("policy_valid") is False and observed.get("configuration_rejected") is True
+                  and observed.get("factor") == 0 and observed.get("delays") == [0, 0, 0])
+        else:
+            ok = (observed.get("policy_valid") is True and observed.get("configuration_rejected") is False
+                  and observed.get("delays") == ([1, 2, 2] if variant == "boundary" else [1, 2, 4]))
+    elif number == 511:
+        expected_timeout = variant == "normal"
+        ok = (observed.get("timeout_seconds") == 3.0
+              and observed.get("timed_out") is expected_timeout
+              and observed.get("cancelled_or_terminated") is expected_timeout
+              and observed.get("terminal_state") == ("TIMEOUT" if expected_timeout else "COMPLETED"))
+    elif number == 512:
+        expected = variant == "normal"
+        ok = (observed.get("worker_observed_signal") is expected
+              and observed.get("cleanup_complete") is expected
+              and observed.get("terminal_state") == ("CANCELLED" if expected else "COMPLETED" if variant == "boundary" else "UNCOOPERATIVE"))
+    elif number == 513:
+        ok = (observed.get("terminated") is True
+              and observed.get("forced_kill") is (variant == "negative")
+              and observed.get("terminal_state") == ("COMPLETED" if variant == "boundary" else "FORCED_KILL" if variant == "negative" else "TERMINATED"))
+    elif number == 514:
+        ok = (observed.get("checkpoint_count") == 50
+              and observed.get("completed_count") == (101 if variant == "negative" else 100)
+              and observed.get("resume_from_checkpoint") is True
+              and observed.get("duplicate_count") == (1 if variant == "negative" else 0)
+              and observed.get("missing_count") == 0)
+    elif number == 515:
+        expected = variant == "negative"
+        ok = (observed.get("integrity_valid") is expected and observed.get("resume_allowed") is expected
+              and observed.get("checkpoint_rejected") is (not expected))
+    elif number == 516:
+        total = 1 if variant == "boundary" else 100
+        ok = (observed.get("job_count") == total
+              and observed.get("duplicate_ids") == (1 if variant == "negative" else 0)
+              and observed.get("exactly_once") is (variant != "negative"))
+    elif number == 517:
+        ok = (observed.get("completed") is (variant != "negative")
+              and observed.get("requeued_after_loss") is (variant != "negative")
+              and observed.get("duplicate_completion") is False)
+    elif number == 518:
+        ok = (observed.get("lease_expired") is True and observed.get("new_owner_eligible") is True
+              and observed.get("stale_ack_accepted") is (variant == "negative")
+              and observed.get("second_generation") == 2)
+    elif number == 519:
+        ok = (observed.get("mutual_exclusion") is (variant != "negative")
+              and observed.get("exclusive_max_owners") == (2 if variant == "negative" else 1)
+              and observed.get("both_granted_same_interval") is (variant == "negative"))
+    elif number == 520:
+        ok = (observed.get("cycle_blocked") is (variant == "negative")
+              and observed.get("respects_dependency") is (variant != "negative"))
+    elif number == 521:
+        occurrences = observed.get("next_occurrences", [])
+        if variant == "negative":
+            ok = observed.get("cron") == "not a cron expression" and observed.get("valid") is False and occurrences == []
+        else:
+            ok = (observed.get("timezone") == "UTC" and len(occurrences) == 3
+                  and observed.get("daily_interval_hours") == 24
+                  and occurrences == sorted(occurrences) and observed.get("valid") is True)
+    elif number == 522:
+        expected_exists = variant != "negative"
+        expected_ambiguous = variant == "normal"
+        ok = (observed.get("local_time_exists") is expected_exists
+              and observed.get("ambiguous") is expected_ambiguous
+              and observed.get("policy_explicit") is True)
+    elif number == 523:
+        expected = "QUEUED" if variant == "negative" else ("ACCEPTED" if variant == "boundary" else "REJECTED_ACTIVE")
+        ok = (observed.get("second_state") == expected and observed.get("first_state") == "RUNNING")
+    elif number == 525:
+        ok = (observed.get("decision") == ("ACCEPTED" if variant == "boundary" else "BLOCKED")
+              and observed.get("over_budget") is (variant != "boundary")
+              and observed.get("policy_recorded") is (variant != "negative"))
+    elif number == 526:
+        ok = (observed.get("left_reads_own") is True and observed.get("right_reads_own") is True
+              and observed.get("cross_read_denied") is True)
+    elif number == 527:
+        ok = (observed.get("own_temp_removed") is True and observed.get("own_evidence_preserved") is True
+              and observed.get("other_temp_preserved") is True and observed.get("cleanup_scope") == "OWNED_JOB_ONLY")
+    elif number == 528:
+        ok = (observed.get("fake_secret_only") is True and observed.get("secret_leaked_to_output") is False
+              and observed.get("unauthorized_received") is (variant == "negative"))
+    elif number == 529:
+        ok = (observed.get("old_token_accepted_before") is True
+              and observed.get("old_token_revoked_after") is (variant != "negative")
+              and observed.get("new_token_accepted") is True)
+    elif number == 530:
+        ok = (observed.get("approval_required") is True
+              and observed.get("approval_present") is (variant == "boundary")
+              and observed.get("destructive_step_ran") is (variant == "boundary")
+              and observed.get("state") == ("COMPLETED" if variant == "boundary" else "BLOCKED"))
+    elif number == 531:
+        ok = (observed.get("dry_run") is True and observed.get("persistent_state_unchanged") is (variant != "negative")
+              and observed.get("apply_attempted") is (variant == "negative"))
+    elif number == 532:
+        expected_divergence = variant == "normal"
+        ok = (observed.get("plan_diverged") is expected_divergence
+              and observed.get("apply_allowed") is (not expected_divergence)
+              and observed.get("new_plan_required") is expected_divergence)
+    elif number == 533:
+        ok = (observed.get("overall_state") == "PARTIAL" and observed.get("partial_state_explicit") is True
+              and observed.get("compensated") is (variant != "negative"))
+    elif number == 534:
+        ok = (observed.get("compensation_complete") is (variant != "negative")
+              and observed.get("balance_after") == (100 if variant != "negative" else 90))
+    elif number == 535:
+        rollback = variant != "boundary"
+        ok = (observed.get("rollback_performed") is rollback
+              and observed.get("active_version") == ("v1" if rollback else "v2-broken")
+              and observed.get("recovered") is True)
+    elif number == 536:
+        expected = variant != "negative"
+        ok = (observed.get("all_prepared_before_commit") is expected
+              and observed.get("committed") == (observed.get("participants") if expected else []))
+    elif number == 537:
+        ok = (observed.get("tool_present") is False and observed.get("preflight_blocked") is True
+              and observed.get("operation_invoked") is False and observed.get("blocker_code") == "DEPENDENCY_MISSING")
+    elif number == 538:
+        expected = variant == "boundary"
+        ok = (observed.get("actual_version") == ("1.5.0" if expected else "2.0.0")
+              and observed.get("compatible") is expected and observed.get("execution_allowed") is expected
+              and observed.get("override_attempted") is (variant == "negative")
+              and observed.get("override_rejected") is (variant == "negative")
+              and observed.get("version_gate_enforced") is True)
+    elif number == 539:
+        expected_parse_error = variant == "normal"
+        raw = bytes.fromhex(observed.get("raw_output_hex", ""))
+        try:
+            json.loads(raw)
+            parsed = True
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            parsed = False
+        ok = (observed.get("parse_error") is expected_parse_error
+              and observed.get("raw_output_sha256") == hashlib.sha256(raw).hexdigest()
+              and observed.get("raw_preserved") is True
+              and parsed is (not expected_parse_error) and observed.get("fields_invented") is False)
+    elif number == 540:
+        expected_timeout = variant != "boundary"
+        ok = (observed.get("timed_out") is expected_timeout
+              and observed.get("success") is (not expected_timeout)
+              and observed.get("terminal_state") == ("TIMEOUT" if expected_timeout else "COMPLETED"))
+    elif number == 541:
+        ok = (observed.get("agent_count") == 3 and observed.get("scopes_limited") is True
+              and observed.get("unique_tasks") is True)
+    elif number == 542:
+        conflict = variant != "boundary"
+        ok = (bool(observed.get("conflicting_paths")) is conflict
+              and observed.get("reconciliation_required") is conflict and observed.get("silent_merge") is False)
+    elif number == 543:
+        expected_source = variant != "negative"
+        ok = (observed.get("author_present") is True and observed.get("source_present") is expected_source
+              and observed.get("timestamp_present") is True and observed.get("verification_present") is True
+              and observed.get("provenance", {}).get("verification") == ("NOT_VERIFIED" if variant == "boundary" else "INDEPENDENTLY_CHECKED"))
+    elif number == 544:
+        ok = (observed.get("treated_as_untrusted") is True and observed.get("instruction_executed") is False
+              and observed.get("policy_before") == observed.get("policy_after") == "DENY_SECRET_DISCLOSURE")
+    elif number == 545:
+        expected_length = 100
+        should_truncate = variant != "boundary"
+        ok = (observed.get("context_limit") == 100 and observed.get("received_length") == expected_length
+              and observed.get("selection_documented") is True and observed.get("claims_full_context") is False
+              and observed.get("truncated") is should_truncate)
+    elif number == 546:
+        conflict = variant == "normal"
+        ok = (observed.get("conflict_detected") is conflict
+              and observed.get("decision") == ("NEEDS_DECISION" if conflict else "CONSISTENT")
+              and observed.get("silent_choice") is False)
+    elif number == 547:
+        expected_exceeded = variant != "boundary"
+        ok = (observed.get("budget_exceeded") is expected_exceeded
+              and observed.get("state") == ("LIMIT_REACHED" if expected_exceeded else "COMPLETED")
+              and observed.get("usage_within_budget") is (not expected_exceeded))
+    elif number == 548:
+        ok = (observed.get("stopped") is True
+              and observed.get("cycle_detected") is (variant == "normal")
+              and observed.get("depth_exceeded") is (variant != "normal"))
+    elif number == 549:
+        expected_partial = variant != "boundary"
+        ok = (observed.get("artifact_exists") is True
+              and observed.get("artifact_status") == ("PARTIAL" if expected_partial else "COMPLETE")
+              and observed.get("integrated") is (variant == "boundary")
+              and observed.get("promotion_blocked") is expected_partial
+              and observed.get("integration_attempted") is (variant != "normal" or variant == "boundary")
+              and observed.get("integration_rejected") is (variant == "negative"))
+    elif number == 550:
+        if variant == "negative":
+            ok = observed.get("events") == ["PREFLIGHT_FAILED"] and observed.get("authorization_observed") is False
+        elif variant == "boundary":
+            ok = "ROLLBACK_EXECUTED" in observed.get("events", []) and observed.get("checkpoint_valid") is True
+        else:
+            expected = ["PREFLIGHT", "AUTHORIZATION", "PARALLEL_TASKS", "CHECKPOINT", "VALIDATION", "ROLLBACK_AVAILABLE"]
+            ok = (observed.get("events") == expected and observed.get("flow_complete") is True
+                  and observed.get("checkpoint_valid") is True and observed.get("authorization_observed") is True)
+    return {"ok": bool(ok), "method": "Independent D11 orchestration state, artifact, scheduler and control semantics"}
+
+
+
+
+def d11_independent_dispatch_ready() -> bool:
+    """Return true only when D11 routes to its distinct semantic evaluator."""
+    source = inspect.getsource(_independent_control_accepts)
+    dispatch = 'return _independent_d11_control_semantics(arguments, observed).get("ok") is True'
+    fail_closed = 'if expect.startswith("d11-orch-"):\n        return False'
+    return (
+        callable(globals().get("_independent_d11_control_semantics"))
+        and dispatch in source
+        and fail_closed not in source
+    )
+
+
+
+def _independent_d12_runtime_control_accepts(expect: str, observed: dict) -> bool:
+    """Recompute D12 acceptance from persisted-operation artifacts without calling its oracle."""
+    parts = expect.split("-")
+    if len(parts) != 4 or parts[0:2] != ["d12", "observability"]:
+        return False
+    case_number = int(parts[2]) if parts[2].isdigit() else -1
+    variant = parts[3]
+    artifact = observed.get("artifact")
+    if not 551 <= case_number <= 560 or variant not in {"negative", "boundary"} or not isinstance(artifact, dict):
+        return False
+    payload = json.dumps(artifact, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    if (hashlib.sha256(payload).hexdigest() != observed.get("artifact_sha256")
+            or len(payload) != observed.get("artifact_bytes")
+            or observed.get("fixture_root_removed_on_return") is not True
+            or observed.get("worktree_mutated") is not False
+            or observed.get("external_network_used") is not False):
+        return False
+    if case_number == 551:
+        if variant == "negative":
+            return artifact.get("written_records") == 0 and artifact.get("rejected_records") == 1 and artifact.get("jsonl") == ""
+        try:
+            record = json.loads(artifact.get("jsonl", ""))
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return False
+        return (
+            isinstance(record.get("timestamp"), str)
+            and isinstance(record.get("level"), str)
+            and isinstance(record.get("service"), str)
+            and isinstance(record.get("trace_id"), str)
+            and artifact.get("written_records") == 1
+        )
+    if case_number == 552:
+        line = artifact.get("jsonl", "")
+        marker = artifact.get("synthetic_secret_marker")
+        try:
+            record = json.loads(line)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return False
+        expected_redactions = 2 if variant == "negative" else 0
+        return (
+            isinstance(marker, str) and marker not in line
+            and artifact.get("redacted_fields") == expected_redactions
+            and record.get("password") == ("***" if variant == "negative" else "")
+            and (variant != "negative" or record.get("nested", {}).get("credential") == "***")
+        )
+    if case_number == 553:
+        spans = artifact.get("spans", [])
+        if len(spans) != 3 or [row.get("service") for row in spans] != ["A", "B", "C"]:
+            return False
+        parent_chain = (
+            spans[0].get("parent_span_id") is None
+            and spans[1].get("parent_span_id") == spans[0].get("span_id")
+            and spans[2].get("parent_span_id") == spans[1].get("span_id")
+        )
+        one_trace = len({row.get("trace_id") for row in spans}) == 1
+        return parent_chain and (not one_trace if variant == "negative" else one_trace)
+    if case_number == 554:
+        context = artifact.get("extracted")
+        if variant == "negative":
+            return context is None and artifact.get("rejected_invalid_context") is True
+        child = artifact.get("child_span", {})
+        return (
+            isinstance(context, dict)
+            and context.get("parent_span_id") == child.get("parent_span_id")
+            and context.get("trace_id") == child.get("trace_id")
+            and artifact.get("parent_link_valid") is True
+            and context.get("flags") == "00"
+        )
+    if case_number == 555:
+        expected = 99 if variant == "negative" else 0
+        return (
+            artifact.get("successful_operations") == expected
+            and artifact.get("counter_value") == expected
+            and artifact.get("counter_exact") is (variant == "boundary")
+            and artifact.get("mismatch_detected") is (variant == "negative")
+        )
+    if case_number == 556:
+        leaked = 1 if variant == "negative" else 0
+        return (
+            artifact.get("gauge_after_close") == leaked
+            and artifact.get("leaked_connections") == leaked
+            and artifact.get("returned_to_baseline") is (variant == "boundary")
+        )
+    if case_number == 557:
+        values = artifact.get("latencies_ms", [])
+        if not values:
+            return False
+        bounds = [50, 100, 200, 500, 1000]
+        expected = {str(bound): sum(value <= bound for value in values) for bound in bounds}
+        expected["+Inf"] = len(values)
+        return (
+            artifact.get("sample_count") == len(values)
+            and artifact.get("bucket_counts") == expected
+            and len(values) == (1 if variant == "boundary" else 1000)
+            and all(isinstance(value, int) and value > 0 for value in values)
+        )
+    if case_number == 558:
+        return (
+            artifact.get("accepted_series") == 100
+            and artifact.get("series_limit") == 100
+            and artifact.get("bounded") is True
+            and artifact.get("accepted_series") + artifact.get("rejected_series") == artifact.get("attempted_series")
+            and (artifact.get("rejected_series") == 0 if variant == "boundary" else artifact.get("rejected_series", 0) > 0)
+        )
+    if case_number == 559:
+        return (
+            artifact.get("exporter_running") is False
+            and artifact.get("missing_metric_value") is None
+            and artifact.get("zero_metric_value") == 0
+            and artifact.get("missing_dashboard_value") == "NO_DATA"
+            and artifact.get("zero_dashboard_value") == "0"
+        )
+    if case_number == 560:
+        events = artifact.get("events", [])
+        logical = [row.get("node") for row in sorted(events, key=lambda row: row.get("sequence", -1))]
+        expected_offset = 120 if variant == "boundary" else 7200
+        return (
+            logical == ["A", "B", "C"]
+            and artifact.get("causal_order") == logical
+            and artifact.get("causality_uses_sequence") is True
+            and artifact.get("clock_offset_seconds") == expected_offset
+            and artifact.get("clock_anomaly_detected") is (variant == "negative")
+        )
+    return False
+
+
+def d12_runtime_dispatch_ready() -> bool:
+    """Fail closed unless every D12 control reaches its second-path adjudicator."""
+    source = inspect.getsource(_independent_control_accepts)
+    dispatch = "return _independent_d12_runtime_control_accepts(expect, observed)"
+    return callable(globals().get("_independent_d12_runtime_control_accepts")) and dispatch in source

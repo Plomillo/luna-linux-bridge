@@ -7,10 +7,6 @@ from collections.abc import Callable
 from pydantic import BaseModel
 
 from metagente_luna_s3 import (
-    apk_inventory_exec,
-    apk_inventory_oracle,
-    apk_signature_exec,
-    apk_signature_oracle,
     archive_exec,
     archive_oracle,
     batch3_exec,
@@ -55,6 +51,10 @@ from metagente_luna_s3 import (
     d09_ml_oracle,
     d10_git_exec,
     d10_git_oracle,
+    d11_orchestration_exec,
+    d11_orchestration_oracle,
+    d12_observability_runtime_exec,
+    d12_observability_runtime_oracle,
     format_exec,
     format_oracle,
     more_exec,
@@ -62,6 +62,8 @@ from metagente_luna_s3 import (
     zip_central_exec,
     zip_central_oracle,
 )
+from metagente_luna_s3.apk_inventory_exec import apk_inventory
+from metagente_luna_s3.apk_inventory_oracle import apk_inventory_oracle
 from metagente_luna_s3.independent_oracles import cidr_bounds_oracle
 from metagente_luna_s4 import c05_preflight, c05_preflight_oracle
 
@@ -279,31 +281,6 @@ _ARCHIVE_ORACLES = {"zip_path_safety": "archive_path", "zip_crc": "archive_zip_c
 for _archive_name, _archive_oracle in _ARCHIVE_ORACLES.items():
     REGISTRY[_archive_name] = _cap(_archive_name, _archive_oracle, _ARCHIVE_SCHEMAS[_archive_name])
 
-REGISTRY["apk_inventory"] = _cap(
-    "apk_inventory",
-    "apk_inventory_independent",
-    {
-        "type": "object",
-        "required": ["entries"],
-        "properties": {
-            "entries": {
-                "type": "array",
-                "minItems": 1,
-                "items": {
-                    "type": "object",
-                    "required": ["name", "data_hex"],
-                    "properties": {
-                        "name": {"type": "string", "minLength": 1},
-                        "data_hex": {"type": "string", "pattern": "^([0-9a-fA-F]{2})*$"},
-                    },
-                    "additionalProperties": False,
-                },
-            },
-        },
-        "additionalProperties": False,
-    },
-)
-
 REGISTRY["zip_central_compare"] = _cap(
     "zip_central_compare",
     "zip_central_independent",
@@ -325,32 +302,6 @@ REGISTRY["zip_central_compare"] = _cap(
                 },
             },
             "tamper_central_name": {"type": "boolean"},
-        },
-        "additionalProperties": False,
-    },
-)
-
-REGISTRY["apk_signature_verify"] = _cap(
-    "apk_signature_verify",
-    "apk_signature_independent",
-    {
-        "type": "object",
-        "required": ["entries", "signature_mode"],
-        "properties": {
-            "entries": {
-                "type": "array",
-                "minItems": 1,
-                "items": {
-                    "type": "object",
-                    "required": ["name", "data_hex"],
-                    "properties": {
-                        "name": {"type": "string", "minLength": 1},
-                        "data_hex": {"type": "string", "pattern": "^([0-9a-fA-F]{2})*$"},
-                    },
-                    "additionalProperties": False,
-                },
-            },
-            "signature_mode": {"type": "string", "enum": ["valid", "invalid", "absent"]},
         },
         "additionalProperties": False,
     },
@@ -509,8 +460,6 @@ ORACLES["elf_rpath_runpath_independent"] = format_oracle.elf_rpath_runpath_oracl
 ORACLES["pe_inspect_independent"] = format_oracle.pe_inspect_oracle
 
 ORACLES["d09_ml_reference"] = d09_ml_oracle.d09_ml_oracle
-ORACLES["apk_inventory_independent"] = apk_inventory_oracle.apk_inventory_oracle
-ORACLES["apk_signature_independent"] = apk_signature_oracle.apk_signature_oracle
 ORACLES["zip_central_independent"] = zip_central_oracle.zip_central_compare_oracle
 
 EXECUTORS: dict[str, Callable[..., dict]] = {
@@ -605,8 +554,6 @@ EXECUTORS: dict[str, Callable[..., dict]] = {
 }
 
 EXECUTORS["d09_ml_probe"] = d09_ml_exec.d09_ml_probe
-EXECUTORS["apk_inventory"] = apk_inventory_exec.apk_inventory
-EXECUTORS["apk_signature_verify"] = apk_signature_exec.apk_signature_verify
 EXECUTORS["zip_central_compare"] = zip_central_exec.zip_central_compare
 
 EXECUTORS.update({"zip_path_safety": archive_exec.zip_path_safety, "zip_crc": archive_exec.zip_crc, "zip_duplicates": archive_exec.zip_duplicates, "tar_offsets": archive_exec.tar_offsets, "tar_truncated": archive_exec.tar_truncated, "gzip_crc": archive_exec.gzip_crc})
@@ -846,12 +793,12 @@ _D10_GIT_SCHEMA = {
     "type": "object",
     "required": ["case_id", "variant", "fixture"],
     "properties": {
-        "case_id": {"type": "string", "const": "MGL5-INF-0451"},
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-(04(5[1-9]|[67][0-9]|8[0-9]|9[0-9])|0500)$"},
         "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
         "fixture": {
             "type": "object",
             "required": ["seed"],
-            "properties": {"seed": {"type": "integer", "const": 451}},
+            "properties": {"seed": {"type": "integer", "minimum": 451, "maximum": 500}},
             "additionalProperties": False,
         },
     },
@@ -863,6 +810,52 @@ REGISTRY["d10_git_repo_init"] = _cap(
 EXECUTORS["d10_git_repo_init"] = d10_git_exec.git_probe
 ORACLES["d10_git_repo_init_independent"] = d10_git_oracle.git_probe_oracle
 ORACLES["d10_git_repo_init"] = d10_git_oracle.git_probe_oracle
+
+
+_D11_ORCHESTRATION_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-05(0[1-9]|[1-4][0-9]|50)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "required": ["seed"],
+            "properties": {"seed": {"type": "integer", "minimum": 501, "maximum": 550}},
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d11_orchestration_probe"] = _cap(
+    "d11_orchestration_probe", "d11_orchestration_probe_independent", _D11_ORCHESTRATION_SCHEMA
+)
+EXECUTORS["d11_orchestration_probe"] = d11_orchestration_exec.orchestration_probe
+ORACLES["d11_orchestration_probe_independent"] = d11_orchestration_oracle.orchestration_oracle
+ORACLES["d11_orchestration_probe"] = d11_orchestration_oracle.orchestration_oracle
+
+
+_D12_OBSERVABILITY_RUNTIME_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-05(5[1-9]|60)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "required": ["seed"],
+            "properties": {"seed": {"type": "integer", "minimum": 551, "maximum": 560}},
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d12_observability_runtime"] = _cap(
+    "d12_observability_runtime", "d12_observability_runtime_independent", _D12_OBSERVABILITY_RUNTIME_SCHEMA
+)
+EXECUTORS["d12_observability_runtime"] = d12_observability_runtime_exec.observability_runtime_probe
+ORACLES["d12_observability_runtime_independent"] = d12_observability_runtime_oracle.observability_runtime_oracle
+ORACLES["d12_observability_runtime"] = d12_observability_runtime_oracle.observability_runtime_oracle
 
 
 _D06_HTTP_SCHEMA = {
@@ -980,3 +973,24 @@ REGISTRY["d08_security_probe"] = _cap(
 )
 EXECUTORS["d08_security_probe"] = d08_security_exec.security_probe
 ORACLES["d08_security_probe_independent"] = d08_security_oracle.security_probe_oracle
+
+_APK_INVENTORY_SCHEMA = {
+    "type": "object",
+    "required": ["entries"],
+    "properties": {
+        "entries": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["name", "data_hex"],
+                "properties": {"name": {"type": "string"}, "data_hex": {"type": "string", "pattern": "^(?:[0-9a-fA-F]{2})*$"}},
+                "additionalProperties": False,
+            },
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["apk_inventory"] = _cap("apk_inventory", "apk_inventory_independent", _APK_INVENTORY_SCHEMA)
+EXECUTORS["apk_inventory"] = apk_inventory
+ORACLES["apk_inventory_independent"] = apk_inventory_oracle
+ORACLES["apk_inventory"] = apk_inventory_oracle

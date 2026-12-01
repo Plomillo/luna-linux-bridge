@@ -21,9 +21,12 @@ def test_independent_validator_covers_every_authored_control_expectation():
     dynamic_d07 = {item for item in expectations if item.startswith(("d07-db-", "d07-adv-", "d07-store-"))}
     dynamic_d08 = {item for item in expectations if item.startswith("d08-")}
     dynamic_d09 = {item for item in expectations if item.startswith("d09-")}
+    dynamic_d10 = {item for item in expectations if item.startswith("d10-git-")}
+    dynamic_d11 = {item for item in expectations if item.startswith("d11-orch-")}
+    dynamic_d11 = {item for item in expectations if item.startswith("d11-orch-")}
     missing = sorted(
         expectation
-        for expectation in expectations - dynamic_tcp - dynamic_d07 - dynamic_d08 - dynamic_d09
+        for expectation in expectations - dynamic_tcp - dynamic_d07 - dynamic_d08 - dynamic_d09 - dynamic_d10 - dynamic_d11 - dynamic_d11
         if f'"{expectation}"' not in source
     )
     assert not missing, f"independent adjudicator lacks authored expectations: {missing}"
@@ -169,3 +172,19 @@ def test_numerical_fit_and_integrator_controls_are_independently_adjudicated():
     for expect, observed in cases:
         assert _independent_control_accepts(expect, observed, "EXECUTED") is True, expect
         assert _independent_control_accepts(expect, observed, "BLOCKED") is False, expect
+
+
+def test_d11_independent_dispatch_rejects_unbound_observations():
+    _build()
+    expectations = {
+        control["expect"]
+        for case_id, pair in CONTROLS.items()
+        if 501 <= int(case_id[-4:]) <= 550
+        for control in pair.values()
+    }
+    assert len(expectations) == 100
+    from metagente_luna_s4.independent_validator import d11_independent_dispatch_ready
+    assert d11_independent_dispatch_ready() is True
+    assert all(expect.startswith("d11-orch-") for expect in expectations)
+    assert all(_independent_control_accepts(expect, {}, "EXECUTED") is False for expect in expectations)
+    assert all(_independent_control_accepts(expect, {}, "BLOCKED") is False for expect in expectations)
