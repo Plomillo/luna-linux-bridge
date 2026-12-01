@@ -85,10 +85,18 @@ jobs:
               if hashlib.sha256(raw).hexdigest()!=match.group(2): raise SystemExit("C05_RESUME_POINTER_HASH_MISMATCH")
               report=json.loads(raw)
               if report.get("result")!="PASS" or report.get("certification")!="NOT_GRANTED": raise SystemExit("C05_RESUME_REPORT_INVALID")
-              env.update({"RESUME_IMPORT_MODE":"false","RESUME_RUN_ID":str(report["source_run_id"]),
+              current_plans_path=Path("reports/C05_EXECUTABLE_PLANS.jsonl")
+              if not current_plans_path.is_file(): raise SystemExit("C05_CURRENT_PLAN_INVENTORY_MISSING")
+              current_plan_count=sum(1 for line in current_plans_path.read_text(encoding="utf-8").splitlines() if line.strip())
+              refresh=report.get("current_plan_count")!=current_plan_count
+              env.update({"RESUME_IMPORT_MODE":"true" if refresh else "false","RESUME_RUN_ID":str(report["source_run_id"]),
                 "RESUME_ARTIFACT_ID":str(report["artifact_id"]),"RESUME_ARTIFACT_NAME":report["artifact_name"],
                 "RESUME_ARTIFACT_DIGEST":report["artifact_digest"],"RESUME_SOURCE_HEAD_SHA":report["source_head_sha"],
-                "RESUME_REPORT_PATH":str(report_path)})
+                "RESUME_REPORT_PATH":"" if refresh else str(report_path),
+                "RESUME_REFRESH_REASON":"CURRENT_PLAN_COUNT_CHANGED" if refresh else "REPORT_CURRENT"})
+              if refresh:
+                  print(json.dumps({"resume_report_refresh":"REQUIRED","prior_report_plan_count":report.get("current_plan_count"),
+                    "current_plan_count":current_plan_count,"source_run_id":report["source_run_id"]},sort_keys=True))
           else: raise SystemExit("C05_RESUME_GATE_INVALID")
           with open(os.environ["GITHUB_ENV"],"a",encoding="utf-8") as stream:
               for key,value in env.items(): stream.write(f"{key}={value}\n")
@@ -637,6 +645,43 @@ jobs:
             if git push origin "HEAD:$BRANCH"; then exit 0; fi
           done
           exit 1
+      - name: Persist recoverable C05 task state after any failed gate
+        if: failure()
+        env:
+          RUN_ID: ${{ github.run_id }}
+          COMMIT_SHA: ${{ github.sha }}
+          PYTHONPATH: ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
+        run: |
+          set -Eeuo pipefail
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from mission_controller import MissionController
+          root=Path("../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")
+          controller=MissionController(root)
+          state=controller.status()
+          condition=state["conditions"]["C05"]
+          task=condition["tasks"].get("execute-condition")
+          if condition["status"]=="IN_PROGRESS" and task and task["status"] in {"RUNNING","BLOCKED","FAILED"}:
+              evidence=f"github-actions-failure:run:{os.environ['RUN_ID']}:commit:{os.environ['COMMIT_SHA']}"
+              controller.set_task_status("C05","execute-condition","PENDING",evidence)
+              print("C05_EXECUTION_TASK_RECOVERED_TO_PENDING="+evidence)
+          else:
+              print("C05_EXECUTION_TASK_STATE_PRESERVED="+str(task.get("status") if task else "MISSING"))
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(uf): persist recoverable C05 failure checkpoint"
+            for attempt in 1 2 3 4 5; do
+              git fetch origin "$BRANCH"
+              if ! git rebase "origin/$BRANCH"; then git rebase --abort || true; exit 1; fi
+              if git push origin "HEAD:$BRANCH"; then exit 0; fi
+            done
+            exit 1
+          fi
+
       - name: Detect and report the first C05 failure immediately
         if: failure() && steps.population.outcome == 'failure'
         uses: actions/github-script@v7
