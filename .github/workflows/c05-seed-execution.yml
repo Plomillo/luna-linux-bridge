@@ -301,6 +301,42 @@ jobs:
           out.write_text(json.dumps(state, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
           print("UF_V4_BINDING=" + json.dumps(state, sort_keys=True))
           PY
+      - name: Smoke-test the restricted worker before population execution
+        id: sandbox_smoke
+        if: success() && steps.v4_gate.outcome == 'success'
+        env:
+          LUNA_C05_SANDBOX_IMAGE: \${{ env.LUNA_C05_SANDBOX_IMAGE }}
+        run: |
+          set -Eeuo pipefail
+          PYTHONPATH=src python - <<'PY'
+          import json, os
+          from pathlib import Path
+          from metagente_luna_s4.runner import execute_isolated
+
+          plans = [json.loads(line) for line in Path("reports/C05_EXECUTABLE_PLANS.jsonl").read_text(encoding="utf-8").splitlines() if line]
+          plan = next(row for row in plans if row.get("CASE_ID") == "MGL5-INF-0001")
+          normal = plan["normal"]
+          result = execute_isolated(
+              normal["capability_id"], normal["arguments"], "MGL5-INF-0001",
+              evidence_root="reports/C05_SANDBOX_SMOKE_EVIDENCE",
+              run_kind="NORMAL",
+              source_metadata=plan["source_metadata"],
+              source_excerpt=plan["source_excerpt"],
+              timeout_seconds=60,
+              sandbox_image=os.environ["LUNA_C05_SANDBOX_IMAGE"],
+          )
+          summary = {
+              "case_id": result.get("case_id"),
+              "execution_status": result.get("execution_status"),
+              "exit_code": result.get("exit_code"),
+              "backend": result.get("backend"),
+              "stderr": str(result.get("stderr") or "")[:1600],
+              "stdout": str(result.get("stdout") or "")[:600],
+          }
+          print("C05_SANDBOX_SMOKE=" + json.dumps(summary, sort_keys=True))
+          if result.get("execution_status") != "EXECUTED" or result.get("exit_code") != 0:
+              raise SystemExit("C05_SANDBOX_SMOKE_FAILED: " + json.dumps(summary, sort_keys=True))
+          PY
       - name: Persist C05 RUNNING state before starting the worker
         id: c05_running
         if: success() && steps.v4_gate.outcome == 'success'
