@@ -93,7 +93,7 @@ def d14_meta_oracle(arguments: dict, observed: dict) -> dict:
         dimensions = len(samples[0])
         nonzero = sum(value != 0 for row in samples for value in row)
         density = nonzero / (size * dimensions)
-        expected_sparsity = density if variant == "negative" else 1.0 - density
+        expected_sparsity = min(1.0, density + 0.25) if variant == "negative" else 1.0 - density
         means = [sum(row[col] for row in samples) / size for col in range(dimensions)]
         variances = [
             sum((row[col] - means[col]) ** 2 for row in samples) / size
