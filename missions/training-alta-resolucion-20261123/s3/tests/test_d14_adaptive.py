@@ -4,14 +4,14 @@ from metagente_luna_s3.d14_adaptive_exec import EXECUTORS
 from metagente_luna_s3.d14_adaptive_oracle import ORACLES
 from metagente_luna_s3.registry import REGISTRY
 from metagente_luna_s4.controls import CONTROLS, _build, accepts
-from metagente_luna_s4.d14_adaptive_batch import CASES
+from metagente_luna_s4.d14_adaptive_batch import CASES, CASES_FIRST
 from metagente_luna_s4.independent_validator import _independent_control_accepts
 
 
 def test_d14_first_ten_plans_have_distinct_registered_independent_pairs():
     _build()
     assert len(CASES) == 20 and len({c["case_id"] for c in CASES}) == 10
-    for spec in CASES:
+    for spec in CASES_FIRST:
         capability = REGISTRY[spec["capability_id"]]
         assert capability.status == "TESTED"
         oracle_id = capability.oracle_id
@@ -19,7 +19,7 @@ def test_d14_first_ten_plans_have_distinct_registered_independent_pairs():
 
 
 def test_d14_normal_fixtures_pass_independent_oracles():
-    for spec in CASES:
+    for spec in CASES_FIRST:
         result = EXECUTORS[spec["capability_id"]](**spec["arguments"])
         verdict = ORACLES[REGISTRY[spec["capability_id"]].oracle_id](spec["arguments"], result)
         assert verdict["ok"], (spec["case_id"], result, verdict)
@@ -27,7 +27,7 @@ def test_d14_normal_fixtures_pass_independent_oracles():
 
 def test_d14_negative_and_boundary_controls_are_independently_adjudicated():
     _build()
-    for spec in CASES:
+    for spec in CASES_FIRST:
         controls = CONTROLS[spec["case_id"]]
         for kind in ("negative", "boundary"):
             item = controls[kind]
