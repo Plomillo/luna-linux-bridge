@@ -22,9 +22,10 @@ from metagente_luna_s4.batch7 import CASES as SEVENTH
 from metagente_luna_s4.batch8 import CASES as EIGHTH
 from metagente_luna_s4.d01_batch import CASES as FIRST
 from metagente_luna_s4.d06_dns_batch import CASES as DNS_CASES
+from metagente_luna_s4.d06_http_batch import CASES as HTTP_CASES
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + DNS_CASES
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + DNS_CASES + HTTP_CASES
 
 
 CONTROLS: dict[str, dict] = {}
@@ -408,11 +409,42 @@ def _build() -> None:
     _add("MGL5-INF-0263", "negative", "d06_dns_probe", {"case_id": "MGL5-INF-0263", "variant": "negative", "fixture": {"timeout_seconds": 0.15}}, "d06-dns-263-negative")
     _add("MGL5-INF-0263", "boundary", "d06_dns_probe", {"case_id": "MGL5-INF-0263", "variant": "boundary", "fixture": {"timeout_seconds": 0.15}}, "d06-dns-263-boundary")
 
+    _add("MGL5-INF-0272", "negative", "d06_http_probe", {"case_id": "MGL5-INF-0272", "variant": "negative", "fixture": {"timeout_seconds": 2.0}}, "d06-http-0272-negative")
+    _add("MGL5-INF-0272", "boundary", "d06_http_probe", {"case_id": "MGL5-INF-0272", "variant": "boundary", "fixture": {"timeout_seconds": 2.0}}, "d06-http-0272-boundary")
+    _add("MGL5-INF-0273", "negative", "d06_http_probe", {"case_id": "MGL5-INF-0273", "variant": "negative", "fixture": {"timeout_seconds": 2.0}}, "d06-http-0273-negative")
+    _add("MGL5-INF-0273", "boundary", "d06_http_probe", {"case_id": "MGL5-INF-0273", "variant": "boundary", "fixture": {"timeout_seconds": 2.0}}, "d06-http-0273-boundary")
+    _add("MGL5-INF-0274", "negative", "d06_http_probe", {"case_id": "MGL5-INF-0274", "variant": "negative", "fixture": {"timeout_seconds": 2.0}}, "d06-http-0274-negative")
+    _add("MGL5-INF-0274", "boundary", "d06_http_probe", {"case_id": "MGL5-INF-0274", "variant": "boundary", "fixture": {"timeout_seconds": 2.0}}, "d06-http-0274-boundary")
+    _add("MGL5-INF-0275", "negative", "d06_http_probe", {"case_id": "MGL5-INF-0275", "variant": "negative", "fixture": {"timeout_seconds": 2.0}}, "d06-http-0275-negative")
+    _add("MGL5-INF-0275", "boundary", "d06_http_probe", {"case_id": "MGL5-INF-0275", "variant": "boundary", "fixture": {"timeout_seconds": 2.0}}, "d06-http-0275-boundary")
+    _add("MGL5-INF-0276", "negative", "d06_http_probe", {"case_id": "MGL5-INF-0276", "variant": "negative", "fixture": {"timeout_seconds": 2.0}}, "d06-http-0276-negative")
+    _add("MGL5-INF-0276", "boundary", "d06_http_probe", {"case_id": "MGL5-INF-0276", "variant": "boundary", "fixture": {"timeout_seconds": 2.0}}, "d06-http-0276-boundary")
+    _add("MGL5-INF-0277", "negative", "d06_http_probe", {"case_id": "MGL5-INF-0277", "variant": "negative", "fixture": {"timeout_seconds": 2.0}}, "d06-http-0277-negative")
+    _add("MGL5-INF-0277", "boundary", "d06_http_probe", {"case_id": "MGL5-INF-0277", "variant": "boundary", "fixture": {"timeout_seconds": 2.0}}, "d06-http-0277-boundary")
+    _add("MGL5-INF-0278", "negative", "d06_http_probe", {"case_id": "MGL5-INF-0278", "variant": "negative", "fixture": {"timeout_seconds": 2.0}}, "d06-http-0278-negative")
+    _add("MGL5-INF-0278", "boundary", "d06_http_probe", {"case_id": "MGL5-INF-0278", "variant": "boundary", "fixture": {"timeout_seconds": 2.0}}, "d06-http-0278-boundary")
+    _add("MGL5-INF-0279", "negative", "d06_http_probe", {"case_id": "MGL5-INF-0279", "variant": "negative", "fixture": {"timeout_seconds": 2.0}}, "d06-http-0279-negative")
+    _add("MGL5-INF-0279", "boundary", "d06_http_probe", {"case_id": "MGL5-INF-0279", "variant": "boundary", "fixture": {"timeout_seconds": 2.0}}, "d06-http-0279-boundary")
+    _add("MGL5-INF-0280", "negative", "d06_http_probe", {"case_id": "MGL5-INF-0280", "variant": "negative", "fixture": {"timeout_seconds": 2.0}}, "d06-http-0280-negative")
+    _add("MGL5-INF-0280", "boundary", "d06_http_probe", {"case_id": "MGL5-INF-0280", "variant": "boundary", "fixture": {"timeout_seconds": 2.0}}, "d06-http-0280-boundary")
+
 def accepts(expect: str, observed: dict, status: str) -> bool:
     # A control is adjudicated against its own expected behavior, not the
     # NORMAL-case oracle verdict. FAIL means the executor ran and the normal
     # oracle rejected this control input; the observed control may still pass.
     control_completed = status in {"EXECUTED", "FAIL"}
+
+    if expect.startswith("d06-http-"):
+        parts = expect.split("-")
+        if len(parts) != 4:
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        variant = parts[3]
+        if not control_completed or observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        from metagente_luna_s3.d06_http_oracle import http_probe_oracle
+        arguments = {"case_id": case_id, "variant": variant, "fixture": {"timeout_seconds": 2.0}}
+        return http_probe_oracle(arguments, observed).get("ok") is True
 
     if expect.startswith("d06-dns-"):
         parts = expect.split("-")
