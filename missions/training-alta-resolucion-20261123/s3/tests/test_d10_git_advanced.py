@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from metagente_luna_s4 import controls
 from metagente_luna_s4.d10_git_batch import CASES
+from metagente_luna_s4 import controls
 from metagente_luna_s4.independent_validator import _independent_control_accepts
 from metagente_luna_s4.runner import execute
 
