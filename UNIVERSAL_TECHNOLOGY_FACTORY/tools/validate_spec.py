@@ -64,8 +64,18 @@ def validate() -> list[str]:
         if architecture.get(key) != expected:
             errors.append(f"manifest architecture.{key}: expected {expected}, found {architecture.get(key)!r}")
 
-    if manifest.get("certification_status") != "not_certified":
-        errors.append("Initial scaffold must not claim certification")
+    certification_status = manifest.get("certification_status")
+    if certification_status == "certified":
+        # Baseline certification is valid only when the separately pinned G24
+        # evidence chain validates. This does not certify the current mission.
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0, str(ROOT))
+        from validate_certification_manifest import validate_manifest
+
+        for error in validate_manifest(manifest):
+            errors.append(f"certification evidence: {error}")
+    elif certification_status != "not_certified":
+        errors.append("certification_status must be not_certified or certified with valid baseline evidence")
 
     required_files = [
         "README.md", "SPECIFICATION.md", "AXIOMS.md", "PRODUCT_TAXONOMY.md",
