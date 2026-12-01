@@ -2812,7 +2812,7 @@ def _independent_d12_resilience_control_accepts(expect: str, observed: dict) -> 
             and artifact.get("configured_cap") == 3
             and artifact.get("retry_count") == 3
             and artifact.get("total_attempts") == 13
-            and artifact.get("backoff_ms") == [100, 200, 300]
+            and artifact.get("backoff_ms") == [100, 200, 400]
             and artifact.get("policy_clamped") is (variant == "negative")
             and artifact.get("amplification_bounded") is True
         )
