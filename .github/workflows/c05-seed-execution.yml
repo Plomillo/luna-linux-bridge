@@ -95,14 +95,18 @@ jobs:
           test ! -e "$C05_SOURCE_BINDING_PATH"
           echo "C05_SOURCE_BINDING_PATH=$C05_SOURCE_BINDING_PATH" >> "$GITHUB_ENV"
           python - <<'PY'
-          import json, os
+          import hashlib, json, os
           from pathlib import Path
+          program_path=Path(os.environ["GITHUB_WORKSPACE"])/"c05-source"/"PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
+          program_sha256=hashlib.sha256(program_path.read_bytes()).hexdigest()
+          if program_sha256 != os.environ["PROGRAM_SHA256_EXPECTED"]:
+              raise SystemExit("C05_SOURCE_PROGRAM_SHA256_CHANGED_AFTER_POPULATION_VALIDATION")
           binding={
             "schema":"louksna.c05.source-binding.v1",
             "source_branch":os.environ["C05_SOURCE_BRANCH"],
             "source_head_sha":os.environ["C05_SOURCE_HEAD_SHA"],
             "successful_validation_run_id":int(os.environ["C05_SOURCE_RUN_ID"]),
-            "training_program_sha256":os.environ["C05_SOURCE_PROGRAM_SHA256"],
+            "training_program_sha256":program_sha256,
             "population":1000,"unique_case_ids":1000,"certification":"NOT_GRANTED"
           }
           Path(os.environ["C05_SOURCE_BINDING_PATH"]).write_text(json.dumps(binding,indent=2,sort_keys=True)+"\n",encoding="utf-8")
