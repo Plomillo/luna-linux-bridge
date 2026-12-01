@@ -1,6 +1,8 @@
 """Independent reference calculations for D09 synthetic ML probes."""
 from __future__ import annotations
 
+import math
+
 
 def _cm(labels, scores, threshold):
     predicted = [1 if float(score) >= float(threshold) else 0 for score in scores]
@@ -149,6 +151,44 @@ def d09_ml_oracle(arguments: dict, observed: dict) -> dict:
                 metrics.append({"threshold": float(threshold), "confusion_matrix": cm,
                                 "precision": precision, "recall": recall})
             expected.update({"rejected": False, "metrics_by_threshold": metrics})
+    elif case_id == "MGL5-INF-0411":
+        vectors,pairs=fixture["vectors"],fixture["pairs"]
+        def reference_cosine(a,b):
+            if len(a)!=len(b) or not a:return None
+            na=math.sqrt(sum(float(x)**2 for x in a));nb=math.sqrt(sum(float(x)**2 for x in b))
+            if na==0 or nb==0:return None
+            return sum(float(x)*float(y) for x,y in zip(a,b))/(na*nb)
+        values=[reference_cosine(vectors[a],vectors[b]) for a,b in pairs]
+        expected.update({"rejected":any(x is None for x in values),"cosines":values})
+    elif case_id == "MGL5-INF-0412":
+        left,right=fixture["left"],fixture["right"];valid=bool(left) and len(left)==len(right)
+        expected.update({"rejected":not valid,"dimension_left":len(left),"dimension_right":len(right),"dot_product":sum(a*b for a,b in zip(left,right)) if valid else None})
+    elif case_id == "MGL5-INF-0413":
+        vector=fixture["vector"];finite=all(isinstance(x,(int,float)) and not isinstance(x,bool) and math.isfinite(float(x)) for x in vector)
+        expected.update({"rejected":not finite,"finite":finite,"dimension":len(vector)})
+    elif case_id == "MGL5-INF-0414":
+        vectors,query,k=fixture["vectors"],fixture["query"],fixture["k"]
+        invalid=not vectors or k<1 or k>len(vectors) or any(len(v)!=len(query) for v in vectors)
+        if invalid: expected.update({"rejected":True,"reason":"nearest_neighbor_fixture_invalid"})
+        else:
+            def cos(v):
+                denominator=math.sqrt(sum(x*x for x in v))*math.sqrt(sum(x*x for x in query))
+                return None if denominator==0 else sum(x*y for x,y in zip(v,query))/denominator
+            ranked=sorted(((cos(v),i) for i,v in enumerate(vectors)),key=lambda x:(-(x[0] if x[0] is not None else -2),x[1]))
+            expected.update({"rejected":False,"nearest_ids":[i for _,i in ranked[:k]],"scores":[score for score,_ in ranked[:k]]})
+    elif case_id == "MGL5-INF-0415":
+        exact,approx,k=fixture["exact_ids"],fixture["approx_ids"],fixture["k"]
+        invalid=k<1 or not exact or len(set(exact))!=len(exact)
+        if invalid: expected.update({"rejected":True,"reason":"recall_fixture_invalid"})
+        else:
+            recall=len(set(exact[:k])&set(approx[:k]))/len(set(exact[:k]))
+            expected.update({"rejected":False,"recall_at_k":recall,"k":k,"meets_threshold":recall>=fixture["minimum_recall"]})
+    elif case_id == "MGL5-INF-0416":
+        records,category=fixture["records"],fixture["category"];selected=[row for row in records if row.get("category")==category]
+        expected.update({"rejected":False,"filtered_ids":[row["id"] for row in selected],"category":category,"leakage":any(row.get("category")!=category for row in selected)})
+    elif case_id == "MGL5-INF-0417":
+        source,indexed=fixture["source_ids"],fixture["indexed_ids"];duplicate=len(set(indexed))!=len(indexed)
+        expected.update({"rejected":duplicate,"indexed_ids":indexed,"source_ids":source,"ids_match":set(source)==set(indexed) and not duplicate,"order_stable":source==indexed})
     else:
         return {"ok": False, "result": "FAIL", "detail": {"unknown_case": case_id}}
     return {"ok": _matches(observed, expected), "result": "PASS" if _matches(observed, expected) else "FAIL",
