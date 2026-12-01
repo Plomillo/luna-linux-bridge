@@ -81,6 +81,41 @@ FIXTURES = {
         "negative": {"seed": 410, "labels": _FIXTURE_BINARY["labels"], "scores": _FIXTURE_BINARY["scores"], "thresholds": [-0.1, 1.1]},
         "boundary": {"seed": 410, "labels": _FIXTURE_BINARY["labels"], "scores": _FIXTURE_BINARY["scores"], "thresholds": [0.0, 1.0]},
     },
+    "MGL5-INF-0411": {
+        "normal": {"seed": 411, "vectors": [[1,0,0],[0,1,0],[-1,0,0]], "pairs": [[0,0],[0,1],[0,2]]},
+        "negative": {"seed": 411, "vectors": [[0,0,0],[1,0,0]], "pairs": [[0,1]]},
+        "boundary": {"seed": 411, "vectors": [[1,0,0],[-1,0,0]], "pairs": [[0,1]]},
+    },
+    "MGL5-INF-0412": {
+        "normal": {"seed": 412, "left": [1,2,3], "right": [1,2,3]},
+        "negative": {"seed": 412, "left": [1,2,3], "right": [1,2]},
+        "boundary": {"seed": 412, "left": [0], "right": [1]},
+    },
+    "MGL5-INF-0413": {
+        "normal": {"seed": 413, "vector": [0.1,0.2,0.3]},
+        "negative": {"seed": 413, "vector": [0.1,float("nan"),0.3]},
+        "boundary": {"seed": 413, "vector": [0.0,0.0,0.0]},
+    },
+    "MGL5-INF-0414": {
+        "normal": {"seed": 414, "vectors": [[1,0],[0,1],[0.8,0.2]], "query": [1,0], "k": 1},
+        "negative": {"seed": 414, "vectors": [], "query": [1,0], "k": 1},
+        "boundary": {"seed": 414, "vectors": [[1,0],[-1,0]], "query": [0,1], "k": 2},
+    },
+    "MGL5-INF-0415": {
+        "normal": {"seed": 415, "exact_ids": ["a","b","c"], "approx_ids": ["a","b"], "k": 2, "minimum_recall": 0.5},
+        "negative": {"seed": 415, "exact_ids": ["a","b","c"], "approx_ids": ["x","y"], "k": 2, "minimum_recall": 0.75},
+        "boundary": {"seed": 415, "exact_ids": ["a"], "approx_ids": ["a"], "k": 1, "minimum_recall": 1.0},
+    },
+    "MGL5-INF-0416": {
+        "normal": {"seed": 416, "records": [{"id":"1","category":"A"},{"id":"2","category":"B"},{"id":"3","category":"A"}], "category":"A"},
+        "negative": {"seed": 416, "records": [{"id":"1","category":"A"},{"id":"2","category":"B"}], "category":"C"},
+        "boundary": {"seed": 416, "records": [{"id":"1","category":"A"}], "category":"A"},
+    },
+    "MGL5-INF-0417": {
+        "normal": {"seed": 417, "source_ids": ["a","b","c"], "indexed_ids": ["c","a","b"]},
+        "negative": {"seed": 417, "source_ids": ["a","b","c"], "indexed_ids": ["a","b","b"]},
+        "boundary": {"seed": 417, "source_ids": [], "indexed_ids": []},
+    },
 }
 
 CASES = [
