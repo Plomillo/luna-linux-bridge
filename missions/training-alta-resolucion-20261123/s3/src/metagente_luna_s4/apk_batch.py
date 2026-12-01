@@ -1,6 +1,4 @@
 """Source-bound normal plans for APK inventory, signature, and DEX header cases."""
-from __future__ import annotations
-
 
 APK_ENTRIES = [
     {"name": "AndroidManifest.xml", "data_hex": "3c6d616e69666573742f3e"},
