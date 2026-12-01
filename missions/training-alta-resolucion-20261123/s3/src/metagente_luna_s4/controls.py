@@ -13,7 +13,7 @@ from metagente_luna_s4.batch2 import (
     _PDF_ENCRYPTED_BOUNDARY_HEX,
     _PDF_ENCRYPTED_HEX,
 )
-from metagente_luna_s4.batch2 import CASES as SECOND
+from metagente_luna_s4.apk_batch import CASES as APK_CASES\nfrom metagente_luna_s4.batch2 import CASES as SECOND
 from metagente_luna_s4.batch3 import CASES as THIRD
 from metagente_luna_s4.batch4 import CASES as FOURTH
 from metagente_luna_s4.batch5 import CASES as FIFTH
@@ -37,7 +37,7 @@ from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
 from metagente_luna_s4.d11_orchestration_batch import CASES as EIGHTEENTH
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + EIGHTEENTH
+CASES = APK_CASES + FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + EIGHTEENTH
 
 
 CONTROLS: dict[str, dict] = {}
@@ -59,6 +59,8 @@ def _build() -> None:
     _add("MGL5-INF-0030", "negative", "xml_expanded", {"document": '<a:x xmlns:a="urn:x"><b:x xmlns:b="urn:y" /></a:x>'}, "different-namespace-uri-not-equal")
     _add("MGL5-INF-0030", "boundary", "xml_expanded", {"document": '<a:x xmlns:a="urn:x" />'}, "single-expanded-name-boundary")
 
+    _add("MGL5-INF-0065", "negative", "apk_inventory", {"entries": [{"name": "resources.arsc", "data_hex": "0102"}, {"name": "classes.dex", "data_hex": "6465780a30333500"}]}, "apk-required-manifest-missing")
+    _add("MGL5-INF-0065", "boundary", "apk_inventory", {"entries": [{"name": "empty.txt", "data_hex": ""}]}, "apk-empty-single-member")
     _add("MGL5-INF-0067", "negative", "dex_header", {"payload_hex": _DEX_HEX[:80]}, "dex-truncated-header-rejected")
     _add("MGL5-INF-0067", "boundary", "dex_header", {"payload_hex": _DEX_BOUNDARY_HEX}, "dex-minimum-valid-header")
     _add("MGL5-INF-0068", "negative", "dex_tables", {"payload_hex": (_DEX_FIXTURE[:124] + (99).to_bytes(4, "little") + _DEX_FIXTURE[128:]).hex()}, "dex-invalid-type-string-index")
@@ -1483,6 +1485,8 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         return control_completed and observed.get("connected") is False and observed.get("failure_class") == "TLS_VERSION_MISMATCH"
     if expect == "tls-version-12-negotiated":
         return control_completed and observed.get("connected") is True and observed.get("negotiated_version") == "TLSv1.2"
+    if expect == "apk-required-manifest-missing": return control_completed and "AndroidManifest.xml" in observed.get("missing", []) and observed.get("present", {}).get("manifest") is False and observed.get("zip_integrity") is True
+    if expect == "apk-empty-single-member": return control_completed and observed.get("members") == ["empty.txt"] and observed.get("member_count") == 1 and observed.get("uncompressed_bytes") == 0 and observed.get("zip_integrity") is True
     if expect == "dex-truncated-header-rejected": return control_completed and observed.get("rejected") is True
     if expect == "dex-minimum-valid-header": return control_completed and observed.get("rejected") is False and observed.get("header_size") == 112 and observed.get("checksum_valid") is True and observed.get("signature_valid") is True
     if expect == "dex-invalid-type-string-index": return control_completed and observed.get("rejected") is False and observed.get("indices_valid") is False
