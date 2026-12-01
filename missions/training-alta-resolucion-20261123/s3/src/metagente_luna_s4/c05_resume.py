@@ -176,7 +176,7 @@ def select_reusable_rows(current_plans: list[dict], previous_plans: list[dict], 
         if evaluation.get("normal_repetitions_pass") is not True or evaluation.get("controls_pass") is not True:
             invalidate(case_id,"CONTRACT_EVALUATION_INCOMPLETE")
             continue
-        if case_id not in changed_plans:
+        if case_id not in invalid_reasons and case_id not in changed_plans:
             reused[case_id]=row
     if set(reused)!=(set(old)-set(invalid_reasons)):
         raise ValueError("previous executable plan set and reusable PASS ledger set differ")
