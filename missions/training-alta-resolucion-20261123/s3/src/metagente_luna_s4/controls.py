@@ -637,7 +637,7 @@ def _build() -> None:
             boundary["revocation_policy"] = "UNAVAILABLE"
         elif case_id == "MGL5-INF-0372":
             negative["tamper_signature"] = True
-            boundary["payload_hex"] = ""
+            boundary["payload_hex"] = "00"  # one-byte boundary; OpenSSL Ed25519 rejects empty input
         elif case_id == "MGL5-INF-0373":
             negative["mutation_offset"] = 999
             boundary["payload_hex"] = "00"
