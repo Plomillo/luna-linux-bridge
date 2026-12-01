@@ -394,7 +394,7 @@ def d09_ml_probe(case_id: str, variant: str, fixture: dict) -> dict:
         first,second=fixture["windows"]
         shift=round(abs(second["mean"]-first["mean"]),8)
         drop=round(first["metric"]-second["metric"],8)
-        return {"case_id":case_id,"variant":variant,"rejected":False,"mean_shift":shift,"metric_drop":drop,"distribution_shift":shift>=fixture["mean_shift_threshold"],"performance_degradation":drop>=fixture["metric_drop_threshold"}
+        return {"case_id":case_id,"variant":variant,"rejected":False,"mean_shift":shift,"metric_drop":drop,"distribution_shift":shift>=fixture["mean_shift_threshold"],"performance_degradation":drop>=fixture["metric_drop_threshold"]}
     if case_id == "MGL5-INF-0449":
         ratings=fixture["ratings"];agree=ratings[0]["score"]==ratings[1]["score"]
         return {"case_id":case_id,"variant":variant,"rejected":False,"agreement":agree,"disagreement":not agree,"judge_count":len(ratings),"automated_truth":fixture["automated_truth"],"human_review_required":not agree}
