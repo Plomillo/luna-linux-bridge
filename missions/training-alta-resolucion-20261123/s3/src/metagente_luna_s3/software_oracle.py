@@ -5,7 +5,7 @@ from itertools import product
 
 
 def recursion_depth_oracle(arguments: dict, observed: dict) -> dict:
-    depth, limit, variant = arguments["depth"], arguments["max_depth"], arguments["variant"]
+    depth, limit = arguments["depth"], arguments["max_depth"]
     if limit < 0 or depth < 0:
         ok = observed.get("rejected") is True and observed.get("status") == "REJECTED_INVALID_LIMIT"
     elif depth <= limit:
@@ -24,7 +24,7 @@ def recursion_depth_oracle(arguments: dict, observed: dict) -> dict:
 
 
 def fibonacci_oracle(arguments: dict, observed: dict) -> dict:
-    n, variant = arguments["n"], arguments["variant"]
+    n = arguments["n"]
     if n < 0 or n > 35:
         ok = observed.get("rejected") is True and observed.get("reason") == "n-out-of-range"
         return {"ok": ok, "method": "independent-input-boundary-check"}
@@ -32,7 +32,7 @@ def fibonacci_oracle(arguments: dict, observed: dict) -> dict:
     for _ in range(2, n + 1):
         values.append(values[-1] + values[-2])
     expected = values[n]
-    naive_calls = 1 if n < 2 else 1
+    naive_calls = 1
     if n >= 2:
         counts = [1, 1]
         for _ in range(2, n + 1):
