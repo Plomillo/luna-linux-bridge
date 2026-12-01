@@ -115,7 +115,7 @@ def git_probe(case_id: str, variant: str, fixture: dict) -> dict:
 # Source-bound D10 cases 0452-0455. Every operation uses a disposable local
 # repository; no remote, user repository, or network is touched.
 def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
-    supported = {f"MGL5-INF-{number:04d}" for number in range(452, 456)}
+    supported = {f"MGL5-INF-{number:04d}" for number in range(452, 467)}
     if case_id not in supported or variant not in {"normal", "negative", "boundary"}:
         return {"rejected": True, "reason": "unsupported_git_case_or_variant"}
     if not isinstance(fixture, dict) or fixture.get("seed") != int(case_id[-4:]):
@@ -289,6 +289,308 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 "commit_count": int(run("count", "rev-list", "--count", "HEAD").decode().strip()),
                 "worktree_clean": status() == "", "status_porcelain": status(),
                 "rejected": variant == "negative" and commands["merge_ff_only"]["exit_code"] != 0,
+            })
+
+
+        elif case_id == "MGL5-INF-0456":
+            configure()
+            write("conflict.txt", b"base\n")
+            commit("base", "merge conflict base")
+            run("switch_side", "checkout", "-b", "side")
+            if variant == "boundary":
+                write("side.txt", b"side\n")
+            else:
+                write("conflict.txt", b"side\n")
+            commit("side", "side change")
+            side_oid = head()
+            run("switch_main", "checkout", "main")
+            if variant == "boundary":
+                write("main.txt", b"main\n")
+            else:
+                write("conflict.txt", b"main\n")
+            commit("main", "main change")
+            before_merge = head()
+            run("merge_side", "merge", "--no-ff", "--no-edit", "side", check=variant == "boundary")
+            conflict_paths = run("conflict_paths", "diff", "--name-only", "--diff-filter=U").decode().splitlines()
+            merge_head_path = repo / ".git" / "MERGE_HEAD"
+            if variant == "normal":
+                write("conflict.txt", b"resolved\n")
+                run("stage_resolution", "add", "--", "conflict.txt")
+                run("resolution_commit", "commit", "-q", "-m", "Resolve source conflict")
+            elif variant == "negative":
+                run("unresolved_commit", "commit", "-q", "-m", "Attempt unresolved merge", check=False)
+            result.update({
+                "side_oid": side_oid, "before_merge_oid": before_merge, "head_oid": head(),
+                "merge_exit_code": commands["merge_side"]["exit_code"], "conflict_paths": conflict_paths,
+                "merge_head_present": merge_head_path.is_file(), "resolved_content_hex": (repo / "conflict.txt").read_bytes().hex(),
+                "unresolved_commit_exit_code": commands.get("unresolved_commit", {}).get("exit_code"),
+                "head_parents": run("head_parents", "rev-list", "--parents", "-n", "1", "HEAD").decode().strip().split()[1:],
+                "worktree_clean": status() == "", "status_porcelain": status(),
+            })
+
+        elif case_id == "MGL5-INF-0457":
+            configure()
+            write("conflict.txt", b"base\n")
+            commit("base", "abort merge base")
+            run("switch_side", "checkout", "-b", "side")
+            write("conflict.txt", b"side\n")
+            commit("side", "side edit")
+            run("switch_main", "checkout", "main")
+            write("conflict.txt", b"main\n")
+            commit("main", "main edit")
+            before_merge = head()
+            if variant == "negative":
+                abort = run("abort_without_merge", "merge", "--abort", check=False)
+                result.update({
+                    "abort_exit_code": commands["abort_without_merge"]["exit_code"],
+                    "head_before_abort": before_merge, "head_after_abort": head(),
+                    "merge_in_progress": (repo / ".git" / "MERGE_HEAD").exists(),
+                    "file_hex": (repo / "conflict.txt").read_bytes().hex(),
+                    "worktree_clean": status() == "", "status_porcelain": status(),
+                    "rejected": commands["abort_without_merge"]["exit_code"] != 0,
+                })
+            else:
+                run("create_conflict", "merge", "--no-ff", "--no-edit", "side", check=False)
+                conflict_paths = run("conflict_paths", "diff", "--name-only", "--diff-filter=U").decode().splitlines()
+                run("abort_merge", "merge", "--abort")
+                result.update({
+                    "abort_exit_code": commands["abort_merge"]["exit_code"],
+                    "head_before_abort": before_merge, "head_after_abort": head(),
+                    "merge_in_progress": (repo / ".git" / "MERGE_HEAD").exists(),
+                    "conflict_paths": conflict_paths, "file_hex": (repo / "conflict.txt").read_bytes().hex(),
+                    "worktree_clean": status() == "", "status_porcelain": status(),
+                    "rejected": False,
+                })
+
+        elif case_id == "MGL5-INF-0458":
+            configure()
+            write("base.txt", b"base\n")
+            commit("base", "rebase base")
+            run("switch_feature", "checkout", "-b", "feature")
+            write("feature-a.txt", b"a\n")
+            commit("feature_a", "feature commit A")
+            if variant != "boundary":
+                write("feature-b.txt", b"b\n")
+                commit("feature_b", "feature commit B")
+            feature_old_oid = head()
+            run("switch_main", "checkout", "main")
+            write("main.txt", b"main\n")
+            commit("main", "new main base")
+            main_oid = head()
+            run("switch_feature", "checkout", "feature")
+            if variant == "negative":
+                run("rebase_invalid", "rebase", "missing-upstream", check=False)
+            else:
+                run("rebase", "rebase", "main")
+            feature_new_oid = head()
+            graph = run("graph", "rev-list", "--parents", "-n", "3", "HEAD").decode().splitlines()
+            base_ancestor = subprocess.run([executable, "merge-base", "--is-ancestor", main_oid, feature_new_oid],
+                                           cwd=repo, env=env, capture_output=True, check=False, timeout=10).returncode == 0
+            result.update({
+                "feature_old_oid": feature_old_oid, "feature_new_oid": feature_new_oid, "main_oid": main_oid,
+                "rebase_exit_code": commands["rebase_invalid" if variant == "negative" else "rebase"]["exit_code"],
+                "graph": [line.split() for line in graph], "main_is_ancestor": base_ancestor,
+                "branch": run("current_branch", "symbolic-ref", "--short", "HEAD").decode().strip(),
+                "worktree_clean": status() == "", "status_porcelain": status(),
+            })
+
+        elif case_id == "MGL5-INF-0459":
+            configure()
+            write("conflict.txt", b"base\n")
+            commit("base", "rebase conflict base")
+            run("switch_feature", "checkout", "-b", "feature")
+            write("conflict.txt" if variant != "negative" else "feature.txt", b"feature\n")
+            commit("feature", "feature edit")
+            feature_before = head()
+            run("switch_main", "checkout", "main")
+            write("conflict.txt" if variant != "negative" else "main.txt", b"main\n")
+            commit("main", "main edit")
+            run("switch_feature", "checkout", "feature")
+            run("rebase_main", "rebase", "main", check=False)
+            rebase_exit = commands["rebase_main"]["exit_code"]
+            conflict_paths = run("conflict_paths", "diff", "--name-only", "--diff-filter=U").decode().splitlines()
+            if variant != "negative":
+                run("abort_rebase", "rebase", "--abort")
+            result.update({
+                "feature_before_oid": feature_before, "head_after": head(),
+                "rebase_exit_code": rebase_exit, "conflict_paths": conflict_paths,
+                "rebase_in_progress": (repo / ".git" / "rebase-merge").exists() or (repo / ".git" / "rebase-apply").exists(),
+                "file_hex": (repo / "conflict.txt").read_bytes().hex() if (repo / "conflict.txt").exists() else None,
+                "branch": run("current_branch", "symbolic-ref", "--short", "HEAD").decode().strip(),
+                "worktree_clean": status() == "", "status_porcelain": status(),
+            })
+
+        elif case_id == "MGL5-INF-0460":
+            configure()
+            write("README.md", b"base\n")
+            commit("base", "cherry-pick base")
+            base_oid = head()
+            run("switch_source", "checkout", "-b", "source")
+            write("picked.txt", b"x" if variant == "boundary" else b"picked\n")
+            commit("source", "isolated source commit")
+            source_oid = head()
+            run("switch_main", "checkout", "main")
+            run("cherry_pick", "cherry-pick", source_oid if variant != "negative" else "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef", check=variant != "negative")
+            result.update({
+                "base_oid": base_oid, "source_oid": source_oid, "head_oid": head(),
+                "cherry_pick_exit_code": commands["cherry_pick"]["exit_code"],
+                "picked_content_hex": (repo / "picked.txt").read_bytes().hex() if (repo / "picked.txt").exists() else None,
+                "head_parents": run("head_parents", "rev-list", "--parents", "-n", "1", "HEAD").decode().strip().split()[1:],
+                "worktree_clean": status() == "", "status_porcelain": status(),
+            })
+
+        elif case_id == "MGL5-INF-0461":
+            configure()
+            write("history.txt", b"base\n")
+            commit("base", "revert base")
+            root_oid = head()
+            write("history.txt", b"base\nadded\n" if variant != "boundary" else b"base\nx\n")
+            commit("change", "add source line")
+            change_oid = head()
+            target = "invalid-revert-target" if variant == "negative" else "HEAD"
+            run("revert", "revert", "--no-edit", target, check=variant != "negative")
+            result.update({
+                "root_oid": root_oid, "change_oid": change_oid, "head_oid": head(),
+                "revert_exit_code": commands["revert"]["exit_code"],
+                "content_hex": (repo / "history.txt").read_bytes().hex(),
+                "commit_count": int(run("count", "rev-list", "--count", "HEAD").decode().strip()),
+                "change_is_ancestor": subprocess.run([executable, "merge-base", "--is-ancestor", change_oid, "HEAD"],
+                                                     cwd=repo, env=env, capture_output=True, check=False, timeout=10).returncode == 0,
+                "worktree_clean": status() == "", "status_porcelain": status(),
+            })
+
+        elif case_id == "MGL5-INF-0462":
+            configure()
+            write("base.txt", b"base\n")
+            commit("base", "soft reset base")
+            base_oid = head()
+            if variant == "negative":
+                commit("empty", "empty commit for no-op reset", allow_empty=True)
+                previous_oid = head()
+                run("soft_reset", "reset", "--soft", "HEAD")
+            else:
+                write("staged.txt", b"x" if variant == "boundary" else b"staged content\n")
+                commit("change", "commit to uncommit")
+                previous_oid = head()
+                run("soft_reset", "reset", "--soft", "HEAD^")
+            staged = run("staged_names", "diff", "--cached", "--name-only").decode().splitlines()
+            result.update({
+                "base_oid": base_oid, "previous_oid": previous_oid, "head_oid": head(),
+                "staged_names": staged, "staged_diff": run("staged_diff", "diff", "--cached", "--stat").decode(),
+                "file_hex": (repo / "staged.txt").read_bytes().hex() if (repo / "staged.txt").exists() else None,
+                "soft_reset_exit_code": commands["soft_reset"]["exit_code"],
+                "worktree_clean": status() == "", "status_porcelain": status(),
+            })
+
+        elif case_id == "MGL5-INF-0463":
+            configure()
+            committed = b"committed\n"
+            write("protected.txt", committed)
+            commit("base", "protected reset base")
+            base_oid = head()
+            dirty = b"discard only after checkpoint\n"
+            if variant != "boundary":
+                write("protected.txt", dirty)
+            checkpoint = {
+                "case_id": case_id, "head_oid": base_oid,
+                "tracked_before_sha256": hashlib.sha256(dirty if variant != "boundary" else committed).hexdigest(),
+                "tracked_committed_sha256": hashlib.sha256(committed).hexdigest(),
+                "confirmed": variant != "negative",
+            }
+            checkpoint_bytes = (json.dumps(checkpoint, sort_keys=True, separators=(",", ":")) + "\n").encode()
+            checkpoint_path = root / "checkpoint.json"
+            checkpoint_path.write_bytes(checkpoint_bytes)
+            checkpoint_sha256 = hashlib.sha256(checkpoint_bytes).hexdigest()
+            confirmed = variant != "negative"
+            reset_attempted = False
+            if confirmed and checkpoint_path.is_file():
+                reset_attempted = True
+                run("guarded_reset_hard", "reset", "--hard", base_oid)
+            result.update({
+                "base_oid": base_oid, "head_oid": head(), "confirmed": confirmed,
+                "checkpoint_exists": checkpoint_path.is_file(), "checkpoint_sha256": checkpoint_sha256,
+                "checkpoint_record": checkpoint, "reset_attempted": reset_attempted,
+                "reset_exit_code": commands.get("guarded_reset_hard", {}).get("exit_code"),
+                "file_hex": (repo / "protected.txt").read_bytes().hex(),
+                "worktree_clean": status() == "", "status_porcelain": status(),
+                "discarded_content_sha256": hashlib.sha256(dirty).hexdigest(),
+            })
+
+        elif case_id == "MGL5-INF-0464":
+            configure()
+            write("stash.txt", b"base\n")
+            commit("base", "stash base")
+            if variant == "negative":
+                run("stash_push", "stash", "push", "-m", "C05 empty stash", check=False)
+            else:
+                changed = b"x" if variant == "boundary" else b"stashed change\n"
+                write("stash.txt", changed)
+                run("stash_push", "stash", "push", "-m", "C05 source stash")
+            stash_ref = subprocess.run([executable, "rev-parse", "--verify", "refs/stash"],
+                                       cwd=repo, env=env, capture_output=True, check=False, timeout=10)
+            stash_oid_before = stash_ref.stdout.decode().strip() if stash_ref.returncode == 0 else None
+            if variant != "negative":
+                run("switch_other", "checkout", "-b", "other")
+                run("stash_pop", "stash", "pop")
+            stash_after = subprocess.run([executable, "rev-parse", "--verify", "refs/stash"],
+                                         cwd=repo, env=env, capture_output=True, check=False, timeout=10)
+            result.update({
+                "stash_oid_before": stash_oid_before,
+                "stash_exists": stash_oid_before is not None,
+                "stash_pop_exit_code": commands.get("stash_pop", {}).get("exit_code"),
+                "stash_oid_after": stash_after.stdout.decode().strip() if stash_after.returncode == 0 else None,
+                "file_hex": (repo / "stash.txt").read_bytes().hex(),
+                "worktree_clean": status() == "", "status_porcelain": status(),
+                "stash_push_exit_code": commands["stash_push"]["exit_code"],
+            })
+
+        elif case_id == "MGL5-INF-0465":
+            configure()
+            versions = (["GOOD\n", "GOOD\n", "BAD\n", "BAD\n"] if variant != "boundary" else ["GOOD\n", "BAD\n"])
+            commits = []
+            for index, content in enumerate(versions):
+                write("probe.txt", content.encode())
+                commit(f"bisect_{index}", f"bisect state {index}")
+                commits.append(head())
+            if variant == "negative":
+                run("bisect_start", "bisect", "start", "not-a-commit", commits[1], check=False)
+                bisect_run_exit = None
+                bisect_head = None
+                bisect_log = ""
+            else:
+                run("bisect_start", "bisect", "start", commits[-1], commits[0 if variant == "boundary" else 1])
+                run("bisect_run", "bisect", "run", "sh", "-c", "grep -q GOOD probe.txt")
+                bisect_run_exit = commands["bisect_run"]["exit_code"]
+                bisect_head = head()
+                bisect_log = run("bisect_log", "bisect", "log").decode()
+                run("bisect_reset", "bisect", "reset")
+            first_bad = commits[-2] if variant == "normal" else (commits[-1] if variant == "boundary" else None)
+            result.update({
+                "commits": commits, "first_bad_expected": first_bad, "bisect_head": bisect_head,
+                "bisect_run_exit_code": bisect_run_exit, "bisect_log": bisect_log,
+                "bisect_start_exit_code": commands["bisect_start"]["exit_code"],
+                "bisect_reset_exit_code": commands.get("bisect_reset", {}).get("exit_code"),
+                "head_after_reset": head(), "worktree_clean": status() == "", "status_porcelain": status(),
+            })
+
+        elif case_id == "MGL5-INF-0466":
+            configure()
+            write("release.txt", b"release\n")
+            commit("release", "release candidate")
+            target_oid = head()
+            tag_name = "v" if variant == "boundary" else "v1.0"
+            if variant == "negative":
+                run("tag_create", "tag", tag_name, target_oid)
+            else:
+                run("tag_create", "tag", "-a", tag_name, "-m", "C05 annotated release", target_oid)
+            tag_type = run("tag_type", "cat-file", "-t", f"refs/tags/{tag_name}").decode().strip()
+            peeled_oid = run("tag_target", "rev-parse", f"refs/tags/{tag_name}^{{}}").decode().strip()
+            tag_object = run("tag_object", "cat-file", "-p", f"refs/tags/{tag_name}").decode() if tag_type == "tag" else ""
+            result.update({
+                "tag_name": tag_name, "tag_type": tag_type, "target_oid": target_oid,
+                "peeled_oid": peeled_oid, "tag_object": tag_object,
+                "annotated": tag_type == "tag", "worktree_clean": status() == "",
+                "status_porcelain": status(),
             })
 
         result["command_results"] = commands
