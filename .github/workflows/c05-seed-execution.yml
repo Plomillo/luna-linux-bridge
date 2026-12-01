@@ -23,10 +23,84 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.head_ref || github.ref_name }}
+          ref: \${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
 
+      - name: Resolve exact validated C05 source head
+        id: c05_source
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pr = await github.rest.pulls.get({ owner, repo, pull_number: 205 });
+            if (pr.data.state !== "open" || pr.data.merged) throw new Error("C05_SOURCE_PR205_NOT_OPEN");
+            const branch = pr.data.head.ref;
+            const headSha = pr.data.head.sha;
+            const runs = await github.rest.actions.listWorkflowRuns({
+              owner, repo, workflow_id: "c05-automated-validation.yml", branch, per_page: 50
+            });
+            const selected = runs.data.workflow_runs.find(run =>
+              run.status === "completed" && run.conclusion === "success" && run.head_sha === headSha
+            );
+            if (!selected) throw new Error("C05_SOURCE_HEAD_HAS_NO_SUCCESSFUL_EXACT_HEAD_VALIDATION: " + headSha);
+            core.setOutput("source_head_sha", headSha);
+            core.setOutput("source_branch", branch);
+            core.setOutput("source_run_id", String(selected.id));
+            core.info(JSON.stringify({source_branch:branch,source_head_sha:headSha,successful_validation_run:selected.id,url:selected.html_url}));
 
+      - uses: actions/checkout@v4
+        name: Checkout exact validated C05 implementation source
+        with:
+          ref: ${{ steps.c05_source.outputs.source_head_sha }}
+          path: c05-source
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt
+            missions/training-alta-resolucion-20261123/s3
+
+      - name: Bind C05 source commit and immutable training program
+        env:
+          C05_SOURCE_HEAD_SHA: __SOURCE_SHA__
+          C05_SOURCE_BRANCH: ${{ steps.c05_source.outputs.source_branch }}
+          C05_SOURCE_RUN_ID: ${{ steps.c05_source.outputs.source_run_id }}
+        run: |
+          set -Eeuo pipefail
+          C05_SOURCE_ROOT="$GITHUB_WORKSPACE/c05-source/missions/training-alta-resolucion-20261123/s3"
+          C05_SOURCE_PYTHONPATH="$C05_SOURCE_ROOT/src"
+          test "$(git -C "$GITHUB_WORKSPACE/c05-source" rev-parse HEAD)" = "$C05_SOURCE_HEAD_SHA"
+          PROGRAM="$GITHUB_WORKSPACE/c05-source/PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
+          PROGRAM_SHA="$(sha256sum "$PROGRAM" | awk '{print $1}')"
+          test "$PROGRAM_SHA" = "f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf"
+          echo "C05_SOURCE_ROOT=$C05_SOURCE_ROOT" >> "$GITHUB_ENV"
+          echo "C05_SOURCE_PYTHONPATH=$C05_SOURCE_PYTHONPATH" >> "$GITHUB_ENV"
+          echo "C05_SOURCE_HEAD_SHA=$C05_SOURCE_HEAD_SHA" >> "$GITHUB_ENV"
+          echo "C05_SOURCE_BRANCH=$C05_SOURCE_BRANCH" >> "$GITHUB_ENV"
+          echo "C05_SOURCE_RUN_ID=$C05_SOURCE_RUN_ID" >> "$GITHUB_ENV"
+          echo "C05_SOURCE_PROGRAM_SHA256=$PROGRAM_SHA" >> "$GITHUB_ENV"
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          source=Path("c05-source/PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt").read_text(encoding="utf-8")
+          ids=re.findall(r"^\[MGL5-INF-(\d{4})\]",source,re.M)
+          if len(ids)!=1000 or len(set(ids))!=1000 or set(ids)!={f"{n:04d}" for n in range(1,1001)}:
+              raise SystemExit("C05_SOURCE_PROGRAM_POPULATION_OR_UNIQUENESS_MISMATCH")
+          print("C05_SOURCE_PROGRAM=1000/1000; UNIQUE_IDS=1000")
+          PY
+          mkdir -p reports
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          binding={
+            "schema":"louksna.c05.source-binding.v1",
+            "source_branch":os.environ["C05_SOURCE_BRANCH"],
+            "source_head_sha":os.environ["C05_SOURCE_HEAD_SHA"],
+            "successful_validation_run_id":int(os.environ["C05_SOURCE_RUN_ID"]),
+            "training_program_sha256":os.environ["C05_SOURCE_PROGRAM_SHA256"],
+            "population":1000,"unique_case_ids":1000,"certification":"NOT_GRANTED"
+          }
+          Path("reports/C05_SOURCE_BINDING.json").write_text(json.dumps(binding,indent=2,sort_keys=True)+"\n",encoding="utf-8")
+          PY
 
       - name: Resolve immutable Python base image
         run: |
