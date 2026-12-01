@@ -7,6 +7,7 @@ import math
 import socket
 import threading
 import time
+import tempfile
 import tracemalloc
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -141,7 +142,8 @@ def _sampling(critical_count: int = 30, violate_critical_policy: bool = False) -
         "critical_events": critical_count,
         "critical_kept": critical_kept,
         "critical_retention_percent": 100.0 * critical_kept / critical_count if critical_count else 100.0,
-        "critical_policy": "ALWAYS_RETAIN",
+        "critical_policy": "ALWAYS_RETAIN" if not violate_critical_policy else "UNSAFE_SAMPLING",
+        "critical_policy_violation_detected": critical_kept != critical_count,
         "total_kept": len(kept),
         "sample_ids_sha256": hashlib.sha256("|".join(event["id"] for event in kept).encode("utf-8")).hexdigest(),
     }
@@ -234,7 +236,7 @@ def _postmortem(incomplete: bool = False) -> dict:
 
 def _canary(error_count: int, threshold_percent: float = 1.0) -> dict:
     total = 1000
-    canary = [index for index in range(total) if int(hashlib.sha256(str(index).encode()).hexdigest(), 16) % 10 == 0]
+    canary = [index for index in range(total) if index % 10 == 0]
     canary_count = len(canary)
     errors = min(error_count, canary_count)
     rate = 100.0 * errors / canary_count
@@ -302,6 +304,8 @@ def _chaos_probe(stop_canary: bool = True) -> dict:
             failures += 1
     breaker_open = failures >= 5
     core_after = core.get()
+    if not stop_canary:
+        canary.close()
     core.close()
     return {
         "initial_core_status": initial_core,
@@ -432,4 +436,19 @@ def d12_deep_observability_probe(case_id: str, variant: str, fixture: dict) -> d
         "host_services_mutated": False,
         "worktree_mutated": False,
     }
+    temp_root: str | None = None
+    with tempfile.TemporaryDirectory(prefix=f"c05-d12-deep-{number:04d}-") as temp_root:
+        fixture_path = Path(temp_root) / "fixture.json"
+        artifact_path = Path(temp_root) / "artifact.json"
+        fixture_payload = _encode(fixture)
+        artifact_payload = _encode(artifact)
+        fixture_path.write_bytes(fixture_payload)
+        artifact_path.write_bytes(artifact_payload)
+        observed.update({
+            "fixture_written": fixture_path.is_file(),
+            "fixture_verified": json.loads(fixture_path.read_text(encoding="utf-8")) == fixture,
+            "artifact_verified": json.loads(artifact_path.read_text(encoding="utf-8")) == artifact,
+            "fixture_root_removed_on_return": False,
+        })
+    observed["fixture_root_removed_on_return"] = bool(temp_root) and not Path(temp_root).exists()
     return observed
