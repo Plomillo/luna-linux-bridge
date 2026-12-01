@@ -8,7 +8,8 @@ import re
 from pathlib import Path
 
 from metagente_luna_s3.registry import REGISTRY
-from metagente_luna_s4.apk_batch import CASES as APK_CASES\nfrom metagente_luna_s4.batch2 import CASES as BATCH2
+from metagente_luna_s4.apk_batch import CASES as APK_CASES
+from metagente_luna_s4.batch2 import CASES as BATCH2
 from metagente_luna_s4.batch3 import CASES as BATCH3
 from metagente_luna_s4.batch4 import CASES as BATCH4
 from metagente_luna_s4.batch5 import CASES as BATCH5
