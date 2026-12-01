@@ -253,7 +253,7 @@ REGISTRY: dict[str, Capability] = {
 REGISTRY["d09_ml_probe"] = _cap(
     "d09_ml_probe", "d09_ml_reference",
     {"type": "object", "required": ["case_id", "variant", "fixture"],
-     "properties": {"case_id": {"type": "string", "pattern": "^MGL5-INF-04(0[1-9]|10|1[1-7]|1[89]|2[0-7])$"},
+     "properties": {"case_id": {"type": "string", "pattern": "^MGL5-INF-04(0[1-9]|10|1[1-7]|1[89]|2[0-7]|2[89]|3[0-6])$"},
                     "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
                     "fixture": {"type": "object"}},
      "additionalProperties": False},
