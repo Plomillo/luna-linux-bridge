@@ -195,12 +195,14 @@ def build_artifact_report(artifact_root: Path, *, run_id: int, artifact_id: int,
         "certification":"NOT_GRANTED"
     }
 
-def verify_artifact_report(artifact_root: Path, report: dict) -> dict:
+def verify_artifact_report(artifact_root: Path, report: dict, current_plans: list[dict] | None = None) -> dict:
     actual=build_artifact_report(artifact_root,run_id=report["source_run_id"],artifact_id=report["artifact_id"],
         artifact_name=report["artifact_name"],artifact_digest=report["artifact_digest"],
-        source_head_sha=report["source_head_sha"],current_plans=None,batch_new_executions=report.get("batch_new_executions",0))
+        source_head_sha=report["source_head_sha"],current_plans=current_plans,batch_new_executions=report.get("batch_new_executions",0))
     for key in ("schema","result","source_run_id","artifact_id","artifact_name","artifact_digest","source_head_sha",
-                "previous_plan_count","reusable_pass_count","ledger_sha256","plans_sha256","population_report_sha256",
+                "previous_plan_count","current_plan_count","new_plan_count","not_yet_planned_count",
+                "reusable_pass_count","reexecution_required_count","invalidated_case_ids","invalidated_case_ids_sha256",
+                "ledger_sha256","plans_sha256","population_report_sha256",
                 "population_evidence_tree_sha256","seed","recomputed_population","certification"):
         if actual.get(key)!=report.get(key): raise ValueError("resume artifact report mismatch: "+key)
     return actual
