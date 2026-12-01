@@ -1,0 +1,169 @@
+{
+  "certification": "NOT_GRANTED",
+  "condition_execution": "NOT_EXECUTED",
+  "conditions": [
+    {
+      "condition": "C05",
+      "condition_execution": "NOT_EXECUTED",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_46560677367/C05.json",
+      "preparation_status": "PREPARED_AND_VALIDATED",
+      "sha256": "714b8a7c42017f2b41fb78eb66deb57470547d6308724d9ac39395c67f42d282"
+    },
+    {
+      "condition": "C06",
+      "condition_execution": "NOT_EXECUTED",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_46560677367/C06.json",
+      "preparation_status": "PREPARED_AND_VALIDATED",
+      "sha256": "a0e5b62590dc6ffddb8fb0835d00115dd6250d7bd789c79f7cb4ac016f20d177"
+    },
+    {
+      "condition": "C07",
+      "condition_execution": "NOT_EXECUTED",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_46560677367/C07.json",
+      "preparation_status": "PREPARED_AND_VALIDATED",
+      "sha256": "8fd42e3cebe0add3041813076d3cc1bceecb7e217b139730f4a6a19575a9655d"
+    },
+    {
+      "condition": "C08",
+      "condition_execution": "NOT_EXECUTED",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_46560677367/C08.json",
+      "preparation_status": "PREPARED_AND_VALIDATED",
+      "sha256": "e23327590e702077393d5a5ff3b23841babadcb3ae70db43ab50916e30d9890e"
+    },
+    {
+      "condition": "C09",
+      "condition_execution": "NOT_EXECUTED",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_46560677367/C09.json",
+      "preparation_status": "PREPARED_AND_VALIDATED",
+      "sha256": "6a7e72a973a2a01a90186f33f6120d3643739036130781db6247cd0f675f5bb8"
+    },
+    {
+      "condition": "C10",
+      "condition_execution": "NOT_EXECUTED",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_46560677367/C10.json",
+      "preparation_status": "PREPARED_AND_VALIDATED",
+      "sha256": "e5464bbe12a19afd30b32f55b7e6f1889a4a72a5d4479b36e6d1bafd2028e7f8"
+    },
+    {
+      "condition": "C11",
+      "condition_execution": "NOT_EXECUTED",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_46560677367/C11.json",
+      "preparation_status": "PREPARED_AND_VALIDATED",
+      "sha256": "af75a0593c38d6b613322fea3e3d2895821787c1dec1bbe179251b8139a31542"
+    },
+    {
+      "condition": "C12",
+      "condition_execution": "NOT_EXECUTED",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_46560677367/C12.json",
+      "preparation_status": "PREPARED_AND_VALIDATED",
+      "sha256": "e9aa54df9f6f804641c3e98c7307df49aed334b94fff5ef5adbc9724510baeff"
+    },
+    {
+      "condition": "C13",
+      "condition_execution": "NOT_EXECUTED",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_46560677367/C13.json",
+      "preparation_status": "PREPARED_AND_VALIDATED",
+      "sha256": "e4b397b49c5e7b9eda70236432a43fff274f29c8982debd80b23854afb75d019"
+    },
+    {
+      "condition": "C14",
+      "condition_execution": "NOT_EXECUTED",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_46560677367/C14.json",
+      "preparation_status": "PREPARED_AND_VALIDATED",
+      "sha256": "b31150dea9beb0a390bf49ff3b4baafa9674942bf6db1a90547d4f75f9d25998"
+    },
+    {
+      "condition": "C15",
+      "condition_execution": "NOT_EXECUTED",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_46560677367/C15.json",
+      "preparation_status": "PREPARED_AND_VALIDATED",
+      "sha256": "48145f63642dabfdddbf71a23257c08fa1ffe2e47d42d6edec8601bcfe5ec7c0"
+    },
+    {
+      "condition": "C16",
+      "condition_execution": "NOT_EXECUTED",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_46560677367/C16.json",
+      "preparation_status": "PREPARED_AND_VALIDATED",
+      "sha256": "389744d4779fccfa1b849a1f5d6023629fab69057e4c2e3cd81ccbf1d2b8b643"
+    },
+    {
+      "condition": "C17",
+      "condition_execution": "NOT_EXECUTED",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_46560677367/C17.json",
+      "preparation_status": "PREPARED_AND_VALIDATED",
+      "sha256": "586b810174ca611f6d9b114bc19f8ecf36e843aebfff40aec6585d6213911327"
+    },
+    {
+      "condition": "C18",
+      "condition_execution": "NOT_EXECUTED",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_46560677367/C18.json",
+      "preparation_status": "PREPARED_AND_VALIDATED",
+      "sha256": "2bc4454ad0117d130e0fe08a932ec76f2d2f42264058ca36c90864183bfc9076"
+    },
+    {
+      "condition": "C19",
+      "condition_execution": "NOT_EXECUTED",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_46560677367/C19.json",
+      "preparation_status": "PREPARED_AND_VALIDATED",
+      "sha256": "216b45868064b4347c8767e5a78c5136c2a8082036bf0a6db783d17d00693e1f"
+    },
+    {
+      "condition": "C20",
+      "condition_execution": "NOT_EXECUTED",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_46560677367/C20.json",
+      "preparation_status": "PREPARED_AND_VALIDATED",
+      "sha256": "7122c600111ad02436d3f8d8af4ec49152c88b199fa01189ee12703fc21cf2f8"
+    },
+    {
+      "condition": "C21",
+      "condition_execution": "NOT_EXECUTED",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_46560677367/C21.json",
+      "preparation_status": "PREPARED_AND_VALIDATED",
+      "sha256": "e63f666446dc5583063a1f2391ae764f2e765ae67f2dec8328a1d18c87e8fbfa"
+    },
+    {
+      "condition": "C22",
+      "condition_execution": "NOT_EXECUTED",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_46560677367/C22.json",
+      "preparation_status": "PREPARED_AND_VALIDATED",
+      "sha256": "15121474eb2b51c561a13a55d17b6cd02a7b654e665b335bbdb8fc8668443f07"
+    },
+    {
+      "condition": "C23",
+      "condition_execution": "NOT_EXECUTED",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_46560677367/C23.json",
+      "preparation_status": "PREPARED_AND_VALIDATED",
+      "sha256": "9d3fb04ca8011052f049a65decd98ef9c59d011aa571d555c047e1ce81eba13f"
+    },
+    {
+      "condition": "C24",
+      "condition_execution": "NOT_EXECUTED",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_46560677367/C24.json",
+      "preparation_status": "PREPARED_AND_VALIDATED",
+      "sha256": "0cfbf514c746c4d01edd88443d5749f3606829d5f329590ff68e0515a8900787"
+    },
+    {
+      "condition": "C25",
+      "condition_execution": "NOT_EXECUTED",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_46560677367/C25.json",
+      "preparation_status": "PREPARED_AND_VALIDATED",
+      "sha256": "609ad0c8ed1fee39df784fbb27e5004cb369ecee00f191c8992583897040731d"
+    },
+    {
+      "condition": "C26",
+      "condition_execution": "NOT_EXECUTED",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_46560677367/C26.json",
+      "preparation_status": "PREPARED_AND_VALIDATED",
+      "sha256": "aa685ee258b45fca6dfdf7d64c8db0719dd996388fc2625a8c655980a8a8a926"
+    }
+  ],
+  "count": 22,
+  "execution_context_id": "UF-PROJ-9026",
+  "m03_execution_count": 22,
+  "m07_policy_gate": "PASS_DEFAULT_DENY",
+  "m14_preparation_validation": "PASS",
+  "m18_telemetry": "PASS",
+  "parent_mission_id": "UF-C05-C26-V4-20261130",
+  "plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "schema": "louksna.uf.v4.preparation-dag-manifest.v1"
+}
