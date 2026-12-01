@@ -16,6 +16,7 @@ from metagente_luna_s4.batch5 import CASES as BATCH5
 from metagente_luna_s4.batch6 import CASES as BATCH6, OPERATIONS as BATCH6_OPERATIONS
 from metagente_luna_s3.interpret import interpret
 from metagente_luna_s4.controls import CONTROLS, _build as build_controls
+from metagente_luna_s4.independent_validator import d11_independent_dispatch_ready
 from metagente_luna_s4.d01_batch import CASES as D01
 from metagente_luna_s4.d03_batch import CASES as D03
 from metagente_luna_s4.d03_engineering_batch import CASES as D03_ENGINEERING
@@ -108,6 +109,7 @@ def compile_plans() -> tuple[list[dict], dict]:
     lines = source.splitlines(keepends=True)
     control_lines = CONTROL_PATH.read_text(encoding="utf-8").splitlines()
     build_controls()
+    d11_dispatch_ready = d11_independent_dispatch_ready()
     normal_by_id = {}
     for spec in CASE_SPECS:
         case_id = spec.get("case_id")
@@ -124,7 +126,8 @@ def compile_plans() -> tuple[list[dict], dict]:
         if set(controls) != {"negative", "boundary"}:
             skipped.append({"case_id": case_id, "reason": "BOTH_CONTROLS_NOT_AUTHORED"})
             continue
-        if any(control.get("expect", "").startswith("d11-orch-") for control in controls.values()):
+        has_d11_controls = any(control.get("expect", "").startswith("d11-orch-") for control in controls.values())
+        if has_d11_controls and not d11_dispatch_ready:
             skipped.append({"case_id": case_id, "reason": "INDEPENDENT_CONTROL_ADJUDICATION_MISSING"})
             continue
         all_specs = [normal, controls["negative"], controls["boundary"]]
