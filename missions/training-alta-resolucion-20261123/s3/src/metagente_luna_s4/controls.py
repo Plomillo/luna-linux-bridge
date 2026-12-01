@@ -1270,6 +1270,17 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         return git_probe_oracle(arguments, observed).get("ok") is True
 
 
+    if expect.startswith("d12-observability-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or not control_completed or parts[2] not in {f"{number:04d}" for number in range(551, 561)} or parts[3] not in {"negative", "boundary"}:
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != parts[3]:
+            return False
+        from metagente_luna_s3.d12_observability_runtime_oracle import observability_runtime_oracle
+        arguments = {"case_id": case_id, "variant": parts[3], "fixture": {"seed": int(parts[2])}}
+        return observability_runtime_oracle(arguments, observed).get("ok") is True
+
     if expect.startswith("d11-orch-"):
         parts = expect.split("-")
         if (len(parts) != 4 or not control_completed
