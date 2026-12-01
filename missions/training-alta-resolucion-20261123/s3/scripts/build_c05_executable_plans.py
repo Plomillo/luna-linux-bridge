@@ -106,6 +106,14 @@ def compile_plans() -> tuple[list[dict], dict]:
                  if f'_add("{case_id}", "{kind}",' in line),
                 None,
             )
+            # Source-bound D14 controls are registered by a bounded loop over
+            # each explicit normal-plan record; retain the loop's source line.
+            if catalog_line is None:
+                catalog_line = next(
+                    (number for number, line in enumerate(control_lines, start=1)
+                     if "_add(spec['case_id']" in line and f"'{kind}'" in line),
+                    None,
+                )
             if catalog_line is None:
                 raise ValueError(f"control source line missing: {case_id}:{kind}")
             expect = control["expect"]
