@@ -84,6 +84,11 @@ def test_d14_adaptive_specific_contracts_are_explicit():
     assert learning["test_used_for_selection"] is False
     assert bandit["regime_change_detected"] is True
     assert bandit["adaptation_delay"] <= 2
+    bandit_negative = d14_adaptive_probe("MGL5-INF-0674", "negative", {"seed": 674}, expected_case_id="MGL5-INF-0674")["artifact"]
+    regime_negative = d14_adaptive_probe("MGL5-INF-0675", "negative", {"seed": 675}, expected_case_id="MGL5-INF-0675")["artifact"]
+    assert bandit_negative["selected_arms"] == ["A"] * 16
+    assert bandit_negative["adaptation_failure_detected"] is True
+    assert regime_negative["within_preregistered_delay"] is False
     assert policy["policy_mean_return"] > policy["best_fixed_mean_return"]
     assert corrupt["deployment_gate_closed"] is True
     assert corrupt["candidate_enabled"] is False

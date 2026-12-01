@@ -108,15 +108,19 @@ def _run_case(number: int, variant: str) -> dict:
         }
         if variant == "boundary":
             rewards = {arm: [0.50] * 16 for arm in rewards}
-        selected = []
-        for index in range(16):
-            if index < 3:
-                choice = ("A", "B", "C")[index]
-            else:
-                start = max(0, index - 3)
-                scores = {arm: _mean(values[start:index]) for arm, values in rewards.items()}
-                choice = min(scores, key=lambda arm: (-scores[arm], arm))
-            selected.append(choice)
+        if variant == "negative":
+            # Deliberately broken baseline: ignore observed rewards and keep A.
+            selected = ["A"] * 16
+        else:
+            selected = []
+            for index in range(16):
+                if index < 3:
+                    choice = ("A", "B", "C")[index]
+                else:
+                    start = max(0, index - 3)
+                    scores = {arm: _mean(values[start:index]) for arm, values in rewards.items()}
+                    choice = min(scores, key=lambda arm: (-scores[arm], arm))
+                selected.append(choice)
         realized = [rewards[arm][index] for index, arm in enumerate(selected)]
         fixed = {arm: _mean(values) for arm, values in rewards.items()}
         shift_index = None if variant == "boundary" else 8
@@ -132,14 +136,15 @@ def _run_case(number: int, variant: str) -> dict:
             "regime_change_index": shift_index,
             "regime_change_detected": shift_index is not None,
             "adaptation_delay": None if shift_index is None else first_new - shift_index,
-            "reward_feedback": "FULL_INFORMATION_SYNTHETIC",
+            "reward_feedback": "IGNORED" if variant == "negative" else "FULL_INFORMATION_SYNTHETIC",
+            "adaptation_failure_detected": variant == "negative",
             "baseline_comparison_complete": True,
         }
 
     if number == 675:
         values = [0.20] * 6 + [0.80] * 6
         threshold = 0.40
-        max_delay = 2
+        max_delay = 1 if variant == "negative" else 2
         if variant == "negative":
             values = [0.20] * 6 + [0.90] * 6
         if variant == "boundary":

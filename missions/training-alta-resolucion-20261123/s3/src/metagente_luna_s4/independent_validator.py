@@ -3714,14 +3714,15 @@ def _independent_d14_adaptive_control_accepts(expect: str, observed: dict) -> bo
         selected = artifact.get("selected_arms", [])
         if set(rewards) != {"A", "B", "C"} or len(selected) != 16:
             return False
-        expected = []
-        for index in range(16):
-            if index < 3:
-                expected.append(("A", "B", "C")[index])
-            else:
-                recent = max(0, index - 3)
-                means = {arm: sum(values[recent:index]) / len(values[recent:index]) for arm, values in rewards.items()}
-                expected.append(min(means, key=lambda arm: (-means[arm], arm)))
+        expected = ["A"] * 16 if variant == "negative" else []
+        if variant != "negative":
+            for index in range(16):
+                if index < 3:
+                    expected.append(("A", "B", "C")[index])
+                else:
+                    recent = max(0, index - 3)
+                    means = {arm: sum(values[recent:index]) / len(values[recent:index]) for arm, values in rewards.items()}
+                    expected.append(min(means, key=lambda arm: (-means[arm], arm)))
         fixed = {arm: sum(values) / len(values) for arm, values in rewards.items()}
         realized = [rewards[arm][index] for index, arm in enumerate(expected)]
         return (
@@ -3729,7 +3730,8 @@ def _independent_d14_adaptive_control_accepts(expect: str, observed: dict) -> bo
             and artifact.get("policy_reward") == round(sum(realized) / len(realized), 6)
             and artifact.get("best_fixed_reward") == round(max(fixed.values()), 6)
             and artifact.get("baseline_comparison_complete") is True
-            and artifact.get("reward_feedback") == "FULL_INFORMATION_SYNTHETIC"
+            and artifact.get("reward_feedback") == ("IGNORED" if variant == "negative" else "FULL_INFORMATION_SYNTHETIC")
+            and artifact.get("adaptation_failure_detected") is (variant == "negative")
         )
     if number == 675:
         values = artifact.get("measurements", [])
@@ -3748,6 +3750,7 @@ def _independent_d14_adaptive_control_accepts(expect: str, observed: dict) -> bo
             and artifact.get("detection_index") == detected
             and artifact.get("detection_delay") == delay
             and artifact.get("detected") is (detected is not None)
+            and max_delay == (1 if variant == "negative" else 2)
             and artifact.get("within_preregistered_delay") is (delay is None if variant == "boundary" else delay <= max_delay)
             and artifact.get("false_alarm") is (detected is not None if variant == "boundary" else False)
         )

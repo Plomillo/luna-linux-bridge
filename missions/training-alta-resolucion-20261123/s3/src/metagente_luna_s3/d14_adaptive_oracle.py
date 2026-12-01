@@ -113,13 +113,16 @@ def d14_adaptive_oracle(arguments: dict, observed: dict) -> dict:
         selected = artifact.get("selected_arms", [])
         if set(rewards) == {"A", "B", "C"} and len(selected) == 16:
             reference = []
-            for index in range(16):
-                if index < 3:
-                    reference.append(("A", "B", "C")[index])
-                else:
-                    start = max(0, index - 3)
-                    scores = {arm: _mean(values[start:index]) for arm, values in rewards.items()}
-                    reference.append(min(scores, key=lambda arm: (-scores[arm], arm)))
+            if variant == "negative":
+                reference = ["A"] * 16
+            else:
+                for index in range(16):
+                    if index < 3:
+                        reference.append(("A", "B", "C")[index])
+                    else:
+                        start = max(0, index - 3)
+                        scores = {arm: _mean(values[start:index]) for arm, values in rewards.items()}
+                        reference.append(min(scores, key=lambda arm: (-scores[arm], arm)))
             realized = [rewards[arm][index] for index, arm in enumerate(reference)]
             fixed = {arm: _mean(values) for arm, values in rewards.items()}
             shift = artifact.get("regime_change_index")
@@ -132,7 +135,8 @@ def d14_adaptive_oracle(arguments: dict, observed: dict) -> dict:
                 and artifact.get("adaptive_gain_over_best_fixed") == round(_mean(realized) - max(fixed.values()), 6)
                 and artifact.get("regime_change_detected") is (variant != "boundary")
                 and artifact.get("adaptation_delay") == delay
-                and artifact.get("reward_feedback") == "FULL_INFORMATION_SYNTHETIC"
+                and artifact.get("reward_feedback") == ("IGNORED" if variant == "negative" else "FULL_INFORMATION_SYNTHETIC")
+                and artifact.get("adaptation_failure_detected") is (variant == "negative")
                 and artifact.get("baseline_comparison_complete") is True
             )
     elif number == 675:
@@ -148,11 +152,11 @@ def d14_adaptive_oracle(arguments: dict, observed: dict) -> dict:
             ok = (
                 artifact.get("baseline_mean") == baseline
                 and artifact.get("window") == 3
-                and artifact.get("max_detection_delay") == 2
+                and artifact.get("max_detection_delay") == (1 if variant == "negative" else 2)
                 and artifact.get("detected") is (detected is not None)
                 and artifact.get("detection_index") == detected
                 and artifact.get("detection_delay") == delay
-                and artifact.get("within_preregistered_delay") is (delay is None if variant == "boundary" else delay <= 2)
+                and artifact.get("within_preregistered_delay") is (delay is None if variant == "boundary" else delay <= (1 if variant == "negative" else 2))
                 and artifact.get("false_alarm") is (detected is not None if variant == "boundary" else False)
             )
     elif number == 676:
