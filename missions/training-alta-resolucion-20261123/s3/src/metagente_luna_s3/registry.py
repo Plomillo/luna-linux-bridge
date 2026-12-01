@@ -53,6 +53,8 @@ from metagente_luna_s3 import (
     d10_git_oracle,
     d11_orchestration_exec,
     d11_orchestration_oracle,
+    d12_observability_runtime_exec,
+    d12_observability_runtime_oracle,
     format_exec,
     format_oracle,
     more_exec,
@@ -831,6 +833,29 @@ REGISTRY["d11_orchestration_probe"] = _cap(
 EXECUTORS["d11_orchestration_probe"] = d11_orchestration_exec.orchestration_probe
 ORACLES["d11_orchestration_probe_independent"] = d11_orchestration_oracle.orchestration_oracle
 ORACLES["d11_orchestration_probe"] = d11_orchestration_oracle.orchestration_oracle
+
+
+_D12_OBSERVABILITY_RUNTIME_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-05(5[1-9]|60)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "required": ["seed"],
+            "properties": {"seed": {"type": "integer", "minimum": 551, "maximum": 560}},
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d12_observability_runtime"] = _cap(
+    "d12_observability_runtime", "d12_observability_runtime_independent", _D12_OBSERVABILITY_RUNTIME_SCHEMA
+)
+EXECUTORS["d12_observability_runtime"] = d12_observability_runtime_exec.observability_runtime_probe
+ORACLES["d12_observability_runtime_independent"] = d12_observability_runtime_oracle.observability_runtime_oracle
+ORACLES["d12_observability_runtime"] = d12_observability_runtime_oracle.observability_runtime_oracle
 
 
 _D06_HTTP_SCHEMA = {
