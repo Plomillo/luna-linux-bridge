@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 
 from metagente_luna_s3.d13_science_exec import d13_science_probe
 from metagente_luna_s3.d13_science_oracle import d13_science_oracle
