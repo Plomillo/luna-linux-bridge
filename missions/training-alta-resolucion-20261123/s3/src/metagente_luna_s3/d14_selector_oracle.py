@@ -206,27 +206,30 @@ def d14_selector_oracle(arguments: dict, observed: dict) -> dict:
         train_labels = ["BINARY" if size >= 36 else "LINEAR" for size in train_sizes]
         test_sizes = list(range(22, 36)) + list(range(70, 86))
         test_labels = ["BINARY" if size >= 36 else "LINEAR" for size in test_sizes]
+        fit_sizes = train_sizes + (test_sizes if variant == "negative" else [])
+        fit_labels = train_labels + (test_labels if variant == "negative" else [])
         candidates = []
-        for threshold in range(1, 62):
+        for threshold in range(1, 87):
             accuracy = sum(
                 ("BINARY" if size >= threshold else "LINEAR") == label
-                for size, label in zip(train_sizes, train_labels)
+                for size, label in zip(fit_sizes, fit_labels)
             )
             candidates.append((accuracy, threshold))
         threshold = max(candidates, key=lambda row: (row[0], -row[1]))[1]
-        used_threshold = 20 if variant == "negative" else threshold
-        predictions = ["BINARY" if size >= used_threshold else "LINEAR" for size in test_sizes]
+        predictions = ["BINARY" if size >= threshold else "LINEAR" for size in test_sizes]
         baseline = ["BINARY" if size >= 20 else "LINEAR" for size in test_sizes]
         accuracy = sum(a == b for a, b in zip(predictions, test_labels)) / len(test_labels)
         baseline_accuracy = sum(a == b for a, b in zip(baseline, test_labels)) / len(test_labels)
         ok = (
             artifact.get("train_count") == len(train_sizes)
+            and artifact.get("fit_count") == len(fit_sizes)
             and artifact.get("test_count") == 30
             and artifact.get("learned_threshold") == threshold
             and artifact.get("baseline_threshold") == 20
             and artifact.get("threshold_frozen_before_test") is (variant != "negative")
             and artifact.get("test_labels_used_during_fit") is (variant == "negative")
             and artifact.get("leakage_detected") is (variant == "negative")
+            and artifact.get("test_evaluation_eligible") is (variant != "negative")
             and math.isclose(artifact.get("test_accuracy", math.nan), accuracy, abs_tol=1e-12)
             and math.isclose(artifact.get("baseline_accuracy", math.nan), baseline_accuracy, abs_tol=1e-12)
             and artifact.get("beats_baseline") is (accuracy > baseline_accuracy)
@@ -261,12 +264,19 @@ def d14_selector_oracle(arguments: dict, observed: dict) -> dict:
         )
     elif number == 659:
         values = [7] if variant == "boundary" else [1, 3, 4, 7, 9] if variant == "negative" else [1, 3, 5, 7, 9]
+        nodes = [
+            {"value": value, "next": index + 1 if index + 1 < len(values) else None}
+            for index, value in enumerate(values)
+        ]
         requested = variant == "negative"
         index = next((i for i, value in enumerate(values) if value == 7), None)
         ok = (
             artifact.get("training_structure") == "SORTED_VECTOR"
             and artifact.get("training_strategy") == "BINARY_SEARCH"
             and artifact.get("evaluation_structure") == "LINKED_LIST"
+            and artifact.get("linked_nodes") == nodes
+            and artifact.get("linked_node_count") == len(nodes)
+            and artifact.get("visited_nodes") == index + 1
             and artifact.get("random_access_available") is False
             and artifact.get("transfer_requested") is requested
             and artifact.get("transfer_allowed") is False
