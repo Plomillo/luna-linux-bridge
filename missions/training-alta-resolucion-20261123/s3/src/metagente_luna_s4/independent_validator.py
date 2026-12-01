@@ -287,6 +287,17 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(parts[2])}}
         return database_probe_oracle(arguments, observed).get("ok") is True
 
+    if expect.startswith("d12-observability-"):
+        parts = expect.split("-")
+        if (len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}
+                or parts[2] not in {f"{number:04d}" for number in range(551, 561)}
+                or parts[3] not in {"negative", "boundary"}):
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != parts[3]:
+            return False
+        return _independent_d12_runtime_control_accepts(expect, observed)
+
     if expect.startswith("d11-orch-"):
         parts = expect.split("-")
         if (len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}
@@ -2453,3 +2464,137 @@ def d11_independent_dispatch_ready() -> bool:
         and dispatch in source
         and fail_closed not in source
     )
+
+
+
+def _independent_d12_runtime_control_accepts(expect: str, observed: dict) -> bool:
+    """Recompute D12 acceptance from persisted-operation artifacts without calling its oracle."""
+    parts = expect.split("-")
+    if len(parts) != 4 or parts[0:2] != ["d12", "observability"]:
+        return False
+    case_number = int(parts[2]) if parts[2].isdigit() else -1
+    variant = parts[3]
+    artifact = observed.get("artifact")
+    if not 551 <= case_number <= 560 or variant not in {"negative", "boundary"} or not isinstance(artifact, dict):
+        return False
+    payload = json.dumps(artifact, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    if (hashlib.sha256(payload).hexdigest() != observed.get("artifact_sha256")
+            or len(payload) != observed.get("artifact_bytes")
+            or observed.get("fixture_root_removed_on_return") is not True
+            or observed.get("worktree_mutated") is not False
+            or observed.get("external_network_used") is not False):
+        return False
+    if case_number == 551:
+        if variant == "negative":
+            return artifact.get("written_records") == 0 and artifact.get("rejected_records") == 1 and artifact.get("jsonl") == ""
+        try:
+            record = json.loads(artifact.get("jsonl", ""))
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return False
+        return (
+            isinstance(record.get("timestamp"), str)
+            and isinstance(record.get("level"), str)
+            and isinstance(record.get("service"), str)
+            and isinstance(record.get("trace_id"), str)
+            and artifact.get("written_records") == 1
+        )
+    if case_number == 552:
+        line = artifact.get("jsonl", "")
+        marker = artifact.get("synthetic_secret_marker")
+        try:
+            record = json.loads(line)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return False
+        expected_redactions = 2 if variant == "negative" else 0
+        return (
+            isinstance(marker, str) and marker not in line
+            and artifact.get("redacted_fields") == expected_redactions
+            and record.get("password") == ("***" if variant == "negative" else "")
+            and (variant != "negative" or record.get("nested", {}).get("credential") == "***")
+        )
+    if case_number == 553:
+        spans = artifact.get("spans", [])
+        if len(spans) != 3 or [row.get("service") for row in spans] != ["A", "B", "C"]:
+            return False
+        parent_chain = (
+            spans[0].get("parent_span_id") is None
+            and spans[1].get("parent_span_id") == spans[0].get("span_id")
+            and spans[2].get("parent_span_id") == spans[1].get("span_id")
+        )
+        one_trace = len({row.get("trace_id") for row in spans}) == 1
+        return parent_chain and (not one_trace if variant == "negative" else one_trace)
+    if case_number == 554:
+        context = artifact.get("extracted")
+        if variant == "negative":
+            return context is None and artifact.get("rejected_invalid_context") is True
+        child = artifact.get("child_span", {})
+        return (
+            isinstance(context, dict)
+            and context.get("parent_span_id") == child.get("parent_span_id")
+            and context.get("trace_id") == child.get("trace_id")
+            and artifact.get("parent_link_valid") is True
+            and context.get("flags") == "00"
+        )
+    if case_number == 555:
+        expected = 99 if variant == "negative" else 0
+        return (
+            artifact.get("successful_operations") == expected
+            and artifact.get("counter_value") == expected
+            and artifact.get("counter_exact") is (variant == "boundary")
+            and artifact.get("mismatch_detected") is (variant == "negative")
+        )
+    if case_number == 556:
+        leaked = 1 if variant == "negative" else 0
+        return (
+            artifact.get("gauge_after_close") == leaked
+            and artifact.get("leaked_connections") == leaked
+            and artifact.get("returned_to_baseline") is (variant == "boundary")
+        )
+    if case_number == 557:
+        values = artifact.get("latencies_ms", [])
+        if not values:
+            return False
+        bounds = [50, 100, 200, 500, 1000]
+        expected = {str(bound): sum(value <= bound for value in values) for bound in bounds}
+        expected["+Inf"] = len(values)
+        return (
+            artifact.get("sample_count") == len(values)
+            and artifact.get("bucket_counts") == expected
+            and len(values) == (1 if variant == "boundary" else 1000)
+            and all(isinstance(value, int) and value > 0 for value in values)
+        )
+    if case_number == 558:
+        return (
+            artifact.get("accepted_series") == 100
+            and artifact.get("series_limit") == 100
+            and artifact.get("bounded") is True
+            and artifact.get("accepted_series") + artifact.get("rejected_series") == artifact.get("attempted_series")
+            and (artifact.get("rejected_series") == 0 if variant == "boundary" else artifact.get("rejected_series", 0) > 0)
+        )
+    if case_number == 559:
+        return (
+            artifact.get("exporter_running") is False
+            and artifact.get("missing_metric_value") is None
+            and artifact.get("zero_metric_value") == 0
+            and artifact.get("missing_dashboard_value") == "NO_DATA"
+            and artifact.get("zero_dashboard_value") == "0"
+        )
+    if case_number == 560:
+        events = artifact.get("events", [])
+        logical = [row.get("node") for row in sorted(events, key=lambda row: row.get("sequence", -1))]
+        expected_offset = 120 if variant == "boundary" else 7200
+        return (
+            logical == ["A", "B", "C"]
+            and artifact.get("causal_order") == logical
+            and artifact.get("causality_uses_sequence") is True
+            and artifact.get("clock_offset_seconds") == expected_offset
+            and artifact.get("clock_anomaly_detected") is (variant == "negative")
+        )
+    return False
+
+
+def d12_runtime_dispatch_ready() -> bool:
+    """Fail closed unless every D12 control reaches its second-path adjudicator."""
+    source = inspect.getsource(_independent_control_accepts)
+    dispatch = "return _independent_d12_runtime_control_accepts(expect, observed)"
+    return callable(globals().get("_independent_d12_runtime_control_accepts")) and dispatch in source
