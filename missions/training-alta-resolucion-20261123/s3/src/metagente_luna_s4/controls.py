@@ -19,9 +19,10 @@ from metagente_luna_s4.batch4 import CASES as FOURTH
 from metagente_luna_s4.batch5 import CASES as FIFTH
 from metagente_luna_s4.batch6 import CASES as SIXTH
 from metagente_luna_s4.d01_batch import CASES as FIRST
+from metagente_luna_s4.d14_adaptive_batch import CASES as D14_CASES
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + D14_CASES
 
 
 CONTROLS: dict[str, dict] = {}
@@ -34,6 +35,9 @@ def _add(case_id: str, kind: str, capability: str, arguments: dict, expect: str)
 def _build() -> None:
     if CONTROLS:
         return
+    for spec in D14_CASES:
+        _add(spec['case_id'], 'negative', spec['capability_id'], spec['negative_fixture'], 'd14-negative-rejected')
+        _add(spec['case_id'], 'boundary', spec['capability_id'], spec['boundary_fixture'], 'd14-boundary-valid')
     text = "utf8_roundtrip"
     _add("MGL5-INF-0001", "negative", text, {"text": "Luna-2025"}, "different-text")
 
@@ -907,6 +911,8 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "euler-equal-step-boundary": return control_completed and abs(observed.get("fine_error", 0) - observed.get("coarse_error", 0)) < 1e-12
     if expect == "rk4-step-out-of-range-rejected": return control_completed and observed.get("rejected") is True
     if expect == "rk4-single-step-boundary": return control_completed and observed.get("rejected") is not True and observed.get("step") == 1.0
+    if expect == "d14-negative-rejected": return control_completed and observed.get("rejected") is True and observed.get("case_id", "").startswith("MGL5-INF-06")
+    if expect == "d14-boundary-valid": return control_completed and observed.get("rejected") is False and observed.get("variant") == "boundary"
     return False
 
 
