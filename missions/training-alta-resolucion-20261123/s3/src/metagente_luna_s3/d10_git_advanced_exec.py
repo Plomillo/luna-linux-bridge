@@ -181,9 +181,14 @@ def git_advanced_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 "test_present": bool((repo / "test_dependency.py").read_text()), "update_traceable": traced})
 
         elif number == 491:
-            (repo / "artifact.bin").write_bytes(b"tested release payload\n"); tested = _commit(repo, "tested release candidate")
+            (repo / "artifact.bin").write_bytes(b"tested release payload\n")
+            tested = _commit(repo, "tested release candidate")
             artifact_hash = _hash((repo / "artifact.bin").read_bytes())
-            if variant == "negative":\n                (repo / "artifact.bin").write_bytes(b"untested change\\n")\n                target = _commit(repo, "untested change")\n            else:\n                target = tested
+            if variant == "negative":
+                (repo / "artifact.bin").write_bytes(b"untested change\n")
+                target = _commit(repo, "untested change")
+            else:
+                target = tested
             tag = "v" if variant == "boundary" else "v1.0.0"
             _run(["tag", "-a", tag, "-m", "release fixture", target], repo)
             actual = _run(["rev-parse", f"refs/tags/{tag}^{{commit}}"], repo)["stdout"].strip()
