@@ -74,19 +74,55 @@ def published_bits(arguments: dict, observed: dict) -> dict:
 
 
 def nan_bits(arguments: dict, observed: dict) -> dict:
-    del arguments
-    probe = struct.unpack(">d", bytes.fromhex("7ff8000000000000"))[0]
-    return {"ok": observed["is_nan"] is True and observed["equals_itself"] is False and math.isnan(probe), "method": "canonical NaN payload"}
+    expected = {
+        "nan": (True, False, False, False, True, None),
+        "negative-nan": (True, False, False, True, True, None),
+        "finite": (False, True, True, False, False, '{"value": 1.0}'),
+    }.get(arguments.get("value_kind"))
+    actual = (
+        observed.get("is_nan"), observed.get("equals_itself"), observed.get("ordinary"),
+        observed.get("sign_negative"), observed.get("serialization_rejected"), observed.get("serialized"),
+    )
+    canonical = struct.unpack(">d", bytes.fromhex("7ff8000000000000"))[0]
+    return {"ok": expected is not None and actual == expected and math.isnan(canonical),
+            "method": "IEEE-754 NaN classification and strict JSON serialization contract"}
+
 
 
 def inf_signs(arguments: dict, observed: dict) -> dict:
-    del arguments
-    return {"ok": observed["positive_sign"] is True and observed["negative_sign"] is True and bool(observed["output_format"]), "method": "separate sign check"}
+    expected = {
+        "both": (True, True, True, True, "inf -inf"),
+        "positive": (True, False, True, False, "inf 0.0"),
+        "negative": (True, True, False, True, "0.0 -inf"),
+        "finite": (True, True, False, False, "1.0 -1.0"),
+    }.get(arguments.get("value_kind"))
+    actual = (
+        observed.get("positive_sign"), observed.get("negative_sign"),
+        observed.get("positive_is_infinite"), observed.get("negative_is_infinite"),
+        observed.get("output_format"),
+    )
+    return {"ok": expected is not None and actual == expected,
+            "method": "independent sign and infinity classification vectors"}
+
 
 
 def subnormal_bits(arguments: dict, observed: dict) -> dict:
-    del arguments
-    return {"ok": observed["float32_bits_hex"] == "00000001" and observed["is_subnormal"] is True, "method": "IEEE bit 0"}
+    expected = {
+        "smallest-subnormal": ("00000001", "36a0000000000000", True),
+        "zero": ("00000000", "0000000000000000", False),
+        "smallest-normal": ("00800000", "3810000000000000", False),
+    }.get(arguments.get("value_kind"))
+    bits = observed.get("float32_bits_hex")
+    classified = False
+    if isinstance(bits, str) and len(bits) == 8:
+        raw = int(bits, 16)
+        classified = (raw & 0x7F800000) == 0 and (raw & 0x007FFFFF) != 0
+    actual = (bits, observed.get("float64_bits_hex"), observed.get("is_subnormal"))
+    return {"ok": expected is not None and actual == expected
+            and observed.get("precision_loss_on_widening") is False
+            and observed.get("is_subnormal") is classified,
+            "method": "independent IEEE-754 exponent and mantissa bit classification"}
+
 
 
 def nfc_table(arguments: dict, observed: dict) -> dict:
