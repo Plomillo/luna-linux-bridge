@@ -196,9 +196,14 @@ def observability_oracle(arguments: dict, observed: dict) -> dict:
               and observed.get("write_blocked") is False
               and observed.get("alert_precedes_block") is alert)
     elif number == 572:
+        timeout_ms = 2000 if variant == "negative" else (3000 if variant == "boundary" else 1000)
+        expected_names = ["active_connections", "pool_size", "timeout_ms", "wait_ms", "waiting_requests"]
         ok = (observed.get("pool_size") == 10 and observed.get("active_connections") == 10
               and observed.get("waiting_requests") == 5
-              and observed.get("wait_timeout_detected") is (variant != "boundary")
+              and observed.get("wait_ms") == 3000
+              and observed.get("timeout_ms") == timeout_ms
+              and observed.get("wait_timeout_detected") is (3000 > timeout_ms)
+              and observed.get("metric_names") == expected_names
               and observed.get("metrics_separated") is True)
     elif number == 573:
         failures = 4 if variant == "negative" else (5 if variant == "boundary" else 6)
