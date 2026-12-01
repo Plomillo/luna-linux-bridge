@@ -9,8 +9,6 @@ from pydantic import BaseModel
 from metagente_luna_s3 import (
     apk_exec,
     apk_oracle,
-    software_exec,
-    software_oracle,
     archive_exec,
     archive_oracle,
     batch3_exec,
@@ -41,6 +39,8 @@ from metagente_luna_s3 import (
     format_oracle,
     more_exec,
     more_oracle,
+    software_exec,
+    software_oracle,
     zip_central_exec,
     zip_central_oracle,
 )
