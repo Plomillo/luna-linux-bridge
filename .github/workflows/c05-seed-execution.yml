@@ -107,6 +107,7 @@ jobs:
       - name: Reconcile interrupted C05 execution lease before resuming
         env:
           GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
           PYTHONPATH: ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
         run: |
           set -Eeuo pipefail
