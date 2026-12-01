@@ -36,7 +36,9 @@ from metagente_luna_s4.d09_ml_batch import CASES as D09_ML
 from metagente_luna_s4.d09_ml_batch import FIXTURES as D09_FIXTURES
 from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
 from metagente_luna_s4.d11_orchestration_batch import CASES as D11_ORCHESTRATION
-from metagente_luna_s4.d12_deep_observability_batch import CASES as D12_DEEP_OBSERVABILITY
+from metagente_luna_s4.d12_deep_observability_batch import (
+    CASES as D12_DEEP_OBSERVABILITY,
+)
 from metagente_luna_s4.d12_observability_runtime_batch import CASES as D12_RUNTIME
 from metagente_luna_s4.d12_recovery_batch import CASES as D12_RECOVERY
 from metagente_luna_s4.d12_resilience_batch import CASES as D12_RESILIENCE
