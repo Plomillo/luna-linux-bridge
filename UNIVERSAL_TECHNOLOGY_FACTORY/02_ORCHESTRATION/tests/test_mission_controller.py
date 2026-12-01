@@ -166,6 +166,22 @@ class MissionControllerTests(unittest.TestCase):
         self.assertEqual(snapshot["conditions"]["C05"]["tasks"]["execute-condition"]["status"], "PENDING")
 
 
+    def test_completed_c05_worker_lease_rebinds_only_to_new_active_github_run(self):
+        self.m.register_task("C05", "execute-condition", "EXECUTE", [], idempotent=False)
+        self.m.set_task_status("C05", "execute-condition", "RUNNING")
+        self.m.reconcile_task_status(
+            "C05", "execute-condition", "BLOCKED",
+            "github-actions-reconciliation:completed-run:old:failure:https://github.com/example/run/old",
+        )
+        state = self.m.reconcile_task_status(
+            "C05", "execute-condition", "RUNNING",
+            "github-actions-reconciliation:active-run:new:https://github.com/example/run/new",
+        )
+        task = state["conditions"]["C05"]["tasks"]["execute-condition"]
+        self.assertEqual(task["status"], "RUNNING")
+        self.assertIn("active-run:new", task["evidence"])
+
+
 if __name__ == "__main__":
     unittest.main()
 
