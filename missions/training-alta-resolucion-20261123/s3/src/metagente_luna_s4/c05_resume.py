@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+
 from .c05_validator import EXPECTED, _validate_repetition, validate
 
 REQUIRED_ARTIFACT_FILES = (

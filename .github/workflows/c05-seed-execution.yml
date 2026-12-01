@@ -25,6 +25,220 @@ jobs:
         with:
           ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
+
+
+
+      - name: Resolve immutable Python base image
+        run: |
+          docker pull python:3.12-slim
+          BASE_IMAGE="$(docker image inspect --format '{{index .RepoDigests 0}}' python:3.12-slim)"
+          test -n "$BASE_IMAGE"
+          echo "Resolved base image: $BASE_IMAGE" >> "$GITHUB_STEP_SUMMARY"
+          echo "C05_BASE_IMAGE=$BASE_IMAGE" >> "$GITHUB_ENV"
+      - name: Build restricted worker image and capture immutable image ID
+        run: |
+          docker build --build-arg BASE_IMAGE="$C05_BASE_IMAGE" -f Dockerfile.c05-sandbox -t luna-c05-worker:ci .
+          IMAGE_ID="$(docker image inspect --format '{{.Id}}' luna-c05-worker:ci)"
+          echo "$IMAGE_ID" | grep -Eq '^sha256:[0-9a-f]{64}$'
+          echo "LUNA_C05_SANDBOX_IMAGE=$IMAGE_ID" >> "$GITHUB_ENV"
+          echo "Worker image ID: $IMAGE_ID" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install host evidence collector dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Build exact 1,000-case source-bound dossier population
+        run: python scripts/build_c05_source_backlog.py
+      - name: Build exact per-case blocker inventory
+        run: python scripts/build_c05_coverage_matrix.py
+      - name: Compile only existing authored plans with both controls
+        run: |
+          python scripts/build_c05_executable_plans.py \
+            --output reports/C05_EXECUTABLE_PLANS.jsonl \
+            --report reports/C05_EXECUTABLE_PLANS_SUMMARY.json
+      - name: Resolve append-only prior C05 artifact pointer
+        id: resume_pointer
+        env:
+          PYTHONPATH: ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
+        run: |
+          set -Eeuo pipefail
+          python - <<'PY'
+          import hashlib,json,os,re
+          from pathlib import Path
+          from mission_controller import MissionController
+          state_dir=Path("../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")
+          state=MissionController(state_dir).status()
+          task=state["conditions"]["C05"]["tasks"]["resume-existing-population-evidence"]
+          if state["conditions"]["C05"]["status"]!="IN_PROGRESS": raise SystemExit("C05_NOT_IN_PROGRESS")
+          env={"RESUME_ROOT":"reports/previous-run"}
+          if task.get("status")=="BLOCKED":
+              env.update({"RESUME_IMPORT_MODE":"true","RESUME_RUN_ID":"46523281622","RESUME_ARTIFACT_ID":"15429425063",
+                "RESUME_ARTIFACT_NAME":"c05-seed-0254-container-56a7eb1a5c0fb649b6991855f4103c3a550060a2",
+                "RESUME_ARTIFACT_DIGEST":"sha256:49f6a3a500da15c4d0c2c5f3a6f7aa0d7c60aac6be33452f039f8668f42df4e2",
+                "RESUME_SOURCE_HEAD_SHA":"56a7eb1a5c0fb649b6991855f4103c3a550060a2","RESUME_REPORT_PATH":""})
+          elif task.get("status")=="PASS":
+              evidence=task.get("evidence","")
+              match=re.fullmatch(r"resume-report:(.+)#sha256:([0-9a-f]{64})",evidence)
+              if not match: raise SystemExit("C05_RESUME_POINTER_INVALID")
+              repo_root=Path("../../../").resolve(); report_path=(repo_root/match.group(1)).resolve(); report_path.relative_to(repo_root)
+              raw=report_path.read_bytes()
+              if hashlib.sha256(raw).hexdigest()!=match.group(2): raise SystemExit("C05_RESUME_POINTER_HASH_MISMATCH")
+              report=json.loads(raw)
+              if report.get("result")!="PASS" or report.get("certification")!="NOT_GRANTED": raise SystemExit("C05_RESUME_REPORT_INVALID")
+              env.update({"RESUME_IMPORT_MODE":"false","RESUME_RUN_ID":str(report["source_run_id"]),
+                "RESUME_ARTIFACT_ID":str(report["artifact_id"]),"RESUME_ARTIFACT_NAME":report["artifact_name"],
+                "RESUME_ARTIFACT_DIGEST":report["artifact_digest"],"RESUME_SOURCE_HEAD_SHA":report["source_head_sha"],
+                "RESUME_REPORT_PATH":str(report_path)})
+          else: raise SystemExit("C05_RESUME_GATE_INVALID")
+          with open(os.environ["GITHUB_ENV"],"a",encoding="utf-8") as stream:
+              for key,value in env.items(): stream.write(f"{key}={value}\\n")
+          print(json.dumps({"resume_import_mode":env["RESUME_IMPORT_MODE"],"resume_run_id":env["RESUME_RUN_ID"],"artifact_id":env["RESUME_ARTIFACT_ID"]},sort_keys=True))
+          PY
+      - name: Verify prior artifact identity and SHA-256 through GitHub
+        uses: actions/github-script@v7
+        env:
+          RESUME_ARTIFACT_ID: ${{ env.RESUME_ARTIFACT_ID }}
+          RESUME_ARTIFACT_NAME: ${{ env.RESUME_ARTIFACT_NAME }}
+          RESUME_ARTIFACT_DIGEST: ${{ env.RESUME_ARTIFACT_DIGEST }}
+        with:
+          script: |
+            const { data } = await github.rest.actions.getArtifact({
+              owner: context.repo.owner, repo: context.repo.repo,
+              artifact_id: Number(process.env.RESUME_ARTIFACT_ID)
+            });
+            if (data.expired || data.name !== process.env.RESUME_ARTIFACT_NAME
+                || data.digest !== process.env.RESUME_ARTIFACT_DIGEST) {
+              throw new Error("C05 resume artifact metadata mismatch; no replay authorized");
+            }
+      - name: Download prior byte-verified C05 population artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.RESUME_ARTIFACT_NAME }}
+          run-id: ${{ env.RESUME_RUN_ID }}
+          github-token: ${{ github.token }}
+          path: reports/previous-run
+
+      - name: Import or revalidate prior C05 population and seed evidence
+        id: resume_import
+        env:
+          PYTHONPATH: src
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -Eeuo pipefail
+          if [ "$RESUME_IMPORT_MODE" = "true" ]; then
+            python scripts/import_c05_previous_evidence.py --artifact-root reports/previous-run --current-plans reports/C05_EXECUTABLE_PLANS.jsonl --source-run-id "$RESUME_RUN_ID" --artifact-id "$RESUME_ARTIFACT_ID" --artifact-name "$RESUME_ARTIFACT_NAME" --artifact-digest "$RESUME_ARTIFACT_DIGEST" --source-head-sha "$RESUME_SOURCE_HEAD_SHA" --output "reports/C05_RESUME_IMPORT_REPORT_${RUN_ID}.json"
+          else
+            python scripts/import_c05_previous_evidence.py --artifact-root reports/previous-run --source-run-id "$RESUME_RUN_ID" --artifact-id "$RESUME_ARTIFACT_ID" --artifact-name "$RESUME_ARTIFACT_NAME" --artifact-digest "$RESUME_ARTIFACT_DIGEST" --source-head-sha "$RESUME_SOURCE_HEAD_SHA" --verify-report "$RESUME_REPORT_PATH"
+          fi
+          cp -a reports/previous-run/C05_SEED_0254_EVIDENCE reports/C05_SEED_0254_EVIDENCE
+      - name: Persist first C05 resume authorization from validated historical artifact
+        if: steps.resume_import.outcome == 'success' && env.RESUME_IMPORT_MODE == 'true'
+        env:
+          RUN_ID: ${{ github.run_id }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          PYTHONPATH: src:../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
+        run: |
+          set -Eeuo pipefail
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          from mission_controller import MissionController
+          name=f"C05_RESUME_IMPORT_REPORT_{os.environ[\"RUN_ID\"]}.json"; path=Path("reports")/name
+          raw=path.read_bytes(); digest=hashlib.sha256(raw).hexdigest(); report=json.loads(raw)
+          if report.get("result")!="PASS" or report.get("previous_plan_count")!=163 or report.get("reusable_pass_count")!=163: raise SystemExit("C05_RESUME_IMPORT_PRIOR_POPULATION_MISMATCH")
+          if report.get("new_plan_count",0)<=0 or report.get("not_yet_planned_count")!=1000-report.get("current_plan_count"): raise SystemExit("C05_RESUME_IMPORT_CURRENT_PLAN_COVERAGE_MISMATCH")
+          if report.get("certification")!="NOT_GRANTED": raise SystemExit("C05_RESUME_IMPORT_MUST_NOT_CERTIFY_C05")
+          m=MissionController(Path("../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")); state=m.status()
+          if state["conditions"]["C05"]["status"]!="IN_PROGRESS" or any(state["prerequisites"][f"C{i:02d}"]["status"]!="PASS" for i in range(1,5)): raise SystemExit("C05_OR_PREDECESSOR_GATE_CHANGED_DURING_IMPORT")
+          evidence=f"resume-report:missions/training-alta-resolucion-20261123/s3/reports/{name}#sha256:{digest}"
+          m.set_task_status("C05","resume-existing-population-evidence","PASS",evidence)
+          print(json.dumps({"resume_task":"PASS","reused_cases":163,"new_plans":report["new_plan_count"],"unplanned":report["not_yet_planned_count"],"C05":"NOT_PASSED"},sort_keys=True))
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "reports/C05_RESUME_IMPORT_REPORT_${RUN_ID}.json" ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
+          git commit -m "chore(c05): persist verified prior population evidence resume gate"
+          for attempt in 1 2 3 4 5; do git fetch origin "$BRANCH"; if ! git rebase "origin/$BRANCH"; then git rebase --abort || true; exit 1; fi; if git push origin "HEAD:$BRANCH"; then exit 0; fi; done
+          exit 1
+      - name: Enforce persisted V4 mission and C01-C04 predecessor gates
+        id: v4_gate
+        env:
+          PYTHONPATH: ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
+        run: |
+          set -Eeuo pipefail
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from mission_controller import MissionController, MissionError
+          binding=json.loads(Path("reports/C05_C26_V4_BINDING.json").read_text(encoding="utf-8"))
+          state_dir=Path("../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")
+          if not (state_dir/"mission-events.jsonl").is_file():
+              raise SystemExit("V4_PERSISTENT_MISSION_STATE_MISSING: refusing C05 execution")
+          controller=MissionController(state_dir)
+          state=controller.status()
+          if state.get("plan_sha256") != binding.get("plan_sha256"):
+              raise SystemExit("V4_PLAN_HASH_MISMATCH: refusing C05 execution")
+          if any(state["prerequisites"][f"C{i:02d}"]["status"] != "PASS" for i in range(1,5)):
+              raise SystemExit("C01_C04_GATE_CLOSED: predecessor evidence is not PASS; preparation may continue, C05 execution may not")
+          resume=state["conditions"]["C05"]["tasks"].get("resume-existing-population-evidence")
+          if not resume or resume.get("status") != "PASS":
+              raise SystemExit("C05_RESUME_GATE_CLOSED: import and independently validate run 46523281622 evidence before replaying any previously executed case")
+          if state["conditions"]["C05"]["status"] != "IN_PROGRESS":
+              raise SystemExit("C05_NOT_ENABLED_IN_PERSISTENT_MISSION_STATE")
+          ready=controller.schedulable()
+          generation=state["conditions"]["C05"]["generation"]
+          execute_task="execute-condition" if generation == 0 else f"execute-condition-g{generation}"
+          preparation_task="prepare-v4-dag-g"+str(generation)
+          if state["conditions"]["C05"]["tasks"].get(preparation_task,{}).get("status") != "PASS":
+              raise SystemExit("C05_M03_PREPARATION_GATE_NOT_PASS")
+          if not any(x["condition"]=="C05" and x["task_id"]==execute_task and x["mode"]=="EXECUTE" for x in ready):
+              raise SystemExit("C05_EXECUTION_TASK_NOT_SCHEDULABLE")
+          print("V4_PERSISTENT_BINDING=PASS; C01_C04=PASS; C05_EXECUTION_GATE=OPEN")
+          PY
+      - name: Reuse previously verified seed evidence without replay
+        run: test -s reports/C05_SEED_0254_EVIDENCE/run-summary.json
+      - name: Assert container controls in raw evidence
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data=json.loads(Path("reports/C05_SEED_0254_EVIDENCE/run-summary.json").read_text())
+          runs=[item["result"] for item in data["runs"]]
+          assert len(runs)==5
+          for row in runs:
+              iso=row["isolation_metadata"]
+              assert row["backend"]=="DOCKER_RESTRICTED_CONTAINER"
+              assert iso["containerized"] is True
+              assert iso["network_disabled"] is True
+              assert iso["root_filesystem_read_only"] is True
+              assert iso["capabilities_dropped"] is True
+              assert iso["non_root_uid"]==65534
+              assert iso["container_restrictions_verified"] is True
+              assert iso["sandbox"] is False
+              assert iso["kernel_isolation"]=="SHARED_HOST_KERNEL_NOT_VM"
+          print("Container restrictions recorded for all five runs; shared-kernel limitation retained.")
+          PY
+
+
+
+      - name: Require an incremental plan batch without replaying prior cases
+        id: c05_plan_gate
+        run: |
+          set -Eeuo pipefail
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from metagente_luna_s4.c05_resume import read_jsonl
+          summary=json.loads(Path("reports/C05_EXECUTABLE_PLANS_SUMMARY.json").read_text(encoding="utf-8"))
+          prior=read_jsonl(Path("reports/previous-run/C05_EXECUTABLE_PLANS.jsonl"))
+          compiled=summary.get("compiled_executable_plans")
+          not_in_plan=summary.get("not_in_plan_set")
+          print(json.dumps({"compiled_executable_plans":compiled,"prior_plans":len(prior),
+            "new_plans":compiled-len(prior) if isinstance(compiled,int) else None,
+            "not_in_plan_set":not_in_plan,"required_total":1000},sort_keys=True))
+          if not isinstance(compiled,int) or compiled<=len(prior) or not_in_plan!=1000-compiled:
+              raise SystemExit("C05_INCREMENTAL_PLAN_GATE_CLOSED: no strictly new, source-bound plan batch; prior RUN_IDs will not be replayed")
+          PY
       - name: Bind approved V4 master plan to C05 factory execution
         id: v4_binding
         env:
@@ -76,41 +290,6 @@ jobs:
           out.write_text(json.dumps(state, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
           print("UF_V4_BINDING=" + json.dumps(state, sort_keys=True))
           PY
-      - name: Enforce persisted V4 mission and C01-C04 predecessor gates
-        id: v4_gate
-        env:
-          PYTHONPATH: ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
-        run: |
-          set -Eeuo pipefail
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          from mission_controller import MissionController, MissionError
-          binding=json.loads(Path("reports/C05_C26_V4_BINDING.json").read_text(encoding="utf-8"))
-          state_dir=Path("../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")
-          if not (state_dir/"mission-events.jsonl").is_file():
-              raise SystemExit("V4_PERSISTENT_MISSION_STATE_MISSING: refusing C05 execution")
-          controller=MissionController(state_dir)
-          state=controller.status()
-          if state.get("plan_sha256") != binding.get("plan_sha256"):
-              raise SystemExit("V4_PLAN_HASH_MISMATCH: refusing C05 execution")
-          if any(state["prerequisites"][f"C{i:02d}"]["status"] != "PASS" for i in range(1,5)):
-              raise SystemExit("C01_C04_GATE_CLOSED: predecessor evidence is not PASS; preparation may continue, C05 execution may not")
-          resume=state["conditions"]["C05"]["tasks"].get("resume-existing-population-evidence")
-          if not resume or resume.get("status") != "PASS":
-              raise SystemExit("C05_RESUME_GATE_CLOSED: import and independently validate run 46523281622 evidence before replaying any previously executed case")
-          if state["conditions"]["C05"]["status"] != "IN_PROGRESS":
-              raise SystemExit("C05_NOT_ENABLED_IN_PERSISTENT_MISSION_STATE")
-          ready=controller.schedulable()
-          generation=state["conditions"]["C05"]["generation"]
-          execute_task="execute-condition" if generation == 0 else f"execute-condition-g{generation}"
-          preparation_task="prepare-v4-dag-g"+str(generation)
-          if state["conditions"]["C05"]["tasks"].get(preparation_task,{}).get("status") != "PASS":
-              raise SystemExit("C05_M03_PREPARATION_GATE_NOT_PASS")
-          if not any(x["condition"]=="C05" and x["task_id"]==execute_task and x["mode"]=="EXECUTE" for x in ready):
-              raise SystemExit("C05_EXECUTION_TASK_NOT_SCHEDULABLE")
-          print("V4_PERSISTENT_BINDING=PASS; C01_C04=PASS; C05_EXECUTION_GATE=OPEN")
-          PY
       - name: Persist C05 RUNNING state before starting the worker
         id: c05_running
         if: success() && steps.v4_gate.outcome == 'success'
@@ -137,151 +316,6 @@ jobs:
           git add ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
           git commit -m "chore(uf): persist C05 execution start checkpoint"
           git push origin "HEAD:$BRANCH"
-      - name: Resolve immutable Python base image
-        run: |
-          docker pull python:3.12-slim
-          BASE_IMAGE="$(docker image inspect --format '{{index .RepoDigests 0}}' python:3.12-slim)"
-          test -n "$BASE_IMAGE"
-          echo "Resolved base image: $BASE_IMAGE" >> "$GITHUB_STEP_SUMMARY"
-          echo "C05_BASE_IMAGE=$BASE_IMAGE" >> "$GITHUB_ENV"
-      - name: Build restricted worker image and capture immutable image ID
-        run: |
-          docker build --build-arg BASE_IMAGE="$C05_BASE_IMAGE" -f Dockerfile.c05-sandbox -t luna-c05-worker:ci .
-          IMAGE_ID="$(docker image inspect --format '{{.Id}}' luna-c05-worker:ci)"
-          echo "$IMAGE_ID" | grep -Eq '^sha256:[0-9a-f]{64}$'
-          echo "LUNA_C05_SANDBOX_IMAGE=$IMAGE_ID" >> "$GITHUB_ENV"
-          echo "Worker image ID: $IMAGE_ID" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Resolve append-only prior C05 artifact pointer
-        id: resume_pointer
-        env:
-          PYTHONPATH: ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
-        run: |
-          set -Eeuo pipefail
-          python - <<'PY'
-          import hashlib,json,os,re
-          from pathlib import Path
-          from mission_controller import MissionController
-          state_dir=Path("../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")
-          state=MissionController(state_dir).status()
-          task=state["conditions"]["C05"]["tasks"]["resume-existing-population-evidence"]
-          evidence=task.get("evidence","")
-          match=re.fullmatch(r"resume-report:(.+)#sha256:([0-9a-f]{64})",evidence)
-          if task.get("status")!="PASS" or not match:
-              raise SystemExit("C05_RESUME_POINTER_INVALID: mission journal lacks a PASS-bound resume report")
-          repo_root=Path("../../../").resolve()
-          report_path=(repo_root/match.group(1)).resolve()
-          report_path.relative_to(repo_root)
-          raw=report_path.read_bytes()
-          if hashlib.sha256(raw).hexdigest()!=match.group(2):
-              raise SystemExit("C05_RESUME_POINTER_HASH_MISMATCH")
-          report=json.loads(raw)
-          if report.get("result")!="PASS" or report.get("certification")!="NOT_GRANTED":
-              raise SystemExit("C05_RESUME_REPORT_NOT_VALIDATED_OR_IMPROPERLY_CERTIFYING")
-          env={
-            "RESUME_RUN_ID":str(report["source_run_id"]),
-            "RESUME_ARTIFACT_ID":str(report["artifact_id"]),
-            "RESUME_ARTIFACT_NAME":report["artifact_name"],
-            "RESUME_ARTIFACT_DIGEST":report["artifact_digest"],
-            "RESUME_SOURCE_HEAD_SHA":report["source_head_sha"],
-            "RESUME_REPORT_PATH":str(report_path),
-            "RESUME_ROOT":"reports/previous-run",
-          }
-          with open(os.environ["GITHUB_ENV"],"a",encoding="utf-8") as stream:
-              for key,value in env.items(): stream.write(f"{key}={value}\n")
-          print(json.dumps({"resume_run_id":report["source_run_id"],"artifact_id":report["artifact_id"],
-            "prior_plan_count":report["previous_plan_count"],"reusable_pass_count":report["reusable_pass_count"]},sort_keys=True))
-          PY
-      - name: Verify prior artifact identity and SHA-256 through GitHub
-        uses: actions/github-script@v7
-        env:
-          RESUME_ARTIFACT_ID: ${{ env.RESUME_ARTIFACT_ID }}
-          RESUME_ARTIFACT_NAME: ${{ env.RESUME_ARTIFACT_NAME }}
-          RESUME_ARTIFACT_DIGEST: ${{ env.RESUME_ARTIFACT_DIGEST }}
-        with:
-          script: |
-            const { data } = await github.rest.actions.getArtifact({
-              owner: context.repo.owner, repo: context.repo.repo,
-              artifact_id: Number(process.env.RESUME_ARTIFACT_ID)
-            });
-            if (data.expired || data.name !== process.env.RESUME_ARTIFACT_NAME
-                || data.digest !== process.env.RESUME_ARTIFACT_DIGEST) {
-              throw new Error("C05 resume artifact metadata mismatch; no replay authorized");
-            }
-      - name: Download prior byte-verified C05 population artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: ${{ env.RESUME_ARTIFACT_NAME }}
-          run-id: ${{ env.RESUME_RUN_ID }}
-          github-token: ${{ github.token }}
-          path: reports/previous-run
-      - name: Revalidate prior population artifact and seed evidence
-        env:
-          PYTHONPATH: src
-        run: |
-          python scripts/import_c05_previous_evidence.py \
-            --artifact-root reports/previous-run \
-            --source-run-id "$RESUME_RUN_ID" \
-            --artifact-id "$RESUME_ARTIFACT_ID" \
-            --artifact-name "$RESUME_ARTIFACT_NAME" \
-            --artifact-digest "$RESUME_ARTIFACT_DIGEST" \
-            --source-head-sha "$RESUME_SOURCE_HEAD_SHA" \
-            --verify-report "$RESUME_REPORT_PATH"
-          cp -a reports/previous-run/C05_SEED_0254_EVIDENCE reports/C05_SEED_0254_EVIDENCE
-      - name: Install host evidence collector dependencies
-        run: python -m pip install -e ".[dev]"
-      - name: Reuse previously verified seed evidence without replay
-        run: test -s reports/C05_SEED_0254_EVIDENCE/run-summary.json
-      - name: Assert container controls in raw evidence
-        run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          data=json.loads(Path("reports/C05_SEED_0254_EVIDENCE/run-summary.json").read_text())
-          runs=[item["result"] for item in data["runs"]]
-          assert len(runs)==5
-          for row in runs:
-              iso=row["isolation_metadata"]
-              assert row["backend"]=="DOCKER_RESTRICTED_CONTAINER"
-              assert iso["containerized"] is True
-              assert iso["network_disabled"] is True
-              assert iso["root_filesystem_read_only"] is True
-              assert iso["capabilities_dropped"] is True
-              assert iso["non_root_uid"]==65534
-              assert iso["container_restrictions_verified"] is True
-              assert iso["sandbox"] is False
-              assert iso["kernel_isolation"]=="SHARED_HOST_KERNEL_NOT_VM"
-          print("Container restrictions recorded for all five runs; shared-kernel limitation retained.")
-          PY
-      - name: Build exact 1,000-case source-bound dossier population
-        run: python scripts/build_c05_source_backlog.py
-      - name: Build exact per-case blocker inventory
-        run: python scripts/build_c05_coverage_matrix.py
-      - name: Compile only existing authored plans with both controls
-        run: |
-          python scripts/build_c05_executable_plans.py \
-            --output reports/C05_EXECUTABLE_PLANS.jsonl \
-            --report reports/C05_EXECUTABLE_PLANS_SUMMARY.json
-      - name: Require an incremental plan batch without replaying prior cases
-        id: c05_plan_gate
-        run: |
-          set -Eeuo pipefail
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          from metagente_luna_s4.c05_resume import read_jsonl
-          summary=json.loads(Path("reports/C05_EXECUTABLE_PLANS_SUMMARY.json").read_text(encoding="utf-8"))
-          prior=read_jsonl(Path("reports/previous-run/C05_EXECUTABLE_PLANS.jsonl"))
-          compiled=summary.get("compiled_executable_plans")
-          not_in_plan=summary.get("not_in_plan_set")
-          print(json.dumps({"compiled_executable_plans":compiled,"prior_plans":len(prior),
-            "new_plans":compiled-len(prior) if isinstance(compiled,int) else None,
-            "not_in_plan_set":not_in_plan,"required_total":1000},sort_keys=True))
-          if not isinstance(compiled,int) or compiled<=len(prior) or not_in_plan!=1000-compiled:
-              raise SystemExit("C05_INCREMENTAL_PLAN_GATE_CLOSED: no strictly new, source-bound plan batch; prior RUN_IDs will not be replayed")
-          PY
       - name: Execute compiled batch in pinned restricted Docker image
         id: population
         run: |
