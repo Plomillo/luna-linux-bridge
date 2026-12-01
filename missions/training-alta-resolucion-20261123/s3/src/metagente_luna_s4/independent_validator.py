@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 import hashlib
-import math
 import inspect
 import json
+import math
 from pathlib import Path
 
 VALIDATOR_ID = "LUNA_C05_INDEPENDENT_VALIDATOR"
