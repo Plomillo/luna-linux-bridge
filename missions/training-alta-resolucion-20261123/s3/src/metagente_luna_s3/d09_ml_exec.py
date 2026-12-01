@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import random
+import math
 
 
 def _reject(case_id: str, variant: str, reason: str) -> dict:
@@ -218,7 +219,7 @@ def d09_ml_probe(case_id: str, variant: str, fixture: dict) -> dict:
             denom=math.sqrt(sum(float(x)**2 for x in v))*math.sqrt(sum(float(x)**2 for x in query))
             return None if denom==0 else sum(float(a)*float(b) for a,b in zip(v,query))/denom
         ranked=sorted(((score(v),index) for index,v in enumerate(vectors)),key=lambda item:(-(item[0] if item[0] is not None else -2),item[1]))
-        return {"case_id":case_id,"variant":variant,"rejected":False,"nearest_ids":[idx for _,idx in ranked[:k]],"scores":[s for s,_ in ranked[:k]}
+        return {"case_id":case_id,"variant":variant,"rejected":False,"nearest_ids":[idx for _,idx in ranked[:k]],"scores":[s for s,_ in ranked[:k]]}
     if case_id == "MGL5-INF-0415":
         exact,approx,k=fixture["exact_ids"],fixture["approx_ids"],fixture["k"]
         if k<1 or not exact or len(set(exact))!=len(exact): return _reject(case_id,variant,"recall_fixture_invalid")
