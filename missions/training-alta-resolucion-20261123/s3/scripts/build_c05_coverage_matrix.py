@@ -16,6 +16,7 @@ from metagente_luna_s4.batch4 import CASES as BATCH4
 from metagente_luna_s4.batch5 import CASES as BATCH5
 from metagente_luna_s4.batch6 import CASES as BATCH6, OPERATIONS as BATCH6_OPERATIONS
 from metagente_luna_s4.controls import CONTROLS, _build as build_controls
+from metagente_luna_s4.independent_validator import d11_independent_dispatch_ready
 from metagente_luna_s4.d01_batch import CASES as D01
 from metagente_luna_s4.d03_batch import CASES as D03
 from metagente_luna_s4.d03_engineering_batch import CASES as D03_ENGINEERING
@@ -59,6 +60,7 @@ def build() -> tuple[list[dict], dict]:
         by_id[case_id] = spec
 
     build_controls()
+    d11_dispatch_ready = d11_independent_dispatch_ready()
     interpreter_by_id = {}
     for candidate_id, instruction in BATCH6_OPERATIONS:
         interpretation = interpret(instruction)
@@ -106,7 +108,8 @@ def build() -> tuple[list[dict], dict]:
             reasons.append("BOUNDARY_CONTROL_MISSING")
         elif controls["boundary"].get("capability_id") not in REGISTRY:
             reasons.append("BOUNDARY_CAPABILITY_UNREGISTERED")
-        if any(control.get("expect", "").startswith("d11-orch-") for control in controls.values()):
+        has_d11_controls = any(control.get("expect", "").startswith("d11-orch-") for control in controls.values())
+        if has_d11_controls and not d11_dispatch_ready:
             reasons.append("INDEPENDENT_CONTROL_ADJUDICATION_MISSING")
         if case_id in duplicates:
             reasons.append("DUPLICATE_NORMAL_SPEC")
@@ -122,7 +125,7 @@ def build() -> tuple[list[dict], dict]:
             "interpreter_missing": interpreter.get("missing", []) if interpreter else [],
             "negative_control_defined": "negative" in controls,
             "boundary_control_defined": "boundary" in controls,
-            "independent_control_adjudication_complete": not any(control.get("expect", "").startswith("d11-orch-") for control in controls.values()),
+            "independent_control_adjudication_complete": (not has_d11_controls or d11_dispatch_ready),
             "ready_for_execution": not reasons,
             "blockers": reasons,
         })
