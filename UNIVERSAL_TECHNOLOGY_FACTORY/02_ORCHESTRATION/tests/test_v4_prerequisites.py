@@ -85,3 +85,22 @@ class C05SeedWorkflowRecoveryContractTests(unittest.TestCase):
             "C05_RECOVERY_DEFERRED_NO_CHECKED_OUT_MISSION_STATE",
             recovery,
         )
+
+    def test_training_program_binding_reads_the_auxiliary_checkout_from_workspace_root(self):
+        marker = "- name: Bind C05 source commit and immutable training program"
+        self.assertIn(marker, self.workflow)
+        binding = self.workflow.split(marker, 1)[1].split(
+            "\\n      - name:", 1
+        )[0]
+        self.assertIn(
+            'PROGRAM="$GITHUB_WORKSPACE/c05-source/PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"',
+            binding,
+        )
+        self.assertIn(
+            'source_path=Path(os.environ["GITHUB_WORKSPACE"])/"c05-source"/"PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"',
+            binding,
+        )
+        self.assertNotIn(
+            'Path("c05-source/PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt")',
+            binding,
+        )
