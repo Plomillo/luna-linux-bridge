@@ -315,6 +315,7 @@ def _security_probe(case_id: str, variant: str, fixture: dict) -> dict:
         ).decode("ascii")
         return {
             "case_id": case_id,
+            "variant": variant,
             "crypto_backend": "cryptography-Ed25519",
             "algorithm": "Ed25519",
             "public_key_pem": public_pem,

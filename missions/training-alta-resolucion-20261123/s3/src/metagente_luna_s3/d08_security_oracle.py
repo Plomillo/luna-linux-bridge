@@ -221,7 +221,8 @@ def security_probe_oracle(arguments: dict, observed: dict) -> dict:
             signature_valid = False
             altered_rejected = False
         ok = (
-            observed.get("crypto_backend") == "cryptography-Ed25519"
+            observed.get("variant") == variant
+            and observed.get("crypto_backend") == "cryptography-Ed25519"
             and observed.get("algorithm") == "Ed25519"
             and observed.get("payload_sha256") == hashlib.sha256(payload).hexdigest()
             and observed.get("signature_valid") is signature_valid

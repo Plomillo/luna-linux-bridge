@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 VALIDATOR_ID = "LUNA_C05_INDEPENDENT_VALIDATOR"
-VALIDATOR_VERSION = "1.0.0"
+VALIDATOR_VERSION = "1.1.0"
 REQUIRED = {
     "fixture", "environment", "procedure", "control_spec", "stdout", "stderr",
     "observed", "oracle", "metrics", "oracle_source", "producer_source", "source_excerpt", "environment_lock", "sha256sums",
@@ -259,6 +259,28 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         if variant == "negative":
             return observed.get("connected") is True and observed.get("connect_error") is None
         return observed.get("connected") is False and observed.get("connect_error") == "ECONNREFUSED" and observed.get("loopback_only") is True
+
+    if expect.startswith("d08-"):
+        parts = expect.split("-")
+        if (len(parts) != 3 or parts[1] != "0372"
+                or parts[2] not in {"negative", "boundary"}
+                or lifecycle_status not in {"EXECUTED", "FAIL"}
+                or not isinstance(observed, dict)):
+            return False
+        variant = parts[2]
+        return all((
+            observed.get("case_id") == "MGL5-INF-0372",
+            observed.get("variant") == variant,
+            observed.get("crypto_backend") == "cryptography-Ed25519",
+            observed.get("algorithm") == "Ed25519",
+            observed.get("signature_valid") is (variant == "boundary"),
+            observed.get("altered_bytes_rejected") is True,
+            observed.get("private_key_exposed") is False,
+            observed.get("test_only_key") is True,
+            isinstance(observed.get("public_key_pem"), str) and "BEGIN PUBLIC KEY" in observed["public_key_pem"],
+            isinstance(observed.get("signature_hex"), str) and len(observed["signature_hex"]) == 128,
+            isinstance(observed.get("payload_sha256"), str) and len(observed["payload_sha256"]) == 64,
+        ))
 
     """Independent control adjudication; unknown expectation IDs fail closed."""
     # A negative control may be rejected by the normal oracle while still

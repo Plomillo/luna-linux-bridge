@@ -71,6 +71,7 @@ def test_d08_0372_ed25519_accepts_one_byte_boundary_and_rejects_tampering():
     }
     observed = security_probe(**arguments)
     assert observed["crypto_backend"] == "cryptography-Ed25519"
+    assert observed["variant"] == "boundary"
     assert observed["signature_valid"] is True
     assert observed["altered_bytes_rejected"] is True
     assert observed["private_key_exposed"] is False
