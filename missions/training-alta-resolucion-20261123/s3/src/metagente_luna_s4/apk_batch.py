@@ -14,10 +14,12 @@ CASES = [
         "case_id": "MGL5-INF-0065",
         "capability_id": "apk_inventory",
         "arguments": {"entries": APK_ENTRIES},
+        "fixture_provenance": "SOURCE_BOUND_APK_INVENTORY: deterministic ZIP fixture with required AndroidManifest.xml, resources.arsc and classes.dex; central-directory inventory independently parsed.",
     },
     {
         "case_id": "MGL5-INF-0066",
         "capability_id": "apk_signature_verify",
         "arguments": {"entries": APK_ENTRIES, "signature_mode": "valid"},
+        "fixture_provenance": "TEST_ONLY_HMAC_ENVELOPE: not Android APK signing v1/v2/v3/v4; intentionally not registered or credited as a completed signature-verification plan.",
     },
 ]
