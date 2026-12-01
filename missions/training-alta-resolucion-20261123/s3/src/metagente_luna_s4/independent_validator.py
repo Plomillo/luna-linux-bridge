@@ -3441,7 +3441,8 @@ def _independent_d14_selector_control_accepts(expect: str, observed: dict) -> bo
             and artifact.get("threshold_frozen_before_test") is (variant == "boundary")
             and artifact.get("test_evaluation_eligible") is (variant == "boundary")
             and artifact.get("learned_threshold") == 36
-            and (artifact.get("test_accuracy", 0) < 1.0 if variant == "negative" else artifact.get("test_accuracy") == 1.0)
+            and artifact.get("fit_count") == (artifact.get("train_count", 0) + (artifact.get("test_count", 0) if variant == "negative" else 0))
+            and (artifact.get("test_accuracy") == 1.0 if variant != "negative" else artifact.get("test_evaluation_eligible") is False)
         )
     if number == 658:
         if variant == "negative":
