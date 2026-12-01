@@ -65,6 +65,8 @@ from metagente_luna_s3 import (
     d12_sli_alert_oracle,
     d12_watchdog_exec,
     d12_watchdog_oracle,
+    d13_science_exec,
+    d13_science_oracle,
     format_exec,
     format_oracle,
     more_exec,
@@ -981,6 +983,40 @@ REGISTRY["d12_deep_observability"] = _cap(
 EXECUTORS["d12_deep_observability"] = d12_deep_observability_exec.d12_deep_observability_probe
 ORACLES["d12_deep_observability_independent"] = d12_deep_observability_oracle.d12_deep_observability_oracle
 ORACLES["d12_deep_observability"] = d12_deep_observability_oracle.d12_deep_observability_oracle
+
+
+_D13_SCIENCE_CASES = {
+    "lorenz_system": ("MGL5-INF-0641", "lorenz_system_oracle"),
+    "lorenz_sensitivity": ("MGL5-INF-0642", "lorenz_sensitivity_oracle"),
+    "convex_quadratic": ("MGL5-INF-0643", "convex_quadratic_oracle"),
+    "nonconvex_landscape": ("MGL5-INF-0644", "nonconvex_landscape_oracle"),
+    "gradient_compare": ("MGL5-INF-0645", "gradient_compare_oracle"),
+    "gradient_network_check": ("MGL5-INF-0646", "gradient_network_oracle"),
+    "mass_conservation": ("MGL5-INF-0647", "mass_conservation_oracle"),
+    "energy_conservation": ("MGL5-INF-0648", "energy_conservation_oracle"),
+    "seed_reproducibility": ("MGL5-INF-0649", "seed_reproducibility_oracle"),
+    "scientific_audit": ("MGL5-INF-0650", "scientific_audit_oracle"),
+}
+for _capability_name, (_case_id, _oracle_name) in _D13_SCIENCE_CASES.items():
+    _case_number = int(_case_id[-4:])
+    _case_schema = {
+        "type": "object",
+        "required": ["case_id", "variant", "fixture"],
+        "properties": {
+            "case_id": {"type": "string", "const": _case_id},
+            "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+            "fixture": {
+                "type": "object",
+                "required": ["seed"],
+                "properties": {"seed": {"type": "integer", "const": _case_number}},
+                "additionalProperties": False,
+            },
+        },
+        "additionalProperties": False,
+    }
+    REGISTRY[_capability_name] = _cap(_capability_name, f"d13-{_capability_name}-independent", _case_schema)
+    EXECUTORS[_capability_name] = d13_science_exec.d13_science_probe
+    ORACLES[f"d13-{_capability_name}-independent"] = getattr(d13_science_oracle, _oracle_name)
 
 
 _D06_HTTP_SCHEMA = {
