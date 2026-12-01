@@ -104,3 +104,28 @@ def test_d15_and_d16_family_plans_and_both_controls_are_in_coverage():
     assert all(by_id[case_id]["ready_for_execution"] for case_id in family_ids)
     assert summary["counts"]["normal_spec_defined"] == 474
     assert summary["counts"]["ready_for_execution"] == 474
+
+
+def test_exact_v4_634_case_id_reconciliation_is_id_based_and_never_promotes_execution():
+    rows, summary = coverage.build()
+    report = summary["v4_pending_plan_coverage"]
+    source = summary["v4_pending_source"]
+    assert source["candidate_count"] == 634
+    assert source["candidate_unique_ids"] == 634
+    assert len(report["ready_plan_ids"]) + len(report["missing_or_blocked_ids"]) == 634
+    assert report["ready_for_execution"] == len(report["ready_plan_ids"])
+    assert report["still_missing_or_blocked"] == len(report["missing_or_blocked_ids"])
+    assert report["state_semantics"] == "PLAN_COVERAGE_ONLY_NOT_EXECUTION_OR_CERTIFICATION"
+    assert summary["certification"] == "NOT_PASSED"
+    expected_d16 = {
+        "MGL5-INF-0761", "MGL5-INF-0762",
+        "MGL5-INF-0766", "MGL5-INF-0767", "MGL5-INF-0768",
+        "MGL5-INF-0769", "MGL5-INF-0770", "MGL5-INF-0771",
+        "MGL5-INF-0772", "MGL5-INF-0773",
+    }
+    index = __import__("json").loads(coverage.V4_INDEX.read_text(encoding="utf-8"))
+    v4_ids = {row["case_id"] for row in index["records"]}
+    assert expected_d16 <= v4_ids
+    assert not ({"MGL5-INF-0763", "MGL5-INF-0764", "MGL5-INF-0765"} & v4_ids)
+    matrix = {row["CASE_ID"]: row for row in rows}
+    assert all(matrix[case_id]["ready_for_execution"] for case_id in expected_d16)
