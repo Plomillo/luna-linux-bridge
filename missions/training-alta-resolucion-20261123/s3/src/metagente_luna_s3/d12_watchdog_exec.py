@@ -311,7 +311,7 @@ def d12_watchdog_probe(case_id: str, variant: str, fixture: dict) -> dict:
             "runaway_prevented": cycle or stopped,
         }
     elif number == 588:
-        artifact = _watchdog_process(0.0 if variant == "negative" else 0.02, variant != "negative")
+        artifact = _watchdog_process(1.0 if variant == "negative" else 0.02, variant != "negative")
     elif number == 589:
         aging_interval = 1000 if variant == "negative" else 10
         sla_dispatch_limit = 20
