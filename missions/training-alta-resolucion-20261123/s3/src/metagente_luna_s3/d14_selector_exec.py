@@ -254,7 +254,6 @@ def _run_case(number: int, variant: str) -> dict:
         }
 
     if number == 659:
-        vector = [1, 3, 5, 7, 9]
         linked_values = (
             [7] if variant == "boundary"
             else ([1, 3, 4, 7, 9] if variant == "negative" else [1, 3, 5, 7, 9])
