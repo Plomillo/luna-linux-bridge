@@ -1,6 +1,8 @@
 """Independent D12 observability and resilience adjudicator."""
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 import statistics
 
@@ -348,13 +350,15 @@ def observability_oracle(arguments: dict, observed: dict) -> dict:
               and observed.get("non_regression_passed") is non_regression
               and observed.get("change_versioned") is (not non_regression or variant == "boundary"))
     elif number == 600:
-        detected = 3 if variant != "boundary" else 0
+        detected = 3 if variant == "normal" else (2 if variant == "negative" else 0)
         expected_slo = 99.91 if detected else 100.0
+        expected_slo_target = 99.9
         ok = (len(observed.get("observations", {})) == 3
               and len(observed.get("detected_faults", [])) == detected
-              and observed.get("all_three_detected") is (variant != "boundary")
+              and observed.get("all_three_detected") is (variant == "normal")
               and observed.get("slo_percent") == expected_slo
-              and observed.get("slo_target_percent") == 99.9
-              and observed.get("slo_met") is True
+              and observed.get("slo_target_percent") == expected_slo_target
+              and observed.get("slo_met") is (expected_slo >= expected_slo_target)
               and observed.get("evidence_complete") is True
               and observed.get("degradation_declared") is (variant != "boundary"))
+    return {"ok": bool(ok), "method": "Independent recomputation of source-defined observability, resilience and liveness criteria"}
