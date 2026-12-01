@@ -68,6 +68,17 @@ def _json(data: bytes | None) -> dict | None:
 
 
 def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_status: str | None) -> bool:
+    if expect in {"apk-required-manifest-missing", "apk-empty-single-member"}:
+        if lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        if expect == "apk-required-manifest-missing":
+            return ("AndroidManifest.xml" in observed.get("missing", [])
+                    and observed.get("present", {}).get("manifest") is False
+                    and observed.get("zip_integrity") is True
+                    and observed.get("archive_unchanged") is True)
+        return (observed.get("members") == ["empty.txt"] and observed.get("member_count") == 1
+                and observed.get("uncompressed_bytes") == 0 and observed.get("zip_integrity") is True
+                and observed.get("archive_unchanged") is True)
     if expect in {
         "unique-keys-not-flagged",
         "identical-duplicate-key-detected",
