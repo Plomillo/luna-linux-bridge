@@ -87,23 +87,31 @@ def _watchdog_process(timeout_seconds: float, infinite: bool) -> dict:
             stderr=subprocess.PIPE,
             text=True,
         )
+        start_deadline = time.monotonic() + 1.0
+        while not started.is_file() and child.poll() is None and time.monotonic() < start_deadline:
+            time.sleep(0.001)
+        started_before_timeout = started.is_file()
         timed_out = False
-        try:
-            stdout, stderr = child.communicate(timeout=timeout_seconds)
-        except subprocess.TimeoutExpired:
-            timed_out = True
-            child.terminate()
+        if started_before_timeout:
             try:
-                stdout, stderr = child.communicate(timeout=1.0)
+                stdout, stderr = child.communicate(timeout=timeout_seconds)
             except subprocess.TimeoutExpired:
-                child.kill()
-                stdout, stderr = child.communicate(timeout=1.0)
+                timed_out = True
+                child.terminate()
+                try:
+                    stdout, stderr = child.communicate(timeout=1.0)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    stdout, stderr = child.communicate(timeout=1.0)
+        else:
+            child.kill()
+            stdout, stderr = child.communicate(timeout=1.0)
         return {
             "timeout_seconds": timeout_seconds,
             "timed_out": timed_out,
             "terminated": child.poll() is not None,
             "exit_code": child.returncode,
-            "started_marker_preserved": started.is_file(),
+            "started_marker_preserved": started_before_timeout,
             "stdout": stdout,
             "stderr": stderr,
         }
