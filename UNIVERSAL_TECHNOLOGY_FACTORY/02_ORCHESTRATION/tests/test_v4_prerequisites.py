@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 from reconcile_v4_prerequisites import validate_checkpoint_records, EXPECTED_C01_C03, EXPECTED_C04_EVIDENCE, EXPECTED_M1, EXPECTED_PROTOCOL_BLOB
 
 class PrerequisiteReconciliationTests(unittest.TestCase):
@@ -36,3 +37,51 @@ class PrerequisiteReconciliationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_checkpoint_records(self.manifest,self.counter,self.checkpoints,self.cp_files,self.ancestry)
 if __name__=="__main__": unittest.main()
+
+
+
+class C05SeedWorkflowRecoveryContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        repository_root = Path(__file__).resolve().parents[3]
+        cls.workflow = (
+            repository_root / ".github" / "workflows" / "c05-seed-execution.yml"
+        ).read_text(encoding="utf-8")
+
+    def test_checkout_uses_the_selected_branch_without_literal_escape(self):
+        self.assertIn(
+            "ref: ${{ github.head_ref || github.ref_name }}",
+            self.workflow,
+        )
+        self.assertNotIn(
+            r"ref: \${{ github.head_ref || github.ref_name }}",
+            self.workflow,
+        )
+
+    def test_failure_recovery_runs_from_repository_root(self):
+        marker = "- name: Persist recoverable C05 task state after any failed gate"
+        self.assertIn(marker, self.workflow)
+        recovery = self.workflow.split(marker, 1)[1].split(
+            "\n      - name:", 1
+        )[0]
+        self.assertIn("working-directory: .", recovery)
+        self.assertIn(
+            "PYTHONPATH: UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION",
+            recovery,
+        )
+        self.assertIn(
+            'root=Path("UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")',
+            recovery,
+        )
+        self.assertIn(
+            "git add UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl",
+            recovery,
+        )
+        self.assertNotIn(
+            "../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION",
+            recovery,
+        )
+        self.assertIn(
+            "C05_RECOVERY_DEFERRED_NO_CHECKED_OUT_MISSION_STATE",
+            recovery,
+        )
