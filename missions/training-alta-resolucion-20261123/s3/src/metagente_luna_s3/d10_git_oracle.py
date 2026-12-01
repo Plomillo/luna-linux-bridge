@@ -81,3 +81,100 @@ def git_probe_oracle(arguments: dict, observed: dict) -> dict:
         "tree_oid_recomputed": tree_oid,
         "blob_oid_recomputed": blob_oid,
     }
+
+
+def _git_extended_oracle(arguments: dict, observed: dict) -> dict:
+    case_id = arguments.get("case_id")
+    variant = arguments.get("variant")
+    if (case_id not in {f"MGL5-INF-{number:04d}" for number in range(452, 456)}
+            or observed.get("case_id") != case_id or observed.get("variant") != variant
+            or observed.get("seed") != int(case_id[-4:])
+            or observed.get("external_network_used") is not False
+            or observed.get("repo_initialized") is not True):
+        return {"ok": False, "method": "source identity and isolated fixture binding"}
+    commands = observed.get("command_results")
+    if not isinstance(commands, dict) or not commands:
+        return {"ok": False, "method": "command evidence missing"}
+
+    def successful(*names: str) -> bool:
+        return all(name in commands and commands[name].get("exit_code") == 0 for name in names)
+
+    if case_id == "MGL5-INF-0452":
+        if variant == "negative":
+            ok = (observed.get("rejected") is True and observed.get("commit_exit_code", 0) != 0
+                  and observed.get("head_oid") is None and observed.get("commit_count") == 0
+                  and observed.get("worktree_clean") is False)
+        else:
+            identity = observed.get("identity") or {}
+            expected = (("A", "a@b.invalid") if variant == "boundary"
+                        else ("C05 Identity", "identity@example.invalid"))
+            ok = (successful("init", "config_name", "config_email", "add_identity", "commit_identity", "identity")
+                  and observed.get("rejected") is False and observed.get("head_oid")
+                  and observed.get("commit_count") == 1 and observed.get("worktree_clean") is True
+                  and (identity.get("author_name"), identity.get("author_email")) == expected
+                  and (identity.get("committer_name"), identity.get("committer_email")) == expected
+                  and identity.get("author_date", "").startswith("2000-01-01T00:00:00")
+                  and identity.get("committer_date", "").startswith("2000-01-01T00:00:00")
+                  and identity.get("subject") == "Identity 0452")
+        return {"ok": bool(ok), "method": "Git commit identity, author/committer metadata, timestamps and command evidence"}
+
+    if case_id == "MGL5-INF-0453":
+        try:
+            before_data = bytes.fromhex(observed["before_object_hex"])
+            after_data = bytes.fromhex(observed["after_object_hex"])
+            blob_data = bytes.fromhex(observed["current_blob_hex"])
+        except (ValueError, KeyError, TypeError):
+            return {"ok": False, "method": "Git commit/blob object decoding"}
+        before_oid = _git_oid("commit", before_data)
+        after_oid = _git_oid("commit", after_data)
+        valid = (observed.get("before_oid") == before_oid and observed.get("after_oid") == after_oid
+                 and observed.get("fixture_sha256") == hashlib.sha256(blob_data).hexdigest()
+                 and observed.get("worktree_clean") is True and successful("init", "config_name", "config_email", "commit_before"))
+        if variant == "negative":
+            ok = valid and before_oid == after_oid and observed.get("commit_rejected") is True and observed.get("commit_count") == 1
+        else:
+            ok = valid and before_oid != after_oid and observed.get("commit_count") == 2 and successful("commit_change")
+        return {"ok": bool(ok), "method": "Independent Git commit-object rehash and content-change comparison",
+                "before_oid_recomputed": before_oid, "after_oid_recomputed": after_oid}
+
+    if case_id == "MGL5-INF-0454":
+        if variant == "negative":
+            ok = (observed.get("rejected") is True and observed.get("branch_create_exit_code", 0) != 0
+                  and observed.get("branch") == "main" and observed.get("branch_exists") is False
+                  and observed.get("worktree_clean") is True)
+        else:
+            expected = "x" if variant == "boundary" else "feature"
+            ok = (successful("init", "config_name", "config_email", "commit_base", "create_branch", "current_branch")
+                  and observed.get("branch") == expected and observed.get("requested_branch") == expected
+                  and observed.get("branch_exists") is True and observed.get("head_oid")
+                  and observed.get("worktree_clean") is True)
+        return {"ok": bool(ok), "method": "Git symbolic HEAD and refs/heads verification"}
+
+    if case_id == "MGL5-INF-0455":
+        if variant == "negative":
+            ok = (observed.get("rejected") is True and observed.get("merge_exit_code", 0) != 0
+                  and observed.get("head_oid") == observed.get("before_merge_oid")
+                  and observed.get("head_oid") != observed.get("feature_oid")
+                  and observed.get("merge_base_oid") == observed.get("base_oid")
+                  and observed.get("worktree_clean") is True)
+        else:
+            ok = (successful("init", "config_name", "config_email", "commit_base", "switch_feature",
+                             "commit_feature", "switch_main", "merge_ff_only", "head_parents", "merge_base")
+                  and observed.get("merge_exit_code") == 0
+                  and observed.get("head_oid") == observed.get("feature_oid")
+                  and observed.get("head_parents") == [observed.get("base_oid")]
+                  and observed.get("merge_base_oid") == observed.get("base_oid")
+                  and observed.get("base_is_ancestor_of_feature") is True
+                  and observed.get("worktree_clean") is True
+                  and observed.get("commit_count") == 2)
+        return {"ok": bool(ok), "method": "Git ancestry and parent-chain validation for --ff-only merge"}
+
+    return {"ok": False, "method": "unsupported source case"}
+
+
+_git_probe_0451_oracle = git_probe_oracle
+
+def git_probe_oracle(arguments: dict, observed: dict) -> dict:
+    if arguments.get("case_id") == "MGL5-INF-0451":
+        return _git_probe_0451_oracle(arguments, observed)
+    return _git_extended_oracle(arguments, observed)
