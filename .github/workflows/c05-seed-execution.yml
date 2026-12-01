@@ -110,6 +110,18 @@ jobs:
               raise SystemExit("C05_RESUME_ARTIFACT_METADATA_MISMATCH")
           PY
           gh run download "$RESUME_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$RESUME_ARTIFACT_NAME" --dir reports/previous-run
+      - name: Resolve exact historical artifact root
+        id: artifact_root
+        run: |
+          set -Eeuo pipefail
+          mapfile -t matches < <(find reports/previous-run -type f -name C05_EXECUTABLE_PLANS.jsonl -print)
+          test "${#matches[@]}" -eq 1
+          root="$(dirname "${matches[0]}")"
+          for item in C05_EXECUTABLE_PLANS.jsonl C05_POPULATION_LEDGER.jsonl C05_POPULATION_REPORT.json C05_POPULATION_EVIDENCE C05_SEED_0254_EVIDENCE/run-summary.json; do
+            test -e "$root/$item" || { echo "C05_ARTIFACT_LAYOUT_INCOMPLETE=$item"; exit 1; }
+          done
+          echo "RESUME_ROOT=$root" >> "$GITHUB_ENV"
+          echo "Historical artifact root: $root" >> "$GITHUB_STEP_SUMMARY"
       - name: Import or revalidate prior C05 population and seed evidence
         id: resume_import
         env:
@@ -118,11 +130,11 @@ jobs:
         run: |
           set -Eeuo pipefail
           if [ "$RESUME_IMPORT_MODE" = "true" ]; then
-            python scripts/import_c05_previous_evidence.py --artifact-root reports/previous-run --current-plans reports/C05_EXECUTABLE_PLANS.jsonl --source-run-id "$RESUME_RUN_ID" --artifact-id "$RESUME_ARTIFACT_ID" --artifact-name "$RESUME_ARTIFACT_NAME" --artifact-digest "$RESUME_ARTIFACT_DIGEST" --source-head-sha "$RESUME_SOURCE_HEAD_SHA" --output "reports/C05_RESUME_IMPORT_REPORT_${RUN_ID}.json"
+            python scripts/import_c05_previous_evidence.py --artifact-root "$RESUME_ROOT" --current-plans reports/C05_EXECUTABLE_PLANS.jsonl --source-run-id "$RESUME_RUN_ID" --artifact-id "$RESUME_ARTIFACT_ID" --artifact-name "$RESUME_ARTIFACT_NAME" --artifact-digest "$RESUME_ARTIFACT_DIGEST" --source-head-sha "$RESUME_SOURCE_HEAD_SHA" --output "reports/C05_RESUME_IMPORT_REPORT_${RUN_ID}.json"
           else
             python scripts/import_c05_previous_evidence.py --artifact-root reports/previous-run --source-run-id "$RESUME_RUN_ID" --artifact-id "$RESUME_ARTIFACT_ID" --artifact-name "$RESUME_ARTIFACT_NAME" --artifact-digest "$RESUME_ARTIFACT_DIGEST" --source-head-sha "$RESUME_SOURCE_HEAD_SHA" --verify-report "$RESUME_REPORT_PATH"
           fi
-          cp -a reports/previous-run/C05_SEED_0254_EVIDENCE reports/C05_SEED_0254_EVIDENCE
+          cp -a "$RESUME_ROOT/C05_SEED_0254_EVIDENCE" reports/C05_SEED_0254_EVIDENCE
       - name: Persist first C05 resume authorization from validated historical artifact
         if: steps.resume_import.outcome == 'success' && steps.resume_pointer.outputs.import_mode == 'true'
         env:
