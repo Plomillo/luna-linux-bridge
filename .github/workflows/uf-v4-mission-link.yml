@@ -105,7 +105,7 @@ jobs:
               core.info("Skipping C05 lease reconciliation for a fork PR; its branch cannot own this repository state.");
               return;
             }
-            const c05Branch = context.payload.pull_request?.head?.ref || context.ref.replace(/^refs\\/heads\\//, "");
+            const c05Branch = context.payload.pull_request?.head?.ref || context.ref.replace("refs/heads/", "");
             if (!c05Branch || c05Branch.startsWith("refs/")) {
               throw new Error("Cannot resolve the branch that owns the current mission-state snapshot.");
             }
@@ -121,7 +121,7 @@ jobs:
             const completed = branchRuns.find(run => run.status === "completed");
             const eventsPath = "UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl";
             const journal = fs.existsSync(eventsPath)
-              ? fs.readFileSync(eventsPath, "utf8").split("\\n").filter(Boolean).map(line => JSON.parse(line))
+              ? fs.readFileSync(eventsPath, "utf8").split(String.fromCharCode(10)).filter(Boolean).map(line => JSON.parse(line))
               : [];
             const pendingCheckpoint = journal.reverse().find(row =>
               row.event?.kind === "task_status"
@@ -129,7 +129,7 @@ jobs:
               && row.event?.task_id === "execute-condition"
               && row.event?.status === "PENDING"
               && (/^sha256:[0-9a-f]{64}$/.test(row.event?.evidence || "")
-                  || /^recovery:\\/\\/c05-population-run\\//.test(row.event?.evidence || ""))
+                  || String(row.event?.evidence || "").startsWith("recovery://c05-population-run/"))
             );
             const statePath = "UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json";
             const state = JSON.parse(fs.readFileSync(statePath, "utf8"));
