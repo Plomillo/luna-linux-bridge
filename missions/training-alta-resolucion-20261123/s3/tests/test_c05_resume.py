@@ -1,5 +1,4 @@
 import unittest
-
 from metagente_luna_s4.c05_resume import select_reusable_rows
 
 class C05ResumeTests(unittest.TestCase):
