@@ -127,7 +127,8 @@ def d16_0767_oracle(arguments: dict, observed: dict) -> dict:
     if not isinstance(samples, list) or not samples or any(type(value) not in (int, float) or not math.isfinite(value) or value < 0 for value in samples):
         return _answer(observed.get("rejected") is True, "independent-nearest-rank-percentile-recomputation")
     values = sorted(samples)
-    rank = lambda p: values[max(1, math.ceil(p * len(values))) - 1]
+    def rank(percentile: float) -> float:
+        return values[max(1, math.ceil(percentile * len(values))) - 1]
     ok = observed.get("rejected") is False and observed.get("method") == "NEAREST_RANK_1_BASED" and observed.get("sample_count") == len(values) and observed.get("p50") == rank(0.50) and observed.get("p95") == rank(0.95) and observed.get("p99") == rank(0.99)
     return _answer(ok, "independent-nearest-rank-percentile-recomputation")
 
