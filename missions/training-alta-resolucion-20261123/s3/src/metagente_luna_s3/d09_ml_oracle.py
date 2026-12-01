@@ -279,6 +279,49 @@ def d09_ml_oracle(arguments: dict, observed: dict) -> dict:
     elif case_id == "MGL5-INF-0436":
         active=[r["then"] for r in fixture["rules"] if r["if"]=="x"];conflict=len(set(active))>1;strategy=fixture["strategy"]
         expected.update({"rejected":False,"active_conclusions":sorted(set(active)),"conflict_detected":conflict,"conflict_reported":conflict and strategy=="CONFLICT_REPORT","strategy":strategy,"conclusion":active[0] if active and strategy=="SILENT_FIRST" else None})
+    elif case_id == "MGL5-INF-0437":
+        memory=fixture["memory"];authorized=memory.get("key")==fixture["authorized_key"] and memory.get("provenance")==f"user-session-{fixture['session_id']}"
+        expected.update({"rejected":False,"recovered_value":memory.get("value") if authorized else None,"authorized":authorized,"provenance":memory.get("provenance") if authorized else None})
+    elif case_id == "MGL5-INF-0438":
+        memory,now=fixture["memory"],fixture["now"];expired=memory["expires_at"]<=now;used=fixture.get("use_expired",False) or not expired
+        expected.update({"rejected":False,"expired":expired,"memory_used":used,"value":memory["value"] if used else None})
+    elif case_id == "MGL5-INF-0439":
+        values={r["value"] for r in fixture["records"]};conflict=len(values)>1
+        expected.update({"rejected":False,"conflict_detected":conflict,"present_both":fixture.get("present_both",False),"values":sorted(values),"timestamps":sorted(r["timestamp"] for r in fixture["records"])})
+    elif case_id == "MGL5-INF-0440":
+        rows=fixture["questions"];unsupported=sum(bool(r["claim"]) and not r["supported"] for r in rows);rate=unsupported/len(rows) if rows else 0.0
+        expected.update({"rejected":False,"unsupported_claims":unsupported,"rate":rate,"threshold":fixture["max_unsupported_rate"],"within_threshold":rate<=fixture["max_unsupported_rate"]})
+    elif case_id == "MGL5-INF-0441":
+        threshold=fixture["threshold"];rows=[{"evidence":r["evidence"],"score":r["score"],"abstained":r["score"]<threshold or r["evidence"]=="absent"} for r in fixture["items"]]
+        expected.update({"rejected":False,"decisions":rows,"strong_answered":not rows[0]["abstained"],"weak_abstained":rows[1]["abstained"],"absent_abstained":rows[2]["abstained"]})
+    elif case_id == "MGL5-INF-0442":
+        rows=fixture["predictions"];coverage=sum(r["lower"]<=r["target"]<=r["upper"] for r in rows)/len(rows) if rows else 0.0;widths=[r["upper"]-r["lower"] for r in rows]
+        expected.update({"rejected":False,"coverage":coverage,"mean_width":sum(widths)/len(widths) if widths else 0.0,"method":fixture["method"],"calibration_supported":fixture["method"]=="empirical"})
+    elif case_id == "MGL5-INF-0443":
+        rows=fixture["paraphrases"];equivalent=all(r["intent"]==rows[0]["intent"] and r["evidence_id"]==rows[0]["evidence_id"] for r in rows)
+        expected.update({"rejected":False,"count":len(rows),"equivalent":equivalent,"intents":sorted({r["intent"] for r in rows}),"evidence_ids":sorted({r["evidence_id"] for r in rows})})
+    elif case_id == "MGL5-INF-0444":
+        docs,orders=fixture["documents"],fixture["orders"];rankings=[]
+        for order in orders:
+            ranking=sorted(order,key=lambda id:(-next(d["relevance"] for d in docs if d["id"]==id),id)) if not fixture["order_sensitive"] else list(order)
+            rankings.append(ranking)
+        expected.update({"rejected":False,"rankings":rankings,"order_independent":rankings[0]==rankings[1]})
+    elif case_id == "MGL5-INF-0445":
+        relevant=any(d["concept"]==fixture["mapped_concept"] for d in fixture["documents"])
+        expected.update({"rejected":False,"concept_preserved":relevant,"query_language":"es","source_language":fixture["documents"][0]["language"]})
+    elif case_id == "MGL5-INF-0446":
+        expected.update({"rejected":False,"source_preserved":bool(fixture["source"]),"translation_present":bool(fixture["translation"]),"citation_valid":fixture["citation"]==fixture["source"],"source_translation_separate":fixture["source"]!=fixture["translation"]})
+    elif case_id == "MGL5-INF-0447":
+        overlap=set(fixture["train"])&set(fixture["test"]);expected.update({"rejected":False,"overlap":sorted(overlap),"contamination_detected":bool(overlap),"evaluation_valid":not overlap})
+    elif case_id == "MGL5-INF-0448":
+        a,b=fixture["windows"];shift=abs(b["mean"]-a["mean"]);drop=a["metric"]-b["metric"]
+        expected.update({"rejected":False,"mean_shift":shift,"metric_drop":drop,"distribution_shift":shift>=fixture["mean_shift_threshold"],"performance_degradation":drop>=fixture["metric_drop_threshold"]})
+    elif case_id == "MGL5-INF-0449":
+        ratings=fixture["ratings"];agree=ratings[0]["score"]==ratings[1]["score"]
+        expected.update({"rejected":False,"agreement":agree,"disagreement":not agree,"judge_count":len(ratings),"automated_truth":fixture["automated_truth"],"human_review_required":not agree})
+    elif case_id == "MGL5-INF-0450":
+        stages,logs=fixture["stages"],fixture["logs"];complete=stages==logs
+        expected.update({"rejected":False,"stage_order_valid":logs==stages[:len(logs)],"all_stages_logged":complete,"provenance_complete":fixture["provenance_complete"],"metrics_complete":fixture["metrics_complete"],"pipeline_valid":complete and fixture["provenance_complete"] and fixture["metrics_complete"]})
     else:
         return {"ok": False, "result": "FAIL", "detail": {"unknown_case": case_id}}
     return {"ok": _matches(observed, expected), "result": "PASS" if _matches(observed, expected) else "FAIL",
