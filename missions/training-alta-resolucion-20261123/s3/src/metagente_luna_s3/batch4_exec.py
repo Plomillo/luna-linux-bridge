@@ -1,6 +1,7 @@
 """Executors for cases outside the earlier batches."""
 from __future__ import annotations
 
+import math
 import os
 import tempfile
 from pathlib import Path
@@ -77,15 +78,48 @@ def square_integral(panels: int) -> dict:
     return {"rejected": False, "value": value, "method": "simpson", "panels": panels, "weights": weights, "points": points}
 
 
-def cosine_set(pairs: list[list[list[int]]]) -> dict:
+def cosine_set(pairs: list[list[list[int | float]]]) -> dict:
+    if not isinstance(pairs, list) or not pairs:
+        return {"rejected": True, "reason": "invalid-vector-pairs"}
     values = []
-    for left, right in pairs:
-        dot = sum(item * other for item, other in zip(left, right, strict=True))
-        left_scale = sum(item * item for item in left) ** 0.5
-        right_scale = sum(item * item for item in right) ** 0.5
-        values.append(dot / (left_scale * right_scale))
+    for pair in pairs:
+        if not isinstance(pair, list) or len(pair) != 2:
+            return {"rejected": True, "reason": "invalid-vector-pair"}
+        left, right = pair
+        if (
+            not isinstance(left, list)
+            or not isinstance(right, list)
+            or len(left) != 2
+            or len(right) != 2
+            or len(left) != len(right)
+        ):
+            return {"rejected": True, "reason": "invalid-vector-shape"}
+        try:
+            if any(
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(float(value))
+                for value in left + right
+            ):
+                return {"rejected": True, "reason": "invalid-vector-value"}
+            left_scale = math.sqrt(sum(float(item) ** 2 for item in left))
+            right_scale = math.sqrt(sum(float(item) ** 2 for item in right)
+        except (TypeError, ValueError, OverflowError):
+            return {"rejected": True, "reason": "invalid-vector-value"}
+        if not math.isfinite(left_scale) or not math.isfinite(right_scale):
+            return {"rejected": True, "reason": "non-finite-vector-norm"}
+        if left_scale == 0 or right_scale == 0:
+            return {"rejected": True, "reason": "zero-vector"}
+        try:
+            dot = sum(float(item) * float(other) for item, other in zip(left, right, strict=True))
+            cosine = dot / (left_scale * right_scale)
+        except (TypeError, ValueError, OverflowError, ZeroDivisionError):
+            return {"rejected": True, "reason": "invalid-vector-pair"}
+        if not math.isfinite(cosine):
+            return {"rejected": True, "reason": "non-finite-cosine"}
+        values.append(cosine)
     print(values)
-    return {"values": values}
+    return {"rejected": False, "values": values}
 
 
 def handle_request(index: int, fail_index: int) -> dict:
