@@ -632,22 +632,76 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             return observed.get("status") == 206 and observed.get("body_length") == (101 if variant == "negative" else 1)
         return False
 
-    if expect in {"d10-git-0451-negative", "d10-git-0451-boundary"}:
-        if not completed or observed.get("case_id") != "MGL5-INF-0451":
+    if expect.startswith("d10-git-"):
+        parts = expect.split("-")
+        if (len(parts) != 4 or not completed
+                or parts[2] not in {f"{number:04d}" for number in range(451, 456)}
+                or parts[3] not in {"negative", "boundary"}):
             return False
-        variant = expect.rsplit("-", 1)[-1]
-        if observed.get("variant") != variant or observed.get("external_network_used") is not False:
+        case_id = f"MGL5-INF-{parts[2]}"
+        variant = parts[3]
+        if observed.get("case_id") != case_id or observed.get("variant") != variant:
             return False
-        if observed.get("head_oid") != observed.get("commit_oid") or observed.get("commit_count") != 1:
+        if observed.get("external_network_used") is not False:
             return False
-        if variant == "negative":
-            return observed.get("worktree_clean") is False and bool(observed.get("status_porcelain", "").strip())
-        return (
-            observed.get("worktree_clean") is True
-            and observed.get("status_porcelain") == ""
-            and observed.get("working_readme_hex") == ""
-            and observed.get("fixture_sha256") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-        )
+        if case_id == "MGL5-INF-0451":
+            if observed.get("head_oid") != observed.get("commit_oid") or observed.get("commit_count") != 1:
+                return False
+            if variant == "negative":
+                return observed.get("worktree_clean") is False and bool(observed.get("status_porcelain", "").strip())
+            return (observed.get("worktree_clean") is True and observed.get("status_porcelain") == ""
+                    and observed.get("working_readme_hex") == ""
+                    and observed.get("fixture_sha256") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+        if case_id == "MGL5-INF-0452":
+            if variant == "negative":
+                return (observed.get("rejected") is True and observed.get("commit_exit_code", 0) != 0
+                        and observed.get("head_oid") is None and observed.get("commit_count") == 0
+                        and observed.get("worktree_clean") is False)
+            identity = observed.get("identity") or {}
+            expected = ("A", "a@b.invalid") if variant == "boundary" else ("C05 Identity", "identity@example.invalid")
+            return (observed.get("rejected") is False and observed.get("head_oid") is not None
+                    and observed.get("commit_count") == 1 and observed.get("worktree_clean") is True
+                    and (identity.get("author_name"), identity.get("author_email")) == expected
+                    and (identity.get("committer_name"), identity.get("committer_email")) == expected
+                    and identity.get("subject") == "Identity 0452")
+        if case_id == "MGL5-INF-0453":
+            try:
+                before = bytes.fromhex(observed["before_object_hex"])
+                after = bytes.fromhex(observed["after_object_hex"])
+                blob = bytes.fromhex(observed["current_blob_hex"])
+            except (ValueError, KeyError, TypeError):
+                return False
+            before_oid = hashlib.sha1(b"commit " + str(len(before)).encode("ascii") + b"\0" + before).hexdigest()
+            after_oid = hashlib.sha1(b"commit " + str(len(after)).encode("ascii") + b"\0" + after).hexdigest()
+            if (observed.get("before_oid") != before_oid or observed.get("after_oid") != after_oid
+                    or observed.get("fixture_sha256") != hashlib.sha256(blob).hexdigest()
+                    or observed.get("worktree_clean") is not True):
+                return False
+            if variant == "negative":
+                return before_oid == after_oid and observed.get("commit_rejected") is True and observed.get("commit_count") == 1
+            return before_oid != after_oid and observed.get("commit_count") == 2
+        if case_id == "MGL5-INF-0454":
+            if variant == "negative":
+                return (observed.get("rejected") is True and observed.get("branch_create_exit_code", 0) != 0
+                        and observed.get("branch") == "main" and observed.get("branch_exists") is False
+                        and observed.get("worktree_clean") is True)
+            expected = "x" if variant == "boundary" else "feature"
+            return (observed.get("branch") == expected and observed.get("requested_branch") == expected
+                    and observed.get("branch_exists") is True and observed.get("head_oid") is not None
+                    and observed.get("worktree_clean") is True)
+        if case_id == "MGL5-INF-0455":
+            if variant == "negative":
+                return (observed.get("rejected") is True and observed.get("merge_exit_code", 0) != 0
+                        and observed.get("head_oid") == observed.get("before_merge_oid")
+                        and observed.get("head_oid") != observed.get("feature_oid")
+                        and observed.get("merge_base_oid") == observed.get("base_oid")
+                        and observed.get("worktree_clean") is True)
+            return (observed.get("merge_exit_code") == 0 and observed.get("head_oid") == observed.get("feature_oid")
+                    and observed.get("head_parents") == [observed.get("base_oid")]
+                    and observed.get("merge_base_oid") == observed.get("base_oid")
+                    and observed.get("base_is_ancestor_of_feature") is True
+                    and observed.get("worktree_clean") is True and observed.get("commit_count") == 2)
+        return False
 
     if expect in {
         "d06-dns-0257-negative",
