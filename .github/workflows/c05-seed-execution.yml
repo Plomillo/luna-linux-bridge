@@ -176,16 +176,18 @@ jobs:
         run: |
           set -Eeuo pipefail
           python - <<'PY'
-          import json
+          import hashlib,json
           from pathlib import Path
           from mission_controller import MissionController, MissionError
-          binding=json.loads(Path("reports/C05_C26_V4_BINDING.json").read_text(encoding="utf-8"))
+          plan_path=Path("reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md")
+          if not plan_path.is_file(): raise SystemExit("V4_MASTER_PLAN_MISSING")
+          current_plan_sha=hashlib.sha256(plan_path.read_bytes()).hexdigest()
           state_dir=Path("../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")
           if not (state_dir/"mission-events.jsonl").is_file():
               raise SystemExit("V4_PERSISTENT_MISSION_STATE_MISSING: refusing C05 execution")
           controller=MissionController(state_dir)
           state=controller.status()
-          if state.get("plan_sha256") != binding.get("plan_sha256"):
+          if state.get("plan_sha256") != current_plan_sha:
               raise SystemExit("V4_PLAN_HASH_MISMATCH: refusing C05 execution")
           if any(state["prerequisites"][f"C{i:02d}"]["status"] != "PASS" for i in range(1,5)):
               raise SystemExit("C01_C04_GATE_CLOSED: predecessor evidence is not PASS; preparation may continue, C05 execution may not")
