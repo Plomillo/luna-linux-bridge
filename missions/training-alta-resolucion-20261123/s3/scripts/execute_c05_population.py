@@ -357,6 +357,10 @@ def main(argv: list[str]) -> int:
     previous_plans=read_resume_jsonl(args.resume_plans)
     previous_rows=read_resume_jsonl(args.resume_ledger)
     previous_report=json.loads(args.resume_report.read_text(encoding="utf-8"))
+    valid_executable_ids = {
+        case_id for case_id, plan in plan_map.items()
+        if not plan_errors(plan, case_id)
+    }
     reusable,_=validate_previous_population(plans,previous_plans,previous_rows,previous_report,args.resume_evidence_root)
     if not set(reusable).issubset(valid_executable_ids):
         raise SystemExit("RESUME_PLAN_INVALID: a reused case is no longer a valid current executable plan")
@@ -370,10 +374,6 @@ def main(argv: list[str]) -> int:
             if isinstance(row.get("CASE_ID"), str)
         }
 
-    valid_executable_ids = {
-        case_id for case_id, plan in plan_map.items()
-        if not plan_errors(plan, case_id)
-    }
     new_execution_ids=valid_executable_ids-set(reusable)
     execution_results = execute_valid_plans(
         plan_map, new_execution_ids, evidence_root, sandbox_image, max_workers=4,
