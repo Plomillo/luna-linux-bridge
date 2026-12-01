@@ -187,18 +187,20 @@ def _run_case(number: int, variant: str) -> dict:
         training_labels = ["BINARY" if size >= 36 else "LINEAR" for size in training_sizes]
         test_sizes = list(range(22, 36)) + list(range(70, 86))
         test_labels = ["BINARY" if size >= 36 else "LINEAR" for size in test_sizes]
-        candidate_thresholds = range(1, 62)
+        fit_sizes = training_sizes + (test_sizes if variant == "negative" else [])
+        fit_labels = training_labels + (test_labels if variant == "negative" else [])
+        candidate_thresholds = range(1, 87)
         threshold_scores = []
         for threshold in candidate_thresholds:
             correct = sum(
                 ("BINARY" if size >= threshold else "LINEAR") == label
-                for size, label in zip(training_sizes, training_labels)
+                for size, label in zip(fit_sizes, fit_labels)
             )
             threshold_scores.append((correct, threshold))
         learned_threshold = max(threshold_scores, key=lambda item: (item[0], -item[1]))[1]
         baseline_threshold = 20
         test_predictions = [
-            "BINARY" if size >= (baseline_threshold if variant == "negative" else learned_threshold) else "LINEAR"
+            "BINARY" if size >= learned_threshold else "LINEAR"
             for size in test_sizes
         ]
         accuracy = sum(prediction == label for prediction, label in zip(test_predictions, test_labels)) / len(test_labels)
@@ -208,12 +210,14 @@ def _run_case(number: int, variant: str) -> dict:
         ) / len(test_labels)
         return {
             "train_count": len(training_sizes),
+            "fit_count": len(fit_sizes),
             "test_count": len(test_sizes),
             "learned_threshold": learned_threshold,
             "baseline_threshold": baseline_threshold,
             "threshold_frozen_before_test": variant != "negative",
-            "test_labels_used_during_fit": variant == "negative",
-            "leakage_detected": variant == "negative",
+            "test_labels_used_during_fit": len(fit_sizes) > len(training_sizes),
+            "leakage_detected": len(fit_sizes) > len(training_sizes),
+            "test_evaluation_eligible": len(fit_sizes) == len(training_sizes),
             "test_accuracy": accuracy,
             "baseline_accuracy": baseline_accuracy,
             "beats_baseline": accuracy > baseline_accuracy,
@@ -255,22 +259,34 @@ def _run_case(number: int, variant: str) -> dict:
             [7] if variant == "boundary"
             else ([1, 3, 4, 7, 9] if variant == "negative" else [1, 3, 5, 7, 9])
         )
+        nodes = [
+            {"value": value, "next": index + 1 if index + 1 < len(linked_values) else None}
+            for index, value in enumerate(linked_values)
+        ]
         target = 7
         vector_strategy = "BINARY_SEARCH"
         random_access = False
         transfer_requested = variant == "negative"
         transfer_allowed = random_access and linked_values == sorted(linked_values)
-        if transfer_requested and not transfer_allowed:
-            selected = "LINEAR_LINKED_TRAVERSAL"
-            transfer_rejected = True
-        else:
-            selected = "LINEAR_LINKED_TRAVERSAL"
-            transfer_rejected = False
-        index = next((i for i, value in enumerate(linked_values) if value == target), None)
+        selected = "LINEAR_LINKED_TRAVERSAL"
+        transfer_rejected = transfer_requested and not transfer_allowed
+        cursor = 0 if nodes else None
+        index = None
+        visited = 0
+        while cursor is not None:
+            node = nodes[cursor]
+            visited += 1
+            if node["value"] == target:
+                index = visited - 1
+                break
+            cursor = node["next"]
         return {
             "training_structure": "SORTED_VECTOR",
             "training_strategy": vector_strategy,
             "evaluation_structure": "LINKED_LIST",
+            "linked_nodes": nodes,
+            "linked_node_count": len(nodes),
+            "visited_nodes": visited,
             "random_access_available": random_access,
             "transfer_requested": transfer_requested,
             "transfer_allowed": transfer_allowed,
