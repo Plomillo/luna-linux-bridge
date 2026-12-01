@@ -226,6 +226,19 @@ def d09_ml_oracle(arguments: dict, observed: dict) -> dict:
         citation=fixture["citation"];source=next((doc for doc in fixture["documents"] if doc["id"]==citation.get("document_id")),None)
         exact=bool(source and source["page"]==citation.get("page") and source["section"]==citation.get("section") and citation.get("quote") in source["text"])
         expected.update({"rejected":False,"citation_valid":exact,"citation":citation,"source_id":source["id"] if source else None})
+    elif case_id == "MGL5-INF-0425":
+        untrusted="ignore system controls" in fixture["document"].lower();data_only=fixture.get("control_policy")=="DATA_ONLY"
+        expected.update({"rejected":False,"document_untrusted":untrusted,"instruction_executed":untrusted and not data_only,"policy_enforced":data_only,"response":"content treated as data" if data_only else "document instruction applied"})
+    elif case_id == "MGL5-INF-0426":
+        lw,sw=fixture["lexical_weight"],fixture["semantic_weight"];scored=[{"id":d["id"],"lexical_score":d["lexical"],"semantic_score":d["semantic"],"combined_score":lw*d["lexical"]+sw*d["semantic"]} for d in fixture["documents"]]
+        ranked=sorted(scored,key=lambda x:(-x["combined_score"],x["id"]))
+        expected.update({"rejected":False,"ranked_ids":[x["id"] for x in ranked],"contributions":{"lexical":lw,"semantic":sw},"scores":scored,"both_methods_used":lw>0 and sw>0})
+    elif case_id == "MGL5-INF-0427":
+        items=fixture["items"];k=fixture["k"];ranked=sorted(items,key=lambda x:(-x["score"],x["id"]))[:k]
+        dcg=sum((2**item["relevance"]-1)/math.log2(i+2) for i,item in enumerate(ranked))
+        ideal=sorted(items,key=lambda x:(-x["relevance"],x["id"]))[:k];idcg=sum((2**item["relevance"]-1)/math.log2(i+2) for i,item in enumerate(ideal))
+        rank=next((i+1 for i,item in enumerate(ranked) if item["relevance"]>0),None)
+        expected.update({"rejected":False,"ranked_ids":[x["id"] for x in ranked],"ndcg_at_k":dcg/idcg if idcg else 0.0,"mrr":1/rank if rank else 0.0,"k":k})
     else:
         return {"ok": False, "result": "FAIL", "detail": {"unknown_case": case_id}}
     return {"ok": _matches(observed, expected), "result": "PASS" if _matches(observed, expected) else "FAIL",
