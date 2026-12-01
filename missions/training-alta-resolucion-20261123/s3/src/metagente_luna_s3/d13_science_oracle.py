@@ -172,7 +172,7 @@ def d13_science_oracle(arguments: dict, observed: dict) -> dict:
             flow_ab = state[0] * 0.1
             flow_bc = state[1] * 0.05
             state[0] -= flow_ab
-            state[1] += flow_ab - flow_bc
+            state[1] += flow_ab - flow_bc - (0.01 if variant == "negative" else 0.0)
             state[2] += flow_bc
             totals.append(sum(state))
         ok = (
@@ -186,7 +186,7 @@ def d13_science_oracle(arguments: dict, observed: dict) -> dict:
             and (artifact.get("max_mass_drift", 0.0) > 1e-10 if variant == "negative" else artifact.get("max_mass_drift", 1.0) <= 1e-10)
         )
     elif number == 648:
-        step = 0.0 if variant == "boundary" else 0.5 if variant == "negative" else 0.05
+        step = 0.0 if variant == "boundary" else 2.01 if variant == "negative" else 0.05
         q, p = 1.0, 0.0
         energies = []
         for _ in range(1000):
