@@ -418,6 +418,10 @@ jobs:
           assert report["authentic_results"] == executable_count - len(nonpass_ids), report
           assert report["not_run"] == not_run_count, report
           assert len(report["rejected"]) == not_run_count + len(nonpass_ids), report
+          ledger_ids = {row["CASE_ID"] for row in ledger}
+          blocker_ids = {row["CASE_ID"] for row in blockers}
+          rejected_ids = {row["case_id"] for row in report["rejected"]}
+          not_run_ids = {row["CASE_ID"] for row in ledger if row["execution_status"] == "NOT_RUN"}
           rejected_by_id = {item["case_id"]: item["reasons"] for item in report["rejected"]}
           assert set(rejected_by_id) == blocker_ids | nonpass_ids, report
           assert all(rejected_by_id[case_id] == ["case-not-executed"] for case_id in blocker_ids), report
@@ -425,10 +429,6 @@ jobs:
           assert report["c05_status"] == "NOT_PASSED", report
           assert report["contractual_pass"] < 1000, report
           assert report["operation_passed"] < 1000, report
-          ledger_ids = {row["CASE_ID"] for row in ledger}
-          blocker_ids = {row["CASE_ID"] for row in blockers}
-          rejected_ids = {row["case_id"] for row in report["rejected"]}
-          not_run_ids = {row["CASE_ID"] for row in ledger if row["execution_status"] == "NOT_RUN"}
           assert len(ledger_ids) == 1000
           assert len(blockers) == not_run_count
           assert len(blocker_ids) == not_run_count
