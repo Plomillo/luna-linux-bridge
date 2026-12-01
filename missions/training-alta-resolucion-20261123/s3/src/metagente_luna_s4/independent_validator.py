@@ -1854,6 +1854,26 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     if expect == "d16-0759-single-output-reference-match": return completed and observed.get("rejected") is False and observed.get("match") is True and observed.get("differences") == []
     if expect == "d16-0760-missing-evidence-fails-closed": return completed and observed.get("rejected") is True and observed.get("reason") == "external-evidence-required"
     if expect == "d16-0760-consistent-oracle-confirmed": return completed and observed.get("rejected") is False and observed.get("consistent") is True and observed.get("fault_detected") is False
+    if expect == "d16-0761-wrong-repetition-count-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "exactly-one-hundred-repetitions-required"
+    if expect == "d16-0761-one-hundred-identical-runs": return completed and observed.get("rejected") is False and observed.get("repetitions") == 100 and observed.get("deterministic") is True and observed.get("unique_decisions") == [True]
+    if expect == "d16-0762-twenty-nine-seeds-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "exactly-thirty-integer-seeds-required"
+    if expect == "d16-0762-thirty-distinct-seeds-reported": return completed and observed.get("rejected") is False and observed.get("repetitions") == 30 and len(observed.get("samples", [])) == 30 and observed.get("seed_per_repetition") == list(range(-15, 15))
+    if expect == "d16-0766-negative-confusion-count-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "class-confusion-count-invalid"
+    if expect == "d16-0766-single-class-macro-micro-equal": return completed and observed.get("rejected") is False and observed.get("macro") == observed.get("micro") and observed.get("class_count") == 1
+    if expect == "d16-0767-negative-latency-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "latency-sample-invalid"
+    if expect == "d16-0767-single-sample-percentiles": return completed and observed.get("rejected") is False and observed.get("sample_count") == 1 and observed.get("p50_ms") == observed.get("p95_ms") == observed.get("p99_ms")
+    if expect == "d16-0768-negative-rss-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "rss-sample-invalid"
+    if expect == "d16-0768-single-sample-peak-equals-average": return completed and observed.get("rejected") is False and observed.get("sample_count") == 1 and observed.get("rss_max_mib") == observed.get("rss_average_mib")
+    if expect == "d16-0769-missing-clean-baseline-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "robustness-baseline-invalid"
+    if expect == "d16-0769-exact-degradation-limit": return completed and observed.get("rejected") is False and len(observed.get("results", [])) == 1 and round(observed["results"][0].get("degradation", -1), 10) == 0.2 and observed["results"][0].get("within_limit") is True
+    if expect == "d16-0770-inverted-interval-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "predictive-interval-bounds-invalid"
+    if expect == "d16-0770-one-hundred-zero-width-intervals": return completed and observed.get("rejected") is False and observed.get("interval_count") == 100 and observed.get("empirical_coverage") == 1.0 and observed.get("mean_interval_width") == 0.0
+    if expect == "d16-0771-unfrozen-preregistration-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "preregistration-not-frozen"
+    if expect == "d16-0771-threshold-equality-accepted": return completed and observed.get("rejected") is False and observed.get("decision") is True and observed.get("preregistration_preserved") is True
+    if expect == "d16-0772-retrospective-change-rejected": return completed and observed.get("rejected") is False and observed.get("change_attempted") is True and observed.get("change_rejected") is True and observed.get("effective_threshold") == 0.9
+    if expect == "d16-0772-unchanged-preregistered-threshold": return completed and observed.get("rejected") is False and observed.get("change_attempted") is False and observed.get("change_rejected") is False and observed.get("effective_threshold") == 0.9
+    if expect == "d16-0773-test-label-contamination-detected": return completed and observed.get("rejected") is False and observed.get("contamination_detected") is True and observed.get("selection_integrity_preserved") is False
+    if expect == "d16-0773-post-selection-label-access": return completed and observed.get("rejected") is False and observed.get("test_labels_accessible") is True and observed.get("contamination_detected") is False
     return False
 
 
