@@ -22,10 +22,10 @@ class C05ResumeTests(unittest.TestCase):
         changed[0]["normal"]={"capability_id":"different","arguments":{}}
         result=select_reusable_rows(changed,self.plans,self.ledger)
         self.assertEqual(result,{})
-    def test_rejects_failed_or_partial_prior_execution(self):
+    def test_quarantines_failed_or_partial_prior_execution_for_reexecution(self):
         self.ledger[0]["execution_status"]="FAIL"
-        with self.assertRaises(ValueError): select_reusable_rows(self.plans,self.plans,self.ledger)
-    def test_rejects_missing_control_run(self):
+        self.assertEqual(select_reusable_rows(self.plans,self.plans,self.ledger),{})
+    def test_quarantines_missing_control_run_for_reexecution(self):
         self.ledger[0]["controls"]=self.ledger[0]["controls"][:1]
-        with self.assertRaises(ValueError): select_reusable_rows(self.plans,self.plans,self.ledger)
+        self.assertEqual(select_reusable_rows(self.plans,self.plans,self.ledger),{})
 if __name__=="__main__": unittest.main()
