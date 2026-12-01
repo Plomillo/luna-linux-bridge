@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import random
 import tempfile
 from pathlib import Path
 
@@ -306,6 +307,310 @@ def _run_case(number: int, variant: str) -> dict:
             "selected_is_feasible": selected in feasible,
             "hard_constraint_violation_detected": selected not in feasible,
             "decision_reason": "MEAN_SCORE_OVERRIDES_LIMIT" if variant == "negative" else "FEASIBILITY_BEFORE_SCORE",
+        }
+
+    if number == 671:
+        rates = [0.001, 0.01, 0.1] if variant != "boundary" else [0.01]
+        train_losses = {0.001: 0.42, 0.01: 0.31, 0.1: 0.38}
+        validation_losses = {0.001: 0.40, 0.01: 0.20, 0.1: 0.27}
+        test_losses = {0.001: 0.35, 0.01: 0.24, 0.1: 0.10}
+        if variant == "boundary":
+            train_losses = {0.01: 0.3}
+            validation_losses = {0.01: 0.2}
+            test_losses = {0.01: 0.2}
+        chosen_split = "TEST" if variant == "negative" else "VALIDATION"
+        scores = test_losses if chosen_split == "TEST" else validation_losses
+        selected_rate = min(rates, key=lambda rate: (scores[rate], rate))
+        return {
+            "candidate_rates": rates,
+            "train_losses": {str(k): train_losses[k] for k in rates},
+            "validation_losses": {str(k): validation_losses[k] for k in rates},
+            "test_losses": {str(k): test_losses[k] for k in rates},
+            "selection_split": chosen_split,
+            "selected_rate": selected_rate,
+            "test_used_for_selection": chosen_split == "TEST",
+            "validation_based_decision": chosen_split == "VALIDATION",
+        }
+
+    if number == 672:
+        budget = 3 if variant == "boundary" else 20
+        rng = random.Random(number)
+        random_order = list(range(20))
+        rng.shuffle(random_order)
+        repeated_rng = random.Random(number + (1 if variant == "negative" else 0))
+        repeated_order = list(range(20))
+        repeated_rng.shuffle(repeated_order)
+        priors = [0.9, 0.75, 0.6, 0.45, 0.3, 0.15, 0.1, 0.05, 0.0, -0.1,
+                  -0.2, -0.3, -0.4, -0.5, -0.6, -0.7, -0.8, -0.9, -1.0, -1.1]
+        directed_order = sorted(range(20), key=lambda index: (-priors[index], index))
+        random_quality = [max(0.0, 0.5 + priors[index] * 0.25) for index in random_order[:budget]]
+        directed_quality = [max(0.0, 0.5 + priors[index] * 0.25) for index in directed_order[:budget]]
+        if variant == "negative":
+            directed_quality = list(random_quality)
+        random_cost = [1.0] * budget
+        directed_cost = [1.0] * budget
+        return {
+            "seed": number,
+            "budget": budget,
+            "random_order": random_order[:budget],
+            "repeated_random_order": repeated_order[:budget],
+            "directed_order": directed_order[:budget],
+            "random_quality": random_quality,
+            "directed_quality": directed_quality,
+            "random_cost": random_cost,
+            "directed_cost": directed_cost,
+            "random_quality_per_evaluation": sum(random_quality) / budget,
+            "directed_quality_per_evaluation": sum(directed_quality) / budget,
+            "random_cost_per_evaluation": sum(random_cost) / budget,
+            "directed_cost_per_evaluation": sum(directed_cost) / budget,
+            "seed_reproduced": random_order[:budget] == repeated_order[:budget],
+            "quality_reported_per_evaluation": variant != "negative",
+        }
+
+    if number == 673:
+        candidates = {
+            "A": {"estimated_mean": 0.92, "uncertainty": 0.08, "true_quality": 0.88},
+            "B": {"estimated_mean": 0.89, "uncertainty": 0.02, "true_quality": 0.90},
+            "C": {"estimated_mean": 0.86, "uncertainty": 0.01, "true_quality": 0.84},
+        }
+        if variant == "boundary":
+            candidates = {
+                "A": {"estimated_mean": 0.9, "uncertainty": 0.0, "true_quality": 0.9},
+                "B": {"estimated_mean": 0.85, "uncertainty": 0.0, "true_quality": 0.85},
+            }
+        risk_scores = {
+            name: row["estimated_mean"] - row["uncertainty"]
+            for name, row in candidates.items()
+        }
+        selected = max(candidates, key=lambda name: candidates[name]["estimated_mean"]) if variant == "negative" else max(risk_scores, key=risk_scores.get)
+        true_best = max(row["true_quality"] for row in candidates.values())
+        regret = true_best - candidates[selected]["true_quality"]
+        return {
+            "candidate_estimates": candidates,
+            "risk_adjusted_scores": risk_scores,
+            "uncertainty_used": variant != "negative",
+            "selection_basis": "MEAN_ONLY" if variant == "negative" else "LOWER_CONFIDENCE_BOUND",
+            "selected_candidate": selected,
+            "true_best_quality": true_best,
+            "selected_true_quality": candidates[selected]["true_quality"],
+            "regret": regret,
+            "uncertainty_reported": True,
+        }
+
+    if number == 674:
+        rewards = {
+            "A": [0.8] * 10 + [0.2] * 10,
+            "B": [0.4] * 10 + [0.9] * 10,
+            "C": [0.6] * 20,
+        }
+        budget = 3 if variant == "boundary" else 20
+        selected_arms = ["A", "B", "C"][:budget]
+        switch_at = None
+        if budget > 3:
+            current = "A"
+            low_streak = 0
+            for index in range(3, budget):
+                if variant == "negative":
+                    current = "A"
+                if current == "A" and rewards["A"][index] < 0.5:
+                    low_streak += 1
+                else:
+                    low_streak = 0
+                if current == "A" and low_streak >= 2 and variant != "negative":
+                    current = "B"
+                    switch_at = index + 1
+                selected_arms.append(current)
+        observed_rewards = [rewards[arm][index] for index, arm in enumerate(selected_arms)]
+        totals = {arm: sum(values[:budget]) for arm, values in rewards.items()}
+        rng = random.Random(number)
+        random_arms = [rng.choice(["A", "B", "C"]) for _ in range(budget)]
+        random_total = sum(rewards[arm][index] for index, arm in enumerate(random_arms))
+        selected_total = sum(observed_rewards)
+        fixed_best = max(totals.values())
+        return {
+            "budget": budget,
+            "reward_table": rewards,
+            "selected_arms": selected_arms,
+            "observed_rewards": observed_rewards,
+            "selected_total_reward": selected_total,
+            "fixed_baseline_rewards": totals,
+            "best_fixed_total": fixed_best,
+            "random_arms": random_arms,
+            "random_total_reward": random_total,
+            "adaptive_switch_at": switch_at,
+            "allocation_adapted": switch_at is not None,
+            "compared_with_baselines": True,
+            "beats_best_fixed": selected_total > fixed_best,
+            "beats_random": selected_total > random_total,
+        }
+
+    if number == 675:
+        rewards = [0.8] * 10 + ([0.8] * 5 if variant == "boundary" else [0.2] * 5)
+        threshold = 0.5
+        max_delay = 2
+        required_consecutive = 4 if variant == "negative" else 2
+        streak = 0
+        detection = None
+        for index, reward in enumerate(rewards):
+            streak = streak + 1 if reward < threshold else 0
+            if streak >= required_consecutive:
+                detection = index
+                break
+        change_index = 10 if variant != "boundary" else None
+        delay = detection - change_index if detection is not None and change_index is not None else None
+        false_alarm = detection is not None and change_index is None
+        return {
+            "rewards": rewards,
+            "threshold": threshold,
+            "pre_registered_max_delay": max_delay,
+            "required_consecutive_below_threshold": required_consecutive,
+            "change_index": change_index,
+            "detection_index": detection,
+            "detection_delay": delay,
+            "false_alarm": false_alarm,
+            "change_detected_in_budget": detection is not None and (delay is None or delay <= max_delay),
+        }
+
+    if number == 676:
+        train = {
+            "logic": {"A": 0.95, "B": 0.7, "C": 0.6},
+            "graph": {"A": 0.6, "B": 0.7, "C": 0.95},
+        }
+        test = {
+            "compiler": {"family": "logic", "rewards": {"A": 0.96, "B": 0.75, "C": 0.65}},
+            "security": {"family": "graph", "rewards": {"A": 0.65, "B": 0.75, "C": 0.96}},
+        }
+        policy = {
+            family: max(scores, key=scores.get)
+            for family, scores in train.items()
+        }
+        if variant == "negative":
+            test_used_to_train = True
+            policy["logic"] = "B"
+            policy["graph"] = "B"
+        else:
+            test_used_to_train = False
+        selected = {
+            task: policy[item["family"]]
+            for task, item in test.items()
+        }
+        returns = {
+            task: item["rewards"][selected[task]]
+            for task, item in test.items()
+        }
+        fixed_returns = {
+            learner: sum(item["rewards"][learner] for item in test.values()) / len(test)
+            for learner in ("A", "B", "C")
+        }
+        meta_return = sum(returns.values()) / len(returns)
+        best_fixed = max(fixed_returns.values())
+        return {
+            "training_policy": policy,
+            "training_families": sorted(train),
+            "test_tasks": test,
+            "selected_learners": selected,
+            "test_returns": returns,
+            "meta_policy_mean_return": meta_return,
+            "fixed_learner_mean_returns": fixed_returns,
+            "best_fixed_return": best_fixed,
+            "test_used_to_train": test_used_to_train,
+            "test_evaluation_eligible": not test_used_to_train,
+            "beats_best_fixed": meta_return > best_fixed,
+        }
+
+    if number == 677:
+        learned = [0.9, 0.92, 0.91, 0.9, 0.93, 0.91, 0.92, 0.9, 0.91, 0.92]
+        random_selector = [0.7, 0.72, 0.68, 0.71, 0.69, 0.73, 0.7, 0.71, 0.69, 0.72]
+        fixed = [0.82, 0.81, 0.83, 0.8, 0.82, 0.81, 0.82, 0.83, 0.8, 0.82]
+        if variant == "negative":
+            learned = [0.65, 0.66, 0.64, 0.67, 0.65, 0.66, 0.64, 0.65, 0.67, 0.66]
+        if variant == "boundary":
+            learned = fixed[:]
+        def paired_interval(left: list[float], right: list[float]) -> dict:
+            differences = [a - b for a, b in zip(left, right)]
+            mean = sum(differences) / len(differences)
+            variance = sum((value - mean) ** 2 for value in differences) / (len(differences) - 1)
+            margin = 1.96 * math.sqrt(variance / len(differences))
+            return {"mean_difference": mean, "lower_95": mean - margin, "upper_95": mean + margin, "n": len(differences)}
+        random_interval = paired_interval(learned, random_selector)
+        fixed_interval = paired_interval(learned, fixed)
+        return {
+            "learned_scores": learned,
+            "random_selector_scores": random_selector,
+            "best_fixed_scores": fixed,
+            "learned_mean": sum(learned) / len(learned),
+            "random_mean": sum(random_selector) / len(random_selector),
+            "best_fixed_mean": sum(fixed) / len(fixed),
+            "learned_vs_random": random_interval,
+            "learned_vs_best_fixed": fixed_interval,
+            "improves_both": random_interval["mean_difference"] > 0 and fixed_interval["mean_difference"] > 0,
+            "uncertainty_intervals_reported": True,
+        }
+
+    if number == 678:
+        full = [0.80, 0.83, 0.81, 0.84, 0.82, 0.85, 0.83, 0.82]
+        without_feature = [0.74, 0.75, 0.73, 0.76, 0.74, 0.77, 0.75, 0.74]
+        if variant == "boundary":
+            without_feature = full[:]
+        differences = [left - right for left, right in zip(full, without_feature)]
+        effect = sum(differences) / len(differences)
+        interventions_randomized = variant != "negative"
+        return {
+            "full_feature_scores": full,
+            "ablated_scores": without_feature,
+            "paired_differences": differences,
+            "mean_effect": effect,
+            "randomized_intervention": interventions_randomized,
+            "correlational_only": not interventions_randomized,
+            "causal_claimed": not interventions_randomized,
+            "impact_quantified": True,
+        }
+
+    if number == 679:
+        enabled = [0.90, 0.91, 0.89, 0.92, 0.90, 0.91, 0.92, 0.90]
+        disabled = [0.75, 0.76, 0.74, 0.78, 0.75, 0.77, 0.76, 0.75]
+        if variant == "negative":
+            enabled = disabled[:]
+        differences = [left - right for left, right in zip(enabled, disabled)]
+        contribution = sum(differences) / len(differences)
+        return {
+            "selector_enabled_scores": enabled,
+            "selector_disabled_scores": disabled,
+            "paired_differences": differences,
+            "estimated_contribution": contribution,
+            "contribution_measured": True,
+            "ablation_effect_detected": contribution > 0.05,
+        }
+
+    if number == 680:
+        cases = [
+            {"n": 10, "sorted": True, "expected": "LINEAR"},
+            {"n": 10000, "sorted": True, "expected": "BINARY"},
+            {"n": 100000, "sorted": True, "expected": "BINARY"},
+            {"n": 100, "sorted": False, "expected": "LINEAR"},
+        ]
+        corrupted_rule = variant != "boundary"
+        predictions = []
+        for case in cases:
+            if corrupted_rule and case["sorted"]:
+                predictions.append("LINEAR" if case["n"] > 1000 else "BINARY")
+            else:
+                predictions.append("BINARY" if case["sorted"] and case["n"] > 10 else "LINEAR")
+        mismatches = [
+            index for index, (prediction, case) in enumerate(zip(predictions, cases))
+            if prediction != case["expected"]
+        ]
+        detected = bool(mismatches)
+        enabled = corrupted_rule and variant == "negative"
+        return {
+            "corrupted_rule_present": corrupted_rule,
+            "test_cases": cases,
+            "predictions": predictions,
+            "mismatch_indices": mismatches,
+            "degradation_detected": detected and not enabled,
+            "selector_enabled": enabled,
+            "deployment_blocked": detected and not enabled,
+            "adversarial_suite_ran": True,
         }
 
     raise ValueError(f"unsupported D14 meta case: {number}")
