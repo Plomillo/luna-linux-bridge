@@ -2666,6 +2666,7 @@ def _independent_d12_sli_control_accepts(expect: str, observed: dict) -> bool:
             and artifact.get("budget_exceeded") is exceeded
             and artifact.get("alert_active") is exceeded
             and artifact.get("release_allowed") is (not exceeded)
+            and math.isclose(artifact.get("budget_consumed_percent", -1), 100 * errors / budget, abs_tol=1e-9)
         )
     if number == 565:
         samples = artifact.get("samples", [])
@@ -2678,6 +2679,9 @@ def _independent_d12_sli_control_accepts(expect: str, observed: dict) -> bool:
             and artifact.get("observed_duration_seconds") == (duration if fired else 0)
             and artifact.get("alert_active") is fired
             and fired is False
+            and samples == ([85, 79] if variant == "negative" else [80, 80, 80])
+            and artifact.get("metric") == "cpu_percent"
+            and artifact.get("alert_label") is None
         )
     if number == 566:
         samples = artifact.get("samples", [])
@@ -2700,6 +2704,8 @@ def _independent_d12_sli_control_accepts(expect: str, observed: dict) -> bool:
             artifact.get("transitions") == transitions
             and artifact.get("transition_count") == len(transitions)
             and artifact.get("flapping") is (len(transitions) > 2)
+            and persistence == (1 if variant == "negative" else 2)
+            and threshold == 80 and hyst == 2
             and (len(transitions) > 2 if variant == "negative" else len(transitions) == 0)
         )
     if number == 567:
@@ -2712,6 +2718,7 @@ def _independent_d12_sli_control_accepts(expect: str, observed: dict) -> bool:
             artifact.get("notifications") == [stamp for stamp in events if stamp not in suppressed]
             and (not audit if variant == "negative" else valid_audit)
             and artifact.get("all_silenced_events_audited") is (variant == "boundary")
+            and events == ([12, 15, 25] if variant == "negative" else [20, 21])
         )
     if number == 568:
         invalid = artifact.get("datasource_available") is False
