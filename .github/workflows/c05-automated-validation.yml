@@ -149,7 +149,7 @@ jobs:
             });
             let selected = null;
             for (const candidate of runs.data.workflow_runs) {
-              if (candidate.status !== "completed") continue;
+              if (candidate.status !== "completed" || candidate.conclusion !== "success" || candidate.head_sha !== headSha) continue;
               const artifacts = await github.rest.actions.listWorkflowRunArtifacts({
                 owner: context.repo.owner, repo: context.repo.repo, run_id: candidate.id, per_page: 100
               });
