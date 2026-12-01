@@ -55,6 +55,8 @@ from metagente_luna_s3 import (
     d11_orchestration_oracle,
     d12_observability_runtime_exec,
     d12_observability_runtime_oracle,
+    d12_sli_alert_exec,
+    d12_sli_alert_oracle,
     format_exec,
     format_oracle,
     more_exec,
@@ -856,6 +858,29 @@ REGISTRY["d12_observability_runtime"] = _cap(
 EXECUTORS["d12_observability_runtime"] = d12_observability_runtime_exec.observability_runtime_probe
 ORACLES["d12_observability_runtime_independent"] = d12_observability_runtime_oracle.observability_runtime_oracle
 ORACLES["d12_observability_runtime"] = d12_observability_runtime_oracle.observability_runtime_oracle
+
+
+_D12_SLI_ALERT_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-056[2-8]$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "required": ["seed"],
+            "properties": {"seed": {"type": "integer", "minimum": 562, "maximum": 568}},
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d12_sli_alert"] = _cap(
+    "d12_sli_alert", "d12_sli_alert_independent", _D12_SLI_ALERT_SCHEMA
+)
+EXECUTORS["d12_sli_alert"] = d12_sli_alert_exec.d12_sli_alert_probe
+ORACLES["d12_sli_alert_independent"] = d12_sli_alert_oracle.d12_sli_alert_oracle
+ORACLES["d12_sli_alert"] = d12_sli_alert_oracle.d12_sli_alert_oracle
 
 
 _D06_HTTP_SCHEMA = {
