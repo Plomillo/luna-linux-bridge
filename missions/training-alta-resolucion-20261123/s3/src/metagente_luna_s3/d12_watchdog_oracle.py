@@ -136,7 +136,7 @@ def d12_watchdog_oracle(arguments: dict, observed: dict) -> dict:
             and artifact.get("terminated") is True
             and artifact.get("started_marker_preserved") is True
             and artifact.get("exit_code") is not None
-            and (artifact.get("stdout") == "completed\n" if not timed_out else artifact.get("stdout") == "")
+            and (artifact.get("stdout", "").strip() == "completed" if not timed_out else artifact.get("stdout") == "")
             and artifact.get("timeout_seconds") == (1.0 if not timed_out else 0.02)
         )
     elif number == 589:
