@@ -72,7 +72,7 @@ def _run_case(number: int, variant: str) -> dict:
         density = nonzero / total
         sparsity = 1.0 - density
         if variant == "negative":
-            sparsity = density
+            sparsity = min(1.0, density + 0.25)
         means = [sum(row[col] for row in samples) / size for col in range(dimensions)]
         variances = [
             sum((row[col] - means[col]) ** 2 for row in samples) / size
