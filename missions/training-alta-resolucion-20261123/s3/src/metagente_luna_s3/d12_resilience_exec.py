@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import tempfile
+import threading
 from pathlib import Path
 
 
@@ -11,66 +12,127 @@ def _encode(value: object) -> bytes:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
 
+class _CircuitBreaker:
+    def __init__(self, threshold: int) -> None:
+        self.threshold = threshold
+        self.state = "CLOSED"
+        self.consecutive_failures = 0
+
+    def record_failure(self) -> None:
+        if self.state != "CLOSED":
+            return
+        self.consecutive_failures += 1
+        if self.consecutive_failures >= self.threshold:
+            self.state = "OPEN"
+
+    def allow_call(self) -> bool:
+        return self.state != "OPEN"
+
+
 def _breaker(failures: int, threshold: int = 5) -> dict:
-    state = "OPEN" if failures >= threshold else "CLOSED"
+    breaker = _CircuitBreaker(threshold)
+    for _ in range(failures):
+        breaker.record_failure()
     return {
-        "state": state,
-        "consecutive_failures": failures,
+        "state": breaker.state,
+        "consecutive_failures": breaker.consecutive_failures,
         "threshold": threshold,
-        "subsequent_call_allowed": state == "CLOSED",
-        "open_transition": state == "OPEN",
+        "subsequent_call_allowed": breaker.allow_call(),
+        "open_transition": breaker.state == "OPEN",
     }
 
 
+class _HalfOpenBreaker:
+    def __init__(self, required: int = 2, max_probes: int = 2) -> None:
+        self.state = "OPEN"
+        self.required = required
+        self.max_probes = max_probes
+        self.probes = 0
+        self.successes = 0
+
+    def admit_probe(self) -> bool:
+        if self.state != "OPEN" and self.state != "HALF_OPEN":
+            return False
+        if self.state == "OPEN":
+            self.state = "HALF_OPEN"
+        if self.probes >= self.max_probes:
+            return False
+        self.probes += 1
+        return True
+
+    def record_success(self) -> None:
+        self.successes += 1
+        if self.successes >= self.required:
+            self.state = "CLOSED"
+
+
 def _half_open(successes: int, required: int = 2, max_probes: int = 2) -> dict:
-    probes = min(max_probes, max(0, successes))
-    if successes >= required and probes >= required:
-        state = "CLOSED"
-    elif successes > 0:
-        state = "HALF_OPEN"
-    else:
-        state = "OPEN"
+    breaker = _HalfOpenBreaker(required, max_probes)
+    for _ in range(successes):
+        if breaker.admit_probe():
+            breaker.record_success()
     return {
         "initial_state": "OPEN",
-        "state": state,
+        "state": breaker.state,
         "probe_limit": max_probes,
         "probes_allowed": max_probes,
-        "probes_executed": probes,
-        "successful_probes": successes,
+        "probes_executed": breaker.probes,
+        "successful_probes": breaker.successes,
         "successes_required_to_close": required,
-        "normal_requests_allowed": state == "CLOSED",
+        "normal_requests_allowed": breaker.state == "CLOSED",
     }
 
 
 def _bulkhead(active_a: int, active_b: int, capacity: int = 2) -> dict:
-    accepted_a = min(active_a, capacity)
-    accepted_b = min(active_b, capacity)
+    pool_a = threading.BoundedSemaphore(capacity)
+    pool_b = threading.BoundedSemaphore(capacity)
+    held_a = sum(pool_a.acquire(blocking=False) for _ in range(active_a))
+    held_b = sum(pool_b.acquire(blocking=False) for _ in range(active_b))
+    for _ in range(held_a):
+        pool_a.release()
+    for _ in range(held_b):
+        pool_b.release()
     return {
         "capacity_per_group": capacity,
         "group_a_requested": active_a,
-        "group_a_allocated": accepted_a,
-        "group_a_rejected": active_a - accepted_a,
+        "group_a_allocated": held_a,
+        "group_a_rejected": active_a - held_a,
         "group_b_requested": active_b,
-        "group_b_allocated": accepted_b,
-        "group_b_rejected": active_b - accepted_b,
-        "group_b_reserved_capacity_preserved": accepted_b == min(active_b, capacity),
+        "group_b_allocated": held_b,
+        "group_b_rejected": active_b - held_b,
+        "group_b_reserved_capacity_preserved": held_b == min(active_b, capacity),
     }
+
+
+class _RetryBudget:
+    def __init__(self, limit: int) -> None:
+        self.limit = limit
+        self.used = 0
+        self.backoff_ms: list[int] = []
+
+    def reserve(self) -> bool:
+        if self.used >= self.limit:
+            return False
+        self.used += 1
+        self.backoff_ms.append(min(100 * (2 ** (self.used - 1)), 5000))
+        return True
 
 
 def _retry_plan(requests: int, requested_limit: int, cap: int = 3) -> dict:
     effective = min(max(0, requested_limit), cap)
-    retries = min(requests, effective)
-    backoff_ms = [100 * (index + 1) for index in range(retries)]
+    budget = _RetryBudget(effective)
+    for _ in range(requests):
+        budget.reserve()
     return {
         "requests": requests,
         "requested_retry_limit": requested_limit,
         "effective_retry_limit": effective,
         "configured_cap": cap,
-        "retry_count": retries,
-        "total_attempts": requests + retries,
-        "backoff_ms": backoff_ms,
+        "retry_count": budget.used,
+        "total_attempts": requests + budget.used,
+        "backoff_ms": budget.backoff_ms,
         "policy_clamped": requested_limit > cap,
-        "amplification_bounded": retries <= cap,
+        "amplification_bounded": budget.used <= cap,
     }
 
 
