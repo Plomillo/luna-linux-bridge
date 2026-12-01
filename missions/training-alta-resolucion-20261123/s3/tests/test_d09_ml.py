@@ -11,7 +11,7 @@ from metagente_luna_s4.runner import execute
 def test_d09_normal_cases_have_independent_recomputable_oracles():
     assert len(CASES) == 48
     assert len(FIXTURES) == 50
-    assert len({spec["case_id"] for spec in CASES}) == 17
+    assert len({spec["case_id"] for spec in CASES}) == 48
     for spec in CASES:
         arguments = spec["arguments"]
         first = d09_ml_probe(**arguments)
