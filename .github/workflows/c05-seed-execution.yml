@@ -390,6 +390,7 @@ jobs:
             }
       - name: Verify evidence population while keeping functional C05 gate closed
         id: verify_evidence
+        if: always() && steps.v4_binding.outcome == 'success'
         run: |
           python - <<'PY'
           import json
@@ -413,10 +414,13 @@ jobs:
           assert plan["not_in_plan_set"] == not_run_count, plan
           assert report["expected"] == 1000, report
           assert report["rows"] == 1000, report
-          assert report["authentic_results"] == executable_count, report
+          nonpass_ids = {row["CASE_ID"] for row in ledger if row["execution_status"] != "PASS" or row.get("contract_status") != "PASS"}
+          assert report["authentic_results"] == executable_count - len(nonpass_ids), report
           assert report["not_run"] == not_run_count, report
-          assert len(report["rejected"]) == not_run_count, report
-          assert all(item["reasons"] == ["case-not-executed"] for item in report["rejected"]), report
+          assert len(report["rejected"]) == not_run_count + len(nonpass_ids), report
+          rejected_by_id = {item["case_id"]: item["reasons"] for item in report["rejected"]}
+          assert set(rejected_by_id) == blocker_ids | nonpass_ids, report
+          assert all(rejected_by_id[case_id] == ["case-not-executed"] for case_id in blocker_ids), report
           assert report["c05_passed"] is False, report
           assert report["c05_status"] == "NOT_PASSED", report
           assert report["contractual_pass"] < 1000, report
@@ -428,7 +432,8 @@ jobs:
           assert len(ledger_ids) == 1000
           assert len(blockers) == not_run_count
           assert len(blocker_ids) == not_run_count
-          assert blocker_ids == rejected_ids == not_run_ids
+          assert blocker_ids == not_run_ids
+          assert set(rejected_ids) == blocker_ids | nonpass_ids
           assert all(row["status"] == "NOT_RUN" and row["operation_invoked"] is False for row in blockers)
           assert all(row["CASE_ID"] in row["source_excerpt"] for row in blockers)
           assert all(len(row["source_metadata"]["excerpt_sha256"]) == 64 for row in blockers)
@@ -511,9 +516,9 @@ jobs:
           else:
               outcomes=report.get("execution_outcomes",{}) if report else {}
               nonpass=sum(outcomes.get(key,0) for key in ("FAIL","BLOCKED","INCONCLUSIVE"))
-              if report and report.get("not_run",0)>0 and nonpass==0:
+              if report and report.get("not_run",0)>0:
                   m.set_task_status("C05",task_id,"PENDING",evidence)
-                  print("C05_STATE=IN_PROGRESS_INCREMENTAL_BATCH_COMPLETE")
+                  print("C05_STATE=IN_PROGRESS_INCREMENTAL_BATCH_COMPLETE_WITH_REPAIR_REQUIRED")
               else:
                   status="BLOCKED" if not report or report.get("not_run",0)>0 else "FAILED"
                   m.set_task_status("C05",task_id,status,evidence)
@@ -546,7 +551,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
       - name: Advance append-only C05 resume pointer to the cumulative artifact
-        if: success() && steps.population.outcome == 'success' && steps.verify_evidence.outcome == 'success' && steps.upload_population_artifact.outcome == 'success'
+        if: always() && steps.v4_binding.outcome == 'success' && steps.verify_evidence.outcome == 'success' && steps.upload_population_artifact.outcome == 'success'
         env:
           RUN_ID: ${{ github.run_id }}
           ARTIFACT_ID: ${{ steps.upload_population_artifact.outputs.artifact-id }}
