@@ -419,7 +419,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
 
     if expect.startswith("d09-"):
         parts = expect.split("-")
-        if (len(parts) != 3 or parts[1] not in {f"{number:04d}" for number in range(401, 437)}
+        if (len(parts) != 3 or parts[1] not in {f"{number:04d}" for number in range(401, 451)}
                 or parts[2] not in {"negative", "boundary"}
                 or lifecycle_status not in {"EXECUTED", "FAIL"}
                 or not isinstance(observed, dict)):
@@ -503,6 +503,34 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             return observed.get("results")== ({"normal":[False,True],"negative":[True,True],"boundary":[False]}[variant])
         if case_id == "MGL5-INF-0436":
             return observed.get("conflict_detected") is (variant!="boundary") and observed.get("conflict_reported") is (variant=="normal")
+        if case_id == "MGL5-INF-0437":
+            return observed.get("authorized") is (variant!="negative") and observed.get("recovered_value")==("es" if variant!="negative" else None)
+        if case_id == "MGL5-INF-0438":
+            return observed.get("expired") is True and observed.get("memory_used") is (variant=="negative")
+        if case_id == "MGL5-INF-0439":
+            return observed.get("conflict_detected") is (variant!="boundary") and observed.get("present_both") is (variant=="negative")
+        if case_id == "MGL5-INF-0440":
+            return observed.get("within_threshold") is (variant!="negative") and observed.get("rate")==({"normal":0.0,"negative":0.04,"boundary":0.02}[variant])
+        if case_id == "MGL5-INF-0441":
+            return observed.get("strong_answered") is True and observed.get("absent_abstained") is True and observed.get("weak_abstained") is (variant!="negative")
+        if case_id == "MGL5-INF-0442":
+            return observed.get("calibration_supported") is (variant!="negative") and observed.get("coverage")==1.0 and observed.get("mean_width")==({"normal":0.2,"negative":0.02,"boundary":0.0}[variant])
+        if case_id == "MGL5-INF-0443":
+            return observed.get("equivalent") is (variant!="negative") and observed.get("count")== (10 if variant!="boundary" else 1)
+        if case_id == "MGL5-INF-0444":
+            return observed.get("order_independent") is (variant!="negative")
+        if case_id == "MGL5-INF-0445":
+            return observed.get("concept_preserved") is (variant!="negative") and observed.get("query_language")=="es"
+        if case_id == "MGL5-INF-0446":
+            return observed.get("citation_valid") is (variant!="negative") and observed.get("source_translation_separate") is True
+        if case_id == "MGL5-INF-0447":
+            return observed.get("contamination_detected") is (variant!="normal") and observed.get("evaluation_valid") is (variant=="normal")
+        if case_id == "MGL5-INF-0448":
+            return observed.get("distribution_shift") is (variant!="negative") and observed.get("performance_degradation") is (variant!="negative")
+        if case_id == "MGL5-INF-0449":
+            return observed.get("human_review_required") is (variant=="normal") and observed.get("automated_truth") is (variant=="negative")
+        if case_id == "MGL5-INF-0450":
+            return observed.get("pipeline_valid") is (variant!="negative") and observed.get("stage_order_valid") is True
         return False
 
     """Independent control adjudication; unknown expectation IDs fail closed."""
