@@ -60,16 +60,33 @@ def test_coverage_partition_is_dynamic_and_source_bound():
     from tools.materialize_c05_pending_plans import partition_source_population
 
     backlog = [{"CASE_ID": f"MGL5-INF-{i:04d}"} for i in range(1, 1001)]
-    coverage = [
-        {"CASE_ID": f"MGL5-INF-{i:04d}", "ready_for_execution": i <= 353}
-        for i in range(1, 1001)
-    ]
-    by_id, ready, pending = partition_source_population(backlog, coverage)
-    assert len(by_id) == 1000
-    assert len(ready) == 353
-    assert len(pending) == 647
-    assert set(ready).isdisjoint(pending)
-    assert set(ready) | set(pending) == set(by_id)
+    for ready_count, pending_count in ((353, 647), (366, 634)):
+        coverage = [
+            {"CASE_ID": f"MGL5-INF-{i:04d}", "ready_for_execution": i <= ready_count}
+            for i in range(1, 1001)
+        ]
+        by_id, ready, pending = partition_source_population(backlog, coverage)
+        assert len(by_id) == 1000
+        assert len(ready) == ready_count
+        assert len(pending) == pending_count
+        assert set(ready).isdisjoint(pending)
+        assert set(ready) | set(pending) == set(by_id)
+
+
+def test_common_protocol_does_not_fabricate_case_specific_control_inputs():
+    excerpt = """[MGL5-INF-0001] UTF-8 ASCII | D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN
+FUENTE/OPERACIÓN: Codificar "Luna-2026" en UTF-8 y decodificarlo.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0001; seed=0001; literales=8, 2026.
+PASS: El texto recuperado es idéntico y los bytes coinciden con el vector UTF-8.
+ORÁCULO: Decoder alternativo/bytes independiente del sistema probado.
+"""
+    fields = extract_source_fields(excerpt, "MGL5-INF-0001")
+    assert fields["operation"].startswith("Codificar")
+    assert fields["fixture_instruction"].startswith("FX-MGL5-INF-0001")
+    assert fields["pass_criterion"].startswith("El texto recuperado")
+    assert fields["oracle_requirement"].startswith("Decoder alternativo")
+    assert fields["negative_requirement"] is None
+    assert fields["boundary_requirement"] is None
 
 
 def test_coverage_partition_rejects_population_mismatch():
