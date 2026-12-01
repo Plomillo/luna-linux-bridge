@@ -1,0 +1,16 @@
+{
+  "acceptance_gate": "Zero Trust, reparación limitada, no regresión, rollback y cero críticos/altos; CP-C23.",
+  "certification": "NOT_GRANTED",
+  "condition": "C23",
+  "execution_gate": "PREDECESSOR_PASS_REQUIRED",
+  "late_execution_barrier": "C10_PASS_REQUIRED",
+  "predecessor": "C22",
+  "schema": "louksna.uf.condition-packet.v1",
+  "sequence_index": 19,
+  "source_plan": "missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md",
+  "source_plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "source_section": "### C23 — Seguridad, autorreparación, depuración y no regresión\nF09 scanner/SARIF; F08 topología; F11 eventos; F12 integración. M07 default-deny; M12 triage; M13 regresión; M14 validación; M15 screening; M17 evidencia; M18 ledger; M03 dependencias; M04/F02 parches. Threat model, secretos, scopes, aislamiento, autenticidad, prompt injection, auditoría, reparación autorizada, checkpoint y rollback. M15 es heurístico, no seguridad total.\n\n**Gate:** Zero Trust, reparación limitada, no regresión, rollback y cero críticos/altos; CP-C23.\n",
+  "source_section_sha256": "039ae4dbc2b2dfe4771c61d3fc89a5b2c60b0164f24b508c993b1ef762984034",
+  "state": "COMPILED_NOT_EXECUTED",
+  "title": "Seguridad, autorreparación, depuración y no regresión"
+}

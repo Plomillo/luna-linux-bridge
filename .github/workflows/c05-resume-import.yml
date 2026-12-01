@@ -1,0 +1,185 @@
+name: C05 import and validate prior population evidence
+on:
+  push:
+    branches:
+      - plan/uf-c05-c26-master-20261130
+    paths:
+      - PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt
+      - missions/training-alta-resolucion-20261123/s3/src/**
+      - missions/training-alta-resolucion-20261123/s3/scripts/**
+      - missions/training-alta-resolucion-20261123/s3/tests/**
+      - missions/training-alta-resolucion-20261123/s3/Dockerfile.c05-sandbox
+      - missions/training-alta-resolucion-20261123/s3/pyproject.toml
+      - missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: write
+concurrency:
+  group: c05-resume-import-${{ github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: missions/training-alta-resolucion-20261123/s3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install C05 planning and evidence dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Check persisted resume gate before downloading
+        id: required
+        env:
+          PYTHONPATH: src:../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from mission_controller import MissionController
+          state=MissionController(Path("../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")).status()
+          task=state["conditions"]["C05"]["tasks"].get("resume-existing-population-evidence")
+          if task and task.get("status")=="PASS":
+              print("C05_RESUME_IMPORT_ALREADY_VALIDATED")
+              execute=state["conditions"]["C05"]["tasks"].get("execute-condition")
+              eligible=(
+                  state["conditions"]["C05"]["status"]=="IN_PROGRESS"
+                  and execute is not None
+                  and execute.get("status")=="PENDING"
+                  and all(state["prerequisites"][f"C{i:02d}"]["status"]=="PASS" for i in range(1,5))
+              )
+              with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+                  out.write("required=false\n")
+                  out.write(f"worker_eligible={'true' if eligible else 'false'}\n")
+              print("C05_WORKER_ELIGIBLE="+str(eligible).lower())
+          else:
+              if not task or task.get("status")!="BLOCKED" or state["conditions"]["C05"]["status"]!="IN_PROGRESS":
+                  raise SystemExit("C05_RESUME_IMPORT_NOT_AUTHORIZED_BY_PERSISTED_MISSION_STATE")
+              if any(state["prerequisites"][f"C{i:02d}"]["status"]!="PASS" for i in range(1,5)):
+                  raise SystemExit("C01_C04_GATE_CLOSED")
+              with open(os.environ["GITHUB_OUTPUT"],"a") as out: out.write("required=true\n")
+          PY
+      - name: Verify historical artifact ID, name, digest and retention
+        if: steps.required.outputs.required == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data } = await github.rest.actions.getArtifact({
+              owner: context.repo.owner, repo: context.repo.repo, artifact_id: 15429425063
+            });
+            if (data.expired || data.name !== "c05-seed-0254-container-56a7eb1a5c0fb649b6991855f4103c3a550060a2"
+                || data.digest !== "sha256:49f6a3a500da15c4d0c2c5f3a6f7aa0d7c60aac6be33452f039f8668f42df4e2") {
+              throw new Error("Historical C05 artifact identity/digest/retention mismatch");
+            }
+      - name: Download exact historical C05 artifact
+        id: download_historical
+        if: steps.required.outputs.required == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: c05-seed-0254-container-56a7eb1a5c0fb649b6991855f4103c3a550060a2
+          run-id: 46523281622
+          github-token: ${{ github.token }}
+          path: missions/training-alta-resolucion-20261123/s3/reports/previous-run
+      - name: Resolve historical artifact root without assuming ZIP layout
+        id: artifact_root
+        if: steps.required.outputs.required == 'true'
+        run: |
+          set -Eeuo pipefail
+          mapfile -t matches < <(find reports/previous-run -type f -name C05_EXECUTABLE_PLANS.jsonl -print)
+          test "${#matches[@]}" -eq 1
+          root="$(dirname "${matches[0]}")"
+          for item in C05_EXECUTABLE_PLANS.jsonl C05_POPULATION_LEDGER.jsonl C05_POPULATION_REPORT.json C05_POPULATION_EVIDENCE C05_SEED_0254_EVIDENCE/run-summary.json; do
+            test -e "$root/$item" || { echo "C05_ARTIFACT_LAYOUT_INCOMPLETE=$item"; exit 1; }
+          done
+          echo "path=$root" >> "$GITHUB_OUTPUT"
+          echo "Historical artifact root: $root" >> "$GITHUB_STEP_SUMMARY"
+      - name: Rebuild current source-grounded plans for comparison
+        if: steps.required.outputs.required == 'true'
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -Eeuo pipefail
+          python scripts/build_c05_source_backlog.py
+          python scripts/build_c05_coverage_matrix.py
+          python scripts/build_c05_executable_plans.py \
+            --output "reports/C05_EXECUTABLE_PLANS_RESUME_${RUN_ID}.jsonl" \
+            --report "reports/C05_EXECUTABLE_PLANS_RESUME_${RUN_ID}_SUMMARY.json"
+      - name: Validate historical bytes, plans, all 163 cases and seed evidence
+        id: import
+        if: steps.required.outputs.required == 'true'
+        env:
+          RUN_ID: ${{ github.run_id }}
+          SOURCE_HEAD_SHA: 56a7eb1a5c0fb649b6991855f4103c3a550060a2
+        run: |
+          python scripts/import_c05_previous_evidence.py \
+            --artifact-root "${{ steps.artifact_root.outputs.path }}" \
+            --current-plans "reports/C05_EXECUTABLE_PLANS_RESUME_${RUN_ID}.jsonl" \
+            --source-run-id 46523281622 \
+            --artifact-id 15429425063 \
+            --artifact-name c05-seed-0254-container-56a7eb1a5c0fb649b6991855f4103c3a550060a2 \
+            --artifact-digest sha256:49f6a3a500da15c4d0c2c5f3a6f7aa0d7c60aac6be33452f039f8668f42df4e2 \
+            --source-head-sha "$SOURCE_HEAD_SHA" \
+            --output "reports/C05_RESUME_IMPORT_REPORT_${RUN_ID}.json"
+      - name: Persist append-only resume authorization evidence
+        if: steps.import.outcome == 'success'
+        env:
+          RUN_ID: ${{ github.run_id }}
+          BRANCH: ${{ github.ref_name }}
+          PYTHONPATH: src:../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
+        run: |
+          set -Eeuo pipefail
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          from mission_controller import MissionController
+          name=f"C05_RESUME_IMPORT_REPORT_{os.environ['RUN_ID']}.json"
+          path=Path("reports")/name
+          raw=path.read_bytes(); digest=hashlib.sha256(raw).hexdigest()
+          report=json.loads(raw)
+          if report.get("result")!="PASS" or report.get("previous_plan_count")!=163:
+              raise SystemExit("C05_RESUME_IMPORT_PRIOR_POPULATION_MISMATCH")
+          if report.get("reusable_pass_count",0)+report.get("reexecution_required_count",0)!=163:
+              raise SystemExit("C05_RESUME_IMPORT_REUSE_INVALIDATION_PARTITION_MISMATCH")
+          if report.get("new_plan_count",0)<=0 or report.get("not_yet_planned_count")!=1000-report.get("current_plan_count"):
+              raise SystemExit("C05_RESUME_IMPORT_CURRENT_PLAN_COVERAGE_MISMATCH")
+          if report.get("reexecution_required_count")!=len(report.get("invalidated_case_ids",[])):
+              raise SystemExit("C05_RESUME_IMPORT_INVALIDATION_INVENTORY_MISMATCH")
+          m=MissionController(Path("../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4"))
+          state=m.status()
+          if state["conditions"]["C05"]["status"]!="IN_PROGRESS" or any(state["prerequisites"][f"C{i:02d}"]["status"]!="PASS" for i in range(1,5)):
+              raise SystemExit("C05_OR_PREDECESSOR_GATE_CHANGED_DURING_IMPORT")
+          evidence=f"resume-report:missions/training-alta-resolucion-20261123/s3/reports/{name}#sha256:{digest}"
+          m.set_task_status("C05","resume-existing-population-evidence","PASS",evidence)
+          print(json.dumps({"resume_task":"PASS","reused_cases":report["reusable_pass_count"],
+              "reexecution_required":report["reexecution_required_count"],"new_plans":report["new_plan_count"],
+              "unplanned":report["not_yet_planned_count"],"C05":"NOT_PASSED"},sort_keys=True))
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "reports/C05_RESUME_IMPORT_REPORT_${RUN_ID}.json" ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
+          git commit -m "chore(c05): persist verified prior population evidence resume gate"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin "$BRANCH"
+            if ! git rebase "origin/$BRANCH"; then git rebase --abort || true; exit 1; fi
+            if git push origin "HEAD:$BRANCH"; then exit 0; fi
+          done
+          exit 1
+      - name: Dispatch C05 incremental worker after resume evidence commit
+        if: (steps.import.outcome == 'success' && steps.required.outputs.required == 'true') || (steps.required.outputs.required == 'false' && steps.required.outputs.worker_eligible == 'true')
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const ref=context.ref.replace("refs/heads/","");
+            const queued=await github.rest.actions.listWorkflowRuns({owner:context.repo.owner,repo:context.repo.repo,workflow_id:"c05-seed-execution.yml",branch:ref,status:"queued",per_page:20});
+            const running=await github.rest.actions.listWorkflowRuns({owner:context.repo.owner,repo:context.repo.repo,workflow_id:"c05-seed-execution.yml",branch:ref,status:"in_progress",per_page:20});
+            if (queued.data.total_count + running.data.total_count === 0) {
+              await github.rest.actions.createWorkflowDispatch({owner:context.repo.owner,repo:context.repo.repo,workflow_id:"c05-seed-execution.yml",ref});
+              core.info("C05 incremental worker dispatched after 163 prior cases were byte-validated and imported.");
+            } else core.info("C05 worker already queued/running; duplicate dispatch suppressed.");

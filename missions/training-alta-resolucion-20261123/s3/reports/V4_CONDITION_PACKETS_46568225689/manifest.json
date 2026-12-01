@@ -1,0 +1,141 @@
+{
+  "certification": "NOT_GRANTED",
+  "conditions": [
+    {
+      "condition": "C05",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_46568225689/C05.json",
+      "predecessor": null,
+      "sha256": "68fc919f15a6da787860d1feaea8b231594191c1a9105659677b84e201bf94fd"
+    },
+    {
+      "condition": "C06",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_46568225689/C06.json",
+      "predecessor": "C05",
+      "sha256": "07f3a88b5716a0919b111f0d829b137c4c9bbf03b482f10c6fec7a9c6735f18b"
+    },
+    {
+      "condition": "C07",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_46568225689/C07.json",
+      "predecessor": "C06",
+      "sha256": "414165d2020ffe9bea51d31d7029739f033cb5c7630fa6c0ac9037f74101a252"
+    },
+    {
+      "condition": "C08",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_46568225689/C08.json",
+      "predecessor": "C07",
+      "sha256": "6591afa8d8d24c19a18dfe542e9eeae8b9cb2a1586d7e59760fd499b290bdd6c"
+    },
+    {
+      "condition": "C09",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_46568225689/C09.json",
+      "predecessor": "C08",
+      "sha256": "70e4564756d9aeafce15fb1780a6558dc4043ec9e41ad454fc169a7bcddd4005"
+    },
+    {
+      "condition": "C10",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_46568225689/C10.json",
+      "predecessor": "C09",
+      "sha256": "104c23681a3a3b515d0825f4761f783d3b985afa750718509324812fbb6241be"
+    },
+    {
+      "condition": "C11",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_46568225689/C11.json",
+      "predecessor": "C10",
+      "sha256": "edcd895e129011e92bd0a2cdda9094a6ab153abcffc3189566d73380d5b2f529"
+    },
+    {
+      "condition": "C12",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_46568225689/C12.json",
+      "predecessor": "C11",
+      "sha256": "5063839875634a9d55e1f6df458774190d77de0ab699c5e283cb4a192f750890"
+    },
+    {
+      "condition": "C13",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_46568225689/C13.json",
+      "predecessor": "C12",
+      "sha256": "8d64a1db749ae07aa21593eb4a4b7e7a636c63c613e08eb52dc1c5e04bf5be58"
+    },
+    {
+      "condition": "C14",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_46568225689/C14.json",
+      "predecessor": "C13",
+      "sha256": "c5c9ce8323f71136a52e28bdc4d1106ae0176ddf2917549981992525a1534b71"
+    },
+    {
+      "condition": "C15",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_46568225689/C15.json",
+      "predecessor": "C14",
+      "sha256": "5f21ec78159ff3c106965027b0696d98429adda693306096a64389de24e03fdd"
+    },
+    {
+      "condition": "C16",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_46568225689/C16.json",
+      "predecessor": "C15",
+      "sha256": "9cd9dbafe3c5e1968381ff36a24bfd56ff1877db4c23a62e0f4832bcfcb77582"
+    },
+    {
+      "condition": "C17",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_46568225689/C17.json",
+      "predecessor": "C16",
+      "sha256": "2aca74cc45a5efa2d774e8c006a5ca5c77038c7e2991b23ae4c6fc82454253b6"
+    },
+    {
+      "condition": "C18",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_46568225689/C18.json",
+      "predecessor": "C17",
+      "sha256": "56d8c34e5de105667389d2fc8f2d60d572ca00517ba53539e68cb46da4a8806c"
+    },
+    {
+      "condition": "C19",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_46568225689/C19.json",
+      "predecessor": "C18",
+      "sha256": "1d5affb837a7d2ef2794e9fb3c6488105e9de446e8afb0ec04c83d5895c0e7af"
+    },
+    {
+      "condition": "C20",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_46568225689/C20.json",
+      "predecessor": "C19",
+      "sha256": "49030654645e750c297d7296719f8b0ee247ccc67e881b1e5e1c6b8c5fdd293b"
+    },
+    {
+      "condition": "C21",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_46568225689/C21.json",
+      "predecessor": "C20",
+      "sha256": "4cf9eca5b00e4b39d72a50ef5607c5641077a4df5ca28e20962d7d130bb66ee5"
+    },
+    {
+      "condition": "C22",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_46568225689/C22.json",
+      "predecessor": "C21",
+      "sha256": "124362639a4dbfc1d587d61dfcc5f086f4265ed086b7c9e916491d0e3d331f68"
+    },
+    {
+      "condition": "C23",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_46568225689/C23.json",
+      "predecessor": "C22",
+      "sha256": "fa93e1da63c1468656ff179bd861a9bc13651ff88fb1b93e57785e64743a6c74"
+    },
+    {
+      "condition": "C24",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_46568225689/C24.json",
+      "predecessor": "C23",
+      "sha256": "b1d28f0957b3b3a21a899445a985dabd81e4f47e4395736d8b72a619bcfdbdba"
+    },
+    {
+      "condition": "C25",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_46568225689/C25.json",
+      "predecessor": "C24",
+      "sha256": "0192b6483ef97415650d2f0eb33d53bcb71c56bdf6f213f6eb7b06cfb3434114"
+    },
+    {
+      "condition": "C26",
+      "path": "missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_46568225689/C26.json",
+      "predecessor": "C25",
+      "sha256": "431945750d9f02244142305c5bdee9d7624632ed5f81e0124e512f463be68008"
+    }
+  ],
+  "count": 22,
+  "execution_started": false,
+  "plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "schema": "louksna.uf.condition-packet-manifest.v1"
+}

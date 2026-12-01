@@ -1,0 +1,16 @@
+{
+  "acceptance_gate": "28 pruebas con evidencia, gaps físicos explícitos y cero bloqueantes; CP-C24.",
+  "certification": "NOT_GRANTED",
+  "condition": "C24",
+  "execution_gate": "PREDECESSOR_PASS_REQUIRED",
+  "late_execution_barrier": "C10_PASS_REQUIRED",
+  "predecessor": "C23",
+  "schema": "louksna.uf.condition-packet.v1",
+  "sequence_index": 20,
+  "source_plan": "missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md",
+  "source_plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "source_section": "### C24 — Auditoría integral y pruebas funcionales cortas\nM01/M02 matriz requisito-función; M03 DAG; F01–F14 verticales pertinentes; M12/M13 defectos/regresión; M14 28 pruebas contractuales; M15 seguridad; M17/M18 evidencia/telemetría; M16 paquete. Ejecutar chat, programación, GitHub, aprobación, voz, desconexión, stop/resume, sesiones, dos tareas, cola, adjuntos, reinicio, recursos y recuperación. Hardware/Wayland reales.\n\n**Gate:** 28 pruebas con evidencia, gaps físicos explícitos y cero bloqueantes; CP-C24.\n",
+  "source_section_sha256": "bcf85894dc3bd5be66c793fb3da90e895d60e3c4c6ed7f098b8f49bcee7e4eef",
+  "state": "COMPILED_NOT_EXECUTED",
+  "title": "Auditoría integral y pruebas funcionales cortas"
+}

@@ -1,0 +1,16 @@
+{
+  "acceptance_gate": "dictamen independiente reproducible, muestra, método y límites; CP-C09.",
+  "certification": "NOT_GRANTED",
+  "condition": "C09",
+  "execution_gate": "PREDECESSOR_PASS_REQUIRED",
+  "late_execution_barrier": null,
+  "predecessor": "C08",
+  "schema": "louksna.uf.condition-packet.v1",
+  "sequence_index": 5,
+  "source_plan": "missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md",
+  "source_plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "source_section": "### C09 — Validación independiente del metagente\nM16 crea paquete read-only; M06/M09 fijan manifiestos; M14 valida población y criterios; M15 revisa procedencia/seguridad; M18 verifica trazas; M17 claims/atestaciones. Reutilizar patrón G23 de evaluador distinto, readback sin escritura y candidato exacto, pero crear expediente específico del metagente. La excepción TEO conserva su alcance autorizado y no se presenta como revisión humana si fue sustituida por evaluación automatizada.\n\n**Gate:** dictamen independiente reproducible, muestra, método y límites; CP-C09.\n",
+  "source_section_sha256": "9d3c77e010c49de0b9b8458ebe749447eafd4f15963d8425e10b63dd818b675e",
+  "state": "COMPILED_NOT_EXECUTED",
+  "title": "Validación independiente del metagente"
+}

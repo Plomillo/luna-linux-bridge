@@ -1,0 +1,16 @@
+{
+  "acceptance_gate": "dossier M0/M1/M2, pruebas controladas, ablation, reserved test, transferencia y validación independiente; CP-C06.",
+  "certification": "NOT_GRANTED",
+  "condition": "C06",
+  "execution_gate": "PREDECESSOR_PASS_REQUIRED",
+  "late_execution_barrier": null,
+  "predecessor": "C05",
+  "schema": "louksna.uf.condition-packet.v1",
+  "sequence_index": 2,
+  "source_plan": "missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md",
+  "source_plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "source_section": "### C06 — Demostración material de quinto orden\nM01/M02 formalizan limitación, hipótesis, variables, métricas y preregistro; M09 separa train/validation/reserved; M06 fija artefactos; M04/F02 fabrica harness y maquinaria; F04 compone workflow experimental; M03 ejecuta DAG; M08 entrena/evalúa modelos numéricos dentro de su alcance, sin sustituir el mecanismo adaptativo Q5; M11 contratos; M12 diagnóstico; M13 comparación; M14 criterios; M15 riesgos; M17/M18 evidencias. Ejecutar M0, M1, comparación controlada, ablation, reserved test, validación independiente, transferencia inédita y M1→M2 repitiendo controles.\n\n**Gate:** dossier M0/M1/M2, pruebas controladas, ablation, reserved test, transferencia y validación independiente; CP-C06.\n",
+  "source_section_sha256": "d2e35a55d4bdc1faee7f5444d98ada17db9c39d786acb2fa6dd8058148c3cfc9",
+  "state": "COMPILED_NOT_EXECUTED",
+  "title": "Demostración material de quinto orden"
+}

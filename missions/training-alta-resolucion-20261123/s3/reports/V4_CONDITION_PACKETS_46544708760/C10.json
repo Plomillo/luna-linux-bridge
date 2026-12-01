@@ -1,0 +1,16 @@
+{
+  "acceptance_gate": "C01–C09 PASS y certificado hash-bound; CP-C10.",
+  "certification": "NOT_GRANTED",
+  "condition": "C10",
+  "execution_gate": "PREDECESSOR_PASS_REQUIRED",
+  "late_execution_barrier": null,
+  "predecessor": "C09",
+  "schema": "louksna.uf.condition-packet.v1",
+  "sequence_index": 6,
+  "source_plan": "missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md",
+  "source_plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "source_section": "### C10 — Certificación y congelación del agente\nM06 fija modelos/artefactos; M09 manifiestos; M14 criterios; M15 supply chain; M16 paquete; M17 claims; M18 ledger. G23/G24 de UF son infraestructura de referencia, no certificado transferible. Emitir certificado propio de METAGENTE LUNA, commit, versión, manifiesto y SHA congelados.\n\n**Gate:** C01–C09 PASS y certificado hash-bound; CP-C10.\n",
+  "source_section_sha256": "3ce3dcd16cff4bab05c231d6888ad68512116ceb35d29ce6760b466cc0bbea3b",
+  "state": "COMPILED_NOT_EXECUTED",
+  "title": "Certificación y congelación del agente"
+}
