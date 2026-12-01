@@ -149,7 +149,7 @@ def observability_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 "explosion_prevented": bool(rejected)})
 
         elif number == 559:
-            state = "ABSENT" if variant != "boundary" else "PRESENT_ZERO"
+            state = "ABSENT" if variant == "normal" else "PRESENT_ZERO"
             value = None if state == "ABSENT" else 0
             display = "NO_DATA" if value is None else str(value)
             result.update({"metric_state": state, "metric_value": value,
