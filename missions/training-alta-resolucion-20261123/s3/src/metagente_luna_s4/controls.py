@@ -45,9 +45,10 @@ from metagente_luna_s4.d12_resilience_batch import CASES as D12_RESILIENCE
 from metagente_luna_s4.d12_sli_alert_batch import CASES as D12_SLI_ALERT
 from metagente_luna_s4.d12_watchdog_batch import CASES as D12_WATCHDOG
 from metagente_luna_s4.d13_science_batch import CASES as D13_SCIENCE
+from metagente_luna_s4.d14_selector_batch import CASES as D14_SELECTOR
 from metagente_luna_s4.runner import execute
 
-CASES = APK_CASES + FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D11_ORCHESTRATION + D12_RUNTIME + D12_SLI_ALERT + D12_RESILIENCE + D12_RECOVERY + D12_WATCHDOG + D12_DEEP_OBSERVABILITY + D13_SCIENCE
+CASES = APK_CASES + FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D11_ORCHESTRATION + D12_RUNTIME + D12_SLI_ALERT + D12_RESILIENCE + D12_RECOVERY + D12_WATCHDOG + D12_DEEP_OBSERVABILITY + D13_SCIENCE + D14_SELECTOR
 
 
 CONTROLS: dict[str, dict] = {}
@@ -1180,6 +1181,27 @@ def _build() -> None:
             arguments = {"case_id": case_id, "variant": kind, "fixture": variants[kind]}
             _add(case_id, kind, "d09_ml_probe", arguments, f"d09-{case_id[-4:]}-{kind}")
 
+    _add("MGL5-INF-0651", "negative", "selector_preconditions", {"case_id": "MGL5-INF-0651", "variant": "negative", "fixture": {"seed": 651}}, "d14-selector-0651-negative")
+    _add("MGL5-INF-0651", "boundary", "selector_preconditions", {"case_id": "MGL5-INF-0651", "variant": "boundary", "fixture": {"seed": 651}}, "d14-selector-0651-boundary")
+    _add("MGL5-INF-0652", "negative", "selector_size_cost", {"case_id": "MGL5-INF-0652", "variant": "negative", "fixture": {"seed": 652}}, "d14-selector-0652-negative")
+    _add("MGL5-INF-0652", "boundary", "selector_size_cost", {"case_id": "MGL5-INF-0652", "variant": "boundary", "fixture": {"seed": 652}}, "d14-selector-0652-boundary")
+    _add("MGL5-INF-0653", "negative", "selector_memory_budget", {"case_id": "MGL5-INF-0653", "variant": "negative", "fixture": {"seed": 653}}, "d14-selector-0653-negative")
+    _add("MGL5-INF-0653", "boundary", "selector_memory_budget", {"case_id": "MGL5-INF-0653", "variant": "boundary", "fixture": {"seed": 653}}, "d14-selector-0653-boundary")
+    _add("MGL5-INF-0654", "negative", "selector_exactness", {"case_id": "MGL5-INF-0654", "variant": "negative", "fixture": {"seed": 654}}, "d14-selector-0654-negative")
+    _add("MGL5-INF-0654", "boundary", "selector_exactness", {"case_id": "MGL5-INF-0654", "variant": "boundary", "fixture": {"seed": 654}}, "d14-selector-0654-boundary")
+    _add("MGL5-INF-0655", "negative", "selector_tail_latency", {"case_id": "MGL5-INF-0655", "variant": "negative", "fixture": {"seed": 655}}, "d14-selector-0655-negative")
+    _add("MGL5-INF-0655", "boundary", "selector_tail_latency", {"case_id": "MGL5-INF-0655", "variant": "boundary", "fixture": {"seed": 655}}, "d14-selector-0655-boundary")
+    _add("MGL5-INF-0656", "negative", "selector_energy_budget", {"case_id": "MGL5-INF-0656", "variant": "negative", "fixture": {"seed": 656}}, "d14-selector-0656-negative")
+    _add("MGL5-INF-0656", "boundary", "selector_energy_budget", {"case_id": "MGL5-INF-0656", "variant": "boundary", "fixture": {"seed": 656}}, "d14-selector-0656-boundary")
+    _add("MGL5-INF-0657", "negative", "selector_learned_threshold", {"case_id": "MGL5-INF-0657", "variant": "negative", "fixture": {"seed": 657}}, "d14-selector-0657-negative")
+    _add("MGL5-INF-0657", "boundary", "selector_learned_threshold", {"case_id": "MGL5-INF-0657", "variant": "boundary", "fixture": {"seed": 657}}, "d14-selector-0657-boundary")
+    _add("MGL5-INF-0658", "negative", "selector_failure_memory", {"case_id": "MGL5-INF-0658", "variant": "negative", "fixture": {"seed": 658}}, "d14-selector-0658-negative")
+    _add("MGL5-INF-0658", "boundary", "selector_failure_memory", {"case_id": "MGL5-INF-0658", "variant": "boundary", "fixture": {"seed": 658}}, "d14-selector-0658-boundary")
+    _add("MGL5-INF-0659", "negative", "selector_transfer_preconditions", {"case_id": "MGL5-INF-0659", "variant": "negative", "fixture": {"seed": 659}}, "d14-selector-0659-negative")
+    _add("MGL5-INF-0659", "boundary", "selector_transfer_preconditions", {"case_id": "MGL5-INF-0659", "variant": "boundary", "fixture": {"seed": 659}}, "d14-selector-0659-boundary")
+    _add("MGL5-INF-0660", "negative", "selector_uncertainty", {"case_id": "MGL5-INF-0660", "variant": "negative", "fixture": {"seed": 660}}, "d14-selector-0660-negative")
+    _add("MGL5-INF-0660", "boundary", "selector_uncertainty", {"case_id": "MGL5-INF-0660", "variant": "boundary", "fixture": {"seed": 660}}, "d14-selector-0660-boundary")
+
 def _d09_control_accepts(case_id: str, variant: str, observed: dict) -> bool:
     if case_id == "MGL5-INF-0401":
         return observed.get("confusion_matrix") == ({"tp": 50, "fp": 50, "tn": 0, "fn": 0} if variant == "negative" else {"tp": 0, "fp": 0, "tn": 50, "fn": 50})
@@ -1367,6 +1389,19 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         arguments = {"case_id": case_id, "variant": parts[3], "fixture": {"seed": int(parts[2])}}
         return git_probe_oracle(arguments, observed).get("ok") is True
 
+
+    if expect.startswith("d14-selector-"):
+        parts = expect.split("-")
+        if (len(parts) != 4 or not control_completed
+                or parts[2] not in {f"{number:04d}" for number in range(651, 661)}
+                or parts[3] not in {"negative", "boundary"}):
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != parts[3]:
+            return False
+        from metagente_luna_s3.d14_selector_oracle import d14_selector_oracle
+        arguments = {"case_id": case_id, "variant": parts[3], "fixture": {"seed": int(parts[2])}}
+        return d14_selector_oracle(arguments, observed).get("ok") is True
 
     if expect.startswith("d13-science-"):
         parts = expect.split("-")
