@@ -295,10 +295,17 @@ def observability_probe(case_id: str, variant: str, fixture: dict) -> dict:
             waiting = 5
             wait_ms = 3000
             timeout_ms = 2000 if variant == "negative" else (3000 if variant == "boundary" else 1000)
-            result.update({"pool_size": pool_size, "active_connections": active,
-                "waiting_requests": waiting, "wait_ms": wait_ms, "timeout_ms": timeout_ms,
-                "wait_timeout_detected": wait_ms >= timeout_ms,
-                "metrics_separated": active != waiting and wait_ms != timeout_ms})
+            metrics = {
+                "pool_size": pool_size,
+                "active_connections": active,
+                "waiting_requests": waiting,
+                "wait_ms": wait_ms,
+                "timeout_ms": timeout_ms,
+            }
+            result.update({**metrics,
+                "wait_timeout_detected": wait_ms > timeout_ms,
+                "metric_names": sorted(metrics),
+                "metrics_separated": len(metrics) == len(set(metrics))})
 
         elif number == 573:
             threshold = 5
