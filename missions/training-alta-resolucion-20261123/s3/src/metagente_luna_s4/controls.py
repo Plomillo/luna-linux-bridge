@@ -46,9 +46,10 @@ from metagente_luna_s4.d12_sli_alert_batch import CASES as D12_SLI_ALERT
 from metagente_luna_s4.d12_watchdog_batch import CASES as D12_WATCHDOG
 from metagente_luna_s4.d13_science_batch import CASES as D13_SCIENCE
 from metagente_luna_s4.d14_selector_batch import CASES as D14_SELECTOR
+from metagente_luna_s4.d14_meta_batch import CASES as D14_META
 from metagente_luna_s4.runner import execute
 
-CASES = APK_CASES + FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D11_ORCHESTRATION + D12_RUNTIME + D12_SLI_ALERT + D12_RESILIENCE + D12_RECOVERY + D12_WATCHDOG + D12_DEEP_OBSERVABILITY + D13_SCIENCE + D14_SELECTOR
+CASES = APK_CASES + FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D11_ORCHESTRATION + D12_RUNTIME + D12_SLI_ALERT + D12_RESILIENCE + D12_RECOVERY + D12_WATCHDOG + D12_DEEP_OBSERVABILITY + D13_SCIENCE + D14_SELECTOR + D14_META
 
 
 CONTROLS: dict[str, dict] = {}
@@ -1202,6 +1203,27 @@ def _build() -> None:
     _add("MGL5-INF-0660", "negative", "selector_uncertainty", {"case_id": "MGL5-INF-0660", "variant": "negative", "fixture": {"seed": 660}}, "d14-selector-0660-negative")
     _add("MGL5-INF-0660", "boundary", "selector_uncertainty", {"case_id": "MGL5-INF-0660", "variant": "boundary", "fixture": {"seed": 660}}, "d14-selector-0660-boundary")
 
+    _add("MGL5-INF-0661", "negative", "meta_dataset_provenance", {"case_id": "MGL5-INF-0661", "variant": "negative", "fixture": {"seed": 661}}, "d14-meta-0661-negative")
+    _add("MGL5-INF-0661", "boundary", "meta_dataset_provenance", {"case_id": "MGL5-INF-0661", "variant": "boundary", "fixture": {"seed": 661}}, "d14-meta-0661-boundary")
+    _add("MGL5-INF-0662", "negative", "meta_feature_profile", {"case_id": "MGL5-INF-0662", "variant": "negative", "fixture": {"seed": 662}}, "d14-meta-0662-negative")
+    _add("MGL5-INF-0662", "boundary", "meta_feature_profile", {"case_id": "MGL5-INF-0662", "variant": "boundary", "fixture": {"seed": 662}}, "d14-meta-0662-boundary")
+    _add("MGL5-INF-0663", "negative", "bias_coverage_guard", {"case_id": "MGL5-INF-0663", "variant": "negative", "fixture": {"seed": 663}}, "d14-meta-0663-negative")
+    _add("MGL5-INF-0663", "boundary", "bias_coverage_guard", {"case_id": "MGL5-INF-0663", "variant": "boundary", "fixture": {"seed": 663}}, "d14-meta-0663-boundary")
+    _add("MGL5-INF-0664", "negative", "family_holdout_overfit", {"case_id": "MGL5-INF-0664", "variant": "negative", "fixture": {"seed": 664}}, "d14-meta-0664-negative")
+    _add("MGL5-INF-0664", "boundary", "family_holdout_overfit", {"case_id": "MGL5-INF-0664", "variant": "boundary", "fixture": {"seed": 664}}, "d14-meta-0664-boundary")
+    _add("MGL5-INF-0665", "negative", "few_shot_holdout", {"case_id": "MGL5-INF-0665", "variant": "negative", "fixture": {"seed": 665}}, "d14-meta-0665-negative")
+    _add("MGL5-INF-0665", "boundary", "few_shot_holdout", {"case_id": "MGL5-INF-0665", "variant": "boundary", "fixture": {"seed": 665}}, "d14-meta-0665-boundary")
+    _add("MGL5-INF-0666", "negative", "unlabeled_domain_adapt", {"case_id": "MGL5-INF-0666", "variant": "negative", "fixture": {"seed": 666}}, "d14-meta-0666-negative")
+    _add("MGL5-INF-0666", "boundary", "unlabeled_domain_adapt", {"case_id": "MGL5-INF-0666", "variant": "boundary", "fixture": {"seed": 666}}, "d14-meta-0666-boundary")
+    _add("MGL5-INF-0667", "negative", "ood_shift_detector", {"case_id": "MGL5-INF-0667", "variant": "negative", "fixture": {"seed": 667}}, "d14-meta-0667-negative")
+    _add("MGL5-INF-0667", "boundary", "ood_shift_detector", {"case_id": "MGL5-INF-0667", "variant": "boundary", "fixture": {"seed": 667}}, "d14-meta-0667-boundary")
+    _add("MGL5-INF-0668", "negative", "objective_reweight", {"case_id": "MGL5-INF-0668", "variant": "negative", "fixture": {"seed": 668}}, "d14-meta-0668-negative")
+    _add("MGL5-INF-0668", "boundary", "objective_reweight", {"case_id": "MGL5-INF-0668", "variant": "boundary", "fixture": {"seed": 668}}, "d14-meta-0668-boundary")
+    _add("MGL5-INF-0669", "negative", "pareto_frontier", {"case_id": "MGL5-INF-0669", "variant": "negative", "fixture": {"seed": 669}}, "d14-meta-0669-negative")
+    _add("MGL5-INF-0669", "boundary", "pareto_frontier", {"case_id": "MGL5-INF-0669", "variant": "boundary", "fixture": {"seed": 669}}, "d14-meta-0669-boundary")
+    _add("MGL5-INF-0670", "negative", "hard_memory_budget", {"case_id": "MGL5-INF-0670", "variant": "negative", "fixture": {"seed": 670}}, "d14-meta-0670-negative")
+    _add("MGL5-INF-0670", "boundary", "hard_memory_budget", {"case_id": "MGL5-INF-0670", "variant": "boundary", "fixture": {"seed": 670}}, "d14-meta-0670-boundary")
+
 def _d09_control_accepts(case_id: str, variant: str, observed: dict) -> bool:
     if case_id == "MGL5-INF-0401":
         return observed.get("confusion_matrix") == ({"tp": 50, "fp": 50, "tn": 0, "fn": 0} if variant == "negative" else {"tp": 0, "fp": 0, "tn": 50, "fn": 50})
@@ -1389,6 +1411,19 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         arguments = {"case_id": case_id, "variant": parts[3], "fixture": {"seed": int(parts[2])}}
         return git_probe_oracle(arguments, observed).get("ok") is True
 
+
+    if expect.startswith("d14-meta-"):
+        parts = expect.split("-")
+        if (len(parts) != 4 or not control_completed
+                or parts[2] not in {f"{number:04d}" for number in range(661, 671)}
+                or parts[3] not in {"negative", "boundary"}):
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != parts[3]:
+            return False
+        from metagente_luna_s3.d14_meta_oracle import d14_meta_oracle
+        arguments = {"case_id": case_id, "variant": parts[3], "fixture": {"seed": int(parts[2])}}
+        return d14_meta_oracle(arguments, observed).get("ok") is True
 
     if expect.startswith("d14-selector-"):
         parts = expect.split("-")
