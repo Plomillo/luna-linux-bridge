@@ -95,8 +95,8 @@ def d12_resilience_probe(case_id: str, variant: str, fixture: dict) -> dict:
             successes = 1 if variant == "negative" else 2
             artifact = _half_open(successes)
         elif number == 575:
-            group_a = 5 if variant == "negative" else 2
-            group_b = 2
+            group_a = 5 if variant == "negative" else 3 if variant == "normal" else 2
+            group_b = 0 if variant == "boundary" else 2
             artifact = _bulkhead(group_a, group_b)
         elif number == 576:
             retry_limit = 100 if variant == "negative" else 3
