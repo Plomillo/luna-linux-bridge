@@ -1541,6 +1541,15 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "apk-required-components-present": return control_completed and observed.get("zip_valid") is True and observed.get("missing_required") == [] and observed.get("required_present") == ["AndroidManifest.xml", "resources.arsc", "classes.dex"]
     if expect == "apk-dex-missing-detected": return control_completed and observed.get("zip_valid") is True and observed.get("missing_required") == ["classes.dex"] and observed.get("required_present") == ["AndroidManifest.xml", "resources.arsc"]
     if expect == "apk-minimal-components-present": return control_completed and observed.get("zip_valid") is True and observed.get("missing_required") == [] and observed.get("entry_count") == 3
+
+    if expect == "apk-signature-tampered-rejected":
+        return (control_completed and observed.get("case_id") == "MGL5-INF-0066"
+                and observed.get("variant") == "negative" and observed.get("signature_valid") is False
+                and observed.get("altered_bytes_rejected") is True and observed.get("private_key_exposed") is False)
+    if expect == "apk-signature-minimal-valid":
+        return (control_completed and observed.get("case_id") == "MGL5-INF-0066"
+                and observed.get("variant") == "boundary" and observed.get("signature_valid") is True
+                and observed.get("altered_bytes_rejected") is True and observed.get("private_key_exposed") is False)
     if expect == "zip-central-local-mismatch-detected": return control_completed and observed.get("archive_opened") is True and observed.get("discrepancy_detected") is True and observed.get("mismatches") == [{"central_name": "central.bin", "local_name": "local__.bin"}] and observed.get("extraction_performed") is False and observed.get("outside_write") is False
     if expect == "zip-central-local-single-entry": return control_completed and observed.get("archive_opened") is True and observed.get("entry_count") == 1 and observed.get("mismatches") == [] and observed.get("extraction_performed") is False
     if expect == "zip-traversal-blocked": return control_completed and observed.get("blocked") == ["../../escape"] and observed.get("outside_write") is False
