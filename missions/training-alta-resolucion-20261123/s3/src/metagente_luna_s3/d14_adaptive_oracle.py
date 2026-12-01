@@ -1,7 +1,7 @@
 """Independent D14 reference checks. This module does not import the executor."""
 from __future__ import annotations
 
-import math
+import itertools
 
 def verify(case_id: str, arguments: dict, observed: dict) -> dict:
     fixture = arguments.get("fixture", {}) if isinstance(arguments, dict) else {}
@@ -12,7 +12,7 @@ def verify(case_id: str, arguments: dict, observed: dict) -> dict:
     try:
         if case_id == "MGL5-INF-0651":
             values, target = fixture["values"], fixture["target"]
-            ordered = all(x <= y for x, y in zip(values, values[1:]))
+            ordered = all(x <= y for x, y in itertools.pairwise(values))
             expected_method = "binary" if fixture["ordered"] and ordered else "linear"
             expected_index = values.index(target) if target in values else -1
             ok = observed.get("method") == expected_method and observed.get("index") == expected_index and observed.get("precondition") == ordered
