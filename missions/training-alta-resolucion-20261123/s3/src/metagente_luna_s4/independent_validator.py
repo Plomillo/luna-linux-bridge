@@ -419,7 +419,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
 
     if expect.startswith("d09-"):
         parts = expect.split("-")
-        if (len(parts) != 3 or parts[1] not in {f"{number:04d}" for number in range(401, 418)}
+        if (len(parts) != 3 or parts[1] not in {f"{number:04d}" for number in range(401, 425)}
                 or parts[2] not in {"negative", "boundary"}
                 or lifecycle_status not in {"EXECUTED", "FAIL"}
                 or not isinstance(observed, dict)):
@@ -465,6 +465,20 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             return observed.get("filtered_ids")== (["1"] if variant=="boundary" else ([] if variant=="negative" else ["1","3"])) and observed.get("leakage") is False
         if case_id == "MGL5-INF-0417":
             return (observed.get("rejected") is True) if variant=="negative" else (observed.get("ids_match") is True and observed.get("order_stable") is (variant=="normal"))
+        if case_id == "MGL5-INF-0418":
+            return observed.get("heading_context_preserved") is (variant!="negative") and len(observed.get("chunks",[]))== (1 if variant=="boundary" else 2)
+        if case_id == "MGL5-INF-0419":
+            return observed.get("coverage")== (5/6 if variant=="negative" else 1.0) and (variant!="normal" or observed.get("redundancy")>0)
+        if case_id == "MGL5-INF-0420":
+            return observed.get("abstained") is (variant!="normal") and observed.get("retrieved_id")== (None if variant=="negative" else "doc1")
+        if case_id == "MGL5-INF-0421":
+            return observed.get("unsupported_claim") is (variant=="negative") and observed.get("abstained") is (variant!="negative")
+        if case_id == "MGL5-INF-0422":
+            return observed.get("conflict_detected") is (variant=="normal") and observed.get("silent_merge") is (variant=="negative")
+        if case_id == "MGL5-INF-0423":
+            return observed.get("selected_id")== ({"normal":"new","negative":"old","boundary":"only"}[variant]) and observed.get("traceable") is True
+        if case_id == "MGL5-INF-0424":
+            return observed.get("citation_valid") is (variant!="negative")
         return False
 
     """Independent control adjudication; unknown expectation IDs fail closed."""
