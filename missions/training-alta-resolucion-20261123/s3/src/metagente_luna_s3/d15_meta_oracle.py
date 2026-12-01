@@ -62,7 +62,6 @@ def d15_0702_oracle(arguments: dict, observed: dict) -> dict:
         return _answer(observed.get("rejected") is True, "independent-structure-cardinality-and-signature-check")
     rows = observed.get("candidates")
     signatures = [row.get("structure_signature") for row in rows] if isinstance(rows, list) else []
-    expected = count == 20
     ok = (
         observed.get("rejected") is False and isinstance(rows, list) and len(rows) == count
         and len(signatures) == len(set(signatures)) == count
