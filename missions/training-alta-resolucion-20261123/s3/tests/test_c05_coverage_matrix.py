@@ -32,17 +32,21 @@ def test_coverage_matrix_accounts_for_every_source_case_without_promoting_missin
     assert summary["counts"]["independent_control_adjudication_missing"] == 0
     assert summary["certification"] == "NOT_PASSED"
     assert summary["duplicate_case_ids"] == []
-    assert summary["counts"]["ready_for_execution"] == 501
-    assert summary["counts"]["blocked"] == 499
+    assert summary["counts"]["ready_for_execution"] == 510
+    assert summary["counts"]["blocked"] == 490
     assert by_id["MGL5-INF-0555"]["normal_spec_defined"] is True
-    assert by_id["MGL5-INF-0555"]["normal_capability"] == "increment"
+    assert by_id["MGL5-INF-0555"]["normal_capability"] == "d12_observability_runtime"
     assert by_id["MGL5-INF-0555"]["ready_for_execution"] is True
     assert by_id["MGL5-INF-0561"]["normal_spec_defined"] is True
     assert by_id["MGL5-INF-0561"]["normal_capability"] == "request_log"
     assert by_id["MGL5-INF-0561"]["ready_for_execution"] is True
-    for case_id in ("MGL5-INF-0556", "MGL5-INF-0562"):
-        assert by_id[case_id]["normal_spec_defined"] is False
-        assert by_id[case_id]["ready_for_execution"] is False
+    for number in range(551, 561):
+        case_id = f"MGL5-INF-{number:04d}"
+        assert by_id[case_id]["normal_capability"] == "d12_observability_runtime"
+        assert by_id[case_id]["normal_spec_defined"] is True
+        assert by_id[case_id]["ready_for_execution"] is True
+    assert by_id["MGL5-INF-0562"]["normal_spec_defined"] is False
+    assert by_id["MGL5-INF-0562"]["ready_for_execution"] is False
     assert by_id["MGL5-INF-0503"]["normal_capability"] == "d11_orchestration_probe"
     assert by_id["MGL5-INF-0503"]["ready_for_execution"] is True
     assert "INDEPENDENT_CONTROL_ADJUDICATION_MISSING" not in by_id["MGL5-INF-0503"]["blockers"]
