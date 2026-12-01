@@ -100,6 +100,7 @@ def build() -> tuple[list[dict], dict]:
         negative_oracle_ready = False
         negative_arguments_typed = False
         negative_arguments_schema_valid = False
+        negative_schema_rejection_expected = False
         negative_expectation_defined = False
         if not isinstance(negative, dict):
             reasons.append("NEGATIVE_CONTROL_MISSING")
@@ -118,7 +119,12 @@ def build() -> tuple[list[dict], dict]:
                 try:
                     jsonschema.validate(negative["arguments"], REGISTRY[negative_capability].input_schema)
                 except jsonschema.ValidationError:
-                    reasons.append("NEGATIVE_CONTROL_ARGUMENTS_SCHEMA_INVALID")
+                    # A source-authored schema-level rejection is a valid negative
+                    # control only with its explicit independent expectation.
+                    if negative.get("expect") == "trapezoid-zero-panels-rejected":
+                        negative_schema_rejection_expected = True
+                    else:
+                        reasons.append("NEGATIVE_CONTROL_ARGUMENTS_SCHEMA_INVALID")
                 else:
                     negative_arguments_schema_valid = True
             negative_expectation_defined = isinstance(negative.get("expect"), str) and bool(negative.get("expect"))
@@ -172,6 +178,7 @@ def build() -> tuple[list[dict], dict]:
             "negative_control_defined": isinstance(negative, dict),
             "negative_arguments_typed": negative_arguments_typed,
             "negative_arguments_schema_valid": negative_arguments_schema_valid,
+            "negative_schema_rejection_expected": negative_schema_rejection_expected,
             "negative_expectation_defined": negative_expectation_defined,
             "negative_independent_oracle_ready": negative_oracle_ready,
             "boundary_control_defined": isinstance(boundary, dict),
@@ -201,6 +208,7 @@ def build() -> tuple[list[dict], dict]:
         "typed_boundary_controls": sum(row["boundary_arguments_typed"] for row in rows),
         "schema_valid_normal_arguments": sum(row["normal_arguments_schema_valid"] for row in rows),
         "schema_valid_negative_controls": sum(row["negative_arguments_schema_valid"] for row in rows),
+        "schema_rejection_expected_negative_controls": sum(row["negative_schema_rejection_expected"] for row in rows),
         "schema_valid_boundary_controls": sum(row["boundary_arguments_schema_valid"] for row in rows),
         "negative_expectations_defined": sum(row["negative_expectation_defined"] for row in rows),
         "boundary_expectations_defined": sum(row["boundary_expectation_defined"] for row in rows),

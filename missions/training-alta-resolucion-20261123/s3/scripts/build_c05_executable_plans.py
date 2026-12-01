@@ -147,6 +147,10 @@ def compile_plans() -> tuple[list[dict], dict]:
             try:
                 jsonschema.validate(control["arguments"], REGISTRY[control["capability_id"]].input_schema)
             except jsonschema.ValidationError as exc:
+                # This one source-authored negative control deliberately violates
+                # the panels>=1 schema and is independently adjudicated as REJECTED.
+                if kind == "negative" and control.get("expect") == "trapezoid-zero-panels-rejected":
+                    continue
                 invalid_control_schema = (kind, exc.message)
                 break
         if invalid_control_schema is not None:

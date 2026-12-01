@@ -25,6 +25,9 @@ def test_plan_compiler_reports_exact_missing_control_kinds_without_promoting_cas
     assert report["skipped_specs"] == 21
     assert report["not_in_plan_set"] == 918
     assert report["certification"] == "NOT_PASSED"
+    schema_rejected_plan = next(plan for plan in plans if plan["CASE_ID"] == "MGL5-INF-0620")
+    assert schema_rejected_plan["negative"]["arguments"] == {"panels": 0}
+    assert schema_rejected_plan["negative"]["control_metadata"]["expect"] == "trapezoid-zero-panels-rejected"
 
 
 def test_plan_compiler_rejects_schema_invalid_normal_arguments(monkeypatch):
