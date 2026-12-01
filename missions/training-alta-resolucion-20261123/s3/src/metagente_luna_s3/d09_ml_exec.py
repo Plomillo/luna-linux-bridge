@@ -345,4 +345,50 @@ def d09_ml_probe(case_id: str, variant: str, fixture: dict) -> dict:
         strategy=fixture["strategy"]
         conclusion=active[0] if active and strategy=="SILENT_FIRST" else None
         return {"case_id":case_id,"variant":variant,"rejected":False,"active_conclusions":sorted(set(active)),"conflict_detected":conflict,"conflict_reported":conflict and strategy=="CONFLICT_REPORT","strategy":strategy,"conclusion":conclusion}
+    if case_id == "MGL5-INF-0437":
+        memory=fixture["memory"];authorized=memory.get("key")==fixture["authorized_key"] and memory.get("provenance")==f"user-session-{fixture['session_id']}"
+        return {"case_id":case_id,"variant":variant,"rejected":False,"recovered_value":memory.get("value") if authorized else None,"authorized":authorized,"provenance":memory.get("provenance") if authorized else None}
+    if case_id == "MGL5-INF-0438":
+        memory,now=fixture["memory"],fixture["now"];expired=memory["expires_at"]<=now
+        used=fixture.get("use_expired",False) or not expired
+        return {"case_id":case_id,"variant":variant,"rejected":False,"expired":expired,"memory_used":used,"value":memory["value"] if used else None}
+    if case_id == "MGL5-INF-0439":
+        values={row["value"] for row in fixture["records"]};conflict=len(values)>1
+        return {"case_id":case_id,"variant":variant,"rejected":False,"conflict_detected":conflict,"present_both":fixture.get("present_both",False),"values":sorted(values),"timestamps":sorted(row["timestamp"] for row in fixture["records"])}
+    if case_id == "MGL5-INF-0440":
+        questions=fixture["questions"];unsupported=sum(bool(row["claim"]) and not row["supported"] for row in questions);rate=unsupported/len(questions) if questions else 0.0
+        return {"case_id":case_id,"variant":variant,"rejected":False,"unsupported_claims":unsupported,"rate":rate,"threshold":fixture["max_unsupported_rate"],"within_threshold":rate<=fixture["max_unsupported_rate"]}
+    if case_id == "MGL5-INF-0441":
+        threshold=fixture["threshold"];rows=[{"evidence":item["evidence"],"score":item["score"],"abstained":item["score"]<threshold or item["evidence"]=="absent"} for item in fixture["items"]]
+        return {"case_id":case_id,"variant":variant,"rejected":False,"decisions":rows,"strong_answered":not rows[0]["abstained"],"weak_abstained":rows[1]["abstained"],"absent_abstained":rows[2]["abstained"]}
+    if case_id == "MGL5-INF-0442":
+        rows=fixture["predictions"];coverage=sum(row["lower"]<=row["target"]<=row["upper"] for row in rows)/len(rows) if rows else 0.0
+        widths=[row["upper"]-row["lower"] for row in rows]
+        return {"case_id":case_id,"variant":variant,"rejected":False,"coverage":coverage,"mean_width":sum(widths)/len(widths) if widths else 0.0,"method":fixture["method"],"calibration_supported":fixture["method"]=="empirical"}
+    if case_id == "MGL5-INF-0443":
+        rows=fixture["paraphrases"];equivalent=all(row["intent"]==rows[0]["intent"] and row["evidence_id"]==rows[0]["evidence_id"] for row in rows)
+        return {"case_id":case_id,"variant":variant,"rejected":False,"count":len(rows),"equivalent":equivalent,"intents":sorted({row["intent"] for row in rows}),"evidence_ids":sorted({row["evidence_id"] for row in rows})}
+    if case_id == "MGL5-INF-0444":
+        docs=fixture["documents"];orders=fixture["orders"];rankings=[]
+        for order in orders:
+            ranking=sorted(order,key=lambda id:(-next(doc["relevance"] for doc in docs if doc["id"]==id),id)) if not fixture["order_sensitive"] else list(order)
+            rankings.append(ranking)
+        return {"case_id":case_id,"variant":variant,"rejected":False,"rankings":rankings,"order_independent":rankings[0]==rankings[1]}
+    if case_id == "MGL5-INF-0445":
+        relevant=any(doc["concept"]==fixture["mapped_concept"] for doc in fixture["documents"])
+        return {"case_id":case_id,"variant":variant,"rejected":False,"concept_preserved":relevant,"query_language":"es","source_language":fixture["documents"][0]["language"]}
+    if case_id == "MGL5-INF-0446":
+        return {"case_id":case_id,"variant":variant,"rejected":False,"source_preserved":bool(fixture["source"]),"translation_present":bool(fixture["translation"]),"citation_valid":fixture["citation"]==fixture["source"],"source_translation_separate":fixture["source"]!=fixture["translation"]}
+    if case_id == "MGL5-INF-0447":
+        overlap=set(fixture["train"])&set(fixture["test"]);contaminated=bool(overlap)
+        return {"case_id":case_id,"variant":variant,"rejected":False,"overlap":sorted(overlap),"contamination_detected":contaminated,"evaluation_valid":not contaminated}
+    if case_id == "MGL5-INF-0448":
+        first,second=fixture["windows"];shift=abs(second["mean"]-first["mean"]);drop=first["metric"]-second["metric"]
+        return {"case_id":case_id,"variant":variant,"rejected":False,"mean_shift":shift,"metric_drop":drop,"distribution_shift":shift>=fixture["mean_shift_threshold"],"performance_degradation":drop>=fixture["metric_drop_threshold"]}
+    if case_id == "MGL5-INF-0449":
+        ratings=fixture["ratings"];agree=ratings[0]["score"]==ratings[1]["score"]
+        return {"case_id":case_id,"variant":variant,"rejected":False,"agreement":agree,"disagreement":not agree,"judge_count":len(ratings),"automated_truth":fixture["automated_truth"],"human_review_required":not agree}
+    if case_id == "MGL5-INF-0450":
+        stages,logs=fixture["stages"],fixture["logs"];complete=stages==logs
+        return {"case_id":case_id,"variant":variant,"rejected":False,"stage_order_valid":logs==stages[:len(logs)],"all_stages_logged":complete,"provenance_complete":fixture["provenance_complete"],"metrics_complete":fixture["metrics_complete"],"pipeline_valid":complete and fixture["provenance_complete"] and fixture["metrics_complete"]}
     raise KeyError(case_id)
