@@ -730,6 +730,22 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     if expect == "d16-0760-missing-evidence-fails-closed": return completed and observed.get("rejected") is True and observed.get("reason") == "external-evidence-required"
     if expect == "d16-0760-consistent-oracle-confirmed": return completed and observed.get("rejected") is False and observed.get("consistent") is True and observed.get("fault_detected") is False
 
+
+    if expect == "d16-0761-deterministic-drift-detected": return completed and observed.get("rejected") is False and observed.get("stable") is False and observed.get("divergent_run_indexes") == [18]
+    if expect == "d16-0761-one-hundred-stable-runs": return completed and observed.get("rejected") is False and observed.get("stable") is True and observed.get("divergent_run_indexes") == [] and observed.get("repetitions") == 100
+    if expect == "d16-0762-duplicate-seed-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "duplicate-seeds-rejected"
+    if expect == "d16-0762-thirty-seed-interval-reported": return completed and observed.get("rejected") is False and observed.get("repetitions") == 30 and len(observed.get("seeded_results", [])) == 30 and observed.get("interval_95", {}).get("lower") <= observed.get("interval_95", {}).get("upper")
+    if expect == "d16-0766-empty-matrix-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "empty-confusion-matrix"
+    if expect == "d16-0766-single-class-metrics": return completed and observed.get("rejected") is False and observed.get("macro_f1") == 1 and observed.get("micro", {}).get("f1") == 1 and observed.get("class_support") == [1]
+    if expect == "d16-0767-negative-latency-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "latency-sample-invalid"
+    if expect == "d16-0767-single-sample-percentiles": return completed and observed.get("rejected") is False and observed.get("p50") == observed.get("p95") == observed.get("p99") == 7
+    if expect == "d16-0768-negative-rss-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "rss-sample-invalid"
+    if expect == "d16-0768-single-sample-peak-equals-mean": return completed and observed.get("rejected") is False and observed.get("peak_bytes") == observed.get("mean_bytes") == 64
+    if expect == "d16-0769-nonmonotonic-levels-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "perturbation-intensities-must-increase"
+    if expect == "d16-0769-clean-reference-preserved": return completed and observed.get("rejected") is False and observed.get("clean_reference_score") == 1 and observed.get("results", [])[0].get("score") == 1 and observed.get("results", [])[0].get("degradation") == 0
+    if expect == "d16-0770-invalid-interval-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "prediction-interval-invalid"
+    if expect == "d16-0770-perfect-coverage-zero-width": return completed and observed.get("rejected") is False and observed.get("empirical_coverage") == 1 and observed.get("mean_interval_width") == 0 and observed.get("coverage_meets_target") is True
+
     return False
 
 
