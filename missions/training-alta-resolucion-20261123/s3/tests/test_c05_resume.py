@@ -17,10 +17,11 @@ class C05ResumeTests(unittest.TestCase):
     def test_reuses_only_exact_plan_and_complete_pass(self):
         result=select_reusable_rows(self.plans,self.plans,self.ledger)
         self.assertEqual(set(result),{"MGL5-INF-0001"})
-    def test_rejects_plan_mutation(self):
+    def test_invalidates_changed_plan_without_reusing_historical_pass(self):
         changed=[dict(self.plans[0])]
         changed[0]["normal"]={"capability_id":"different","arguments":{}}
-        with self.assertRaises(ValueError): select_reusable_rows(changed,self.plans,self.ledger)
+        result=select_reusable_rows(changed,self.plans,self.ledger)
+        self.assertEqual(result,{})
     def test_rejects_failed_or_partial_prior_execution(self):
         self.ledger[0]["execution_status"]="FAIL"
         with self.assertRaises(ValueError): select_reusable_rows(self.plans,self.plans,self.ledger)
