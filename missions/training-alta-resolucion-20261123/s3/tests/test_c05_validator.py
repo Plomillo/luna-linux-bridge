@@ -66,6 +66,7 @@ def _source_reference(case_id):
 
 def _valid_row_with_artifacts(tmp_path):
     case_id = "MGL5-INF-0001"
+    image_id = "sha256:" + "a" * 64
     repetitions = []
     controls = []
     run_specs = [
@@ -89,21 +90,21 @@ def _valid_row_with_artifacts(tmp_path):
             "environment": _write_artifact(tmp_path, f"{run_id}/environment.json", {
                 "case_id": case_id, "run_id": run_id, "environment_id": "pytest-local",
                 "isolation": {
-                    "mode": "FRESH_PROCESS_TEMPORARY_WORKSPACE",
+                    "mode": "DOCKER_RESTRICTED_CONTAINER",
                     "process_isolated": True,
-                    "containerized": False,
-                    "network_disabled": False,
-                    "root_filesystem_read_only": False,
-                    "capabilities_dropped": False,
-                    "non_root_uid": None,
-                    "resource_limits": None,
-                    "image_id": None,
+                    "containerized": True,
+                    "network_disabled": True,
+                    "root_filesystem_read_only": True,
+                    "capabilities_dropped": True,
+                    "non_root_uid": 65534,
+                    "resource_limits": {"pids": 64, "memory": "256m", "cpus": 1},
+                    "image_id": image_id,
                     "workspace_ephemeral": True,
                     "cwd_isolated": True,
                     "home_isolated": True,
                     "tmp_isolated": True,
                     "sandbox": False,
-                    "container_restrictions_verified": False,
+                    "container_restrictions_verified": True,
                     "kernel_isolation": "SHARED_HOST_KERNEL_NOT_VM",
                 },
             }),
@@ -248,6 +249,19 @@ def test_oracle_must_be_independent_and_bound_to_case_and_run(tmp_path):
     errors = _validate_row(row, tmp_path)
     assert "oracle-not-independent" in errors
     assert "oracle-circular" in errors
+
+
+def test_all_five_runs_require_one_valid_restricted_docker_image(tmp_path):
+    row = _valid_row_with_artifacts(tmp_path)
+    environment_ref = row["controls"][0]["artifacts"]["environment"]
+    environment_path = tmp_path / environment_ref["path"]
+    environment = json.loads(environment_path.read_text(encoding="utf-8"))
+    environment["isolation"]["image_id"] = "sha256:" + "b" * 64
+    environment_path.write_text(json.dumps(environment, sort_keys=True), encoding="utf-8")
+    environment_ref["sha256"] = hashlib.sha256(environment_path.read_bytes()).hexdigest()
+    row["independent_validation"] = independently_validate_case(row, tmp_path)
+    errors = _validate_row(row, tmp_path)
+    assert "restricted-docker-image-not-consistent-across-five-runs" in errors
 
 
 def test_repetition_and_run_id_requirements_are_enforced(tmp_path):
