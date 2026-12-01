@@ -123,7 +123,7 @@ def run(case_id: str, variant: str, fixture: dict) -> dict:
             return {"case_id": case_id, "variant": variant, "rejected": False, "transfer": "VALIDATED", "strategy": strategy, "source_structure": source, "target_structure": target}
         if case_id == "MGL5-INF-0660":
             strategies = fixture.get("strategies")
-            if not isinstance(strategies, list) or len(strategies) != 2 or any(not isinstance(s, dict) or not isinstance(s.get("name"), str) or not isinstance(s.get("mean"), (int, float)) or not isinstance(s.get("interval"), list) or len(s["interval"]) != 2 for s in strategies):
+            if not isinstance(strategies, list) or len(strategies) != 2 or any(not isinstance(s, dict) or not isinstance(s.get("name"), str) or not isinstance(s.get("mean"), (int, float)) or not math.isfinite(s["mean"]) or not isinstance(s.get("interval"), list) or len(s["interval"]) != 2 or not all(isinstance(v, (int, float)) and math.isfinite(v) for v in s["interval"]) or s["interval"][0] > s["interval"][1] for s in strategies):
                 return _reject(case_id, variant, "invalid-uncertainty-fixture")
             a, b = strategies
             overlap = max(a["interval"][0], b["interval"][0]) <= min(a["interval"][1], b["interval"][1])
