@@ -92,6 +92,18 @@ class C05SeedWorkflowRecoveryContractTests(unittest.TestCase):
             recovery.index("python - <<'PY'"),
         )
 
+    def test_historical_artifact_revalidation_checks_out_its_exact_source_revision(self):
+        self.assertIn(
+            "name: Checkout exact historical C05 validator source for artifact revalidation",
+            self.workflow,
+        )
+        self.assertIn("ref: ${{ env.RESUME_SOURCE_HEAD_SHA }}", self.workflow)
+        self.assertIn("path: c05-history-source", self.workflow)
+        self.assertIn(
+            "C05_VALIDATION_PYTHONPATH: ${{ github.workspace }}/c05-history-source/missions/training-alta-resolucion-20261123/s3/src",
+            self.workflow,
+        )
+
     def test_training_program_binding_hashes_source_in_python_without_unexported_github_env_dependency(self):
         marker = "- name: Bind C05 source commit and immutable training program"
         binding = self.workflow.split(marker, 1)[1].split(
