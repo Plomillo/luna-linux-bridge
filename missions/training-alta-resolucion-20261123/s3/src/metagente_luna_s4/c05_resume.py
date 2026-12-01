@@ -37,6 +37,28 @@ def current_module_sha256(module_name: str) -> str | None:
         return None
     return sha256_file(source_path)
 
+def _validation_source_drift_reasons() -> list[str]:
+    """Detect validator/control code changes since the source revision that produced prior evidence."""
+    historical_value = os.environ.get("C05_VALIDATION_PYTHONPATH")
+    current_value = os.environ.get("C05_SOURCE_PYTHONPATH")
+    if not historical_value:
+        return []
+    if not current_value:
+        return ["CURRENT_VALIDATION_SOURCE_ROOT_MISSING"]
+    historical_root = Path(historical_value)
+    current_root = Path(current_value)
+    reasons = []
+    for module_name in ("controls", "independent_validator", "isolation"):
+        historical_path = historical_root / "metagente_luna_s4" / f"{module_name}.py"
+        current_path = current_root / "metagente_luna_s4" / f"{module_name}.py"
+        if not historical_path.is_file() or not current_path.is_file():
+            reasons.append(f"VALIDATION_MODULE_MISSING:{module_name}")
+            continue
+        if sha256_file(historical_path) != sha256_file(current_path):
+            reasons.append(f"VALIDATION_MODULE_CHANGED:{module_name}")
+    return reasons
+
+
 def _read_run_module_provenance(run: dict, evidence_root: Path) -> dict | None:
     artifacts = run.get("artifacts")
     reference = artifacts.get("oracle") if isinstance(artifacts, dict) else None
@@ -131,6 +153,10 @@ def select_reusable_rows(current_plans: list[dict], previous_plans: list[dict], 
     invalid_reasons={}
     def invalidate(case_id,reason):
         invalid_reasons.setdefault(case_id,set()).add(reason)
+    validation_drift = _validation_source_drift_reasons()
+    for reason in validation_drift:
+        for case_id in old:
+            invalidate(case_id, reason)
     for case_id,row in ledger.items():
         status=row.get("execution_status")
         if status=="NOT_RUN":
