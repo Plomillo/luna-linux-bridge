@@ -32,8 +32,8 @@ def test_coverage_matrix_accounts_for_every_source_case_without_promoting_missin
     assert summary["counts"]["independent_control_adjudication_missing"] == 0
     assert summary["certification"] == "NOT_PASSED"
     assert summary["duplicate_case_ids"] == []
-    assert summary["counts"]["ready_for_execution"] == 517
-    assert summary["counts"]["blocked"] == 483
+    assert summary["counts"]["ready_for_execution"] == 522
+    assert summary["counts"]["blocked"] == 478
     assert by_id["MGL5-INF-0555"]["normal_spec_defined"] is True
     assert by_id["MGL5-INF-0555"]["normal_capability"] == "d12_observability_runtime"
     assert by_id["MGL5-INF-0555"]["ready_for_execution"] is True
@@ -49,6 +49,13 @@ def test_coverage_matrix_accounts_for_every_source_case_without_promoting_missin
         case_id = f"MGL5-INF-{number:04d}"
         assert by_id[case_id]["normal_spec_defined"] is True
         assert by_id[case_id]["normal_capability"] == "d12_sli_alert"
+        assert by_id[case_id]["ready_for_execution"] is True
+        assert by_id[case_id]["negative_control_defined"] is True
+        assert by_id[case_id]["boundary_control_defined"] is True
+    for number in range(573, 578):
+        case_id = f"MGL5-INF-{number:04d}"
+        assert by_id[case_id]["normal_spec_defined"] is True
+        assert by_id[case_id]["normal_capability"] == "d12_resilience"
         assert by_id[case_id]["ready_for_execution"] is True
         assert by_id[case_id]["negative_control_defined"] is True
         assert by_id[case_id]["boundary_control_defined"] is True
