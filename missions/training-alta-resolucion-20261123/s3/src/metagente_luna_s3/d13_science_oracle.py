@@ -179,7 +179,7 @@ def d13_science_oracle(arguments: dict, observed: dict) -> dict:
             artifact.get("initial_mass") == 100.0
             and artifact.get("steps") == steps
             and all(math.isclose(artifact.get("final_state", [math.nan] * 3)[i], state[i], rel_tol=1e-12, abs_tol=1e-12) for i in range(3))
-            and math.isclose(artifact.get("final_mass", math.nan), 100.0, abs_tol=1e-10)
+            and math.isclose(artifact.get("final_mass", math.nan), sum(state), abs_tol=1e-10)
             and math.isclose(artifact.get("max_mass_drift", math.nan), max(abs(value - 100.0) for value in totals), abs_tol=1e-12)
             and artifact.get("mass_violation_detected") is (variant == "negative")
             and artifact.get("closed_system") is (variant != "negative")
