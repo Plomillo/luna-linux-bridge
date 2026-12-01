@@ -177,6 +177,7 @@ def main():
             if item.get("negative_control",{}).get("status")!="PENDING_SPECIALIZED_C05_ADAPTER" or item.get("boundary_control",{}).get("status")!="PENDING_SPECIALIZED_C05_ADAPTER":
                 raise ValueError("APPEND_ONLY_EXISTING_CONTROL_STATE_MISMATCH:"+str(get_id(item)))
             row_counts[item.get("status","MISSING_STATUS")]+=1
+            row_counts["M01_"+str((item.get("m01") or {}).get("classification_status") or "MISSING_STATUS")]+=1
             row_families[((item.get("m01") or {}).get("family") or {}).get("selected_category") or "UNCLASSIFIED"]+=1
         if dict(row_counts)!=existing_summary.get("counts") or dict(row_families)!=existing_summary.get("by_m01_family"):
             raise ValueError("APPEND_ONLY_EXISTING_AGGREGATE_MISMATCH")
