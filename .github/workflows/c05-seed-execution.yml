@@ -284,6 +284,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             missions/training-alta-resolucion-20261123/s3/src
+            missions/training-alta-resolucion-20261123/s3/fixtures
 
       - name: Import or revalidate prior C05 population and seed evidence
         id: resume_import
