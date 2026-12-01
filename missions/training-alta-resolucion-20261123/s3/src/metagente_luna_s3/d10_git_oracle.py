@@ -86,7 +86,7 @@ def git_probe_oracle(arguments: dict, observed: dict) -> dict:
 def _git_extended_oracle(arguments: dict, observed: dict) -> dict:
     case_id = arguments.get("case_id")
     variant = arguments.get("variant")
-    if (case_id not in {f"MGL5-INF-{number:04d}" for number in range(452, 456)}
+    if (case_id not in {f"MGL5-INF-{number:04d}" for number in range(452, 467)}
             or observed.get("case_id") != case_id or observed.get("variant") != variant
             or observed.get("seed") != int(case_id[-4:])
             or observed.get("external_network_used") is not False
@@ -168,6 +168,168 @@ def _git_extended_oracle(arguments: dict, observed: dict) -> dict:
                   and observed.get("worktree_clean") is True
                   and observed.get("commit_count") == 2)
         return {"ok": bool(ok), "method": "Git ancestry and parent-chain validation for --ff-only merge"}
+
+
+    if case_id == "MGL5-INF-0456":
+        if variant == "normal":
+            ok = (observed.get("merge_exit_code", 0) != 0
+                  and observed.get("conflict_paths") == ["conflict.txt"]
+                  and observed.get("resolved_content_hex") == b"resolved\n".hex()
+                  and observed.get("head_parents") and len(observed["head_parents"]) == 2
+                  and observed.get("merge_head_present") is False and observed.get("worktree_clean") is True)
+        elif variant == "negative":
+            ok = (observed.get("merge_exit_code", 0) != 0
+                  and observed.get("conflict_paths") == ["conflict.txt"]
+                  and observed.get("unresolved_commit_exit_code", 0) != 0
+                  and observed.get("merge_head_present") is True and observed.get("worktree_clean") is False)
+        else:
+            ok = (observed.get("merge_exit_code") == 0 and observed.get("conflict_paths") == []
+                  and observed.get("merge_head_present") is False and observed.get("worktree_clean") is True
+                  and observed.get("head_parents") and len(observed["head_parents"]) == 2)
+        return {"ok": bool(ok), "method": "Git unmerged index entries, MERGE_HEAD and resolved two-parent commit inspection"}
+
+    if case_id == "MGL5-INF-0457":
+        if variant == "negative":
+            ok = (observed.get("rejected") is True and observed.get("abort_exit_code", 0) != 0
+                  and observed.get("head_before_abort") == observed.get("head_after_abort")
+                  and observed.get("merge_in_progress") is False and observed.get("worktree_clean") is True)
+        else:
+            ok = (observed.get("abort_exit_code") == 0
+                  and observed.get("head_before_abort") == observed.get("head_after_abort")
+                  and observed.get("merge_in_progress") is False
+                  and observed.get("conflict_paths") == ["conflict.txt"]
+                  and observed.get("file_hex") == b"main\n".hex()
+                  and observed.get("worktree_clean") is True)
+        return {"ok": bool(ok), "method": "Git merge --abort checkpoint equality and worktree restoration"}
+
+    if case_id == "MGL5-INF-0458":
+        if variant == "negative":
+            ok = (observed.get("rebase_exit_code", 0) != 0
+                  and observed.get("feature_new_oid") == observed.get("feature_old_oid")
+                  and observed.get("branch") == "feature" and observed.get("worktree_clean") is True
+                  and observed.get("main_is_ancestor") is False)
+        else:
+            graph = observed.get("graph", [])
+            expected_length = 3
+            ok = (observed.get("rebase_exit_code") == 0 and observed.get("branch") == "feature"
+                  and observed.get("main_is_ancestor") is True and len(graph) == expected_length
+                  and bool(graph) and graph[0][0] == observed.get("feature_new_oid")
+                  and graph[0][1] == observed.get("main_oid")
+                  and observed.get("feature_new_oid") != observed.get("feature_old_oid")
+                  and observed.get("worktree_clean") is True)
+        return {"ok": bool(ok), "method": "Git rewritten parent chain anchored on the exact new main commit"}
+
+    if case_id == "MGL5-INF-0459":
+        if variant == "negative":
+            ok = (observed.get("rebase_exit_code") == 0 and observed.get("conflict_paths") == []
+                  and observed.get("head_after") != observed.get("feature_before_oid")
+                  and observed.get("rebase_in_progress") is False and observed.get("worktree_clean") is True)
+        else:
+            ok = (observed.get("rebase_exit_code", 0) != 0
+                  and observed.get("conflict_paths") == ["conflict.txt"]
+                  and observed.get("head_after") == observed.get("feature_before_oid")
+                  and observed.get("rebase_in_progress") is False
+                  and observed.get("file_hex") == b"feature\n".hex()
+                  and observed.get("worktree_clean") is True)
+        return {"ok": bool(ok), "method": "Git rebase conflict detection and abort-to-original-HEAD verification"}
+
+    if case_id == "MGL5-INF-0460":
+        if variant == "negative":
+            ok = (observed.get("cherry_pick_exit_code", 0) != 0
+                  and observed.get("head_oid") == observed.get("base_oid")
+                  and observed.get("picked_content_hex") is None and observed.get("worktree_clean") is True)
+        else:
+            expected_blob = b"x" if variant == "boundary" else b"picked\n"
+            ok = (observed.get("cherry_pick_exit_code") == 0 and observed.get("head_oid") != observed.get("source_oid")
+                  and observed.get("head_parents") == [observed.get("base_oid")]
+                  and observed.get("picked_content_hex") == expected_blob.hex()
+                  and observed.get("worktree_clean") is True)
+        return {"ok": bool(ok), "method": "Git cherry-pick target parent, source object and exact content verification"}
+
+    if case_id == "MGL5-INF-0461":
+        if variant == "negative":
+            ok = (observed.get("revert_exit_code", 0) != 0 and observed.get("head_oid") == observed.get("change_oid")
+                  and observed.get("commit_count") == 2 and observed.get("content_hex") == b"base\nadded\n".hex()
+                  and observed.get("worktree_clean") is True)
+        else:
+            expected = b"base\nx\n" if variant == "boundary" else b"base\n"
+            ok = (observed.get("revert_exit_code") == 0 and observed.get("head_oid") != observed.get("change_oid")
+                  and observed.get("commit_count") == 3 and observed.get("content_hex") == expected.hex()
+                  and observed.get("change_is_ancestor") is True and observed.get("worktree_clean") is True)
+        return {"ok": bool(ok), "method": "Git revert inverse commit with original change retained in ancestry"}
+
+    if case_id == "MGL5-INF-0462":
+        if variant == "negative":
+            ok = (observed.get("soft_reset_exit_code") == 0 and observed.get("head_oid") == observed.get("previous_oid")
+                  and observed.get("staged_names") == [] and observed.get("worktree_clean") is True)
+        else:
+            expected = b"x" if variant == "boundary" else b"staged content\n"
+            ok = (observed.get("soft_reset_exit_code") == 0 and observed.get("head_oid") == observed.get("base_oid")
+                  and observed.get("staged_names") == ["staged.txt"] and observed.get("file_hex") == expected.hex()
+                  and observed.get("worktree_clean") is False and "staged.txt" in observed.get("status_porcelain", ""))
+        return {"ok": bool(ok), "method": "Git reset --soft HEAD and index/worktree separation"}
+
+    if case_id == "MGL5-INF-0463":
+        committed = b"committed\n".hex()
+        if variant == "negative":
+            ok = (observed.get("confirmed") is False and observed.get("checkpoint_exists") is True
+                  and observed.get("reset_attempted") is False and observed.get("reset_exit_code") is None
+                  and observed.get("file_hex") == b"discard only after checkpoint\n".hex()
+                  and observed.get("worktree_clean") is False)
+        else:
+            ok = (observed.get("confirmed") is True and observed.get("checkpoint_exists") is True
+                  and observed.get("reset_attempted") is True and observed.get("reset_exit_code") == 0
+                  and observed.get("file_hex") == committed and observed.get("worktree_clean") is True
+                  and observed.get("checkpoint_record", {}).get("head_oid") == observed.get("base_oid")
+                  and observed.get("checkpoint_record", {}).get("tracked_committed_sha256") == hashlib.sha256(bytes.fromhex(committed)).hexdigest()
+                  and observed.get("checkpoint_sha256") == hashlib.sha256(
+                      (json.dumps(observed.get("checkpoint_record"), sort_keys=True, separators=(",", ":")) + "\n").encode()
+                  ).hexdigest())
+        return {"ok": bool(ok), "method": "Guarded reset hard with pre-discard checkpoint and explicit confirmation"}
+
+    if case_id == "MGL5-INF-0464":
+        if variant == "negative":
+            ok = (observed.get("stash_exists") is False and observed.get("stash_oid_before") is None
+                  and observed.get("stash_oid_after") is None and observed.get("stash_push_exit_code") == 0
+                  and observed.get("worktree_clean") is True)
+        else:
+            expected = b"x" if variant == "boundary" else b"stashed change\n"
+            ok = (observed.get("stash_exists") is True and observed.get("stash_oid_before")
+                  and observed.get("stash_pop_exit_code") == 0 and observed.get("file_hex") == expected.hex()
+                  and observed.get("worktree_clean") is False and "stash.txt" in observed.get("status_porcelain", ""))
+        return {"ok": bool(ok), "method": "Git stash object capture, branch switch and restored worktree content"}
+
+    if case_id == "MGL5-INF-0465":
+        if variant == "negative":
+            ok = (observed.get("bisect_start_exit_code", 0) != 0
+                  and observed.get("bisect_run_exit_code") is None and observed.get("bisect_head") is None
+                  and observed.get("bisect_reset_exit_code") is None
+                  and observed.get("head_after_reset") == observed.get("commits", [None])[-1]
+                  and observed.get("worktree_clean") is True)
+        else:
+            expected_bad = observed.get("first_bad_expected")
+            ok = (observed.get("bisect_start_exit_code") == 0 and observed.get("bisect_run_exit_code") == 0
+                  and observed.get("bisect_head") == expected_bad
+                  and expected_bad in observed.get("bisect_log", "")
+                  and observed.get("bisect_reset_exit_code") == 0
+                  and observed.get("head_after_reset") == observed.get("commits", [None])[-1]
+                  and observed.get("worktree_clean") is True)
+        return {"ok": bool(ok), "method": "Git bisect run with deterministic GOOD/BAD test and reset verification"}
+
+    if case_id == "MGL5-INF-0466":
+        if variant == "negative":
+            ok = (observed.get("annotated") is False and observed.get("tag_type") == "commit"
+                  and observed.get("peeled_oid") == observed.get("target_oid")
+                  and observed.get("worktree_clean") is True)
+        else:
+            expected_name = "v" if variant == "boundary" else "v1.0"
+            ok = (observed.get("annotated") is True and observed.get("tag_type") == "tag"
+                  and observed.get("tag_name") == expected_name and observed.get("peeled_oid") == observed.get("target_oid")
+                  and "type commit" in observed.get("tag_object", "")
+                  and f"tag {expected_name}\n" in observed.get("tag_object", "")
+                  and "C05 annotated release" in observed.get("tag_object", "")
+                  and observed.get("worktree_clean") is True)
+        return {"ok": bool(ok), "method": "Annotated tag object, tag metadata and peeled commit verification"}
 
     return {"ok": False, "method": "unsupported source case"}
 
