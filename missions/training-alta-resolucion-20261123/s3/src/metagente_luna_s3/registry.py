@@ -69,6 +69,8 @@ from metagente_luna_s3 import (
     d13_science_oracle,
     d14_selector_exec,
     d14_selector_oracle,
+    d14_meta_exec,
+    d14_meta_oracle,
     format_exec,
     format_oracle,
     more_exec,
@@ -1055,6 +1057,42 @@ for _capability_name, (_case_id, _oracle_name, _executor_name) in _D14_SELECTOR_
     REGISTRY[_capability_name] = _cap(_capability_name, _oracle_id, _case_schema)
     EXECUTORS[_capability_name] = getattr(d14_selector_exec, _executor_name)
     ORACLES[_oracle_id] = getattr(d14_selector_oracle, _oracle_name)
+
+
+
+_D14_META_CASES = {
+    "meta_dataset_provenance": ("MGL5-INF-0661", "meta_dataset_oracle", "meta_dataset_exec"),
+    "meta_feature_profile": ("MGL5-INF-0662", "meta_feature_oracle", "meta_feature_exec"),
+    "bias_coverage_guard": ("MGL5-INF-0663", "bias_coverage_oracle", "bias_coverage_exec"),
+    "family_holdout_overfit": ("MGL5-INF-0664", "family_holdout_oracle", "family_holdout_exec"),
+    "few_shot_holdout": ("MGL5-INF-0665", "few_shot_holdout_oracle", "few_shot_holdout_exec"),
+    "unlabeled_domain_adapt": ("MGL5-INF-0666", "unlabeled_adaptation_oracle", "unlabeled_adaptation_exec"),
+    "ood_shift_detector": ("MGL5-INF-0667", "ood_shift_oracle", "ood_shift_exec"),
+    "objective_reweight": ("MGL5-INF-0668", "objective_change_oracle", "objective_change_exec"),
+    "pareto_frontier": ("MGL5-INF-0669", "pareto_selector_oracle", "pareto_selector_exec"),
+    "hard_memory_budget": ("MGL5-INF-0670", "hard_memory_limit_oracle", "hard_memory_limit_exec"),
+}
+for _capability_name, (_case_id, _oracle_name, _executor_name) in _D14_META_CASES.items():
+    _case_number = int(_case_id[-4:])
+    _case_schema = {
+        "type": "object",
+        "required": ["case_id", "variant", "fixture"],
+        "properties": {
+            "case_id": {"type": "string", "const": _case_id},
+            "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+            "fixture": {
+                "type": "object",
+                "required": ["seed"],
+                "properties": {"seed": {"type": "integer", "const": _case_number}},
+                "additionalProperties": False,
+            },
+        },
+        "additionalProperties": False,
+    }
+    _oracle_id = f"d14-{_capability_name}-independent"
+    REGISTRY[_capability_name] = _cap(_capability_name, _oracle_id, _case_schema)
+    EXECUTORS[_capability_name] = getattr(d14_meta_exec, _executor_name)
+    ORACLES[_oracle_id] = getattr(d14_meta_oracle, _oracle_name)
 
 
 _D06_HTTP_SCHEMA = {
