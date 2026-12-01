@@ -117,6 +117,8 @@ jobs:
           REPORT_DIR="missions/training-alta-resolucion-20261123/s3/reports"
           git add "$REPORT_DIR/UF_C05_PLAN_CANDIDATES_RUN_${RUN_ID}.jsonl" "$REPORT_DIR/UF_C05_PLAN_CANDIDATES_RUN_${RUN_ID}_SUMMARY.json"
           git commit -m "docs(c05): persist UF-generated plans for current pending population"
+          git fetch origin "${{ github.ref_name }}"
+          git rebase "origin/${{ github.ref_name }}"
           git push origin "HEAD:${{ github.ref_name }}"
 
       - name: Upload UF plan materialization evidence
