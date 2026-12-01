@@ -1,8 +1,9 @@
 """Deterministic D15 generator/metamodel executors with typed, bounded fixtures."""
 from __future__ import annotations
 
-from collections import deque
+import itertools
 import math
+from collections import deque
 
 
 def _identity(expected: str, case_id: str, variant: str) -> None:
@@ -286,7 +287,7 @@ def d15_0708(case_id: str, variant: str, fixture: dict) -> dict:
             return _rejected(case_id, variant, "invalid-threshold-rules")
         normalized.append(rule)
     ordered = sorted(normalized, key=lambda item: item["lower"])
-    if any(left["upper"] != right["lower"] for left, right in zip(ordered, ordered[1:])):
+    if any(left["upper"] != right["lower"] for left, right in itertools.pairwise(ordered)):
         return _rejected(case_id, variant, "threshold-gap-or-overlap")
     classifications = []
     for score in scores:

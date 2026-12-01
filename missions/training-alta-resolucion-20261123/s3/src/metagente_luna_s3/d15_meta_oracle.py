@@ -1,6 +1,7 @@
 """Independent D15 reference oracles; no executor imports are used."""
 from __future__ import annotations
 
+import itertools
 import math
 
 
@@ -246,7 +247,7 @@ def d15_0708_oracle(arguments: dict, observed: dict) -> dict:
     if not valid:
         return _answer(observed.get("rejected") is True, "independent-threshold-truth-table")
     ordered = sorted(rules, key=lambda row: row["lower"])
-    coherent = all(row["lower"] < row["upper"] for row in ordered) and all(left["upper"] == right["lower"] for left, right in zip(ordered, ordered[1:]))
+    coherent = all(row["lower"] < row["upper"] for row in ordered) and all(left["upper"] == right["lower"] for left, right in itertools.pairwise(ordered))
     if not coherent:
         return _answer(observed.get("rejected") is True, "independent-threshold-truth-table")
     expected = []

@@ -7,8 +7,6 @@ from collections.abc import Callable
 from pydantic import BaseModel
 
 from metagente_luna_s3 import (
-    d15_meta_exec,
-    d15_meta_oracle,
     archive_exec,
     archive_oracle,
     batch3_exec,
@@ -21,6 +19,8 @@ from metagente_luna_s3 import (
     batch6_oracle,
     d01_exec,
     d01_oracle,
+    d15_meta_exec,
+    d15_meta_oracle,
     format_exec,
     format_oracle,
     more_exec,
