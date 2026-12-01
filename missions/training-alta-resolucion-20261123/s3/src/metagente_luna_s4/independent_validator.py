@@ -288,6 +288,17 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(parts[2])}}
         return database_probe_oracle(arguments, observed).get("ok") is True
 
+    if expect.startswith("d14-adaptive-"):
+        parts = expect.split("-")
+        if (len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}
+                or parts[2] not in {f"{number:04d}" for number in range(671, 681)}
+                or parts[3] not in {"negative", "boundary"}):
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != parts[3]:
+            return False
+        return _independent_d14_adaptive_control_accepts(expect, observed)
+
     if expect.startswith("d14-meta-"):
         parts = expect.split("-")
         if (len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}
@@ -3624,3 +3635,191 @@ def d14_meta_dispatch_ready() -> bool:
     source = inspect.getsource(_independent_control_accepts)
     dispatch = "return _independent_d14_meta_control_accepts(expect, observed)"
     return callable(globals().get("_independent_d14_meta_control_accepts")) and dispatch in source
+
+
+
+
+def _independent_d14_adaptive_control_accepts(expect: str, observed: dict) -> bool:
+    """Recompute D14 adaptive controls from the persisted artifact, without its oracle."""
+    parts = expect.split("-")
+    if len(parts) != 4 or parts[:2] != ["d14", "adaptive"] or not parts[2].isdigit():
+        return False
+    number = int(parts[2])
+    variant = parts[3]
+    artifact = observed.get("artifact")
+    if not 671 <= number <= 680 or variant not in {"negative", "boundary"} or not isinstance(artifact, dict):
+        return False
+    encoded = json.dumps(artifact, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    if (
+        hashlib.sha256(encoded).hexdigest() != observed.get("artifact_sha256")
+        or len(encoded) != observed.get("artifact_bytes")
+        or observed.get("fixture_root_removed_on_return") is not True
+        or observed.get("fixture_written") is not True
+        or observed.get("fixture_verified") is not True
+        or observed.get("artifact_verified") is not True
+        or observed.get("external_network_used") is not False
+        or observed.get("host_services_mutated") is not False
+        or observed.get("worktree_mutated") is not False
+    ):
+        return False
+
+    if number == 671:
+        validation = artifact.get("validation_scores", {})
+        if not validation:
+            return False
+        selected = min(validation, key=lambda rate: (-validation[rate], float(rate)))
+        return (
+            artifact.get("selected_rate") == selected
+            and artifact.get("selected_validation_score") == validation[selected]
+            and artifact.get("selection_source") == "VALIDATION"
+            and artifact.get("test_used_for_selection") is False
+            and artifact.get("test_leakage_rejected") is (variant == "negative")
+            and artifact.get("tie_break") == ("SMALLEST_RATE" if variant == "boundary" else "NOT_NEEDED")
+        )
+    if number == 672:
+        budget = 2 if variant == "boundary" else 10
+        requested = 14 if variant == "negative" else budget
+        accepted = min(requested, budget)
+        return (
+            artifact.get("seed") == 672
+            and artifact.get("requested_budget") == requested
+            and artifact.get("enforced_budget") == budget
+            and artifact.get("accepted_evaluations") == accepted
+            and sum(artifact.get("evaluation_counts", {}).values()) == accepted
+            and artifact.get("budget_enforced") is True
+            and artifact.get("overrun_rejected") is (variant == "negative")
+            and artifact.get("seed_reproducible") is True
+            and set(artifact.get("quality_per_evaluation", {})) == {"random", "directed"}
+            and set(artifact.get("total_cost", {})) == {"random", "directed"}
+        )
+    if number == 673:
+        means = artifact.get("candidate_means", {})
+        deviations = artifact.get("candidate_standard_deviations", {})
+        weight = artifact.get("uncertainty_weight")
+        if set(means) != {"A", "B", "C"} or set(deviations) != {"A", "B", "C"} or not isinstance(weight, (int, float)):
+            return False
+        scores = {key: round(means[key] - weight * deviations[key], 6) for key in means}
+        selected = min(scores, key=lambda key: (-scores[key], key))
+        return (
+            weight > 0
+            and artifact.get("risk_adjusted_scores") == scores
+            and artifact.get("selected_candidate") == selected
+            and artifact.get("regret") == round(max(means.values()) - means[selected], 6)
+            and artifact.get("regret_measured") is True
+            and artifact.get("uncertainty_penalty_applied") is True
+            and artifact.get("zero_uncertainty_rejected") is (variant == "negative")
+        )
+    if number == 674:
+        rewards = artifact.get("reward_streams", {})
+        selected = artifact.get("selected_arms", [])
+        if set(rewards) != {"A", "B", "C"} or len(selected) != 16:
+            return False
+        expected = []
+        for index in range(16):
+            if index < 3:
+                expected.append(("A", "B", "C")[index])
+            else:
+                recent = max(0, index - 3)
+                means = {arm: sum(values[recent:index]) / len(values[recent:index]) for arm, values in rewards.items()}
+                expected.append(min(means, key=lambda arm: (-means[arm], arm)))
+        fixed = {arm: sum(values) / len(values) for arm, values in rewards.items()}
+        realized = [rewards[arm][index] for index, arm in enumerate(expected)]
+        return (
+            selected == expected
+            and artifact.get("policy_reward") == round(sum(realized) / len(realized), 6)
+            and artifact.get("best_fixed_reward") == round(max(fixed.values()), 6)
+            and artifact.get("baseline_comparison_complete") is True
+            and artifact.get("reward_feedback") == "FULL_INFORMATION_SYNTHETIC"
+        )
+    if number == 675:
+        values = artifact.get("measurements", [])
+        if len(values) != 12:
+            return False
+        baseline = sum(values[:6]) / 6
+        threshold = artifact.get("threshold")
+        detected = next(
+            (index for index in range(8, 12) if abs(sum(values[index - 2:index + 1]) / 3 - baseline) >= threshold),
+            None,
+        )
+        delay = None if detected is None else detected - 6
+        max_delay = artifact.get("max_detection_delay")
+        return (
+            artifact.get("baseline_mean") == baseline
+            and artifact.get("detection_index") == detected
+            and artifact.get("detection_delay") == delay
+            and artifact.get("detected") is (detected is not None)
+            and artifact.get("within_preregistered_delay") is (delay is None if variant == "boundary" else delay <= max_delay)
+            and artifact.get("false_alarm") is (detected is not None if variant == "boundary" else False)
+        )
+    if number == 676:
+        train = artifact.get("train_tasks", [])
+        test = artifact.get("test_tasks", [])
+        policy = artifact.get("policy", {})
+        if not train or not test or set(policy) != {"SMALL", "MEDIUM", "LARGE"}:
+            return False
+        return (
+            artifact.get("test_tasks_used_in_policy_fit") is False
+            and artifact.get("test_leakage_rejected") is (variant == "negative")
+            and artifact.get("selected_learners") == [policy.get(row.get("family")) for row in test]
+            and artifact.get("test_returns") == [row.get("rewards", {}).get(policy.get(row.get("family"))) for row in test]
+            and artifact.get("generalization_measured") is True
+        )
+    if number == 677:
+        learned, random_values, fixed = (
+            artifact.get("learned_selector", []),
+            artifact.get("random_selector", []),
+            artifact.get("best_fixed_selector", []),
+        )
+        if not (len(learned) == len(random_values) == len(fixed) == 5):
+            return False
+        improvements = [a - b for a, b in zip(learned, fixed)]
+        return (
+            artifact.get("improvement_over_best_fixed") == round(sum(improvements) / 5, 6)
+            and artifact.get("uncertainty_reported") is True
+            and artifact.get("no_overclaim") is (variant != "negative" or artifact.get("ci_improvement_best_fixed", [0])[0] <= 0)
+        )
+    if number == 678:
+        full, ablated = artifact.get("full_scores", []), artifact.get("ablated_scores", [])
+        if not (len(full) == len(ablated) == 5):
+            return False
+        differences = [a - b for a, b in zip(full, ablated)]
+        return (
+            artifact.get("paired_differences") == differences
+            and artifact.get("mean_impact") == round(sum(differences) / 5, 6)
+            and artifact.get("impact_quantified") is True
+            and artifact.get("causal_attribution_valid") is (variant != "negative")
+            and artifact.get("correlation_only_claim") is (variant == "negative")
+        )
+    if number == 679:
+        enabled, disabled = artifact.get("selector_enabled_scores", []), artifact.get("selector_disabled_scores", [])
+        if not (len(enabled) == len(disabled) == 4):
+            return False
+        differences = [a - b for a, b in zip(enabled, disabled)]
+        verified = variant != "negative"
+        return (
+            artifact.get("paired_differences") == differences
+            and artifact.get("mean_selector_contribution") == round(sum(differences) / 4, 6)
+            and artifact.get("selector_disabled_verified") is verified
+            and artifact.get("contribution_measured") is verified
+            and artifact.get("false_attribution_blocked") is (variant == "negative")
+        )
+    if number == 680:
+        suite = artifact.get("suite", [])
+        expected_count = 1 if variant == "boundary" else 5
+        return (
+            len(suite) == expected_count
+            and artifact.get("corrupt_rules_injected") == expected_count
+            and artifact.get("corrupt_rules_detected") == expected_count
+            and artifact.get("detection_rate") == 1.0
+            and artifact.get("bypass_rejected") is (variant == "negative")
+            and artifact.get("deployment_gate_closed") is True
+            and artifact.get("candidate_enabled") is False
+        )
+    return False
+
+
+def d14_adaptive_dispatch_ready() -> bool:
+    """Fail closed unless D14 adaptive controls reach the independent adjudicator."""
+    source = inspect.getsource(_independent_control_accepts)
+    dispatch = "return _independent_d14_adaptive_control_accepts(expect, observed)"
+    return callable(globals().get("_independent_d14_adaptive_control_accepts")) and dispatch in source

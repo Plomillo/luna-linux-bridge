@@ -67,6 +67,8 @@ from metagente_luna_s3 import (
     d12_watchdog_oracle,
     d13_science_exec,
     d13_science_oracle,
+    d14_adaptive_exec,
+    d14_adaptive_oracle,
     d14_meta_exec,
     d14_meta_oracle,
     d14_selector_exec,
@@ -1093,6 +1095,41 @@ for _capability_name, (_case_id, _oracle_name, _executor_name) in _D14_META_CASE
     REGISTRY[_capability_name] = _cap(_capability_name, _oracle_id, _case_schema)
     EXECUTORS[_capability_name] = getattr(d14_meta_exec, _executor_name)
     ORACLES[_oracle_id] = getattr(d14_meta_oracle, _oracle_name)
+
+
+_D14_ADAPTIVE_CASES = {
+    "adaptive_learning_rate": ("MGL5-INF-0671", "learning_rate_oracle", "learning_rate_exec"),
+    "adaptive_exploration": ("MGL5-INF-0672", "exploration_oracle", "exploration_exec"),
+    "adaptive_exploitation": ("MGL5-INF-0673", "exploitation_oracle", "exploitation_exec"),
+    "adaptive_bandit": ("MGL5-INF-0674", "bandit_oracle", "bandit_exec"),
+    "adaptive_regime_shift": ("MGL5-INF-0675", "regime_shift_oracle", "regime_shift_exec"),
+    "adaptive_meta_policy": ("MGL5-INF-0676", "meta_policy_oracle", "meta_policy_exec"),
+    "adaptive_improvement_attribution": ("MGL5-INF-0677", "improvement_attribution_oracle", "improvement_attribution_exec"),
+    "adaptive_feature_ablation": ("MGL5-INF-0678", "feature_ablation_oracle", "feature_ablation_exec"),
+    "adaptive_selector_ablation": ("MGL5-INF-0679", "selector_ablation_oracle", "selector_ablation_exec"),
+    "adaptive_corrupt_selector": ("MGL5-INF-0680", "corrupt_selector_oracle", "corrupt_selector_exec"),
+}
+for _capability_name, (_case_id, _oracle_name, _executor_name) in _D14_ADAPTIVE_CASES.items():
+    _case_number = int(_case_id[-4:])
+    _case_schema = {
+        "type": "object",
+        "required": ["case_id", "variant", "fixture"],
+        "properties": {
+            "case_id": {"type": "string", "const": _case_id},
+            "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+            "fixture": {
+                "type": "object",
+                "required": ["seed"],
+                "properties": {"seed": {"type": "integer", "const": _case_number}},
+                "additionalProperties": False,
+            },
+        },
+        "additionalProperties": False,
+    }
+    _oracle_id = f"d14-{_capability_name}-independent"
+    REGISTRY[_capability_name] = _cap(_capability_name, _oracle_id, _case_schema)
+    EXECUTORS[_capability_name] = getattr(d14_adaptive_exec, _executor_name)
+    ORACLES[_oracle_id] = getattr(d14_adaptive_oracle, _oracle_name)
 
 
 _D06_HTTP_SCHEMA = {
