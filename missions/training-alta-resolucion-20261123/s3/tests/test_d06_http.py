@@ -75,3 +75,20 @@ def test_http_capability_schema_accepts_all_nine_materialized_cases():
         "MGL5-INF-0278", "MGL5-INF-0279", "MGL5-INF-0280",
     ) if re.fullmatch(pattern, case_id)}
     assert accepted == {spec["case_id"] for spec in CASES}
+
+def test_http_independent_adjudicator_does_not_reuse_primary_oracle(monkeypatch):
+    from metagente_luna_s3 import d06_http_oracle
+
+    controls._build()
+    case_id = "MGL5-INF-0272"
+    item = controls.CONTROLS[case_id]["negative"]
+    result = execute(
+        item["capability_id"],
+        item["arguments"],
+        case_id,
+        run_kind="NEGATIVE",
+        control_metadata={"definition": "independence regression", "expected_behavior": item["expect"], "source": "test"},
+    )
+    monkeypatch.setattr(d06_http_oracle, "http_probe_oracle", lambda *_args: {"ok": False})
+    assert _independent_control_accepts(item["expect"], result["observed"], result["lifecycle_status"]) is True
+
