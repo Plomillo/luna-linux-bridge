@@ -1,0 +1,114 @@
+{
+  "schema": "c05.case-family-materialization.v1",
+  "mission": "C05",
+  "timestamp": "2026-12-01",
+  "source": {
+    "repository": "Plomillo/luna-linux-bridge",
+    "branch": "feat/metagente-luna-1000-casos-alta-resolucion",
+    "path": "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt",
+    "blob_sha": "c259b6bca37fdfc9711ffda07b3e388e3b9774ff",
+    "domain": "D16 EVALUADORES, VERIFICADORES Y CERTIFICACIÓN",
+    "source_range": "MGL5-INF-0751..MGL5-INF-0770"
+  },
+  "scope": {
+    "source_ids": 20,
+    "new_plans_materialized": 7,
+    "previously_registered_plans_preserved": 3,
+    "cases_0751_0760_checkpoint": "missions/training-alta-resolucion-20261123/s3/reports/C05_D16_MATERIALIZATION_CHECKPOINT_20261201.json",
+    "new_ids": [
+      "MGL5-INF-0761",
+      "MGL5-INF-0762",
+      "MGL5-INF-0766",
+      "MGL5-INF-0767",
+      "MGL5-INF-0768",
+      "MGL5-INF-0769",
+      "MGL5-INF-0770"
+    ],
+    "preexisting_ids_preserved": [
+      "MGL5-INF-0763",
+      "MGL5-INF-0764",
+      "MGL5-INF-0765"
+    ],
+    "operations": [
+      "100-run deterministic stability",
+      "30-seed stochastic distribution and empirical 95% interval",
+      "macro/micro metrics for imbalanced classes",
+      "p50/p95/p99 nearest-rank latency",
+      "RSS peak versus arithmetic mean",
+      "robustness degradation over ordered perturbation levels",
+      "coverage versus mean interval width for 100 prediction intervals"
+    ]
+  },
+  "controls": {
+    "normal_plans": 7,
+    "negative_controls": 7,
+    "boundary_controls": 7,
+    "independent_oracles": 7,
+    "identity_fail_closed": true,
+    "independent_control_adjudication": true
+  },
+  "source_coverage": {
+    "build_c05_executable_plans.py": "D16 and D16_METRICS appended to source-bound plan compilation",
+    "build_c05_coverage_matrix.py": "D16 and D16_METRICS appended to exact per-case coverage matrix",
+    "source_case_ids_remain_immutable": true
+  },
+  "changes": [
+    {
+      "path": "missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/d16_metrics_exec.py",
+      "blob_sha": "db4c9faa76fe23b22790ee267caa9a201e79405e"
+    },
+    {
+      "path": "missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/d16_metrics_oracle.py",
+      "blob_sha": "b8978458d7bcf950df387027e30306f9fe842543"
+    },
+    {
+      "path": "missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s4/d16_metrics_batch.py",
+      "blob_sha": "8101565b8ed1a7cb0ff42a62c0a8a91babbb2240"
+    },
+    {
+      "path": "missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s4/controls.py",
+      "blob_sha": "7a425eae84652554b738461e66a7bf63dc9e890b"
+    },
+    {
+      "path": "missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s4/independent_validator.py",
+      "blob_sha": "d5baf8e1a3da1a0fa215cac606120ed18787137d"
+    },
+    {
+      "path": "missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/registry.py",
+      "blob_sha": "5557cbd06d0a21edd0ffc8d3a4c27d05ce0205df"
+    },
+    {
+      "path": "missions/training-alta-resolucion-20261123/s3/scripts/build_c05_executable_plans.py",
+      "blob_sha": "ec89aa9057a53c2e53b4c772530c2e3d8ecf62dc"
+    },
+    {
+      "path": "missions/training-alta-resolucion-20261123/s3/scripts/build_c05_coverage_matrix.py",
+      "blob_sha": "a842b016e4e08b009e5c3453a7c1e682e63b8b38"
+    },
+    {
+      "path": "missions/training-alta-resolucion-20261123/s3/tests/test_d16_metrics.py",
+      "blob_sha": "e7e5aa96a8e9a40e1c10cff7ce5004954f24fbf3"
+    }
+  ],
+  "staging_branch": "stage/c05-d16-metrics-0761-0770-20261201",
+  "source_stage_base": "f452dab6e3fc43eae6ca5321279357686f645560",
+  "status": "MATERIALIZED_AWAITING_VALIDATION",
+  "validation": {
+    "ruff": "AWAITING",
+    "unit_tests": "AWAITING",
+    "restricted_execution": "AWAITING",
+    "independent_evidence": "AWAITING"
+  },
+  "c05_status": "NOT_PASSED",
+  "certification": "NOT_GRANTED",
+  "population_context": {
+    "known_last_aggregate": {
+      "PASS": 213,
+      "NOT_RUN": 787,
+      "total": 1000
+    },
+    "v4_pending": 634,
+    "reconciliation_of_this_case_range_against_exact_v4_pending_set": "NOT_YET_PROVEN",
+    "cross_branch_additive_counting": false
+  }
+}
