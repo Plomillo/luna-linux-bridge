@@ -1,7 +1,9 @@
 """Independent D15 reference oracles; no executor imports are used."""
 from __future__ import annotations
 
+import hashlib
 import itertools
+import json
 import math
 
 
@@ -314,8 +316,6 @@ def d15_0710_oracle(arguments: dict, observed: dict) -> dict:
 
 
 def d15_0711_oracle(arguments: dict, observed: dict) -> dict:
-    import json
-    import hashlib
     if not _identity(arguments, observed, "MGL5-INF-0711"): return _answer(False, "independent-seeded-generation-replay")
     fixture = arguments.get("fixture", {})
     digest = hashlib.sha256(json.dumps({"seed": fixture.get("seed"), "spec": fixture.get("spec")}, sort_keys=True, separators=(",", ":")).encode()).hexdigest()

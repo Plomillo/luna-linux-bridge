@@ -356,8 +356,6 @@ def d15_0710(case_id: str, variant: str, fixture: dict) -> dict:
 
 def d15_0711(case_id: str, variant: str, fixture: dict) -> dict:
     _identity("MGL5-INF-0711", case_id, variant)
-    import json
-    import hashlib
     seed = fixture.get("seed") if isinstance(fixture, dict) else None
     spec = fixture.get("spec") if isinstance(fixture, dict) else None
     if not isinstance(seed, int) or isinstance(seed, bool) or not isinstance(spec, dict):
@@ -590,7 +588,7 @@ def d15_0723(case_id: str, variant: str, fixture: dict) -> dict:
         return _rejected(case_id, variant, "invalid-mutation-fixture")
     mutated = dict(candidate)
     if omit and mutated:
-        first = sorted(mutated)[0]
+        first = min(mutated)
         mutated[first] = {"value": mutated[first].get("value")}
     violations = [
         field for field, expected in required.items()
