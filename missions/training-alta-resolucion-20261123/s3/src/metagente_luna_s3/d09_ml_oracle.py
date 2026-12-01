@@ -250,7 +250,7 @@ def d09_ml_oracle(arguments: dict, observed: dict) -> dict:
         def expand(value):
             if ":" not in value:return value
             p,local=value.split(":",1);return prefixes.get(p,p+":")+local
-        expanded=[[expand(x) for x in triple] for triple in fixture["triples"]
+        expanded=[[expand(x) for x in triple] for triple in fixture["triples"]]
         expected.update({"rejected":False,"expanded_triples":expanded,"same_uri":len(set(tuple(t) for t in expanded))==1})
     elif case_id == "MGL5-INF-0431":
         instances=fixture["instances"];violations=[i["id"] for i in instances if not fixture["min"]<=len(i["children"])<=fixture["max"]]
