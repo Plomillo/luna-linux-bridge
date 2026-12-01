@@ -12,6 +12,7 @@ SPEC.loader.exec_module(coverage)
 
 def test_coverage_matrix_accounts_for_every_source_case_without_promoting_missing_plans():
     rows, summary = coverage.build()
+    by_id = {row["CASE_ID"]: row for row in rows}
 
     assert len(rows) == 1000
     assert [row["CASE_ID"] for row in rows] == [
