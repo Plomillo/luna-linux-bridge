@@ -105,3 +105,10 @@ Expand the executable-plan backlog with the next source-bound case(s), including
 - Action in this commit: deterministic ZIP metadata; raw archive bytes and SHA-256 exposed to the oracle; independent ZIP member/input reconciliation and HMAC recomputation; input immutability digest; primary and independent control adjudicators parse captured bytes; adversarial tests forge status and tamper member content. Scope remains explicitly TEST_FIXTURE_ONLY: HMAC envelope is not Android APK signing v1/v2/v3/v4, so production-scheme verification remains a blocker to interpreting this as real APK signature verification.
 - No new plan IDs or execution credit in this tranche. Candidate readiness stays 404/1,000; 596 blocked; exact-head restricted run remains pending.
 - Concurrent D10 PR #232 exact-head run `46693065709` failed unit tests (4 failures); failure run `46692229847` records D10 INF-0465 control adjudication, D11 INF-0510 invalid delay controls, and D12 INF-0558 boundary oracle mismatch. Existing branch will be repaired in a subsequent tranche; no duplicate PR was opened.
+
+
+## Audit correction: exact-head CI failure and repair
+
+- Commit `c5cc108043f416483844c6ec62dd3cf76cf36618` triggered automated validation runs `46695350310` and `46695334831`; both failed only at Ruff import sorting in `tests/test_apk_signature.py` (I001). The test step did not execute on those attempts.
+- Corrected import order. The next commit triggers fresh exact-head CI. No test outcome is inferred from the failed attempts.
+- Hosted restricted population remains blocked by workflow policy: branch `c05-seed-execution.yml` is `workflow_dispatch` only on this branch (comment says V4-gated/manual recovery). No dispatch action is exposed through the connected GitHub tools. The gate was not bypassed.
