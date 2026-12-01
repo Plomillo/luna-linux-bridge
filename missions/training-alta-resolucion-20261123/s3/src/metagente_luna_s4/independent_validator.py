@@ -419,7 +419,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
 
     if expect.startswith("d09-"):
         parts = expect.split("-")
-        if (len(parts) != 3 or parts[1] not in {f"{number:04d}" for number in range(401, 428)}
+        if (len(parts) != 3 or parts[1] not in {f"{number:04d}" for number in range(401, 437)}
                 or parts[2] not in {"negative", "boundary"}
                 or lifecycle_status not in {"EXECUTED", "FAIL"}
                 or not isinstance(observed, dict)):
@@ -485,6 +485,24 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             return observed.get("both_methods_used") is (variant=="normal") and observed.get("contributions")==({"lexical":0.5,"semantic":0.5} if variant=="normal" else {"lexical":1.0,"semantic":0.0})
         if case_id == "MGL5-INF-0427":
             return (observed.get("ndcg_at_k")==1.0 and observed.get("mrr")==1.0) if variant!="negative" else (observed.get("ndcg_at_k")<1.0 and observed.get("mrr")==0.5)
+        if case_id == "MGL5-INF-0428":
+            return observed.get("rejected") is (variant=="negative") and observed.get("valid_graph") is (variant!="negative")
+        if case_id == "MGL5-INF-0429":
+            return observed.get("rejected") is (variant=="negative") and observed.get("triple_count")== (1 if variant=="boundary" else 5)
+        if case_id == "MGL5-INF-0430":
+            return observed.get("same_uri") is (variant!="negative")
+        if case_id == "MGL5-INF-0431":
+            return observed.get("consistent") is (variant!="negative") and len(observed.get("violations",[]))== (2 if variant=="negative" else 0)
+        if case_id == "MGL5-INF-0432":
+            return observed.get("inconsistent") is (variant=="normal") and observed.get("warning_suppressed") is (variant=="negative")
+        if case_id == "MGL5-INF-0433":
+            return observed.get("has_a_to_c") is (variant=="normal")
+        if case_id == "MGL5-INF-0434":
+            return observed.get("inverse_present") is (variant!="negative")
+        if case_id == "MGL5-INF-0435":
+            return observed.get("results")== ({"normal":[False,True],"negative":[True,True],"boundary":[False]}[variant])
+        if case_id == "MGL5-INF-0436":
+            return observed.get("conflict_detected") is (variant!="boundary") and observed.get("conflict_reported") is (variant=="normal")
         return False
 
     """Independent control adjudication; unknown expectation IDs fail closed."""
