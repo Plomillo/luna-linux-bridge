@@ -284,7 +284,7 @@ def _security_probe(case_id: str, variant: str, fixture: dict) -> dict:
                     "chain_verified": result.returncode == 0,
                     "hostname_verified": result.returncode == 0,
                     "verification_time_unix": verification_time,
-                    "verification_output": (result.stdout + result.stderr).strip()[:300],
+                    "verification_output": (result.stdout + result.stderr).replace(str(cert_path), "cert.pem").strip()[:300],
                     "openssl_used": True}
 
     if case_id == "MGL5-INF-0371":
