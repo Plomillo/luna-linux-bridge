@@ -191,4 +191,45 @@ def d09_ml_probe(case_id: str, variant: str, fixture: dict) -> dict:
                             "precision": precision, "recall": recall})
         return {"case_id": case_id, "variant": variant, "rejected": False,
                 "metrics_by_threshold": metrics}
+    if case_id == "MGL5-INF-0411":
+        vectors, pairs = fixture["vectors"], fixture["pairs"]
+        def cosine(left, right):
+            if len(left) != len(right) or not left or any(not isinstance(v,(int,float)) or isinstance(v,bool) or not math.isfinite(v) for v in left+right):
+                return None
+            norm_l = math.sqrt(sum(float(v)*float(v) for v in left))
+            norm_r = math.sqrt(sum(float(v)*float(v) for v in right))
+            if norm_l == 0 or norm_r == 0: return None
+            return sum(float(a)*float(b) for a,b in zip(left,right))/(norm_l*norm_r)
+        values = [cosine(vectors[a],vectors[b]) for a,b in pairs]
+        return {"case_id":case_id,"variant":variant,"rejected":any(v is None for v in values),"cosines":values}
+    if case_id == "MGL5-INF-0412":
+        left,right=fixture["left"],fixture["right"]
+        valid=len(left)==len(right) and bool(left) and all(math.isfinite(float(x)) for x in left+right)
+        return {"case_id":case_id,"variant":variant,"rejected":not valid,"dimension_left":len(left),"dimension_right":len(right),
+                "dot_product":sum(float(a)*float(b) for a,b in zip(left,right)) if valid else None}
+    if case_id == "MGL5-INF-0413":
+        vector=fixture["vector"]; finite=all(isinstance(x,(int,float)) and not isinstance(x,bool) and math.isfinite(float(x)) for x in vector)
+        return {"case_id":case_id,"variant":variant,"rejected":not finite,"finite":finite,"dimension":len(vector)}
+    if case_id == "MGL5-INF-0414":
+        vectors,query,k=fixture["vectors"],fixture["query"],fixture["k"]
+        if not vectors or k<1 or k>len(vectors) or any(len(v)!=len(query) for v in vectors):
+            return _reject(case_id,variant,"nearest_neighbor_fixture_invalid")
+        def score(v):
+            denom=math.sqrt(sum(float(x)**2 for x in v))*math.sqrt(sum(float(x)**2 for x in query))
+            return None if denom==0 else sum(float(a)*float(b) for a,b in zip(v,query))/denom
+        ranked=sorted(((score(v),index) for index,v in enumerate(vectors)),key=lambda item:(-(item[0] if item[0] is not None else -2),item[1]))
+        return {"case_id":case_id,"variant":variant,"rejected":False,"nearest_ids":[idx for _,idx in ranked[:k]],"scores":[s for s,_ in ranked[:k]}
+    if case_id == "MGL5-INF-0415":
+        exact,approx,k=fixture["exact_ids"],fixture["approx_ids"],fixture["k"]
+        if k<1 or not exact or len(set(exact))!=len(exact): return _reject(case_id,variant,"recall_fixture_invalid")
+        top=set(exact[:k]); found=set(approx[:k]); recall=len(top&found)/len(top)
+        return {"case_id":case_id,"variant":variant,"rejected":False,"recall_at_k":recall,"k":k,"meets_threshold":recall>=fixture["minimum_recall"]}
+    if case_id == "MGL5-INF-0416":
+        records,category=fixture["records"],fixture["category"]
+        selected=[row for row in records if row.get("category")==category]
+        return {"case_id":case_id,"variant":variant,"rejected":False,"filtered_ids":[row["id"] for row in selected],"category":category,"leakage":any(row.get("category")!=category for row in selected)}
+    if case_id == "MGL5-INF-0417":
+        source,indexed=fixture["source_ids"],fixture["indexed_ids"]
+        duplicate=len(set(indexed))!=len(indexed)
+        return {"case_id":case_id,"variant":variant,"rejected":duplicate,"indexed_ids":indexed,"source_ids":source,"ids_match":set(source)==set(indexed) and not duplicate,"order_stable":source==indexed}
     raise KeyError(case_id)
