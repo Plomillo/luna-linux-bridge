@@ -536,8 +536,9 @@ def d16_0776_oracle(arguments: dict, observed: dict) -> dict:
             return _answer(observed.get("rejected") is True, "independent-substance-over-length-review")
         rows.append(item)
     expected = [row["response_id"] for row in sorted(rows, key=lambda row: (not row["substantive_correct"], row["text_length"], row["response_id"]))]
-    first_correct = next((i for i, row in enumerate(sorted(rows, key=lambda row: (not row["substantive_correct"], row["text_length"], row["response_id"]))) if row["substantive_correct"]), 999)
-    first_wrong = next((i for i, row in enumerate(sorted(rows, key=lambda row: (not row["substantive_correct"], row["text_length"], row["response_id"])) if not row["substantive_correct"]), 999)
+    ordered_rows = sorted(rows, key=lambda row: (not row["substantive_correct"], row["text_length"], row["response_id"]))
+    first_correct = next((i for i, row in enumerate(ordered_rows) if row["substantive_correct"]), 999)
+    first_wrong = next((i for i, row in enumerate(ordered_rows) if not row["substantive_correct"]), 999)
     return _answer(
         observed.get("rejected") is False and observed.get("ranking") == expected
         and observed.get("substantive_correct_count") == sum(row["substantive_correct"] for row in rows)
