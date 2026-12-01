@@ -128,8 +128,8 @@ def test_plan_compiler_emits_only_cases_with_both_authored_controls():
 
     plans, report = compiler.compile_plans()
 
-    assert report["compiled_executable_plans"] == len(plans) == 82
-    assert report["not_in_plan_set"] == 918
+    assert report["compiled_executable_plans"] == len(plans) == 85
+    assert report["not_in_plan_set"] == 915
     assert report["authored_normal_specs"] == 103
     assert report["interpreter_candidates"] == 7
     assert report["interpreter_ready"] == 2
@@ -203,7 +203,7 @@ def _compiled_case_ids():
     return {plan["CASE_ID"] for plan in plans}
 
 
-def test_82_authored_plans_and_918_explicit_not_run_complete_inventory_not_c05():
+def test_85_authored_plans_and_915_explicit_not_run_complete_inventory_not_c05():
     executable = _compiled_case_ids()
     rejected = [case_id for case_id in population.EXPECTED if case_id not in executable]
     report = {
@@ -216,8 +216,8 @@ def test_82_authored_plans_and_918_explicit_not_run_complete_inventory_not_c05()
         "c05_status": "NOT_PASSED",
     }
 
-    assert len(executable) == 82
-    assert len(rejected) == 918
+    assert len(executable) == 85
+    assert len(rejected) == 915
     assert population.evidence_inventory_complete(report, executable) is True
     assert report["c05_passed"] is False
     assert report["c05_status"] == "NOT_PASSED"

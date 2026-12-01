@@ -104,6 +104,14 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     if not isinstance(observed, dict):
         return False
     completed = lifecycle_status in {"EXECUTED", "FAIL"}
+    if expect == "arithmetic-parse-rejected":
+        return completed and observed.get("rejected") is True and observed.get("reason") == "invalid expression"
+    if expect.startswith("arithmetic-value:"):
+        try:
+            expected = int(expect.split(":", 1)[1])
+        except ValueError:
+            return False
+        return completed and observed.get("rejected") is False and observed.get("value") == expected
     if expect == "finite-not-nan":
         return completed and observed.get("is_nan") is False and observed.get("equals_itself") is True and observed.get("ordinary") is True and observed.get("serialization_rejected") is False and observed.get("serialized") == '{"value": 1.0}'
     if expect == "negative-nan-edge":

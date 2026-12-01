@@ -1,6 +1,7 @@
 """Checks for the third batch. They do not call the executors."""
 from __future__ import annotations
 
+import ast
 import ipaddress
 import math
 
@@ -26,8 +27,26 @@ def sorted_values(arguments: dict, observed: dict) -> dict:
 
 
 def stated_value(arguments: dict, observed: dict) -> dict:
-    answers = {"2+3*4": 14, "(1+2)*3": 9, "2*3+4": 10}
-    return {"ok": observed["value"] == answers[arguments["expression"]], "method": "stated value, not the parser"}
+    expression = arguments.get("expression")
+    try:
+        tree = ast.parse(expression, mode="eval")
+        def evaluate(node):
+            if isinstance(node, ast.Constant) and isinstance(node.value, int) and not isinstance(node.value, bool):
+                return node.value
+            if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Mult)):
+                left, right = evaluate(node.left), evaluate(node.right)
+                return left + right if isinstance(node.op, ast.Add) else left * right
+            raise ValueError("unsupported expression node")
+        expected = evaluate(tree.body)
+    except (SyntaxError, TypeError, ValueError):
+        return {
+            "ok": observed.get("rejected") is True and observed.get("reason") == "invalid expression",
+            "method": "independent Python AST grammar rejection",
+        }
+    return {
+        "ok": observed.get("rejected") is False and observed.get("value") == expected and observed.get("expression") == expression,
+        "method": "restricted Python AST evaluation, independent of recursive-descent parser",
+    }
 
 
 def exit_seven(arguments: dict, observed: dict) -> dict:

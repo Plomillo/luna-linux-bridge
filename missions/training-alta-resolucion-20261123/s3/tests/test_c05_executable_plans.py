@@ -17,13 +17,13 @@ def test_plan_compiler_reports_exact_missing_control_kinds_without_promoting_cas
     assert skipped["MGL5-INF-0601"]["reason"] == "NEGATIVE_CONTROL_NOT_AUTHORED"
     assert skipped["MGL5-INF-0601"]["missing_controls"] == ["negative"]
     ready_ids = {plan["CASE_ID"] for plan in plans}
-    assert {"MGL5-INF-0013", "MGL5-INF-0014", "MGL5-INF-0015"} <= ready_ids
+    assert {"MGL5-INF-0013", "MGL5-INF-0014", "MGL5-INF-0015", "MGL5-INF-0125", "MGL5-INF-0155", "MGL5-INF-0168"} <= ready_ids
 
     assert skipped["MGL5-INF-0112"]["reason"] == "BOTH_CONTROLS_NOT_AUTHORED"
     assert skipped["MGL5-INF-0112"]["missing_controls"] == ["negative", "boundary"]
-    assert report["compiled_executable_plans"] == len(plans) == 82
-    assert report["skipped_specs"] == 21
-    assert report["not_in_plan_set"] == 918
+    assert report["compiled_executable_plans"] == len(plans) == 85
+    assert report["skipped_specs"] == 18
+    assert report["not_in_plan_set"] == 915
     assert report["certification"] == "NOT_PASSED"
     schema_rejected_plan = next(plan for plan in plans if plan["CASE_ID"] == "MGL5-INF-0620")
     assert schema_rejected_plan["negative"]["arguments"] == {"panels": 0}

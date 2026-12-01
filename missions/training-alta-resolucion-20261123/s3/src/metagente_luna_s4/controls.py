@@ -75,6 +75,12 @@ def _build() -> None:
     _add("MGL5-INF-0014", "boundary", "inf_policy", {"value_kind": "negative"}, "negative-infinity-edge")
     _add("MGL5-INF-0015", "negative", "subnormal_f32", {"value_kind": "zero"}, "zero-not-subnormal")
     _add("MGL5-INF-0015", "boundary", "subnormal_f32", {"value_kind": "smallest-normal"}, "smallest-normal-edge")
+    _add("MGL5-INF-0125", "negative", "arithmetic", {"expression": "2+*3"}, "arithmetic-parse-rejected")
+    _add("MGL5-INF-0125", "boundary", "arithmetic", {"expression": "2*3+4"}, "arithmetic-value:10")
+    _add("MGL5-INF-0155", "negative", "arithmetic", {"expression": "(1+2*3"}, "arithmetic-parse-rejected")
+    _add("MGL5-INF-0155", "boundary", "arithmetic", {"expression": "1+2*3"}, "arithmetic-value:7")
+    _add("MGL5-INF-0168", "negative", "arithmetic", {"expression": "2*3+"}, "arithmetic-parse-rejected")
+    _add("MGL5-INF-0168", "boundary", "arithmetic", {"expression": "2+3*4"}, "arithmetic-value:14")
     _add("MGL5-INF-0017", "boundary", "nfd_decompose", {"composed": "a"}, "ascii-nfd")
     _add("MGL5-INF-0018", "boundary", "nfkc_compat", {"text": "A"}, "ascii-nfkc")
     _add("MGL5-INF-0019", "negative", "text_units", {"text": "a"}, "one-unit")
@@ -439,6 +445,14 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         return control_completed and observed["parsed"] == {"n": 1}
     if expect == "unchanged":
         return observed is not None and observed["altered_changes"] is False
+    if expect == "arithmetic-parse-rejected":
+        return control_completed and observed.get("rejected") is True and observed.get("reason") == "invalid expression"
+    if expect.startswith("arithmetic-value:"):
+        try:
+            expected = int(expect.split(":", 1)[1])
+        except ValueError:
+            return False
+        return control_completed and observed.get("rejected") is False and observed.get("value") == expected
     if expect == "finite-not-nan":
         return control_completed and observed.get("is_nan") is False and observed.get("equals_itself") is True and observed.get("ordinary") is True and observed.get("serialization_rejected") is False and observed.get("serialized") == '{"value": 1.0}'
     if expect == "negative-nan-edge":

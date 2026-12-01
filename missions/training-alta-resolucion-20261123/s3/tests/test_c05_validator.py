@@ -478,6 +478,27 @@ def test_functional_c05_gate_requires_all_1000_contractual_operation_passes():
     passed[-1]["execution_status"] = "BLOCKED"
     assert _functional_population_passes(passed) is False
 
+def test_independent_arithmetic_controls_are_separate_and_fail_closed():
+    assert _independent_control_accepts(
+        "arithmetic-parse-rejected", {"rejected": True, "reason": "invalid expression", "expression": "2+*3"}, "EXECUTED"
+    ) is True
+    assert _independent_control_accepts(
+        "arithmetic-parse-rejected", {"rejected": False, "value": 14, "expression": "2+3*4"}, "EXECUTED"
+    ) is False
+    assert _independent_control_accepts(
+        "arithmetic-value:10", {"rejected": False, "value": 10, "expression": "2*3+4"}, "EXECUTED"
+    ) is True
+    assert _independent_control_accepts(
+        "arithmetic-value:7", {"rejected": False, "value": 7, "expression": "1+2*3"}, "EXECUTED"
+    ) is True
+    assert _independent_control_accepts(
+        "arithmetic-value:14", {"rejected": False, "value": 14, "expression": "2+3*4"}, "EXECUTED"
+    ) is True
+    assert _independent_control_accepts(
+        "arithmetic-value:14", {"rejected": False, "value": 10, "expression": "2*3+4"}, "EXECUTED"
+    ) is False
+
+
 def test_independent_ieee_control_oracles_are_separate_and_fail_closed():
     assert _independent_control_accepts(
         "finite-not-nan", {"is_nan": False, "equals_itself": True, "ordinary": True, "serialization_rejected": False, "serialized": '{"value": 1.0}'}, "EXECUTED"

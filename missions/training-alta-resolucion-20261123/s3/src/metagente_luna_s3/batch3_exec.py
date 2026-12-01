@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ipaddress
+import re
 import subprocess
 import sys
 
@@ -73,44 +74,59 @@ def _walk(node: _Node | None, ordered: list[int]) -> None:
 
 
 def _parse(expression: str) -> int:
-    tokens = expression.replace("(", " ( ").replace(")", " ) ").replace("+", " + ").replace("*", " * ").split()
+    tokens = re.findall(r"\d+|[+*()]", expression)
+    if "".join(tokens) != re.sub(r"\s+", "", expression):
+        raise ValueError("unsupported token")
     position = 0
 
     def parse_sum() -> int:
+        nonlocal position
         value = parse_product()
         while position < len(tokens) and tokens[position] == "+":
-            advance()
+            position += 1
             value += parse_product()
         return value
 
     def parse_product() -> int:
+        nonlocal position
         value = parse_atom()
         while position < len(tokens) and tokens[position] == "*":
-            advance()
+            position += 1
             value *= parse_atom()
         return value
 
     def parse_atom() -> int:
         nonlocal position
+        if position >= len(tokens):
+            raise ValueError("missing operand")
         token = tokens[position]
-        position += 1
         if token == "(":
+            position += 1
             value = parse_sum()
+            if position >= len(tokens) or tokens[position] != ")":
+                raise ValueError("unclosed parenthesis")
             position += 1
             return value
+        if not token.isdecimal():
+            raise ValueError("expected integer or parenthesized expression")
+        position += 1
         return int(token)
 
-    def advance() -> None:
-        nonlocal position
-        position += 1
-
-    return parse_sum()
+    value = parse_sum()
+    if position != len(tokens):
+        raise ValueError("unexpected trailing token")
+    return value
 
 
 def arithmetic(expression: str) -> dict:
-    value = _parse(expression)
+    try:
+        value = _parse(expression)
+    except (ValueError, IndexError):
+        observed = {"rejected": True, "reason": "invalid expression", "expression": expression}
+        print("rejected")
+        return observed
     print(value)
-    return {"value": value, "expression": expression}
+    return {"rejected": False, "value": value, "expression": expression}
 
 
 def child_status() -> dict:
