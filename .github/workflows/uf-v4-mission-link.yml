@@ -101,7 +101,8 @@ jobs:
             const owner = context.repo.owner;
             const repo = context.repo.repo;
             const pullHeadRepo = context.payload.pull_request?.head?.repo?.full_name;
-            if (pullHeadRepo && pullHeadRepo !== \`${owner}/${repo}\`) {
+            const expectedRepo = owner + "/" + repo;
+            if (pullHeadRepo && pullHeadRepo !== expectedRepo) {
               core.info("Skipping C05 lease reconciliation for a fork PR; its branch cannot own this repository state.");
               return;
             }
