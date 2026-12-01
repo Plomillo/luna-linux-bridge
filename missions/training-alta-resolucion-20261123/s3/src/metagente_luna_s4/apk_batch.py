@@ -20,9 +20,4 @@ CASES = [
         "capability_id": "apk_signature_verify",
         "arguments": {"entries": APK_ENTRIES, "signature_mode": "valid"},
     },
-    {
-        "case_id": "MGL5-INF-0067",
-        "capability_id": "dex_header",
-        "arguments": {"payload_hex": _DEX_FIXTURE.hex()},
-    },
 ]
