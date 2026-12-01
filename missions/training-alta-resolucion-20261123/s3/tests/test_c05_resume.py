@@ -54,6 +54,30 @@ class C05ResumeTests(unittest.TestCase):
             ledger=[row]+[{"CASE_ID":f"MGL5-INF-{i:04d}","execution_status":"NOT_RUN"} for i in range(2,1001)]
             self.assertEqual(select_reusable_rows(self.plans,self.plans,ledger,evidence_root=root),{})
 
+    def test_historical_report_uses_validator_from_the_artifact_source_revision(self):
+        import sys
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+
+        from metagente_luna_s4.c05_resume import _validate_with_historical_source
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            package = root / "metagente_luna_s4"
+            package.mkdir()
+            for module in ("controls", "independent_validator"):
+                (package / f"{module}.py").write_text("VERSION = 'historical'\\n", encoding="utf-8")
+            (package / "c05_validator.py").write_text(
+                "def validate(rows, evidence_root=None):\\n"
+                "    return {'validator_revision': 'historical', 'rows': len(rows)}\\n",
+                encoding="utf-8",
+            )
+            with patch.dict(sys.modules):
+                with patch.dict(os.environ, {"C05_VALIDATION_PYTHONPATH": directory}):
+                    result = _validate_with_historical_source([{"CASE_ID": "MGL5-INF-0001"}], root)
+        self.assertEqual(result, {"validator_revision": "historical", "rows": 1})
+
     def test_invalidates_all_prior_cases_when_historical_validator_sources_drift(self):
         import os
         import tempfile
