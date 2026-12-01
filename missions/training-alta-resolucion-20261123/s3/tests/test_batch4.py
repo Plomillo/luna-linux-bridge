@@ -1,5 +1,5 @@
 from metagente_luna_s3.batch4_exec import acf_series, confined, cosine_set, pearson, run_operation
-from metagente_luna_s4.batch4 import run_all
+from metagente_luna_s4.batch4 import PAIRS, run_all
 
 
 def test_fourth_batch_meets_the_stated_results():
@@ -78,3 +78,19 @@ def test_cosine_control_expectations_are_adversarial_and_fail_closed():
     assert accepts("cosine-opposite", {"rejected": False, "values": [0.0]}, "EXECUTED") is False
     assert accepts("cosine-orthogonal", {"rejected": True, "values": [0.0]}, "EXECUTED") is False
     assert accepts("cosine-opposite", opposite, "BLOCKED") is False
+
+
+def test_cosine_normal_oracle_rejects_incomplete_or_invalid_payloads():
+    from metagente_luna_s3.batch4_oracle import axis_cosines
+
+    observed = cosine_set(PAIRS)
+    assert axis_cosines({"pairs": PAIRS}, observed)["ok"] is True
+    assert axis_cosines(
+        {"pairs": PAIRS}, {"rejected": False, "values": [1.0, 0.0]}
+    )["ok"] is False
+    assert axis_cosines(
+        {"pairs": PAIRS}, {"rejected": True, "values": [1.0, 0.0, -1.0]}
+    )["ok"] is False
+    assert axis_cosines(
+        {"pairs": PAIRS}, {"rejected": False, "values": [1.0, True, -1.0]}
+    )["ok"] is False
