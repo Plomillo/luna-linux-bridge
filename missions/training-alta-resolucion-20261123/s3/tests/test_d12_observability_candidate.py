@@ -55,13 +55,16 @@ def test_d12_simulation_candidates_do_not_promote_unmaterialized_cases():
         case_id = f"MGL5-INF-{number:04d}"
         row = by_id[case_id]
         assert row["source_defined"] is True
-        if number in {555, 561}:
-            expected_capability = "increment" if number == 555 else "request_log"
+        if 551 <= number <= 560:
             assert row["normal_spec_defined"] is True
-            assert row["normal_capability"] == expected_capability
+            assert row["normal_capability"] == "d12_observability_runtime"
             assert row["ready_for_execution"] is True
             assert row["negative_control_defined"] is True
             assert row["boundary_control_defined"] is True
+        elif number == 561:
+            assert row["normal_spec_defined"] is True
+            assert row["normal_capability"] == "request_log"
+            assert row["ready_for_execution"] is True
         else:
             assert row["normal_spec_defined"] is False
             assert row["ready_for_execution"] is False
@@ -74,8 +77,8 @@ def test_d12_simulation_candidates_do_not_promote_unmaterialized_cases():
     assert summary["counts"]["source_defined"] == 1000
     assert summary["counts"]["ready_for_execution"] + summary["counts"]["blocked"] == 1000
     assert summary["certification"] == "NOT_PASSED"
-    assert summary["counts"]["ready_for_execution"] == 501
-    assert summary["counts"]["blocked"] == 499
+    assert summary["counts"]["ready_for_execution"] == 510
+    assert summary["counts"]["blocked"] == 490
 
 
 def test_d12_probe_rejects_unbound_case_ids_variants_and_seed_mismatch():
