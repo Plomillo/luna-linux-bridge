@@ -61,6 +61,7 @@ jobs:
               throw new Error("Historical C05 artifact identity/digest/retention mismatch");
             }
       - name: Download exact historical C05 artifact
+        id: download_historical
         if: steps.required.outputs.required == 'true'
         uses: actions/download-artifact@v4
         with:
@@ -68,6 +69,19 @@ jobs:
           run-id: 46523281622
           github-token: ${{ github.token }}
           path: reports/previous-run
+      - name: Resolve historical artifact root without assuming ZIP layout
+        id: artifact_root
+        if: steps.required.outputs.required == 'true'
+        run: |
+          set -Eeuo pipefail
+          mapfile -t matches < <(find reports/previous-run -type f -name C05_EXECUTABLE_PLANS.jsonl -print)
+          test "${#matches[@]}" -eq 1
+          root="$(dirname "${matches[0]}")"
+          for item in C05_EXECUTABLE_PLANS.jsonl C05_POPULATION_LEDGER.jsonl C05_POPULATION_REPORT.json C05_POPULATION_EVIDENCE C05_SEED_0254_EVIDENCE/run-summary.json; do
+            test -e "$root/$item" || { echo "C05_ARTIFACT_LAYOUT_INCOMPLETE=$item"; exit 1; }
+          done
+          echo "path=$root" >> "$GITHUB_OUTPUT"
+          echo "Historical artifact root: $root" >> "$GITHUB_STEP_SUMMARY"
       - name: Rebuild current source-grounded plans for comparison
         if: steps.required.outputs.required == 'true'
         env:
