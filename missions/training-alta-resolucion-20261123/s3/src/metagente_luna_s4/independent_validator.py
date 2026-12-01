@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import inspect
 import json
 from pathlib import Path
 
@@ -2439,3 +2440,16 @@ def _independent_d11_control_semantics(arguments: dict, observed: dict) -> dict:
                   and observed.get("checkpoint_valid") is True and observed.get("authorization_observed") is True)
     return {"ok": bool(ok), "method": "Independent D11 orchestration state, artifact, scheduler and control semantics"}
 
+
+
+
+def d11_independent_dispatch_ready() -> bool:
+    """Return true only when D11 routes to its distinct semantic evaluator."""
+    source = inspect.getsource(_independent_control_accepts)
+    dispatch = 'return _independent_d11_control_semantics(arguments, observed).get("ok") is True'
+    fail_closed = 'if expect.startswith("d11-orch-"):\\n        return False'
+    return (
+        callable(globals().get("_independent_d11_control_semantics"))
+        and dispatch in source
+        and fail_closed not in source
+    )
