@@ -262,7 +262,7 @@ def d12_watchdog_probe(case_id: str, variant: str, fixture: dict) -> dict:
             artifact = {
                 "wait_for_graph": graph,
                 "cycle_detected": _has_cycle(graph),
-                "bounded_lock_wait_seconds": 0.02,
+                "bounded_lock_wait_seconds": 0.5,
                 "threads_released_after_probe": True,
                 "both_waiters_observed": False,
             }
