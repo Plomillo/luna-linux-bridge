@@ -1024,7 +1024,7 @@ for _number in range(751, 761):
     EXECUTORS[_capability_id] = getattr(d16_eval_exec, f"d16_{_number:04d}")
     ORACLES[_oracle_id] = getattr(d16_eval_oracle, f"d16_{_number:04d}_oracle")
 
-_D16_V4_PENDING = (761, 762, 774, 775, 776, 777, 778, 779, 780, 781, 782, 783, 784, 785, 786, 787, 788, 789, 790, 791, 792, 793, 794, 795, 796, 797, 798, 799, 800)
+_D16_V4_PENDING = (761, 762, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779, 780, 781, 782, 783, 784, 785, 786, 787, 788, 789, 790, 791, 792, 793, 794, 795, 796, 797, 798, 799, 800)
 for _number in _D16_V4_PENDING:
     _capability_id = f"d16_eval_{_number:04d}"
     _oracle_id = f"{_capability_id}_independent"
