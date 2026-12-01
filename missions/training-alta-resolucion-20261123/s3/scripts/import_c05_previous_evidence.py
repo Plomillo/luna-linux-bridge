@@ -25,7 +25,7 @@ def main():
         current_plans=current,batch_new_executions=a.batch_new_executions)
     if a.verify_report:
         expected=json.loads(a.verify_report.read_text(encoding="utf-8"))
-        verify_artifact_report(a.artifact_root,expected)
+        verify_artifact_report(a.artifact_root,expected,current_plans=current)
         for key in ("source_run_id","artifact_id","artifact_name","artifact_digest","source_head_sha",
                     "ledger_sha256","plans_sha256","population_report_sha256","population_evidence_tree_sha256",
                     "reusable_pass_count","seed"):
