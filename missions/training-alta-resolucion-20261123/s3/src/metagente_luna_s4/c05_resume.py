@@ -1,6 +1,8 @@
 """Fail-closed reuse of previously executed C05 cases; never replays validated RUN_IDs."""
 from __future__ import annotations
-import hashlib, json
+
+import hashlib
+import json
 from pathlib import Path
 from .c05_validator import EXPECTED, _validate_repetition, validate
 
@@ -17,7 +19,7 @@ def read_jsonl(path: Path) -> list[dict]:
     for number,line in enumerate(path.read_text(encoding="utf-8").splitlines(),1):
         if not line.strip(): continue
         value=json.loads(line)
-        if not isinstance(value,dict): raise ValueError(f"{path}:{number}: expected object")
+        if not isinstance(value,dict): raise TypeError(f"{path}:{number}: expected object")
         rows.append(value)
     return rows
 
@@ -49,7 +51,7 @@ def validate_seed_evidence(seed_root: Path) -> dict:
         if item.get("kind")!=kind: raise ValueError("historical seed run order/kind mismatch")
         record=item.get("result",{})
         persisted=record.get("persisted_evidence")
-        if not isinstance(persisted,dict): raise ValueError("seed run lacks persisted byte evidence")
+        if not isinstance(persisted,dict): raise TypeError("seed run lacks persisted byte evidence")
         rep=dict(persisted); rep["kind"]=kind
         errors=_validate_repetition(rep,seed_root,"MGL5-INF-0254")
         if errors: raise ValueError("seed evidence rejected: "+",".join(errors))
