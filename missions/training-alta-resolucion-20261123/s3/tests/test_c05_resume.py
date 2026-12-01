@@ -2,6 +2,7 @@ import unittest
 
 from metagente_luna_s4.c05_resume import select_reusable_rows
 
+
 class C05ResumeTests(unittest.TestCase):
     def setUp(self):
         self.plans=[{"CASE_ID":"MGL5-INF-0001","normal":{"capability_id":"a","arguments":{}},
