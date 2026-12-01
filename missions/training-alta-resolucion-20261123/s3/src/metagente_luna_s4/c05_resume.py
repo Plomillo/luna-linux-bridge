@@ -94,30 +94,52 @@ def select_reusable_rows(current_plans: list[dict], previous_plans: list[dict], 
                 "prior_sha256":hashlib.sha256(canonical(plan)).hexdigest(),
                 "current_sha256":hashlib.sha256(canonical(current[case_id])).hexdigest()},sort_keys=True))
     reused={}
+    invalid_reasons={}
+    def invalidate(case_id,reason):
+        invalid_reasons.setdefault(case_id,set()).add(reason)
     for case_id,row in ledger.items():
         status=row.get("execution_status")
         if status=="NOT_RUN":
             if case_id in old: raise ValueError("previous executable plan was not executed: "+case_id)
             continue
-        if status!="PASS" or row.get("contract_status")!="PASS":
-            raise ValueError("previous execution is not a reusable contractual PASS: "+case_id)
         if case_id not in old: raise ValueError("ledger contains execution without matching prior plan: "+case_id)
-        if len(row.get("repetitions",[]))!=3 or len(row.get("controls",[]))!=2:
-            raise ValueError("previous PASS lacks 3 NORMAL + NEGATIVE + BOUNDARY runs: "+case_id)
-        runs=row["repetitions"]+row["controls"]
+        if case_id in changed_plans:
+            invalidate(case_id,"PLAN_CHANGED")
+        if status!="PASS" or row.get("contract_status")!="PASS":
+            invalidate(case_id,"PRIOR_EXECUTION_NOT_PASS")
+            continue
+        repetitions=row.get("repetitions",[])
+        controls=row.get("controls",[])
+        if len(repetitions)!=3 or len(controls)!=2:
+            invalidate(case_id,"RUN_COUNT_MISMATCH")
+            continue
+        runs=repetitions+controls
         run_ids=[x.get("run_id") for x in runs]
         if len(set(run_ids))!=5 or any(not isinstance(x,str) or not x for x in run_ids):
-            raise ValueError("previous PASS has missing/duplicate RUN_IDs: "+case_id)
+            invalidate(case_id,"RUN_ID_INVALID")
+            continue
         if any(x.get("execution_status")!="PASS" for x in runs):
-            raise ValueError("previous PASS contains a non-PASS repetition/control: "+case_id)
+            invalidate(case_id,"SUBRUN_NOT_PASS")
+            continue
         if row.get("independent_validation",{}).get("status")!="PASS":
-            raise ValueError("previous PASS lacks independent validation: "+case_id)
-        if row.get("contract_evaluation",{}).get("normal_repetitions_pass") is not True or row.get("contract_evaluation",{}).get("controls_pass") is not True:
-            raise ValueError("previous PASS lacks complete contract evaluation: "+case_id)
+            invalidate(case_id,"INDEPENDENT_VALIDATION_MISSING")
+            continue
+        evaluation=row.get("contract_evaluation",{})
+        if evaluation.get("normal_repetitions_pass") is not True or evaluation.get("controls_pass") is not True:
+            invalidate(case_id,"CONTRACT_EVALUATION_INCOMPLETE")
+            continue
         if case_id not in changed_plans:
             reused[case_id]=row
-    if set(reused)!=(set(old)-changed_plans):
-        raise ValueError("previous executable plan set and authentic reusable PASS ledger set differ")
+    if set(reused)!=(set(old)-set(invalid_reasons)):
+        raise ValueError("previous executable plan set and reusable PASS ledger set differ")
+    reason_counts={}
+    for reasons in invalid_reasons.values():
+        for reason in reasons: reason_counts[reason]=reason_counts.get(reason,0)+1
+    print("C05_PRIOR_EVIDENCE_REUSE_PARTITION="+json.dumps({
+        "previous_plans":len(old),"reusable":len(reused),"reexecution_required":len(invalid_reasons),
+        "reason_counts":reason_counts,
+        "invalidated_case_ids_sha256":hashlib.sha256("\\n".join(sorted(invalid_reasons)).encode()).hexdigest()
+    },sort_keys=True))
     return reused
 
 def validate_previous_population(current_plans: list[dict], previous_plans: list[dict], previous_rows: list[dict],
