@@ -93,7 +93,7 @@ FIXTURES = {
     },
     "MGL5-INF-0413": {
         "normal": {"seed": 413, "vector": [0.1,0.2,0.3]},
-        "negative": {"seed": 413, "vector": [0.1,float("nan"),0.3]},
+        "negative": {"seed": 413, "vector": [0.1,"NaN",0.3]},
         "boundary": {"seed": 413, "vector": [0.0,0.0,0.0]},
     },
     "MGL5-INF-0414": {
