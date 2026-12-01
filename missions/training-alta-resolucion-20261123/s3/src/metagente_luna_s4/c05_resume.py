@@ -24,6 +24,28 @@ def read_jsonl(path: Path) -> list[dict]:
         rows.append(value)
     return rows
 
+def current_module_sha256(module_name: str) -> str | None:
+    """Resolve a persisted Python module identity to the current source bytes."""
+    if not isinstance(module_name, str) or not module_name or any(
+        not part.isidentifier() for part in module_name.split(".")
+    ):
+        return None
+    source_root = Path(__file__).resolve().parents[2] / "src"
+    source_path = source_root.joinpath(*module_name.split(".")).with_suffix(".py")
+    if not source_path.is_file():
+        return None
+    return sha256_file(source_path)
+
+def _walk_module_provenance(value):
+    if isinstance(value, dict):
+        if "producer_module" in value or "oracle_module" in value:
+            yield value
+        for child in value.values():
+            yield from _walk_module_provenance(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _walk_module_provenance(child)
+
 def canonical(value: dict) -> bytes:
     return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode("utf-8")
 
@@ -114,6 +136,18 @@ def select_reusable_rows(current_plans: list[dict], previous_plans: list[dict], 
             invalidate(case_id,"RUN_COUNT_MISMATCH")
             continue
         runs=repetitions+controls
+        for run in runs:
+            for provenance in _walk_module_provenance(run):
+                for module_key, digest_key, reason in (
+                    ("producer_module", "producer_source_sha256", "PRODUCER_SOURCE_CHANGED"),
+                    ("oracle_module", "oracle_source_sha256", "ORACLE_SOURCE_CHANGED"),
+                ):
+                    module_name=provenance.get(module_key)
+                    recorded_digest=provenance.get(digest_key)
+                    if isinstance(module_name,str) and isinstance(recorded_digest,str):
+                        current_digest=current_module_sha256(module_name)
+                        if current_digest is None or current_digest != recorded_digest:
+                            invalidate(case_id,reason)
         run_ids=[x.get("run_id") for x in runs]
         if len(set(run_ids))!=5 or any(not isinstance(x,str) or not x for x in run_ids):
             invalidate(case_id,"RUN_ID_INVALID")
@@ -150,13 +184,25 @@ def validate_previous_population(current_plans: list[dict], previous_plans: list
             raise ValueError("historical report disagrees with byte-recomputed evidence: "+key)
     if recomputed["c05_passed"] is not False or recomputed["c05_status"]!="NOT_PASSED":
         raise ValueError("historical partial evidence must remain explicitly non-certifying")
-    if recomputed["authentic_results"]!=len(previous_plans) or recomputed["not_run"]!=1000-len(previous_plans):
-        raise ValueError("historical executable-plan/result population mismatch")
+    if recomputed["not_run"]!=1000-len(previous_plans):
+        raise ValueError("historical executable-plan/NOT_RUN population mismatch")
     outcomes=recomputed["execution_outcomes"]
-    if outcomes.get("PASS")!=len(previous_plans) or any(outcomes.get(k,0) for k in ("FAIL","BLOCKED","INCONCLUSIVE")):
-        raise ValueError("historical artifact contains non-PASS executed outcomes")
-    if len(recomputed["rejected"])!=recomputed["not_run"] or any(x.get("reasons")!=["case-not-executed"] for x in recomputed["rejected"]):
+    executed_count=sum(outcomes.get(k,0) for k in ("PASS","FAIL","BLOCKED","INCONCLUSIVE"))
+    if executed_count!=len(previous_plans):
+        raise ValueError("historical ledger does not account for every compiled executable plan")
+    previous_ids={row["CASE_ID"] for row in previous_plans}
+    ledger_by_id={row["CASE_ID"]:row for row in previous_rows}
+    not_run_ids={case_id for case_id,row in ledger_by_id.items() if row.get("execution_status")=="NOT_RUN"}
+    if not_run_ids != (set(EXPECTED)-previous_ids):
+        raise ValueError("historical NOT_RUN population does not exactly match unplanned cases")
+    rejected_by_id={item["case_id"]:item["reasons"] for item in recomputed["rejected"]}
+    if any(rejected_by_id.get(case_id)!=["case-not-executed"] for case_id in not_run_ids):
         raise ValueError("historical NOT_RUN cases do not have exact source-bound blocker status")
+    executed_rejected=set(rejected_by_id)-not_run_ids
+    for case_id in executed_rejected:
+        row=ledger_by_id.get(case_id,{})
+        if row.get("execution_status")=="PASS" and row.get("contract_status")=="PASS":
+            raise ValueError("historical artifact contains a claimed PASS with rejected evidence: "+case_id)
     reusable=select_reusable_rows(current_plans,previous_plans,previous_rows)
     return reusable,recomputed
 
