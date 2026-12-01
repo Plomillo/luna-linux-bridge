@@ -215,8 +215,8 @@ def _git_extended_oracle(arguments: dict, observed: dict) -> dict:
             expected_length = 3
             ok = (observed.get("rebase_exit_code") == 0 and observed.get("branch") == "feature"
                   and observed.get("main_is_ancestor") is True and len(graph) == expected_length
-                  and bool(graph) and graph[0][0] == observed.get("feature_new_oid")
-                  and graph[0][1] == observed.get("main_oid")
+                  and len(graph) >= 2 and graph[0][0] == observed.get("feature_new_oid")
+                  and graph[1][1] == observed.get("main_oid")
                   and observed.get("feature_new_oid") != observed.get("feature_old_oid")
                   and observed.get("worktree_clean") is True)
         return {"ok": bool(ok), "method": "Git rewritten parent chain anchored on the exact new main commit"}
@@ -303,9 +303,10 @@ def _git_extended_oracle(arguments: dict, observed: dict) -> dict:
 
     if case_id == "MGL5-INF-0465":
         if variant == "negative":
-            ok = (observed.get("bisect_start_exit_code", 0) != 0
+            ok = (observed.get("bisect_start_exit_code") == 0
+                  and observed.get("bisect_invalid_bad_exit_code", 0) != 0
                   and observed.get("bisect_run_exit_code") is None and observed.get("bisect_head") is None
-                  and observed.get("bisect_reset_exit_code") is None
+                  and observed.get("bisect_reset_exit_code") == 0
                   and observed.get("head_after_reset") == observed.get("commits", [None])[-1]
                   and observed.get("worktree_clean") is True)
         else:
