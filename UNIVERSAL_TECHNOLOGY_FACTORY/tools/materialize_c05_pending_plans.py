@@ -1,6 +1,7 @@
-"""Source-bound C05 plan-draft materializer using UF M01/M02 and M03 preflight.
+"""Persist mandatory source-bound C05 implementation work orders using UF M01/M02 and M03.
 
-Outputs drafts only: no C05 execution, no executable-plan promotion, no certification.
+Every source case in the pending partition is an obligation, not an optional candidate. This
+records the work order without falsely promoting it to an executable plan, execution, or certification.
 """
 from __future__ import annotations
 import argparse, hashlib, json, re, sys
@@ -13,7 +14,7 @@ sys.path.insert(0,str(UF_ROOT))
 from runtime.engine_execution import execute_engine
 
 MISSION="UF-PROJ-9026"
-AUTH={"approved":True,"mission_id":MISSION,"engine_ids":["M01","M02","M03"],"authorization_id":"UF-C05-DRAFT-ONLY-20261130"}
+AUTH={"approved":True,"mission_id":MISSION,"engine_ids":["M01","M02","M03"],"authorization_id":"UF-C05-MANDATORY-WORK-ORDER-20261201"}
 TRAINING={"dimension":16,"window":2,"epochs":2,"min_count":1,"negative_samples":1,"learning_rate":0.025,"seed":42}
 THRESHOLDS={"min_similarity":0.1,"min_margin":0.03}
 
@@ -84,7 +85,7 @@ def build_m02_payload(ident,fields,classification):
       "operation":"BUILD_PLAN","objective":objective,
       "constraints":[
         "Exact C05 source excerpt and hashes are normative; preserve identifiers and acceptance wording.",
-        "This is a planning draft only; it does not authorize C05 execution or certification.",
+        "This record is a mandatory C05 implementation obligation, not an optional draft; it does not falsely claim an executable plan, C05 execution, or certification.",
         "Do not invent fixture literals, negative-control values, boundary thresholds, or external approvals.",
         "Do not compile before a specialized C05 executor, both controls, and an independent oracle are registered."
       ],
@@ -99,7 +100,7 @@ def build_m02_payload(ident,fields,classification):
       "verification_methods":["C05 compiler, three NORMAL runs, NEGATIVE and BOUNDARY controls, independent oracle, and SHA-256 readback."],
       "dependencies":["Specialized C05 executor","Negative-control implementation","Boundary-control implementation","Independent validator and provenance ledger"],
       "risks":["M01 classification may be ambiguous or out of vocabulary; source remains authoritative.","Source may omit fixture literals or boundary parameters; recover them before compilation.","Some operations may require a legitimate external actor or authority."],
-      "milestones":["M01 interpretation","M02 draft","M03 dependency preflight","Specialized executor","Negative and boundary controls","C05 compilation and execution","Independent validation"]
+      "milestones":["M01 interpretation","M02 mandatory implementation work order","M03 dependency preflight","Specialized executor","Negative and boundary controls","C05 compilation and execution","Independent validation"]
     }
 def m03_preflight(model_b64,model_sha):
     components=[
@@ -160,7 +161,7 @@ def main():
             "pending_source_case_count":len(pending_ids),
             "candidate_count":len(pending_ids),
             "certification_status":"NOT_CERTIFIED",
-            "terminal_state":"DRAFTS_MATERIALIZED_PENDING_SPECIALIZED_EXECUTORS_CONTROLS_AND_C05_COMPILATION"
+            "terminal_state":"MANDATORY_WORK_ORDERS_PERSISTED_PENDING_EXECUTABLE_PLANS_CONTROLS_AND_C05_COMPILATION"
         }
         mismatches=[key for key,value in expected_summary.items() if existing_summary.get(key)!=value]
         if mismatches: raise ValueError("APPEND_ONLY_EXISTING_SUMMARY_MISMATCH:"+",".join(mismatches))
@@ -216,15 +217,15 @@ def main():
                 candidate["m01"]={"classification_status":status,"intent":intent,"family":family,"planning_objective":classification.get("planning_objective"),"planning_deliverable":classification.get("planning_deliverable"),"known_token_count":classification.get("known_token_count"),"out_of_vocabulary_ratio":classification.get("out_of_vocabulary_ratio"),"encoder_artifact_sha256":classification.get("encoder_artifact_sha256"),"receipt_sha256":m01["receipt_sha256"]}
                 domains[fields.get("domain") or "UNPARSED"]+=1; families[family.get("selected_category") or "UNCLASSIFIED"]+=1; counts["M01_"+status]+=1
                 m02=execute_engine("M02",MISSION,build_m02_payload(ident,fields,classification),AUTH); plan=m02["result"]
-                if plan.get("execution_authorized") is not False: raise RuntimeError("M02 draft unexpectedly authorized product execution")
+                if plan.get("execution_authorized") is not False: raise RuntimeError("M02 work order unexpectedly authorized product execution")
                 plan_sha=plan.get("plan_sha256")
                 if not isinstance(plan_sha,str) or len(plan_sha)!=64: raise RuntimeError("M02 did not return a valid plan SHA-256")
                 candidate["m02_plan"]={"plan_sha256":plan_sha,"receipt_sha256":m02["receipt_sha256"],"plan_status":plan.get("plan_status"),"plan_completeness":plan.get("plan_completeness"),"execution_authorized":False,"plan":plan}
-                if fields["missing_fields"]: candidate["status"]="DRAFT_PENDING_SOURCE_FIELD_RECOVERY"
-                elif status=="CLASSIFIED": candidate["status"]="DRAFT_COMPLETE_PENDING_SPECIALIZED_EXECUTOR_AND_CONTROLS"
-                else: candidate["status"]="DRAFT_COMPLETE_PENDING_M01_CLASSIFICATION_REVIEW_AND_SPECIALIZED_EXECUTOR"
+                if fields["missing_fields"]: candidate["status"]="MANDATORY_IMPLEMENTATION_REQUIRED_SOURCE_FIELD_RECOVERY"
+                elif status=="CLASSIFIED": candidate["status"]="MANDATORY_IMPLEMENTATION_REQUIRED_SPECIALIZED_EXECUTOR_AND_CONTROLS"
+                else: candidate["status"]="MANDATORY_IMPLEMENTATION_REQUIRED_M01_ROUTING_REVIEW_AND_SPECIALIZED_EXECUTOR"
             except Exception as exc:
-                candidate["status"]="M01_OR_M02_DRAFT_FAILED"; candidate["error"]={"type":type(exc).__name__,"message":str(exc)[:1000]}
+                candidate["status"]="MANDATORY_WORK_ORDER_GENERATION_FAILED"; candidate["error"]={"type":type(exc).__name__,"message":str(exc)[:1000]}
             counts[candidate["status"]]+=1
             candidate["candidate_sha256"]=hashlib.sha256(canonical(candidate).encode("utf-8")).hexdigest()
             handle.write(canonical(candidate)+"\n")
