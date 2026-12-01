@@ -59,37 +59,45 @@ def d13_science_oracle(arguments: dict, observed: dict) -> dict:
 
     ok = False
     if number == 641:
-        steps = 100 if variant == "boundary" else 2000
-        expected = _reference_lorenz((1.0, 1.0, 1.0), 0.001, steps)
-        actual = artifact.get("final_state")
-        ok = (
-            artifact.get("initial") == [1.0, 1.0, 1.0]
-            and artifact.get("step") == 0.001
-            and artifact.get("steps") == steps
-            and isinstance(actual, list) and len(actual) == 3
-            and all(math.isfinite(value) for value in actual)
-            and all(math.isclose(actual[i], expected[i], rel_tol=1e-12, abs_tol=1e-12) for i in range(3))
-            and artifact.get("finite") is True
-            and artifact.get("sensitivity_context_recorded") is True
-        )
+        if variant == "negative":
+            ok = artifact.get("input_rejected") is True and artifact.get("rejection_reason") == "STEP_MUST_BE_POSITIVE" and artifact.get("step") == -0.001 and artifact.get("final_state") is None
+        else:
+            steps = 100 if variant == "boundary" else 2000
+            expected = _reference_lorenz((1.0, 1.0, 1.0), 0.001, steps)
+            actual = artifact.get("final_state")
+            ok = (
+                artifact.get("input_rejected") is False
+                and artifact.get("initial") == [1.0, 1.0, 1.0]
+                and artifact.get("step") == 0.001
+                and artifact.get("steps") == steps
+                and isinstance(actual, list) and len(actual) == 3
+                and all(math.isfinite(value) for value in actual)
+                and all(math.isclose(actual[i], expected[i], rel_tol=1e-12, abs_tol=1e-12) for i in range(3))
+                and artifact.get("finite") is True
+                and artifact.get("sensitivity_context_recorded") is True
+            )
     elif number == 642:
-        steps, dt = 6000, 0.005
-        initial_delta = 0.0 if variant == "boundary" else 1e-8
-        base = _reference_lorenz((1.0, 1.0, 1.0), dt, steps)
-        perturbed = _reference_lorenz((1.0 + initial_delta, 1.0, 1.0), dt, steps)
-        expected_distance = math.dist(base, perturbed)
-        distance = artifact.get("final_distance")
-        ok = (
-            artifact.get("steps") == steps
-            and artifact.get("step") == dt
-            and artifact.get("initial_perturbation") == initial_delta
-            and all(math.isclose(artifact.get("base_final", [math.nan] * 3)[i], base[i], rel_tol=1e-12, abs_tol=1e-12) for i in range(3))
-            and all(math.isclose(artifact.get("perturbed_final", [math.nan] * 3)[i], perturbed[i], rel_tol=1e-12, abs_tol=1e-12) for i in range(3))
-            and isinstance(distance, (int, float))
-            and math.isclose(distance, expected_distance, rel_tol=1e-12, abs_tol=1e-12)
-            and artifact.get("sensitivity_observed") is (distance > initial_delta * 2 if initial_delta else distance == 0.0)
-            and artifact.get("numerical_error_not_conflated") is True
-        )
+        if variant == "negative":
+            ok = artifact.get("input_rejected") is True and artifact.get("rejection_reason") == "STEP_MUST_BE_POSITIVE" and artifact.get("step") == -0.005
+        else:
+            steps, dt = 6000, 0.005
+            initial_delta = 0.0 if variant == "boundary" else 1e-8
+            base = _reference_lorenz((1.0, 1.0, 1.0), dt, steps)
+            perturbed = _reference_lorenz((1.0 + initial_delta, 1.0, 1.0), dt, steps)
+            expected_distance = math.dist(base, perturbed)
+            distance = artifact.get("final_distance")
+            ok = (
+                artifact.get("input_rejected") is False
+                and artifact.get("steps") == steps
+                and artifact.get("step") == dt
+                and artifact.get("initial_perturbation") == initial_delta
+                and all(math.isclose(artifact.get("base_final", [math.nan] * 3)[i], base[i], rel_tol=1e-12, abs_tol=1e-12) for i in range(3))
+                and all(math.isclose(artifact.get("perturbed_final", [math.nan] * 3)[i], perturbed[i], rel_tol=1e-12, abs_tol=1e-12) for i in range(3))
+                and isinstance(distance, (int, float))
+                and math.isclose(distance, expected_distance, rel_tol=1e-12, abs_tol=1e-12)
+                and artifact.get("sensitivity_observed") is (distance > initial_delta * 2 if initial_delta else distance == 0.0)
+                and artifact.get("numerical_error_not_conflated") is True
+            )
     elif number == 643:
         initial = [0.0, 0.0] if variant == "boundary" else [8.0, -6.0]
         rate = 1.1 if variant == "negative" else 0.25
@@ -141,7 +149,7 @@ def d13_science_oracle(arguments: dict, observed: dict) -> dict:
                 and all(math.isclose(artifact["relative_errors"][i], errors[i], rel_tol=1e-9, abs_tol=1e-12) for i in range(2))
                 and artifact.get("max_relative_error") == max(errors)
                 and artifact.get("within_tolerance") is (max(errors) <= 1e-7)
-                and max(errors) <= 1e-7
+                and (max(errors) > 1e-7 if variant == "negative" else max(errors) <= 1e-7)
             )
     elif number == 646:
         analytic = artifact.get("analytic_gradient", [])
@@ -154,7 +162,7 @@ def d13_science_oracle(arguments: dict, observed: dict) -> dict:
                 and all(math.isclose(artifact["relative_errors"][i], errors[i], rel_tol=1e-8, abs_tol=1e-12) for i in range(4))
                 and artifact.get("max_relative_error") == max(errors)
                 and artifact.get("within_tolerance") is (max(errors) <= 1e-7)
-                and max(errors) <= 1e-7
+                and (max(errors) > 1e-7 if variant == "negative" else max(errors) <= 1e-7)
             )
     elif number == 647:
         steps = 1 if variant == "boundary" else 100
@@ -173,8 +181,9 @@ def d13_science_oracle(arguments: dict, observed: dict) -> dict:
             and all(math.isclose(artifact.get("final_state", [math.nan] * 3)[i], state[i], rel_tol=1e-12, abs_tol=1e-12) for i in range(3))
             and math.isclose(artifact.get("final_mass", math.nan), 100.0, abs_tol=1e-10)
             and math.isclose(artifact.get("max_mass_drift", math.nan), max(abs(value - 100.0) for value in totals), abs_tol=1e-12)
-            and artifact.get("closed_system") is True
-            and artifact.get("max_mass_drift", 1.0) <= 1e-10
+            and artifact.get("mass_violation_detected") is (variant == "negative")
+            and artifact.get("closed_system") is (variant != "negative")
+            and (artifact.get("max_mass_drift", 0.0) > 1e-10 if variant == "negative" else artifact.get("max_mass_drift", 1.0) <= 1e-10)
         )
     elif number == 648:
         step = 0.0 if variant == "boundary" else 0.5 if variant == "negative" else 0.05
@@ -201,7 +210,8 @@ def d13_science_oracle(arguments: dict, observed: dict) -> dict:
         )
     elif number == 649:
         seed = 0 if variant == "boundary" else number if variant == "normal" else number + 1
-        first_rng, second_rng, other_rng = random.Random(seed), random.Random(seed), random.Random(seed + 1)
+        second_seed = seed + 1 if variant == "negative" else seed
+        first_rng, second_rng, other_rng = random.Random(seed), random.Random(second_seed), random.Random(seed + 1)
         first = [first_rng.random() for _ in range(100)]
         second = [second_rng.random() for _ in range(100)]
         other = [other_rng.random() for _ in range(100)]
