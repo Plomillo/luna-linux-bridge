@@ -112,6 +112,8 @@ def _validate_repetition(rep: dict, evidence_root: Path, case_id: str) -> list[s
         errors.append("executor-version-missing")
     if not isinstance(rep.get("machinery"), str) or not rep["machinery"] or rep["machinery"] == "UNDECLARED":
         errors.append("machinery-missing")
+    elif rep["machinery"] != "DOCKER_RESTRICTED_CONTAINER":
+        errors.append("machinery-not-restricted-docker")
     started = rep.get("started")
     ended = rep.get("ended")
     if not isinstance(started, (int, float)) or isinstance(started, bool):
