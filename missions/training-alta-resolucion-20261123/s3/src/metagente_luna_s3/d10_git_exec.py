@@ -568,7 +568,9 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 commit(f"bisect_{index}", f"bisect state {index}")
                 commits.append(head())
             if variant == "negative":
-                run("bisect_start", "bisect", "start", "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef", commits[1], check=False)
+                run("bisect_start", "bisect", "start")
+                run("bisect_invalid_bad", "bisect", "bad", "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef", check=False)
+                run("bisect_reset", "bisect", "reset", check=False)
                 bisect_run_exit = None
                 bisect_head = None
                 bisect_log = ""
@@ -584,6 +586,7 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 "commits": commits, "first_bad_expected": first_bad, "bisect_head": bisect_head,
                 "bisect_run_exit_code": bisect_run_exit, "bisect_log": bisect_log,
                 "bisect_start_exit_code": commands["bisect_start"]["exit_code"],
+                "bisect_invalid_bad_exit_code": commands.get("bisect_invalid_bad", {}).get("exit_code"),
                 "bisect_reset_exit_code": commands.get("bisect_reset", {}).get("exit_code"),
                 "head_after_reset": head(), "worktree_clean": status() == "", "status_porcelain": status(),
             })
@@ -628,6 +631,8 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
             private_key.write_bytes(signing_key.private_bytes(Encoding.PEM, PrivateFormat.OpenSSH, NoEncryption()))
             os.chmod(private_key, 0o600)
             public_key = signing_key.public_key().public_bytes(Encoding.OpenSSH, PublicFormat.OpenSSH).decode() + " C05 fixture"
+            public_key_path = root / "signing_key.pub"
+            public_key_path.write_text(public_key + "\n", encoding="utf-8")
             allowed = root / "allowed_signers"
             allowed.write_text(f'{email} namespaces="git" {public_key}\n', encoding="utf-8")
             run("sign_format", "config", "gpg.format", "ssh")
@@ -643,7 +648,7 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 "signer_email": email, "signature_valid": commands["verify_signed_commit"]["exit_code"] == 0,
                 "verify_exit_code": commands["verify_signed_commit"]["exit_code"],
                 "head_oid": head(), "commit_signature_present": "gpgsig" in run("signed_object", "cat-file", "-p", "HEAD").decode(errors="replace"),
-                "public_key_sha256": hashlib.sha256((root / "signing_key.pub").read_bytes()).hexdigest(),
+                "public_key_sha256": hashlib.sha256(public_key_path.read_bytes()).hexdigest(),
                 "allowed_signers_sha256": hashlib.sha256(allowed.read_bytes()).hexdigest(),
                 "worktree_clean": status() == "", "status_porcelain": status(),
             })
@@ -684,9 +689,9 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
             pattern = "*.tmp\n" if variant == "boundary" else ("# deliberately no log ignore\n" if variant == "negative" else "*.log\n")
             write(".gitignore", pattern.encode())
             ignored_name = "ignored.tmp" if variant == "boundary" else "ignored.log"
-            write(ignored_name, b"ignored candidate\n")
             run("stage_ignore", "add", ".gitignore")
             commit("ignore", "add ignore rule")
+            write(ignored_name, b"ignored candidate\n")
             write("tracked.log", b"tracked changed after ignore\n")
             run("check_ignored", "check-ignore", "-q", ignored_name, check=False)
             run("check_tracked", "ls-files", "--error-unmatch", "tracked.log", check=False)
@@ -809,6 +814,8 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
 
         elif case_id == "MGL5-INF-0473":
             configure()
+            write("README.md", b"parent baseline\n")
+            commit("parent_baseline", "parent baseline before submodule")
             child = root / "child"; child.mkdir()
             run_at("child_init", child, "init", "-q", "-b", "main")
             run_at("child_name", child, "config", "user.name", "C05 Child")
@@ -818,6 +825,7 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
             run_at("child_commit_v1", child, "commit", "-q", "-m", "child v1")
             old_oid = run_at("child_old_oid", child, "rev-parse", "HEAD").decode().strip()
             run("submodule_add", "-c", "protocol.file.allow=always", "submodule", "add", "-b", "main", child.as_uri(), "deps/child")
+            commit("submodule_initial", "record initial child gitlink")
             base_link = run("parent_gitlink_v1", "ls-tree", "HEAD", "deps/child").decode().strip()
             new_oid = None
             if variant == "negative":
@@ -884,6 +892,7 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
             object_path = repo / ".git" / "objects" / target[:2] / target[2:]
             original = object_path.read_bytes()
             if variant != "negative":
+                os.chmod(object_path, 0o600)
                 object_path.write_bytes(b"C05-CORRUPTED-OBJECT\n" + original[:16])
             run("fsck", "fsck", "--full", "--strict", check=False)
             diagnostic = commands["fsck"]["stderr"] + commands["fsck"]["stdout"]
@@ -939,7 +948,8 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
             else:
                 run_at("clone_mirror", root, "clone", "--mirror", repo.as_uri(), str(mirror))
             mirror_refs = run_at("mirror_refs", mirror, "for-each-ref", "--format=%(refname) %(objectname)").decode().splitlines()
-            mirror_mode = run_at("mirror_config", mirror, "config", "--bool", "remote.origin.mirror").decode().strip()
+            mirror_mode_result = run_at("mirror_config", mirror, "config", "--bool", "--get", "remote.origin.mirror", check=False).decode().strip()
+            mirror_mode = mirror_mode_result or "false"
             source_objects = run("source_objects", "rev-list", "--all", "--objects").decode().splitlines()
             mirror_objects = run_at("mirror_objects", mirror, "rev-list", "--all", "--objects").decode().splitlines()
             result.update({
@@ -957,6 +967,7 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
             write("README.md", b"remote base\n"); commit("base", "remote baseline")
             bare = root / "origin.git"
             run_at("origin_init", root, "init", "--bare", str(bare))
+            run_at("origin_head_main", bare, "symbolic-ref", "HEAD", "refs/heads/main")
             run("origin_add", "remote", "add", "origin", bare.as_uri())
             run("origin_push_base", "push", "-u", "origin", "main")
             local = root / "local"
@@ -996,6 +1007,7 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
             write("README.md", b"base\n"); commit("base", "push base")
             bare = root / "origin.git"
             run_at("origin_init", root, "init", "--bare", str(bare))
+            run_at("origin_head_main", bare, "symbolic-ref", "HEAD", "refs/heads/main")
             hook = bare / "hooks" / "pre-receive"
             hook.write_text(
                 "#!/bin/sh\n"
