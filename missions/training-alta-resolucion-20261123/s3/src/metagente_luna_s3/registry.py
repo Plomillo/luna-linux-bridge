@@ -25,6 +25,12 @@ from metagente_luna_s3 import (
     d06_dns_oracle,
     d06_http_exec,
     d06_http_oracle,
+    d07_advanced_exec,
+    d07_advanced_oracle,
+    d07_database_exec,
+    d07_database_oracle,
+    d07_storage_exec,
+    d07_storage_oracle,
     format_exec,
     format_oracle,
     more_exec,
@@ -571,6 +577,52 @@ REGISTRY["d06_http_probe"] = _cap(
 EXECUTORS["d06_http_probe"] = d06_http_exec.http_probe
 ORACLES["d06_http_probe_independent"] = d06_http_oracle.http_probe_oracle
 ORACLES["d06_http_probe"] = d06_http_oracle.http_probe_oracle
+
+
+_D07_DATABASE_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-03(01|02|03|04|05|06|07|09)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d07_database_probe"] = _cap("d07_database_probe", "d07_database_probe_independent", _D07_DATABASE_SCHEMA)
+EXECUTORS["d07_database_probe"] = d07_database_exec.database_probe
+ORACLES["d07_database_probe_independent"] = d07_database_oracle.database_probe_oracle
+ORACLES["d07_database_probe"] = d07_database_oracle.database_probe_oracle
+
+_D07_ADVANCED_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-03(1[0-9]|20|21)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d07_advanced_probe"] = _cap("d07_advanced_probe", "d07_advanced_probe_independent", _D07_ADVANCED_SCHEMA)
+EXECUTORS["d07_advanced_probe"] = d07_advanced_exec.advanced_database_probe
+ORACLES["d07_advanced_probe_independent"] = d07_advanced_oracle.advanced_database_oracle
+ORACLES["d07_advanced_probe"] = d07_advanced_oracle.advanced_database_oracle
+
+_D07_STORAGE_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-03(22|23|24|25|26|27|28|29|30|35|39)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d07_storage_probe"] = _cap("d07_storage_probe", "d07_storage_probe_independent", _D07_STORAGE_SCHEMA)
+EXECUTORS["d07_storage_probe"] = d07_storage_exec.storage_probe
+ORACLES["d07_storage_probe_independent"] = d07_storage_oracle.storage_oracle
+ORACLES["d07_storage_probe"] = d07_storage_oracle.storage_oracle
 
 def run(capability_id: str, arguments: dict) -> dict:
     if capability_id not in REGISTRY or capability_id not in EXECUTORS:
