@@ -20,9 +20,10 @@ from metagente_luna_s4.batch5 import CASES as FIFTH
 from metagente_luna_s4.batch6 import CASES as SIXTH
 from metagente_luna_s4.d01_batch import CASES as FIRST
 from metagente_luna_s4.d15_meta_batch import CASES as D15_CASES
+from metagente_luna_s4.d16_eval_batch import CASES as D16_CASES
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + D15_CASES
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + D15_CASES + D16_CASES
 
 
 CONTROLS: dict[str, dict] = {}
@@ -491,6 +492,27 @@ def _build() -> None:
     _add("MGL5-INF-0723", "boundary", "d15_meta_0723", {"case_id": "MGL5-INF-0723", "variant": "boundary", "fixture": {"candidate": {"age": {"type": "integer", "value": 1}}, "required_types": {"age": "integer"}, "omit_type_rule": True}}, "d15-0723-mutated-invalid-detected")
     _add("MGL5-INF-0724", "negative", "d15_meta_0724", {"case_id": "MGL5-INF-0724", "variant": "negative", "fixture": {"operator": "unknown", "families": [{"family": "linear", "requires_operator": "primitive"}]}}, "d15-0724-unknown-operator-empty-ablation")
     _add("MGL5-INF-0724", "boundary", "d15_meta_0724", {"case_id": "MGL5-INF-0724", "variant": "boundary", "fixture": {"operator": "composition", "families": [{"family": "composite", "requires_operator": "composition"}]}}, "d15-0724-single-family-removed")
+
+    _add("MGL5-INF-0751", "negative", "d16_eval_0751", {"case_id":"MGL5-INF-0751","variant":"negative","fixture":{"schema":{"type":"object","required":["user_id","age","active"],"properties":{"user_id":{"type":"string"},"age":{"type":"integer"},"active":{"type":"boolean"}},"additionalProperties":False},"samples":[{"id":"N01","document":{"user_id":"u1","age":20,"active":True},"expected_valid":True},{"id":"N02","document":{"user_id":"u2","age":21,"active":False},"expected_valid":True},{"id":"N03","document":{"user_id":"u3","age":22,"active":True},"expected_valid":True},{"id":"N04","document":{"user_id":"u4","age":23,"active":False},"expected_valid":True},{"id":"N05","document":{"user_id":"u5","age":24,"active":True},"expected_valid":True},{"id":"N06","document":{"user_id":"u6","age":"25","active":True},"expected_valid":False},{"id":"N07","document":{"user_id":"u7","age":26,"active":False},"expected_valid":True},{"id":"N08","document":{"age":27,"active":True},"expected_valid":False},{"id":"N09","document":{"user_id":"u9","age":28,"active":True},"expected_valid":True},{"id":"N10","document":{"user_id":"u10","age":29,"active":"yes"},"expected_valid":False}]}}, "d16-0751-invalid-documents-rejected")
+    _add("MGL5-INF-0751", "boundary", "d16_eval_0751", {"case_id":"MGL5-INF-0751","variant":"boundary","fixture":{"schema":{"type":"object","required":["user_id","age","active"],"properties":{"user_id":{"type":"string"},"age":{"type":"integer"},"active":{"type":"boolean"}},"additionalProperties":False},"samples":[{"id":"B01","document":{"user_id":"u1","age":0,"active":False},"expected_valid":True},{"id":"B02","document":{"user_id":"u2","age":1,"active":True},"expected_valid":True},{"id":"B03","document":{"user_id":"u3","age":2,"active":False},"expected_valid":True},{"id":"B04","document":{"user_id":"u4","age":3,"active":True},"expected_valid":True},{"id":"B05","document":{"user_id":"u5","age":4,"active":False},"expected_valid":True},{"id":"B06","document":{"user_id":"u6","age":5,"active":True},"expected_valid":True},{"id":"B07","document":{"user_id":"u7","age":6,"active":False},"expected_valid":True},{"id":"B08","document":{"user_id":"u8","age":7,"active":True},"expected_valid":True},{"id":"B09","document":{"user_id":"u9","age":8,"active":False},"expected_valid":True},{"id":"B10","document":{"user_id":"u10","age":9,"active":True},"expected_valid":True}]}}, "d16-0751-ten-valid-documents-accepted")
+    _add("MGL5-INF-0752", "negative", "d16_eval_0752", {"case_id":"MGL5-INF-0752","variant":"negative","fixture":{"schema":{"type":"object","required":["age"],"properties":{"age":{"type":"integer"}},"additionalProperties":False},"counterexample":{"age":"bad"},"legacy_accepted":False}}, "d16-0752-invalid-remains-rejected")
+    _add("MGL5-INF-0752", "boundary", "d16_eval_0752", {"case_id":"MGL5-INF-0752","variant":"boundary","fixture":{"schema":{"type":"object","required":["age"],"properties":{"age":{"type":"integer"}},"additionalProperties":False},"counterexample":{"age":0},"legacy_accepted":True}}, "d16-0752-valid-counterexample-preserved")
+    _add("MGL5-INF-0753", "negative", "d16_eval_0753", {"case_id":"MGL5-INF-0753","variant":"negative","fixture":{"schema":{"type":"object","required":["username","active"],"properties":{"username":{"type":"string"},"active":{"type":"boolean"}},"additionalProperties":False},"valid_case":{"username":"ana","active":True},"invalid_case":{"username":"ana","active":"x"},"legacy_rejected":True}}, "d16-0753-false-negative-corrected-invalid-rejected")
+    _add("MGL5-INF-0753", "boundary", "d16_eval_0753", {"case_id":"MGL5-INF-0753","variant":"boundary","fixture":{"schema":{"type":"object","required":["username","active"],"properties":{"username":{"type":"string"},"active":{"type":"boolean"}},"additionalProperties":False},"valid_case":{"username":"ana","active":False},"invalid_case":{"username":"ana","active":1},"legacy_rejected":False}}, "d16-0753-valid-boundary-accepted")
+    _add("MGL5-INF-0754", "negative", "d16_eval_0754", {"case_id":"MGL5-INF-0754","variant":"negative","fixture":{"pairs":[{"source":"boolean","target":"integer"}]}}, "d16-0754-incompatible-type-rejected")
+    _add("MGL5-INF-0754", "boundary", "d16_eval_0754", {"case_id":"MGL5-INF-0754","variant":"boundary","fixture":{"pairs":[{"source":"integer","target":"number"}]}}, "d16-0754-integer-to-number-compatible")
+    _add("MGL5-INF-0755", "negative", "d16_eval_0755", {"case_id":"MGL5-INF-0755","variant":"negative","fixture":{"records":[{"record_id":f"R{i:02d}","opening":100+i,"credits":20,"debits":10,"closing":111+i+(1 if i==3 else 0)} for i in range(1,21)]}}, "d16-0755-invariant-violation-detected")
+    _add("MGL5-INF-0755", "boundary", "d16_eval_0755", {"case_id":"MGL5-INF-0755","variant":"boundary","fixture":{"records":[{"record_id":f"R{i:02d}","opening":100+i,"credits":20,"debits":10,"closing":110+i} for i in range(1,21)]}}, "d16-0755-all-balances-preserved")
+    _add("MGL5-INF-0756", "negative", "d16_eval_0756", {"case_id":"MGL5-INF-0756","variant":"negative","fixture":{"count":1000,"seed":756,"diverge_at":641,"delta":1}}, "d16-0756-differential-mismatch-reproduced")
+    _add("MGL5-INF-0756", "boundary", "d16_eval_0756", {"case_id":"MGL5-INF-0756","variant":"boundary","fixture":{"count":1,"seed":1,"diverge_at":None,"delta":0}}, "d16-0756-identical-single-input")
+    _add("MGL5-INF-0757", "negative", "d16_eval_0757", {"case_id":"MGL5-INF-0757","variant":"negative","fixture":{"values":[1,2,3],"permutations":[[3,2,1],[1,2,3]],"claimed_sums":[6,7]}}, "d16-0757-permutation-invariant-breach-detected")
+    _add("MGL5-INF-0757", "boundary", "d16_eval_0757", {"case_id":"MGL5-INF-0757","variant":"boundary","fixture":{"values":[0],"permutations":[[0]],"claimed_sums":[0]}}, "d16-0757-singleton-sum-invariant")
+    _add("MGL5-INF-0758", "negative", "d16_eval_0758", {"case_id":"MGL5-INF-0758","variant":"negative","fixture":{"payloads_hex":["0"]}}, "d16-0758-invalid-payload-reported")
+    _add("MGL5-INF-0758", "boundary", "d16_eval_0758", {"case_id":"MGL5-INF-0758","variant":"boundary","fixture":{"payloads_hex":[""]}}, "d16-0758-empty-payload-roundtrip")
+    _add("MGL5-INF-0759", "negative", "d16_eval_0759", {"case_id":"MGL5-INF-0759","variant":"negative","fixture":{"case_ids":["R1","R2"],"candidate_outputs":[1,2],"reference_outputs":[1,3]}}, "d16-0759-independent-difference-detected")
+    _add("MGL5-INF-0759", "boundary", "d16_eval_0759", {"case_id":"MGL5-INF-0759","variant":"boundary","fixture":{"case_ids":["R1"],"candidate_outputs":[{}],"reference_outputs":[{}]}}, "d16-0759-single-output-reference-match")
+    _add("MGL5-INF-0760", "negative", "d16_eval_0760", {"case_id":"MGL5-INF-0760","variant":"negative","fixture":{"external_evidence_available":False,"evidence_ids":["E1"],"truth_outputs":[1],"oracle_outputs":[2]}}, "d16-0760-missing-evidence-fails-closed")
+    _add("MGL5-INF-0760", "boundary", "d16_eval_0760", {"case_id":"MGL5-INF-0760","variant":"boundary","fixture":{"external_evidence_available":True,"evidence_ids":["E1"],"truth_outputs":[1],"oracle_outputs":[1]}}, "d16-0760-consistent-oracle-confirmed")
 
 
 
@@ -1118,6 +1140,27 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "d15-0749-baseline-rollback-confirmed": return control_completed and observed.get("rejected") is False and observed.get("rollback_verified") is True
     if expect == "d15-0750-incomplete-certification-dossier-rejected": return control_completed and observed.get("rejected") is False and observed.get("status") == "NOT_ELIGIBLE" and observed.get("formal_certification_issued") is False
     if expect == "d15-0750-eligible-reserved-dossier": return control_completed and observed.get("rejected") is False and observed.get("status") == "ELIGIBLE_FOR_CERTIFICATION" and observed.get("formal_certification_issued") is False
+
+    if expect == "d16-0751-invalid-documents-rejected": return control_completed and observed.get("rejected") is False and observed.get("accepted_count") == 7 and observed.get("rejected_count") == 3 and observed.get("mismatch_ids") == []
+    if expect == "d16-0751-ten-valid-documents-accepted": return control_completed and observed.get("rejected") is False and observed.get("accepted_count") == 10 and observed.get("rejected_count") == 0 and observed.get("mismatch_ids") == []
+    if expect == "d16-0752-invalid-remains-rejected": return control_completed and observed.get("new_acceptance") is False and observed.get("false_positive_detected") is False and observed.get("counterexample_preserved") is True
+    if expect == "d16-0752-valid-counterexample-preserved": return control_completed and observed.get("new_acceptance") is True and observed.get("false_positive_detected") is False and observed.get("counterexample_preserved") is True
+    if expect == "d16-0753-false-negative-corrected-invalid-rejected": return control_completed and observed.get("valid_case_accepted") is True and observed.get("invalid_case_rejected") is True and observed.get("false_negative_detected") is True
+    if expect == "d16-0753-valid-boundary-accepted": return control_completed and observed.get("valid_case_accepted") is True and observed.get("invalid_case_rejected") is True
+    if expect == "d16-0754-incompatible-type-rejected": return control_completed and observed.get("rejected") is False and observed.get("results") == [{"source":"boolean","target":"integer","compatible":False}]
+    if expect == "d16-0754-integer-to-number-compatible": return control_completed and observed.get("rejected") is False and observed.get("results") == [{"source":"integer","target":"number","compatible":True}]
+    if expect == "d16-0755-invariant-violation-detected": return control_completed and observed.get("rejected") is False and len(observed.get("violations", [])) == 1 and observed.get("violations") == ["R03"] and observed.get("record_count") == 20
+    if expect == "d16-0755-all-balances-preserved": return control_completed and observed.get("rejected") is False and observed.get("violations") == [] and observed.get("valid_count") == 20
+    if expect == "d16-0756-differential-mismatch-reproduced": return control_completed and observed.get("rejected") is False and observed.get("input_count") == 1000 and observed.get("mismatch_count") == 1 and observed.get("mismatch_indices") == [641]
+    if expect == "d16-0756-identical-single-input": return control_completed and observed.get("rejected") is False and observed.get("input_count") == 1 and observed.get("mismatch_count") == 0
+    if expect == "d16-0757-permutation-invariant-breach-detected": return control_completed and observed.get("rejected") is False and observed.get("baseline_sum") == 6 and observed.get("violations") == [1]
+    if expect == "d16-0757-singleton-sum-invariant": return control_completed and observed.get("rejected") is False and observed.get("baseline_sum") == 0 and observed.get("violations") == []
+    if expect == "d16-0758-invalid-payload-reported": return control_completed and observed.get("rejected") is False and observed.get("failures") == [0]
+    if expect == "d16-0758-empty-payload-roundtrip": return control_completed and observed.get("rejected") is False and observed.get("failures") == [] and observed.get("results", [])[0].get("roundtrip") is True
+    if expect == "d16-0759-independent-difference-detected": return control_completed and observed.get("rejected") is False and observed.get("match") is False and len(observed.get("differences", [])) == 1
+    if expect == "d16-0759-single-output-reference-match": return control_completed and observed.get("rejected") is False and observed.get("match") is True and observed.get("differences") == []
+    if expect == "d16-0760-missing-evidence-fails-closed": return control_completed and observed.get("rejected") is True and observed.get("reason") == "external-evidence-required"
+    if expect == "d16-0760-consistent-oracle-confirmed": return control_completed and observed.get("rejected") is False and observed.get("consistent") is True and observed.get("fault_detected") is False
     return False
 
 
