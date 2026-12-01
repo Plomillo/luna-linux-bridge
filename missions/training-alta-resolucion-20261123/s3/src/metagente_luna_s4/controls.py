@@ -691,24 +691,24 @@ def _build() -> None:
 
     _add("MGL5-INF-0121", "negative", "recursion_depth_probe", {
         "case_id": "MGL5-INF-0121", "variant": "negative", "depth": 3, "max_depth": -1,
-    }, "depth-limit-invalid-rejected")
+    }, "recursion-depth-invalid-limit-rejected")
     _add("MGL5-INF-0121", "boundary", "recursion_depth_probe", {
         "case_id": "MGL5-INF-0121", "variant": "boundary", "depth": 16, "max_depth": 16,
-    }, "depth-limit-boundary-processed")
+    }, "recursion-depth-limit-boundary-processed")
     _add("MGL5-INF-0122", "negative", "fibonacci_memoization", {
         "case_id": "MGL5-INF-0122", "variant": "negative", "n": -1,
-    }, "fibonacci-negative-n-rejected")
+    }, "fibonacci-memo-negative-n-rejected")
     _add("MGL5-INF-0122", "boundary", "fibonacci_memoization", {
         "case_id": "MGL5-INF-0122", "variant": "boundary", "n": 0,
-    }, "fibonacci-zero-boundary")
+    }, "fibonacci-memo-zero-boundary")
     _add("MGL5-INF-0123", "negative", "knapsack_01", {
         "case_id": "MGL5-INF-0123", "variant": "negative",
         "weights": [2, -1, 4, 5], "values": [3, 4, 5, 8], "capacity": 10,
-    }, "knapsack-negative-weight-rejected")
+    }, "knapsack01-negative-weight-rejected")
     _add("MGL5-INF-0123", "boundary", "knapsack_01", {
         "case_id": "MGL5-INF-0123", "variant": "boundary",
         "weights": [2, 3, 4, 5], "values": [3, 4, 5, 8], "capacity": 0,
-    }, "knapsack-zero-capacity-boundary")
+    }, "knapsack01-zero-capacity-boundary")
 
 def accepts(expect: str, observed: dict, status: str) -> bool:
     # A control is adjudicated against its own expected behavior, not the
@@ -2065,12 +2065,12 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "euler-equal-step-boundary": return control_completed and abs(observed.get("fine_error", 0) - observed.get("coarse_error", 0)) < 1e-12
     if expect == "rk4-step-out-of-range-rejected": return control_completed and observed.get("rejected") is True
     if expect == "rk4-single-step-boundary": return control_completed and observed.get("rejected") is not True and observed.get("step") == 1.0
-    if expect == "depth-limit-invalid-rejected": return control_completed and observed.get("rejected") is True and observed.get("status") == "REJECTED_INVALID_LIMIT"
-    if expect == "depth-limit-boundary-processed": return control_completed and observed.get("processed") is True and observed.get("observed_depth") == 16 and observed.get("limit_handled") is False
-    if expect == "fibonacci-negative-n-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "n-out-of-range"
-    if expect == "fibonacci-zero-boundary": return control_completed and observed.get("naive_value") == 0 and observed.get("memoized_value") == 0 and observed.get("naive_calls") == 1
-    if expect == "knapsack-negative-weight-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "invalid-knapsack-input"
-    if expect == "knapsack-zero-capacity-boundary": return control_completed and observed.get("rejected") is False and observed.get("capacity") == 0 and observed.get("optimal_value") == 0
+    if expect == "recursion-depth-invalid-limit-rejected": return control_completed and observed.get("rejected") is True and observed.get("status") == "REJECTED_INVALID_LIMIT"
+    if expect == "recursion-depth-limit-boundary-processed": return control_completed and observed.get("processed") is True and observed.get("observed_depth") == 16 and observed.get("limit_handled") is False
+    if expect == "fibonacci-memo-negative-n-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "n-out-of-range"
+    if expect == "fibonacci-memo-zero-boundary": return control_completed and observed.get("naive_value") == 0 and observed.get("memoized_value") == 0 and observed.get("naive_calls") == 1
+    if expect == "knapsack01-negative-weight-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "invalid-knapsack-input"
+    if expect == "knapsack01-zero-capacity-boundary": return control_completed and observed.get("rejected") is False and observed.get("capacity") == 0 and observed.get("optimal_value") == 0
     return False
 
 
