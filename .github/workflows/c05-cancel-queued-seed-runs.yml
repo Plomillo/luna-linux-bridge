@@ -1,4 +1,4 @@
-name: Cancel queued duplicate C05 source-push executions
+name: Cancel duplicate C05 source-push executions
 
 on:
   push:
@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Cancel only queued legacy push-triggered population runs
+      - name: Cancel queued or in-progress legacy push-triggered population runs
         uses: actions/github-script@v7
         with:
           script: |
@@ -31,7 +31,7 @@ jobs:
             const cancelled = [];
             for (const run of runs.data.workflow_runs) {
               if (run.event !== "push") continue;
-              if (!["queued", "pending"].includes(run.status)) continue;
+              if (!["queued", "pending", "in_progress"].includes(run.status)) continue;
               await github.rest.actions.cancelWorkflowRun({
                 owner, repo, run_id: run.id
               });
@@ -39,8 +39,8 @@ jobs:
             }
             core.info(JSON.stringify({
               branch,
-              cancelled_queued_push_runs: cancelled,
-              active_runs_preserved: runs.data.workflow_runs
-                .filter(run => run.event === "push" && run.status === "in_progress")
+              cancelled_duplicate_push_runs: cancelled,
+              non_push_runs_preserved: runs.data.workflow_runs
+                .filter(run => run.event !== "push")
                 .map(run => run.id)
             }));
