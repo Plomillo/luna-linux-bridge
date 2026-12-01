@@ -83,6 +83,19 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         return False
     completed = lifecycle_status in {"EXECUTED", "FAIL"}
 
+    if expect.startswith("d06-dns-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or not completed:
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        variant = parts[3]
+        if observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        from metagente_luna_s3.d06_dns_oracle import dns_probe_oracle
+        arguments = {"case_id": case_id, "variant": variant, "fixture": {"timeout_seconds": 0.15}}
+        return dns_probe_oracle(arguments, observed).get("ok") is True
+
+
     if expect == "range-count-rejected": return completed and observed.get("rejected") is True
     if expect == "range-singleton": return completed and observed.get("rejected") is False and observed.get("count") == observed.get("nodes") == observed.get("found") == 1
     if expect == "scan-size-rejected": return completed and observed.get("rejected") is True
