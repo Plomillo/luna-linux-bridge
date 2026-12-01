@@ -20,8 +20,8 @@ from metagente_luna_s4.batch5 import CASES as FIFTH
 from metagente_luna_s4.batch6 import CASES as SIXTH
 from metagente_luna_s4.batch7 import CASES as SEVENTH
 from metagente_luna_s4.batch8 import CASES as EIGHTH
-from metagente_luna_s4.d06_dns_batch import CASES as DNS_CASES
 from metagente_luna_s4.d01_batch import CASES as FIRST
+from metagente_luna_s4.d06_dns_batch import CASES as DNS_CASES
 from metagente_luna_s4.runner import execute
 
 CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + DNS_CASES
