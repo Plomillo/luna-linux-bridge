@@ -288,6 +288,17 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(parts[2])}}
         return database_probe_oracle(arguments, observed).get("ok") is True
 
+    if expect.startswith("d14-selector-"):
+        parts = expect.split("-")
+        if (len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}
+                or parts[2] not in {f"{number:04d}" for number in range(651, 661)}
+                or parts[3] not in {"negative", "boundary"}):
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != parts[3]:
+            return False
+        return _independent_d14_selector_control_accepts(expect, observed)
+
     if expect.startswith("d13-science-"):
         parts = expect.split("-")
         if (len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}
@@ -3341,3 +3352,135 @@ def d13_science_dispatch_ready() -> bool:
     source = inspect.getsource(_independent_control_accepts)
     dispatch = "return _independent_d13_science_control_accepts(expect, observed)"
     return callable(globals().get("_independent_d13_science_control_accepts")) and dispatch in source
+
+
+def _independent_d14_selector_control_accepts(expect: str, observed: dict) -> bool:
+    """Second-path semantic checks for D14 controls; does not call the primary oracle."""
+    parts = expect.split("-")
+    if len(parts) != 4 or parts[:2] != ["d14", "selector"] or not parts[2].isdigit():
+        return False
+    number = int(parts[2])
+    variant = parts[3]
+    artifact = observed.get("artifact")
+    if not 651 <= number <= 660 or variant not in {"negative", "boundary"} or not isinstance(artifact, dict):
+        return False
+    encoded = json.dumps(artifact, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    if (hashlib.sha256(encoded).hexdigest() != observed.get("artifact_sha256")
+            or len(encoded) != observed.get("artifact_bytes")
+            or observed.get("fixture_root_removed_on_return") is not True
+            or observed.get("external_network_used") is not False
+            or observed.get("host_services_mutated") is not False
+            or observed.get("worktree_mutated") is not False):
+        return False
+    if number == 651:
+        if variant == "negative":
+            return (
+                artifact.get("sorted_precondition") is False
+                and artifact.get("selected_strategy") == "LINEAR_SCAN"
+                and artifact.get("binary_search_invoked") is False
+                and artifact.get("observed_index") == 0
+            )
+        return (
+            artifact.get("values") == [1]
+            and artifact.get("sorted_precondition") is True
+            and artifact.get("selected_strategy") == "BINARY_SEARCH"
+            and artifact.get("binary_search_invoked") is True
+            and artifact.get("observed_index") == 0
+        )
+    if number == 652:
+        return (
+            artifact.get("single_fixed_threshold_used") is (variant == "negative")
+            and artifact.get("decision_uses_measured_cost") is (variant == "boundary")
+            and artifact.get("misselected_cases") == (1 if variant == "negative" else 0)
+            and len(artifact.get("measurements", [])) == 3
+            and all(row.get("selection_regression") is (variant == "negative" and row.get("n") == 10_000)
+                    for row in artifact.get("measurements", []))
+        )
+    if number == 653:
+        return (
+            artifact.get("estimated_list_bytes") == artifact.get("memory_budget_bytes")
+            if variant == "boundary" else
+            artifact.get("estimated_list_bytes", 0) > artifact.get("memory_budget_bytes", 0)
+            and artifact.get("selected_strategy") == "STREAMING_RANGE"
+        )
+    if number == 654:
+        return (
+            artifact.get("selected_method") == "EXACT_SQRT"
+            and artifact.get("maximum_error") == (1e-6 if variant == "negative" else 0.0)
+            and artifact.get("selected_error") == 0.0
+            and artifact.get("exact_value") is not None
+        )
+    if number == 655:
+        if variant == "negative":
+            return (
+                artifact.get("latency_budget_ms") == 4.0
+                and artifact.get("selected_method") is None
+                and artifact.get("p99_feasible_methods") == []
+                and artifact.get("methods", {}).get("A", {}).get("p99_ms", 0) > 4.0
+                and artifact.get("methods", {}).get("B", {}).get("p99_ms", 0) > 4.0
+            )
+        return (
+            artifact.get("latency_budget_ms") == 5.0
+            and artifact.get("selected_method") == "B"
+            and artifact.get("methods", {}).get("A", {}).get("p99_ms") == 200.0
+            and artifact.get("methods", {}).get("B", {}).get("p99_ms") == 5.0
+        )
+    if number == 656:
+        return (
+            artifact.get("measurement_source") == "fixture_calibrated_energy_counter"
+            and artifact.get("hardware_counter_claimed") is False
+            and artifact.get("uncertainty_used_in_selection") is True
+            and artifact.get("selected_method") is (None if variant == "negative" else "B")
+            and artifact.get("budget_mj_per_operation") == (10.0 if variant == "negative" else 11.0)
+            and artifact.get("measurements", {}).get("B", {}).get("upper_bound_mj") == 11.0
+        )
+    if number == 657:
+        return (
+            artifact.get("leakage_detected") is (variant == "negative")
+            and artifact.get("test_labels_used_during_fit") is (variant == "negative")
+            and artifact.get("threshold_frozen_before_test") is (variant == "boundary")
+            and artifact.get("test_evaluation_eligible") is (variant == "boundary")
+            and artifact.get("learned_threshold") == 36
+            and (artifact.get("test_accuracy", 0) < 1.0 if variant == "negative" else artifact.get("test_accuracy") == 1.0)
+        )
+    if number == 658:
+        if variant == "negative":
+            return (
+                artifact.get("candidate_failed") is True
+                and artifact.get("counterexample_preserved") is True
+                and artifact.get("candidate_retried") is True
+                and artifact.get("failed_strategy_cached") is False
+                and artifact.get("final_output") == artifact.get("reference_output")
+            )
+        return (
+            artifact.get("degenerate_input") is False
+            and artifact.get("candidate_failed") is False
+            and artifact.get("counterexample_preserved") is False
+            and artifact.get("final_output") == artifact.get("reference_output")
+        )
+    if number == 659:
+        return (
+            artifact.get("evaluation_structure") == "LINKED_LIST"
+            and artifact.get("random_access_available") is False
+            and artifact.get("selected_strategy") == "LINEAR_LINKED_TRAVERSAL"
+            and artifact.get("transfer_requested") is (variant == "negative")
+            and artifact.get("transfer_rejected") is (variant == "negative")
+            and artifact.get("preconditions_revalidated") is True
+            and artifact.get("observed_index") == (0 if variant == "boundary" else 3)
+            and artifact.get("visited_nodes") == artifact.get("observed_index", -1) + 1
+        )
+    return (
+        artifact.get("intervals_overlap") is True
+        and artifact.get("forced_winner") is (variant == "negative")
+        and artifact.get("uncertainty_violation_detected") is (variant == "negative")
+        and artifact.get("selected_method") == ("A" if variant == "negative" else "INCONCLUSIVE")
+        and artifact.get("uncertainty_communicated") is (variant == "boundary")
+        and artifact.get("additional_experiment_requested") is (variant == "boundary")
+    )
+
+
+def d14_selector_dispatch_ready() -> bool:
+    """Fail closed unless D14 controls reach their separate semantic adjudicator."""
+    source = inspect.getsource(_independent_control_accepts)
+    dispatch = "return _independent_d14_selector_control_accepts(expect, observed)"
+    return callable(globals().get("_independent_d14_selector_control_accepts")) and dispatch in source
