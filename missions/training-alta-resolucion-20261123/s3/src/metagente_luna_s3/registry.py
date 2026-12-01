@@ -31,6 +31,8 @@ from metagente_luna_s3 import (
     d07_database_oracle,
     d07_storage_exec,
     d07_storage_oracle,
+    d08_security_exec,
+    d08_security_oracle,
     format_exec,
     format_oracle,
     more_exec,
@@ -623,6 +625,29 @@ REGISTRY["d07_storage_probe"] = _cap("d07_storage_probe", "d07_storage_probe_ind
 EXECUTORS["d07_storage_probe"] = d07_storage_exec.storage_probe
 ORACLES["d07_storage_probe_independent"] = d07_storage_oracle.storage_oracle
 ORACLES["d07_storage_probe"] = d07_storage_oracle.storage_oracle
+
+_D08_SECURITY_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-03(5[1-9]|6[0-9]|7[0-8])$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d08_security_probe"] = _cap(
+    "d08_security_probe", "d08_security_probe_independent", _D08_SECURITY_SCHEMA
+)
+EXECUTORS["d08_security_probe"] = d08_security_exec.security_probe
+ORACLES["d08_security_probe_independent"] = d08_security_oracle.security_probe_oracle
+REGISTRY["d08_security_probe"] = _cap(
+    "d08_security_probe", "d08_security_probe_independent", _D08_SECURITY_SCHEMA
+)
+EXECUTORS["d08_security_probe"] = d08_security_exec.security_probe
+ORACLES["d08_security_probe_independent"] = d08_security_oracle.security_probe_oracle
+ORACLES["d08_security_probe"] = d08_security_oracle.security_probe_oracle
+
 
 def run(capability_id: str, arguments: dict) -> dict:
     if capability_id not in REGISTRY or capability_id not in EXECUTORS:
