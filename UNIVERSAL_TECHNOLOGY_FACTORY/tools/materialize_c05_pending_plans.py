@@ -44,9 +44,9 @@ def extract_source_fields(excerpt,ident):
     lines=[x.strip() for x in excerpt.splitlines() if x.strip()]
     title=ident
     for line in lines[:4]:
-        m=re.search(r"^(?:###?\\s*)?\\["+re.escape(ident)+r"\\]\\s*(?:[—-]\\s*)?(.+)$",line)
+        m=re.search(r"^(?:###?\s*)?\["+re.escape(ident)+r"\]\s*(?:[—-]\s*)?(.+)$",line)
         if m:title=m.group(1).strip();break
-        m=re.search(re.escape(ident)+r"\\s*[—-]\\s*(.+)$",line)
+        m=re.search(re.escape(ident)+r"\s*[—-]\s*(.+)$",line)
         if m:title=m.group(1).strip();break
     out={
       "title":title,"domain":_field(lines,"DOMINIO","DOMAIN"),
@@ -58,10 +58,11 @@ def extract_source_fields(excerpt,ident):
       "boundary_requirement":_field(lines,"BOUNDARY","BOUNDARY CONTROL","CONTROL DE FRONTERA"),
     }
     if not out["domain"]:
-        domain=re.search(r"\\bD\\d{2}\\b[^\\n]*",title)
+        domain=re.search(r"\bD\d{2}\b[^\n]*",title)
         if domain: out["domain"]=domain.group(0).strip()
     out["missing_fields"]=[k for k in ("domain","operation","fixture_instruction","pass_criterion","oracle_requirement") if not out[k]]
     return out
+
 def build_m02_payload(ident,fields,classification):
     classified=bool(classification and classification.get("classification_status")=="CLASSIFIED" and classification.get("planning_objective") and classification.get("planning_deliverable"))
     operation=fields.get("operation") or fields.get("title") or ident
