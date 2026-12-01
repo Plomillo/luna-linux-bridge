@@ -105,6 +105,8 @@ def build() -> tuple[list[dict], dict]:
             reasons.append("BOUNDARY_CONTROL_MISSING")
         elif controls["boundary"].get("capability_id") not in REGISTRY:
             reasons.append("BOUNDARY_CAPABILITY_UNREGISTERED")
+        if any(control.get("expect", "").startswith("d11-orch-") for control in controls.values()):
+            reasons.append("INDEPENDENT_CONTROL_ADJUDICATION_MISSING")
         if case_id in duplicates:
             reasons.append("DUPLICATE_NORMAL_SPEC")
         rows.append({
@@ -119,6 +121,7 @@ def build() -> tuple[list[dict], dict]:
             "interpreter_missing": interpreter.get("missing", []) if interpreter else [],
             "negative_control_defined": "negative" in controls,
             "boundary_control_defined": "boundary" in controls,
+            "independent_control_adjudication_complete": not any(control.get("expect", "").startswith("d11-orch-") for control in controls.values()),
             "ready_for_execution": not reasons,
             "blockers": reasons,
         })
@@ -136,6 +139,7 @@ def build() -> tuple[list[dict], dict]:
         "interpreter_registered": sum(row["interpreter_registered"] for row in rows),
         "no_normal_spec_and_no_interpreter_candidate": sum(not row["normal_spec_defined"] and not row["interpreter_candidate_defined"] for row in rows),
         "normal_spec_incomplete": sum(row["normal_spec_defined"] and not row["ready_for_execution"] for row in rows),
+        "independent_control_adjudication_missing": sum(not row["independent_control_adjudication_complete"] for row in rows),
     }
     blocker_counts: dict[str, int] = {}
     for row in rows:
