@@ -88,7 +88,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
                 and observed.get("signature_valid") is False
                 and observed.get("original_signature_valid") is True
                 and observed.get("altered_bytes_rejected") is True
-                and observed.get("verification_exit_code", 0) != 0
+                and "jar verified." not in str(observed.get("verification_excerpt", "")).lower()
                 and observed.get("private_key_exposed") is False
                 and observed.get("test_key_only") is True
                 and observed.get("trust_status") == "SELF_SIGNED_TEST_CERTIFICATE_NOT_TRUSTED")
@@ -97,7 +97,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
                 and observed.get("signature_valid") is True
                 and observed.get("original_signature_valid") is True
                 and observed.get("altered_bytes_rejected") is True
-                and observed.get("verification_exit_code") == 0
+                and "jar verified." in str(observed.get("verification_excerpt", "")).lower()
                 and observed.get("private_key_exposed") is False
                 and observed.get("test_key_only") is True
                 and observed.get("trust_status") == "SELF_SIGNED_TEST_CERTIFICATE_NOT_TRUSTED")
