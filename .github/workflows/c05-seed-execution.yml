@@ -91,9 +91,9 @@ jobs:
                 "RESUME_REPORT_PATH":str(report_path)})
           else: raise SystemExit("C05_RESUME_GATE_INVALID")
           with open(os.environ["GITHUB_ENV"],"a",encoding="utf-8") as stream:
-              for key,value in env.items(): stream.write(f"{key}={value}\\n")
+              for key,value in env.items(): stream.write(f"{key}={value}\n")
           with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as stream:
-              stream.write(f"import_mode={env['RESUME_IMPORT_MODE']}\\n")
+              stream.write(f"import_mode={env['RESUME_IMPORT_MODE']}\n")
           print(json.dumps({"resume_import_mode":env["RESUME_IMPORT_MODE"],"resume_run_id":env["RESUME_RUN_ID"],"artifact_id":env["RESUME_ARTIFACT_ID"]},sort_keys=True))
           PY
       - name: Verify and download prior C05 artifact by exact run/name/digest
