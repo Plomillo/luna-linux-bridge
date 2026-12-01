@@ -146,7 +146,7 @@ def _valid_row_with_artifacts(tmp_path):
             "kind": kind, "run_id": run_id, "case_id": case_id,
             "clean_state": True, "execution_status": "PASS", "exit_code": 0,
             "agent_version": "test-agent-1", "executor_version": "test-executor-1",
-            "machinery": "pytest-test-fixture", "started": 1.0, "ended": 2.0,
+            "machinery": "DOCKER_RESTRICTED_CONTAINER", "started": 1.0, "ended": 2.0,
             "artifacts": artifacts,
         }
         (repetitions if kind == "NORMAL" else controls).append(run)
