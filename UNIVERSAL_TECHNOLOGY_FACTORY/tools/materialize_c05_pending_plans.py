@@ -12,7 +12,7 @@ UF_ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(UF_ROOT))
 from runtime.engine_execution import execute_engine
 
-MISSION="UF-C05-PLAN-MATERIALIZATION-20261130"
+MISSION="UF-PROJ-9026"
 AUTH={"approved":True,"mission_id":MISSION,"engine_ids":["M01","M02","M03"],"authorization_id":"UF-C05-DRAFT-ONLY-20261130"}
 TRAINING={"dimension":16,"window":2,"epochs":2,"min_count":1,"negative_samples":1,"learning_rate":0.025,"seed":42}
 THRESHOLDS={"min_similarity":0.1,"min_margin":0.03}
