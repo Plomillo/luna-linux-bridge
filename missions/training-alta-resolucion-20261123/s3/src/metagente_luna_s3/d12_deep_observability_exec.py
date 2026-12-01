@@ -123,14 +123,14 @@ def _memory_trend(leak: bool) -> dict:
     }
 
 
-def _sampling(critical_count: int = 30) -> dict:
+def _sampling(critical_count: int = 30, violate_critical_policy: bool = False) -> dict:
     routine = [{"id": f"event-{index}", "critical": False} for index in range(1000)]
     critical = [{"id": f"security-{index}", "critical": True} for index in range(critical_count)]
     events = routine + critical
     kept = []
     for event in events:
         selected = int(hashlib.sha256(event["id"].encode("utf-8")).hexdigest(), 16) % 10 == 0
-        if event["critical"] or selected:
+        if (event["critical"] and not violate_critical_policy) or selected:
             kept.append(event)
     normal_kept = sum(not event["critical"] for event in kept)
     critical_kept = sum(event["critical"] for event in kept)
@@ -168,24 +168,19 @@ def _cardinality(limit_enabled: bool, cap: int = 100) -> dict:
 
 
 def _causal_probe(delay_service_b: bool, delay_service_a: bool) -> dict:
-    def dependency_b() -> float:
+    def dependency_b(inject_delay: bool) -> float:
         started = time.perf_counter()
-        if delay_service_b:
+        if inject_delay:
             time.sleep(0.008)
         return (time.perf_counter() - started) * 1000.0
 
-    def service_a() -> tuple[float, float]:
-        started = time.perf_counter()
-        if delay_service_a:
-            time.sleep(0.008)
-        else:
-            dependency_b()
-        elapsed = (time.perf_counter() - started) * 1000.0
-        return elapsed, dependency_b() if not delay_service_a else 0.0
-
-    baseline_a, baseline_b = service_a()
-    intervention_b = delay_service_b
-    changed_a, changed_b = service_a()
+    baseline_b = dependency_b(False)
+    baseline_a = baseline_b
+    changed_b = dependency_b(delay_service_b)
+    started_a = time.perf_counter()
+    if delay_service_a:
+        time.sleep(0.008)
+    changed_a = (time.perf_counter() - started_a) * 1000.0 + changed_b
     delta_a = changed_a - baseline_a
     delta_b = changed_b - baseline_b
     attribution = "DEPENDENCY_B_CORRELATED" if intervention_b and delta_a > 4.0 and changed_b > baseline_b + 4.0 else "INSUFFICIENT_EVIDENCE"
@@ -204,7 +199,7 @@ def _causal_probe(delay_service_b: bool, delay_service_a: bool) -> dict:
     }
 
 
-def _postmortem() -> dict:
+def _postmortem(incomplete: bool = False) -> dict:
     start = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)
     entries = [
         ("INCIDENT_OPENED", 0),
@@ -217,18 +212,23 @@ def _postmortem() -> dict:
         {"event": name, "at": (start + timedelta(seconds=offset)).isoformat(), "offset_seconds": offset}
         for name, offset in entries
     ]
+    if incomplete:
+        timeline = [entry for entry in timeline if entry["event"] != "MITIGATION_APPLIED"]
+    actions = [
+        {"id": "PM-0596-01", "action": "add dependency timeout", "owner": "platform", "status": "OPEN"},
+        {"id": "PM-0596-02", "action": "add saturation alert", "owner": "observability", "status": "OPEN"},
+    ]
+    if incomplete:
+        actions = []
     return {
         "incident_id": "C05-D12-POSTMORTEM-0596",
         "duration_seconds": 240,
         "impact": {"service": "fixture-api", "degraded_seconds": 240, "affected_requests": 120},
         "timeline": timeline,
-        "cause_status": "UNKNOWN",
-        "cause_claimed_confirmed": False,
-        "actions": [
-            {"id": "PM-0596-01", "action": "add dependency timeout", "owner": "platform", "status": "OPEN"},
-            {"id": "PM-0596-02", "action": "add saturation alert", "owner": "observability", "status": "OPEN"},
-        ],
-        "action_ids_unique": True,
+        "cause_status": "CONFIRMED_WITHOUT_EVIDENCE" if incomplete else "UNKNOWN",
+        "cause_claimed_confirmed": incomplete,
+        "actions": actions,
+        "action_ids_unique": len({item["id"] for item in actions}) == len(actions),
     }
 
 
@@ -285,15 +285,16 @@ class _LocalHttp:
             sock.close()
 
 
-def _chaos_probe() -> dict:
+def _chaos_probe(stop_canary: bool = True) -> dict:
     core = _LocalHttp(b"CORE")
     canary = _LocalHttp(b"CANARY")
     initial_core = core.get()
     initial_canary = canary.get()
     host, port = canary.server.server_address
-    canary.close()
+    if stop_canary:
+        canary.close()
     failures = 0
-    for _ in range(5):
+    for _ in range(5 if stop_canary else 0):
         try:
             sock = socket.create_connection((host, port), timeout=0.05)
             sock.close()
@@ -305,7 +306,7 @@ def _chaos_probe() -> dict:
     return {
         "initial_core_status": initial_core,
         "initial_canary_status": initial_canary,
-        "canary_stopped": True,
+        "canary_stopped": stop_canary,
         "canary_connection_failures": failures,
         "breaker_threshold": 5,
         "breaker_open": breaker_open,
@@ -326,7 +327,6 @@ def _metric_contract(changed: bool, additive: bool) -> dict:
         del after["queue_depth"]
         after["http_request_duration_seconds"]["unit"] = "milliseconds"
     if additive:
-        after["worker_active":] if False else None
         after["worker_active"] = {"type": "gauge", "unit": "workers", "critical": False}
     missing = sorted(set(baseline) - set(after))
     semantic_changes = sorted(
@@ -352,15 +352,17 @@ def _metric_contract(changed: bool, additive: bool) -> dict:
 
 
 def _cpu_bounded(duration_seconds: float = 0.02) -> dict:
-    end = time.perf_counter() + duration_seconds
+    started = time.perf_counter()
+    end = started + duration_seconds
     count = 0
     digest = b""
     while time.perf_counter() < end:
         digest = hashlib.sha256(count.to_bytes(8, "big") + digest).digest()
         count += 1
+    elapsed_ms = (time.perf_counter() - started) * 1000.0
     return {
         "duration_budget_ms": duration_seconds * 1000.0,
-        "elapsed_ms": (duration_seconds * 1000.0),
+        "elapsed_ms": elapsed_ms,
         "iterations": count,
         "digest": digest.hex(),
         "bounded": count > 0,
@@ -375,27 +377,31 @@ def d12_deep_observability_probe(case_id: str, variant: str, fixture: dict) -> d
         return {"rejected": True, "reason": "fixture_binding_mismatch"}
 
     if number == 591:
-        artifact = _memory_trend(variant != "negative")
+        artifact = _memory_trend(variant == "normal")
     elif number == 592:
         artifact = _udp_probe(20 if variant != "negative" else 0, 100)
     elif number == 593:
-        artifact = _sampling(critical_count=30)
+        artifact = _sampling(critical_count=30, violate_critical_policy=variant == "negative")
     elif number == 594:
         artifact = _cardinality(variant != "negative")
     elif number == 595:
         artifact = _causal_probe(delay_service_b=variant != "negative", delay_service_a=variant == "negative")
     elif number == 596:
-        artifact = _postmortem()
+        artifact = _postmortem(incomplete=variant == "negative")
     elif number == 597:
         count = 20 if variant == "negative" else 10 if variant == "boundary" else 0
         artifact = _canary(count)
     elif number == 598:
-        artifact = _chaos_probe()
+        artifact = _chaos_probe(stop_canary=variant != "negative")
     elif number == 599:
         artifact = _metric_contract(changed=variant == "negative", additive=variant == "boundary")
     else:
         cpu = _cpu_bounded(0.02)
         packet = _udp_probe(20, 100)
+        latency_started = time.perf_counter()
+        if variant != "negative":
+            time.sleep(0.012)
+        latency_ms = (time.perf_counter() - latency_started) * 1000.0
         worker = threading.Event()
         thread = threading.Thread(target=worker.wait, daemon=True)
         thread.start()
@@ -403,7 +409,7 @@ def d12_deep_observability_probe(case_id: str, variant: str, fixture: dict) -> d
         thread.join(timeout=0.2)
         artifact = {
             "latency_injected": variant != "negative",
-            "latency_ms": 12.0 if variant != "negative" else 0.2,
+            "latency_ms": latency_ms,
             "packet_loss_percent": packet["loss_percent"],
             "worker_removed": True,
             "worker_stopped": not thread.is_alive(),
