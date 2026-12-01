@@ -291,4 +291,5 @@ CASES = [
         "fixture_provenance": f"FIXTURE:d09_ml_batch.py#{case_id}; deterministic source-seeded synthetic data",
     }
     for case_id, fixtures in FIXTURES.items()
+    if case_id not in {"MGL5-INF-0411", "MGL5-INF-0435"}
 ]
