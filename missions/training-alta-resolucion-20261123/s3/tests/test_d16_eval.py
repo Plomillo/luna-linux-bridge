@@ -5,6 +5,7 @@ import pytest
 from metagente_luna_s3.registry import EXECUTORS, ORACLES, REGISTRY
 from metagente_luna_s4.controls import CONTROLS, _build, accepts
 from metagente_luna_s4.d16_eval_batch import CASES
+from metagente_luna_s4.d16_eval_continuation_batch import CASES as V4_PENDING_CASES
 from metagente_luna_s4.independent_validator import _independent_control_accepts
 
 
@@ -59,4 +60,57 @@ def test_d16_0756_reproduces_divergence_over_one_thousand_inputs():
     observed = EXECUTORS[spec["capability_id"]](**spec["arguments"])
     assert observed["input_count"] == 1000
     assert observed["mismatch_indices"] == [641]
+    assert ORACLES[REGISTRY[spec["capability_id"]].oracle_id](spec["arguments"], observed)["ok"] is True
+
+
+def test_exact_v4_pending_d16_continuation_has_ten_registered_independent_plans():
+    _build()
+    expected = {
+        "MGL5-INF-0761", "MGL5-INF-0762",
+        "MGL5-INF-0766", "MGL5-INF-0767", "MGL5-INF-0768",
+        "MGL5-INF-0769", "MGL5-INF-0770", "MGL5-INF-0771",
+        "MGL5-INF-0772", "MGL5-INF-0773",
+    }
+    assert {row["case_id"] for row in V4_PENDING_CASES} == expected
+    assert len(V4_PENDING_CASES) == 10
+    assert not ({"MGL5-INF-0763", "MGL5-INF-0764", "MGL5-INF-0765"} & expected)
+    for spec in V4_PENDING_CASES:
+        capability = REGISTRY[spec["capability_id"]]
+        assert capability.status == "TESTED"
+        assert EXECUTORS[spec["capability_id"]].__module__ != ORACLES[capability.oracle_id].__module__
+
+
+def test_exact_v4_pending_d16_normal_negative_boundary_and_independent_oracles():
+    _build()
+    for spec in V4_PENDING_CASES:
+        case_id = spec["case_id"]
+        capability_id = spec["capability_id"]
+        arguments = spec["arguments"]
+        observed = EXECUTORS[capability_id](**arguments)
+        verdict = ORACLES[REGISTRY[capability_id].oracle_id](arguments, observed)
+        assert verdict["ok"] is True, (case_id, observed, verdict)
+        assert set(CONTROLS[case_id]) == {"negative", "boundary"}
+        for kind in ("negative", "boundary"):
+            control = CONTROLS[case_id][kind]
+            result = EXECUTORS[control["capability_id"]](**control["arguments"])
+            assert accepts(control["expect"], result, "EXECUTED"), (case_id, kind, result)
+            assert _independent_control_accepts(control["expect"], result, "EXECUTED"), (case_id, kind, result)
+
+
+def test_d16_0766_macro_micro_metrics_are_distinct_for_imbalanced_classes():
+    _build()
+    spec = next(row for row in V4_PENDING_CASES if row["case_id"] == "MGL5-INF-0766")
+    observed = EXECUTORS[spec["capability_id"]](**spec["arguments"])
+    assert observed["macro"]["precision"] != observed["micro"]["precision"]
+    assert observed["macro"]["recall"] != observed["micro"]["recall"]
+    assert ORACLES[REGISTRY[spec["capability_id"]].oracle_id](spec["arguments"], observed)["ok"] is True
+
+
+def test_d16_0773_reserved_test_labels_are_denied_and_audited_during_selection():
+    _build()
+    spec = next(row for row in V4_PENDING_CASES if row["case_id"] == "MGL5-INF-0773")
+    observed = EXECUTORS[spec["capability_id"]](**spec["arguments"])
+    assert observed["access_denied"] is True
+    assert observed["audit_detected"] is True
+    assert observed["selection_integrity_preserved"] is True
     assert ORACLES[REGISTRY[spec["capability_id"]].oracle_id](spec["arguments"], observed)["ok"] is True
