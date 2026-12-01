@@ -38,8 +38,11 @@ class C05ResumeTests(unittest.TestCase):
 
 
     def test_invalidates_pass_when_persisted_producer_source_differs_from_current(self):
-        import copy, json, tempfile
+        import copy
+        import json
+        import tempfile
         from pathlib import Path
+
         from metagente_luna_s4.c05_resume import current_module_sha256
         row=copy.deepcopy(self.row)
         with tempfile.TemporaryDirectory() as directory:
