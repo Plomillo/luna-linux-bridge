@@ -129,7 +129,7 @@ def test_plan_compiler_emits_only_cases_with_both_authored_controls():
     plans, report = compiler.compile_plans()
 
     assert report["compiled_executable_plans"] == len(plans) == 240
-    assert report["not_in_plan_set"] == 788
+    assert report["not_in_plan_set"] == 760
     assert report["certification"] == "NOT_PASSED"
     assert [plan["CASE_ID"] for plan in plans] == sorted(plan["CASE_ID"] for plan in plans)
     for plan in plans:
@@ -211,7 +211,7 @@ def test_240_authored_plans_and_760_explicit_not_run_complete_inventory_not_c05(
     }
 
     assert len(executable) == 240
-    assert len(rejected) == 788
+    assert len(rejected) == 760
     assert population.evidence_inventory_complete(report, executable) is True
     assert report["c05_passed"] is False
     assert report["c05_status"] == "NOT_PASSED"
