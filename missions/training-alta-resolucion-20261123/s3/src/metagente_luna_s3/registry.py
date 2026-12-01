@@ -25,6 +25,8 @@ from metagente_luna_s3 import (
     d06_dns_oracle,
     d06_http_exec,
     d06_http_oracle,
+    d06_tls_exec,
+    d06_tls_oracle,
     d07_advanced_exec,
     d07_advanced_oracle,
     d07_database_exec,
@@ -579,6 +581,31 @@ REGISTRY["d06_http_probe"] = _cap(
 EXECUTORS["d06_http_probe"] = d06_http_exec.http_probe
 ORACLES["d06_http_probe_independent"] = d06_http_oracle.http_probe_oracle
 ORACLES["d06_http_probe"] = d06_http_oracle.http_probe_oracle
+
+
+
+_TLS_SCHEMA = {
+    "type": "object",
+    "required": [
+        "fixture_id", "hostname", "client_min_version", "client_max_version",
+        "server_min_version", "server_max_version",
+    ],
+    "properties": {
+        "fixture_id": {
+            "type": "string",
+            "enum": ["valid", "expired", "wrong_host", "wildcard", "untrusted"],
+        },
+        "hostname": {"type": "string", "minLength": 1},
+        "client_min_version": {"type": "string", "enum": ["TLS1.2", "TLS1.3"]},
+        "client_max_version": {"type": "string", "enum": ["TLS1.2", "TLS1.3"]},
+        "server_min_version": {"type": "string", "enum": ["TLS1.2", "TLS1.3"]},
+        "server_max_version": {"type": "string", "enum": ["TLS1.2", "TLS1.3"]},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d06_tls_probe"] = _cap("d06_tls_probe", "d06_tls_independent", _TLS_SCHEMA)
+EXECUTORS["d06_tls_probe"] = d06_tls_exec.tls_probe
+ORACLES["d06_tls_independent"] = d06_tls_oracle.tls_probe_oracle
 
 
 _D07_DATABASE_SCHEMA = {
