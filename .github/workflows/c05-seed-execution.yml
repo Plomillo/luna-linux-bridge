@@ -275,10 +275,21 @@ jobs:
           done
           echo "RESUME_ROOT=$root" >> "$GITHUB_ENV"
           echo "Historical artifact root: $root" >> "$GITHUB_STEP_SUMMARY"
+      - name: Checkout exact historical C05 validator source for artifact revalidation
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RESUME_SOURCE_HEAD_SHA }}
+          path: c05-history-source
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            missions/training-alta-resolucion-20261123/s3/src
+
       - name: Import or revalidate prior C05 population and seed evidence
         id: resume_import
         env:
           PYTHONPATH: ${{ github.workspace }}/missions/training-alta-resolucion-20261123/s3/src
+          C05_VALIDATION_PYTHONPATH: ${{ github.workspace }}/c05-history-source/missions/training-alta-resolucion-20261123/s3/src
           RUN_ID: ${{ github.run_id }}
         run: |
           set -Eeuo pipefail
