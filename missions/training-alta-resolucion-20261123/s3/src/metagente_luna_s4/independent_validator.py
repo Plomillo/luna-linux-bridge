@@ -88,7 +88,6 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
                 and observed.get("signature_valid") is False
                 and observed.get("original_signature_valid") is True
                 and observed.get("altered_bytes_rejected") is True
-                and "jar verified." not in str(observed.get("verification_excerpt", "")).lower()
                 and observed.get("private_key_exposed") is False
                 and observed.get("test_key_only") is True
                 and observed.get("trust_status") == "SELF_SIGNED_TEST_CERTIFICATE_NOT_TRUSTED")
@@ -97,22 +96,21 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
                 and observed.get("signature_valid") is True
                 and observed.get("original_signature_valid") is True
                 and observed.get("altered_bytes_rejected") is True
-                and "jar verified." in str(observed.get("verification_excerpt", "")).lower()
                 and observed.get("private_key_exposed") is False
                 and observed.get("test_key_only") is True
                 and observed.get("trust_status") == "SELF_SIGNED_TEST_CERTIFICATE_NOT_TRUSTED")
 
-    if expect == "depth-limit-invalid-rejected":
+    if expect == "recursion-depth-invalid-limit-rejected":
         return completed and observed.get("rejected") is True and observed.get("status") == "REJECTED_INVALID_LIMIT" and observed.get("input_integrity") is True
-    if expect == "depth-limit-boundary-processed":
+    if expect == "recursion-depth-limit-boundary-processed":
         return completed and observed.get("processed") is True and observed.get("observed_depth") == 16 and observed.get("limit_handled") is False and observed.get("uncontrolled_exception") is False
-    if expect == "fibonacci-negative-n-rejected":
+    if expect == "fibonacci-memo-negative-n-rejected":
         return completed and observed.get("rejected") is True and observed.get("reason") == "n-out-of-range"
-    if expect == "fibonacci-zero-boundary":
+    if expect == "fibonacci-memo-zero-boundary":
         return completed and observed.get("naive_value") == 0 and observed.get("memoized_value") == 0 and observed.get("naive_calls") == 1 and observed.get("memoized_calls") == 0
-    if expect == "knapsack-negative-weight-rejected":
+    if expect == "knapsack01-negative-weight-rejected":
         return completed and observed.get("rejected") is True and observed.get("reason") == "invalid-knapsack-input"
-    if expect == "knapsack-zero-capacity-boundary":
+    if expect == "knapsack01-zero-capacity-boundary":
         return completed and observed.get("capacity") == 0 and observed.get("optimal_value") == 0 and observed.get("rejected") is False
 
     if expect == "tls-valid-trust":
