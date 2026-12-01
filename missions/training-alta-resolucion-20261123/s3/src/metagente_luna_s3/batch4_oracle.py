@@ -70,7 +70,18 @@ def one_third(arguments: dict, observed: dict) -> dict:
 def axis_cosines(arguments: dict, observed: dict) -> dict:
     del arguments
     expected = [1.0, 0.0, -1.0]
-    ok = all(abs(got - wanted) < 1e-9 for got, wanted in zip(observed["values"], expected, strict=True))
+    values = observed.get("values")
+    ok = (
+        observed.get("rejected") is False
+        and isinstance(values, list)
+        and len(values) == len(expected)
+        and all(
+            isinstance(got, (int, float))
+            and not isinstance(got, bool)
+            and abs(got - wanted) < 1e-9
+            for got, wanted in zip(values, expected, strict=True)
+        )
+    )
     return {"ok": ok, "method": "axis-aligned reference"}
 
 
