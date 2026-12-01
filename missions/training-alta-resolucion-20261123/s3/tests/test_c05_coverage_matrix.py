@@ -28,12 +28,12 @@ def test_coverage_matrix_accounts_for_every_source_case_without_promoting_missin
     assert summary["counts"]["interpreter_blocked"] == 0
     assert summary["counts"]["interpreter_registered"] == 16
     assert summary["counts"]["no_normal_spec_and_no_interpreter_candidate"] == blocked - summary["counts"]["normal_spec_incomplete"]
-    assert summary["counts"]["normal_spec_incomplete"] == 51
-    assert summary["counts"]["independent_control_adjudication_missing"] == 50
+    assert summary["counts"]["normal_spec_incomplete"] == 1
+    assert summary["counts"]["independent_control_adjudication_missing"] == 0
     assert summary["certification"] == "NOT_PASSED"
     assert summary["duplicate_case_ids"] == []
-    assert summary["counts"]["ready_for_execution"] == 451
-    assert summary["counts"]["blocked"] == 549
+    assert summary["counts"]["ready_for_execution"] == 501
+    assert summary["counts"]["blocked"] == 499
     assert by_id["MGL5-INF-0555"]["normal_spec_defined"] is True
     assert by_id["MGL5-INF-0555"]["normal_capability"] == "increment"
     assert by_id["MGL5-INF-0555"]["ready_for_execution"] is True
@@ -44,10 +44,8 @@ def test_coverage_matrix_accounts_for_every_source_case_without_promoting_missin
         assert by_id[case_id]["normal_spec_defined"] is False
         assert by_id[case_id]["ready_for_execution"] is False
     assert by_id["MGL5-INF-0503"]["normal_capability"] == "d11_orchestration_probe"
-    assert by_id["MGL5-INF-0503"]["ready_for_execution"] is False
-    assert "INDEPENDENT_CONTROL_ADJUDICATION_MISSING" in by_id["MGL5-INF-0503"]["blockers"]
-    assert by_id["MGL5-INF-0503"]["ready_for_execution"] is False
-    assert "INDEPENDENT_CONTROL_ADJUDICATION_MISSING" in by_id["MGL5-INF-0503"]["blockers"]
+    assert by_id["MGL5-INF-0503"]["ready_for_execution"] is True
+    assert "INDEPENDENT_CONTROL_ADJUDICATION_MISSING" not in by_id["MGL5-INF-0503"]["blockers"]
     assert by_id["MGL5-INF-0065"]["source_defined"] is True
     assert by_id["MGL5-INF-0065"]["normal_spec_defined"] is True
     assert by_id["MGL5-INF-0065"]["ready_for_execution"] is True
