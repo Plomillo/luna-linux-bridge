@@ -70,3 +70,23 @@ def test_d08_independent_adjudicator_does_not_reuse_primary_oracle(monkeypatch):
     monkeypatch.setattr(d08_security_oracle, "security_probe_oracle", lambda *_args: {"ok": False})
     assert _independent_control_accepts(item["expect"], result["observed"], result["lifecycle_status"]) is True
 
+
+
+def test_d08_0372_ed25519_boundary_uses_minimal_nonempty_payload():
+    controls._build()
+    item = controls.CONTROLS["MGL5-INF-0372"]["boundary"]
+    assert item["arguments"]["fixture"]["payload_hex"] == "00"
+    result = execute(
+        item["capability_id"],
+        item["arguments"],
+        "MGL5-INF-0372",
+        run_kind="BOUNDARY",
+        control_metadata={
+            "definition": "one-byte Ed25519 payload boundary",
+            "expected_behavior": item["expect"],
+            "source": "controls.py:MGL5-INF-0372:boundary",
+        },
+    )
+    assert result["lifecycle_status"] == "EXECUTED", result
+    assert controls.accepts(item["expect"], result["observed"], result["lifecycle_status"])
+    assert _independent_control_accepts(item["expect"], result["observed"], result["lifecycle_status"])
