@@ -205,7 +205,9 @@ class MissionController:
                 raise MissionError("task state is not eligible for execution reconciliation")
             self._append({"kind": "task_status", "condition": condition, "task_id": task_id,
                           "status": status, "evidence": evidence})
-            return self._derive()
+            reconciled = self._derive()
+            self._write_snapshot(reconciled)
+            return reconciled
 
     def set_condition_status(self, condition: str, status: str, evidence: str | None = None) -> dict[str, Any]:
         if condition not in CONDITIONS or status not in {"IN_PROGRESS", "BLOCKED", "FAILED", "AWAITING_VALIDATION", "PASS", "REOPENED"}:

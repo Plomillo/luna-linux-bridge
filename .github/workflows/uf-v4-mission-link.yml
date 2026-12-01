@@ -92,82 +92,6 @@ jobs:
             --source-reconciliation "$SOURCE_REPORT" \
             --prerequisite-report "$PREREQUISITE_REPORT" \
             --preparation-manifest "$PREPARATION_DIR/manifest.json"
-      - name: Verify journal, snapshot, ordering and fail-closed C05 gate
-        env:
-          PYTHONPATH: UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
-        run: |
-          python - <<'PY'
-          import hashlib,json
-          from pathlib import Path
-          from mission_controller import MissionController, MissionError
-          m=MissionController("UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")
-          s=m.status()
-          assert len(s["conditions"]) == 22
-          assert list(s["conditions"]) == [f"C{i:02d}" for i in range(5,27)]
-          assert all(s["prerequisites"][f"C{i:02d}"]["status"] == "PASS" for i in range(1,5))
-          assert s["conditions"]["C05"]["status"] == "IN_PROGRESS"
-          assert s["conditions"]["C05"]["tasks"]["historical-run-46523281622"]["status"] == "PASS"
-          resume=s["conditions"]["C05"]["tasks"]["resume-existing-population-evidence"]
-          assert resume["status"] in {"BLOCKED","PASS"}
-          if resume["status"]=="PASS":
-              evidence=resume.get("evidence","")
-              prefix="resume-report:"
-              assert evidence.startswith(prefix) and "#sha256:" in evidence
-              relative,digest=evidence[len(prefix):].rsplit("#sha256:",1)
-              report_path=Path(relative)
-              raw=report_path.read_bytes()
-              assert hashlib.sha256(raw).hexdigest()==digest
-              report=json.loads(raw)
-              assert report.get("result")=="PASS" and report.get("certification")=="NOT_GRANTED"
-              assert report.get("previous_plan_count")==163
-              assert report.get("reusable_pass_count",0)+report.get("reexecution_required_count",0)==163
-          ready=m.schedulable()
-          assert any(x["condition"]=="C05" and x["task_id"]=="execute-condition" and x["mode"]=="EXECUTE" for x in ready)
-          assert all(s["conditions"][f"C{i:02d}"]["status"] == "BLOCKED" for i in range(6,27))
-          state_label="READY_PENDING_EXECUTION" if resume["status"]=="PASS" else "READY_PENDING_RESUME_IMPORT"
-          print(f"V4_QUEUE=PASS; C01_C04=PASS; C05={state_label}; C06_C26=SEQUENTIALLY_BLOCKED")
-          PY
-      - name: Independently verify V4 binding, packet hashes, journal and gates
-        run: |
-          set -Eeuo pipefail
-          VALIDATION_REPORT="missions/training-alta-resolucion-20261123/s3/reports/V4_LINK_INDEPENDENT_VALIDATION_${GITHUB_RUN_ID}.json"
-          python UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/independent_validate_v4_link.py \
-            --state-dir UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4 \
-            --packet-dir "$PACKET_DIR" \
-            --source-report "$SOURCE_REPORT" \
-            --prerequisite-report "$PREREQUISITE_REPORT" \
-            --preparation-dir "$PREPARATION_DIR" \
-            --plan missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md \
-            --output "$VALIDATION_REPORT"
-          echo "VALIDATION_REPORT=$VALIDATION_REPORT" >> "$GITHUB_ENV"
-      - name: Persist append-only mission journal and condition packets to this branch
-        run: |
-          set -Eeuo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$PACKET_DIR" "$PREPARATION_DIR" "$SOURCE_REPORT" "$PREREQUISITE_REPORT" "$VALIDATION_REPORT" UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
-          if git diff --cached --quiet; then
-            echo "No new append-only mission state to persist."
-          else
-            git commit -m "chore(uf): persist V4 C05-C26 mission checkpoint"
-            TARGET_REF="${{ github.event.pull_request.head.ref || github.ref_name }}"
-            for attempt in 1 2 3 4 5; do
-              echo "Persist attempt $attempt/5 for $TARGET_REF"
-              git fetch origin "$TARGET_REF"
-              if ! git rebase "origin/$TARGET_REF"; then
-                git rebase --abort || true
-                echo "Rebase conflict while persisting V4 checkpoint; refusing to discard generated evidence."
-                exit 1
-              fi
-              if git push origin "HEAD:$TARGET_REF"; then
-                echo "V4 checkpoint persisted successfully on attempt $attempt."
-                exit 0
-              fi
-              echo "Branch advanced during push; refetching and retrying without force."
-            done
-            echo "Could not persist V4 checkpoint after five non-force attempts."
-            exit 1
-          fi
       - name: Reconcile stale C05 execution lease against exact GitHub worker runs
         uses: actions/github-script@v7
         with:
@@ -213,6 +137,90 @@ jobs:
               "--status", target, "--evidence", evidence
             ], { encoding: "utf8", stdio: "inherit" });
             core.info("C05 stale execution lease reconciled to " + target + (active ? " using active run " + active.id : completed ? " using completed run " + completed.id : " after exact-head no-active-run census") + ".");
+      - name: Verify journal, snapshot, ordering and fail-closed C05 gate
+        env:
+          PYTHONPATH: UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
+        run: |
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          from mission_controller import MissionController, MissionError
+          m=MissionController("UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")
+          s=m.status()
+          assert len(s["conditions"]) == 22
+          assert list(s["conditions"]) == [f"C{i:02d}" for i in range(5,27)]
+          assert all(s["prerequisites"][f"C{i:02d}"]["status"] == "PASS" for i in range(1,5))
+          assert s["conditions"]["C05"]["status"] == "IN_PROGRESS"
+          assert s["conditions"]["C05"]["tasks"]["historical-run-46523281622"]["status"] == "PASS"
+          resume=s["conditions"]["C05"]["tasks"]["resume-existing-population-evidence"]
+          assert resume["status"] in {"BLOCKED","PASS"}
+          if resume["status"]=="PASS":
+              evidence=resume.get("evidence","")
+              prefix="resume-report:"
+              assert evidence.startswith(prefix) and "#sha256:" in evidence
+              relative,digest=evidence[len(prefix):].rsplit("#sha256:",1)
+              report_path=Path(relative)
+              raw=report_path.read_bytes()
+              assert hashlib.sha256(raw).hexdigest()==digest
+              report=json.loads(raw)
+              assert report.get("result")=="PASS" and report.get("certification")=="NOT_GRANTED"
+              assert report.get("previous_plan_count")==163
+              assert report.get("reusable_pass_count",0)+report.get("reexecution_required_count",0)==163
+          task=s["conditions"]["C05"]["tasks"]["execute-condition"]
+          ready=m.schedulable()
+          if task["status"] == "RUNNING":
+              assert str(task.get("evidence","")).startswith("github-actions-reconciliation:active-run:")
+          elif task["status"] == "PENDING":
+              assert any(x["condition"]=="C05" and x["task_id"]=="execute-condition" and x["mode"]=="EXECUTE" for x in ready)
+          elif task["status"] == "BLOCKED":
+              assert str(task.get("evidence","")).startswith("github-actions-reconciliation:completed-run:")
+          else:
+              raise AssertionError("C05 execute-condition must be bound to an active run, safely pending, or blocked on completed evidence")
+          assert all(s["conditions"][f"C{i:02d}"]["status"] == "BLOCKED" for i in range(6,27))
+          state_label={"RUNNING":"ACTIVE_GITHUB_WORKER_BOUND","PENDING":"READY_PENDING_EXECUTION","BLOCKED":"BLOCKED_AWAITING_NEW_PLAN_BATCH"}[task["status"]]
+          print(f"V4_QUEUE=PASS; C01_C04=PASS; C05={state_label}; C06_C26=SEQUENTIALLY_BLOCKED")
+          PY
+      - name: Independently verify V4 binding, packet hashes, journal and gates
+        run: |
+          set -Eeuo pipefail
+          VALIDATION_REPORT="missions/training-alta-resolucion-20261123/s3/reports/V4_LINK_INDEPENDENT_VALIDATION_${GITHUB_RUN_ID}.json"
+          python UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/independent_validate_v4_link.py \
+            --state-dir UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4 \
+            --packet-dir "$PACKET_DIR" \
+            --source-report "$SOURCE_REPORT" \
+            --prerequisite-report "$PREREQUISITE_REPORT" \
+            --preparation-dir "$PREPARATION_DIR" \
+            --plan missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md \
+            --output "$VALIDATION_REPORT"
+          echo "VALIDATION_REPORT=$VALIDATION_REPORT" >> "$GITHUB_ENV"
+      - name: Persist append-only mission journal and condition packets to this branch
+        run: |
+          set -Eeuo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$PACKET_DIR" "$PREPARATION_DIR" "$SOURCE_REPORT" "$PREREQUISITE_REPORT" "$VALIDATION_REPORT" UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
+          if git diff --cached --quiet; then
+            echo "No new append-only mission state to persist."
+          else
+            git commit -m "chore(uf): persist V4 C05-C26 mission checkpoint"
+            TARGET_REF="${{ github.event.pull_request.head.ref || github.ref_name }}"
+            for attempt in 1 2 3 4 5; do
+              echo "Persist attempt $attempt/5 for $TARGET_REF"
+              git fetch origin "$TARGET_REF"
+              if ! git rebase "origin/$TARGET_REF"; then
+                git rebase --abort || true
+                echo "Rebase conflict while persisting V4 checkpoint; refusing to discard generated evidence."
+                exit 1
+              fi
+              if git push origin "HEAD:$TARGET_REF"; then
+                echo "V4 checkpoint persisted successfully on attempt $attempt."
+                exit 0
+              fi
+              echo "Branch advanced during push; refetching and retrying without force."
+            done
+            echo "Could not persist V4 checkpoint after five non-force attempts."
+            exit 1
+          fi
       - name: Dispatch C05 worker only when persisted predecessor gates are PASS
         if: success()
         uses: actions/github-script@v7

@@ -162,6 +162,8 @@ class MissionControllerTests(unittest.TestCase):
             "github-actions-reconciliation:no-active-run:head:" + "a" * 40,
         )
         self.assertEqual(state["conditions"]["C05"]["tasks"]["execute-condition"]["status"], "PENDING")
+        snapshot = json.loads(self.m.snapshot.read_text(encoding="utf-8"))
+        self.assertEqual(snapshot["conditions"]["C05"]["tasks"]["execute-condition"]["status"], "PENDING")
 
 
 if __name__ == "__main__":
