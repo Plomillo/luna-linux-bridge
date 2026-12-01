@@ -139,12 +139,12 @@ def main() -> int:
     raw = args.input.read_bytes()
     rows = read_rows(args.input)
     queue, summary = compile_queue(rows, hashlib.sha256(raw).hexdigest(), args.batch_size)
-    payload = "".join(canonical(row) + "\\n" for row in queue).encode()
-    summary_payload = (json.dumps(summary, indent=2, sort_keys=True, ensure_ascii=False) + "\\n").encode()
+    payload = "".join(canonical(row) + "\n" for row in queue).encode()
+    summary_payload = (json.dumps(summary, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode()
     queue_hash = write_new(args.output, payload)
     summary["queue_sha256"] = queue_hash
     # Append-only: summary is written only once, after the queue is persisted.
-    write_new(args.summary, (json.dumps(summary, indent=2, sort_keys=True, ensure_ascii=False) + "\\n").encode())
+    write_new(args.summary, (json.dumps(summary, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode())
     print(json.dumps({"cases": len(queue), "domains": len(summary["domains"]), "queue_sha256": queue_hash, "status": summary["status"]}, sort_keys=True))
     return 0
 
