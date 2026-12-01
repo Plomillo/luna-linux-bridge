@@ -38,6 +38,8 @@ ROOT = Path(__file__).resolve().parents[4]
 SOURCE = ROOT / "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
 OUTPUT = Path(__file__).resolve().parents[1] / "reports" / "C05_COVERAGE_MATRIX.jsonl"
 SUMMARY = Path(__file__).resolve().parents[1] / "reports" / "C05_COVERAGE_MATRIX_SUMMARY.json"
+V4_INDEX = Path(__file__).resolve().parents[1] / "reports" / "C05_V4_PENDING_ID_INDEX_20261201.json"
+V4_RECONCILIATION = Path(__file__).resolve().parents[1] / "reports" / "C05_V4_PENDING_RECONCILIATION_20261201.json"
 
 
 def build() -> tuple[list[dict], dict]:
@@ -153,6 +155,39 @@ def build() -> tuple[list[dict], dict]:
         "duplicate_case_ids": sorted(duplicates),
         "certification": "NOT_PASSED",
     }
+
+    # Exact V4 candidate reconciliation is ID-based. Totals from another
+    # branch or source cut are never added to this immutable population.
+    v4 = json.loads(V4_INDEX.read_text(encoding="utf-8"))
+    candidate_rows = v4.get("records")
+    if v4.get("population_count") != 634 or not isinstance(candidate_rows, list) or len(candidate_rows) != 634:
+        raise ValueError("V4 pending index is not the exact 634-record source population")
+    v4_ids = [item.get("case_id") for item in candidate_rows if isinstance(item, dict)]
+    if len(v4_ids) != 634 or len(set(v4_ids)) != 634 or any(not isinstance(item, str) for item in v4_ids):
+        raise ValueError("V4 pending index has missing, invalid, or duplicate case IDs")
+    if len({item.get("candidate_sha256") for item in candidate_rows}) != 634:
+        raise ValueError("V4 per-candidate provenance digests are incomplete or duplicated")
+    by_case = {row["CASE_ID"]: row for row in rows}
+    missing_from_source = sorted(set(v4_ids) - source_ids)
+    if missing_from_source:
+        raise ValueError(f"V4 candidate IDs absent from canonical training source: {missing_from_source[:10]}")
+    ready_v4_ids = sorted(case_id for case_id in v4_ids if by_case[case_id]["ready_for_execution"])
+    pending_v4_ids = sorted(set(v4_ids) - set(ready_v4_ids))
+    summary["v4_pending_source"] = {
+        "branch": v4["source"]["branch"],
+        "commit": v4["source"]["commit"],
+        "candidate_blob_sha": v4["source"]["blob_sha"],
+        "candidate_content_sha256": v4["source"]["content_sha256"],
+        "candidate_count": 634,
+        "candidate_unique_ids": 634,
+    }
+    summary["v4_pending_plan_coverage"] = {
+        "ready_for_execution": len(ready_v4_ids),
+        "still_missing_or_blocked": len(pending_v4_ids),
+        "ready_plan_ids": ready_v4_ids,
+        "missing_or_blocked_ids": pending_v4_ids,
+        "state_semantics": "PLAN_COVERAGE_ONLY_NOT_EXECUTION_OR_CERTIFICATION",
+    }
     return rows, summary
 
 
@@ -170,11 +205,12 @@ def main() -> int:
             return 1
         return 0
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    for target in (OUTPUT, SUMMARY):
+    for target in (OUTPUT, SUMMARY, V4_RECONCILIATION):
         if target.exists():
             raise SystemExit(f"refusing to overwrite existing coverage artifact: {target}")
     OUTPUT.write_text("".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in rows), encoding="utf-8")
     SUMMARY.write_text(json.dumps(summary, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    V4_RECONCILIATION.write_text(json.dumps({"source": summary["v4_pending_source"], "population_count": 634, "plan_coverage": summary["v4_pending_plan_coverage"], "certification": "NOT_PASSED"}, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return 0
 
 
