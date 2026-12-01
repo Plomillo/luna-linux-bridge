@@ -190,6 +190,7 @@ def git_advanced_oracle(arguments: dict, observed: dict) -> dict:
         ok = (observed.get("ci_passed") is expected and observed.get("review_approved") is True
               and observed.get("merge_attempted") is expected and observed.get("release_tag_exists") is expected
               and observed.get("release_matches_approved_commit") is expected
+              and (observed.get("release_commit_oid") == observed.get("candidate_oid")) is expected
               and (bool(observed.get("artifact_sha256")) is expected))
         return {"ok": bool(ok), "method": "end-to-end local branch, commit, CI, review, merge, tag and release digest chain"}
 
