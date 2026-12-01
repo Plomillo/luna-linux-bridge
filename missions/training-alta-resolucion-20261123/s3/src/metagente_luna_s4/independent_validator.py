@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
+import io
 import json
+import zipfile
 from pathlib import Path
 
 VALIDATOR_ID = "LUNA_C05_INDEPENDENT_VALIDATOR"
@@ -65,6 +68,51 @@ def _json(data: bytes | None) -> dict | None:
     except (UnicodeError, json.JSONDecodeError):
         return None
     return value if isinstance(value, dict) else None
+
+
+def _independent_apk_signature_control_status(observed: dict) -> str | None:
+    """Independent control review from the captured archive bytes."""
+    try:
+        archive_bytes = bytes.fromhex(observed.get("archive_hex", ""))
+        archive_digest = hashlib.sha256(archive_bytes).hexdigest()
+        if archive_digest != observed.get("archive_sha256"):
+            return None
+        with zipfile.ZipFile(io.BytesIO(archive_bytes)) as zf:
+            records = zf.infolist()
+            filenames = [record.filename for record in records]
+            if len(filenames) != len(set(filenames)):
+                return None
+            sig_name = "META-INF/LUNA.TESTSIG"
+            if sig_name not in filenames:
+                if observed.get("status") != "ABSENT" or observed.get("signature_present") is not False or observed.get("signature_valid") is not False:
+                    return None
+                if observed.get("algorithm") is not None or observed.get("member_count") != len(records):
+                    return None
+                if observed.get("archive_unchanged") is not True or observed.get("input_entries_unchanged") is not True:
+                    return None
+                if observed.get("verification_scope") != "TEST_FIXTURE_ONLY":
+                    return None
+                return "ABSENT"
+            envelope = json.loads(zf.read(sig_name).decode("utf-8"))
+            sig = bytes.fromhex(envelope.get("signature_hex", ""))
+            unsigned_records = sorted((record for record in records if record.filename != sig_name), key=lambda record: record.filename)
+            signed_data = b"APKTESTSIG1\\n" + b"".join(
+                record.filename.encode("utf-8") + b"\\0" + zf.read(record) + b"\\n"
+                for record in unsigned_records
+            )
+            test_key = bytes.fromhex("c05a11f066d20b7e4a9308b5d3f0e2a1")
+            calculated = hmac.new(test_key, signed_data, hashlib.sha256).digest()
+            verified = envelope.get("algorithm") == "HMAC-SHA256-TEST-FIXTURE" and len(sig) == 32 and hmac.compare_digest(sig, calculated)
+            status = "VALID" if verified else "INVALID"
+            if observed.get("status") != status or observed.get("signature_present") is not True or observed.get("signature_valid") is not verified:
+                return None
+            if observed.get("algorithm") != envelope.get("algorithm") or observed.get("member_count") != len(records):
+                return None
+            if observed.get("archive_unchanged") is not True or observed.get("input_entries_unchanged") is not True or observed.get("verification_scope") != "TEST_FIXTURE_ONLY":
+                return None
+            return status
+    except (zipfile.BadZipFile, OSError, ValueError, KeyError, TypeError, UnicodeError, json.JSONDecodeError):
+        return None
 
 
 def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_status: str | None) -> bool:

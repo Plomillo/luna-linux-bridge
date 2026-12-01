@@ -1,6 +1,12 @@
 """Source-bound negative and boundary inputs for authored executable cases."""
 from __future__ import annotations
 
+import hashlib
+import hmac
+import io
+import json
+import zipfile
+
 from metagente_luna_s4.batch2 import (
     _DEX_BOUNDARY_HEX,
     _DEX_FIXTURE,
@@ -975,6 +981,40 @@ def _d09_control_accepts(case_id: str, variant: str, observed: dict) -> bool:
         return observed.get("pipeline_valid") is expected and observed.get("stage_order_valid") is expected
     return False
 
+
+
+def _apk_signature_control_status(observed: dict) -> str | None:
+    """Reparse archived bytes; do not trust executor-reported signature fields."""
+    try:
+        raw = bytes.fromhex(observed.get("archive_hex", ""))
+        if hashlib.sha256(raw).hexdigest() != observed.get("archive_sha256"):
+            return None
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            infos = archive.infolist()
+            names = [item.filename for item in infos]
+            if len(names) != len(set(names)):
+                return None
+            if "META-INF/LUNA.TESTSIG" not in names:
+                return "ABSENT" if observed.get("signature_present") is False and observed.get("signature_valid") is False and observed.get("status") == "ABSENT" and observed.get("algorithm") is None else None
+            envelope = json.loads(archive.read("META-INF/LUNA.TESTSIG").decode("utf-8"))
+            signature = bytes.fromhex(envelope.get("signature_hex", ""))
+            message = bytearray(b"APKTESTSIG1\\n")
+            for info in sorted((item for item in infos if item.filename != "META-INF/LUNA.TESTSIG"), key=lambda item: item.filename):
+                message.extend(info.filename.encode("utf-8"))
+                message.extend(b"\\0")
+                message.extend(archive.read(info))
+                message.extend(b"\\n")
+            key = bytes.fromhex("c05a11f066d20b7e4a9308b5d3f0e2a1")
+            expected = hmac.new(key, bytes(message), hashlib.sha256).digest()
+            valid = envelope.get("algorithm") == "HMAC-SHA256-TEST-FIXTURE" and len(signature) == 32 and hmac.compare_digest(signature, expected)
+            actual = "VALID" if valid else "INVALID"
+            if observed.get("signature_present") is not True or observed.get("signature_valid") is not valid or observed.get("status") != actual or observed.get("algorithm") != envelope.get("algorithm"):
+                return None
+            if observed.get("member_count") != len(names) or observed.get("archive_unchanged") is not True or observed.get("input_entries_unchanged") is not True or observed.get("verification_scope") != "TEST_FIXTURE_ONLY":
+                return None
+            return actual
+    except (zipfile.BadZipFile, OSError, ValueError, KeyError, TypeError, UnicodeError, json.JSONDecodeError):
+        return None
 
 
 def accepts(expect: str, observed: dict, status: str) -> bool:
