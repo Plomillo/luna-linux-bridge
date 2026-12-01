@@ -36,6 +36,32 @@ class C05ResumeTests(unittest.TestCase):
         ledger=[row]+[{"CASE_ID":f"MGL5-INF-{i:04d}","execution_status":"NOT_RUN"} for i in range(2,1001)]
         self.assertEqual(select_reusable_rows(self.plans,self.plans,ledger),{})
 
+
+    def test_invalidates_pass_when_persisted_producer_source_differs_from_current(self):
+        import copy, json, tempfile
+        from pathlib import Path
+        from metagente_luna_s4.c05_resume import current_module_sha256
+        row=copy.deepcopy(self.row)
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            for index,run in enumerate(row["repetitions"]+row["controls"]):
+                relative=f"MGL5-INF-0001/{run['run_id']}/oracle.json"
+                path=root/relative
+                path.parent.mkdir(parents=True,exist_ok=True)
+                producer=current_module_sha256("metagente_luna_s3.d08_security_exec")
+                oracle=current_module_sha256("metagente_luna_s3.d08_security_oracle")
+                data={
+                    "producer_module":"metagente_luna_s3.d08_security_exec",
+                    "producer_source_sha256":("0"*64 if index==0 else producer),
+                    "oracle_module":"metagente_luna_s3.d08_security_oracle",
+                    "oracle_source_sha256":oracle,
+                }
+                raw=json.dumps(data,sort_keys=True).encode()
+                path.write_bytes(raw)
+                run["artifacts"]={"oracle":{"path":relative,"sha256":__import__("hashlib").sha256(raw).hexdigest()}}
+            ledger=[row]+[{"CASE_ID":f"MGL5-INF-{i:04d}","execution_status":"NOT_RUN"} for i in range(2,1001)]
+            self.assertEqual(select_reusable_rows(self.plans,self.plans,ledger,evidence_root=root),{})
+
     def test_quarantines_missing_control_run_for_reexecution(self):
         self.ledger[0]["controls"]=self.ledger[0]["controls"][:1]
         self.assertEqual(select_reusable_rows(self.plans,self.plans,self.ledger),{})
