@@ -304,8 +304,6 @@ jobs:
       - name: Smoke-test the restricted worker before population execution
         id: sandbox_smoke
         if: success() && steps.v4_gate.outcome == 'success'
-        env:
-          LUNA_C05_SANDBOX_IMAGE: \${{ env.LUNA_C05_SANDBOX_IMAGE }}
         run: |
           set -Eeuo pipefail
           PYTHONPATH=src python - <<'PY'
