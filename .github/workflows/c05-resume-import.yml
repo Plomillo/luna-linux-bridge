@@ -48,7 +48,17 @@ jobs:
           task=state["conditions"]["C05"]["tasks"].get("resume-existing-population-evidence")
           if task and task.get("status")=="PASS":
               print("C05_RESUME_IMPORT_ALREADY_VALIDATED")
-              with open(os.environ["GITHUB_OUTPUT"],"a") as out: out.write("required=false\n")
+              execute=state["conditions"]["C05"]["tasks"].get("execute-condition")
+              eligible=(
+                  state["conditions"]["C05"]["status"]=="IN_PROGRESS"
+                  and execute is not None
+                  and execute.get("status")=="PENDING"
+                  and all(state["prerequisites"][f"C{i:02d}"]["status"]=="PASS" for i in range(1,5))
+              )
+              with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+                  out.write("required=false\n")
+                  out.write(f"worker_eligible={'true' if eligible else 'false'}\n")
+              print("C05_WORKER_ELIGIBLE="+str(eligible).lower())
           else:
               if not task or task.get("status")!="BLOCKED" or state["conditions"]["C05"]["status"]!="IN_PROGRESS":
                   raise SystemExit("C05_RESUME_IMPORT_NOT_AUTHORIZED_BY_PERSISTED_MISSION_STATE")
