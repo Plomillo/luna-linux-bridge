@@ -1,8 +1,8 @@
 """Deterministic D09 ML probe implementations for source-bound synthetic fixtures."""
 from __future__ import annotations
 
-import random
 import math
+import random
 
 
 def _reject(case_id: str, variant: str, reason: str) -> dict:
