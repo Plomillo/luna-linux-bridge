@@ -688,6 +688,28 @@ def _build() -> None:
     _add("MGL5-INF-0285", "negative", "d06_tls_probe", {"fixture_id": "valid", "hostname": "localhost", "client_min_version": "TLS1.3", "client_max_version": "TLS1.3", "server_min_version": "TLS1.2", "server_max_version": "TLS1.2"}, "tls-version-mismatch-rejected")
     _add("MGL5-INF-0285", "boundary", "d06_tls_probe", {"fixture_id": "valid", "hostname": "localhost", "client_min_version": "TLS1.2", "client_max_version": "TLS1.2", "server_min_version": "TLS1.2", "server_max_version": "TLS1.2"}, "tls-version-12-negotiated")
 
+
+    _add("MGL5-INF-0121", "negative", "recursion_depth_probe", {
+        "case_id": "MGL5-INF-0121", "variant": "negative", "depth": 3, "max_depth": -1,
+    }, "depth-limit-invalid-rejected")
+    _add("MGL5-INF-0121", "boundary", "recursion_depth_probe", {
+        "case_id": "MGL5-INF-0121", "variant": "boundary", "depth": 16, "max_depth": 16,
+    }, "depth-limit-boundary-processed")
+    _add("MGL5-INF-0122", "negative", "fibonacci_memoization", {
+        "case_id": "MGL5-INF-0122", "variant": "negative", "n": -1,
+    }, "fibonacci-negative-n-rejected")
+    _add("MGL5-INF-0122", "boundary", "fibonacci_memoization", {
+        "case_id": "MGL5-INF-0122", "variant": "boundary", "n": 0,
+    }, "fibonacci-zero-boundary")
+    _add("MGL5-INF-0123", "negative", "knapsack_01", {
+        "case_id": "MGL5-INF-0123", "variant": "negative",
+        "weights": [2, -1, 4, 5], "values": [3, 4, 5, 8], "capacity": 10,
+    }, "knapsack-negative-weight-rejected")
+    _add("MGL5-INF-0123", "boundary", "knapsack_01", {
+        "case_id": "MGL5-INF-0123", "variant": "boundary",
+        "weights": [2, 3, 4, 5], "values": [3, 4, 5, 8], "capacity": 0,
+    }, "knapsack-zero-capacity-boundary")
+
 def accepts(expect: str, observed: dict, status: str) -> bool:
     # A control is adjudicated against its own expected behavior, not the
     # NORMAL-case oracle verdict. FAIL means the executor ran and the normal
