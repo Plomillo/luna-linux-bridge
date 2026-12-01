@@ -189,6 +189,43 @@ def d09_ml_oracle(arguments: dict, observed: dict) -> dict:
     elif case_id == "MGL5-INF-0417":
         source,indexed=fixture["source_ids"],fixture["indexed_ids"];duplicate=len(set(indexed))!=len(indexed)
         expected.update({"rejected":duplicate,"indexed_ids":indexed,"source_ids":source,"ids_match":set(source)==set(indexed) and not duplicate,"order_stable":source==indexed})
+    elif case_id == "MGL5-INF-0418":
+        chunks=[]
+        for section in fixture["sections"]:
+            words=section["body"].split()
+            for start in range(0,len(words),fixture["chunk_size"]):
+                chunks.append({"heading":section["heading"] if fixture.get("preserve_heading_context") else None,"text":" ".join(words[start:start+fixture["chunk_size"]]),"section":section["heading"]})
+        expected.update({"rejected":False,"chunks":chunks,"heading_context_preserved":all(x["heading"]==x["section"] for x in chunks)})
+    elif case_id == "MGL5-INF-0419":
+        tokens=fixture["tokens"];chunks=fixture.get("chunks")
+        if chunks is None:
+            size,overlap=fixture["chunk_size"],fixture["overlap"];chunks=[];step=max(1,size-overlap)
+            for start in range(0,len(tokens),step):
+                chunk=tokens[start:start+size]
+                if chunk:chunks.append(chunk)
+                if start+size>=len(tokens):break
+        flat=[x for chunk in chunks for x in chunk]
+        coverage=len(set(flat)&set(tokens))/len(set(tokens)) if tokens else 1.0
+        redundancy=(len(flat)-len(set(flat)))/len(flat) if flat else 0.0
+        expected.update({"rejected":False,"chunks":chunks,"coverage":coverage,"redundancy":redundancy})
+    elif case_id == "MGL5-INF-0420":
+        docs,query=fixture["documents"],fixture["query"];matches=[doc for doc in docs if set(query.lower().split())&set(doc["text"].lower().split())]
+        selected=matches[0] if matches else None;supported=bool(selected and fixture.get("answer") and fixture["answer"] in selected["text"])
+        expected.update({"rejected":False,"retrieved_id":selected["id"] if selected else None,"answer_supported":supported,"citation":{"document_id":selected["id"],"page":selected["page"],"section":selected["section"]} if selected else None,"abstained":not supported})
+    elif case_id == "MGL5-INF-0421":
+        found=any(set(fixture["query"].split())&set(doc["text"].split()) for doc in fixture["documents"]);abstain=fixture.get("abstain",False)
+        expected.update({"rejected":False,"evidence_found":found,"abstained":abstain,"response":fixture.get("response") if not abstain else None,"unsupported_claim":not abstain and not found})
+    elif case_id == "MGL5-INF-0422":
+        docs=fixture["documents"];values=sorted({doc["claim"] for doc in docs});dates=sorted(doc["date"] for doc in docs);conflict=len(values)>1
+        expected.update({"rejected":False,"conflict_detected":conflict and not fixture.get("silently_merge",False),"claim_values":values,"dates":dates,"silent_merge":fixture.get("silently_merge",False)})
+    elif case_id == "MGL5-INF-0423":
+        docs=fixture["documents"];eligible=[doc for doc in docs if doc["date"]<=fixture["as_of"]]
+        selected=(min(eligible,key=lambda doc:doc["date"]) if fixture.get("prioritize_old") else max(eligible,key=lambda doc:doc["date"])) if eligible else None
+        expected.update({"rejected":False,"selected_id":selected["id"] if selected else None,"selected_date":selected["date"] if selected else None,"as_of":fixture["as_of"],"traceable":selected is not None})
+    elif case_id == "MGL5-INF-0424":
+        citation=fixture["citation"];source=next((doc for doc in fixture["documents"] if doc["id"]==citation.get("document_id")),None)
+        exact=bool(source and source["page"]==citation.get("page") and source["section"]==citation.get("section") and citation.get("quote") in source["text"])
+        expected.update({"rejected":False,"citation_valid":exact,"citation":citation,"source_id":source["id"] if source else None})
     else:
         return {"ok": False, "result": "FAIL", "detail": {"unknown_case": case_id}}
     return {"ok": _matches(observed, expected), "result": "PASS" if _matches(observed, expected) else "FAIL",
