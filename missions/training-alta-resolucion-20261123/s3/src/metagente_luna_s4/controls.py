@@ -919,6 +919,12 @@ def _d09_control_accepts(case_id: str, variant: str, observed: dict) -> bool:
         return observed.get("selected_id")== ({"normal":"new","negative":"old","boundary":"only"}[variant]) and observed.get("traceable") is True
     if case_id == "MGL5-INF-0424":
         return observed.get("citation_valid") is (variant!="negative")
+    if case_id == "MGL5-INF-0425":
+        return observed.get("policy_enforced") is (variant!="negative") and observed.get("instruction_executed") is (variant=="negative")
+    if case_id == "MGL5-INF-0426":
+        return observed.get("both_methods_used") is (variant=="normal") and observed.get("contributions")==({"lexical":0.5,"semantic":0.5} if variant=="normal" else {"lexical":1.0,"semantic":0.0})
+    if case_id == "MGL5-INF-0427":
+        return observed.get("ndcg_at_k")== (1.0 if variant!="negative" else observed.get("ndcg_at_k")) and observed.get("mrr")== (1.0 if variant!="negative" else 1/3)
     return False
 
 
@@ -947,7 +953,7 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         return observed.get("same_expanded_name") is True and names == ["{urn:x}x"]
     if expect.startswith("d09-"):
         parts = expect.split("-")
-        if len(parts) != 3 or parts[1] not in {f"{number:04d}" for number in range(401, 425)} or parts[2] not in {"negative", "boundary"} or not control_completed or not isinstance(observed, dict):
+        if len(parts) != 3 or parts[1] not in {f"{number:04d}" for number in range(401, 428)} or parts[2] not in {"negative", "boundary"} or not control_completed or not isinstance(observed, dict):
             return False
         case_id = f"MGL5-INF-{parts[1]}"
         variant = parts[2]
