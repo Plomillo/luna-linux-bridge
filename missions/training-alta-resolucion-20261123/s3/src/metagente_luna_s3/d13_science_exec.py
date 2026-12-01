@@ -262,16 +262,27 @@ def d13_science_probe(case_id: str, variant: str, fixture: dict) -> dict:
 
     if number == 641:
         steps = 100 if variant == "boundary" else 2000
-        final = _lorenz((1.0, 1.0, 1.0), 0.001, steps)
-        artifact = {
-            "initial": [1.0, 1.0, 1.0],
-            "parameters": {"sigma": 10.0, "rho": 28.0, "beta": 8.0 / 3.0},
-            "step": 0.001,
-            "steps": steps,
-            "final_state": list(final),
-            "finite": all(math.isfinite(value) for value in final),
-            "sensitivity_context_recorded": True,
-        }
+        step = -0.001 if variant == "negative" else 0.001
+        if step <= 0:
+            artifact = {
+                "input_rejected": True,
+                "rejection_reason": "STEP_MUST_BE_POSITIVE",
+                "step": step,
+                "final_state": None,
+                "finite": False,
+            }
+        else:
+            final = _lorenz((1.0, 1.0, 1.0), step, steps)
+            artifact = {
+                "input_rejected": False,
+                "initial": [1.0, 1.0, 1.0],
+                "parameters": {"sigma": 10.0, "rho": 28.0, "beta": 8.0 / 3.0},
+                "step": step,
+                "steps": steps,
+                "final_state": list(final),
+                "finite": all(math.isfinite(value) for value in final),
+                "sensitivity_context_recorded": True,
+            }
     elif number == 642:
         steps = 6000
         dt = -0.005 if variant == "negative" else 0.005
@@ -324,7 +335,7 @@ def d13_science_probe(case_id: str, variant: str, fixture: dict) -> dict:
         steps = 1 if variant == "boundary" else 100
         artifact = _mass_transfer(steps, lose_mass=variant == "negative")
     elif number == 648:
-        step = 0.0 if variant == "boundary" else 0.05 if variant == "normal" else 2.5
+        step = 0.0 if variant == "boundary" else 0.05 if variant == "normal" else 2.01
         artifact = _symplectic_energy(step, 1000)
         artifact["method_appropriate"] = artifact["method"] == "symplectic-euler"
         artifact["energy_derivative_measured"] = True
