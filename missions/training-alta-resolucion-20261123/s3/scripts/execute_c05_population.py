@@ -30,14 +30,17 @@ C05 dossiers or helper ledgers.
 """
 from __future__ import annotations
 
+import argparse
 import concurrent.futures
 import hashlib
 import json
 import re
+import shutil
 import sys
 from pathlib import Path
 
 from metagente_luna_s4.c05_validator import validate
+from metagente_luna_s4.c05_resume import read_jsonl as read_resume_jsonl, validate_previous_population
 from metagente_luna_s4.controls import accepts as control_accepts
 from metagente_luna_s4.evidence import assemble_case_record
 from metagente_luna_s4.independent_validator import independently_validate_case
@@ -303,11 +306,17 @@ def write_exclusive(path: Path, content: str) -> None:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 7:
-        print("Usage: execute_c05_population.py DOSSIERS.jsonl PLANS.jsonl EVIDENCE_ROOT NEW_LEDGER.jsonl NEW_REPORT.json SANDBOX_IMAGE_ID", file=sys.stderr)
-        return 2
-    dossiers_path, plans_path, evidence_root, ledger_path, report_path = map(Path, argv[1:6])
-    sandbox_image = argv[6]
+    parser=argparse.ArgumentParser(description="Execute only new C05 plans; reuse byte-verified prior PASS evidence.")
+    parser.add_argument("dossiers",type=Path); parser.add_argument("plans",type=Path)
+    parser.add_argument("evidence_root",type=Path); parser.add_argument("ledger",type=Path)
+    parser.add_argument("report",type=Path); parser.add_argument("sandbox_image")
+    parser.add_argument("--resume-plans",type=Path,required=True)
+    parser.add_argument("--resume-ledger",type=Path,required=True)
+    parser.add_argument("--resume-report",type=Path,required=True)
+    parser.add_argument("--resume-evidence-root",type=Path,required=True)
+    args=parser.parse_args(argv[1:])
+    dossiers_path,plans_path,evidence_root,ledger_path,report_path=(args.dossiers,args.plans,args.evidence_root,args.ledger,args.report)
+    sandbox_image=args.sandbox_image
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", sandbox_image):
         print("sandbox image must be an immutable sha256:<64 lowercase hex> Docker image ID", file=sys.stderr)
         return 2
@@ -342,6 +351,13 @@ def main(argv: list[str]) -> int:
         )
         return 2
     evidence_root.mkdir(parents=True, exist_ok=True)
+    previous_plans=read_resume_jsonl(args.resume_plans)
+    previous_rows=read_resume_jsonl(args.resume_ledger)
+    previous_report=json.loads(args.resume_report.read_text(encoding="utf-8"))
+    reusable,_=validate_previous_population(plans,previous_plans,previous_rows,previous_report,args.resume_evidence_root)
+    if not set(reusable).issubset(valid_executable_ids):
+        raise SystemExit("RESUME_PLAN_INVALID: a reused case is no longer a valid current executable plan")
+    shutil.copytree(args.resume_evidence_root,evidence_root,dirs_exist_ok=True)
     coverage_path = Path("reports/C05_COVERAGE_MATRIX.jsonl")
     coverage_map = {}
     if coverage_path.is_file():
@@ -355,12 +371,16 @@ def main(argv: list[str]) -> int:
         case_id for case_id, plan in plan_map.items()
         if not plan_errors(plan, case_id)
     }
+    new_execution_ids=valid_executable_ids-set(reusable)
     execution_results = execute_valid_plans(
-        plan_map, valid_executable_ids, evidence_root, sandbox_image, max_workers=4,
+        plan_map, new_execution_ids, evidence_root, sandbox_image, max_workers=4,
     )
     rows = []
     blocker_inventory = []
     for case_id in EXPECTED:
+        if case_id in reusable:
+            rows.append(reusable[case_id])
+            continue
         plan = plan_map.get(case_id)
         errors = plan_errors(plan, case_id) if plan is not None else ["NO_COMPLETE_SOURCE_GROUNDED_PLAN"]
         if plan is None or errors:
@@ -406,6 +426,8 @@ def main(argv: list[str]) -> int:
         "c05_status": report["c05_status"],
         "sandbox_image_id": sandbox_image,
         "compiled_executable_plans": len(valid_executable_ids),
+        "reused_results": len(reusable),
+        "new_executions": len(new_execution_ids),
         "authentic_results": report["authentic_results"],
         "not_run": report["not_run"],
         "rejected": len(report["rejected"]),

@@ -1,0 +1,170 @@
+"""Fail-closed reuse of previously executed C05 cases; never replays validated RUN_IDs."""
+from __future__ import annotations
+import hashlib, json
+from pathlib import Path
+from .c05_validator import EXPECTED, _validate_repetition, validate
+
+REQUIRED_ARTIFACT_FILES = (
+    "C05_EXECUTABLE_PLANS.jsonl",
+    "C05_POPULATION_LEDGER.jsonl",
+    "C05_POPULATION_REPORT.json",
+    "C05_POPULATION_EVIDENCE",
+    "C05_SEED_0254_EVIDENCE/run-summary.json",
+)
+
+def read_jsonl(path: Path) -> list[dict]:
+    rows=[]
+    for number,line in enumerate(path.read_text(encoding="utf-8").splitlines(),1):
+        if not line.strip(): continue
+        value=json.loads(line)
+        if not isinstance(value,dict): raise ValueError(f"{path}:{number}: expected object")
+        rows.append(value)
+    return rows
+
+def canonical(value: dict) -> bytes:
+    return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode("utf-8")
+
+def sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+def tree_sha256(root: Path) -> str:
+    digest=hashlib.sha256()
+    for path in sorted(p for p in root.rglob("*") if p.is_file()):
+        relative=path.relative_to(root).as_posix()
+        digest.update(relative.encode("utf-8")+b"\0")
+        digest.update(bytes.fromhex(sha256_file(path)))
+    return digest.hexdigest()
+
+def validate_seed_evidence(seed_root: Path) -> dict:
+    summary_path=seed_root/"run-summary.json"
+    summary=json.loads(summary_path.read_text(encoding="utf-8"))
+    if summary.get("case_id")!="MGL5-INF-0254" or summary.get("evidence_status")!="AUTHENTIC_HOSTED_EXECUTION_NON_CERTIFYING":
+        raise ValueError("historical seed evidence identity/status mismatch")
+    runs=summary.get("runs")
+    expected=["NORMAL","NORMAL","NORMAL","NEGATIVE","BOUNDARY"]
+    if not isinstance(runs,list) or len(runs)!=5:
+        raise ValueError("historical seed must contain exactly five runs")
+    seen=set()
+    for item,kind in zip(runs,expected,strict=True):
+        if item.get("kind")!=kind: raise ValueError("historical seed run order/kind mismatch")
+        record=item.get("result",{})
+        persisted=record.get("persisted_evidence")
+        if not isinstance(persisted,dict): raise ValueError("seed run lacks persisted byte evidence")
+        rep=dict(persisted); rep["kind"]=kind
+        errors=_validate_repetition(rep,seed_root,"MGL5-INF-0254")
+        if errors: raise ValueError("seed evidence rejected: "+",".join(errors))
+        run_id=rep.get("run_id")
+        if not isinstance(run_id,str) or run_id in seen: raise ValueError("seed RUN_ID missing or duplicated")
+        seen.add(run_id)
+        if record.get("execution_status")!="PASS" or record.get("result_status")!="PASS":
+            raise ValueError("historical seed contains a non-PASS run")
+        if not isinstance(record.get("oracle_result"),dict) or record["oracle_result"].get("ok") is not True:
+            raise ValueError("historical seed oracle did not PASS")
+    if runs[3]["result"].get("observed",{}).get("rejected") is not True:
+        raise ValueError("historical seed negative control did not reject")
+    return {"case_id":"MGL5-INF-0254","run_count":5,"run_ids_sha256":hashlib.sha256("\n".join(sorted(seen)).encode()).hexdigest(),
+            "summary_sha256":sha256_file(summary_path),"evidence_tree_sha256":tree_sha256(seed_root)}
+
+def select_reusable_rows(current_plans: list[dict], previous_plans: list[dict], previous_rows: list[dict]) -> dict:
+    def index(items,label):
+        result={}
+        for row in items:
+            case_id=row.get("CASE_ID")
+            if not isinstance(case_id,str) or case_id in result: raise ValueError(label+" has invalid/duplicate CASE_ID")
+            result[case_id]=row
+        return result
+    current=index(current_plans,"current plans")
+    old=index(previous_plans,"previous plans")
+    ledger=index(previous_rows,"previous ledger")
+    if [row.get("CASE_ID") for row in previous_rows] != EXPECTED:
+        raise ValueError("previous ledger is not the complete ordered INF-0001..INF-1000 population")
+    if not old: raise ValueError("previous artifact has no executable plans")
+    for case_id,plan in old.items():
+        if case_id not in current: raise ValueError("previously executed plan disappeared: "+case_id)
+        if canonical(plan)!=canonical(current[case_id]):
+            raise ValueError("previously executed plan changed; do not replay or reuse: "+case_id)
+    reused={}
+    for case_id,row in ledger.items():
+        status=row.get("execution_status")
+        if status=="NOT_RUN":
+            if case_id in old: raise ValueError("previous executable plan was not executed: "+case_id)
+            continue
+        if status!="PASS" or row.get("contract_status")!="PASS":
+            raise ValueError("previous execution is not a reusable contractual PASS: "+case_id)
+        if case_id not in old: raise ValueError("ledger contains execution without matching prior plan: "+case_id)
+        if len(row.get("repetitions",[]))!=3 or len(row.get("controls",[]))!=2:
+            raise ValueError("previous PASS lacks 3 NORMAL + NEGATIVE + BOUNDARY runs: "+case_id)
+        runs=row["repetitions"]+row["controls"]
+        run_ids=[x.get("run_id") for x in runs]
+        if len(set(run_ids))!=5 or any(not isinstance(x,str) or not x for x in run_ids):
+            raise ValueError("previous PASS has missing/duplicate RUN_IDs: "+case_id)
+        if any(x.get("execution_status")!="PASS" for x in runs):
+            raise ValueError("previous PASS contains a non-PASS repetition/control: "+case_id)
+        if row.get("independent_validation",{}).get("status")!="PASS":
+            raise ValueError("previous PASS lacks independent validation: "+case_id)
+        if row.get("contract_evaluation",{}).get("normal_repetitions_pass") is not True or row.get("contract_evaluation",{}).get("controls_pass") is not True:
+            raise ValueError("previous PASS lacks complete contract evaluation: "+case_id)
+        reused[case_id]=row
+    if set(reused)!=set(old):
+        raise ValueError("previous executable plan set and authentic PASS ledger set differ")
+    return reused
+
+def validate_previous_population(current_plans: list[dict], previous_plans: list[dict], previous_rows: list[dict],
+                                  previous_report: dict, evidence_root: Path) -> tuple[dict,dict]:
+    recomputed=validate(previous_rows,evidence_root=evidence_root)
+    for key in ("expected","rows","authentic_results","not_run","contractual_pass","operation_passed","execution_outcomes","c05_passed","c05_status"):
+        if previous_report.get(key)!=recomputed.get(key):
+            raise ValueError("historical report disagrees with byte-recomputed evidence: "+key)
+    if recomputed["c05_passed"] is not False or recomputed["c05_status"]!="NOT_PASSED":
+        raise ValueError("historical partial evidence must remain explicitly non-certifying")
+    if recomputed["authentic_results"]!=len(previous_plans) or recomputed["not_run"]!=1000-len(previous_plans):
+        raise ValueError("historical executable-plan/result population mismatch")
+    outcomes=recomputed["execution_outcomes"]
+    if outcomes.get("PASS")!=len(previous_plans) or any(outcomes.get(k,0) for k in ("FAIL","BLOCKED","INCONCLUSIVE")):
+        raise ValueError("historical artifact contains non-PASS executed outcomes")
+    if len(recomputed["rejected"])!=recomputed["not_run"] or any(x.get("reasons")!=["case-not-executed"] for x in recomputed["rejected"]):
+        raise ValueError("historical NOT_RUN cases do not have exact source-bound blocker status")
+    reusable=select_reusable_rows(current_plans,previous_plans,previous_rows)
+    return reusable,recomputed
+
+def build_artifact_report(artifact_root: Path, *, run_id: int, artifact_id: int, artifact_name: str,
+                          artifact_digest: str, source_head_sha: str, current_plans: list[dict] | None = None,
+                          batch_new_executions: int = 0) -> dict:
+    missing=[name for name in REQUIRED_ARTIFACT_FILES if not (artifact_root/name).exists()]
+    if missing: raise ValueError("previous artifact incomplete: "+",".join(missing))
+    previous_plans=read_jsonl(artifact_root/"C05_EXECUTABLE_PLANS.jsonl")
+    previous_rows=read_jsonl(artifact_root/"C05_POPULATION_LEDGER.jsonl")
+    previous_report=json.loads((artifact_root/"C05_POPULATION_REPORT.json").read_text(encoding="utf-8"))
+    reusable,recomputed=validate_previous_population(current_plans or previous_plans,previous_plans,previous_rows,
+        previous_report,artifact_root/"C05_POPULATION_EVIDENCE")
+    seed=validate_seed_evidence(artifact_root/"C05_SEED_0254_EVIDENCE")
+    current_count=len(current_plans) if current_plans is not None else len(previous_plans)
+    if current_count<len(previous_plans): raise ValueError("current plan population regressed")
+    return {
+        "schema":"louksna.c05.resumable-artifact.v1","result":"PASS",
+        "source_run_id":run_id,"artifact_id":artifact_id,"artifact_name":artifact_name,
+        "artifact_digest":artifact_digest,"source_head_sha":source_head_sha,
+        "previous_plan_count":len(previous_plans),"current_plan_count":current_count,
+        "new_plan_count":current_count-len(previous_plans),
+        "not_yet_planned_count":1000-current_count,
+        "reusable_pass_count":len(reusable),"reusable_case_ids_sha256":hashlib.sha256("\n".join(sorted(reusable)).encode()).hexdigest(),
+        "ledger_sha256":sha256_file(artifact_root/"C05_POPULATION_LEDGER.jsonl"),
+        "plans_sha256":sha256_file(artifact_root/"C05_EXECUTABLE_PLANS.jsonl"),
+        "population_report_sha256":sha256_file(artifact_root/"C05_POPULATION_REPORT.json"),
+        "population_evidence_tree_sha256":tree_sha256(artifact_root/"C05_POPULATION_EVIDENCE"),
+        "seed":seed,"batch_new_executions":batch_new_executions,
+        "recomputed_population":{"authentic_results":recomputed["authentic_results"],"not_run":recomputed["not_run"],
+            "contractual_pass":recomputed["contractual_pass"],"operation_passed":recomputed["operation_passed"],
+            "execution_outcomes":recomputed["execution_outcomes"],"c05_status":"NOT_PASSED"},
+        "certification":"NOT_GRANTED"
+    }
+
+def verify_artifact_report(artifact_root: Path, report: dict) -> dict:
+    actual=build_artifact_report(artifact_root,run_id=report["source_run_id"],artifact_id=report["artifact_id"],
+        artifact_name=report["artifact_name"],artifact_digest=report["artifact_digest"],
+        source_head_sha=report["source_head_sha"],current_plans=None,batch_new_executions=report.get("batch_new_executions",0))
+    for key in ("schema","result","source_run_id","artifact_id","artifact_name","artifact_digest","source_head_sha",
+                "previous_plan_count","reusable_pass_count","ledger_sha256","plans_sha256","population_report_sha256",
+                "population_evidence_tree_sha256","seed","recomputed_population","certification"):
+        if actual.get(key)!=report.get(key): raise ValueError("resume artifact report mismatch: "+key)
+    return actual

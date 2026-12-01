@@ -1,0 +1,28 @@
+import unittest
+from metagente_luna_s4.c05_resume import select_reusable_rows
+
+class C05ResumeTests(unittest.TestCase):
+    def setUp(self):
+        self.plans=[{"CASE_ID":"MGL5-INF-0001","normal":{"capability_id":"a","arguments":{}},
+            "negative":{"capability_id":"a","arguments":{},"control_metadata":{"expect":"x"}},
+            "boundary":{"capability_id":"a","arguments":{},"control_metadata":{"expect":"y"}}}]
+        self.row={"CASE_ID":"MGL5-INF-0001","execution_status":"PASS","contract_status":"PASS",
+            "repetitions":[{"run_id":f"run-normal-{i:04d}","execution_status":"PASS"} for i in range(3)],
+            "controls":[{"run_id":"run-control-0004","execution_status":"PASS"},{"run_id":"run-control-0005","execution_status":"PASS"}],
+            "independent_validation":{"status":"PASS"},
+            "contract_evaluation":{"normal_repetitions_pass":True,"controls_pass":True}}
+        self.ledger=[self.row]+[{"CASE_ID":f"MGL5-INF-{i:04d}","execution_status":"NOT_RUN"} for i in range(2,1001)]
+    def test_reuses_only_exact_plan_and_complete_pass(self):
+        result=select_reusable_rows(self.plans,self.plans,self.ledger)
+        self.assertEqual(set(result),{"MGL5-INF-0001"})
+    def test_rejects_plan_mutation(self):
+        changed=[dict(self.plans[0])]
+        changed[0]["normal"]={"capability_id":"different","arguments":{}}
+        with self.assertRaises(ValueError): select_reusable_rows(changed,self.plans,self.ledger)
+    def test_rejects_failed_or_partial_prior_execution(self):
+        self.ledger[0]["execution_status"]="FAIL"
+        with self.assertRaises(ValueError): select_reusable_rows(self.plans,self.plans,self.ledger)
+    def test_rejects_missing_control_run(self):
+        self.ledger[0]["controls"]=self.ledger[0]["controls"][:1]
+        with self.assertRaises(ValueError): select_reusable_rows(self.plans,self.plans,self.ledger)
+if __name__=="__main__": unittest.main()

@@ -166,11 +166,19 @@ jobs:
             const task = state.conditions.C05.tasks[taskId];
             const resume = state.conditions.C05.tasks["resume-existing-population-evidence"];
             const ready = prereqsPass && state.conditions.C05.status === "IN_PROGRESS" && task?.status === "PENDING" && resume?.status === "PASS";
+            const ref = context.payload.pull_request?.head?.ref || context.ref.replace("refs/heads/", "");
             if (!ready) {
-              core.info("C05 worker not dispatched: predecessor passed, but prior partial-run evidence must be imported and validated before any replay.");
+              if (prereqsPass && state.conditions.C05.status === "IN_PROGRESS" && resume?.status === "BLOCKED") {
+                await github.rest.actions.createWorkflowDispatch({
+                  owner: context.repo.owner, repo: context.repo.repo,
+                  workflow_id: "c05-resume-import.yml", ref
+                });
+                core.info("C05 resume importer dispatched; prior RUN_ID evidence must be verified before new execution.");
+                return;
+              }
+              core.info("C05 worker not dispatched: persisted task/resume gate is not ready.");
               return;
             }
-            const ref = context.payload.pull_request?.head?.ref || context.ref.replace("refs/heads/", "");
             await github.rest.actions.createWorkflowDispatch({
               owner: context.repo.owner,
               repo: context.repo.repo,
