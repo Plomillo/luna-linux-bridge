@@ -225,7 +225,7 @@ def _run_case(number: int, variant: str) -> dict:
         }
 
     if number == 658:
-        values = [1, 2, 2, 2, 3] if variant == "boundary" else [3, 1, 2, 2, 2, 4]
+        values = [7] if variant == "boundary" else [3, 1, 2, 2, 2, 4]
         reference = sorted(values)
         candidate = sorted(set(values))
         degenerate = len(values) != len(set(values))

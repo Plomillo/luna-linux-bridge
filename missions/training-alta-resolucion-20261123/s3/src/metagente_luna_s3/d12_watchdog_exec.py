@@ -41,46 +41,45 @@ def _has_cycle(graph: dict[str, list[str]]) -> bool:
 def _deadlock_probe() -> dict:
     lock_a = threading.Lock()
     lock_b = threading.Lock()
-    rendezvous = threading.Barrier(2, timeout=0.75)
+    # Three-party rendezvous makes both resource waits observable before the
+    # coordinator releases either worker. This avoids scheduler-order races.
+    both_waiting = threading.Barrier(3, timeout=1.0)
+    release_workers = threading.Event()
     waiting: dict[str, bool] = {}
-    lock_wait_seconds = 0.5
     barrier_errors: list[str] = []
+    lock_wait_seconds = 0.5
 
     def worker(name: str, first: threading.Lock, second: threading.Lock) -> None:
         first.acquire()
         try:
-            rendezvous.wait()
-            acquired = second.acquire(timeout=lock_wait_seconds)
+            acquired = second.acquire(blocking=False)
             waiting[name] = not acquired
             if acquired:
                 second.release()
+            both_waiting.wait()
+            release_workers.wait(timeout=lock_wait_seconds)
         except threading.BrokenBarrierError:
             barrier_errors.append(name)
         finally:
             first.release()
 
-    first = threading.Thread(
-        target=worker,
-        args=("worker-A", lock_a, lock_b),
-        daemon=True,
-    )
-    second = threading.Thread(
-        target=worker,
-        args=("worker-B", lock_b, lock_a),
-        daemon=True,
-    )
+    first = threading.Thread(target=worker, args=("worker-A", lock_a, lock_b), daemon=True)
+    second = threading.Thread(target=worker, args=("worker-B", lock_b, lock_a), daemon=True)
     first.start()
     second.start()
-    first.join(timeout=1.5)
-    second.join(timeout=1.5)
+    try:
+        both_waiting.wait()
+    except threading.BrokenBarrierError:
+        barrier_errors.append("coordinator")
     cycle = (
         not barrier_errors
-        and not first.is_alive()
-        and not second.is_alive()
         and waiting.get("worker-A") is True
         and waiting.get("worker-B") is True
     )
     graph = {"worker-A": ["worker-B"], "worker-B": ["worker-A"]} if cycle else {}
+    release_workers.set()
+    first.join(timeout=1.0)
+    second.join(timeout=1.0)
     return {
         "wait_for_graph": graph,
         "cycle_detected": _has_cycle(graph),

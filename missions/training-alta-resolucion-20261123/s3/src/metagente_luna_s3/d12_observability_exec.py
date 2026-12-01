@@ -539,7 +539,7 @@ def observability_probe(case_id: str, variant: str, fixture: dict) -> dict:
             result.update({"impact_minutes": 4, "timeline": timeline,
                 "root_cause_status": "UNKNOWN" if variant == "boundary" else "CONFIRMED",
                 "actions": actions, "impact_documented": bool(timeline),
-                "actions_verifiable": all(item["status"] == "TRACKED" and item["owner"] for item in actions)})
+                "actions_verifiable": bool(actions) and all(item["status"] == "TRACKED" and item["owner"] for item in actions)})
 
         elif number == 597:
             steps = ["preflight", "check blast radius", "drain", "restore", "health check"]
