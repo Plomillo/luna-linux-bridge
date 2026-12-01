@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: \${{ github.head_ref || github.ref_name }}
+          ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
 
       - name: Resolve exact validated C05 source head
@@ -531,7 +531,7 @@ jobs:
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
+          git add UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
           git commit -m "chore(uf): persist C05 execution start checkpoint"
           for attempt in 1 2 3 4 5; do
             git fetch origin "$BRANCH"
@@ -814,18 +814,22 @@ jobs:
           exit 1
       - name: Persist recoverable C05 task state after any failed gate
         if: failure()
+        working-directory: .
         env:
           RUN_ID: ${{ github.run_id }}
           COMMIT_SHA: ${{ github.sha }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
-          PYTHONPATH: ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
+          PYTHONPATH: UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
         run: |
           set -Eeuo pipefail
           python - <<'PY'
           import os
           from pathlib import Path
           from mission_controller import MissionController
-          root=Path("../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")
+          root=Path("UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")
+          if not (root/"mission-events.jsonl").is_file():
+              print("C05_RECOVERY_DEFERRED_NO_CHECKED_OUT_MISSION_STATE")
+              raise SystemExit(0)
           controller=MissionController(root)
           state=controller.status()
           condition=state["conditions"]["C05"]
