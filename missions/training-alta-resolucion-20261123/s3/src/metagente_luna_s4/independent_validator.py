@@ -83,6 +83,217 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         return False
     completed = lifecycle_status in {"EXECUTED", "FAIL"}
 
+    d07_expectations = {
+            "d07-db-0301-negative",
+            "d07-db-0301-boundary",
+            "d07-db-0302-negative",
+            "d07-db-0302-boundary",
+            "d07-db-0303-negative",
+            "d07-db-0303-boundary",
+            "d07-db-0304-negative",
+            "d07-db-0304-boundary",
+            "d07-db-0305-negative",
+            "d07-db-0305-boundary",
+            "d07-db-0306-negative",
+            "d07-db-0306-boundary",
+            "d07-db-0307-negative",
+            "d07-db-0307-boundary",
+            "d07-db-0309-negative",
+            "d07-db-0309-boundary",
+            "d07-adv-0310-negative",
+            "d07-adv-0310-boundary",
+            "d07-adv-0311-negative",
+            "d07-adv-0311-boundary",
+            "d07-adv-0312-negative",
+            "d07-adv-0312-boundary",
+            "d07-adv-0313-negative",
+            "d07-adv-0313-boundary",
+            "d07-adv-0314-negative",
+            "d07-adv-0314-boundary",
+            "d07-adv-0315-negative",
+            "d07-adv-0315-boundary",
+            "d07-adv-0316-negative",
+            "d07-adv-0316-boundary",
+            "d07-adv-0317-negative",
+            "d07-adv-0317-boundary",
+            "d07-adv-0318-negative",
+            "d07-adv-0318-boundary",
+            "d07-adv-0319-negative",
+            "d07-adv-0319-boundary",
+            "d07-adv-0320-negative",
+            "d07-adv-0320-boundary",
+            "d07-adv-0321-negative",
+            "d07-adv-0321-boundary",
+            "d07-store-0322-negative",
+            "d07-store-0322-boundary",
+            "d07-store-0323-negative",
+            "d07-store-0323-boundary",
+            "d07-store-0324-negative",
+            "d07-store-0324-boundary",
+            "d07-store-0325-negative",
+            "d07-store-0325-boundary",
+            "d07-store-0326-negative",
+            "d07-store-0326-boundary",
+            "d07-store-0327-negative",
+            "d07-store-0327-boundary",
+            "d07-store-0328-negative",
+            "d07-store-0328-boundary",
+            "d07-store-0329-negative",
+            "d07-store-0329-boundary",
+            "d07-store-0330-negative",
+            "d07-store-0330-boundary",
+            "d07-store-0335-negative",
+            "d07-store-0335-boundary",
+            "d07-store-0339-negative",
+            "d07-store-0339-boundary",
+    }
+    if expect in d07_expectations:
+        if not completed:
+            return False
+        parts = expect.split("-")
+        case_id = f"MGL5-INF-{parts[2]}"
+        variant = parts[3]
+        family = parts[1]
+        if observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        if family == "db":
+            if case_id == "MGL5-INF-0301":
+                return (
+                    observed.get("rejected") is True
+                    and observed.get("foreign_keys") == 0
+                    and observed.get("side_effects") == 0
+                ) if variant == "negative" else (
+                    observed.get("tables") == ["Cliente", "Pedido"]
+                    and observed.get("cliente_pk") == 1
+                    and observed.get("pedido_pk") == 1
+                    and observed.get("foreign_keys") == 1
+                    and observed.get("foreign_key_violations") == 0
+                    and observed.get("orders") == 0
+                )
+            if case_id == "MGL5-INF-0302":
+                if variant == "negative":
+                    return observed.get("rejected") is True and observed.get("atomic") is False and observed.get("multi_value_cell") == "111,222" and observed.get("rows") == 1
+                values = observed.get("values", [])
+                return observed.get("atomic") is True and observed.get("rows") == len(values) == 1 and all(isinstance(value, str) and value for value in values) and len(set(values)) == len(values)
+            if case_id == "MGL5-INF-0303":
+                return (
+                    observed.get("rejected") is True
+                    and observed.get("partial_dependency_detected") is True
+                    and observed.get("side_effects") == 0
+                ) if variant == "negative" else (
+                    observed.get("composite_key") == ["alumno_id", "curso_id"]
+                    and observed.get("course_attributes_separated") is True
+                    and observed.get("rows") == 1
+                )
+            if case_id == "MGL5-INF-0304":
+                return (
+                    observed.get("rejected") is True
+                    and observed.get("transitive_dependency_detected") is True
+                    and observed.get("side_effects") == 0
+                ) if variant == "negative" else (
+                    observed.get("city_separated") is True
+                    and observed.get("postal_city_rows") == 1
+                    and observed.get("customer_rows") == 1
+                )
+            if case_id == "MGL5-INF-0305":
+                return (
+                    observed.get("duplicate_rejected") is True
+                    and observed.get("rows") == 1
+                    and observed.get("original_preserved") is True
+                ) if variant == "negative" else (
+                    observed.get("primary_key") == 1
+                    and observed.get("rows") == 1
+                    and observed.get("boundary_id") == 1
+                )
+            if case_id == "MGL5-INF-0306":
+                return (
+                    observed.get("orphan_rejected") is True
+                    and observed.get("rows") == 0
+                    and observed.get("foreign_key_violations") == 0
+                ) if variant == "negative" else (
+                    observed.get("foreign_keys") == 1
+                    and observed.get("rows") == 1
+                    and observed.get("foreign_key_violations") == 0
+                )
+            if case_id == "MGL5-INF-0307":
+                return (
+                    observed.get("duplicate_rejected") is True
+                    and observed.get("rows") == 1
+                ) if variant == "negative" else (
+                    observed.get("unique_indexes") == 1
+                    and observed.get("rows") == 1
+                )
+            if case_id == "MGL5-INF-0309":
+                return (
+                    observed.get("null_rejected") is True
+                    and observed.get("rows") == 0
+                ) if variant == "negative" else (
+                    observed.get("not_null") is True
+                    and observed.get("rows") == 1
+                    and observed.get("empty_string_accepted") is (variant == "boundary")
+                )
+            return False
+        if family == "adv":
+            if case_id == "MGL5-INF-0310":
+                return observed.get("rejected") is True and observed.get("matched") == 0 if variant == "negative" else observed.get("row_count") == 1_000_000 and observed.get("index_used") is True and observed.get("matched") == (100 if variant == "boundary" else 1100)
+            if case_id == "MGL5-INF-0311":
+                return observed.get("rejected") is True if variant == "negative" else observed.get("index_used") is True and observed.get("rows") == ["z"]
+            if case_id == "MGL5-INF-0312":
+                return observed.get("partial_index_used") is False and observed.get("scan_equivalent") is True and observed.get("rows") == [[2, "b"]] if variant == "negative" else observed.get("partial_index_used") is True and observed.get("scan_equivalent") is True and observed.get("rows") == [[1, "a"], [3, "c"]]
+            if case_id == "MGL5-INF-0313":
+                return observed.get("duplicate_rejected") is True and observed.get("rows") == 1 if variant == "negative" else observed.get("unique_index") is True and observed.get("rows") == 1
+            if case_id == "MGL5-INF-0314":
+                return observed.get("rows") == [] and observed.get("count") == 0 if variant == "negative" else observed.get("rows") == [["Lin", 12]] and observed.get("count") == 1
+            if case_id == "MGL5-INF-0315":
+                return observed.get("count") == 1 and observed.get("unmatched_preserved") is False if variant == "negative" else observed.get("count") == 2 and observed.get("unmatched_preserved") is True and observed.get("rows") == [[1, 10], [2, None]]
+            if case_id == "MGL5-INF-0316":
+                return observed.get("rejected") is True if variant == "negative" else observed.get("total_rows") == 1 and observed.get("groups") == [["A", 1, 10]]
+            if case_id == "MGL5-INF-0317":
+                return observed.get("equality_result") is None and observed.get("equality_match_count") == 0 and observed.get("is_null_count") == 1
+            if case_id == "MGL5-INF-0318":
+                return observed.get("query_parameterized") is True and observed.get("row_count") == 1 and observed.get("matched") == (["ada"] if variant == "boundary" else [])
+            if case_id == "MGL5-INF-0319":
+                return observed.get("committed") is False and observed.get("rows") == [] if variant == "negative" else observed.get("committed") is True and observed.get("rows") == [[1, "a"]]
+            if case_id == "MGL5-INF-0320":
+                return observed.get("rolled_back") is True and observed.get("rows") == [] and observed.get("error_variant") == "unique" if variant == "negative" else observed.get("committed_boundary") is True and observed.get("rows") == [[1, "a"], [2, "b"]]
+            if case_id == "MGL5-INF-0321":
+                expected = [["A", 500], ["B", 200]] if variant == "negative" else [["A", 0], ["B", 100]]
+                return observed.get("balances") == expected and observed.get("total") == (100 if variant == "boundary" else 700) and observed.get("atomic") is True
+            return False
+        if family == "store":
+            if case_id == "MGL5-INF-0322":
+                return observed.get("reader_value") == 20 and observed.get("writer_uncommitted_during_read") is False and observed.get("dirty_read") is False if variant == "negative" else observed.get("reader_value") == 10 and observed.get("writer_uncommitted_during_read") is False and observed.get("dirty_read") is False
+            if case_id == "MGL5-INF-0323":
+                return observed.get("first_read") == 10 and observed.get("second_read") == (20 if variant == "negative" else 10) and observed.get("repeatable") is (variant != "negative") and observed.get("writer_committed") is True
+            if case_id == "MGL5-INF-0324":
+                return observed.get("before_count") == 1 and observed.get("after_count") == (2 if variant == "negative" else 1) and observed.get("phantom_visible") is (variant == "negative")
+            if case_id == "MGL5-INF-0325":
+                cycle = variant == "boundary"
+                return observed.get("cycle_detected") is cycle and observed.get("victim") == ("T1" if cycle else None) and observed.get("survivor") == ("T2" if cycle else None) and observed.get("deadlock_resolved") is cycle and observed.get("waits_remaining") == ({} if cycle else {"T1": "T2"})
+            if case_id == "MGL5-INF-0326":
+                return observed.get("write_succeeded") is True and observed.get("lock_timeout_observed") is False and observed.get("final_value") == (11 if variant == "negative" else 12)
+            if case_id == "MGL5-INF-0327":
+                initial = [0] if variant == "boundary" else [10, 20]
+                snapshot = [value + 1 for value in initial] if variant == "negative" else initial
+                return observed.get("before") == initial and observed.get("snapshot") == snapshot and observed.get("latest") == [value + 1 for value in initial] and observed.get("snapshot_stable") is (variant != "negative") and observed.get("latest_committed") is True
+            if case_id == "MGL5-INF-0328":
+                if variant == "negative":
+                    return observed.get("migration_rejected") is True and observed.get("columns") == ["id", "name"] and observed.get("legacy_rows_preserved") is True
+                return observed.get("migration_rejected") is False and observed.get("columns") == ["id", "name", "created_at"] and observed.get("rows") == [] and observed.get("legacy_rows_preserved") is True
+            if case_id == "MGL5-INF-0329":
+                return observed.get("authorized") is True and observed.get("dropped") is True and observed.get("table_exists") is False and observed.get("row_count") == 0 if variant == "negative" else observed.get("authorized") is False and observed.get("dropped") is False and observed.get("table_exists") is True and observed.get("row_count") == 1
+            if case_id == "MGL5-INF-0330":
+                rows = [[1, "legacy"]] if variant == "negative" else []
+                return observed.get("rejected") is (variant == "negative") and observed.get("migration_reversed") is (variant == "boundary") and observed.get("columns") == ["id", "name"] and observed.get("rows") == rows and observed.get("row_count") == (1 if variant == "negative" else 0) and observed.get("legacy_preserved") is True
+            if case_id == "MGL5-INF-0335":
+                corrupt = variant == "boundary"
+                return observed.get("copy_only") is True and observed.get("source_unchanged") is True and observed.get("corruption_applied") is corrupt and observed.get("integrity_failed") is corrupt and bool(observed.get("messages")) and observed.get("source_hash_stable") is True and observed.get("corruption_offset") == (100 if corrupt else None)
+            if case_id == "MGL5-INF-0339":
+                expected_values = ["", ""] if variant == "boundary" else ["alpha", "alpha"]
+                return observed.get("both_committed") is True and observed.get("same_record_key") is True and observed.get("node_values") == expected_values and observed.get("divergence_detected") is False and observed.get("empty_value_boundary") is (variant == "boundary")
+            return False
+        return False
+
     http_expectations = {
             "d06-http-0272-negative",
             "d06-http-0272-boundary",
