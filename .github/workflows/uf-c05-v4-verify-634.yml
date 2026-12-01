@@ -107,6 +107,115 @@ jobs:
           print(json.dumps(out, sort_keys=True))
           PY
 
+      - name: Materialize compact per-domain worklists for the exact 634 IDs
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, re
+          from collections import defaultdict, Counter
+          from pathlib import Path
+
+          base = Path("missions/training-alta-resolucion-20261123/s3/reports")
+          candidate_path = base / "UF_C05_PLAN_CANDIDATES_PENDING_RUN_46568148122.jsonl"
+          rows = [json.loads(line) for line in candidate_path.read_text().splitlines() if line.strip()]
+          assert len(rows) == 634 and len({row["case_id"] for row in rows}) == 634
+          groups = defaultdict(list)
+          family_counts = Counter()
+          for row in rows:
+              fields = row.get("source_fields") or {}
+              domain = fields.get("domain") or "UNCLASSIFIED"
+              match = re.match(r"(D\d{2})\b", domain)
+              if not match:
+                  raise ValueError(f"source domain not normalized: {row['case_id']}:{domain}")
+              domain_id = match.group(1)
+              m01 = row.get("m01") or {}
+              family = (m01.get("family") or {}).get("selected_category") or "UNCLASSIFIED"
+              family_counts[family] += 1
+              plan = (row.get("m02_plan") or {}).get("plan") or {}
+              source = row.get("source") or {}
+              compact = {
+                  "case_id": row["case_id"],
+                  "candidate_sha256": row["candidate_sha256"],
+                  "source": {
+                      "file": source.get("file"),
+                      "file_sha256": source.get("file_sha256"),
+                      "excerpt_sha256": source.get("excerpt_sha256"),
+                      "line_start": source.get("line_start"),
+                      "line_end": source.get("line_end"),
+                      "source_blob": source.get("source_blob"),
+                  },
+                  "source_fields": {
+                      key: fields.get(key)
+                      for key in (
+                          "title", "domain", "operation", "fixture_instruction",
+                          "pass_criterion", "oracle_requirement", "negative_requirement",
+                          "boundary_requirement", "missing_fields"
+                      )
+                  },
+                  "m01": {
+                      "classification_status": m01.get("classification_status"),
+                      "family": m01.get("family"),
+                      "intent": m01.get("intent"),
+                      "planning_objective": m01.get("planning_objective"),
+                      "planning_deliverable": m01.get("planning_deliverable"),
+                  },
+                  "m02": {
+                      "plan_sha256": (row.get("m02_plan") or {}).get("plan_sha256"),
+                      "plan_status": (row.get("m02_plan") or {}).get("plan_status"),
+                      "plan_completeness": (row.get("m02_plan") or {}).get("plan_completeness"),
+                      "objective": plan.get("objective"),
+                      "constraints": plan.get("constraints"),
+                      "deliverables": plan.get("deliverables"),
+                      "acceptance_criteria": plan.get("acceptance_criteria"),
+                      "verification_methods": plan.get("verification_methods"),
+                      "dependencies": plan.get("dependencies"),
+                      "milestones": plan.get("milestones"),
+                  },
+                  "execution_state": {
+                      "compilation": row.get("c05_compilation_status"),
+                      "execution": row.get("c05_execution_status"),
+                      "execution_authorized": row.get("execution_authorized"),
+                      "certification": row.get("certification_status"),
+                  },
+              }
+              groups[domain_id].append(compact)
+
+          expected = {
+              "D05":9,"D06":22,"D07":18,"D08":22,"D09":38,"D10":49,"D11":49,"D12":48,
+              "D13":32,"D14":50,"D15":50,"D16":47,"D17":50,"D18":50,"D19":50,"D20":50
+          }
+          assert {key:len(value) for key,value in groups.items()} == expected
+          manifest = {
+              "schema":"uf-c05.v4-domain-worklists.v1",
+              "source_run_id":46568148122,
+              "source_commit":"c2c3e3c1db616a2dbe81d59f776d3261395b57d7",
+              "candidate_count":len(rows),
+              "unique_case_ids":len({row["case_id"] for row in rows}),
+              "domain_counts":dict(sorted((key,len(value)) for key,value in groups.items())),
+              "m01_family_counts":dict(family_counts),
+              "all_cases_remain_not_compiled_not_run_not_certified":all(
+                  row.get("c05_compilation_status")=="NOT_COMPILED"
+                  and row.get("c05_execution_status")=="NOT_RUN"
+                  and row.get("execution_authorized") is False
+                  and row.get("certification_status")=="NOT_CERTIFIED"
+                  for row in rows
+              ),
+              "worklists":{}
+          }
+          for domain_id, items in sorted(groups.items()):
+              items.sort(key=lambda item:int(item["case_id"].rsplit("-",1)[1]))
+              target = base / f"UF_C05_CASE_WORKLIST_{domain_id}_RUN_46568148122.jsonl"
+              if target.exists():
+                  raise FileExistsError(target)
+              target.write_text("".join(json.dumps(item,sort_keys=True,ensure_ascii=False,separators=(",",":"))+"\n" for item in items),encoding="utf-8")
+              manifest["worklists"][domain_id]={"path":str(target),"count":len(items),"case_ids":[item["case_id"] for item in items]}
+          manifest_path=base/"UF_C05_CASE_WORKLIST_MANIFEST_RUN_46568148122.json"
+          if manifest_path.exists():
+              raise FileExistsError(manifest_path)
+          manifest_path.write_text(json.dumps(manifest,indent=2,sort_keys=True,ensure_ascii=False)+"\n",encoding="utf-8")
+          print(json.dumps({"worklists":len(groups),"cases":len(rows),"counts":manifest["domain_counts"]},sort_keys=True))
+          PY
+
       - name: Commit append-only validation checkpoint to V4
         run: |
           set -euo pipefail
