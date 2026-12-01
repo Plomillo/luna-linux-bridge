@@ -173,11 +173,15 @@ def build() -> tuple[list[dict], dict]:
     )
     for field in hash_fields:
         values = [item.get(field) for item in candidate_rows if isinstance(item, dict)]
-        if len(values) != 634 or len(set(values)) != 634 or any(
+        if len(values) != 634 or any(
             not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None
             for value in values
         ):
-            raise ValueError(f"V4 per-candidate {field} digests are incomplete, invalid, or duplicated")
+            raise ValueError(f"V4 per-candidate {field} digests are incomplete or invalid")
+        # M03 preflight is a shared, immutable dependency receipt; its same
+        # digest is intentionally referenced by all 634 candidates.
+        if field != "m03_dependency_preflight_receipt_sha256" and len(set(values)) != 634:
+            raise ValueError(f"V4 per-candidate {field} digests are duplicated")
     by_case = {row["CASE_ID"]: row for row in rows}
     missing_from_source = sorted(set(v4_ids) - source_ids)
     if missing_from_source:
