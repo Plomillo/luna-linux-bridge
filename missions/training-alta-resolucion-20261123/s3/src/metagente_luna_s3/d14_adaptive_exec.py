@@ -134,12 +134,12 @@ def run(case_id: str, variant: str, fixture: dict) -> dict:
     return _reject(case_id, variant, "unsupported-case")
 
 
-def _wrap(case_id: str):
-    def executor(case_id_arg: str, variant: str, fixture: dict) -> dict:
-        if case_id_arg != case_id:
-            raise ValueError(f"case identity mismatch: expected {case_id}")
-        return run(case_id, variant, fixture)
-    executor.__name__ = f"d14_{case_id[-4:]}"
+def _wrap(expected_case_id: str):
+    def executor(case_id: str, variant: str, fixture: dict) -> dict:
+        if case_id != expected_case_id:
+            raise ValueError(f"case identity mismatch: expected {expected_case_id}")
+        return run(expected_case_id, variant, fixture)
+    executor.__name__ = f"d14_{expected_case_id[-4:]}"
     return executor
 
 
