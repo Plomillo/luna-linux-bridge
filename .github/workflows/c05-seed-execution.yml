@@ -72,6 +72,7 @@ jobs:
           PROGRAM="$GITHUB_WORKSPACE/c05-source/PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
           PROGRAM_SHA="$(sha256sum "$PROGRAM" | awk '{print $1}')"
           test "$PROGRAM_SHA" = "f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf"
+          export PROGRAM_SHA_EXPECTED="$PROGRAM_SHA"
           echo "C05_SOURCE_ROOT=$C05_SOURCE_ROOT" >> "$GITHUB_ENV"
           echo "C05_SOURCE_PYTHONPATH=$C05_SOURCE_PYTHONPATH" >> "$GITHUB_ENV"
           echo "C05_SOURCE_HEAD_SHA=$C05_SOURCE_HEAD_SHA" >> "$GITHUB_ENV"
