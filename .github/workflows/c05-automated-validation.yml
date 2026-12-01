@@ -213,6 +213,18 @@ jobs:
             --coverage-artifact-name "${{ steps.c05.outputs.coverage_artifact_name }}"
           python -c 'import json,sys; d=json.load(open(sys.argv[1],encoding="utf-8")); print(json.dumps({k:d[k] for k in ("candidate_count","counts","by_m01_family","candidate_jsonl_sha256","certification_status")},ensure_ascii=False,sort_keys=True))' "$SUMMARY"
 
+      - name: Build compact M01-classified and ambiguous candidate indexes
+        run: |
+          set -euo pipefail
+          RUN_ID="${{ steps.c05.outputs.source_run_id }}"
+          BASE="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_PENDING_RUN_"$RUN_ID
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/index_c05_candidates.py \
+            --input "$BASE.jsonl" \
+            --candidate-summary "$BASE"_SUMMARY.json \
+            --classified-output "missions/training-alta-resolucion-20261123/s3/reports/UF_C05_CLASSIFIED_INDEX_RUN_"$RUN_ID".jsonl" \
+            --ambiguous-output "missions/training-alta-resolucion-20261123/s3/reports/UF_C05_AMBIGUOUS_INDEX_RUN_"$RUN_ID".jsonl" \
+            --index-summary "missions/training-alta-resolucion-20261123/s3/reports/UF_C05_CANDIDATE_INDEX_SUMMARY_RUN_"$RUN_ID".json"
+
       - name: Persist append-only UF plan drafts
         run: |
           set -euo pipefail
@@ -221,7 +233,10 @@ jobs:
           RUN_ID="${{ steps.c05.outputs.source_run_id }}"
           OUTPUT="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_PENDING_RUN_"$RUN_ID".jsonl"
           SUMMARY="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_PENDING_RUN_"$RUN_ID"_SUMMARY.json"
-          git add "$OUTPUT" "$SUMMARY"
+          CLASSIFIED="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_CLASSIFIED_INDEX_RUN_"$RUN_ID".jsonl"
+          AMBIGUOUS="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_AMBIGUOUS_INDEX_RUN_"$RUN_ID".jsonl"
+          INDEX_SUMMARY="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_CANDIDATE_INDEX_SUMMARY_RUN_"$RUN_ID".json"
+          git add "$OUTPUT" "$SUMMARY" "$CLASSIFIED" "$AMBIGUOUS" "$INDEX_SUMMARY"
           if ! git diff --cached --quiet; then
             git commit -m "docs(c05): persist UF-generated drafts for pending source cases"
             git push origin "HEAD:${{ github.event.pull_request.head.ref || github.ref_name }}"
@@ -235,5 +250,8 @@ jobs:
           path: |
             missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_PENDING_RUN_${{ steps.c05.outputs.source_run_id }}.jsonl
             missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_PENDING_RUN_${{ steps.c05.outputs.source_run_id }}_SUMMARY.json
+            missions/training-alta-resolucion-20261123/s3/reports/UF_C05_CLASSIFIED_INDEX_RUN_${{ steps.c05.outputs.source_run_id }}.jsonl
+            missions/training-alta-resolucion-20261123/s3/reports/UF_C05_AMBIGUOUS_INDEX_RUN_${{ steps.c05.outputs.source_run_id }}.jsonl
+            missions/training-alta-resolucion-20261123/s3/reports/UF_C05_CANDIDATE_INDEX_SUMMARY_RUN_${{ steps.c05.outputs.source_run_id }}.json
           if-no-files-found: warn
           retention-days: 90
