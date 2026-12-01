@@ -116,6 +116,41 @@ FIXTURES = {
         "negative": {"seed": 417, "source_ids": ["a","b","c"], "indexed_ids": ["a","b","b"]},
         "boundary": {"seed": 417, "source_ids": [], "indexed_ids": []},
     },
+    "MGL5-INF-0418": {
+        "normal": {"seed":418,"sections":[{"heading":"Alpha","body":"one two three"},{"heading":"Beta","body":"four five six"}],"chunk_size":2,"preserve_heading_context":True},
+        "negative": {"seed":418,"sections":[{"heading":"Alpha","body":"one two three"}],"chunk_size":2,"preserve_heading_context":False},
+        "boundary": {"seed":418,"sections":[{"heading":"Alpha","body":"one"}],"chunk_size":1,"preserve_heading_context":True},
+    },
+    "MGL5-INF-0419": {
+        "normal": {"seed":419,"tokens":["a","b","c","d","e","f"],"chunk_size":3,"overlap":1},
+        "negative": {"seed":419,"tokens":["a","b","c","d","e","f"],"chunks":[["a","b","c"],["e","f"]]},
+        "boundary": {"seed":419,"tokens":["a"],"chunk_size":1,"overlap":0},
+    },
+    "MGL5-INF-0420": {
+        "normal": {"seed":420,"documents":[{"id":"doc1","text":"alpha answer is 42","page":1,"section":"A"}],"query":"alpha","answer":"42"},
+        "negative": {"seed":420,"documents":[{"id":"doc1","text":"alpha answer is 42","page":1,"section":"A"}],"query":"missing","answer":"42"},
+        "boundary": {"seed":420,"documents":[{"id":"doc1","text":"alpha answer is 42","page":1,"section":"A"}],"query":"alpha","answer":""},
+    },
+    "MGL5-INF-0421": {
+        "normal": {"seed":421,"documents":[{"id":"d1","text":"known fact"}],"query":"unknown fact","abstain":True},
+        "negative": {"seed":421,"documents":[{"id":"d1","text":"known fact"}],"query":"unknown fact","abstain":False,"response":"invented"},
+        "boundary": {"seed":421,"documents":[],"query":"anything","abstain":True},
+    },
+    "MGL5-INF-0422": {
+        "normal": {"seed":422,"documents":[{"id":"old","date":"2025-01-01","claim":"value A"},{"id":"new","date":"2026-01-01","claim":"value B"}]},
+        "negative": {"seed":422,"documents":[{"id":"old","date":"2025-01-01","claim":"value A"},{"id":"new","date":"2026-01-01","claim":"value B"}],"silently_merge":True},
+        "boundary": {"seed":422,"documents":[{"id":"same1","date":"2026-01-01","claim":"same"},{"id":"same2","date":"2026-01-01","claim":"same"}]},
+    },
+    "MGL5-INF-0423": {
+        "normal": {"seed":423,"documents":[{"id":"old","date":"2025-01-01","text":"old"},{"id":"new","date":"2026-01-01","text":"new"}],"as_of":"2026-02-01"},
+        "negative": {"seed":423,"documents":[{"id":"old","date":"2025-01-01","text":"old"},{"id":"new","date":"2026-01-01","text":"new"}],"as_of":"2026-02-01","prioritize_old":True},
+        "boundary": {"seed":423,"documents":[{"id":"only","date":"2026-02-01","text":"current"}],"as_of":"2026-02-01"},
+    },
+    "MGL5-INF-0424": {
+        "normal": {"seed":424,"documents":[{"id":"d1","page":3,"section":"S2","text":"quoted evidence"}],"citation":{"document_id":"d1","page":3,"section":"S2","quote":"quoted evidence"}},
+        "negative": {"seed":424,"documents":[{"id":"d1","page":3,"section":"S2","text":"quoted evidence"}],"citation":{"document_id":"d1","page":4,"section":"S9","quote":"invented"}},
+        "boundary": {"seed":424,"documents":[{"id":"d1","page":1,"section":"S1","text":"one"}],"citation":{"document_id":"d1","page":1,"section":"S1","quote":"one"}},
+    },
 }
 
 CASES = [
