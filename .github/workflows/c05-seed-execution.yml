@@ -132,7 +132,7 @@ jobs:
           if [ "$RESUME_IMPORT_MODE" = "true" ]; then
             python scripts/import_c05_previous_evidence.py --artifact-root "$RESUME_ROOT" --current-plans reports/C05_EXECUTABLE_PLANS.jsonl --source-run-id "$RESUME_RUN_ID" --artifact-id "$RESUME_ARTIFACT_ID" --artifact-name "$RESUME_ARTIFACT_NAME" --artifact-digest "$RESUME_ARTIFACT_DIGEST" --source-head-sha "$RESUME_SOURCE_HEAD_SHA" --output "reports/C05_RESUME_IMPORT_REPORT_${RUN_ID}.json"
           else
-            python scripts/import_c05_previous_evidence.py --artifact-root reports/previous-run --source-run-id "$RESUME_RUN_ID" --artifact-id "$RESUME_ARTIFACT_ID" --artifact-name "$RESUME_ARTIFACT_NAME" --artifact-digest "$RESUME_ARTIFACT_DIGEST" --source-head-sha "$RESUME_SOURCE_HEAD_SHA" --verify-report "$RESUME_REPORT_PATH"
+            python scripts/import_c05_previous_evidence.py --artifact-root "$RESUME_ROOT" --current-plans reports/C05_EXECUTABLE_PLANS.jsonl --source-run-id "$RESUME_RUN_ID" --artifact-id "$RESUME_ARTIFACT_ID" --artifact-name "$RESUME_ARTIFACT_NAME" --artifact-digest "$RESUME_ARTIFACT_DIGEST" --source-head-sha "$RESUME_SOURCE_HEAD_SHA" --verify-report "$RESUME_REPORT_PATH"
           fi
           cp -a "$RESUME_ROOT/C05_SEED_0254_EVIDENCE" reports/C05_SEED_0254_EVIDENCE
       - name: Persist first C05 resume authorization from validated historical artifact
