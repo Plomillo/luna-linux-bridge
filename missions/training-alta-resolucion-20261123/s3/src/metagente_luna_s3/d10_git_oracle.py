@@ -218,7 +218,7 @@ def _git_extended_oracle(arguments: dict, observed: dict) -> dict:
             ok = (observed.get("rebase_exit_code") == 0 and observed.get("branch") == "feature"
                   and observed.get("main_is_ancestor") is True and len(graph) == expected_length
                   and len(graph) >= 2 and graph[0][0] == observed.get("feature_new_oid")
-                  and graph[1][1] == observed.get("main_oid")
+                  and graph[0][1] == observed.get("main_oid")
                   and observed.get("feature_new_oid") != observed.get("feature_old_oid")
                   and observed.get("worktree_clean") is True)
         return {"ok": bool(ok), "method": "Git rewritten parent chain anchored on the exact new main commit"}
