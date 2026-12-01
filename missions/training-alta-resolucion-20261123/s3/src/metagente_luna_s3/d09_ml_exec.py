@@ -266,9 +266,7 @@ def d09_ml_probe(case_id: str, variant: str, fixture: dict) -> dict:
         abstain=fixture.get("abstain",False)
         return {"case_id":case_id,"variant":variant,"rejected":False,"evidence_found":found,"abstained":abstain,"response":fixture.get("response") if not abstain else None,"unsupported_claim":not abstain and not found}
     if case_id == "MGL5-INF-0422":
-        docs=fixture["documents"];claims={}
-        for doc in docs:claims.setdefault(doc["claim"],set()).add(doc["claim"])
-        unique_claims={doc["claim"] for doc in docs}; dates=sorted(doc["date"] for doc in docs)
+        docs=fixture["documents"];unique_claims={doc["claim"] for doc in docs}; dates=sorted(doc["date"] for doc in docs)
         conflict=len(unique_claims)>1
         return {"case_id":case_id,"variant":variant,"rejected":False,"conflict_detected":conflict and not fixture.get("silently_merge",False),"claim_values":sorted(unique_claims),"dates":dates,"silent_merge":fixture.get("silently_merge",False)}
     if case_id == "MGL5-INF-0423":
