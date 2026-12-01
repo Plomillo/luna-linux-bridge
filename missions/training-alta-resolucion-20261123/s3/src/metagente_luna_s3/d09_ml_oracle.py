@@ -270,7 +270,7 @@ def d09_ml_oracle(arguments: dict, observed: dict) -> dict:
                 closure|=additions
         expected.update({"rejected":False,"inferred_edges":sorted(closure),"has_a_to_c":("A","C") in closure})
     elif case_id == "MGL5-INF-0434":
-        edges=set(tuple(x) for x in fixture["edges"])
+        edges={tuple(x) for x in fixture["edges"]}
         if fixture.get("symmetric"):edges|={(b,a) for a,b in edges}
         expected.update({"rejected":False,"relations":sorted(edges),"inverse_present":all((b,a) in edges for a,b in fixture["edges"])})
     elif case_id == "MGL5-INF-0435":
