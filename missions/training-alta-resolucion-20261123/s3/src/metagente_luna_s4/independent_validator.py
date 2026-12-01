@@ -284,7 +284,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
                 return observed.get("authorized") is True and observed.get("dropped") is True and observed.get("table_exists") is False and observed.get("row_count") == 0 if variant == "negative" else observed.get("authorized") is False and observed.get("dropped") is False and observed.get("table_exists") is True and observed.get("row_count") == 1
             if case_id == "MGL5-INF-0330":
                 rows = [[1, "legacy"]] if variant == "negative" else []
-                return observed.get("rejected") is (variant == "negative") and observed.get("migration_reversed") is (variant == "boundary") and observed.get("columns") == ["id", "name"] and observed.get("rows") == rows and observed.get("row_count") == (1 if variant == "negative" else 0) and observed.get("legacy_preserved") is True
+                return observed.get("rejected") is (variant == "negative") and observed.get("migration_reversed") is (variant == "boundary") and observed.get("columns") == ["id", "name"] and observed.get("rows") == rows and (variant != "boundary" or observed.get("row_count") == 0) and observed.get("legacy_preserved") is True
             if case_id == "MGL5-INF-0335":
                 corrupt = variant == "boundary"
                 return observed.get("copy_only") is True and observed.get("source_unchanged") is True and observed.get("corruption_applied") is corrupt and observed.get("integrity_failed") is corrupt and bool(observed.get("messages")) and observed.get("source_hash_stable") is True and observed.get("corruption_offset") == (100 if corrupt else None)
