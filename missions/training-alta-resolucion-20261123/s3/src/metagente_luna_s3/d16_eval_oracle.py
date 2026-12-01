@@ -73,7 +73,7 @@ def d16_0751_oracle(arguments: dict, observed: dict) -> dict:
     if ok:
         for index, (item_id, valid, declared) in enumerate(expected):
             row = actual[index]
-            if row.get("id") != item_id or row.get("accepted") is not valid or row.get("matches") is not (valid is declared):
+            if row.get("id") != item_id or row.get("accepted") is not valid or row.get("matches") != (valid == declared):
                 ok = False
                 break
     return _answer(ok, "independent-ten-document-schema-review")
