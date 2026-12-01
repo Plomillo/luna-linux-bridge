@@ -59,7 +59,7 @@ def _run_case(number: int, variant: str) -> dict:
 
     if number == 652:
         sizes = [10, 10_000, 10_000_000]
-        targets = [0, 5_000, 9_000_000]
+        targets = [0, 0, 0] if variant == "boundary" else [0, 5_000, 9_000_000]
         measurements = []
         for size, target in zip(sizes, targets):
             linear_comparisons = target + 1
@@ -68,20 +68,28 @@ def _run_case(number: int, variant: str) -> dict:
                 "linear_comparisons": linear_comparisons,
                 "binary_comparisons": binary_comparisons,
             }
-            strategy = "LINEAR_SEARCH" if linear_comparisons <= binary_comparisons else "BINARY_SEARCH"
+            cost_winner = "LINEAR_SEARCH" if linear_comparisons <= binary_comparisons else "BINARY_SEARCH"
+            strategy = (
+                ("LINEAR_SEARCH" if size <= 20_000 else "BINARY_SEARCH")
+                if variant == "negative" else cost_winner
+            )
             measurements.append({
                 "n": size,
                 "target": target,
                 **costs,
+                "cost_winner": cost_winner,
                 "selected_strategy": strategy,
                 "selected_cost": costs["linear_comparisons"] if strategy == "LINEAR_SEARCH" else costs["binary_comparisons"],
+                "selection_regression": strategy != cost_winner,
             })
         return {
             "measurements": measurements,
             "cost_metric": "exact_comparison_count",
             "calibration_points": sizes,
-            "single_fixed_threshold_used": False,
-            "decision_uses_measured_cost": True,
+            "single_fixed_threshold_used": variant == "negative",
+            "fixed_threshold": 20_000 if variant == "negative" else None,
+            "decision_uses_measured_cost": variant != "negative",
+            "misselected_cases": sum(row["selection_regression"] for row in measurements),
         }
 
     if number == 653:
@@ -175,7 +183,7 @@ def _run_case(number: int, variant: str) -> dict:
         }
 
     if number == 657:
-        training_sizes = list(range(1, 61))
+        training_sizes = list(range(1, 37)) if variant == "boundary" else list(range(1, 61))
         training_labels = ["BINARY" if size >= 36 else "LINEAR" for size in training_sizes]
         test_sizes = list(range(22, 36)) + list(range(70, 86))
         test_labels = ["BINARY" if size >= 36 else "LINEAR" for size in test_sizes]
@@ -205,6 +213,7 @@ def _run_case(number: int, variant: str) -> dict:
             "baseline_threshold": baseline_threshold,
             "threshold_frozen_before_test": variant != "negative",
             "test_labels_used_during_fit": variant == "negative",
+            "leakage_detected": variant == "negative",
             "test_accuracy": accuracy,
             "baseline_accuracy": baseline_accuracy,
             "beats_baseline": accuracy > baseline_accuracy,
@@ -242,7 +251,10 @@ def _run_case(number: int, variant: str) -> dict:
 
     if number == 659:
         vector = [1, 3, 5, 7, 9]
-        linked_values = [1, 3, 5, 7, 9] if variant != "negative" else [1, 3, 4, 7, 9]
+        linked_values = (
+            [7] if variant == "boundary"
+            else ([1, 3, 4, 7, 9] if variant == "negative" else [1, 3, 5, 7, 9])
+        )
         target = 7
         vector_strategy = "BINARY_SEARCH"
         random_access = False
@@ -271,9 +283,7 @@ def _run_case(number: int, variant: str) -> dict:
 
     if number == 660:
         intervals = {"A": [4.0, 6.0], "B": [5.0, 7.0]}
-        if variant == "negative":
-            intervals = {"A": [4.0, 4.5], "B": [6.0, 6.5]}
-        elif variant == "boundary":
+        if variant == "boundary":
             intervals = {"A": [4.0, 5.0], "B": [5.0, 6.0]}
         overlap = max(intervals["A"][0], intervals["B"][0]) <= min(intervals["A"][1], intervals["B"][1])
         confidence_overlap = overlap
@@ -285,6 +295,7 @@ def _run_case(number: int, variant: str) -> dict:
             "forced_winner": forced,
             "selected_method": decision,
             "uncertainty_communicated": not forced,
+            "uncertainty_violation_detected": forced and confidence_overlap,
             "additional_experiment_requested": not forced and confidence_overlap,
             "point_estimates": {"A": sum(intervals["A"]) / 2, "B": sum(intervals["B"]) / 2},
         }
