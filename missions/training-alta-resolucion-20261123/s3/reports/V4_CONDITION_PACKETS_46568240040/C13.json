@@ -1,0 +1,16 @@
+{
+  "acceptance_gate": "GUI preservada y seis apartados funcionales; CP-C13.",
+  "certification": "NOT_GRANTED",
+  "condition": "C13",
+  "execution_gate": "PREDECESSOR_PASS_REQUIRED",
+  "late_execution_barrier": "C10_PASS_REQUIRED",
+  "predecessor": "C12",
+  "schema": "louksna.uf.condition-packet.v1",
+  "sequence_index": 9,
+  "source_plan": "missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md",
+  "source_plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "source_section": "### C13 — Preservación y depuración Directiva V3 0.3.0\nF02 fabrica GUI/servicios; F05 aporta diálogo finito donde corresponda; F10 documentación; F12 integración; M01/M02 interpretación/plan; M03 dependencias; M11 interfaces; M13 comparación; M14 pruebas; M15 seguridad; M18 trazas; M24 esquemas. Preservar los seis apartados y comportamiento original; prohibido reemplazo por dashboard genérico.\n\n**Gate:** GUI preservada y seis apartados funcionales; CP-C13.\n",
+  "source_section_sha256": "876eb2bba71cd40299c129900c239b99297cd9f33a2ca0e1eb98dbe02a11b428",
+  "state": "COMPILED_NOT_EXECUTED",
+  "title": "Preservación y depuración Directiva V3 0.3.0"
+}
