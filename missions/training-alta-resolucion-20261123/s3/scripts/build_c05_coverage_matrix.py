@@ -147,6 +147,7 @@ def build() -> tuple[list[dict], dict]:
         "expected_cases": 1000,
         "counts": counts,
         "blocker_counts": blocker_counts,
+        "duplicate_case_ids": sorted(duplicates),
         "certification": "NOT_PASSED",
     }
     return rows, summary
