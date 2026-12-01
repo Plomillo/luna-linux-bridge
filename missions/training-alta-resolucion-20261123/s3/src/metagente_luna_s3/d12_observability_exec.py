@@ -331,7 +331,7 @@ def observability_probe(case_id: str, variant: str, fixture: dict) -> dict:
             critical_remaining = reserved["critical"] - critical_used
             noncritical_remaining = reserved["noncritical"] - noncritical_used
             critical_available = critical_remaining >= 0
-            noncritical_available = noncritical_remaining >= 0
+            noncritical_available = noncritical_remaining > 0
             result.update({"reserved_workers": reserved, "critical_used": critical_used,
                 "noncritical_used": noncritical_used, "critical_available": critical_available,
                 "noncritical_available": noncritical_available,

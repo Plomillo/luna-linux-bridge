@@ -92,6 +92,8 @@ def test_d14_selection_preconditions_size_memory_and_accuracy_are_explicit():
     assert size["artifact"]["misselected_cases"] == 0
     assert memory["artifact"]["selected_strategy"] == "STREAMING_RANGE"
     assert strict["artifact"]["selected_method"] == "EXACT_SQRT"
+    assert strict["artifact"]["selected_error"] == 0.0
+    assert strict["artifact"]["tolerance_respected"] is True
 
 
 def test_d14_tail_energy_meta_learning_and_failure_memory_preserve_uncertainty():

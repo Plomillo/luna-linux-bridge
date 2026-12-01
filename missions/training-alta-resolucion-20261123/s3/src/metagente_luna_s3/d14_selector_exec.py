@@ -93,7 +93,7 @@ def _run_case(number: int, variant: str) -> dict:
         }
 
     if number == 653:
-        sample = [index for index in range(1024)]
+        sample = list(range(1024))
         list_bytes = sys.getsizeof(sample) + sum(sys.getsizeof(value) for value in sample)
         bytes_per_item = math.ceil(list_bytes / len(sample))
         cardinality = 50_000
@@ -133,7 +133,7 @@ def _run_case(number: int, variant: str) -> dict:
             "maximum_error": tolerance,
             "selected_method": "APPROXIMATE_NEWTON" if approximate_allowed else "EXACT_SQRT",
             "selected_error": error if approximate_allowed else 0.0,
-            "tolerance_respected": approximate_allowed or tolerance == 0.0,
+            "tolerance_respected": (error if approximate_allowed else 0.0) <= tolerance,
         }
 
     if number == 655:
