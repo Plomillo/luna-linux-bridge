@@ -117,6 +117,7 @@ def m03_preflight(model_b64,model_sha):
 def main():
     ap=argparse.ArgumentParser()
     for name in ("artifact-root","source","output","summary","source-run-id","source-head-sha","source-branch"): ap.add_argument("--"+name,required=True)
+    ap.add_argument("--source-run-conclusion",default="unknown")
     ap.add_argument("--artifact-id",default=None)
     ap.add_argument("--artifact-name",default=None)
     ap.add_argument("--training-corpus",default=str(UF_ROOT/"runtime"/"m01_training_corpus.json"))
@@ -176,7 +177,7 @@ def main():
             handle.write(canonical(candidate)+"\n")
     output_sha=sha(output.read_bytes())
     summary={"schema_version":"1.0","mission_id":MISSION,"generated_at_utc":datetime.now(timezone.utc).isoformat(),
-      "source_c05_run_id":args.source_run_id,"source_c05_head_sha":args.source_head_sha,"source_c05_branch":args.source_branch,
+      "source_c05_run_id":args.source_run_id,"source_c05_run_conclusion":args.source_run_conclusion,"source_c05_head_sha":args.source_head_sha,"source_c05_branch":args.source_branch,
       "source_c05_artifact_id":args.artifact_id,"source_c05_artifact_name":args.artifact_name,
       "source_file_sha256":source_hash,"source_case_count":len(backlog),"coverage_ready_count":len(compiled_ids),"pending_source_case_count":len(rows),
       "candidate_count":len(rows),"candidate_jsonl":str(output),"candidate_jsonl_sha256":output_sha,
