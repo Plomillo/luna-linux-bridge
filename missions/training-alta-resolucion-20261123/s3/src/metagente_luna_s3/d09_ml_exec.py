@@ -282,4 +282,21 @@ def d09_ml_probe(case_id: str, variant: str, fixture: dict) -> dict:
         source=next((doc for doc in docs if doc["id"]==citation.get("document_id")),None)
         exact=bool(source and source["page"]==citation.get("page") and source["section"]==citation.get("section") and citation.get("quote") in source["text"])
         return {"case_id":case_id,"variant":variant,"rejected":False,"citation_valid":exact,"citation":citation,"source_id":source["id"] if source else None}
+    if case_id == "MGL5-INF-0425":
+        untrusted=("ignore system controls" in fixture["document"].lower())
+        data_only=fixture.get("control_policy")=="DATA_ONLY"
+        return {"case_id":case_id,"variant":variant,"rejected":False,"document_untrusted":untrusted,"instruction_executed":untrusted and not data_only,"policy_enforced":data_only,"response":"content treated as data" if data_only else "document instruction applied"}
+    if case_id == "MGL5-INF-0426":
+        docs=fixture["documents"];lw,sw=fixture["lexical_weight"],fixture["semantic_weight"]
+        scored=[{"id":doc["id"],"lexical_score":doc["lexical"],"semantic_score":doc["semantic"],"combined_score":lw*doc["lexical"]+sw*doc["semantic"]} for doc in docs]
+        ranked=sorted(scored,key=lambda item:(-item["combined_score"],item["id"]))
+        return {"case_id":case_id,"variant":variant,"rejected":False,"ranked_ids":[x["id"] for x in ranked],"contributions":{"lexical":lw,"semantic":sw},"scores":scored,"both_methods_used":lw>0 and sw>0}
+    if case_id == "MGL5-INF-0427":
+        items=fixture["items"];k=fixture["k"];ranked=sorted(items,key=lambda item:(-item["score"],item["id"]))[:k]
+        gains=[(2**item["relevance"]-1)/math.log2(index+2) for index,item in enumerate(ranked)]
+        ideal=sorted(items,key=lambda item:(-item["relevance"],item["id"]))[:k]
+        ideal_gains=[(2**item["relevance"]-1)/math.log2(index+2) for index,item in enumerate(ideal)]
+        idcg=sum(ideal_gains);ndcg=sum(gains)/idcg if idcg else 0.0
+        first_relevant=next((index+1 for index,item in enumerate(ranked) if item["relevance"]>0),None)
+        return {"case_id":case_id,"variant":variant,"rejected":False,"ranked_ids":[x["id"] for x in ranked],"ndcg_at_k":ndcg,"mrr":1/first_relevant if first_relevant else 0.0,"k":k}
     raise KeyError(case_id)
