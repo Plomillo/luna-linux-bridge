@@ -360,9 +360,8 @@ def d16_0769_oracle(arguments: dict, observed: dict) -> dict:
     if not _identity(arguments, observed, "MGL5-INF-0769"):
         return _answer(False, "independent-robustness-degradation-by-level")
     fixture = arguments.get("fixture", {})
-    baseline, maximum_drop = fixture.get("clean_score"), fixture.get("maximum_drop")
-    rows = fixture.get("perturbations")
-    if not _numeric(baseline) or baseline <= 0 or not _numeric(maximum_drop) or not 0 <= maximum_drop <= 1 or not isinstance(rows, list) or not rows:
+    baseline, rows = fixture.get("clean_score"), fixture.get("perturbations")
+    if not _numeric(baseline) or baseline <= 0 or not isinstance(rows, list) or not rows:
         return _answer(observed.get("rejected") is True, "independent-robustness-degradation-by-level")
     expected, previous = [], -1
     for row in rows:
@@ -372,17 +371,15 @@ def d16_0769_oracle(arguments: dict, observed: dict) -> dict:
         if not 0 <= level <= 100 or level <= previous:
             return _answer(observed.get("rejected") is True, "independent-robustness-degradation-by-level")
         previous = level
-        drop = (baseline - row["score"]) / baseline
-        expected.append({"level_percent": level, "score": row["score"], "degradation": drop, "within_limit": drop <= maximum_drop})
-    failures = [row["level_percent"] for row in expected if row["within_limit"] is False]
+        expected.append({"level_percent": level, "score": row["score"], "degradation": (baseline - row["score"]) / baseline})
     ok = (
         observed.get("rejected") is False
         and observed.get("clean_reference_score") == baseline
-        and observed.get("maximum_drop") == maximum_drop
         and observed.get("results") == expected
-        and observed.get("quality_drift_levels") == failures
+        and observed.get("degradation_by_level") == [row["degradation"] for row in expected]
     )
     return _answer(ok, "independent-robustness-degradation-by-level")
+
 
 
 def d16_0770_oracle(arguments: dict, observed: dict) -> dict:
