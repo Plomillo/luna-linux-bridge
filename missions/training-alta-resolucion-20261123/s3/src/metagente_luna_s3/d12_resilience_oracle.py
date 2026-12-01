@@ -80,7 +80,7 @@ def d12_resilience_oracle(arguments: dict, observed: dict) -> dict:
         retry_limit = 100 if variant == "negative" else 3
         effective = min(retry_limit, 3)
         retries = min(10, effective)
-        expected_backoff = [100 * (index + 1) for index in range(retries)]
+        expected_backoff = [min(100 * (2 ** index), 5000) for index in range(retries)]
         ok = (
             artifact.get("requests") == 10
             and artifact.get("requested_retry_limit") == retry_limit
