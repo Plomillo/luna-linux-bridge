@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import pytest
+
+from metagente_luna_s3.software_exec import recursion_depth_probe
 from metagente_luna_s4 import controls
 from metagente_luna_s4.batch3 import CASES
 from metagente_luna_s4.independent_validator import _independent_control_accepts
 from metagente_luna_s4.runner import execute
-from metagente_luna_s3.software_exec import recursion_depth_probe
-import pytest
 
 
 def test_d03_software_algorithm_normal_cases_have_independent_oracles():
