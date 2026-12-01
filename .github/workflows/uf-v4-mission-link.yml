@@ -120,9 +120,22 @@ jobs:
           else
             git commit -m "chore(uf): persist V4 C05-C26 mission checkpoint"
             TARGET_REF="${{ github.event.pull_request.head.ref || github.ref_name }}"
-            git fetch origin "$TARGET_REF"
-            git rebase "origin/$TARGET_REF"
-            git push origin "HEAD:$TARGET_REF"
+            for attempt in 1 2 3 4 5; do
+              echo "Persist attempt $attempt/5 for $TARGET_REF"
+              git fetch origin "$TARGET_REF"
+              if ! git rebase "origin/$TARGET_REF"; then
+                git rebase --abort || true
+                echo "Rebase conflict while persisting V4 checkpoint; refusing to discard generated evidence."
+                exit 1
+              fi
+              if git push origin "HEAD:$TARGET_REF"; then
+                echo "V4 checkpoint persisted successfully on attempt $attempt."
+                exit 0
+              fi
+              echo "Branch advanced during push; refetching and retrying without force."
+            done
+            echo "Could not persist V4 checkpoint after five non-force attempts."
+            exit 1
           fi
       - name: Dispatch C05 worker only when persisted predecessor gates are PASS
         if: success()
