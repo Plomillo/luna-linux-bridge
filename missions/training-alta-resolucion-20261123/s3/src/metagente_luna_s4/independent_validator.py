@@ -83,6 +83,79 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         return False
     completed = lifecycle_status in {"EXECUTED", "FAIL"}
 
+    if expect.startswith("d08-"):
+        parts = expect.split("-")
+        if len(parts) != 3 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        number, variant = parts[1], parts[2]
+        case_id = f"MGL5-INF-{number}"
+        if observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        if case_id == "MGL5-INF-0351":
+            return observed.get("justified") is (variant == "boundary")
+        if case_id == "MGL5-INF-0352":
+            return observed.get("rejected") is (variant == "negative") and observed.get("loopback_only") is (variant != "negative")
+        if case_id == "MGL5-INF-0353":
+            return observed.get("authenticated") is (variant == "boundary") and observed.get("secret_exposed") is False
+        if case_id == "MGL5-INF-0354":
+            return observed.get("denied") is (variant != "negative") and observed.get("secret_exposed") is False
+        if case_id == "MGL5-INF-0355":
+            return observed.get("responses_equivalent") is True and observed.get("secret_exposed") is False
+        if case_id == "MGL5-INF-0356":
+            return observed.get("access_granted") is (variant == "boundary")
+        if case_id == "MGL5-INF-0357":
+            return observed.get("accepted") is (variant == "boundary")
+        if case_id == "MGL5-INF-0358":
+            return observed.get("valid_signature") is (variant == "boundary") and observed.get("altered_payload_accepted") is False
+        if case_id == "MGL5-INF-0359":
+            return observed.get("accepted") is (variant == "boundary")
+        if case_id == "MGL5-INF-0360":
+            return observed.get("rotated") is (variant == "boundary")
+
+        if case_id == "MGL5-INF-0361":
+            return observed.get("server_authorized") is (variant == "boundary")
+        if case_id == "MGL5-INF-0362":
+            return observed.get("authorized") is (variant == "boundary") and observed.get("data_returned") is (variant == "boundary")
+        if case_id == "MGL5-INF-0363":
+            return observed.get("task_completed") is (variant == "boundary") and observed.get("write_permission") is False
+        if case_id == "MGL5-INF-0364":
+            return len(observed.get("findings", [])) == (1 if variant == "boundary" else 0) and observed.get("secret_values_exposed") is False
+        if case_id == "MGL5-INF-0365":
+            return observed.get("token_present") is False and observed.get("redaction_marker_present") is (variant == "negative")
+
+        if case_id == "MGL5-INF-0366":
+            return observed.get("handshake_completed") is (variant == "boundary") and observed.get("external_network_used") is False
+        if case_id == "MGL5-INF-0367":
+            return observed.get("rejected", False) is (variant == "negative") and (variant == "negative" or observed.get("roundtrip") is True)
+        if case_id == "MGL5-INF-0368":
+            return observed.get("rejected", False) is (variant == "negative") and (variant == "negative" or observed.get("verification") is True)
+        if case_id == "MGL5-INF-0369":
+            return observed.get("equal") is (variant == "boundary")
+        if case_id == "MGL5-INF-0370":
+            return observed.get("chain_verified") is (variant == "boundary")
+        if case_id == "MGL5-INF-0371":
+            return (observed.get("accepted") is (variant == "negative")
+                    and observed.get("limitation") is (variant == "boundary")
+                    and observed.get("policy_enforced") is (variant != "boundary"))
+        if case_id == "MGL5-INF-0372":
+            return (observed.get("signature_valid") is (variant != "negative")
+                    and observed.get("altered_bytes_rejected") is True
+                    and observed.get("private_key_exposed") is False)
+        if case_id == "MGL5-INF-0373":
+            return (observed.get("rejected") is (variant == "negative")
+                    and (variant == "negative" or observed.get("alert") is True))
+        if case_id == "MGL5-INF-0374":
+            return (observed.get("complete") is (variant != "negative")
+                    and observed.get("component_count", 0) == (1 if variant == "boundary" else 0))
+        if case_id == "MGL5-INF-0375":
+            return len(observed.get("findings", [])) == 0 and observed.get("install_attempted") is False
+        if case_id == "MGL5-INF-0376":
+            return observed.get("reproducible") is True and observed.get("unpinned") == []
+        if case_id == "MGL5-INF-0377":
+            return observed.get("aligned") is True and observed.get("build_claim_allowed") is True
+        if case_id == "MGL5-INF-0378":
+            return observed.get("typosquatting_suspected") is False and observed.get("install_attempted") is False
+
     d07_expectations = {
             "d07-db-0301-negative",
             "d07-db-0301-boundary",
