@@ -43,3 +43,13 @@ def test_recursion_depth_rejects_non_integer_limit_type():
 
     with pytest.raises(TypeError):
         recursion_depth_probe("MGL5-INF-0121", "negative", 3, "128")
+
+
+def test_knapsack_rejects_mismatched_weight_value_vectors():
+    from metagente_luna_s3.software_exec import knapsack_01
+
+    result = knapsack_01(
+        "MGL5-INF-0123", "negative", [2, 3], [5], 4,
+    )
+    assert result["rejected"] is True
+    assert result["reason"] == "invalid-knapsack-input"
