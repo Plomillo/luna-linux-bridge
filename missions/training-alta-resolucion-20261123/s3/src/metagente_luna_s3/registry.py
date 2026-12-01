@@ -946,3 +946,24 @@ REGISTRY["d08_security_probe"] = _cap(
 )
 EXECUTORS["d08_security_probe"] = d08_security_exec.security_probe
 ORACLES["d08_security_probe_independent"] = d08_security_oracle.security_probe_oracle
+
+_APK_INVENTORY_SCHEMA = {
+    "type": "object",
+    "required": ["entries"],
+    "properties": {
+        "entries": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["name", "data_hex"],
+                "properties": {"name": {"type": "string"}, "data_hex": {"type": "string", "pattern": "^(?:[0-9a-fA-F]{2})*$"}},
+                "additionalProperties": False,
+            },
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["apk_inventory"] = _cap("apk_inventory", "apk_inventory_independent", _APK_INVENTORY_SCHEMA)
+EXECUTORS["apk_inventory"] = apk_inventory_exec.apk_inventory
+ORACLES["apk_inventory_independent"] = apk_inventory_oracle.apk_inventory_oracle
+ORACLES["apk_inventory"] = apk_inventory_oracle.apk_inventory_oracle
