@@ -24,9 +24,10 @@ from metagente_luna_s4.d01_batch import CASES as FIRST
 from metagente_luna_s4.d06_dns_batch import CASES as DNS_CASES
 from metagente_luna_s4.d06_http_batch import CASES as HTTP_CASES
 from metagente_luna_s4.d07_database_batch import CASES as D07_CASES
+from metagente_luna_s4.d08_batch import CASES as D08_SECURITY
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + DNS_CASES + HTTP_CASES + D07_CASES
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + DNS_CASES + HTTP_CASES + D07_CASES + D08_SECURITY
 
 
 CONTROLS: dict[str, dict] = {}
@@ -492,11 +493,172 @@ def _build() -> None:
     _add("MGL5-INF-0321", "negative", "d07_advanced_probe", {"case_id":"MGL5-INF-0321","variant":"negative","fixture":{"seed":321}}, "d07-adv-0321-negative")
     _add("MGL5-INF-0321", "boundary", "d07_advanced_probe", {"case_id":"MGL5-INF-0321","variant":"boundary","fixture":{"seed":321}}, "d07-adv-0321-boundary")
 
+    for spec in D08_SECURITY:
+        case_id = spec["case_id"]
+        fixture = spec["arguments"]["fixture"]
+        negative = dict(fixture)
+        boundary = dict(fixture)
+        if case_id == "MGL5-INF-0351":
+            negative["trust_boundaries"] = []
+            boundary = {"assets": ["api"], "actors": ["user"], "trust_boundaries": ["client-api"]}
+        elif case_id == "MGL5-INF-0352":
+            negative["ports"] = [70000]
+            negative["scope"] = "0.0.0.0"
+            boundary["ports"] = [49504]
+        elif case_id == "MGL5-INF-0353":
+            negative["password"] = "wrong"
+            boundary["password"] = ""
+            boundary["users"] = {"synthetic-user": {"password": ""}}
+        elif case_id == "MGL5-INF-0354":
+            negative["password"] = "synthetic-correct"
+            boundary["username"] = "missing-user"
+        elif case_id == "MGL5-INF-0355":
+            negative["users"] = {"synthetic-user": {"password": "synthetic-correct"}}
+            boundary["users"] = {}
+        elif case_id == "MGL5-INF-0356":
+            negative["mfa_verified"] = False
+            boundary["mfa_verified"] = True
+        elif case_id == "MGL5-INF-0357":
+            negative["token"] = {"signature_valid": True, "expires_at": 999}
+            boundary["token"] = {"signature_valid": True, "expires_at": 1000}
+        elif case_id == "MGL5-INF-0358":
+            import hashlib as _hashlib
+            import hmac as _hmac
+            key = str(fixture.get("key", "synthetic-test-key")).encode()
+            payload = str(fixture.get("payload", "synthetic-payload")).encode()
+            negative["signature"] = "0" * 64
+            boundary["signature"] = _hmac.new(key, payload, _hashlib.sha256).hexdigest()
+        elif case_id == "MGL5-INF-0359":
+            negative["token"] = {"signature_valid": True, "audience": "other"}
+            boundary["token"] = {"signature_valid": True, "audience": fixture["expected_audience"]}
+        elif case_id == "MGL5-INF-0360":
+            negative["old_session"] = negative["new_session"] = "same-session"
+            boundary["old_session"] = "old-session"
+            boundary["new_session"] = "new-session"
+        elif case_id == "MGL5-INF-0361":
+            negative["actor_role"] = "user"
+            boundary["actor_role"] = boundary["required_role"] = "administrator"
+        elif case_id == "MGL5-INF-0362":
+            negative["requester"] = "user-A"
+            negative["resource_owner"] = "user-B"
+            boundary["requester"] = boundary["resource_owner"] = "user-A"
+        elif case_id == "MGL5-INF-0363":
+            negative["permissions"] = ["read"]
+            negative["operation"] = "write"
+            boundary["permissions"] = ["read"]
+            boundary["operation"] = "read"
+        elif case_id == "MGL5-INF-0364":
+            negative["files"] = {"safe.txt": "no credentials here"}
+            boundary["files"] = {"one.txt": "key=SYNTHETIC_SECRET_BOUNDARY"}
+        elif case_id == "MGL5-INF-0365":
+            negative["log"] = "token=SYNTHETIC_TOKEN_NEGATIVE status=403"
+            negative["token"] = "SYNTHETIC_TOKEN_NEGATIVE"
+            boundary["log"] = "request=/health status=200"
+            boundary["token"] = ""
+        elif case_id == "MGL5-INF-0366":
+            negative["hostname"] = "wrong.invalid"
+            boundary["payload_hex"] = "00"
+        elif case_id == "MGL5-INF-0367":
+            negative["salt_hex"] = "invalid"
+            boundary["plaintext_hex"] = ""
+        elif case_id == "MGL5-INF-0368":
+            negative["n"] = 1000
+            boundary["password"] = ""
+        elif case_id == "MGL5-INF-0369":
+            negative["right"] = "different-secret"
+            boundary["left"] = boundary["right"] = ""
+        elif case_id == "MGL5-INF-0370":
+            negative["hostname"] = "wrong.invalid"
+            boundary["hostname"] = "localhost"
+        elif case_id == "MGL5-INF-0371":
+            negative["revoked_serials"] = []
+            boundary["revocation_policy"] = "UNAVAILABLE"
+        elif case_id == "MGL5-INF-0372":
+            negative["tamper_signature"] = True
+            boundary["payload_hex"] = ""
+        elif case_id == "MGL5-INF-0373":
+            negative["mutation_offset"] = 999
+            boundary["payload_hex"] = "00"
+            boundary["mutation_offset"] = 0
+        elif case_id == "MGL5-INF-0374":
+            negative["components"] = [{"name": "lib-missing-version", "direct": True}]
+            boundary["components"] = [{"name": "lib-single", "version": "0.0.1", "direct": True}]
+        elif case_id == "MGL5-INF-0375":
+            negative["dependencies"] = [{"name": "log4j-core", "version": "2.17.1"}]
+            boundary["dependencies"] = []
+        elif case_id == "MGL5-INF-0376":
+            negative["requirements"] = ["lib-alpha==1.0.0"]
+            boundary["requirements"] = []
+        elif case_id == "MGL5-INF-0377":
+            negative["lockfile"] = dict(fixture.get("manifest", {}))
+            boundary["manifest"] = {}
+            boundary["lockfile"] = {}
+        elif case_id == "MGL5-INF-0378":
+            negative["candidate"] = "requests"
+            boundary["candidate"] = "numpy"
+        for kind, data in (("negative", negative), ("boundary", boundary)):
+            arguments = {"case_id": case_id, "variant": kind, "fixture": data}
+            _add(case_id, kind, "d08_security_probe", arguments,
+                 f"d08-{case_id[-4:]}-{kind}")
+
 def accepts(expect: str, observed: dict, status: str) -> bool:
     # A control is adjudicated against its own expected behavior, not the
     # NORMAL-case oracle verdict. FAIL means the executor ran and the normal
     # oracle rejected this control input; the observed control may still pass.
     control_completed = status in {"EXECUTED", "FAIL"}
+
+    if expect.startswith("d08-"):
+        parts = expect.split("-")
+        if len(parts) != 3 or status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        number, variant = parts[1], parts[2]
+        case_id = f"MGL5-INF-{number}"
+        if observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        if case_id in {"MGL5-INF-0351"}: return observed.get("justified") is (variant == "boundary")
+        if case_id == "MGL5-INF-0352": return observed.get("rejected") is (variant == "negative") and observed.get("loopback_only") is (variant != "negative")
+        if case_id == "MGL5-INF-0353": return observed.get("authenticated") is (variant == "boundary") and observed.get("secret_exposed") is False
+        if case_id == "MGL5-INF-0354": return observed.get("denied") is (variant != "negative") and observed.get("secret_exposed") is False
+        if case_id == "MGL5-INF-0355": return observed.get("responses_equivalent") is True and observed.get("secret_exposed") is False
+        if case_id == "MGL5-INF-0356": return observed.get("access_granted") is (variant == "boundary")
+        if case_id == "MGL5-INF-0357": return observed.get("accepted") is (variant == "boundary")
+        if case_id == "MGL5-INF-0358": return observed.get("valid_signature") is (variant == "boundary") and observed.get("altered_payload_accepted") is False
+        if case_id == "MGL5-INF-0359": return observed.get("accepted") is (variant == "boundary")
+        if case_id == "MGL5-INF-0360": return observed.get("rotated") is (variant == "boundary")
+
+        if case_id == "MGL5-INF-0361": return observed.get("server_authorized") is (variant == "boundary")
+        if case_id == "MGL5-INF-0362": return observed.get("authorized") is (variant == "boundary") and observed.get("data_returned") is (variant == "boundary")
+        if case_id == "MGL5-INF-0363": return observed.get("task_completed") is (variant == "boundary") and observed.get("write_permission") is False
+        if case_id == "MGL5-INF-0364": return len(observed.get("findings", [])) == (1 if variant == "boundary" else 0) and observed.get("secret_values_exposed") is False
+        if case_id == "MGL5-INF-0365": return observed.get("token_present") is False and observed.get("redaction_marker_present") is (variant == "negative")
+
+        if case_id == "MGL5-INF-0366": return observed.get("handshake_completed") is (variant == "boundary") and observed.get("external_network_used") is False
+        if case_id == "MGL5-INF-0367": return observed.get("rejected", False) is (variant == "negative") and (variant == "negative" or observed.get("roundtrip") is True)
+        if case_id == "MGL5-INF-0368": return observed.get("rejected", False) is (variant == "negative") and (variant == "negative" or observed.get("verification") is True)
+        if case_id == "MGL5-INF-0369": return observed.get("equal") is (variant == "boundary")
+        if case_id == "MGL5-INF-0370": return observed.get("chain_verified") is (variant == "boundary")
+        if case_id == "MGL5-INF-0371":
+            return (observed.get("accepted") is (variant == "negative")
+                    and observed.get("limitation") is (variant == "boundary")
+                    and observed.get("policy_enforced") is (variant != "boundary"))
+        if case_id == "MGL5-INF-0372":
+            return (observed.get("signature_valid") is (variant != "negative")
+                    and observed.get("altered_bytes_rejected") is True
+                    and observed.get("private_key_exposed") is False)
+        if case_id == "MGL5-INF-0373":
+            return (observed.get("rejected") is (variant == "negative")
+                    and (variant == "negative" or observed.get("alert") is True))
+        if case_id == "MGL5-INF-0374":
+            return (observed.get("complete") is (variant != "negative")
+                    and observed.get("component_count", 0) == (1 if variant == "boundary" else 2 if variant == "normal" else 0))
+        if case_id == "MGL5-INF-0375":
+            return len(observed.get("findings", [])) == (1 if variant == "normal" else 0) and observed.get("install_attempted") is False
+        if case_id == "MGL5-INF-0376":
+            return observed.get("reproducible") is (variant != "normal") and bool(observed.get("unpinned")) is (variant == "normal")
+        if case_id == "MGL5-INF-0377":
+            return observed.get("aligned") is (variant != "normal") and observed.get("build_claim_allowed") is (variant != "normal")
+        if case_id == "MGL5-INF-0378":
+            return observed.get("typosquatting_suspected") is (variant == "normal") and observed.get("install_attempted") is False
 
     if expect.startswith("d07-store-"):
         parts = expect.split("-")
