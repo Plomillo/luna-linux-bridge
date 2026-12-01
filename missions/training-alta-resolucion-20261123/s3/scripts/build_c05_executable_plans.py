@@ -189,6 +189,7 @@ def compile_plans() -> tuple[list[dict], dict]:
                     "source": f"{CONTROL_PATH.relative_to(ROOT)}:{catalog_line}; {SOURCE_PATH.name}:{metadata['line_start']}-{metadata['line_end']}",
                     "expect": expect,
                     "catalog_line": catalog_line,
+                    **({"source_derivation": control["source_derivation"]} if control.get("source_derivation") else {}),
                 },
             }
         plans.append(plan)
