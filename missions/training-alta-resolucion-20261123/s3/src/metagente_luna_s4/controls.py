@@ -40,9 +40,10 @@ from metagente_luna_s4.d12_observability_runtime_batch import CASES as D12_RUNTI
 from metagente_luna_s4.d12_sli_alert_batch import CASES as D12_SLI_ALERT
 from metagente_luna_s4.d12_resilience_batch import CASES as D12_RESILIENCE
 from metagente_luna_s4.d12_recovery_batch import CASES as D12_RECOVERY
+from metagente_luna_s4.d12_watchdog_batch import CASES as D12_WATCHDOG
 from metagente_luna_s4.runner import execute
 
-CASES = APK_CASES + FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D11_ORCHESTRATION + D12_RUNTIME + D12_SLI_ALERT + D12_RESILIENCE + D12_RECOVERY
+CASES = APK_CASES + FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D11_ORCHESTRATION + D12_RUNTIME + D12_SLI_ALERT + D12_RESILIENCE + D12_RECOVERY + D12_WATCHDOG
 
 
 CONTROLS: dict[str, dict] = {}
@@ -970,6 +971,26 @@ def _build() -> None:
     _add("MGL5-INF-0579", "boundary", "d12_recovery", {"case_id": "MGL5-INF-0579", "variant": "boundary", "fixture": {"seed": 579}}, "d12-recovery-0579-boundary")
     _add("MGL5-INF-0580", "negative", "d12_recovery", {"case_id": "MGL5-INF-0580", "variant": "negative", "fixture": {"seed": 580}}, "d12-recovery-0580-negative")
     _add("MGL5-INF-0580", "boundary", "d12_recovery", {"case_id": "MGL5-INF-0580", "variant": "boundary", "fixture": {"seed": 580}}, "d12-recovery-0580-boundary")
+    _add("MGL5-INF-0581", "negative", "d12_watchdog", {"case_id": "MGL5-INF-0581", "variant": "negative", "fixture": {"seed": 581}}, "d12-watchdog-0581-negative")
+    _add("MGL5-INF-0581", "boundary", "d12_watchdog", {"case_id": "MGL5-INF-0581", "variant": "boundary", "fixture": {"seed": 581}}, "d12-watchdog-0581-boundary")
+    _add("MGL5-INF-0582", "negative", "d12_watchdog", {"case_id": "MGL5-INF-0582", "variant": "negative", "fixture": {"seed": 582}}, "d12-watchdog-0582-negative")
+    _add("MGL5-INF-0582", "boundary", "d12_watchdog", {"case_id": "MGL5-INF-0582", "variant": "boundary", "fixture": {"seed": 582}}, "d12-watchdog-0582-boundary")
+    _add("MGL5-INF-0583", "negative", "d12_watchdog", {"case_id": "MGL5-INF-0583", "variant": "negative", "fixture": {"seed": 583}}, "d12-watchdog-0583-negative")
+    _add("MGL5-INF-0583", "boundary", "d12_watchdog", {"case_id": "MGL5-INF-0583", "variant": "boundary", "fixture": {"seed": 583}}, "d12-watchdog-0583-boundary")
+    _add("MGL5-INF-0584", "negative", "d12_watchdog", {"case_id": "MGL5-INF-0584", "variant": "negative", "fixture": {"seed": 584}}, "d12-watchdog-0584-negative")
+    _add("MGL5-INF-0584", "boundary", "d12_watchdog", {"case_id": "MGL5-INF-0584", "variant": "boundary", "fixture": {"seed": 584}}, "d12-watchdog-0584-boundary")
+    _add("MGL5-INF-0585", "negative", "d12_watchdog", {"case_id": "MGL5-INF-0585", "variant": "negative", "fixture": {"seed": 585}}, "d12-watchdog-0585-negative")
+    _add("MGL5-INF-0585", "boundary", "d12_watchdog", {"case_id": "MGL5-INF-0585", "variant": "boundary", "fixture": {"seed": 585}}, "d12-watchdog-0585-boundary")
+    _add("MGL5-INF-0586", "negative", "d12_watchdog", {"case_id": "MGL5-INF-0586", "variant": "negative", "fixture": {"seed": 586}}, "d12-watchdog-0586-negative")
+    _add("MGL5-INF-0586", "boundary", "d12_watchdog", {"case_id": "MGL5-INF-0586", "variant": "boundary", "fixture": {"seed": 586}}, "d12-watchdog-0586-boundary")
+    _add("MGL5-INF-0587", "negative", "d12_watchdog", {"case_id": "MGL5-INF-0587", "variant": "negative", "fixture": {"seed": 587}}, "d12-watchdog-0587-negative")
+    _add("MGL5-INF-0587", "boundary", "d12_watchdog", {"case_id": "MGL5-INF-0587", "variant": "boundary", "fixture": {"seed": 587}}, "d12-watchdog-0587-boundary")
+    _add("MGL5-INF-0588", "negative", "d12_watchdog", {"case_id": "MGL5-INF-0588", "variant": "negative", "fixture": {"seed": 588}}, "d12-watchdog-0588-negative")
+    _add("MGL5-INF-0588", "boundary", "d12_watchdog", {"case_id": "MGL5-INF-0588", "variant": "boundary", "fixture": {"seed": 588}}, "d12-watchdog-0588-boundary")
+    _add("MGL5-INF-0589", "negative", "d12_watchdog", {"case_id": "MGL5-INF-0589", "variant": "negative", "fixture": {"seed": 589}}, "d12-watchdog-0589-negative")
+    _add("MGL5-INF-0589", "boundary", "d12_watchdog", {"case_id": "MGL5-INF-0589", "variant": "boundary", "fixture": {"seed": 589}}, "d12-watchdog-0589-boundary")
+    _add("MGL5-INF-0590", "negative", "d12_watchdog", {"case_id": "MGL5-INF-0590", "variant": "negative", "fixture": {"seed": 590}}, "d12-watchdog-0590-negative")
+    _add("MGL5-INF-0590", "boundary", "d12_watchdog", {"case_id": "MGL5-INF-0590", "variant": "boundary", "fixture": {"seed": 590}}, "d12-watchdog-0590-boundary")
     _add("MGL5-INF-0272", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0272","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0272-negative")
     _add("MGL5-INF-0272", "boundary", "d06_http_probe", {"case_id":"MGL5-INF-0272","variant":"boundary","fixture":{"timeout_seconds":2.0}}, "d06-http-0272-boundary")
     _add("MGL5-INF-0273", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0273","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0273-negative")
@@ -1302,6 +1323,19 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         arguments = {"case_id": case_id, "variant": parts[3], "fixture": {"seed": int(parts[2])}}
         return git_probe_oracle(arguments, observed).get("ok") is True
 
+
+    if expect.startswith("d12-watchdog-"):
+        parts = expect.split("-")
+        if (len(parts) != 4 or not control_completed
+                or parts[2] not in {f"{number:04d}" for number in range(581, 591)}
+                or parts[3] not in {"negative", "boundary"}):
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != parts[3]:
+            return False
+        from metagente_luna_s3.d12_watchdog_oracle import d12_watchdog_oracle
+        arguments = {"case_id": case_id, "variant": parts[3], "fixture": {"seed": int(parts[2])}}
+        return d12_watchdog_oracle(arguments, observed).get("ok") is True
 
     if expect.startswith("d12-recovery-"):
         parts = expect.split("-")
