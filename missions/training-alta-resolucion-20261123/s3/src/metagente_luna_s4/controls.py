@@ -21,9 +21,10 @@ from metagente_luna_s4.batch6 import CASES as SIXTH
 from metagente_luna_s4.d01_batch import CASES as FIRST
 from metagente_luna_s4.d15_meta_batch import CASES as D15_CASES
 from metagente_luna_s4.d16_eval_batch import CASES as D16_CASES
+from metagente_luna_s4.d16_metrics_batch import CASES as D16_METRICS_CASES
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + D15_CASES + D16_CASES
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + D15_CASES + D16_CASES + D16_METRICS_CASES
 
 
 CONTROLS: dict[str, dict] = {}
@@ -513,6 +514,22 @@ def _build() -> None:
     _add("MGL5-INF-0759", "boundary", "d16_eval_0759", {"case_id":"MGL5-INF-0759","variant":"boundary","fixture":{"case_ids":["R1"],"candidate_outputs":[{}],"reference_outputs":[{}]}}, "d16-0759-single-output-reference-match")
     _add("MGL5-INF-0760", "negative", "d16_eval_0760", {"case_id":"MGL5-INF-0760","variant":"negative","fixture":{"external_evidence_available":False,"evidence_ids":["E1"],"truth_outputs":[1],"oracle_outputs":[2]}}, "d16-0760-missing-evidence-fails-closed")
     _add("MGL5-INF-0760", "boundary", "d16_eval_0760", {"case_id":"MGL5-INF-0760","variant":"boundary","fixture":{"external_evidence_available":True,"evidence_ids":["E1"],"truth_outputs":[1],"oracle_outputs":[1]}}, "d16-0760-consistent-oracle-confirmed")
+
+
+    _add("MGL5-INF-0761", "negative", "d16_metrics_0761", {"case_id":"MGL5-INF-0761","variant":"negative","fixture":{"deterministic":True,"repetitions":100,"input":{"value":"stable"},"fault_at":17,"delta":0.01}}, "d16-0761-deterministic-drift-detected")
+    _add("MGL5-INF-0761", "boundary", "d16_metrics_0761", {"case_id":"MGL5-INF-0761","variant":"boundary","fixture":{"deterministic":True,"repetitions":100,"input":0,"fault_at":None,"delta":0}}, "d16-0761-one-hundred-stable-runs")
+    _add("MGL5-INF-0762", "negative", "d16_metrics_0762", {"case_id":"MGL5-INF-0762","variant":"negative","fixture":{"seeds":list(range(1,30))+[1]}}, "d16-0762-duplicate-seed-rejected")
+    _add("MGL5-INF-0762", "boundary", "d16_metrics_0762", {"case_id":"MGL5-INF-0762","variant":"boundary","fixture":{"seeds":list(range(1001,1031))}}, "d16-0762-thirty-seed-interval-reported")
+    _add("MGL5-INF-0766", "negative", "d16_metrics_0766", {"case_id":"MGL5-INF-0766","variant":"negative","fixture":{"confusion_matrix":[[0,0],[0,0]]}}, "d16-0766-empty-matrix-rejected")
+    _add("MGL5-INF-0766", "boundary", "d16_metrics_0766", {"case_id":"MGL5-INF-0766","variant":"boundary","fixture":{"confusion_matrix":[[1]]}}, "d16-0766-single-class-metrics")
+    _add("MGL5-INF-0767", "negative", "d16_metrics_0767", {"case_id":"MGL5-INF-0767","variant":"negative","fixture":{"latency_ms":[1,-1,2]}}, "d16-0767-negative-latency-rejected")
+    _add("MGL5-INF-0767", "boundary", "d16_metrics_0767", {"case_id":"MGL5-INF-0767","variant":"boundary","fixture":{"latency_ms":[7]}}, "d16-0767-single-sample-percentiles")
+    _add("MGL5-INF-0768", "negative", "d16_metrics_0768", {"case_id":"MGL5-INF-0768","variant":"negative","fixture":{"rss_bytes":[10,-1]}}, "d16-0768-negative-rss-rejected")
+    _add("MGL5-INF-0768", "boundary", "d16_metrics_0768", {"case_id":"MGL5-INF-0768","variant":"boundary","fixture":{"rss_bytes":[64]}}, "d16-0768-single-sample-peak-equals-mean")
+    _add("MGL5-INF-0769", "negative", "d16_metrics_0769", {"case_id":"MGL5-INF-0769","variant":"negative","fixture":{"baseline_score":1.0,"perturbations":[{"intensity":0.5,"score":0.9},{"intensity":0.1,"score":0.8}]}}, "d16-0769-nonmonotonic-levels-rejected")
+    _add("MGL5-INF-0769", "boundary", "d16_metrics_0769", {"case_id":"MGL5-INF-0769","variant":"boundary","fixture":{"baseline_score":1.0,"perturbations":[{"intensity":0.0,"score":1.0},{"intensity":0.01,"score":0.99}]}}, "d16-0769-clean-reference-preserved")
+    _add("MGL5-INF-0770", "negative", "d16_metrics_0770", {"case_id":"MGL5-INF-0770","variant":"negative","fixture":{"observations":[float(i) for i in range(100)],"intervals":[{"lower":2.0,"upper":1.0} if i==0 else {"lower":float(i)-1,"upper":float(i)+1} for i in range(100)],"target_coverage":0.9}}, "d16-0770-invalid-interval-rejected")
+    _add("MGL5-INF-0770", "boundary", "d16_metrics_0770", {"case_id":"MGL5-INF-0770","variant":"boundary","fixture":{"observations":[float(i) for i in range(100)],"intervals":[{"lower":float(i),"upper":float(i)} for i in range(100)],"target_coverage":0.9}}, "d16-0770-perfect-coverage-zero-width")
 
 
 
@@ -1161,6 +1178,21 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "d16-0759-single-output-reference-match": return control_completed and observed.get("rejected") is False and observed.get("match") is True and observed.get("differences") == []
     if expect == "d16-0760-missing-evidence-fails-closed": return control_completed and observed.get("rejected") is True and observed.get("reason") == "external-evidence-required"
     if expect == "d16-0760-consistent-oracle-confirmed": return control_completed and observed.get("rejected") is False and observed.get("consistent") is True and observed.get("fault_detected") is False
+
+    if expect == "d16-0761-deterministic-drift-detected": return control_completed and observed.get("rejected") is False and observed.get("stable") is False and observed.get("divergent_run_indexes") == [18]
+    if expect == "d16-0761-one-hundred-stable-runs": return control_completed and observed.get("rejected") is False and observed.get("stable") is True and observed.get("divergent_run_indexes") == [] and observed.get("repetitions") == 100
+    if expect == "d16-0762-duplicate-seed-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "duplicate-seeds-rejected"
+    if expect == "d16-0762-thirty-seed-interval-reported": return control_completed and observed.get("rejected") is False and observed.get("repetitions") == 30 and len(observed.get("seeded_results", [])) == 30 and observed.get("interval_95", {}).get("lower") <= observed.get("interval_95", {}).get("upper")
+    if expect == "d16-0766-empty-matrix-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "empty-confusion-matrix"
+    if expect == "d16-0766-single-class-metrics": return control_completed and observed.get("rejected") is False and observed.get("macro_f1") == 1 and observed.get("micro", {}).get("f1") == 1 and observed.get("class_support") == [1]
+    if expect == "d16-0767-negative-latency-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "latency-sample-invalid"
+    if expect == "d16-0767-single-sample-percentiles": return control_completed and observed.get("rejected") is False and observed.get("p50") == observed.get("p95") == observed.get("p99") == 7
+    if expect == "d16-0768-negative-rss-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "rss-sample-invalid"
+    if expect == "d16-0768-single-sample-peak-equals-mean": return control_completed and observed.get("rejected") is False and observed.get("peak_bytes") == observed.get("mean_bytes") == 64
+    if expect == "d16-0769-nonmonotonic-levels-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "perturbation-intensities-must-increase"
+    if expect == "d16-0769-clean-reference-preserved": return control_completed and observed.get("rejected") is False and observed.get("clean_reference_score") == 1 and observed.get("results", [])[0].get("score") == 1 and observed.get("results", [])[0].get("degradation") == 0
+    if expect == "d16-0770-invalid-interval-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "prediction-interval-invalid"
+    if expect == "d16-0770-perfect-coverage-zero-width": return control_completed and observed.get("rejected") is False and observed.get("empirical_coverage") == 1 and observed.get("mean_interval_width") == 0 and observed.get("coverage_meets_target") is True
     return False
 
 
