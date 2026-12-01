@@ -77,3 +77,6 @@ CASES = [
         "boundary_fixture": {"case_id": "MGL5-INF-0660", "variant": "boundary", "fixture": {"strategies": [{"name": "A", "mean": 1, "interval": [0, 1]}, {"name": "B", "mean": 1, "interval": [1, 2]}]}},
     },
 ]
+
+from metagente_luna_s4.d14_adaptive_batch2 import CASES2
+CASES += CASES2
