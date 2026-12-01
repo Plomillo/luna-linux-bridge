@@ -99,14 +99,14 @@ def run(case_id: str, variant: str, fixture: dict) -> dict:
             if fixture.get("split_id") in fixture.get("test_seen_during_training", []):
                 return _reject(case_id, variant, "test-leakage")
             def error(rows, threshold):
-                return sum((int(x["size"] >= threshold) != int(x["time"] <= x["target"]) for x in rows) for x in rows)
+                return sum(int(row["size"] >= threshold) != int(row["time"] <= row["target"]) for row in rows)
             threshold = min(candidates, key=lambda t: (error(train, t), t))
             train_error, test_error, base_error = error(train, threshold), error(test, threshold), error(test, baseline)
             return {"case_id": case_id, "variant": variant, "rejected": False, "threshold": threshold, "train_error": train_error, "test_error": test_error, "baseline_test_error": base_error, "test_used_for_fit": False, "improved": test_error < base_error}
         if case_id == "MGL5-INF-0658":
             failed = fixture.get("failed_strategy")
             condition, counterexample = fixture.get("condition"), fixture.get("counterexample")
-            if not isinstance(failed, str) or not isinstance(condition, str) or not isinstance(counterexample, dict):
+            if not isinstance(failed, str) or not failed or not isinstance(condition, str) or not condition or not isinstance(counterexample, dict) or not counterexample or not isinstance(fixture.get("repeat_condition"), str) or not fixture["repeat_condition"]:
                 return _reject(case_id, variant, "failure-record-incomplete")
             cache = [{"strategy": failed, "condition": condition, "counterexample": counterexample}]
             repeated = fixture.get("repeat_condition")
