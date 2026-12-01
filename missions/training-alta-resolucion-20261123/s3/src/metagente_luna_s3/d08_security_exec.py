@@ -12,6 +12,9 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
 
 def _security_probe(case_id: str, variant: str, fixture: dict) -> dict:
     if not isinstance(fixture, dict):
@@ -289,39 +292,41 @@ def _security_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 "decision": "REVOKED" if revoked and enforced else "LIMITATION" if limitation else "ACCEPTED"}
     if case_id == "MGL5-INF-0372":
         payload = bytes.fromhex(str(fixture.get("payload_hex", "7369676e65642d6172746966616374")))
-        with tempfile.TemporaryDirectory(prefix="c05-d08-sign-") as directory:
-            root = Path(directory)
-            private_key, public_key = root / "private.pem", root / "public.pem"
-            source, signature = root / "artifact.bin", root / "artifact.sig"
-            source.write_bytes(payload)
-            generated = subprocess.run(["openssl", "genpkey", "-algorithm", "ED25519", "-out", str(private_key)],
-                                       capture_output=True, timeout=5, check=False)
-            exported = subprocess.run(["openssl", "pkey", "-in", str(private_key), "-pubout", "-out", str(public_key)],
-                                      capture_output=True, timeout=5, check=False) if generated.returncode == 0 else generated
-            signed = subprocess.run(["openssl", "pkeyutl", "-sign", "-inkey", str(private_key), "-rawin",
-                                      "-in", str(source), "-out", str(signature)],
-                                     capture_output=True, timeout=5, check=False) if exported.returncode == 0 else exported
-            if signed.returncode != 0:
-                return {"case_id": case_id, "openssl_available": False, "signature_valid": False,
-                        "stderr": (generated.stderr + exported.stderr + signed.stderr).decode("utf-8", "replace")[:240]}
-            signature_bytes = signature.read_bytes()
-            if variant == "negative":
-                signature_bytes = bytes([signature_bytes[0] ^ 1]) + signature_bytes[1:]
-                signature.write_bytes(signature_bytes)
-            verify = subprocess.run(["openssl", "pkeyutl", "-verify", "-pubin", "-inkey", str(public_key),
-                                     "-rawin", "-in", str(source), "-sigfile", str(signature)],
-                                    capture_output=True, timeout=5, check=False)
-            tampered = root / "tampered.bin"
-            tampered.write_bytes(payload + b"\\x00")
-            tamper_verify = subprocess.run(["openssl", "pkeyutl", "-verify", "-pubin", "-inkey", str(public_key),
-                                             "-rawin", "-in", str(tampered), "-sigfile", str(signature)],
-                                            capture_output=True, timeout=5, check=False)
-            return {"case_id": case_id, "openssl_available": True, "algorithm": "Ed25519",
-                    "public_key_pem": public_key.read_text(encoding="ascii"),
-                    "signature_hex": signature_bytes.hex(), "payload_sha256": hashlib.sha256(payload).hexdigest(),
-                    "signature_valid": verify.returncode == 0,
-                    "altered_bytes_rejected": tamper_verify.returncode != 0,
-                    "private_key_exposed": False}
+        # Ed25519 defines signatures for the empty message. OpenSSL pkeyutl's
+        # CLI rejects zero-byte input before EVP signing; use the EVP-backed
+        # cryptography API so the boundary is exercised rather than skipped.
+        private_key = Ed25519PrivateKey.generate()
+        public_key = private_key.public_key()
+        signature_bytes = private_key.sign(payload)
+        if variant == "negative":
+            signature_bytes = bytes([signature_bytes[0] ^ 1]) + signature_bytes[1:]
+        try:
+            public_key.verify(signature_bytes, payload)
+            signature_valid = True
+        except Exception as exc:
+            from cryptography.exceptions import InvalidSignature
+            if not isinstance(exc, InvalidSignature):
+                raise
+            signature_valid = False
+        try:
+            public_key.verify(signature_bytes, payload + b"\\x00")
+            altered_rejected = False
+        except Exception as exc:
+            from cryptography.exceptions import InvalidSignature
+            if not isinstance(exc, InvalidSignature):
+                raise
+            altered_rejected = True
+        return {"case_id": case_id, "crypto_backend_available": True,
+                "crypto_backend": "cryptography-ed25519", "algorithm": "Ed25519",
+                "public_key_pem": public_key.public_bytes(
+                    encoding=serialization.Encoding.PEM,
+                    format=serialization.PublicFormat.SubjectPublicKeyInfo,
+                ).decode("ascii"),
+                "signature_hex": signature_bytes.hex(),
+                "payload_sha256": hashlib.sha256(payload).hexdigest(),
+                "signature_valid": signature_valid,
+                "altered_bytes_rejected": altered_rejected,
+                "private_key_exposed": False}
     if case_id == "MGL5-INF-0373":
         payload = bytearray.fromhex(str(fixture.get("payload_hex", "414243")))
         offset = fixture.get("mutation_offset", 0)
