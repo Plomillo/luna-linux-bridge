@@ -1,0 +1,16 @@
+{
+  "acceptance_gate": "puente firmado, durable, idempotente y recuperable; CP-C18.",
+  "certification": "NOT_GRANTED",
+  "condition": "C18",
+  "execution_gate": "PREDECESSOR_PASS_REQUIRED",
+  "late_execution_barrier": "C10_PASS_REQUIRED",
+  "predecessor": "C17",
+  "schema": "louksna.uf.condition-packet.v1",
+  "sequence_index": 14,
+  "source_plan": "missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md",
+  "source_plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "source_section": "### C18 — Webhooks, Actions y puente local-remoto\nF11 eventos/DAG/idempotencia; F08 topología; F02/F12 bridge; M03 orquestación; M07 autorización; M09 persistencia; M11 contratos; M12 fallos; M14 pruebas; M15 seguridad; M17/M18 evidencia. Extender replay ledger local a webhooks firmados, deduplicación de delivery IDs, persistencia, dispatch/polling Actions, recuperación de runners y correlación Task/Run/Artifact IDs. CI UF no prueba por sí solo el bridge empaquetado.\n\n**Gate:** puente firmado, durable, idempotente y recuperable; CP-C18.\n",
+  "source_section_sha256": "426feadc3418df8680d490195fc01298a2a6a11dc6c00a721c3c6bd278bde236",
+  "state": "COMPILED_NOT_EXECUTED",
+  "title": "Webhooks, Actions y puente local-remoto"
+}
