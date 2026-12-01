@@ -143,7 +143,6 @@ def d12_resilience_probe(case_id: str, variant: str, fixture: dict) -> dict:
     if variant not in {"normal", "negative", "boundary"} or not isinstance(fixture, dict) or fixture.get("seed") != number:
         return {"rejected": True, "reason": "fixture_binding_mismatch"}
 
-    temp_root: str | None = None
     with tempfile.TemporaryDirectory(prefix=f"c05-d12-resilience-{number:04d}-") as temp_root:
         root = Path(temp_root)
         fixture_path = root / "fixture.json"
