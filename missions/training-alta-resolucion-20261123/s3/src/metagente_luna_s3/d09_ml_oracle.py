@@ -251,7 +251,7 @@ def d09_ml_oracle(arguments: dict, observed: dict) -> dict:
             if ":" not in value:return value
             p,local=value.split(":",1);return prefixes.get(p,p+":")+local
         expanded=[[expand(x) for x in triple] for triple in fixture["triples"]]
-        expected.update({"rejected":False,"expanded_triples":expanded,"same_uri":len(set(tuple(t) for t in expanded))==1})
+        expected.update({"rejected":False,"expanded_triples":expanded,"same_uri":len({tuple(t) for t in expanded})==1})
     elif case_id == "MGL5-INF-0431":
         instances=fixture["instances"];violations=[i["id"] for i in instances if not fixture["min"]<=len(i["children"])<=fixture["max"]]
         expected.update({"rejected":False,"violations":violations,"consistent":not violations,"instance_count":len(instances)})
@@ -262,7 +262,7 @@ def d09_ml_oracle(arguments: dict, observed: dict) -> dict:
         conflicts=[s for s,labels in types.items() if any((a,b) in disjoint for a in labels for b in labels)]
         expected.update({"rejected":False,"inconsistent":bool(conflicts) and not fixture.get("suppress_warning",False),"conflicting_entities":conflicts,"warning_suppressed":fixture.get("suppress_warning",False)})
     elif case_id == "MGL5-INF-0433":
-        closure=set(tuple(x) for x in fixture["edges"])
+        closure={tuple(x) for x in fixture["edges"]}
         if fixture.get("transitive"):
             while True:
                 additions={(a,d) for a,b in closure for c,d in closure if b==c}-closure
