@@ -15,6 +15,7 @@ from metagente_luna_s4.batch5 import CASES as BATCH5
 from metagente_luna_s4.batch6 import CASES as BATCH6, OPERATIONS as BATCH6_OPERATIONS
 from metagente_luna_s4.batch7 import CASES as BATCH7
 from metagente_luna_s4.batch8 import CASES as BATCH8
+from metagente_luna_s4.d06_dns_batch import CASES as D06_DNS
 from metagente_luna_s3.interpret import interpret
 from metagente_luna_s4.controls import CONTROLS, _build as build_controls
 from metagente_luna_s4.d01_batch import CASES as D01
@@ -23,7 +24,7 @@ from metagente_luna_s4.d01_batch import CASES as D01
 ROOT = Path(__file__).resolve().parents[4]
 SOURCE_PATH = ROOT / "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
 CONTROL_PATH = Path(__file__).resolve().parents[1] / "src" / "metagente_luna_s4" / "controls.py"
-CASE_SPECS = D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6 + BATCH7 + BATCH8
+CASE_SPECS = D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6 + BATCH7 + BATCH8 + D06_DNS
 
 def _source_record(case_id: str, source: bytes, text: str, lines: list[bytes]) -> tuple[dict, str]:
     match = re.search(rf"(?m)^\[{re.escape(case_id)}\].*?(?=^\[MGL5-INF-|\Z)", text, re.S)
