@@ -90,11 +90,13 @@ def d12_watchdog_oracle(arguments: dict, observed: dict) -> dict:
         )
     elif number == 584:
         suspected = variant != "negative"
+        age_ms = artifact.get("heartbeat_age_ms", 1e9)
+        age_valid = age_ms > 8.0 if suspected else age_ms <= 8.0
         ok = (
             artifact.get("heartbeat_count", 0) > 0
             and artifact.get("timeout_ms") == 8.0
             and artifact.get("worker_suspected") is suspected
-            and artifact.get("heartbeat_age_ms", 0) > 8.0 if suspected else artifact.get("heartbeat_age_ms", 1e9) <= 8.0
+            and age_valid
         )
     elif number == 585:
         stalled = variant != "negative"
