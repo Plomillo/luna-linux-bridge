@@ -107,9 +107,38 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         variant = parts[3]
         if observed.get("case_id") != case_id or observed.get("variant") != variant:
             return False
-        from metagente_luna_s3.d06_dns_oracle import dns_probe_oracle
-        arguments = {"case_id": case_id, "variant": variant, "fixture": {"timeout_seconds": 0.15}}
-        return dns_probe_oracle(arguments, observed).get("ok") is True
+        if observed.get("loopback_only") is not True or observed.get("external_network_used") is not False:
+            return False
+        response_hex = observed.get("response_hex", "")
+        try:
+            packet = bytes.fromhex(response_hex) if response_hex else b""
+        except ValueError:
+            return False
+        rcode = packet[3] & 0x0F if len(packet) >= 12 else None
+        answer_count = int.from_bytes(packet[6:8], "big") if len(packet) >= 12 else None
+        if case_id == "MGL5-INF-0257":
+            return (rcode == 3 and answer_count == 0) if variant == "negative" else (rcode == 0 and answer_count == 1 and observed.get("values") == ["0.0.0.0"] and observed.get("ttls") == [30])
+        if case_id == "MGL5-INF-0258":
+            return (rcode == 0 and answer_count == 0) if variant == "negative" else (rcode == 0 and answer_count == 1 and observed.get("values") == ["::"] and observed.get("ttls") == [30])
+        if case_id == "MGL5-INF-0259":
+            return (rcode == 0 and answer_count == 2 and observed.get("cycle_detected") is True) if variant == "negative" else (rcode == 0 and answer_count == 2 and observed.get("cycle_detected") is False and observed.get("cname_targets") == ["target.lab.test"])
+        if case_id == "MGL5-INF-0260":
+            return (observed.get("timed_out") is True and not packet) if variant == "negative" else (observed.get("timed_out") is False and rcode == 0 and answer_count == 0)
+        if case_id == "MGL5-INF-0261":
+            return (observed.get("timed_out") is False and rcode == 3 and answer_count == 0) if variant == "negative" else (observed.get("timed_out") is False and rcode == 0 and answer_count == 1 and observed.get("elapsed_ms", 9999) < 150)
+        if case_id == "MGL5-INF-0262":
+            return rcode == 0 and answer_count == 1 and observed.get("ttls") == ([0] if variant == "negative" else [1])
+        if case_id == "MGL5-INF-0263":
+            ttl = 1 if variant == "negative" else 0
+            return (
+                rcode == 0 and answer_count == 1
+                and observed.get("ttls") == [ttl, ttl, ttl]
+                and observed.get("cache_events") == ["miss", "miss", "miss"]
+                and observed.get("cache_hits") == 0
+                and observed.get("server_requests") == 3
+                and len(observed.get("query_times", [])) == 3
+            )
+        return False
 
 
     if expect == "range-count-rejected": return completed and observed.get("rejected") is True
