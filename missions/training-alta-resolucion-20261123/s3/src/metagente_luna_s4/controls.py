@@ -722,6 +722,14 @@ def _build() -> None:
     _add("MGL5-INF-0263", "boundary", "d06_dns_probe", {"case_id":"MGL5-INF-0263","variant":"boundary","fixture":{"timeout_seconds":0.15}}, "d06-dns-0263-boundary")
     _add("MGL5-INF-0451", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0451","variant":"negative","fixture":{"seed":451}}, "d10-git-0451-negative")
     _add("MGL5-INF-0451", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0451","variant":"boundary","fixture":{"seed":451}}, "d10-git-0451-boundary")
+    _add("MGL5-INF-452", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-452","variant":"negative","fixture":{"seed":452}}, "d10-git-452-negative")
+    _add("MGL5-INF-452", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-452","variant":"boundary","fixture":{"seed":452}}, "d10-git-452-boundary")
+    _add("MGL5-INF-453", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-453","variant":"negative","fixture":{"seed":453}}, "d10-git-453-negative")
+    _add("MGL5-INF-453", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-453","variant":"boundary","fixture":{"seed":453}}, "d10-git-453-boundary")
+    _add("MGL5-INF-454", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-454","variant":"negative","fixture":{"seed":454}}, "d10-git-454-negative")
+    _add("MGL5-INF-454", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-454","variant":"boundary","fixture":{"seed":454}}, "d10-git-454-boundary")
+    _add("MGL5-INF-455", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-455","variant":"negative","fixture":{"seed":455}}, "d10-git-455-negative")
+    _add("MGL5-INF-455", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-455","variant":"boundary","fixture":{"seed":455}}, "d10-git-455-boundary")
     _add("MGL5-INF-0272", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0272","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0272-negative")
     _add("MGL5-INF-0272", "boundary", "d06_http_probe", {"case_id":"MGL5-INF-0272","variant":"boundary","fixture":{"timeout_seconds":2.0}}, "d06-http-0272-boundary")
     _add("MGL5-INF-0273", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0273","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0273-negative")
@@ -1042,13 +1050,14 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
 
     if expect.startswith("d10-git-"):
         parts = expect.split("-")
-        if len(parts) != 4 or not control_completed:
+        if len(parts) != 4 or not control_completed or parts[2] not in {f"{number:04d}" for number in range(451, 456)} or parts[3] not in {"negative", "boundary"}:
             return False
-        if observed.get("case_id") != "MGL5-INF-0451" or observed.get("variant") != parts[3]:
+        case_id = f"MGL5-INF-{parts[2]}"
+        if observed.get("case_id") != case_id or observed.get("variant") != parts[3]:
             return False
         from metagente_luna_s3.d10_git_oracle import git_probe_oracle
 
-        arguments = {"case_id": "MGL5-INF-0451", "variant": parts[3], "fixture": {"seed": 451}}
+        arguments = {"case_id": case_id, "variant": parts[3], "fixture": {"seed": int(parts[2])}}
         return git_probe_oracle(arguments, observed).get("ok") is True
 
 
