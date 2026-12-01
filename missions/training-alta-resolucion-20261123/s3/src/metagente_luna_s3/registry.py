@@ -57,6 +57,8 @@ from metagente_luna_s3 import (
     d12_observability_runtime_oracle,
     d12_sli_alert_exec,
     d12_sli_alert_oracle,
+    d12_resilience_exec,
+    d12_resilience_oracle,
     format_exec,
     format_oracle,
     more_exec,
@@ -881,6 +883,29 @@ REGISTRY["d12_sli_alert"] = _cap(
 EXECUTORS["d12_sli_alert"] = d12_sli_alert_exec.d12_sli_alert_probe
 ORACLES["d12_sli_alert_independent"] = d12_sli_alert_oracle.d12_sli_alert_oracle
 ORACLES["d12_sli_alert"] = d12_sli_alert_oracle.d12_sli_alert_oracle
+
+
+_D12_RESILIENCE_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-057[3-7]$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "required": ["seed"],
+            "properties": {"seed": {"type": "integer", "minimum": 573, "maximum": 577}},
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d12_resilience"] = _cap(
+    "d12_resilience", "d12_resilience_independent", _D12_RESILIENCE_SCHEMA
+)
+EXECUTORS["d12_resilience"] = d12_resilience_exec.d12_resilience_probe
+ORACLES["d12_resilience_independent"] = d12_resilience_oracle.d12_resilience_oracle
+ORACLES["d12_resilience"] = d12_resilience_oracle.d12_resilience_oracle
 
 
 _D06_HTTP_SCHEMA = {
