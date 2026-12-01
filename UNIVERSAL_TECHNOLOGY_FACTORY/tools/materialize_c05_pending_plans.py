@@ -30,6 +30,18 @@ def get_id(row):
     return None
 def read_jsonl(path):
     return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
+def partition_source_population(backlog,coverage):
+    source_ids=[get_id(x) for x in backlog]; coverage_ids=[get_id(x) for x in coverage]
+    if None in source_ids+coverage_ids: raise ValueError("Invalid case ID in source backlog or coverage matrix")
+    if len(source_ids)!=1000 or len(set(source_ids))!=1000: raise ValueError("Source backlog is not exactly 1,000 unique cases")
+    if len(coverage_ids)!=1000 or len(set(coverage_ids))!=1000: raise ValueError("Coverage matrix is not exactly 1,000 unique cases")
+    if set(source_ids)!=set(coverage_ids): raise ValueError("Source backlog and coverage matrix do not describe the same case population")
+    coverage_by_id={get_id(x):x for x in coverage}
+    compiled_ids=[ident for ident,row in coverage_by_id.items() if row.get("ready_for_execution") is True]
+    pending_ids=[ident for ident,row in coverage_by_id.items() if row.get("ready_for_execution") is not True]
+    if set(compiled_ids)&set(pending_ids) or set(source_ids)!=(set(compiled_ids)|set(pending_ids)): raise ValueError("Coverage matrix does not partition source cases")
+    by_id={get_id(x):x for x in backlog}
+    return by_id,compiled_ids,pending_ids
 def find_file(root,name):
     matches=list(Path(root).rglob(name))
     if len(matches)!=1: raise ValueError(f"Expected one {name}; found {len(matches)}")
@@ -115,16 +127,8 @@ def main():
     backlog_path=find_file(root,"C05_SOURCE_PLAN_BACKLOG.jsonl")
     coverage_path=find_file(root,"C05_COVERAGE_MATRIX.jsonl")
     backlog=read_jsonl(backlog_path); coverage=read_jsonl(coverage_path)
-    source_ids=[get_id(x) for x in backlog]; coverage_ids=[get_id(x) for x in coverage]
-    if None in source_ids+coverage_ids: raise ValueError("Invalid case ID in source backlog or coverage matrix")
-    if len(source_ids)!=1000 or len(set(source_ids))!=1000: raise ValueError("Source backlog is not exactly 1,000 unique cases")
-    if len(coverage_ids)!=1000 or len(set(coverage_ids))!=1000: raise ValueError("Coverage matrix is not exactly 1,000 unique cases")
-    if set(source_ids)!=set(coverage_ids): raise ValueError("Source backlog and coverage matrix do not describe the same case population")
-    coverage_by_id={get_id(x):x for x in coverage}
-    compiled_ids=[ident for ident,row in coverage_by_id.items() if row.get("ready_for_execution") is True]
-    pending_ids=[ident for ident,row in coverage_by_id.items() if row.get("ready_for_execution") is not True]
-    if set(compiled_ids)&set(pending_ids) or set(source_ids)!=(set(compiled_ids)|set(pending_ids)): raise ValueError("Coverage matrix does not partition source cases")
-    by_id={get_id(x):x for x in backlog}; rows=[by_id[x] for x in sorted(pending_ids)]
+    by_id,compiled_ids,pending_ids=partition_source_population(backlog,coverage)
+    rows=[by_id[x] for x in sorted(pending_ids)]
     for row in rows:
         meta=row.get("source_metadata") or row.get("source") or {}; excerpt=row.get("source_excerpt") or meta.get("excerpt")
         declared_source_hash=str(meta.get("file_sha256") or meta.get("source_sha256") or "").removeprefix("sha256:")
