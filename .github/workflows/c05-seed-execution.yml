@@ -68,6 +68,39 @@ jobs:
         run: python scripts/build_c05_source_backlog.py
       - name: Build exact per-case blocker inventory
         run: python scripts/build_c05_coverage_matrix.py
+      - name: Verify exact V4 pending ID index and plan coverage
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          reports = Path("reports")
+          source = json.loads((reports / "C05_V4_PENDING_ID_INDEX_20261201.json").read_text())
+          matrix = json.loads((reports / "C05_V4_PENDING_RECONCILIATION_20261201.json").read_text())
+          assert source["population_count"] == 634
+          assert source["unique_case_ids"] == 634
+          assert matrix["population_count"] == 634
+          coverage = matrix["plan_coverage"]
+          assert coverage["ready_for_execution"] + coverage["still_missing_or_blocked"] == 634
+          expected = {
+              "MGL5-INF-0761", "MGL5-INF-0762",
+              "MGL5-INF-0766", "MGL5-INF-0767", "MGL5-INF-0768",
+              "MGL5-INF-0769", "MGL5-INF-0770", "MGL5-INF-0771",
+              "MGL5-INF-0772", "MGL5-INF-0773",
+          }
+          assert expected <= set(coverage["ready_plan_ids"])
+          assert not ({"MGL5-INF-0763", "MGL5-INF-0764", "MGL5-INF-0765"} & {
+              row["case_id"] for row in source["records"]
+          })
+          assert matrix["certification"] == "NOT_PASSED"
+          print(json.dumps({
+              "v4_candidates": 634,
+              "ready_plans": coverage["ready_for_execution"],
+              "pending_plans": coverage["still_missing_or_blocked"],
+              "d16_continuation": sorted(expected),
+              "meaning": "plan coverage only; not execution or certification",
+          }, sort_keys=True))
+          PY
       - name: Compile only existing authored plans with both controls
         run: |
           python scripts/build_c05_executable_plans.py \
@@ -194,6 +227,8 @@ jobs:
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_LEDGER.jsonl
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_REPORT.json
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_BLOCKERS.jsonl
+            missions/training-alta-resolucion-20261123/s3/reports/C05_V4_PENDING_ID_INDEX_20261201.json
+            missions/training-alta-resolucion-20261123/s3/reports/C05_V4_PENDING_RECONCILIATION_20261201.json
           if-no-files-found: error
           retention-days: 90
       - name: Detect and report the first C05 failure immediately
