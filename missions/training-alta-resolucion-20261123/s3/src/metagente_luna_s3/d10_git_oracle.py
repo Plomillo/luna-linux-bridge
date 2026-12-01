@@ -475,10 +475,19 @@ def _git_extended_oracle(arguments: dict, observed: dict) -> dict:
         if variant == "boundary":
             ok = (observed.get("push_exit_code") == 0 and observed.get("remote_unchanged") is False
                   and observed.get("remote_after") != observed.get("remote_before"))
+        elif variant == "normal":
+            # Standard Git rejects a divergent non-force push before invoking
+            # the server-side pre-receive hook.
+            ok = (observed.get("push_rejected") is True and observed.get("policy_diagnostic") is False
+                  and observed.get("remote_unchanged") is True
+                  and observed.get("remote_after") == observed.get("remote_before"))
         else:
+            # A force push bypasses the client fast-forward guard; the bare
+            # remote must reject it and preserve the exact pre-attempt ref.
             ok = (observed.get("push_rejected") is True and observed.get("policy_diagnostic") is True
-                  and observed.get("remote_unchanged") is True and observed.get("remote_after") == observed.get("remote_before"))
-        return {"ok": bool(ok), "method": "Bare remote pre-receive ancestry gate and remote ref immutability inspection"}
+                  and observed.get("remote_unchanged") is True
+                  and observed.get("remote_after") == observed.get("remote_before"))
+        return {"ok": bool(ok), "method": "Native non-fast-forward guard, remote pre-receive ancestry gate and pre-attempt ref immutability"}
     return {"ok": False, "method": "unsupported source case"}
 
 
