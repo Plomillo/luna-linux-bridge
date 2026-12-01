@@ -1,6 +1,13 @@
 """Source-bound D10 Git governance, CI and delivery fixtures for INF-0481..0500."""
 from __future__ import annotations
-import fnmatch, hashlib, json, os, re, subprocess, tempfile
+import fnmatch
+import hashlib
+import json
+import os
+import re
+import subprocess
+import tempfile
+import zipfile
 from pathlib import Path
 
 PR_FIXTURE = {
@@ -26,7 +33,7 @@ def _run(args: list[str], cwd: Path, env: dict | None = None, check: bool = True
     })
     if env: merged.update(env)
     proc = subprocess.run(["git", *args], cwd=cwd, env=merged, text=True,
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
+        capture_output=True, check=False)
     result = {"exit_code": proc.returncode, "stdout": proc.stdout, "stderr": proc.stderr}
     if check and proc.returncode:
         raise RuntimeError(f"git {' '.join(args)} failed ({proc.returncode}): {proc.stderr[-1200:]}")
@@ -46,8 +53,8 @@ def _hash(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 def _zip_snapshot(files: dict[str, bytes]) -> bytes:
-    from zipfile import ZIP_DEFLATED, ZipInfo
     import io
+    from zipfile import ZIP_DEFLATED, ZipInfo
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w", ZIP_DEFLATED) as archive:
         for name, data in sorted(files.items()):
@@ -219,8 +226,8 @@ def git_advanced_probe(case_id: str, variant: str, fixture: dict) -> dict:
             for package in ("A", "B", "C"):
                 if any(path.startswith(f"packages/{package}/") for path in changed): selected.add(package)
             roots = {p.split("/")[1] for p in changed if p.startswith("packages/")}
-            for package in graph:
-                if any(root_pkg in graph[package] for root_pkg in roots): selected.add(package)
+            for package, dependencies in graph.items():
+                if any(root_pkg in dependencies for root_pkg in roots): selected.add(package)
             if variant == "boundary": selected.discard("B")
             unrelated = sorted(set(graph) - selected)
             result.update({"changed_paths": changed, "selected_tests": sorted(selected), "unrelated_skipped": unrelated,
