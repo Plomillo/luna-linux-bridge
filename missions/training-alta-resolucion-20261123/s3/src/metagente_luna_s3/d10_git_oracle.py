@@ -210,7 +210,7 @@ def _git_extended_oracle(arguments: dict, observed: dict) -> dict:
                   and observed.get("main_is_ancestor") is False)
         else:
             graph = observed.get("graph", [])
-            expected_length = 3
+            expected_length = 2 if variant == "boundary" else 3
             ok = (observed.get("rebase_exit_code") == 0 and observed.get("branch") == "feature"
                   and observed.get("main_is_ancestor") is True and len(graph) == expected_length
                   and bool(graph) and graph[0][0] == observed.get("feature_new_oid")

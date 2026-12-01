@@ -635,7 +635,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     if expect.startswith("d10-git-"):
         parts = expect.split("-")
         if (len(parts) != 4 or not completed
-                or parts[2] not in {f"{number:04d}" for number in range(451, 456)}
+                or parts[2] not in {f"{number:04d}" for number in range(451, 467)}
                 or parts[3] not in {"negative", "boundary"}):
             return False
         case_id = f"MGL5-INF-{parts[2]}"
@@ -701,6 +701,99 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
                     and observed.get("merge_base_oid") == observed.get("base_oid")
                     and observed.get("base_is_ancestor_of_feature") is True
                     and observed.get("worktree_clean") is True and observed.get("commit_count") == 2)
+        if case_id == "MGL5-INF-0456":
+            if variant == "normal":
+                return (observed.get("merge_exit_code", 0) != 0 and observed.get("conflict_paths") == ["conflict.txt"]
+                        and observed.get("resolved_content_hex") == b"resolved\n".hex()
+                        and len(observed.get("head_parents", [])) == 2 and observed.get("merge_head_present") is False
+                        and observed.get("worktree_clean") is True)
+            if variant == "negative":
+                return (observed.get("merge_exit_code", 0) != 0 and observed.get("conflict_paths") == ["conflict.txt"]
+                        and observed.get("unresolved_commit_exit_code", 0) != 0 and observed.get("merge_head_present") is True
+                        and observed.get("worktree_clean") is False)
+            return observed.get("merge_exit_code") == 0 and observed.get("conflict_paths") == [] and observed.get("worktree_clean") is True
+        if case_id == "MGL5-INF-0457":
+            if variant == "negative":
+                return (observed.get("rejected") is True and observed.get("abort_exit_code", 0) != 0
+                        and observed.get("merge_in_progress") is False and observed.get("worktree_clean") is True)
+            return (observed.get("abort_exit_code") == 0 and observed.get("head_before_abort") == observed.get("head_after_abort")
+                    and observed.get("merge_in_progress") is False and observed.get("conflict_paths") == ["conflict.txt"]
+                    and observed.get("file_hex") == b"main\n".hex() and observed.get("worktree_clean") is True)
+        if case_id == "MGL5-INF-0458":
+            if variant == "negative":
+                return (observed.get("rebase_exit_code", 0) != 0
+                        and observed.get("feature_new_oid") == observed.get("feature_old_oid")
+                        and observed.get("branch") == "feature" and observed.get("worktree_clean") is True)
+            graph = observed.get("graph", [])
+            return (observed.get("rebase_exit_code") == 0 and observed.get("main_is_ancestor") is True
+                    and len(graph) == (2 if variant == "boundary" else 3)
+                    and graph[0][0] == observed.get("feature_new_oid") and graph[0][1] == observed.get("main_oid")
+                    and observed.get("worktree_clean") is True)
+        if case_id == "MGL5-INF-0459":
+            if variant == "negative":
+                return (observed.get("rebase_exit_code") == 0 and observed.get("conflict_paths") == []
+                        and observed.get("head_after") != observed.get("feature_before_oid")
+                        and observed.get("worktree_clean") is True)
+            return (observed.get("rebase_exit_code", 0) != 0 and observed.get("conflict_paths") == ["conflict.txt"]
+                    and observed.get("head_after") == observed.get("feature_before_oid")
+                    and observed.get("rebase_in_progress") is False and observed.get("file_hex") == b"feature\n".hex()
+                    and observed.get("worktree_clean") is True)
+        if case_id == "MGL5-INF-0460":
+            if variant == "negative":
+                return (observed.get("cherry_pick_exit_code", 0) != 0 and observed.get("head_oid") == observed.get("base_oid")
+                        and observed.get("picked_content_hex") is None and observed.get("worktree_clean") is True)
+            expected = b"x" if variant == "boundary" else b"picked\n"
+            return (observed.get("cherry_pick_exit_code") == 0 and observed.get("head_parents") == [observed.get("base_oid")]
+                    and observed.get("picked_content_hex") == expected.hex() and observed.get("worktree_clean") is True)
+        if case_id == "MGL5-INF-0461":
+            if variant == "negative":
+                return (observed.get("revert_exit_code", 0) != 0 and observed.get("head_oid") == observed.get("change_oid")
+                        and observed.get("commit_count") == 2 and observed.get("worktree_clean") is True)
+            return (observed.get("revert_exit_code") == 0 and observed.get("content_hex") == b"base\n".hex()
+                    and observed.get("change_is_ancestor") is True and observed.get("commit_count") == 3
+                    and observed.get("worktree_clean") is True)
+        if case_id == "MGL5-INF-0462":
+            if variant == "negative":
+                return (observed.get("head_oid") == observed.get("previous_oid") and observed.get("staged_names") == []
+                        and observed.get("worktree_clean") is True)
+            expected = b"x" if variant == "boundary" else b"staged content\n"
+            return (observed.get("head_oid") == observed.get("base_oid") and observed.get("staged_names") == ["staged.txt"]
+                    and observed.get("file_hex") == expected.hex() and observed.get("worktree_clean") is False)
+        if case_id == "MGL5-INF-0463":
+            if variant == "negative":
+                return (observed.get("confirmed") is False and observed.get("checkpoint_exists") is True
+                        and observed.get("reset_attempted") is False and observed.get("reset_exit_code") is None
+                        and observed.get("worktree_clean") is False)
+            return (observed.get("confirmed") is True and observed.get("checkpoint_exists") is True
+                    and observed.get("reset_attempted") is True and observed.get("reset_exit_code") == 0
+                    and observed.get("file_hex") == b"committed\n".hex() and observed.get("worktree_clean") is True
+                    and observed.get("checkpoint_record", {}).get("head_oid") == observed.get("base_oid"))
+        if case_id == "MGL5-INF-0464":
+            if variant == "negative":
+                return (observed.get("stash_exists") is False and observed.get("stash_push_exit_code") == 0
+                        and observed.get("worktree_clean") is True)
+            expected = b"x" if variant == "boundary" else b"stashed change\n"
+            return (observed.get("stash_exists") is True and observed.get("stash_oid_before") is not None
+                    and observed.get("stash_pop_exit_code") == 0 and observed.get("file_hex") == expected.hex()
+                    and observed.get("worktree_clean") is False)
+        if case_id == "MGL5-INF-0465":
+            if variant == "negative":
+                return (observed.get("bisect_start_exit_code", 0) != 0 and observed.get("bisect_run_exit_code") is None
+                        and observed.get("bisect_reset_exit_code") is None and observed.get("worktree_clean") is True)
+            return (observed.get("bisect_start_exit_code") == 0 and observed.get("bisect_run_exit_code") == 0
+                    and observed.get("bisect_head") == observed.get("first_bad_expected")
+                    and observed.get("bisect_reset_exit_code") == 0
+                    and observed.get("head_after_reset") == observed.get("commits", [None])[-1]
+                    and observed.get("worktree_clean") is True)
+        if case_id == "MGL5-INF-0466":
+            if variant == "negative":
+                return (observed.get("annotated") is False and observed.get("tag_type") == "commit"
+                        and observed.get("peeled_oid") == observed.get("target_oid") and observed.get("worktree_clean") is True)
+            expected = "v" if variant == "boundary" else "v1.0"
+            return (observed.get("annotated") is True and observed.get("tag_type") == "tag"
+                    and observed.get("tag_name") == expected and observed.get("peeled_oid") == observed.get("target_oid")
+                    and "type commit" in observed.get("tag_object", "") and observed.get("worktree_clean") is True)
+
         return False
 
     if expect in {

@@ -105,3 +105,25 @@ def test_d10_git_extended_oracle_rejects_forged_head_and_source_binding():
     assert git_probe_oracle(arguments, observed)["ok"] is True
     assert git_probe_oracle(arguments, {**observed, "head_oid": "0" * 40})["ok"] is False
     assert git_probe_oracle({**arguments, "fixture": {"seed": 453}}, observed)["ok"] is False
+
+
+def test_d10_git_lifecycle_0456_to_0466_three_runs_and_dual_controls():
+    controls._build()
+    for spec in CASES:
+        case_id = spec["case_id"]
+        number = int(case_id[-4:])
+        if not 456 <= number <= 466:
+            continue
+        runs = [execute(spec["capability_id"], spec["arguments"], case_id) for _ in range(3)]
+        assert all(row["result_status"] == "PASS" for row in runs), (case_id, runs)
+        assert all(row["oracle_result"]["ok"] is True for row in runs), (case_id, runs)
+        assert runs[0]["observed"] == runs[1]["observed"] == runs[2]["observed"], case_id
+        for kind in ("negative", "boundary"):
+            item = controls.CONTROLS[case_id][kind]
+            result = execute(item["capability_id"], item["arguments"], case_id, run_kind=kind.upper(),
+                control_metadata={"definition": f"{kind.upper()} source control for {case_id}",
+                                  "expected_behavior": item["expect"],
+                                  "source": f"d10_git_batch.py:{case_id}:{kind}"})
+            assert result["result_status"] == "PASS", (case_id, kind, result)
+            assert controls.accepts(item["expect"], result["observed"], result["lifecycle_status"])
+            assert _independent_control_accepts(item["expect"], result["observed"], result["lifecycle_status"])
