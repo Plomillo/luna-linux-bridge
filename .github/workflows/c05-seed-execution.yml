@@ -296,10 +296,19 @@ jobs:
           run_id=os.environ["RUN_ID"]
           name=f"C05_RESUME_IMPORT_REPORT_{run_id}.json"; path=Path("reports")/name
           raw=path.read_bytes(); digest=hashlib.sha256(raw).hexdigest(); report=json.loads(raw)
-          if report.get("result")!="PASS" or report.get("previous_plan_count")!=163: raise SystemExit("C05_RESUME_IMPORT_PRIOR_POPULATION_MISMATCH")
-          if report.get("reusable_pass_count",0)+report.get("reexecution_required_count",0)!=163: raise SystemExit("C05_RESUME_IMPORT_REUSE_INVALIDATION_PARTITION_MISMATCH")
-          if report.get("reexecution_required_count")!=len(report.get("invalidated_case_ids",[])): raise SystemExit("C05_RESUME_IMPORT_INVALIDATION_INVENTORY_MISMATCH")
-          if report.get("new_plan_count",0)<=0 or report.get("not_yet_planned_count")!=1000-report.get("current_plan_count"): raise SystemExit("C05_RESUME_IMPORT_CURRENT_PLAN_COVERAGE_MISMATCH")
+          previous=report.get("previous_plan_count")
+          current=report.get("current_plan_count")
+          reusable=report.get("reusable_pass_count",0)
+          reexecution=report.get("reexecution_required_count",0)
+          new_to_execute=report.get("new_plan_count",0)
+          if report.get("result")!="PASS" or not isinstance(previous,int) or previous<=0 or not isinstance(current,int) or current<previous:
+              raise SystemExit("C05_RESUME_IMPORT_PRIOR_POPULATION_MISMATCH")
+          if reusable+reexecution!=previous:
+              raise SystemExit("C05_RESUME_IMPORT_REUSE_INVALIDATION_PARTITION_MISMATCH")
+          if reexecution!=len(report.get("invalidated_case_ids",[])):
+              raise SystemExit("C05_RESUME_IMPORT_INVALIDATION_INVENTORY_MISMATCH")
+          if new_to_execute!=current-previous+reexecution or new_to_execute<=0 or report.get("not_yet_planned_count")!=1000-current:
+              raise SystemExit("C05_RESUME_IMPORT_CURRENT_PLAN_COVERAGE_MISMATCH")
           if report.get("certification")!="NOT_GRANTED": raise SystemExit("C05_RESUME_IMPORT_MUST_NOT_CERTIFY_C05")
           m=MissionController(Path("../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")); state=m.status()
           if state["conditions"]["C05"]["status"]!="IN_PROGRESS" or any(state["prerequisites"][f"C{i:02d}"]["status"]!="PASS" for i in range(1,5)): raise SystemExit("C05_OR_PREDECESSOR_GATE_CHANGED_DURING_IMPORT")
@@ -339,7 +348,7 @@ jobs:
               raise SystemExit("C01_C04_GATE_CLOSED: predecessor evidence is not PASS; preparation may continue, C05 execution may not")
           resume=state["conditions"]["C05"]["tasks"].get("resume-existing-population-evidence")
           if not resume or resume.get("status") != "PASS":
-              raise SystemExit("C05_RESUME_GATE_CLOSED: import and independently validate run 46523281622 evidence before replaying any previously executed case")
+              raise SystemExit("C05_RESUME_GATE_CLOSED: import and independently validate the latest persisted C05 population artifact before any replay")
           if state["conditions"]["C05"]["status"] != "IN_PROGRESS":
               raise SystemExit("C05_NOT_ENABLED_IN_PERSISTENT_MISSION_STATE")
           ready=controller.schedulable()
@@ -378,23 +387,37 @@ jobs:
 
 
 
-      - name: Require an incremental plan batch without replaying prior cases
+      - name: Require new or invalidated plans without replaying reusable PASS cases
         id: c05_plan_gate
+        env:
+          PYTHONPATH: src
+          RUN_ID: ${{ github.run_id }}
         run: |
           set -Eeuo pipefail
           python - <<'PY'
-          import json
+          import json,os
           from pathlib import Path
           from metagente_luna_s4.c05_resume import read_jsonl
           summary=json.loads(Path("reports/C05_EXECUTABLE_PLANS_SUMMARY.json").read_text(encoding="utf-8"))
           prior=read_jsonl(Path("reports/previous-run/C05_EXECUTABLE_PLANS.jsonl"))
+          resume=json.loads(Path(f"reports/C05_RESUME_IMPORT_REPORT_{os.environ['RUN_ID']}.json").read_text(encoding="utf-8"))
           compiled=summary.get("compiled_executable_plans")
           not_in_plan=summary.get("not_in_plan_set")
-          print(json.dumps({"compiled_executable_plans":compiled,"prior_plans":len(prior),
-            "new_plans":compiled-len(prior) if isinstance(compiled,int) else None,
+          previous=len(prior)
+          reexecution=resume.get("reexecution_required_count",0)
+          reusable=resume.get("reusable_pass_count",0)
+          new_to_execute=resume.get("new_plan_count",0)
+          expected_to_execute=compiled-previous+reexecution if isinstance(compiled,int) else -1
+          print(json.dumps({"compiled_executable_plans":compiled,"prior_plans":previous,
+            "reusable_passes":reusable,"reexecution_required":reexecution,"new_to_execute":new_to_execute,
             "not_in_plan_set":not_in_plan,"required_total":1000},sort_keys=True))
-          if not isinstance(compiled,int) or compiled<=len(prior) or not_in_plan!=1000-compiled:
-              raise SystemExit("C05_INCREMENTAL_PLAN_GATE_CLOSED: no strictly new, source-bound plan batch; prior RUN_IDs will not be replayed")
+          if (not isinstance(compiled,int) or compiled<previous
+              or resume.get("previous_plan_count")!=previous
+              or resume.get("current_plan_count")!=compiled
+              or reusable+reexecution!=previous
+              or new_to_execute!=expected_to_execute or new_to_execute<=0
+              or not_in_plan!=1000-compiled):
+              raise SystemExit("C05_INCREMENTAL_PLAN_GATE_CLOSED: only new and invalidated cases may execute; reusable PASS RUN_IDs remain excluded")
           PY
       - name: Bind approved V4 master plan to C05 factory execution
         id: v4_binding
