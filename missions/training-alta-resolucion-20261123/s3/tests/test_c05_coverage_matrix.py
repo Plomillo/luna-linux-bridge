@@ -46,6 +46,8 @@ def test_coverage_matrix_accounts_for_every_source_case_without_promoting_missin
     assert by_id["MGL5-INF-0503"]["normal_capability"] == "d11_orchestration_probe"
     assert by_id["MGL5-INF-0503"]["ready_for_execution"] is False
     assert "INDEPENDENT_CONTROL_ADJUDICATION_MISSING" in by_id["MGL5-INF-0503"]["blockers"]
+    assert by_id["MGL5-INF-0503"]["ready_for_execution"] is False
+    assert "INDEPENDENT_CONTROL_ADJUDICATION_MISSING" in by_id["MGL5-INF-0503"]["blockers"]
     assert by_id["MGL5-INF-0065"]["source_defined"] is True
     assert by_id["MGL5-INF-0065"]["normal_spec_defined"] is True
     assert by_id["MGL5-INF-0065"]["ready_for_execution"] is True
