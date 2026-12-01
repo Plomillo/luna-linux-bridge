@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import itertools
 
+
 def verify(case_id: str, arguments: dict, observed: dict) -> dict:
     fixture = arguments.get("fixture", {}) if isinstance(arguments, dict) else {}
     if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != arguments.get("variant"):
