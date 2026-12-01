@@ -9,6 +9,8 @@ from pydantic import BaseModel
 from metagente_luna_s3 import (
     apk_exec,
     apk_oracle,
+    software_exec,
+    software_oracle,
     archive_exec,
     archive_oracle,
     batch3_exec,
@@ -528,6 +530,44 @@ REGISTRY["apk_signature"] = _cap(
 )
 EXECUTORS["apk_signature"] = apk_exec.verify_signature
 ORACLES["apk_signature_independent"] = apk_oracle.signature_oracle
+
+REGISTRY["recursion_depth_probe"] = _cap("recursion_depth_probe", "recursion_depth_independent", {
+    "type": "object", "required": ["case_id", "variant", "depth", "max_depth"],
+    "properties": {
+        "case_id": {"type": "string", "const": "MGL5-INF-0121"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "depth": {"type": "integer", "minimum": 0},
+        "max_depth": {"type": "integer"},
+    }, "additionalProperties": False,
+})
+REGISTRY["fibonacci_memoization"] = _cap("fibonacci_memoization", "fibonacci_independent", {
+    "type": "object", "required": ["case_id", "variant", "n"],
+    "properties": {
+        "case_id": {"type": "string", "const": "MGL5-INF-0122"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "n": {"type": "integer"},
+    }, "additionalProperties": False,
+})
+REGISTRY["knapsack_01"] = _cap("knapsack_01", "knapsack_independent", {
+    "type": "object", "required": ["case_id", "variant", "weights", "values", "capacity"],
+    "properties": {
+        "case_id": {"type": "string", "const": "MGL5-INF-0123"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "weights": {"type": "array", "items": {"type": "integer"}},
+        "values": {"type": "array", "items": {"type": "integer"}},
+        "capacity": {"type": "integer"},
+    }, "additionalProperties": False,
+})
+EXECUTORS.update({
+    "recursion_depth_probe": software_exec.recursion_depth_probe,
+    "fibonacci_memoization": software_exec.fibonacci_memoization,
+    "knapsack_01": software_exec.knapsack_01,
+})
+ORACLES.update({
+    "recursion_depth_independent": software_oracle.recursion_depth_oracle,
+    "fibonacci_independent": software_oracle.fibonacci_oracle,
+    "knapsack_independent": software_oracle.knapsack_oracle,
+})
 EXECUTORS["zip_central_directory"] = zip_central_exec.inspect_archive
 EXECUTORS.update({"sqlite_header": format_exec.sqlite_header, "sqlite_integrity": format_exec.sqlite_integrity, "wasm_header": format_exec.wasm_header})
 EXECUTORS["png_chunks"] = format_exec.png_chunks
