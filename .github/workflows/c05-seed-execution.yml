@@ -84,9 +84,7 @@ jobs:
           assert coverage["ready_for_execution"] + coverage["still_missing_or_blocked"] == 634
           expected = {
               "MGL5-INF-0761", "MGL5-INF-0762",
-              "MGL5-INF-0766", "MGL5-INF-0767", "MGL5-INF-0768",
-              "MGL5-INF-0769", "MGL5-INF-0770", "MGL5-INF-0771",
-              "MGL5-INF-0772", "MGL5-INF-0773",
+              *{f"MGL5-INF-{number:04d}" for number in range(766, 801)},
           }
           assert expected <= set(coverage["ready_plan_ids"])
           assert not ({"MGL5-INF-0763", "MGL5-INF-0764", "MGL5-INF-0765"} & {
@@ -97,6 +95,7 @@ jobs:
               "v4_candidates": 634,
               "ready_plans": coverage["ready_for_execution"],
               "pending_plans": coverage["still_missing_or_blocked"],
+              "d16_continuation_count": len(expected),
               "d16_continuation": sorted(expected),
               "meaning": "plan coverage only; not execution or certification",
           }, sort_keys=True))
