@@ -62,7 +62,7 @@ def observability_runtime_oracle(arguments: dict, observed: dict) -> dict:
         else:
             try:
                 parsed = json.loads(line)
-                timestamp = datetime.fromisoformat(parsed["timestamp"].replace("Z", "+00:00"))
+                timestamp = datetime.fromisoformat(parsed["timestamp"])
                 valid = (
                     isinstance(parsed.get("level"), str)
                     and isinstance(parsed.get("service"), str)
