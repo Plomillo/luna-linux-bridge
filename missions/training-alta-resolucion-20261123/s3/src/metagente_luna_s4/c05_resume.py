@@ -287,7 +287,11 @@ def validate_previous_population(current_plans: list[dict], previous_plans: list
     recomputed=_validate_with_historical_source(previous_rows,evidence_root)
     for key in ("expected","rows","authentic_results","not_run","contractual_pass","operation_passed","execution_outcomes","c05_passed","c05_status"):
         if previous_report.get(key)!=recomputed.get(key):
-            raise ValueError("historical report disagrees with byte-recomputed evidence: "+key)
+            raise ValueError(
+                "historical report disagrees with byte-recomputed evidence: "
+                + key
+                + f"; historical={previous_report.get(key)!r}; recomputed={recomputed.get(key)!r}"
+            )
     if recomputed["c05_passed"] is not False or recomputed["c05_status"]!="NOT_PASSED":
         raise ValueError("historical partial evidence must remain explicitly non-certifying")
     if recomputed["not_run"]!=1000-len(previous_plans):
