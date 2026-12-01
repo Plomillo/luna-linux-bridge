@@ -844,6 +844,7 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
             server_thread.start()
             try:
                 endpoint = f"http://127.0.0.1:{server.server_port}/info/lfs"
+                run("lfs_endpoint", "config", "lfs.url", endpoint)
                 write(".lfsconfig", f"[lfs]\n    url = {endpoint}\n".encode("utf-8"))
                 write("asset.bin", payload)
                 commit("asset", "add LFS fixture")
@@ -859,6 +860,8 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 clone = root / "clone"
                 env["GIT_LFS_SKIP_SMUDGE"] = "1"
                 run_at("clone_remote", root, "clone", bare.as_uri(), str(clone))
+                if variant != "negative":
+                    run_at("clone_lfs_endpoint", clone, "config", "lfs.url", endpoint)
                 if variant == "negative":
                     clone_pull_exit = 0
                 else:
