@@ -11,7 +11,7 @@ def recursion_depth_probe(case_id: str, variant: str, depth: int, max_depth: int
     if case_id != "MGL5-INF-0121" or variant not in {"normal", "negative", "boundary"}:
         raise ValueError("unsupported recursion-depth probe")
     if isinstance(depth, bool) or isinstance(max_depth, bool) or not isinstance(depth, int) or not isinstance(max_depth, int):
-        raise ValueError("depth and max_depth must be integers")
+        raise TypeError("depth and max_depth must be integers")
     if depth < 0 or max_depth < 0:
         return {
             "case_id": case_id, "variant": variant, "rejected": True,
