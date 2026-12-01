@@ -79,6 +79,8 @@ jobs:
             missions/training-alta-resolucion-20261123/s3/reports/C05_TEO_DOSSIERS_SUMMARY.json
           if-no-files-found: error
           retention-days: 90
+      - name: Ruff import-order repair preview
+        run: ruff check --diff src/metagente_luna_s4/controls.py || true
       - name: Ruff
         run: ruff check src tests
       - name: Unit and adversarial tests
