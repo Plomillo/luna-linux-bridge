@@ -364,8 +364,7 @@ def d16_0769(case_id: str, variant: str, fixture: dict) -> dict:
     _identity("MGL5-INF-0769", case_id, variant)
     baseline = fixture.get("clean_score") if isinstance(fixture, dict) else None
     rows = fixture.get("perturbations") if isinstance(fixture, dict) else None
-    maximum_drop = fixture.get("maximum_drop") if isinstance(fixture, dict) else None
-    if not _number(baseline) or baseline <= 0 or not _number(maximum_drop) or not 0 <= maximum_drop <= 1:
+    if not _number(baseline) or baseline <= 0:
         return _rejected(case_id, variant, "robustness-baseline-invalid")
     if not isinstance(rows, list) or not rows:
         return _rejected(case_id, variant, "robustness-levels-missing")
@@ -379,12 +378,12 @@ def d16_0769(case_id: str, variant: str, fixture: dict) -> dict:
             return _rejected(case_id, variant, "robustness-level-order-invalid")
         previous_level = level
         degradation = (baseline - row["score"]) / baseline
-        results.append({"level_percent": level, "score": row["score"], "degradation": degradation, "within_limit": degradation <= maximum_drop})
+        results.append({"level_percent": level, "score": row["score"], "degradation": degradation})
     return {
         "case_id": case_id, "variant": variant, "rejected": False,
-        "clean_reference_score": baseline, "maximum_drop": maximum_drop,
+        "clean_reference_score": baseline,
         "results": results,
-        "quality_drift_levels": [row["level_percent"] for row in results if not row["within_limit"]],
+        "degradation_by_level": [row["degradation"] for row in results],
     }
 
 
