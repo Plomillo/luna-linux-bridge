@@ -99,6 +99,7 @@ class C05SeedWorkflowRecoveryContractTests(unittest.TestCase):
         )
         self.assertIn("ref: ${{ env.RESUME_SOURCE_HEAD_SHA }}", self.workflow)
         self.assertIn("path: c05-history-source", self.workflow)
+        self.assertIn("missions/training-alta-resolucion-20261123/s3/fixtures", self.workflow)
         self.assertIn(
             "C05_VALIDATION_PYTHONPATH: ${{ github.workspace }}/c05-history-source/missions/training-alta-resolucion-20261123/s3/src",
             self.workflow,
