@@ -41,36 +41,55 @@ def _has_cycle(graph: dict[str, list[str]]) -> bool:
 def _deadlock_probe() -> dict:
     lock_a = threading.Lock()
     lock_b = threading.Lock()
-    barrier = threading.Barrier(2, timeout=2.0)
+    ready_a = threading.Event()
+    ready_b = threading.Event()
+    start_attempts = threading.Event()
     waiting: dict[str, bool] = {}
+    lock_wait_seconds = 0.5
 
-    def worker(name: str, first: threading.Lock, second: threading.Lock) -> None:
+    def worker(
+        name: str,
+        first: threading.Lock,
+        second: threading.Lock,
+        ready: threading.Event,
+    ) -> None:
         first.acquire()
         try:
-            barrier.wait()
-            acquired = second.acquire(timeout=0.02)
+            ready.set()
+            start_attempts.wait(timeout=1.0)
+            acquired = second.acquire(timeout=lock_wait_seconds)
             waiting[name] = not acquired
             if acquired:
                 second.release()
         finally:
             first.release()
 
-    first = threading.Thread(target=worker, args=("worker-A", lock_a, lock_b), daemon=True)
-    second = threading.Thread(target=worker, args=("worker-B", lock_b, lock_a), daemon=True)
+    first = threading.Thread(
+        target=worker,
+        args=("worker-A", lock_a, lock_b, ready_a),
+        daemon=True,
+    )
+    second = threading.Thread(
+        target=worker,
+        args=("worker-B", lock_b, lock_a, ready_b),
+        daemon=True,
+    )
     first.start()
     second.start()
-    first.join(timeout=1.0)
-    second.join(timeout=1.0)
-    cycle = waiting.get("worker-A") is True and waiting.get("worker-B") is True
+    both_ready = ready_a.wait(timeout=0.5)
+    both_ready = ready_b.wait(timeout=0.5) and both_ready
+    start_attempts.set()
+    first.join(timeout=1.5)
+    second.join(timeout=1.5)
+    cycle = both_ready and waiting.get("worker-A") is True and waiting.get("worker-B") is True
     graph = {"worker-A": ["worker-B"], "worker-B": ["worker-A"]} if cycle else {}
     return {
         "wait_for_graph": graph,
         "cycle_detected": _has_cycle(graph),
-        "bounded_lock_wait_seconds": 0.02,
+        "bounded_lock_wait_seconds": lock_wait_seconds,
         "threads_released_after_probe": not first.is_alive() and not second.is_alive(),
         "both_waiters_observed": cycle,
     }
-
 
 def _watchdog_process(timeout_seconds: float, infinite: bool) -> dict:
     with tempfile.TemporaryDirectory(prefix="c05-watchdog-child-") as directory:
@@ -160,7 +179,11 @@ def _pool_probe(starve: bool) -> dict:
             }
         started.wait(timeout=0.5)
         queued = executor.submit(lambda: "queued")
-        completed = queued.done()
+        try:
+            queued.result(timeout=0.5)
+            completed = queued.done()
+        except TimeoutError:
+            completed = False
         release.set()
         return {
             "max_workers": max_workers,
