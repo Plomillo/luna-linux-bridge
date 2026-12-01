@@ -155,11 +155,16 @@ jobs:
           task=state["conditions"]["C05"]["tasks"]["resume-existing-population-evidence"]
           if state["conditions"]["C05"]["status"]!="IN_PROGRESS": raise SystemExit("C05_NOT_IN_PROGRESS")
           env={"RESUME_ROOT":"reports/previous-run"}
+          latest_resume={
+              "RESUME_RUN_ID":"46577920951",
+              "RESUME_ARTIFACT_ID":"15453274392",
+              "RESUME_ARTIFACT_NAME":"c05-seed-0254-container-5aeee0b0faaacfe5c446ffc6513a10d8cf6138d9",
+              "RESUME_ARTIFACT_DIGEST":"sha256:e5e990a72261336431ca4c1946e8e6e26f87c7015faf2ccedbfdb71b7491d860",
+              "RESUME_SOURCE_HEAD_SHA":"5aeee0b0faaacfe5c446ffc6513a10d8cf6138d9",
+              "RESUME_REPORT_PATH":""
+          }
           if task.get("status")=="BLOCKED":
-              env.update({"RESUME_IMPORT_MODE":"true","RESUME_RUN_ID":"46523281622","RESUME_ARTIFACT_ID":"15429425063",
-                "RESUME_ARTIFACT_NAME":"c05-seed-0254-container-56a7eb1a5c0fb649b6991855f4103c3a550060a2",
-                "RESUME_ARTIFACT_DIGEST":"sha256:49f6a3a500da15c4d0c2c5f3a6f7aa0d7c60aac6be33452f039f8668f42df4e2",
-                "RESUME_SOURCE_HEAD_SHA":"56a7eb1a5c0fb649b6991855f4103c3a550060a2","RESUME_REPORT_PATH":""})
+              env.update({"RESUME_IMPORT_MODE":"true",**latest_resume})
           elif task.get("status")=="PASS":
               evidence=task.get("evidence","")
               match=re.fullmatch(r"resume-report:(.+)#sha256:([0-9a-f]{64})",evidence)
@@ -179,8 +184,10 @@ jobs:
                 "RESUME_REPORT_PATH":"" if refresh else str(report_path),
                 "RESUME_REFRESH_REASON":"CURRENT_PLAN_COUNT_CHANGED" if refresh else "REPORT_CURRENT"})
               if refresh:
+                  env.update({"RESUME_IMPORT_MODE":"true",**latest_resume})
                   print(json.dumps({"resume_report_refresh":"REQUIRED","prior_report_plan_count":report.get("current_plan_count"),
-                    "current_plan_count":current_plan_count,"source_run_id":report["source_run_id"]},sort_keys=True))
+                    "current_plan_count":current_plan_count,"selected_source_run_id":env["RESUME_RUN_ID"],
+                    "selected_artifact_id":env["RESUME_ARTIFACT_ID"]},sort_keys=True))
           else: raise SystemExit("C05_RESUME_GATE_INVALID")
           with open(os.environ["GITHUB_ENV"],"a",encoding="utf-8") as stream:
               for key,value in env.items(): stream.write(f"{key}={value}\n")
