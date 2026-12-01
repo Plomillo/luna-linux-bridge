@@ -135,3 +135,19 @@ class C05SeedWorkflowRecoveryContractTests(unittest.TestCase):
             'Path("c05-source/PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt")',
             binding,
         )
+
+class V4WorkflowRetryArtifactContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        repository_root = Path(__file__).resolve().parents[3]
+        cls.workflow = (
+            repository_root / ".github" / "workflows" / "uf-v4-mission-link.yml"
+        ).read_text(encoding="utf-8")
+
+    def test_each_retry_attempt_uses_a_unique_append_only_artifact_namespace(self):
+        self.assertIn("V4_CONDITION_PACKETS_${GITHUB_RUN_ID}_A${GITHUB_RUN_ATTEMPT}", self.workflow)
+        self.assertIn("V4_PREPARATION_DAGS_${GITHUB_RUN_ID}_A${GITHUB_RUN_ATTEMPT}", self.workflow)
+        self.assertIn("V4_SOURCE_RECONCILIATION_${GITHUB_RUN_ID}_A${GITHUB_RUN_ATTEMPT}.json", self.workflow)
+        self.assertIn("V4_PREREQUISITE_RECONCILIATION_${GITHUB_RUN_ID}_A${GITHUB_RUN_ATTEMPT}.json", self.workflow)
+        self.assertIn("V4_LINK_INDEPENDENT_VALIDATION_${GITHUB_RUN_ID}_A${GITHUB_RUN_ATTEMPT}.json", self.workflow)
+
