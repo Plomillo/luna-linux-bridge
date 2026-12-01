@@ -639,8 +639,8 @@ def d15_0725(case_id: str, variant: str, fixture: dict) -> dict:
     duplicates = [ids for ids in signatures.values() if len(ids) > 1]
     removed = sorted(ids[-1] for ids in duplicates)
     retained = [item for item in operators if item["id"] not in removed]
-    before = set(value for item in operators for value in item["outputs"])
-    after = set(value for item in retained for value in item["outputs"])
+    before = {value for item in operators for value in item["outputs"]}
+    after = {value for item in retained for value in item["outputs"]}
     return {"case_id": case_id, "variant": variant, "rejected": False, "removed_operators": removed, "retained_operators": sorted(item["id"] for item in retained), "duplicate_groups": duplicates, "coverage_before": sorted(before), "coverage_after": sorted(after), "coverage_preserved": before == after}
 
 

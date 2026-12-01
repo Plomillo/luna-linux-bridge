@@ -7,7 +7,6 @@ import json
 import math
 
 
-
 def _answer(ok: bool, method: str) -> dict:
     return {"ok": bool(ok), "result": "PASS" if ok else "FAIL", "method": method}
 
