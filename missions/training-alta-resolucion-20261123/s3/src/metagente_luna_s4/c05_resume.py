@@ -36,15 +36,26 @@ def current_module_sha256(module_name: str) -> str | None:
         return None
     return sha256_file(source_path)
 
-def _walk_module_provenance(value):
-    if isinstance(value, dict):
-        if "producer_module" in value or "oracle_module" in value:
-            yield value
-        for child in value.values():
-            yield from _walk_module_provenance(child)
-    elif isinstance(value, list):
-        for child in value:
-            yield from _walk_module_provenance(child)
+def _read_run_module_provenance(run: dict, evidence_root: Path) -> dict | None:
+    artifacts = run.get("artifacts")
+    reference = artifacts.get("oracle") if isinstance(artifacts, dict) else None
+    relative = reference.get("path") if isinstance(reference, dict) else None
+    expected_digest = reference.get("sha256") if isinstance(reference, dict) else None
+    if not isinstance(relative, str) or not isinstance(expected_digest, str):
+        return None
+    root = evidence_root.resolve()
+    path = (root / relative).resolve()
+    try:
+        path.relative_to(root)
+    except ValueError:
+        return None
+    if not path.is_file() or sha256_file(path) != expected_digest:
+        return None
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+    return value if isinstance(value, dict) else None
 
 def canonical(value: dict) -> bytes:
     return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode("utf-8")
@@ -90,7 +101,7 @@ def validate_seed_evidence(seed_root: Path) -> dict:
     return {"case_id":"MGL5-INF-0254","run_count":5,"run_ids_sha256":hashlib.sha256("\n".join(sorted(seen)).encode()).hexdigest(),
             "summary_sha256":sha256_file(summary_path),"evidence_tree_sha256":tree_sha256(seed_root)}
 
-def select_reusable_rows(current_plans: list[dict], previous_plans: list[dict], previous_rows: list[dict]) -> dict:
+def select_reusable_rows(current_plans: list[dict], previous_plans: list[dict], previous_rows: list[dict], evidence_root: Path | None = None) -> dict:
     def index(items,label):
         result={}
         for row in items:
@@ -136,18 +147,21 @@ def select_reusable_rows(current_plans: list[dict], previous_plans: list[dict], 
             invalidate(case_id,"RUN_COUNT_MISMATCH")
             continue
         runs=repetitions+controls
-        for run in runs:
-            for provenance in _walk_module_provenance(run):
+        if evidence_root is not None:
+            for run in runs:
+                provenance=_read_run_module_provenance(run,evidence_root)
+                if provenance is None:
+                    invalidate(case_id,"SOURCE_PROVENANCE_MISSING_OR_INVALID")
+                    continue
                 for module_key, digest_key, reason in (
                     ("producer_module", "producer_source_sha256", "PRODUCER_SOURCE_CHANGED"),
                     ("oracle_module", "oracle_source_sha256", "ORACLE_SOURCE_CHANGED"),
                 ):
                     module_name=provenance.get(module_key)
                     recorded_digest=provenance.get(digest_key)
-                    if isinstance(module_name,str) and isinstance(recorded_digest,str):
-                        current_digest=current_module_sha256(module_name)
-                        if current_digest is None or current_digest != recorded_digest:
-                            invalidate(case_id,reason)
+                    current_digest=current_module_sha256(module_name) if isinstance(module_name,str) else None
+                    if current_digest is None or current_digest != recorded_digest:
+                        invalidate(case_id,reason)
         run_ids=[x.get("run_id") for x in runs]
         if len(set(run_ids))!=5 or any(not isinstance(x,str) or not x for x in run_ids):
             invalidate(case_id,"RUN_ID_INVALID")
@@ -203,7 +217,7 @@ def validate_previous_population(current_plans: list[dict], previous_plans: list
         row=ledger_by_id.get(case_id,{})
         if row.get("execution_status")=="PASS" and row.get("contract_status")=="PASS":
             raise ValueError("historical artifact contains a claimed PASS with rejected evidence: "+case_id)
-    reusable=select_reusable_rows(current_plans,previous_plans,previous_rows)
+    reusable=select_reusable_rows(current_plans,previous_plans,previous_rows,evidence_root=evidence_root)
     return reusable,recomputed
 
 def build_artifact_report(artifact_root: Path, *, run_id: int, artifact_id: int, artifact_name: str,
