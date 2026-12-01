@@ -845,7 +845,7 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
             try:
                 endpoint = f"http://127.0.0.1:{server.server_port}/info/lfs"
                 run("lfs_endpoint", "config", "lfs.url", endpoint)
-                write(".lfsconfig", f"[lfs]\n    url = {endpoint}\n".encode("utf-8"))
+                write(".lfsconfig", f"[lfs]\n    url = {endpoint}\n".encode())
                 write("asset.bin", payload)
                 commit("asset", "add LFS fixture")
                 pointer = run("pointer", "show", "HEAD:asset.bin").decode()
