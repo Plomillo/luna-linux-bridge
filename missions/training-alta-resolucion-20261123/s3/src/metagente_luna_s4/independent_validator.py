@@ -288,6 +288,17 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(parts[2])}}
         return database_probe_oracle(arguments, observed).get("ok") is True
 
+    if expect.startswith("d13-science-"):
+        parts = expect.split("-")
+        if (len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}
+                or parts[2] not in {f"{number:04d}" for number in range(641, 651)}
+                or parts[3] not in {"negative", "boundary"}):
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != parts[3]:
+            return False
+        return _independent_d13_science_control_accepts(expect, observed)
+
     if expect.startswith("d12-deep-observability-"):
         parts = expect.split("-")
         if (len(parts) != 5 or lifecycle_status not in {"EXECUTED", "FAIL"}
@@ -3193,3 +3204,128 @@ def d12_deep_observability_dispatch_ready() -> bool:
     source = inspect.getsource(_independent_control_accepts)
     dispatch = "return _independent_d12_deep_observability_control_accepts(expect, observed)"
     return callable(globals().get("_independent_d12_deep_observability_control_accepts")) and dispatch in source
+
+
+
+def _independent_d13_science_control_accepts(expect: str, observed: dict) -> bool:
+    """Independent second-path adjudication for the D13 scientific controls."""
+    parts = expect.split("-")
+    if len(parts) != 4 or parts[:2] != ["d13", "science"] or not parts[2].isdigit():
+        return False
+    number = int(parts[2])
+    variant = parts[3]
+    artifact = observed.get("artifact")
+    if not 641 <= number <= 650 or variant not in {"negative", "boundary"} or not isinstance(artifact, dict):
+        return False
+    encoded = json.dumps(artifact, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    if (hashlib.sha256(encoded).hexdigest() != observed.get("artifact_sha256")
+            or len(encoded) != observed.get("artifact_bytes")
+            or observed.get("fixture_root_removed_on_return") is not True
+            or observed.get("external_network_used") is not False
+            or observed.get("host_services_mutated") is not False
+            or observed.get("worktree_mutated") is not False):
+        return False
+    if number in {641, 642}:
+        expected_step = -0.001 if number == 641 else -0.005
+        return (
+            artifact.get("input_rejected") is True
+            and artifact.get("rejection_reason") == "STEP_MUST_BE_POSITIVE"
+            and artifact.get("step") == expected_step
+            and (artifact.get("final_state") is None if number == 641 else artifact.get("steps") == 6000)
+        ) if variant == "negative" else (
+            artifact.get("input_rejected") is False
+            and artifact.get("step") == (0.001 if number == 641 else 0.005)
+            and artifact.get("finite", True) is True
+            and (artifact.get("final_distance") == 0.0 if number == 642 else artifact.get("steps") == 100)
+        )
+    if number == 643:
+        if variant == "negative":
+            return (
+                artifact.get("learning_rate") == 1.1
+                and artifact.get("diverged") is True
+                and artifact.get("converged") is False
+                and artifact.get("final_loss", 0) > artifact.get("initial_loss", 1)
+            )
+        final = artifact.get("final", [])
+        return (
+            artifact.get("learning_rate") == 0.25
+            and artifact.get("analytic_minimum") == [3.0, -1.0]
+            and len(final) == 2
+            and math.dist(final, [3.0, -1.0]) < 1e-5
+            and artifact.get("converged") is True
+        )
+    if number == 644:
+        if variant == "negative":
+            return (
+                artifact.get("diverged") is True
+                and artifact.get("global_optimum_claimed") is False
+                and artifact.get("initialization_recorded") is True
+            )
+        return (
+            artifact.get("initial") == 0.0
+            and artifact.get("local_minimum") is False
+            and artifact.get("stationary_is_minimum") is False
+            and artifact.get("curvature", 0) < 0
+            and artifact.get("global_optimum_claimed") is False
+        )
+    if number in {645, 646}:
+        errors = artifact.get("relative_errors", [])
+        if number == 645:
+            expected_dimension = 2
+            source_values = artifact.get("analytic_gradient", [])
+        else:
+            expected_dimension = 4
+            source_values = artifact.get("analytic_gradient", [])
+        if len(errors) != expected_dimension or len(source_values) != expected_dimension:
+            return False
+        measured = max(errors)
+        return (
+            artifact.get("max_relative_error") == measured
+            and artifact.get("within_tolerance") is (measured <= 1e-7)
+            and (measured > 1e-7 if variant == "negative" else measured <= 1e-7)
+            and all(math.isfinite(value) for value in source_values)
+        )
+    if number == 647:
+        drift = artifact.get("max_mass_drift", 0)
+        return (
+            artifact.get("steps") == (100 if variant == "negative" else 1)
+            and artifact.get("mass_violation_detected") is (variant == "negative")
+            and artifact.get("closed_system") is (variant == "boundary")
+            and (drift > 1e-10 if variant == "negative" else drift <= 1e-10)
+        )
+    if number == 648:
+        drift = artifact.get("relative_final_drift", 0)
+        return (
+            artifact.get("method") == "symplectic-euler"
+            and artifact.get("step") == (2.5 if variant == "negative" else 0.0)
+            and artifact.get("steps") == 1000
+            and artifact.get("bounded_drift") is (variant == "boundary")
+            and (drift > 0.1 if variant == "negative" else drift == 0.0)
+            and artifact.get("method_appropriate") is True
+        )
+    if number == 649:
+        first, second = artifact.get("first"), artifact.get("second")
+        return (
+            artifact.get("second_run_seed") == (artifact.get("seed", 0) + (1 if variant == "negative" else 0))
+            and isinstance(first, list) and isinstance(second, list)
+            and len(first) == len(second) == 100
+            and (first != second if variant == "negative" else first == second)
+            and artifact.get("same_seed_identical") is (variant == "boundary")
+        )
+    # INF-0650: the negative run must expose a broken transform hash chain;
+    # the boundary run must preserve the single-row reproducible provenance chain.
+    return (
+        artifact.get("row_count") == (1 if variant == "boundary" else 3)
+        and artifact.get("figure_svg_valid") is True
+        and artifact.get("tampering_detected") is (variant == "negative")
+        and artifact.get("reproducible_chain") is (variant == "boundary")
+        and artifact.get("conclusion", {}).get("source_hash") == artifact.get("raw_sha256")
+        and artifact.get("conclusion", {}).get("figure_hash") == artifact.get("figure_sha256")
+    )
+
+
+def d13_science_dispatch_ready() -> bool:
+    """Fail closed unless D13 science controls use the separate adjudicator."""
+    source = inspect.getsource(_independent_control_accepts)
+    dispatch = "return _independent_d13_science_control_accepts(expect, observed)"
+    return callable(globals().get("_independent_d13_science_control_accepts")) and dispatch in source
