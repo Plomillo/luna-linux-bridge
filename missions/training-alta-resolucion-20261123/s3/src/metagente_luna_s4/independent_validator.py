@@ -288,6 +288,17 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(parts[2])}}
         return database_probe_oracle(arguments, observed).get("ok") is True
 
+    if expect.startswith("d12-recovery-"):
+        parts = expect.split("-")
+        if (len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}
+                or parts[2] not in {"0578", "0579", "0580"}
+                or parts[3] not in {"negative", "boundary"}):
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != parts[3]:
+            return False
+        return _independent_d12_recovery_control_accepts(expect, observed)
+
     if expect.startswith("d12-resilience-"):
         parts = expect.split("-")
         if (len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}
@@ -2836,3 +2847,63 @@ def d12_resilience_dispatch_ready() -> bool:
     source = inspect.getsource(_independent_control_accepts)
     dispatch = "return _independent_d12_resilience_control_accepts(expect, observed)"
     return callable(globals().get("_independent_d12_resilience_control_accepts")) and dispatch in source
+
+
+
+def _independent_d12_recovery_control_accepts(expect: str, observed: dict) -> bool:
+    """Recompute failover and recovery-point controls from persisted evidence."""
+    parts = expect.split("-")
+    if len(parts) != 4 or parts[0:2] != ["d12", "recovery"] or parts[2] not in {"0578", "0579", "0580"}:
+        return False
+    number = int(parts[2])
+    variant = parts[3]
+    artifact = observed.get("artifact")
+    if variant not in {"negative", "boundary"} or not isinstance(artifact, dict):
+        return False
+    encoded = json.dumps(artifact, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    if (hashlib.sha256(encoded).hexdigest() != observed.get("artifact_sha256")
+            or len(encoded) != observed.get("artifact_bytes")
+            or observed.get("fixture_root_removed_on_return") is not True
+            or observed.get("external_network_used") is not False
+            or observed.get("host_services_mutated") is not False
+            or observed.get("worktree_mutated") is not False):
+        return False
+    if number == 578:
+        secondary = variant == "boundary"
+        return (
+            artifact.get("primary_initial_response") == "PRIMARY"
+            and artifact.get("primary_shutdown") is True
+            and artifact.get("secondary_available") is secondary
+            and artifact.get("secondary_response") == ("SECONDARY" if secondary else None)
+            and artifact.get("service_transferred") is secondary
+            and artifact.get("loopback_only") is True
+            and artifact.get("recovery_success") is secondary
+        )
+    if number == 579:
+        limit = 0.0 if variant == "negative" else 2500.0
+        elapsed = artifact.get("recovery_ms")
+        return (
+            artifact.get("primary_initial_response") == "PRIMARY"
+            and artifact.get("secondary_response") == "SECONDARY"
+            and artifact.get("rto_ms") == limit
+            and isinstance(elapsed, (int, float)) and elapsed >= 0
+            and artifact.get("recovery_success") is (elapsed <= limit)
+            and artifact.get("recovery_success") is (variant == "boundary")
+        )
+    allowed = 1 if variant == "negative" else 2
+    return (
+        artifact.get("confirmed_writes") == 10
+        and artifact.get("last_replicated_sequence") == 8
+        and artifact.get("recovered_writes") == 8
+        and artifact.get("recovered_sequences") == list(range(1, 9))
+        and artifact.get("lost_writes") == 2
+        and artifact.get("allowed_loss") == allowed
+        and artifact.get("rpo_met") is (variant == "boundary")
+    )
+
+
+def d12_recovery_dispatch_ready() -> bool:
+    """Fail closed unless the independent recovery adjudicator is wired."""
+    source = inspect.getsource(_independent_control_accepts)
+    dispatch = "return _independent_d12_recovery_control_accepts(expect, observed)"
+    return callable(globals().get("_independent_d12_recovery_control_accepts")) and dispatch in source
