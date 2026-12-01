@@ -78,5 +78,6 @@ CASES = [
     },
 ]
 
+CASES_FIRST = CASES
 from metagente_luna_s4.d14_adaptive_batch2 import CASES2
-CASES += CASES2
+CASES = CASES_FIRST + CASES2
