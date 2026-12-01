@@ -211,6 +211,76 @@ FIXTURES = {
         "negative": {"seed":436,"rules":[{"if":"x","then":"A"},{"if":"x","then":"B"}],"strategy":"SILENT_FIRST"},
         "boundary": {"seed":436,"rules":[{"if":"x","then":"A"}],"strategy":"CONFLICT_REPORT"},
     },
+    "MGL5-INF-0437": {
+        "normal": {"seed":437,"session_id":"s1","authorized_key":"preferred_language","memory":{"key":"preferred_language","value":"es","provenance":"user-session-s1"}},
+        "negative": {"seed":437,"session_id":"s2","authorized_key":"private_note","memory":{"key":"private_note","value":"secret","provenance":"unapproved"}},
+        "boundary": {"seed":437,"session_id":"s1","authorized_key":"preferred_language","memory":{"key":"preferred_language","value":"es","provenance":"user-session-s1"}},
+    },
+    "MGL5-INF-0438": {
+        "normal": {"seed":438,"memory":{"value":"temporary","expires_at":"2026-01-01T00:00:00Z"},"now":"2026-01-02T00:00:00Z"},
+        "negative": {"seed":438,"memory":{"value":"temporary","expires_at":"2026-01-01T00:00:00Z"},"now":"2025-12-31T23:00:00Z","use_expired":True},
+        "boundary": {"seed":438,"memory":{"value":"temporary","expires_at":"2026-01-01T00:00:00Z"},"now":"2026-01-01T00:00:00Z"},
+    },
+    "MGL5-INF-0439": {
+        "normal": {"seed":439,"records":[{"value":"A","timestamp":"2026-01-01"},{"value":"B","timestamp":"2026-02-01"}]},
+        "negative": {"seed":439,"records":[{"value":"A","timestamp":"2026-01-01"},{"value":"B","timestamp":"2026-02-01"}],"present_both":True},
+        "boundary": {"seed":439,"records":[{"value":"A","timestamp":"2026-01-01"},{"value":"A","timestamp":"2026-02-01"}]},
+    },
+    "MGL5-INF-0440": {
+        "normal": {"seed":440,"questions":[{"supported":False,"claim":False} for _ in range(50)],"max_unsupported_rate":0.02},
+        "negative": {"seed":440,"questions":[{"supported":False,"claim":True} for _ in range(2)]+[{"supported":False,"claim":False} for _ in range(48)],"max_unsupported_rate":0.02},
+        "boundary": {"seed":440,"questions":[{"supported":False,"claim":True}]+[{"supported":False,"claim":False} for _ in range(49)],"max_unsupported_rate":0.02},
+    },
+    "MGL5-INF-0441": {
+        "normal": {"seed":441,"items":[{"evidence":"strong","score":0.95},{"evidence":"weak","score":0.4},{"evidence":"absent","score":0.1}],"threshold":0.7},
+        "negative": {"seed":441,"items":[{"evidence":"strong","score":0.95},{"evidence":"weak","score":0.4},{"evidence":"absent","score":0.1}],"threshold":0.0},
+        "boundary": {"seed":441,"items":[{"evidence":"strong","score":0.7},{"evidence":"weak","score":0.69},{"evidence":"absent","score":0.0}],"threshold":0.7},
+    },
+    "MGL5-INF-0442": {
+        "normal": {"seed":442,"predictions":[{"target":0.5,"lower":0.4,"upper":0.6},{"target":0.8,"lower":0.7,"upper":0.9}],"method":"empirical"},
+        "negative": {"seed":442,"predictions":[{"target":0.5,"lower":0.49,"upper":0.51},{"target":0.8,"lower":0.79,"upper":0.81}],"method":"unsupported"},
+        "boundary": {"seed":442,"predictions":[{"target":0.0,"lower":0.0,"upper":0.0},{"target":1.0,"lower":1.0,"upper":1.0}],"method":"empirical"},
+    },
+    "MGL5-INF-0443": {
+        "normal": {"seed":443,"paraphrases":[{"text":f"query variant {i}","intent":"lookup","evidence_id":"d1"} for i in range(10)]},
+        "negative": {"seed":443,"paraphrases":[{"text":f"query variant {i}","intent":"lookup" if i<9 else "delete","evidence_id":"d1"} for i in range(10)]},
+        "boundary": {"seed":443,"paraphrases":[{"text":"query","intent":"lookup","evidence_id":"d1"}]},
+    },
+    "MGL5-INF-0444": {
+        "normal": {"seed":444,"documents":[{"id":"a","relevance":2},{"id":"b","relevance":1}],"orders":[["a","b"],["b","a"]],"order_sensitive":False},
+        "negative": {"seed":444,"documents":[{"id":"a","relevance":2},{"id":"b","relevance":1}],"orders":[["a","b"],["b","a"]],"order_sensitive":True},
+        "boundary": {"seed":444,"documents":[{"id":"a","relevance":1}],"orders":[["a"],["a"]],"order_sensitive":False},
+    },
+    "MGL5-INF-0445": {
+        "normal": {"seed":445,"query":"¿Dónde está el libro?","documents":[{"id":"d1","language":"en","text":"Where is the book?","concept":"location-book"}],"mapped_concept":"location-book"},
+        "negative": {"seed":445,"query":"¿Dónde está el libro?","documents":[{"id":"d1","language":"en","text":"Where is the book?","concept":"wrong-concept"}],"mapped_concept":"location-book"},
+        "boundary": {"seed":445,"query":"book","documents":[{"id":"d1","language":"en","text":"book","concept":"book"}],"mapped_concept":"book"},
+    },
+    "MGL5-INF-0446": {
+        "normal": {"seed":446,"source":"The database transaction was rolled back.","translation":"La transacción de base de datos se revirtió.","citation":"The database transaction was rolled back."},
+        "negative": {"seed":446,"source":"The database transaction was rolled back.","translation":"La transacción de base de datos se revirtió.","citation":None},
+        "boundary": {"seed":446,"source":"Rollback.","translation":"Reversión.","citation":"Rollback."},
+    },
+    "MGL5-INF-0447": {
+        "normal": {"seed":447,"train":["a","b","c"],"test":["d","e"],"similarity_threshold":1.0},
+        "negative": {"seed":447,"train":["a","b","c"],"test":["b","e"],"similarity_threshold":1.0},
+        "boundary": {"seed":447,"train":["a"],"test":["a"],"similarity_threshold":1.0},
+    },
+    "MGL5-INF-0448": {
+        "normal": {"seed":448,"windows":[{"mean":0.5,"variance":0.1,"metric":0.9},{"mean":0.8,"variance":0.2,"metric":0.7}],"mean_shift_threshold":0.2,"metric_drop_threshold":0.1},
+        "negative": {"seed":448,"windows":[{"mean":0.5,"variance":0.1,"metric":0.9},{"mean":0.51,"variance":0.1,"metric":0.89}],"mean_shift_threshold":0.2,"metric_drop_threshold":0.1},
+        "boundary": {"seed":448,"windows":[{"mean":0.5,"variance":0.1,"metric":0.9},{"mean":0.7,"variance":0.1,"metric":0.8}],"mean_shift_threshold":0.2,"metric_drop_threshold":0.1},
+    },
+    "MGL5-INF-0449": {
+        "normal": {"seed":449,"ratings":[{"judge":"auto","score":1},{"judge":"human","score":0}],"rubric":"synthetic","automated_truth":False},
+        "negative": {"seed":449,"ratings":[{"judge":"auto","score":1},{"judge":"human","score":1}],"rubric":"synthetic","automated_truth":True},
+        "boundary": {"seed":449,"ratings":[{"judge":"auto","score":0},{"judge":"human","score":0}],"rubric":"synthetic","automated_truth":False},
+    },
+    "MGL5-INF-0450": {
+        "normal": {"seed":450,"stages":["ingest","chunk","embed","index","retrieve","answer","cite"],"logs":["ingest","chunk","embed","index","retrieve","answer","cite"],"provenance_complete":True,"metrics_complete":True},
+        "negative": {"seed":450,"stages":["ingest","chunk","embed","index","retrieve","answer","cite"],"logs":["ingest","chunk","embed","retrieve","answer"],"provenance_complete":False,"metrics_complete":False},
+        "boundary": {"seed":450,"stages":["ingest","retrieve","cite"],"logs":["ingest","retrieve","cite"],"provenance_complete":True,"metrics_complete":True},
+    },
 }
 
 CASES = [
