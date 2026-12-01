@@ -32,7 +32,7 @@ def _run_case(number: int, variant: str) -> dict:
         if variant == "boundary":
             rows = [dict(rows[0], split="TRAIN")]
         if variant == "negative":
-            rows[-1] = dict(rows[-1], split="TRAIN")
+            rows.append(dict(rows[-1], split="TRAIN"))
         split_counts = {
             name: sum(row["split"] == name for row in rows)
             for name in ("TRAIN", "VALIDATION", "TEST")
@@ -155,7 +155,7 @@ def _run_case(number: int, variant: str) -> dict:
             for index in range(5)
         ]
         test = [
-            {"id": test_ids[index], "feature": index + 1, "strategy": "LINEAR" if index < 2 else "BINARY"}
+            {"id": test_ids[index], "feature": index + 1, "strategy": "LINEAR" if index == 3 else "BINARY"}
             for index in range(4)
         ]
         leakage = bool({row["id"] for row in support} & {row["id"] for row in test})
@@ -199,13 +199,16 @@ def _run_case(number: int, variant: str) -> dict:
         threshold = 1.0
         test = [1.0] if variant == "boundary" else [2.8, 3.1, 3.0]
         distance = abs(sum(test) / len(test) - sum(train) / len(train))
-        detected = distance > threshold
+        expected_detected = distance > threshold
+        detected = expected_detected and variant != "negative"
         return {
             "train_feature_mean": sum(train) / len(train),
             "test_feature_mean": sum(test) / len(test),
             "shift_distance": distance,
             "ood_threshold": threshold,
+            "expected_ood": expected_detected,
             "ood_detected": detected,
+            "detection_miss_detected": expected_detected and not detected,
             "confidence": "LOW" if detected else "CALIBRATED",
             "confidence_reduced": detected,
             "test_sample_count": len(test),
@@ -277,6 +280,7 @@ def _run_case(number: int, variant: str) -> dict:
             "pareto_frontier": frontier,
             "selected_candidate": selected,
             "selected_is_feasible": selected in feasible,
+            "constraint_violation_detected": selected not in feasible,
             "selection_explanation": explanation,
             "objectives": ["latency_ms", "memory_mb", "accuracy"],
         }
@@ -299,6 +303,8 @@ def _run_case(number: int, variant: str) -> dict:
             "selected_score": candidates[selected]["score"],
             "hard_constraint_enforced": variant != "negative",
             "over_budget_candidate_rejected": "A" not in feasible,
+            "selected_is_feasible": selected in feasible,
+            "hard_constraint_violation_detected": selected not in feasible,
             "decision_reason": "MEAN_SCORE_OVERRIDES_LIMIT" if variant == "negative" else "FEASIBILITY_BEFORE_SCORE",
         }
 
