@@ -310,7 +310,7 @@ def d09_ml_probe(case_id: str, variant: str, fixture: dict) -> dict:
             prefix,local=value.split(":",1)
             return prefixes.get(prefix,prefix+":")+local
         expanded=[[expand(x) for x in triple] for triple in fixture["triples"]]
-        return {"case_id":case_id,"variant":variant,"rejected":False,"expanded_triples":expanded,"same_uri":len(set(tuple(t) for t in expanded))==1}
+        return {"case_id":case_id,"variant":variant,"rejected":False,"expanded_triples":expanded,"same_uri":len({tuple(t) for t in expanded})==1}
     if case_id == "MGL5-INF-0431":
         instances=fixture["instances"];minc,maxc=fixture["min"],fixture["max"]
         violations=[item["id"] for item in instances if not minc<=len(item["children"])<=maxc]
@@ -333,7 +333,7 @@ def d09_ml_probe(case_id: str, variant: str, fixture: dict) -> dict:
                         if b==c and (a,d) not in closure:closure.add((a,d));changed=True
         return {"case_id":case_id,"variant":variant,"rejected":False,"inferred_edges":sorted(closure),"has_a_to_c":("A","C") in closure}
     if case_id == "MGL5-INF-0434":
-        edges=set(tuple(x) for x in fixture["edges"])
+        edges={tuple(x) for x in fixture["edges"]}
         if fixture.get("symmetric"):edges|={(b,a) for a,b in edges}
         return {"case_id":case_id,"variant":variant,"rejected":False,"relations":sorted(edges),"inverse_present":all((b,a) in edges for a,b in fixture["edges"])}
     if case_id == "MGL5-INF-0435":
