@@ -1,0 +1,103 @@
+{
+  "schema": "c05.case-family-verification.v1",
+  "mission": "C05",
+  "recorded_at": "2026-12-01",
+  "repository": "Plomillo/luna-linux-bridge",
+  "work_branch": "work/c05-pending-obligation-20261201",
+  "evaluated_commit": "002ebaa0812069127717ba512ae81a647d6bd962",
+  "normative_sources": {
+    "protocol": {
+      "path": "mission/authority/PROTODEFINITIVO.txt",
+      "branch": "main",
+      "blob_sha": "c40ca28ef8e515b25c8d8c6b035d4e0a8eebe2bf",
+      "acceptance": "individual dossiers and authentic results for all 1,000 IDs; NOT_RUN/BLOCKED/INCONCLUSIVE are not PASS"
+    },
+    "training_program": {
+      "path": "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt",
+      "branch": "feat/metagente-luna-1000-casos-alta-resolucion",
+      "blob_sha": "c259b6bca37fdfc9711ffda07b3e388e3b9774ff",
+      "source_range": "MGL5-INF-0701..MGL5-INF-0750",
+      "domain": "D15 GENERADORES Y METAMODELOS"
+    }
+  },
+  "materialization": {
+    "case_count": 50,
+    "identifiers": "MGL5-INF-0701..MGL5-INF-0750",
+    "normal_plans_path": "missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s4/d15_meta_batch.py",
+    "normal_plans_blob": "5c939b88ba8335c2b48469904bca8c3ae3c48932",
+    "executors_path": "missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/d15_meta_exec.py",
+    "executors_blob": "3e8d2f447c522cb765e73481f804f209817bb72e",
+    "independent_oracles_path": "missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/d15_meta_oracle.py",
+    "independent_oracles_blob": "b8977911f866792021a7eca8182ec1a4223433b8",
+    "controls_path": "missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s4/controls.py",
+    "controls_blob": "12250959402ef84f3ea33f5ef649863adc0c7e8b",
+    "tests_path": "missions/training-alta-resolucion-20261123/s3/tests/test_d15_meta.py",
+    "tests_blob": "094f82f7c2457dcadabcfa6f0e1aa109cbbdc41f",
+    "checkpoint_path": "missions/training-alta-resolucion-20261123/s3/reports/C05_D15_MATERIALIZATION_CHECKPOINT_20261201.json",
+    "prior_checkpoint_blob": "b042f323b2b9948b0c800c66e152b66ab1f7b937"
+  },
+  "defect_repair": {
+    "failed_parent_commit": "d817602b75f9b08321491e592da0691cdfb331be",
+    "failed_validation_run": 46758292885,
+    "failed_seed_run": 46758293174,
+    "failed_seed_job": 143039781742,
+    "exact_root_cause": "controls.py used JSON lowercase false as a Python value in the negative control for MGL5-INF-0726; build_c05_coverage_matrix.py raised NameError: name 'false' is not defined.",
+    "affected_case": "MGL5-INF-0726",
+    "correction_in_evaluated_head": "Python booleans False and True are used in both MGL5-INF-0726 negative and boundary controls.",
+    "controls_current_blob": "12250959402ef84f3ea33f5ef649863adc0c7e8b",
+    "reference_note": "The recovered failing log identifies INF-0726, not INF-0706. The prior conversational attribution to INF-0706 was inaccurate; INF-0706 controls were not the source of this NameError."
+  },
+  "validation": {
+    "workflow_run": 46761221279,
+    "job": 143050254125,
+    "conclusion": "success",
+    "lint": "Ruff: All checks passed",
+    "unit_tests": {
+      "passed": 159,
+      "failed": 0,
+      "warning_count": 6
+    },
+    "control_coverage": "D15 normal, negative and boundary controls exercised by test_d15_meta.py"
+  },
+  "restricted_execution": {
+    "workflow_run": 46761221168,
+    "job": 143050055855,
+    "conclusion": "success",
+    "sandbox_image_sha256": "sha256:761437b0a9e7b86bfd707469889275da12506ff65721993bd95d82f75293847c",
+    "compiled_executable_plans": 213,
+    "authentic_results": 213,
+    "outcomes": {
+      "PASS": 213,
+      "NOT_RUN": 787
+    },
+    "execution_failures": 0,
+    "d15_population_checked": 50,
+    "d15_identifiers_in_not_run_or_rejected_set": 0,
+    "d15_result": "PASS",
+    "population_ledger_assertions": "1000 unique ledger IDs; blocker IDs equal NOT_RUN IDs; all blocker entries assert operation_invoked=false; outcome totals equal executable count."
+  },
+  "evidence_artifact": {
+    "artifact_id": 15548465792,
+    "name": "c05-seed-0254-container-456a1216cf936ecfe06c52dbaca39fd4b5ca674d",
+    "size_bytes": 23121458,
+    "sha256": "fc5c84436f3072f00ce9b5d09d2786572afd46a969f8c5c9e07be847b9bc1860",
+    "contents_include": [
+      "C05_POPULATION_LEDGER.jsonl",
+      "C05_POPULATION_REPORT.json",
+      "C05_POPULATION_BLOCKERS.jsonl",
+      "C05_POPULATION_EVIDENCE/"
+    ],
+    "retention_days": 90
+  },
+  "outcome": {
+    "d15_cases_0701_0750": "VALIDATED_AND_EXECUTED_PASS",
+    "current_population": {
+      "authentic_pass": 213,
+      "not_run": 787,
+      "total": 1000
+    },
+    "c05": "NOT_PASSED",
+    "certification": "NOT_GRANTED",
+    "limitation": "This checkpoint does not reconcile the D15 50 IDs against the exact V4 634-candidate ID set and does not claim 1,000/1,000."
+  }
+}
