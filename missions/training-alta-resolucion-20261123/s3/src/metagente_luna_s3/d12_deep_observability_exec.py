@@ -4,13 +4,13 @@ from __future__ import annotations
 import hashlib
 import json
 import socket
+import tempfile
 import threading
 import time
-import tempfile
 import tracemalloc
 import uuid
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from datetime import datetime, timedelta, timezone
 
 
 def _encode(value: object) -> bytes:
@@ -32,7 +32,7 @@ def _udp_probe(drop_every: int, count: int = 100) -> dict:
         while not stopped.is_set():
             try:
                 payload, address = receiver.recvfrom(256)
-            except socket.timeout:
+            except TimeoutError:
                 continue
             except OSError:
                 break
@@ -176,6 +176,7 @@ def _causal_probe(delay_service_b: bool, delay_service_a: bool) -> dict:
             time.sleep(0.008)
         return (time.perf_counter() - started) * 1000.0
 
+    intervention_b = delay_service_b
     baseline_b = dependency_b(False)
     baseline_a = baseline_b
     changed_b = dependency_b(delay_service_b)
@@ -202,7 +203,7 @@ def _causal_probe(delay_service_b: bool, delay_service_a: bool) -> dict:
 
 
 def _postmortem(incomplete: bool = False) -> dict:
-    start = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)
+    start = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
     entries = [
         ("INCIDENT_OPENED", 0),
         ("SERVICE_DEGRADED", 20),
