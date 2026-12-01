@@ -16,7 +16,7 @@ from metagente_luna_s4.batch5 import CASES as BATCH5
 from metagente_luna_s4.batch6 import CASES as BATCH6, OPERATIONS as BATCH6_OPERATIONS
 from metagente_luna_s3.interpret import interpret
 from metagente_luna_s4.controls import CONTROLS, _build as build_controls
-from metagente_luna_s4.independent_validator import d11_independent_dispatch_ready, d12_runtime_dispatch_ready, d12_sli_dispatch_ready, d12_resilience_dispatch_ready, d12_recovery_dispatch_ready
+from metagente_luna_s4.independent_validator import d11_independent_dispatch_ready, d12_runtime_dispatch_ready, d12_sli_dispatch_ready, d12_resilience_dispatch_ready, d12_recovery_dispatch_ready, d12_watchdog_dispatch_ready
 from metagente_luna_s4.d01_batch import CASES as D01
 from metagente_luna_s4.d03_batch import CASES as D03
 from metagente_luna_s4.d03_engineering_batch import CASES as D03_ENGINEERING
@@ -34,6 +34,7 @@ from metagente_luna_s4.d12_observability_runtime_batch import CASES as D12_RUNTI
 from metagente_luna_s4.d12_sli_alert_batch import CASES as D12_SLI_ALERT
 from metagente_luna_s4.d12_resilience_batch import CASES as D12_RESILIENCE
 from metagente_luna_s4.d12_recovery_batch import CASES as D12_RECOVERY
+from metagente_luna_s4.d12_watchdog_batch import CASES as D12_WATCHDOG
 from metagente_luna_s4.d07_database_batch import CASES as D07_DATABASE
 from metagente_luna_s4.d08_batch import CASES as D08_SECURITY
 from metagente_luna_s4.d09_ml_batch import CASES as D09_ML
@@ -42,7 +43,7 @@ from metagente_luna_s4.d09_ml_batch import CASES as D09_ML
 ROOT = Path(__file__).resolve().parents[4]
 SOURCE_PATH = ROOT / "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
 CONTROL_PATH = Path(__file__).resolve().parents[1] / "src" / "metagente_luna_s4" / "controls.py"
-CASE_SPECS = APK_CASES + D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6 + D03 + D03_ENGINEERING + D04_COMPILER + D04_BACKEND + D04_RUNTIME + D05 + D06_DNS + D10_GIT + D06_HTTP + D06_TCP + D06_TLS + D07_DATABASE + D08_SECURITY + D09_ML + D11_ORCHESTRATION + D12_RUNTIME + D12_SLI_ALERT + D12_RESILIENCE + D12_RECOVERY
+CASE_SPECS = APK_CASES + D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6 + D03 + D03_ENGINEERING + D04_COMPILER + D04_BACKEND + D04_RUNTIME + D05 + D06_DNS + D10_GIT + D06_HTTP + D06_TCP + D06_TLS + D07_DATABASE + D08_SECURITY + D09_ML + D11_ORCHESTRATION + D12_RUNTIME + D12_SLI_ALERT + D12_RESILIENCE + D12_RECOVERY + D12_WATCHDOG
 
 def _source_record(case_id: str, source: bytes, text: str, lines: list[bytes]) -> tuple[dict, str]:
     match = re.search(rf"(?m)^\[{re.escape(case_id)}\].*?(?=^\[MGL5-INF-|\Z)", text, re.S)
@@ -118,6 +119,7 @@ def compile_plans() -> tuple[list[dict], dict]:
     d12_sli_ready = d12_sli_dispatch_ready()
     d12_resilience_ready = d12_resilience_dispatch_ready()
     d12_recovery_ready = d12_recovery_dispatch_ready()
+    d12_watchdog_ready = d12_watchdog_dispatch_ready()
     normal_by_id = {}
     for spec in CASE_SPECS:
         case_id = spec.get("case_id")
@@ -139,11 +141,13 @@ def compile_plans() -> tuple[list[dict], dict]:
         has_d12_sli_controls = any(control.get("expect", "").startswith("d12-sli-") for control in controls.values())
         has_d12_resilience_controls = any(control.get("expect", "").startswith("d12-resilience-") for control in controls.values())
         has_d12_recovery_controls = any(control.get("expect", "").startswith("d12-recovery-") for control in controls.values())
+        has_d12_watchdog_controls = any(control.get("expect", "").startswith("d12-watchdog-") for control in controls.values())
         if ((has_d11_controls and not d11_dispatch_ready)
                 or (has_d12_controls and not d12_dispatch_ready)
                 or (has_d12_sli_controls and not d12_sli_ready)
                 or (has_d12_resilience_controls and not d12_resilience_ready)
-                or (has_d12_recovery_controls and not d12_recovery_ready)):
+                or (has_d12_recovery_controls and not d12_recovery_ready)
+                or (has_d12_watchdog_controls and not d12_watchdog_ready)):
             skipped.append({"case_id": case_id, "reason": "INDEPENDENT_CONTROL_ADJUDICATION_MISSING"})
             continue
         all_specs = [normal, controls["negative"], controls["boundary"]]
