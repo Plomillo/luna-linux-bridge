@@ -1,16 +1,7 @@
 name: C05 hosted restricted-container seed execution
 on:
-  push:
-    branches:
-      - repair/metagente-luna-structured-20261125
-      - 'work/c05-*'
-    paths:
-      - 'missions/training-alta-resolucion-20261123/s3/src/**'
-      - 'missions/training-alta-resolucion-20261123/s3/scripts/build_c05_executable_plans.py'
-      - 'missions/training-alta-resolucion-20261123/s3/scripts/execute_c05_population.py'
-      - 'missions/training-alta-resolucion-20261123/s3/Dockerfile.c05-sandbox'
-      - 'missions/training-alta-resolucion-20261123/s3/pyproject.toml'
-      - 'PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt'
+  # C05 population execution is V4-gated and must not rerun on every source commit.
+  # Manual dispatch is retained for controlled recovery only.
   workflow_dispatch:
 permissions:
   actions: read
