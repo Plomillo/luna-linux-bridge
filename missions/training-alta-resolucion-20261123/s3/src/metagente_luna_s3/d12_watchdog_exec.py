@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import queue
 import subprocess
 import sys
@@ -182,8 +183,8 @@ def d12_watchdog_probe(case_id: str, variant: str, fixture: dict) -> dict:
             if variant == "negative":
                 for _ in range(8):
                     progress["count"] += 1
-                    progress["last_progress"] = time.monotonic()
                     time.sleep(0.001)
+                progress["last_progress"] = time.monotonic()
             else:
                 stop.wait(timeout=0.03)
 
@@ -196,8 +197,15 @@ def d12_watchdog_probe(case_id: str, variant: str, fixture: dict) -> dict:
         detected = alive and age_ms > threshold_ms and progress["count"] == 0
         stop.set()
         thread.join(timeout=0.1)
+        process_id = os.getpid()
+        try:
+            os.kill(process_id, 0)
+            process_alive = True
+        except OSError:
+            process_alive = False
         artifact = {
-            "pid_alive": True,
+            "process_id": process_id,
+            "pid_alive": process_alive,
             "thread_alive_during_probe": alive,
             "progress_count": progress["count"],
             "progress_age_ms": age_ms,
