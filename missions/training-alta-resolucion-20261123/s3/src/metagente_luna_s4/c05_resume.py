@@ -8,7 +8,12 @@ import os
 import sys
 from pathlib import Path
 
-from .c05_validator import EXPECTED, _load_source_validation_modules, _validate_repetition, validate
+from .c05_validator import (
+    EXPECTED,
+    _load_source_validation_modules,
+    _validate_repetition,
+    validate,
+)
 
 REQUIRED_ARTIFACT_FILES = (
     "C05_EXECUTABLE_PLANS.jsonl",
