@@ -59,14 +59,14 @@ CASES = [
         "case_id": "MGL5-INF-0769",
         "capability_id": "d16_eval_0769",
         "arguments": {"case_id": "MGL5-INF-0769", "variant": "normal", "fixture": {
-            "clean_score": 1.0, "maximum_drop": 0.20,
+            "clean_score": 1.0,
             "perturbations": [
                 {"level_percent": 1, "score": 0.98},
                 {"level_percent": 5, "score": 0.92},
                 {"level_percent": 10, "score": 0.81},
             ],
         }},
-        "fixture_provenance": "SOURCE_CLEAN_BASELINE_AND_INCREASING_PERTURBATION_LEVELS",
+        "fixture_provenance": "SOURCE_CLEAN_BASELINE_AND_INCREASING_PERTURBATION_LEVELS; scores are deterministic fixture values, not source acceptance thresholds",
     },
     {
         "case_id": "MGL5-INF-0770",
