@@ -166,6 +166,51 @@ FIXTURES = {
         "negative": {"seed":427,"items":[{"id":"a","relevance":3,"score":0.1},{"id":"b","relevance":2,"score":0.8},{"id":"c","relevance":0,"score":0.9}],"k":3},
         "boundary": {"seed":427,"items":[{"id":"a","relevance":1,"score":1.0}],"k":1},
     },
+    "MGL5-INF-0428": {
+        "normal": {"seed":428,"nodes":["A","B","C"],"edges":[["A","knows","B"],["B","knows","C"],["A","owns","C"],["C","related","A"]]},
+        "negative": {"seed":428,"nodes":["A","B","C"],"edges":[["A","knows","B"],["B","knows","C"],["A","owns","C"],["C","related","A"],["X","unknown","Y"]]},
+        "boundary": {"seed":428,"nodes":["A"],"edges":[]},
+    },
+    "MGL5-INF-0429": {
+        "normal": {"seed":429,"triples":[["s1","p1","o1"],["s2","p2","o2"],["s3","p3","o3"],["s4","p4","o4"],["s5","p5","o5"]]},
+        "negative": {"seed":429,"triples":[["s1","p1","o1"],["s2","p2","o2"],["s3","p3","o3"],["s4","p4","o4"],["s5","p5","o5"],["bad","","o"]]},
+        "boundary": {"seed":429,"triples":[["s","p","o"]]},
+    },
+    "MGL5-INF-0430": {
+        "normal": {"seed":430,"triples":[["ex:a","ex:p","ex:b"],["alt:a","alt:p","alt:b"]],"prefixes":{"ex":"urn:x:","alt":"urn:x:"}},
+        "negative": {"seed":430,"triples":[["ex:a","ex:p","ex:b"],["alt:a","alt:p","alt:b"]],"prefixes":{"ex":"urn:x:","alt":"urn:y:"}},
+        "boundary": {"seed":430,"triples":[["ex:a","ex:p","ex:b"]],"prefixes":{"ex":"urn:x:"}},
+    },
+    "MGL5-INF-0431": {
+        "normal": {"seed":431,"class":"Person","property":"hasChild","min":1,"max":2,"instances":[{"id":"p1","children":["c1"]},{"id":"p2","children":["c1","c2"]}]},
+        "negative": {"seed":431,"class":"Person","property":"hasChild","min":1,"max":2,"instances":[{"id":"p1","children":[]},{"id":"p2","children":["c1","c2","c3"]}]},
+        "boundary": {"seed":431,"class":"Person","property":"hasChild","min":1,"max":1,"instances":[{"id":"p1","children":["c1"]}]},
+    },
+    "MGL5-INF-0432": {
+        "normal": {"seed":432,"axioms":[["A","disjoint","B"],["x","type","A"],["x","type","B"]]},
+        "negative": {"seed":432,"axioms":[["A","disjoint","B"],["x","type","A"],["x","type","B"]],"suppress_warning":True},
+        "boundary": {"seed":432,"axioms":[["A","disjoint","B"],["x","type","A"]]},
+    },
+    "MGL5-INF-0433": {
+        "normal": {"seed":433,"edges":[["A","B"],["B","C"]],"transitive":True},
+        "negative": {"seed":433,"edges":[["A","B"],["B","C"]],"transitive":False},
+        "boundary": {"seed":433,"edges":[["A","B"]],"transitive":True},
+    },
+    "MGL5-INF-0434": {
+        "normal": {"seed":434,"edges":[["A","B"]],"symmetric":True},
+        "negative": {"seed":434,"edges":[["A","B"]],"symmetric":False},
+        "boundary": {"seed":434,"edges":[["A","A"]],"symmetric":True},
+    },
+    "MGL5-INF-0435": {
+        "normal": {"seed":435,"threshold":38,"values":[38,38.1]},
+        "negative": {"seed":435,"threshold":38,"values":[38,38.1],"operator":">="},
+        "boundary": {"seed":435,"threshold":38,"values":[38]},
+    },
+    "MGL5-INF-0436": {
+        "normal": {"seed":436,"rules":[{"if":"x","then":"A"},{"if":"x","then":"B"}],"strategy":"CONFLICT_REPORT"},
+        "negative": {"seed":436,"rules":[{"if":"x","then":"A"},{"if":"x","then":"B"}],"strategy":"SILENT_FIRST"},
+        "boundary": {"seed":436,"rules":[{"if":"x","then":"A"}],"strategy":"CONFLICT_REPORT"},
+    },
 }
 
 CASES = [
