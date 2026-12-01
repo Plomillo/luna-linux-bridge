@@ -38,7 +38,7 @@ ROOT = Path(__file__).resolve().parents[4]
 SOURCE = ROOT / "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
 OUTPUT = Path(__file__).resolve().parents[1] / "reports" / "C05_COVERAGE_MATRIX.jsonl"
 SUMMARY = Path(__file__).resolve().parents[1] / "reports" / "C05_COVERAGE_MATRIX_SUMMARY.json"
-V4_INDEX = Path(__file__).resolve().parents[1] / "reports" / "C05_V4_PENDING_ID_INDEX_20261201.json"
+V4_INDEX = Path(__file__).resolve().parents[1] / "reports" / "C05_V4_PENDING_ID_INDEX_20261201_V2.json"
 V4_RECONCILIATION = Path(__file__).resolve().parents[1] / "reports" / "C05_V4_PENDING_RECONCILIATION_20261201.json"
 
 
@@ -165,8 +165,19 @@ def build() -> tuple[list[dict], dict]:
     v4_ids = [item.get("case_id") for item in candidate_rows if isinstance(item, dict)]
     if len(v4_ids) != 634 or len(set(v4_ids)) != 634 or any(not isinstance(item, str) for item in v4_ids):
         raise ValueError("V4 pending index has missing, invalid, or duplicate case IDs")
-    if len({item.get("candidate_sha256") for item in candidate_rows}) != 634:
-        raise ValueError("V4 per-candidate provenance digests are incomplete or duplicated")
+    hash_fields = (
+        "candidate_sha256",
+        "m03_dependency_preflight_receipt_sha256",
+        "m02_plan_receipt_sha256",
+        "source_excerpt_sha256",
+    )
+    for field in hash_fields:
+        values = [item.get(field) for item in candidate_rows if isinstance(item, dict)]
+        if len(values) != 634 or len(set(values)) != 634 or any(
+            not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None
+            for value in values
+        ):
+            raise ValueError(f"V4 per-candidate {field} digests are incomplete, invalid, or duplicated")
     by_case = {row["CASE_ID"]: row for row in rows}
     missing_from_source = sorted(set(v4_ids) - source_ids)
     if missing_from_source:
@@ -180,6 +191,10 @@ def build() -> tuple[list[dict], dict]:
         "candidate_content_sha256": v4["source"]["content_sha256"],
         "candidate_count": 634,
         "candidate_unique_ids": 634,
+        "candidate_hashes": 634,
+        "m03_receipt_hashes": 634,
+        "m02_plan_receipt_hashes": 634,
+        "source_excerpt_hashes": 634,
     }
     summary["v4_pending_plan_coverage"] = {
         "ready_for_execution": len(ready_v4_ids),
