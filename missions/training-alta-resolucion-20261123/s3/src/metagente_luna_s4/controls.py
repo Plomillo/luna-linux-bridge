@@ -998,12 +998,12 @@ def _apk_signature_control_status(observed: dict) -> str | None:
                 return "ABSENT" if observed.get("signature_present") is False and observed.get("signature_valid") is False and observed.get("status") == "ABSENT" and observed.get("algorithm") is None and observed.get("member_count") == len(names) and observed.get("archive_unchanged") is True and observed.get("input_entries_unchanged") is True and observed.get("verification_scope") == "TEST_FIXTURE_ONLY" else None
             envelope = json.loads(archive.read("META-INF/LUNA.TESTSIG").decode("utf-8"))
             signature = bytes.fromhex(envelope.get("signature_hex", ""))
-            message = bytearray(b"APKTESTSIG1\\n")
+            message = bytearray(b"APKTESTSIG1\n")
             for info in sorted((item for item in infos if item.filename != "META-INF/LUNA.TESTSIG"), key=lambda item: item.filename):
                 message.extend(info.filename.encode("utf-8"))
-                message.extend(b"\\0")
+                message.extend(b"\0")
                 message.extend(archive.read(info))
-                message.extend(b"\\n")
+                message.extend(b"\n")
             key = bytes.fromhex("c05a11f066d20b7e4a9308b5d3f0e2a1")
             expected = hmac.new(key, bytes(message), hashlib.sha256).digest()
             valid = envelope.get("algorithm") == "HMAC-SHA256-TEST-FIXTURE" and len(signature) == 32 and hmac.compare_digest(signature, expected)
