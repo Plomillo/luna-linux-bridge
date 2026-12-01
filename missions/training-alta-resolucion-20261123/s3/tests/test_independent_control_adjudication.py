@@ -31,9 +31,10 @@ def test_independent_validator_covers_every_authored_control_expectation():
         ))
     }
     dynamic_d13 = {item for item in expectations if item.startswith("d13-science-")}
+    dynamic_d14 = {item for item in expectations if item.startswith("d14-selector-")}
     dynamic = (
         dynamic_tcp | dynamic_d07 | dynamic_d08 | dynamic_d09 | dynamic_d10
-        | dynamic_d11 | dynamic_d12 | dynamic_d13
+        | dynamic_d11 | dynamic_d12 | dynamic_d13 | dynamic_d14
     )
     missing = sorted(
         expectation
@@ -197,5 +198,22 @@ def test_d11_independent_dispatch_rejects_unbound_observations():
     from metagente_luna_s4.independent_validator import d11_independent_dispatch_ready
     assert d11_independent_dispatch_ready() is True
     assert all(expect.startswith("d11-orch-") for expect in expectations)
+    assert all(_independent_control_accepts(expect, {}, "EXECUTED") is False for expect in expectations)
+    assert all(_independent_control_accepts(expect, {}, "BLOCKED") is False for expect in expectations)
+
+
+
+def test_d14_selector_controls_reach_independent_adjudicator():
+    _build()
+    expectations = {
+        control["expect"]
+        for case_id, pair in CONTROLS.items()
+        if 651 <= int(case_id[-4:]) <= 660
+        for control in pair.values()
+    }
+    from metagente_luna_s4.independent_validator import d14_selector_dispatch_ready
+
+    assert len(expectations) == 20
+    assert d14_selector_dispatch_ready() is True
     assert all(_independent_control_accepts(expect, {}, "EXECUTED") is False for expect in expectations)
     assert all(_independent_control_accepts(expect, {}, "BLOCKED") is False for expect in expectations)
