@@ -119,7 +119,12 @@ def main():
             tasks=[t for t in state["conditions"][condition]["tasks"].values() if t["mode"]=="EXECUTE" and t["generation"]==generation]
             if not tasks or any(t["status"]!="PASS" for t in tasks): fail(f"{condition} PASS without current-generation execution tasks PASS")
     historical=state["conditions"]["C05"]["tasks"].get("historical-run-46523281622")
-    if not historical or historical["status"]!="FAILED": fail("partial historical C05 run not retained in mission journal")
+    historical_run=prerequisite.get("historical_c05_run",{})
+    if not historical or historical.get("status")!="PASS": fail("successful partial historical C05 run not retained in mission journal")
+    if historical_run.get("run_id")!=46523281622 or historical_run.get("conclusion")!="success":
+        fail("historical C05 workflow conclusion is not bound to the recorded run")
+    if historical_run.get("authentic_results")!=163 or historical_run.get("not_run")!=837 or historical_run.get("C05")!="NOT_PASSED":
+        fail("historical C05 partial-result arithmetic or non-certification status mismatch")
     report={
       "schema":"louksna.uf.v4.link-independent-validation.v1",
       "result":"PASS",
