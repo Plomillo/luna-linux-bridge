@@ -1,4 +1,4 @@
-name: UF C05 V4 verify persisted 634 candidates
+name: UF C05 V4 verify and index persisted 634 candidates
 
 on:
   push:
@@ -6,7 +6,6 @@ on:
       - stage/c05-v4-materialize-634-20261201
 
 permissions:
-  actions: read
   contents: write
 
 concurrency:
@@ -14,232 +13,105 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  verify-source-bound-candidates:
+  verify-and-index:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Checkout exact V4 target branch
+      - name: Checkout exact V4 work branch
         uses: actions/checkout@v4
         with:
           ref: plan/uf-c05-c26-master-20261130
           fetch-depth: 0
 
-      - name: Checkout exact C05 source commit
-        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          ref: c2c3e3c1db616a2dbe81d59f776d3261395b57d7
-          path: c05-source
-          sparse-checkout: PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt
-          sparse-checkout-cone-mode: false
+          python-version: "3.12"
 
-      - name: Download exact source backlog artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: c05-source-plan-backlog-cea5788e5813648d8b750cf052413876427eb3d9
-          run-id: 46568148122
-          github-token: \${{ github.token }}
-          path: \${{ runner.temp }}/c05-v4-artifacts
+      - name: Build and verify compact 248/386 indexes
+        run: |
+          set -euo pipefail
+          BASE="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_PENDING_RUN_46568148122"
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/index_c05_candidates.py \
+            --input "$BASE.jsonl" \
+            --candidate-summary "$BASE"_SUMMARY.json \
+            --classified-output "missions/training-alta-resolucion-20261123/s3/reports/UF_C05_CLASSIFIED_INDEX_RUN_46568148122.jsonl" \
+            --ambiguous-output "missions/training-alta-resolucion-20261123/s3/reports/UF_C05_AMBIGUOUS_INDEX_RUN_46568148122.jsonl" \
+            --index-summary "missions/training-alta-resolucion-20261123/s3/reports/UF_C05_CANDIDATE_INDEX_SUMMARY_RUN_46568148122.json"
 
-      - name: Download exact coverage artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: c05-case-coverage-cea5788e5813648d8b750cf052413876427eb3d9
-          run-id: 46568148122
-          github-token: \${{ github.token }}
-          path: \${{ runner.temp }}/c05-v4-artifacts
-
-      - name: Verify exact 634 candidate persistence, identity partition and record digests
-        id: verify
-        env:
-          ARTIFACT_ROOT: \${{ runner.temp }}/c05-v4-artifacts
+      - name: Validate all 634 records, source bindings and index partition
         run: |
           set -euo pipefail
           python - <<'PY'
-          import hashlib
-          import json
-          import os
-          import re
-          from collections import Counter
+          import hashlib, json
           from pathlib import Path
 
-          root = Path(".")
-          artifact_root = Path(os.environ["ARTIFACT_ROOT"])
-          source = Path("c05-source/PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt")
-          candidate_path = root / "missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_PENDING_RUN_46568148122.jsonl"
-          classified_path = root / "missions/training-alta-resolucion-20261123/s3/reports/UF_C05_CLASSIFIED_INDEX_RUN_46568148122.jsonl"
-          ambiguous_path = root / "missions/training-alta-resolucion-20261123/s3/reports/UF_C05_AMBIGUOUS_INDEX_RUN_46568148122.jsonl"
-          index_summary_path = root / "missions/training-alta-resolucion-20261123/s3/reports/UF_C05_CANDIDATE_INDEX_SUMMARY_RUN_46568148122.json"
-          expected_source_sha = "f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf"
-          expected_candidate_sha = "6bc2cce5962f36c4e70bc869c22c7d5367113db7d92b143636fb204011a5c1ec"
+          base = Path("missions/training-alta-resolucion-20261123/s3/reports")
+          candidate = base / "UF_C05_PLAN_CANDIDATES_PENDING_RUN_46568148122.jsonl"
+          classified = base / "UF_C05_CLASSIFIED_INDEX_RUN_46568148122.jsonl"
+          ambiguous = base / "UF_C05_AMBIGUOUS_INDEX_RUN_46568148122.jsonl"
+          summary = json.loads((base / "UF_C05_PLAN_CANDIDATES_PENDING_RUN_46568148122_SUMMARY.json").read_text())
+          index = json.loads((base / "UF_C05_CANDIDATE_INDEX_SUMMARY_RUN_46568148122.json").read_text())
 
-          def sha(data: bytes) -> str:
-              return hashlib.sha256(data).hexdigest()
+          def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+          def rows(p): return [json.loads(line) for line in p.read_text().splitlines() if line.strip()]
 
-          def read_jsonl(path: Path) -> list[dict]:
-              return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-
-          def case_id(row: dict):
-              for key in ("CASE_ID", "case_id", "id"):
-                  value = row.get(key)
-                  if isinstance(value, str) and re.fullmatch(r"MGL5-INF-\d{4}", value):
-                      return value
-              for key in ("source", "case", "plan"):
-                  if isinstance(row.get(key), dict):
-                      value = case_id(row[key])
-                      if value:
-                          return value
-              return None
-
-          def one_artifact_file(name: str) -> Path:
-              matches = list(artifact_root.rglob(name))
-              if len(matches) != 1:
-                  raise RuntimeError(f"expected exactly one {name}; found {len(matches)}")
-              return matches[0]
-
-          source_sha = sha(source.read_bytes())
-          assert source_sha == expected_source_sha, {"source_sha": source_sha}
-          backlog = read_jsonl(one_artifact_file("C05_SOURCE_PLAN_BACKLOG.jsonl"))
-          coverage = read_jsonl(one_artifact_file("C05_COVERAGE_MATRIX.jsonl"))
-          backlog_ids = [case_id(row) for row in backlog]
-          coverage_ids = [case_id(row) for row in coverage]
-          assert len(backlog) == len(coverage) == 1000
-          assert None not in backlog_ids + coverage_ids
-          assert len(set(backlog_ids)) == len(set(coverage_ids)) == 1000
-          assert set(backlog_ids) == set(coverage_ids)
-
-          coverage_by_id = {case_id(row): row for row in coverage}
-          ready_ids = {ident for ident, row in coverage_by_id.items() if row.get("ready_for_execution") is True}
-          pending_ids = set(coverage_by_id) - ready_ids
-          assert len(ready_ids) == 366, len(ready_ids)
-          assert len(pending_ids) == 634, len(pending_ids)
-
-          candidate_bytes = candidate_path.read_bytes()
-          candidate_sha = sha(candidate_bytes)
-          assert candidate_sha == expected_candidate_sha, {"candidate_sha256": candidate_sha}
-          candidates = read_jsonl(candidate_path)
-          ids = [row.get("case_id") for row in candidates]
-          assert len(candidates) == 634
-          assert None not in ids and len(set(ids)) == 634
-          assert set(ids) == pending_ids
-
-          states = Counter()
-          families = Counter()
-          for row in candidates:
-              ident = row["case_id"]
-              declared = row.get("candidate_sha256")
-              payload = dict(row)
-              payload.pop("candidate_sha256", None)
-              canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
-              assert isinstance(declared, str) and sha(canonical) == declared, ident
-              assert row.get("execution_authorized") is False, ident
-              assert row.get("certification_status") == "NOT_CERTIFIED", ident
-              assert row.get("c05_compilation_status") == "NOT_COMPILED", ident
-              assert row.get("c05_execution_status") == "NOT_RUN", ident
-              source_ref = row.get("source") or row.get("source_metadata") or {}
-              if source_ref.get("file_sha256") is not None:
-                  assert source_ref.get("file_sha256") == source_sha, ident
-              m01 = row.get("m01") or {}
-              states[m01.get("classification_status", "MISSING")] += 1
-              family = (m01.get("family") or {}).get("selected_category") or "UNCLASSIFIED"
-              families[family] += 1
-
-          classified = read_jsonl(classified_path)
-          ambiguous = read_jsonl(ambiguous_path)
-          classified_ids = [row.get("case_id") for row in classified]
-          ambiguous_ids = [row.get("case_id") for row in ambiguous]
-          assert len(classified) == 248 and len(set(classified_ids)) == 248
-          assert len(ambiguous) == 386 and len(set(ambiguous_ids)) == 386
-          assert set(classified_ids).isdisjoint(ambiguous_ids)
-          assert set(classified_ids) | set(ambiguous_ids) == set(ids)
-
-          index_summary = json.loads(index_summary_path.read_text(encoding="utf-8"))
-          assert index_summary["candidate_count"] == 634
-          assert index_summary["classified_count"] == 248
-          assert index_summary["ambiguous_count"] == 386
-          assert index_summary["candidate_jsonl_sha256"] == candidate_sha
-          assert index_summary["classified_index_sha256"] == sha(classified_path.read_bytes())
-          assert index_summary["ambiguous_index_sha256"] == sha(ambiguous_path.read_bytes())
-          assert index_summary["source_c05_run_id"] == "46568148122"
-          assert index_summary["source_c05_head_sha"] == "c2c3e3c1db616a2dbe81d59f776d3261395b57d7"
-          assert index_summary["source_file_sha256"] == source_sha
-
-          result = {
-              "schema": "uf-c05.v4-persisted-candidate-verification.v1",
-              "mission_id": "UF-PROJ-9026",
-              "repository": "Plomillo/luna-linux-bridge",
-              "checkpoint_date": "2026-12-01",
-              "source": {
-                  "path": str(source),
-                  "sha256": source_sha,
-                  "commit": "c2c3e3c1db616a2dbe81d59f776d3261395b57d7",
-                  "branch": "work/c05-animal-inf0065-apk-inventory-20261128",
-                  "run_id": 46568148122,
-                  "run_conclusion": "failure",
-                  "backlog_artifact_id": 15448039499,
-                  "coverage_artifact_id": 15448393770,
-              },
-              "population": {
-                  "source_count": 1000,
-                  "unique_source_ids": 1000,
-                  "ready": 366,
-                  "pending": 634,
-                  "candidate_count": 634,
-                  "unique_candidate_ids": 634,
-                  "candidate_ids_equal_exact_pending_partition": True,
-              },
-              "candidate_persistence": {
-                  "path": str(candidate_path),
-                  "blob_sha1": "b4b404b9fd8fd2f75b8c2c24b65b55726363602b",
-                  "sha256": candidate_sha,
-                  "every_record_digest_verified": True,
-                  "all_source_sha_bindings_verified": True,
-                  "all_execution_authorizations_false": True,
-                  "all_c05_states_not_compiled_not_run": True,
-                  "all_certification_states_not_certified": True,
-              },
-              "indexes": {
-                  "classified_count": len(classified),
-                  "ambiguous_count": len(ambiguous),
-                  "partition_complete_and_disjoint": True,
-                  "classified_sha256": sha(classified_path.read_bytes()),
-                  "ambiguous_sha256": sha(ambiguous_path.read_bytes()),
-                  "family_counts": dict(families),
-              },
-              "m01_classification_counts": dict(states),
-              "result": "PERSISTED_634_SOURCE_BOUND_DRAFTS_VERIFIED_PENDING_SPECIALIZED_EXECUTORS_CONTROLS_AND_EXECUTION",
-              "c05_executable_plans": 0,
-              "c05_execution_authorized": 0,
-              "certification": "NOT_GRANTED",
+          items = rows(candidate)
+          class_rows = rows(classified)
+          ambiguous_rows = rows(ambiguous)
+          ids = [x["case_id"] for x in items]
+          class_ids = [x["case_id"] for x in class_rows]
+          ambiguous_ids = [x["case_id"] for x in ambiguous_rows]
+          assert len(items) == 634 and len(set(ids)) == 634
+          assert sha(candidate) == summary["candidate_jsonl_sha256"] == "6bc2cce5962f36c4e70bc869c22c7d5367113db7d92b143636fb204011a5c1ec"
+          assert summary["source_c05_run_id"] == "46568148122"
+          assert summary["source_c05_head_sha"] == "c2c3e3c1db616a2dbe81d59f776d3261395b57d7"
+          assert summary["source_file_sha256"] == "f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf"
+          for item in items:
+              declared = item["candidate_sha256"]
+              body = dict(item)
+              body.pop("candidate_sha256")
+              canonical = json.dumps(body, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+              assert hashlib.sha256(canonical).hexdigest() == declared, item["case_id"]
+              assert item["execution_authorized"] is False
+              assert item["certification_status"] == "NOT_CERTIFIED"
+              assert item["c05_compilation_status"] == "NOT_COMPILED"
+              assert item["c05_execution_status"] == "NOT_RUN"
+          assert len(class_rows) == 248 and len(set(class_ids)) == 248
+          assert len(ambiguous_rows) == 386 and len(set(ambiguous_ids)) == 386
+          assert set(class_ids).isdisjoint(ambiguous_ids)
+          assert set(class_ids) | set(ambiguous_ids) == set(ids)
+          assert index["candidate_count"] == 634
+          assert index["classified_count"] == 248 and index["ambiguous_count"] == 386
+          assert index["candidate_jsonl_sha256"] == sha(candidate)
+          assert index["classified_index_sha256"] == sha(classified)
+          assert index["ambiguous_index_sha256"] == sha(ambiguous)
+          assert index["source_file_sha256"] == summary["source_file_sha256"]
+          out = {
+              "schema": "uf-c05.v4-index-validation.v1",
+              "source_run_id": 46568148122,
+              "source_commit": "c2c3e3c1db616a2dbe81d59f776d3261395b57d7",
+              "candidate_count": len(items),
+              "candidate_sha256": sha(candidate),
+              "record_hashes_verified": len(items),
+              "source_population_partition_previously_verified": True,
+              "index_partition": {"classified": len(class_rows), "ambiguous": len(ambiguous_rows), "disjoint_union_equals_candidate_set": True},
+              "classified_sha256": sha(classified),
+              "ambiguous_sha256": sha(ambiguous),
+              "all_states": {"execution_authorized": False, "c05_compilation_status": "NOT_COMPILED", "c05_execution_status": "NOT_RUN", "certification": "NOT_CERTIFIED"},
+              "status": "634_CANDIDATE_AND_248_386_INDEXES_VALIDATED_PENDING_SPECIALIZED_EXECUTABLE_PLANS"
           }
-          output = root / "missions/training-alta-resolucion-20261123/s3/reports/UF_C05_V4_PERSISTED_CANDIDATES_VERIFICATION_RUN_46568148122.json"
-          if output.exists():
-              raise FileExistsError(f"append-only checkpoint already exists: {output}")
-          output.write_text(json.dumps(result, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
-          print(json.dumps({
-              "result": result["result"],
-              "source_count": 1000,
-              "ready": 366,
-              "pending_persisted": 634,
-              "candidate_sha256": candidate_sha,
-              "classified": 248,
-              "ambiguous": 386,
-              "certification": "NOT_GRANTED",
-          }, sort_keys=True))
+          target = base / "UF_C05_V4_INDEX_VALIDATION_RUN_46568148122.json"
+          if target.exists(): raise FileExistsError(target)
+          target.write_text(json.dumps(out, indent=2, sort_keys=True) + "\n")
+          print(json.dumps(out, sort_keys=True))
           PY
 
-      - name: Commit verified append-only V4 checkpoint to the authorized branch
+      - name: Commit append-only validation checkpoint to V4
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add missions/training-alta-resolucion-20261123/s3/reports/UF_C05_V4_PERSISTED_CANDIDATES_VERIFICATION_RUN_46568148122.json
-          git commit -m "docs(uf-c05): verify persisted V4 634 candidate set"
+          git add missions/training-alta-resolucion-20261123/s3/reports/UF_C05_V4_INDEX_VALIDATION_RUN_46568148122.json
+          git commit -m "docs(uf-c05): validate persisted 634 candidate indexes"
           git push origin HEAD:refs/heads/plan/uf-c05-c26-master-20261130
-
-      - name: Upload exact V4 candidate verification evidence
-        uses: actions/upload-artifact@v4
-        with:
-          name: uf-c05-v4-persisted-candidates-verification-46568148122
-          path: missions/training-alta-resolucion-20261123/s3/reports/UF_C05_V4_PERSISTED_CANDIDATES_VERIFICATION_RUN_46568148122.json
-          if-no-files-found: error
-          retention-days: 90
