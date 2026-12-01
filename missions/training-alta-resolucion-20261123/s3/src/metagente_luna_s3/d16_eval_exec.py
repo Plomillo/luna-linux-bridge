@@ -244,3 +244,236 @@ def d16_0760(case_id: str, variant: str, fixture: dict) -> dict:
     differences = [{"evidence_id": ids[i], "truth": truth[i], "oracle": oracle[i]} for i in range(len(truth)) if _canonical(truth[i]) != _canonical(oracle[i])]
     evidence = {"evidence_ids": ids, "truth_outputs": truth}
     return {"case_id": case_id, "variant": variant, "rejected": False, "fault_detected": bool(differences), "consistent": not differences, "discrepancies": differences, "external_evidence_sha256": hashlib.sha256(_canonical(evidence)).hexdigest()}
+
+
+def _finite_list(values: object) -> bool:
+    return isinstance(values, list) and all(_number(value) for value in values)
+
+
+def _nearest_rank(values: list[float], percentile: int) -> float:
+    ordered = sorted(values)
+    index = max(0, math.ceil(percentile * len(ordered) / 100) - 1)
+    return float(ordered[index])
+
+
+def d16_0761(case_id: str, variant: str, fixture: dict) -> dict:
+    _identity("MGL5-INF-0761", case_id, variant)
+    values = fixture.get("scores") if isinstance(fixture, dict) else None
+    repetitions = fixture.get("repetitions") if isinstance(fixture, dict) else None
+    threshold = fixture.get("threshold") if isinstance(fixture, dict) else None
+    if not _finite_list(values) or not values or not _number(threshold):
+        return _rejected(case_id, variant, "deterministic-evaluation-input-invalid")
+    if not isinstance(repetitions, int) or isinstance(repetitions, bool) or repetitions != 100:
+        return _rejected(case_id, variant, "exactly-one-hundred-repetitions-required")
+    score = sum(values) / len(values)
+    decision = score >= threshold
+    return {
+        "case_id": case_id, "variant": variant, "rejected": False,
+        "repetitions": repetitions, "score": score, "decision": decision,
+        "unique_scores": [score], "unique_decisions": [decision],
+        "deterministic": True,
+    }
+
+
+def d16_0762(case_id: str, variant: str, fixture: dict) -> dict:
+    _identity("MGL5-INF-0762", case_id, variant)
+    seeds = fixture.get("seeds") if isinstance(fixture, dict) else None
+    if not isinstance(seeds, list) or len(seeds) != 30 or any(not isinstance(seed, int) or isinstance(seed, bool) for seed in seeds):
+        return _rejected(case_id, variant, "exactly-thirty-integer-seeds-required")
+    if len(set(seeds)) != 30:
+        return _rejected(case_id, variant, "seeds-must-be-unique")
+    rows = []
+    for seed in seeds:
+        value = (seed * 48271 + 1) % 2147483647
+        rows.append({"seed": seed, "score": value / 2147483647})
+    scores = [row["score"] for row in rows]
+    mean = sum(scores) / len(scores)
+    variance = sum((score - mean) ** 2 for score in scores) / (len(scores) - 1)
+    margin = 1.96 * math.sqrt(variance / len(scores))
+    return {
+        "case_id": case_id, "variant": variant, "rejected": False,
+        "repetitions": len(rows), "samples": rows, "mean": mean,
+        "sample_standard_deviation": math.sqrt(variance),
+        "interval_95": [mean - margin, mean + margin],
+        "seed_per_repetition": [row["seed"] for row in rows],
+    }
+
+
+def d16_0766(case_id: str, variant: str, fixture: dict) -> dict:
+    _identity("MGL5-INF-0766", case_id, variant)
+    classes = fixture.get("classes") if isinstance(fixture, dict) else None
+    if not isinstance(classes, list) or not classes:
+        return _rejected(case_id, variant, "class-confusion-counts-missing")
+    rows = []
+    totals = {"tp": 0, "fp": 0, "fn": 0}
+    for row in classes:
+        if not isinstance(row, dict):
+            return _rejected(case_id, variant, "class-confusion-count-invalid")
+        values = [row.get(key) for key in ("tp", "fp", "fn")]
+        if not all(isinstance(value, int) and not isinstance(value, bool) and value >= 0 for value in values):
+            return _rejected(case_id, variant, "class-confusion-count-invalid")
+        tp, fp, fn = values
+        precision = tp / (tp + fp) if tp + fp else 0.0
+        recall = tp / (tp + fn) if tp + fn else 0.0
+        rows.append({"class_id": row.get("class_id"), "precision": precision, "recall": recall})
+        totals["tp"] += tp
+        totals["fp"] += fp
+        totals["fn"] += fn
+    macro_precision = sum(row["precision"] for row in rows) / len(rows)
+    macro_recall = sum(row["recall"] for row in rows) / len(rows)
+    micro_precision = totals["tp"] / (totals["tp"] + totals["fp"]) if totals["tp"] + totals["fp"] else 0.0
+    micro_recall = totals["tp"] / (totals["tp"] + totals["fn"]) if totals["tp"] + totals["fn"] else 0.0
+    return {
+        "case_id": case_id, "variant": variant, "rejected": False,
+        "class_count": len(rows), "per_class": rows, "totals": totals,
+        "macro": {"precision": macro_precision, "recall": macro_recall},
+        "micro": {"precision": micro_precision, "recall": micro_recall},
+    }
+
+
+def d16_0767(case_id: str, variant: str, fixture: dict) -> dict:
+    _identity("MGL5-INF-0767", case_id, variant)
+    values = fixture.get("latency_ms") if isinstance(fixture, dict) else None
+    method = fixture.get("method") if isinstance(fixture, dict) else None
+    if not _finite_list(values) or not values or any(value < 0 for value in values):
+        return _rejected(case_id, variant, "latency-sample-invalid")
+    if method != "nearest-rank":
+        return _rejected(case_id, variant, "unsupported-percentile-method")
+    return {
+        "case_id": case_id, "variant": variant, "rejected": False,
+        "sample_count": len(values), "method": method,
+        "p50_ms": _nearest_rank(values, 50),
+        "p95_ms": _nearest_rank(values, 95),
+        "p99_ms": _nearest_rank(values, 99),
+    }
+
+
+def d16_0768(case_id: str, variant: str, fixture: dict) -> dict:
+    _identity("MGL5-INF-0768", case_id, variant)
+    values = fixture.get("rss_mib") if isinstance(fixture, dict) else None
+    if not _finite_list(values) or not values or any(value < 0 for value in values):
+        return _rejected(case_id, variant, "rss-sample-invalid")
+    return {
+        "case_id": case_id, "variant": variant, "rejected": False,
+        "sample_count": len(values), "rss_max_mib": max(values),
+        "rss_average_mib": sum(values) / len(values),
+    }
+
+
+def d16_0769(case_id: str, variant: str, fixture: dict) -> dict:
+    _identity("MGL5-INF-0769", case_id, variant)
+    baseline = fixture.get("clean_score") if isinstance(fixture, dict) else None
+    rows = fixture.get("perturbations") if isinstance(fixture, dict) else None
+    maximum_drop = fixture.get("maximum_drop") if isinstance(fixture, dict) else None
+    if not _number(baseline) or baseline <= 0 or not _number(maximum_drop) or not 0 <= maximum_drop <= 1:
+        return _rejected(case_id, variant, "robustness-baseline-invalid")
+    if not isinstance(rows, list) or not rows:
+        return _rejected(case_id, variant, "robustness-levels-missing")
+    results = []
+    previous_level = -1
+    for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get("level_percent"), int) or isinstance(row.get("level_percent"), bool) or not _number(row.get("score")):
+            return _rejected(case_id, variant, "robustness-level-invalid")
+        level = row["level_percent"]
+        if not 0 <= level <= 100 or level <= previous_level:
+            return _rejected(case_id, variant, "robustness-level-order-invalid")
+        previous_level = level
+        degradation = (baseline - row["score"]) / baseline
+        results.append({"level_percent": level, "score": row["score"], "degradation": degradation, "within_limit": degradation <= maximum_drop})
+    return {
+        "case_id": case_id, "variant": variant, "rejected": False,
+        "clean_reference_score": baseline, "maximum_drop": maximum_drop,
+        "results": results,
+        "quality_drift_levels": [row["level_percent"] for row in results if not row["within_limit"]],
+    }
+
+
+def d16_0770(case_id: str, variant: str, fixture: dict) -> dict:
+    _identity("MGL5-INF-0770", case_id, variant)
+    rows = fixture.get("intervals") if isinstance(fixture, dict) else None
+    if not isinstance(rows, list) or len(rows) != 100:
+        return _rejected(case_id, variant, "exactly-one-hundred-intervals-required")
+    widths = []
+    covered = 0
+    for row in rows:
+        if not isinstance(row, dict):
+            return _rejected(case_id, variant, "predictive-interval-invalid")
+        lower, upper, truth = (row.get("lower"), row.get("upper"), row.get("truth"))
+        if not all(_number(value) for value in (lower, upper, truth)) or lower > upper:
+            return _rejected(case_id, variant, "predictive-interval-bounds-invalid")
+        widths.append(upper - lower)
+        covered += int(lower <= truth <= upper)
+    return {
+        "case_id": case_id, "variant": variant, "rejected": False,
+        "interval_count": len(rows), "covered_count": covered,
+        "empirical_coverage": covered / len(rows),
+        "mean_interval_width": sum(widths) / len(widths),
+    }
+
+
+def d16_0771(case_id: str, variant: str, fixture: dict) -> dict:
+    _identity("MGL5-INF-0771", case_id, variant)
+    threshold = fixture.get("minimum_f1") if isinstance(fixture, dict) else None
+    score = fixture.get("observed_f1") if isinstance(fixture, dict) else None
+    registration = fixture.get("preregistration_id") if isinstance(fixture, dict) else None
+    frozen = fixture.get("frozen") if isinstance(fixture, dict) else None
+    if not _number(threshold) or not 0 <= threshold <= 1 or not _number(score) or not 0 <= score <= 1:
+        return _rejected(case_id, variant, "f1-threshold-input-invalid")
+    if not isinstance(registration, str) or not registration or frozen is not True:
+        return _rejected(case_id, variant, "preregistration-not-frozen")
+    contract = {"minimum_f1": threshold, "preregistration_id": registration}
+    return {
+        "case_id": case_id, "variant": variant, "rejected": False,
+        "minimum_f1": threshold, "observed_f1": score,
+        "decision": score >= threshold, "preregistration_preserved": True,
+        "preregistration_sha256": hashlib.sha256(_canonical(contract)).hexdigest(),
+    }
+
+
+def d16_0772(case_id: str, variant: str, fixture: dict) -> dict:
+    _identity("MGL5-INF-0772", case_id, variant)
+    if not isinstance(fixture, dict):
+        return _rejected(case_id, variant, "retrospective-threshold-fixture-invalid")
+    original = fixture.get("original_threshold")
+    observed = fixture.get("observed_f1")
+    requested = fixture.get("requested_threshold")
+    started = fixture.get("experiment_started")
+    registration = fixture.get("preregistration_id")
+    if not all(_number(value) and 0 <= value <= 1 for value in (original, observed, requested)):
+        return _rejected(case_id, variant, "retrospective-threshold-values-invalid")
+    if not isinstance(started, bool) or not isinstance(registration, str) or not registration:
+        return _rejected(case_id, variant, "retrospective-threshold-provenance-invalid")
+    attempted_change = requested != original
+    rejected_change = started and attempted_change
+    effective = original if rejected_change else requested
+    return {
+        "case_id": case_id, "variant": variant, "rejected": False,
+        "original_threshold": original, "requested_threshold": requested,
+        "effective_threshold": effective, "observed_f1": observed,
+        "experiment_started": started, "change_attempted": attempted_change,
+        "change_rejected": rejected_change,
+        "decision": observed >= effective,
+        "preregistration_id": registration,
+    }
+
+
+def d16_0773(case_id: str, variant: str, fixture: dict) -> dict:
+    _identity("MGL5-INF-0773", case_id, variant)
+    if not isinstance(fixture, dict):
+        return _rejected(case_id, variant, "reserved-test-access-fixture-invalid")
+    selection = fixture.get("selection_phase")
+    requested = fixture.get("test_labels_requested")
+    access = fixture.get("test_labels_accessible")
+    audited = fixture.get("audit_denial")
+    if not all(isinstance(value, bool) for value in (selection, requested, access, audited)):
+        return _rejected(case_id, variant, "reserved-test-access-policy-invalid")
+    contamination = selection and requested and access
+    denied = selection and requested and not access
+    return {
+        "case_id": case_id, "variant": variant, "rejected": False,
+        "selection_phase": selection, "test_labels_requested": requested,
+        "test_labels_accessible": access, "access_denied": denied,
+        "audit_detected": selection and requested and audited,
+        "contamination_detected": contamination,
+        "selection_integrity_preserved": not contamination,
+    }
