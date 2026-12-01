@@ -42,9 +42,10 @@ from metagente_luna_s4.d09_ml_batch import FIXTURES as D09_FIXTURES
 from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
 from metagente_luna_s4.d15_meta_batch import CASES as D15_CASES
 from metagente_luna_s4.d16_eval_batch import CASES as D16_CASES
+from metagente_luna_s4.d16_eval_continuation_batch import CASES as D16_CONTINUATION
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D15_CASES + D16_CASES
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION
 
 
 CONTROLS: dict[str, dict] = {}
@@ -1143,6 +1144,27 @@ def _apk_signature_control_status(observed: dict) -> str | None:
     _add("MGL5-INF-0759", "boundary", "d16_eval_0759", {"case_id":"MGL5-INF-0759","variant":"boundary","fixture":{"case_ids":["R1"],"candidate_outputs":[{}],"reference_outputs":[{}]}}, "d16-0759-single-output-reference-match")
     _add("MGL5-INF-0760", "negative", "d16_eval_0760", {"case_id":"MGL5-INF-0760","variant":"negative","fixture":{"external_evidence_available":False,"evidence_ids":["E1"],"truth_outputs":[1],"oracle_outputs":[2]}}, "d16-0760-missing-evidence-fails-closed")
     _add("MGL5-INF-0760", "boundary", "d16_eval_0760", {"case_id":"MGL5-INF-0760","variant":"boundary","fixture":{"external_evidence_available":True,"evidence_ids":["E1"],"truth_outputs":[1],"oracle_outputs":[1]}}, "d16-0760-consistent-oracle-confirmed")
+
+    _add("MGL5-INF-0761", "negative", "d16_eval_0761", {"case_id": "MGL5-INF-0761", "variant": "negative", "fixture": {"scores": [0.8, 0.9], "threshold": 0.85, "repetitions": 99}}, "d16-0761-wrong-repetition-count-rejected")
+    _add("MGL5-INF-0761", "boundary", "d16_eval_0761", {"case_id": "MGL5-INF-0761", "variant": "boundary", "fixture": {"scores": [0.9], "threshold": 0.9, "repetitions": 100}}, "d16-0761-one-hundred-identical-runs")
+    _add("MGL5-INF-0762", "negative", "d16_eval_0762", {"case_id": "MGL5-INF-0762", "variant": "negative", "fixture": {"seeds": list(range(29))}}, "d16-0762-twenty-nine-seeds-rejected")
+    _add("MGL5-INF-0762", "boundary", "d16_eval_0762", {"case_id": "MGL5-INF-0762", "variant": "boundary", "fixture": {"seeds": list(range(-15, 15))}}, "d16-0762-thirty-distinct-seeds-reported")
+    _add("MGL5-INF-0766", "negative", "d16_eval_0766", {"case_id": "MGL5-INF-0766", "variant": "negative", "fixture": {"classes": [{"class_id": "bad", "tp": -1, "fp": 0, "fn": 0}]}}, "d16-0766-negative-confusion-count-rejected")
+    _add("MGL5-INF-0766", "boundary", "d16_eval_0766", {"case_id": "MGL5-INF-0766", "variant": "boundary", "fixture": {"classes": [{"class_id": "single", "tp": 1, "fp": 0, "fn": 0}]}}, "d16-0766-single-class-macro-micro-equal")
+    _add("MGL5-INF-0767", "negative", "d16_eval_0767", {"case_id": "MGL5-INF-0767", "variant": "negative", "fixture": {"latency_ms": [1, 2, -1], "method": "nearest-rank"}}, "d16-0767-negative-latency-rejected")
+    _add("MGL5-INF-0767", "boundary", "d16_eval_0767", {"case_id": "MGL5-INF-0767", "variant": "boundary", "fixture": {"latency_ms": [0.5], "method": "nearest-rank"}}, "d16-0767-single-sample-percentiles")
+    _add("MGL5-INF-0768", "negative", "d16_eval_0768", {"case_id": "MGL5-INF-0768", "variant": "negative", "fixture": {"rss_mib": [64, -1]}}, "d16-0768-negative-rss-rejected")
+    _add("MGL5-INF-0768", "boundary", "d16_eval_0768", {"case_id": "MGL5-INF-0768", "variant": "boundary", "fixture": {"rss_mib": [64]}}, "d16-0768-single-sample-peak-equals-average")
+    _add("MGL5-INF-0769", "negative", "d16_eval_0769", {"case_id": "MGL5-INF-0769", "variant": "negative", "fixture": {"maximum_drop": 0.2, "perturbations": [{"level_percent": 1, "score": 0.99}]}}, "d16-0769-missing-clean-baseline-rejected")
+    _add("MGL5-INF-0769", "boundary", "d16_eval_0769", {"case_id": "MGL5-INF-0769", "variant": "boundary", "fixture": {"clean_score": 1.0, "maximum_drop": 0.2, "perturbations": [{"level_percent": 10, "score": 0.8}]}}, "d16-0769-exact-degradation-limit")
+    _add("MGL5-INF-0770", "negative", "d16_eval_0770", {"case_id": "MGL5-INF-0770", "variant": "negative", "fixture": {"intervals": [{"lower": 2, "upper": 1, "truth": 1}] * 100}}, "d16-0770-inverted-interval-rejected")
+    _add("MGL5-INF-0770", "boundary", "d16_eval_0770", {"case_id": "MGL5-INF-0770", "variant": "boundary", "fixture": {"intervals": [{"lower": 0.5, "upper": 0.5, "truth": 0.5}] * 100}}, "d16-0770-one-hundred-zero-width-intervals")
+    _add("MGL5-INF-0771", "negative", "d16_eval_0771", {"case_id": "MGL5-INF-0771", "variant": "negative", "fixture": {"minimum_f1": 0.9, "observed_f1": 0.87, "preregistration_id": "D16-PREREG-0771", "frozen": False}}, "d16-0771-unfrozen-preregistration-rejected")
+    _add("MGL5-INF-0771", "boundary", "d16_eval_0771", {"case_id": "MGL5-INF-0771", "variant": "boundary", "fixture": {"minimum_f1": 0.9, "observed_f1": 0.9, "preregistration_id": "D16-PREREG-0771-B", "frozen": True}}, "d16-0771-threshold-equality-accepted")
+    _add("MGL5-INF-0772", "negative", "d16_eval_0772", {"case_id": "MGL5-INF-0772", "variant": "negative", "fixture": {"original_threshold": 0.9, "observed_f1": 0.87, "requested_threshold": 0.85, "experiment_started": True, "preregistration_id": "D16-PREREG-0772"}}, "d16-0772-retrospective-change-rejected")
+    _add("MGL5-INF-0772", "boundary", "d16_eval_0772", {"case_id": "MGL5-INF-0772", "variant": "boundary", "fixture": {"original_threshold": 0.9, "observed_f1": 0.9, "requested_threshold": 0.9, "experiment_started": True, "preregistration_id": "D16-PREREG-0772-B"}}, "d16-0772-unchanged-preregistered-threshold")
+    _add("MGL5-INF-0773", "negative", "d16_eval_0773", {"case_id": "MGL5-INF-0773", "variant": "negative", "fixture": {"selection_phase": True, "test_labels_requested": True, "test_labels_accessible": True, "audit_denial": False}}, "d16-0773-test-label-contamination-detected")
+    _add("MGL5-INF-0773", "boundary", "d16_eval_0773", {"case_id": "MGL5-INF-0773", "variant": "boundary", "fixture": {"selection_phase": False, "test_labels_requested": True, "test_labels_accessible": True, "audit_denial": False}}, "d16-0773-post-selection-label-access")
 
 
 def accepts(expect: str, observed: dict, status: str) -> bool:
@@ -2262,6 +2284,26 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "d16-0759-single-output-reference-match": return control_completed and observed.get("rejected") is False and observed.get("match") is True and observed.get("differences") == []
     if expect == "d16-0760-missing-evidence-fails-closed": return control_completed and observed.get("rejected") is True and observed.get("reason") == "external-evidence-required"
     if expect == "d16-0760-consistent-oracle-confirmed": return control_completed and observed.get("rejected") is False and observed.get("consistent") is True and observed.get("fault_detected") is False
+    if expect == "d16-0761-wrong-repetition-count-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "exactly-one-hundred-repetitions-required"
+    if expect == "d16-0761-one-hundred-identical-runs": return control_completed and observed.get("rejected") is False and observed.get("repetitions") == 100 and observed.get("deterministic") is True and observed.get("unique_scores") == [0.9]
+    if expect == "d16-0762-twenty-nine-seeds-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "exactly-thirty-integer-seeds-required"
+    if expect == "d16-0762-thirty-distinct-seeds-reported": return control_completed and observed.get("rejected") is False and observed.get("repetitions") == 30 and observed.get("seed_per_repetition") == list(range(-15, 15)) and len(observed.get("interval_95", [])) == 2
+    if expect == "d16-0766-negative-confusion-count-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "class-confusion-count-invalid"
+    if expect == "d16-0766-single-class-macro-micro-equal": return control_completed and observed.get("rejected") is False and observed.get("macro") == observed.get("micro") and observed.get("macro") == {"precision": 1.0, "recall": 1.0}
+    if expect == "d16-0767-negative-latency-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "latency-sample-invalid"
+    if expect == "d16-0767-single-sample-percentiles": return control_completed and observed.get("rejected") is False and observed.get("p50_ms") == observed.get("p95_ms") == observed.get("p99_ms") == 0.5
+    if expect == "d16-0768-negative-rss-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "rss-sample-invalid"
+    if expect == "d16-0768-single-sample-peak-equals-average": return control_completed and observed.get("rejected") is False and observed.get("rss_max_mib") == observed.get("rss_average_mib") == 64
+    if expect == "d16-0769-missing-clean-baseline-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "robustness-baseline-invalid"
+    if expect == "d16-0769-exact-degradation-limit": return control_completed and observed.get("rejected") is False and observed.get("results") == [{"level_percent": 10, "score": 0.8, "degradation": 0.19999999999999996, "within_limit": True}]
+    if expect == "d16-0770-inverted-interval-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "predictive-interval-bounds-invalid"
+    if expect == "d16-0770-one-hundred-zero-width-intervals": return control_completed and observed.get("rejected") is False and observed.get("interval_count") == 100 and observed.get("empirical_coverage") == 1.0 and observed.get("mean_interval_width") == 0.0
+    if expect == "d16-0771-unfrozen-preregistration-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "preregistration-not-frozen"
+    if expect == "d16-0771-threshold-equality-accepted": return control_completed and observed.get("rejected") is False and observed.get("decision") is True and observed.get("preregistration_preserved") is True
+    if expect == "d16-0772-retrospective-change-rejected": return control_completed and observed.get("rejected") is False and observed.get("change_attempted") is True and observed.get("change_rejected") is True and observed.get("effective_threshold") == 0.9
+    if expect == "d16-0772-unchanged-preregistered-threshold": return control_completed and observed.get("rejected") is False and observed.get("change_attempted") is False and observed.get("change_rejected") is False and observed.get("effective_threshold") == 0.9
+    if expect == "d16-0773-test-label-contamination-detected": return control_completed and observed.get("rejected") is False and observed.get("contamination_detected") is True and observed.get("selection_integrity_preserved") is False
+    if expect == "d16-0773-post-selection-label-access": return control_completed and observed.get("rejected") is False and observed.get("test_labels_accessible") is True and observed.get("contamination_detected") is False
     return False
 
 
