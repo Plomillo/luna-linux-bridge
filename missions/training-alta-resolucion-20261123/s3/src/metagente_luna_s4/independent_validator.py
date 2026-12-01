@@ -2977,10 +2977,14 @@ def _independent_d12_watchdog_control_accepts(expect: str, observed: dict) -> bo
         )
     if number == 584:
         suspected = variant == "boundary"
+        age_ms = artifact.get("heartbeat_age_ms", 1e9)
+        age_valid = age_ms > 8.0 if suspected else age_ms <= 8.0
         return (
             artifact.get("worker_suspected") is suspected
             and artifact.get("timeout_ms") == 8.0
-            and (artifact.get("heartbeat_age_ms", 1e9) > 8.0 if suspected else artifact.get("heartbeat_age_ms", 1e9) <= 8.0)
+            and artifact.get("heartbeat_count", 0) > 0
+            and age_valid
+            and artifact.get("worker_thread_joined") is True
         )
     if number == 585:
         stalled = variant == "boundary"
