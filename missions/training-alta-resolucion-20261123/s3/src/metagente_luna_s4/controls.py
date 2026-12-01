@@ -900,8 +900,6 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     # NORMAL-case oracle verdict. FAIL means the executor ran and the normal
     # oracle rejected this control input; the observed control may still pass.
     control_completed = status in {"EXECUTED", "FAIL"}
-    if not control_completed or not isinstance(observed, dict):
-        return False
     # Explicit D01 controls for JSON duplicate keys, canonical equality and
     # XML expanded names. These predicates adjudicate the observed semantics,
     # not the NORMAL oracle's verdict.
@@ -1331,6 +1329,8 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
             and isinstance(observed.get("blocker_code"), str)
             and bool(observed["blocker_code"])
         )
+    if not control_completed or not isinstance(observed, dict):
+        return False
     if expect == "different-text":
         return control_completed and observed["recovered"] not in {"Luna-2026", "computación, información, ñandú"}
     if expect == "empty-roundtrip":
