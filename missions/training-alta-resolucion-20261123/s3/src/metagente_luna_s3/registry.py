@@ -61,6 +61,8 @@ from metagente_luna_s3 import (
     d12_resilience_oracle,
     d12_recovery_exec,
     d12_recovery_oracle,
+    d12_watchdog_exec,
+    d12_watchdog_oracle,
     format_exec,
     format_oracle,
     more_exec,
@@ -931,6 +933,29 @@ REGISTRY["d12_recovery"] = _cap(
 EXECUTORS["d12_recovery"] = d12_recovery_exec.d12_recovery_probe
 ORACLES["d12_recovery_independent"] = d12_recovery_oracle.d12_recovery_oracle
 ORACLES["d12_recovery"] = d12_recovery_oracle.d12_recovery_oracle
+
+
+_D12_WATCHDOG_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-058[1-9]$|^MGL5-INF-0590$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "required": ["seed"],
+            "properties": {"seed": {"type": "integer", "minimum": 581, "maximum": 590}},
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d12_watchdog"] = _cap(
+    "d12_watchdog", "d12_watchdog_independent", _D12_WATCHDOG_SCHEMA
+)
+EXECUTORS["d12_watchdog"] = d12_watchdog_exec.d12_watchdog_probe
+ORACLES["d12_watchdog_independent"] = d12_watchdog_oracle.d12_watchdog_oracle
+ORACLES["d12_watchdog"] = d12_watchdog_oracle.d12_watchdog_oracle
 
 
 _D06_HTTP_SCHEMA = {
