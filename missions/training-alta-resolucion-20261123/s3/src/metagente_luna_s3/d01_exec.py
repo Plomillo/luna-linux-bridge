@@ -80,28 +80,74 @@ def float_bits(value: float, kind: str) -> dict:
     return {"bits_hex": "0x" + raw.hex()}
 
 
-def nan_policy() -> dict:
-    value = float("nan")
-    print("nan")
-    return {"is_nan": math.isnan(value), "equals_itself": bool(value == value), "ordinary": False}  # noqa: PLR0124
-
-
-def inf_policy() -> dict:
-    positive, negative = math.inf, -math.inf
-    print("inf -inf")
+def nan_policy(value_kind: str) -> dict:
+    values = {"nan": float("nan"), "negative-nan": float("-nan"), "finite": 1.0}
+    if value_kind not in values:
+        raise ValueError("unsupported NaN fixture")
+    value = values[value_kind]
+    try:
+        serialized = json.dumps({"value": value}, allow_nan=False, sort_keys=True)
+    except ValueError:
+        serialized = None
+        serialization_rejected = True
+    else:
+        serialization_rejected = False
+    print("nan" if math.isnan(value) else value)
     return {
-        "positive_sign": math.copysign(1.0, positive) > 0,
-        "negative_sign": math.copysign(1.0, negative) < 0,
-        "output_format": "Python float, printed as inf and -inf",
+        "is_nan": math.isnan(value),
+        "equals_itself": bool(value == value),
+        "ordinary": math.isfinite(value),
+        "sign_negative": math.copysign(1.0, value) < 0,
+        "serialization_rejected": serialization_rejected,
+        "serialized": serialized,
     }
 
 
-def subnormal_f32() -> dict:
-    value = struct.unpack(">f", bytes.fromhex("00000001"))[0]
+
+def inf_policy(value_kind: str) -> dict:
+    values = {
+        "both": (math.inf, -math.inf),
+        "positive": (math.inf, 0.0),
+        "negative": (0.0, -math.inf),
+        "finite": (1.0, -1.0),
+    }
+    if value_kind not in values:
+        raise ValueError("unsupported infinity fixture")
+    positive, negative = values[value_kind]
+    output_format = f"{positive!r} {negative!r}"
+    print(output_format)
+    return {
+        "positive_sign": math.copysign(1.0, positive) > 0,
+        "negative_sign": math.copysign(1.0, negative) < 0,
+        "positive_is_infinite": math.isinf(positive),
+        "negative_is_infinite": math.isinf(negative),
+        "output_format": output_format,
+    }
+
+
+
+def subnormal_f32(value_kind: str) -> dict:
+    encodings = {
+        "smallest-subnormal": "00000001",
+        "zero": "00000000",
+        "smallest-normal": "00800000",
+    }
+    if value_kind not in encodings:
+        raise ValueError("unsupported float32 fixture")
+    raw = bytes.fromhex(encodings[value_kind])
+    value = struct.unpack(">f", raw)[0]
     bits = struct.pack(">f", value).hex()
     widened = struct.pack(">d", float(value)).hex()
+    raw_bits = int(bits, 16)
+    is_subnormal = (raw_bits & 0x7F800000) == 0 and (raw_bits & 0x007FFFFF) != 0
     print(bits)
-    return {"is_subnormal": bits == "00000001", "float32_bits_hex": bits, "float64_bits_hex": widened, "precision_loss_on_widening": False}
+    return {
+        "is_subnormal": is_subnormal,
+        "float32_bits_hex": bits,
+        "float64_bits_hex": widened,
+        "precision_loss_on_widening": float(value) != value,
+    }
+
 
 
 def nfc_compare(decomposed: str, composed: str) -> dict:
