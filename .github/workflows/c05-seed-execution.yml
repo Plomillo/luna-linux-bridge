@@ -650,6 +650,7 @@ jobs:
         env:
           RUN_ID: ${{ github.run_id }}
           COMMIT_SHA: ${{ github.sha }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
           PYTHONPATH: ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
         run: |
           set -Eeuo pipefail
