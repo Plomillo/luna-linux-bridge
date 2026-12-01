@@ -5,7 +5,6 @@ from metagente_luna_s4.d10_git_batch import CASES
 from metagente_luna_s4.independent_validator import _independent_control_accepts
 from metagente_luna_s4.runner import execute
 
-
 STABLE_FIELDS = {
     "MGL5-INF-0481": ("base_oid", "approval_present", "push_exit_code", "remote_oid_after", "remote_unchanged"),
     "MGL5-INF-0482": ("pr_number", "base", "base_sha", "head", "head_sha", "changed_paths", "metadata_sha256"),
