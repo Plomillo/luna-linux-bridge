@@ -522,7 +522,7 @@ def run(capability_id: str, arguments: dict) -> dict:
     return EXECUTORS[capability_id](**arguments)
 
 # D14 adaptive-selector tranche INF-0651–0660: typed schema + independent oracle pairs.
-_D14_SCHEMA = {"type": "object", "required": ["case_id", "variant", "fixture"], "properties": {"case_id": {"type": "string", "enum": [f"MGL5-INF-{n:04d}" for n in range(651, 671)]}, "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]}, "fixture": {"type": "object"}}, "additionalProperties": False}
+_D14_SCHEMA = {"type": "object", "required": ["case_id", "variant", "fixture"], "properties": {"case_id": {"type": "string", "enum": [f"MGL5-INF-{n:04d}" for n in range(651, 661)]}, "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]}, "fixture": {"type": "object"}}, "additionalProperties": False}
 for _d14_n in range(651, 661):
     _d14_id = f"d14_{_d14_n:04d}"
     _d14_oracle_id = f"d14_oracle_{_d14_n:04d}"
