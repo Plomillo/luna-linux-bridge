@@ -610,8 +610,15 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
 
 
         elif case_id == "MGL5-INF-0467":
-            from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-            from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat, PublicFormat
+            from cryptography.hazmat.primitives.asymmetric.ed25519 import (
+                Ed25519PrivateKey,
+            )
+            from cryptography.hazmat.primitives.serialization import (
+                Encoding,
+                NoEncryption,
+                PrivateFormat,
+                PublicFormat,
+            )
 
             name, email = ("A", "x@x.invalid") if variant == "boundary" else ("C05 Signer", "c05-signer@example.invalid")
             configure(name, email)
