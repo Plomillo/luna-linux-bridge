@@ -2065,6 +2065,12 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "euler-equal-step-boundary": return control_completed and abs(observed.get("fine_error", 0) - observed.get("coarse_error", 0)) < 1e-12
     if expect == "rk4-step-out-of-range-rejected": return control_completed and observed.get("rejected") is True
     if expect == "rk4-single-step-boundary": return control_completed and observed.get("rejected") is not True and observed.get("step") == 1.0
+    if expect == "depth-limit-invalid-rejected": return control_completed and observed.get("rejected") is True and observed.get("status") == "REJECTED_INVALID_LIMIT"
+    if expect == "depth-limit-boundary-processed": return control_completed and observed.get("processed") is True and observed.get("observed_depth") == 16 and observed.get("limit_handled") is False
+    if expect == "fibonacci-negative-n-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "n-out-of-range"
+    if expect == "fibonacci-zero-boundary": return control_completed and observed.get("naive_value") == 0 and observed.get("memoized_value") == 0 and observed.get("naive_calls") == 1
+    if expect == "knapsack-negative-weight-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "invalid-knapsack-input"
+    if expect == "knapsack-zero-capacity-boundary": return control_completed and observed.get("rejected") is False and observed.get("capacity") == 0 and observed.get("optimal_value") == 0
     return False
 
 
