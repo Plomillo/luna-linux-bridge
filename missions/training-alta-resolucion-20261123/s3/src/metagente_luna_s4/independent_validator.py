@@ -626,6 +626,35 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     if expect == "d15-0709-one-component-valid": return completed and observed.get("rejected") is False and observed.get("selected", [{}])[0].get("component_count") == 1
     if expect == "d15-0710-invalid-metric-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "invalid-objective-metrics"
     if expect == "d15-0710-single-point-valid": return completed and observed.get("rejected") is False and observed.get("pareto_frontier") == [{"candidate_id": "only", "cost": 0, "precision": 0}]
+
+    if expect == "d15-0711-zero-seed-valid": return completed and observed.get("rejected") is False and observed.get("seed") == 0
+    if expect == "d15-0711-empty-spec-valid": return completed and observed.get("rejected") is False and len(observed.get("candidates", [])) == 3
+    if expect == "d15-0712-missing-parameter-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "missing-template-parameter"
+    if expect == "d15-0712-no-parameter-template-valid": return completed and observed.get("rejected") is False and observed.get("rendered") == {"tier": "stable"}
+    if expect == "d15-0713-cycle-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "dependency-cycle"
+    if expect == "d15-0713-single-edge-compatible": return completed and observed.get("rejected") is False and observed.get("topological_order") == ["a", "b"]
+    if expect == "d15-0714-type-mismatch-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "incompatible-interface"
+    if expect == "d15-0714-matching-type-valid": return completed and observed.get("rejected") is False and observed.get("topological_order") == ["a", "b"]
+    if expect == "d15-0715-empty-model-rejected": return completed and observed.get("rejected") is True
+    if expect == "d15-0715-single-required-minimum": return completed and observed.get("rejected") is False and observed.get("selected") == ["only"]
+    if expect == "d15-0716-empty-candidates-rejected": return completed and observed.get("rejected") is True
+    if expect == "d15-0716-single-unique-candidate": return completed and observed.get("rejected") is False and observed.get("duplicate_groups") == []
+    if expect == "d15-0717-insufficient-structures": return completed and observed.get("rejected") is True
+    if expect == "d15-0717-identical-structure-zero-distance": return completed and observed.get("rejected") is False and observed.get("mean_distance") == 0
+    if expect == "d15-0718-empty-constraints-rejected": return completed and observed.get("rejected") is True
+    if expect == "d15-0718-equal-bound-sat": return completed and observed.get("rejected") is False and observed.get("status") == "SAT"
+    if expect == "d15-0719-unsat-rejected": return completed and observed.get("rejected") is False and observed.get("status") == "UNSAT"
+    if expect == "d15-0719-single-unit-sat": return completed and observed.get("rejected") is False and observed.get("status") == "SAT"
+    if expect == "d15-0720-sat-rejected": return completed and observed.get("rejected") is False and observed.get("status") == "SAT"
+    if expect == "d15-0720-minimal-contradiction-unsat": return completed and observed.get("rejected") is False and observed.get("status") == "UNSAT" and observed.get("contradiction_evidence")
+    if expect == "d15-0721-no-defect-no-fix": return completed and observed.get("rejected") is False and observed.get("defect_removed") is False
+    if expect == "d15-0721-single-field-repair": return completed and observed.get("rejected") is False and observed.get("defect_removed") is True
+    if expect == "d15-0722-contradicted-feedback-ignored": return completed and observed.get("rejected") is False and observed.get("feedback_supported") is False and observed.get("unchanged") is True
+    if expect == "d15-0722-supported-feedback-applied": return completed and observed.get("rejected") is False and observed.get("feedback_supported") is True and observed.get("feedback_applied") is True
+    if expect == "d15-0723-unmutated-valid": return completed and observed.get("rejected") is False and observed.get("invalid_candidates_detected") == 0
+    if expect == "d15-0723-mutated-invalid-detected": return completed and observed.get("rejected") is False and observed.get("invalid_candidates_detected") == 1 and observed.get("certifiable") is False
+    if expect == "d15-0724-unknown-operator-empty-ablation": return completed and observed.get("rejected") is False and observed.get("removed_count") == 0
+    if expect == "d15-0724-single-family-removed": return completed and observed.get("rejected") is False and observed.get("removed_families") == ["composite"]
     return False
 
 

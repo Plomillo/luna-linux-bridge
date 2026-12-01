@@ -310,3 +310,179 @@ def d15_0710_oracle(arguments: dict, observed: dict) -> dict:
         and observed.get("metrics_preserved") is True,
         "independent-pareto-frontier-recomputation",
     )
+
+
+def d15_0711_oracle(arguments: dict, observed: dict) -> dict:
+    import json
+    import hashlib
+    if not _identity(arguments, observed, "MGL5-INF-0711"): return _answer(False, "independent-seeded-generation-replay")
+    fixture = arguments.get("fixture", {})
+    digest = hashlib.sha256(json.dumps({"seed": fixture.get("seed"), "spec": fixture.get("spec")}, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    candidates = observed.get("candidates")
+    ok = isinstance(candidates, list) and [x.get("candidate_id") for x in candidates] == ["G1", "G2", "G3"] and all(x.get("seed_digest") == digest for x in candidates) and observed.get("generation_digest") == digest and observed.get("ordered") == ["G1", "G2", "G3"]
+    return _answer(ok, "independent-seeded-generation-replay")
+
+
+def d15_0712_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0712"): return _answer(False, "independent-template-diff")
+    fixture = arguments.get("fixture", {})
+    expected = {}
+    changed = []
+    for key, value in fixture.get("template", {}).items():
+        if isinstance(value, str) and value.startswith("{{") and value.endswith("}}"):
+            name = value[2:-2]
+            if name not in fixture.get("parameters", {}): return _answer(observed.get("rejected") is True, "independent-template-diff")
+            expected[key] = fixture["parameters"][name]
+            changed.append(key)
+        else: expected[key] = value
+    return _answer(observed.get("rejected") is False and observed.get("rendered") == expected and observed.get("changed_fields") == sorted(changed) and set(expected) == set(fixture.get("template", {})), "independent-template-diff")
+
+
+def _independent_compose(fixture: dict) -> dict:
+    modules = fixture.get("modules", [])
+    by_name = {item["name"]: item for item in modules if isinstance(item, dict) and isinstance(item.get("name"), str)}
+    if len(by_name) != len(modules) or len(modules) < 2: return {"ok": False, "reason": "invalid-module"}
+    edges = fixture.get("dependencies", [])
+    for edge in edges:
+        if not isinstance(edge, list) or len(edge) != 2 or edge[0] not in by_name or edge[1] not in by_name: return {"ok": False, "reason": "invalid-dependency"}
+        left, right = by_name[edge[0]], by_name[edge[1]]
+        if not isinstance(left.get("outputs"), dict) or not isinstance(right.get("inputs"), dict): return {"ok": False, "reason": "invalid-interface"}
+        for key, kind in right["inputs"].items():
+            if left["outputs"].get(key) != kind: return {"ok": False, "reason": "incompatible-interface"}
+    graph = {name: [] for name in by_name}
+    degree = {name: 0 for name in by_name}
+    for left, right in edges: graph[left].append(right); degree[right] += 1
+    order = []
+    ready = sorted(name for name, value in degree.items() if value == 0)
+    while ready:
+        node = ready.pop(0); order.append(node)
+        for child in graph[node]:
+            degree[child] -= 1
+            if degree[child] == 0: ready.append(child); ready.sort()
+    if len(order) != len(by_name): return {"ok": False, "reason": "dependency-cycle"}
+    return {"ok": True, "order": order, "names": sorted(by_name)}
+
+
+def d15_0713_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0713"): return _answer(False, "independent-module-interface-and-dag")
+    result = _independent_compose(arguments.get("fixture", {}))
+    return _answer(result["ok"] and observed.get("rejected") is False and observed.get("topological_order") == result["order"] and observed.get("module_names") == result["names"], "independent-module-interface-and-dag")
+
+
+def d15_0714_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0714"): return _answer(False, "independent-incompatible-interface-rejection")
+    result = _independent_compose(arguments.get("fixture", {}))
+    return _answer(not result["ok"] and result.get("reason") == "incompatible-interface" and observed.get("rejected") is True and observed.get("reason") == "incompatible-interface", "independent-incompatible-interface-rejection")
+
+
+def d15_0715_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0715"): return _answer(False, "independent-exhaustive-local-minimality")
+    items = arguments.get("fixture", {}).get("components", [])
+    valid = isinstance(items, list) and bool(items) and all(isinstance(x, dict) and isinstance(x.get("id"), str) and isinstance(x.get("required"), bool) and isinstance(x.get("preserves_constraints"), bool) for x in items)
+    if not valid: return _answer(observed.get("rejected") is True, "independent-exhaustive-local-minimality")
+    expected = [x["id"] for x in items if x["required"] or not x["preserves_constraints"]]
+    # Verify every removed component is optional and independently removable.
+    removed = [x for x in items if x["id"] not in expected]
+    ok = observed.get("rejected") is False and observed.get("selected") == expected and observed.get("removed") == [x["id"] for x in removed] and all(not x["required"] and x["preserves_constraints"] for x in removed) and observed.get("locally_minimal") is True
+    return _answer(ok, "independent-exhaustive-local-minimality")
+
+
+def d15_0716_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0716"): return _answer(False, "independent-set-overlap-analysis")
+    candidates = arguments.get("fixture", {}).get("candidates", [])
+    signatures = [tuple(sorted(x["components"])) for x in candidates if isinstance(x, dict) and isinstance(x.get("components"), list)]
+    groups = {}
+    frequency = {}
+    for i, values in enumerate(signatures):
+        groups.setdefault(values, []).append(i)
+        for name in set(values): frequency[name] = frequency.get(name, 0) + 1
+    duplicates = [x for x in groups.values() if len(x) > 1]
+    ok = observed.get("rejected") is False and observed.get("duplicate_groups") == duplicates and observed.get("component_frequencies") == frequency and observed.get("redundant_components") == sorted(k for k, v in frequency.items() if v > 1)
+    return _answer(ok, "independent-set-overlap-analysis")
+
+
+def d15_0717_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0717"): return _answer(False, "independent-jaccard-structural-distance")
+    rows = arguments.get("fixture", {}).get("structures", [])
+    sets = [{f"N:{n}" for n in x["nodes"]} | {f"E:{a}->{b}" for a, b in x["edges"]} for x in rows]
+    expected = []
+    for i in range(len(sets)):
+        for j in range(i + 1, len(sets)):
+            union = sets[i] | sets[j]
+            expected.append({"left": i, "right": j, "jaccard_distance": len(sets[i] ^ sets[j]) / len(union) if union else 0.0})
+    mean = sum(x["jaccard_distance"] for x in expected) / len(expected) if expected else 0
+    return _answer(observed.get("rejected") is False and observed.get("metric") == "JACCARD_DISTANCE_OVER_NODES_AND_EDGES" and observed.get("distances") == expected and observed.get("mean_distance") == mean, "independent-jaccard-structural-distance")
+
+
+def d15_0718_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0718"): return _answer(False, "independent-constraint-satisfiability")
+    bounds = {}
+    for item in arguments.get("fixture", {}).get("constraints", []):
+        row = bounds.setdefault(item["field"], {"min": float("-inf"), "max": float("inf")})
+        row[item["op"]] = item["value"]
+    conflicts = [{"field": k, **v} for k, v in bounds.items() if v["min"] > v["max"]]
+    return _answer(observed.get("rejected") is False and observed.get("satisfiable") is (not conflicts) and observed.get("status") == ("UNSAT" if conflicts else "SAT") and observed.get("conflict_set") == conflicts, "independent-constraint-satisfiability")
+
+
+def _independent_sat(clauses: list) -> dict:
+    import itertools
+    names = sorted({lit["var"] for clause in clauses for lit in clause})
+    for values in itertools.product((False, True), repeat=len(names)):
+        env = dict(zip(names, values, strict=True))
+        if all(any(env[lit["var"]] == lit["positive"] for lit in clause) for clause in clauses):
+            return {"status": "SAT", "assignment": env}
+    return {"status": "UNSAT", "assignment": None}
+
+
+def d15_0719_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0719"): return _answer(False, "independent-exhaustive-sat-solver")
+    expected = _independent_sat(arguments.get("fixture", {}).get("clauses", []))
+    ok = observed.get("rejected") is False and expected["status"] == "SAT" and observed.get("status") == "SAT" and isinstance(observed.get("assignment"), dict) and all(any(observed["assignment"][lit["var"]] == lit["positive"] for lit in clause) for clause in arguments["fixture"]["clauses"])
+    return _answer(ok, "independent-exhaustive-sat-solver")
+
+
+def d15_0720_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0720"): return _answer(False, "independent-exhaustive-unsat-proof")
+    clauses = arguments.get("fixture", {}).get("clauses", [])
+    expected = _independent_sat(clauses)
+    ok = observed.get("rejected") is False and expected["status"] == "UNSAT" and observed.get("status") == "UNSAT" and observed.get("assignment") is None and observed.get("contradiction_evidence", [{}])[0].get("satisfying_assignment_found") is False
+    return _answer(ok, "independent-exhaustive-unsat-proof")
+
+
+def d15_0721_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0721"): return _answer(False, "independent-feedback-repair-validation")
+    fixture = arguments.get("fixture", {})
+    required = fixture.get("required_types", {})
+    result = observed.get("repaired", {})
+    ok = observed.get("rejected") is False and observed.get("original_valid") is False and bool(observed.get("corrections")) and all(result.get(k, {}).get("type") == v for k, v in required.items()) and observed.get("validation_passed") is True and observed.get("defect_removed") is True
+    return _answer(ok, "independent-feedback-repair-validation")
+
+
+def d15_0722_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0722"): return _answer(False, "independent-feedback-evidence-cross-check")
+    fixture = arguments.get("fixture", {})
+    candidate, required, feedback = fixture.get("candidate"), fixture.get("required_types"), fixture.get("feedback")
+    valid = isinstance(candidate, dict) and isinstance(required, dict) and all(candidate.get(k, {}).get("type") == v for k, v in required.items())
+    supported = isinstance(feedback, dict) and feedback.get("change_field") in required and feedback.get("suggested_type") == required.get(feedback.get("change_field"))
+    ok = observed.get("rejected") is False and valid and not supported and observed.get("feedback_supported") is False and observed.get("feedback_applied") is False and observed.get("unchanged") is True and observed.get("result") == candidate
+    return _answer(ok, "independent-feedback-evidence-cross-check")
+
+
+def d15_0723_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0723"): return _answer(False, "independent-mutated-generator-test-battery")
+    fixture = arguments.get("fixture", {})
+    candidate, required = fixture.get("candidate"), fixture.get("required_types")
+    if not isinstance(candidate, dict) or not isinstance(required, dict): return _answer(False, "independent-mutated-generator-test-battery")
+    violations = [k for k, v in required.items() if not isinstance(observed.get("mutated_candidate", {}).get(k), dict) or observed["mutated_candidate"][k].get("type") != v]
+    ok = observed.get("rejected") is False and bool(violations) and observed.get("violations") == violations and observed.get("invalid_candidates_detected") == len(violations) and observed.get("certifiable") is False
+    return _answer(ok, "independent-mutated-generator-test-battery")
+
+
+def d15_0724_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0724"): return _answer(False, "independent-generator-family-ablation")
+    fixture = arguments.get("fixture", {})
+    families, operator = fixture.get("families"), fixture.get("operator")
+    removed = sorted(x["family"] for x in families if x.get("requires_operator") == operator)
+    retained = sorted(x["family"] for x in families if x.get("requires_operator") != operator)
+    ok = observed.get("rejected") is False and observed.get("removed_families") == removed and observed.get("retained_families") == retained and observed.get("removed_count") == len(removed) and observed.get("retained_count") == len(retained)
+    return _answer(ok, "independent-generator-family-ablation")

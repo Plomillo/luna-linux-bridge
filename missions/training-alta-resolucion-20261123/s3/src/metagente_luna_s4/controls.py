@@ -410,6 +410,35 @@ def _build() -> None:
     _add("MGL5-INF-0710", "negative", "d15_meta_0710", {"case_id": "MGL5-INF-0710", "variant": "negative", "fixture": {"candidates": [{"candidate_id": "bad", "cost": 1, "precision": 1.1}]}}, "d15-0710-invalid-metric-rejected")
     _add("MGL5-INF-0710", "boundary", "d15_meta_0710", {"case_id": "MGL5-INF-0710", "variant": "boundary", "fixture": {"candidates": [{"candidate_id": "only", "cost": 0, "precision": 0}]}}, "d15-0710-single-point-valid")
 
+    _add("MGL5-INF-0711", "negative", "d15_meta_0711", {"case_id": "MGL5-INF-0711", "variant": "negative", "fixture": {"seed": 0, "spec": {"domain": "x"}}}, "d15-0711-zero-seed-valid")
+    _add("MGL5-INF-0711", "boundary", "d15_meta_0711", {"case_id": "MGL5-INF-0711", "variant": "boundary", "fixture": {"seed": 711, "spec": {}}}, "d15-0711-empty-spec-valid")
+    _add("MGL5-INF-0712", "negative", "d15_meta_0712", {"case_id": "MGL5-INF-0712", "variant": "negative", "fixture": {"template": {"service": "{{missing}}"}, "parameters": {}}}, "d15-0712-missing-parameter-rejected")
+    _add("MGL5-INF-0712", "boundary", "d15_meta_0712", {"case_id": "MGL5-INF-0712", "variant": "boundary", "fixture": {"template": {"tier": "stable"}, "parameters": {}}}, "d15-0712-no-parameter-template-valid")
+    _add("MGL5-INF-0713", "negative", "d15_meta_0713", {"case_id": "MGL5-INF-0713", "variant": "negative", "fixture": {"modules": [{"name": "a", "inputs": {}, "outputs": {}}, {"name": "b", "inputs": {}, "outputs": {}}], "dependencies": [["a", "b"], ["b", "a"]]}}, "d15-0713-cycle-rejected")
+    _add("MGL5-INF-0713", "boundary", "d15_meta_0713", {"case_id": "MGL5-INF-0713", "variant": "boundary", "fixture": {"modules": [{"name": "a", "inputs": {}, "outputs": {"x": "T"}}, {"name": "b", "inputs": {"x": "T"}, "outputs": {}}], "dependencies": [["a", "b"]]}}, "d15-0713-single-edge-compatible")
+    _add("MGL5-INF-0714", "negative", "d15_meta_0714", {"case_id": "MGL5-INF-0714", "variant": "negative", "fixture": {"modules": [{"name": "a", "inputs": {}, "outputs": {"x": "T"}}, {"name": "b", "inputs": {"x": "U"}, "outputs": {}}], "dependencies": [["a", "b"]]}}, "d15-0714-type-mismatch-rejected")
+    _add("MGL5-INF-0714", "boundary", "d15_meta_0714", {"case_id": "MGL5-INF-0714", "variant": "boundary", "fixture": {"modules": [{"name": "a", "inputs": {}, "outputs": {"x": "T"}}, {"name": "b", "inputs": {"x": "T"}, "outputs": {}}], "dependencies": [["a", "b"]]}}, "d15-0714-matching-type-valid")
+    _add("MGL5-INF-0715", "negative", "d15_meta_0715", {"case_id": "MGL5-INF-0715", "variant": "negative", "fixture": {"components": []}}, "d15-0715-empty-model-rejected")
+    _add("MGL5-INF-0715", "boundary", "d15_meta_0715", {"case_id": "MGL5-INF-0715", "variant": "boundary", "fixture": {"components": [{"id": "only", "required": True, "preserves_constraints": True}]}}, "d15-0715-single-required-minimum")
+    _add("MGL5-INF-0716", "negative", "d15_meta_0716", {"case_id": "MGL5-INF-0716", "variant": "negative", "fixture": {"candidates": []}}, "d15-0716-empty-candidates-rejected")
+    _add("MGL5-INF-0716", "boundary", "d15_meta_0716", {"case_id": "MGL5-INF-0716", "variant": "boundary", "fixture": {"candidates": [{"components": ["one"]}]}}, "d15-0716-single-unique-candidate")
+    _add("MGL5-INF-0717", "negative", "d15_meta_0717", {"case_id": "MGL5-INF-0717", "variant": "negative", "fixture": {"structures": [{"nodes": ["a"], "edges": []}]}}, "d15-0717-insufficient-structures")
+    _add("MGL5-INF-0717", "boundary", "d15_meta_0717", {"case_id": "MGL5-INF-0717", "variant": "boundary", "fixture": {"structures": [{"nodes": ["a"], "edges": []}, {"nodes": ["a"], "edges": []}]}}, "d15-0717-identical-structure-zero-distance")
+    _add("MGL5-INF-0718", "negative", "d15_meta_0718", {"case_id": "MGL5-INF-0718", "variant": "negative", "fixture": {"constraints": []}}, "d15-0718-empty-constraints-rejected")
+    _add("MGL5-INF-0718", "boundary", "d15_meta_0718", {"case_id": "MGL5-INF-0718", "variant": "boundary", "fixture": {"constraints": [{"field": "age", "op": "min", "value": 18}, {"field": "age", "op": "max", "value": 18}]}}, "d15-0718-equal-bound-sat")
+    _add("MGL5-INF-0719", "negative", "d15_meta_0719", {"case_id": "MGL5-INF-0719", "variant": "negative", "fixture": {"clauses": [[{"var": "x", "positive": True}], [{"var": "x", "positive": False}]]}}, "d15-0719-unsat-rejected")
+    _add("MGL5-INF-0719", "boundary", "d15_meta_0719", {"case_id": "MGL5-INF-0719", "variant": "boundary", "fixture": {"clauses": [[{"var": "x", "positive": True}]]}}, "d15-0719-single-unit-sat")
+    _add("MGL5-INF-0720", "negative", "d15_meta_0720", {"case_id": "MGL5-INF-0720", "variant": "negative", "fixture": {"clauses": [[{"var": "x", "positive": True}]]}}, "d15-0720-sat-rejected")
+    _add("MGL5-INF-0720", "boundary", "d15_meta_0720", {"case_id": "MGL5-INF-0720", "variant": "boundary", "fixture": {"clauses": [[{"var": "x", "positive": True}], [{"var": "x", "positive": False}]]}}, "d15-0720-minimal-contradiction-unsat")
+    _add("MGL5-INF-0721", "negative", "d15_meta_0721", {"case_id": "MGL5-INF-0721", "variant": "negative", "fixture": {"candidate": {"age": {"type": "integer"}}, "required_types": {"age": "integer"}, "feedback": {}}}, "d15-0721-no-defect-no-fix")
+    _add("MGL5-INF-0721", "boundary", "d15_meta_0721", {"case_id": "MGL5-INF-0721", "variant": "boundary", "fixture": {"candidate": {"age": {"type": "string"}}, "required_types": {"age": "integer"}, "feedback": {"failed_rule": "age-integer"}}}, "d15-0721-single-field-repair")
+    _add("MGL5-INF-0722", "negative", "d15_meta_0722", {"case_id": "MGL5-INF-0722", "variant": "negative", "fixture": {"candidate": {"age": {"type": "integer"}}, "required_types": {"age": "integer"}, "feedback": {"change_field": "age", "suggested_type": "string"}}}, "d15-0722-contradicted-feedback-ignored")
+    _add("MGL5-INF-0722", "boundary", "d15_meta_0722", {"case_id": "MGL5-INF-0722", "variant": "boundary", "fixture": {"candidate": {"age": {"type": "string"}}, "required_types": {"age": "integer"}, "feedback": {"change_field": "age", "suggested_type": "integer"}}}, "d15-0722-supported-feedback-applied")
+    _add("MGL5-INF-0723", "negative", "d15_meta_0723", {"case_id": "MGL5-INF-0723", "variant": "negative", "fixture": {"candidate": {"age": {"type": "integer", "value": 1}}, "required_types": {"age": "integer"}, "omit_type_rule": False}}, "d15-0723-unmutated-valid")
+    _add("MGL5-INF-0723", "boundary", "d15_meta_0723", {"case_id": "MGL5-INF-0723", "variant": "boundary", "fixture": {"candidate": {"age": {"type": "integer", "value": 1}}, "required_types": {"age": "integer"}, "omit_type_rule": True}}, "d15-0723-mutated-invalid-detected")
+    _add("MGL5-INF-0724", "negative", "d15_meta_0724", {"case_id": "MGL5-INF-0724", "variant": "negative", "fixture": {"operator": "unknown", "families": [{"family": "linear", "requires_operator": "primitive"}]}}, "d15-0724-unknown-operator-empty-ablation")
+    _add("MGL5-INF-0724", "boundary", "d15_meta_0724", {"case_id": "MGL5-INF-0724", "variant": "boundary", "fixture": {"operator": "composition", "families": [{"family": "composite", "requires_operator": "composition"}]}}, "d15-0724-single-family-removed")
+
 
 
 def accepts(expect: str, observed: dict, status: str) -> bool:
@@ -954,6 +983,35 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "d15-0709-one-component-valid": return control_completed and observed.get("rejected") is False and observed.get("selected", [{}])[0].get("component_count") == 1
     if expect == "d15-0710-invalid-metric-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "invalid-objective-metrics"
     if expect == "d15-0710-single-point-valid": return control_completed and observed.get("rejected") is False and observed.get("pareto_frontier") == [{"candidate_id": "only", "cost": 0, "precision": 0}]
+
+    if expect == "d15-0711-zero-seed-valid": return control_completed and observed.get("rejected") is False and observed.get("seed") == 0
+    if expect == "d15-0711-empty-spec-valid": return control_completed and observed.get("rejected") is False and len(observed.get("candidates", [])) == 3
+    if expect == "d15-0712-missing-parameter-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "missing-template-parameter"
+    if expect == "d15-0712-no-parameter-template-valid": return control_completed and observed.get("rejected") is False and observed.get("rendered") == {"tier": "stable"}
+    if expect == "d15-0713-cycle-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "dependency-cycle"
+    if expect == "d15-0713-single-edge-compatible": return control_completed and observed.get("rejected") is False and observed.get("topological_order") == ["a", "b"]
+    if expect == "d15-0714-type-mismatch-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "incompatible-interface"
+    if expect == "d15-0714-matching-type-valid": return control_completed and observed.get("rejected") is False and observed.get("topological_order") == ["a", "b"]
+    if expect == "d15-0715-empty-model-rejected": return control_completed and observed.get("rejected") is True
+    if expect == "d15-0715-single-required-minimum": return control_completed and observed.get("rejected") is False and observed.get("selected") == ["only"]
+    if expect == "d15-0716-empty-candidates-rejected": return control_completed and observed.get("rejected") is True
+    if expect == "d15-0716-single-unique-candidate": return control_completed and observed.get("rejected") is False and observed.get("duplicate_groups") == []
+    if expect == "d15-0717-insufficient-structures": return control_completed and observed.get("rejected") is True
+    if expect == "d15-0717-identical-structure-zero-distance": return control_completed and observed.get("rejected") is False and observed.get("mean_distance") == 0
+    if expect == "d15-0718-empty-constraints-rejected": return control_completed and observed.get("rejected") is True
+    if expect == "d15-0718-equal-bound-sat": return control_completed and observed.get("rejected") is False and observed.get("status") == "SAT"
+    if expect == "d15-0719-unsat-rejected": return control_completed and observed.get("rejected") is False and observed.get("status") == "UNSAT"
+    if expect == "d15-0719-single-unit-sat": return control_completed and observed.get("rejected") is False and observed.get("status") == "SAT"
+    if expect == "d15-0720-sat-rejected": return control_completed and observed.get("rejected") is False and observed.get("status") == "SAT"
+    if expect == "d15-0720-minimal-contradiction-unsat": return control_completed and observed.get("rejected") is False and observed.get("status") == "UNSAT" and observed.get("contradiction_evidence")
+    if expect == "d15-0721-no-defect-no-fix": return control_completed and observed.get("rejected") is False and observed.get("defect_removed") is False
+    if expect == "d15-0721-single-field-repair": return control_completed and observed.get("rejected") is False and observed.get("defect_removed") is True
+    if expect == "d15-0722-contradicted-feedback-ignored": return control_completed and observed.get("rejected") is False and observed.get("feedback_supported") is False and observed.get("unchanged") is True
+    if expect == "d15-0722-supported-feedback-applied": return control_completed and observed.get("rejected") is False and observed.get("feedback_supported") is True and observed.get("feedback_applied") is True
+    if expect == "d15-0723-unmutated-valid": return control_completed and observed.get("rejected") is False and observed.get("invalid_candidates_detected") == 0
+    if expect == "d15-0723-mutated-invalid-detected": return control_completed and observed.get("rejected") is False and observed.get("invalid_candidates_detected") == 1 and observed.get("certifiable") is False
+    if expect == "d15-0724-unknown-operator-empty-ablation": return control_completed and observed.get("rejected") is False and observed.get("removed_count") == 0
+    if expect == "d15-0724-single-family-removed": return control_completed and observed.get("rejected") is False and observed.get("removed_families") == ["composite"]
     return False
 
 
