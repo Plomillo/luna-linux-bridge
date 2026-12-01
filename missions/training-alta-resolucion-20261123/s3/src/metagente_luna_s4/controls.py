@@ -121,7 +121,7 @@ def _build() -> None:
         "case_id": "MGL5-INF-0066", "variant": "boundary",
         "entries": [
             {"name": "AndroidManifest.xml", "data_hex": "3c6d616e69666573742f3e"},
-            {"name": "classes.dex", "data_hex": "00"},
+            {"name": "classes.dex", "data_hex": _DEX_HEX},
         ],
     }, "apk-signature-minimal-valid")
     _add("MGL5-INF-0069", "negative", "zip_central_directory", {"entries": [{"name": "central.bin", "local_name_override": "local__.bin", "data_hex": "78"}]}, "zip-central-local-mismatch-detected")
