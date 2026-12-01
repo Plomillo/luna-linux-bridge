@@ -100,3 +100,10 @@ Expand the executable-plan backlog with the next source-bound case(s), including
 - Existing PR #232 head `99c0c21e560242b4d3f610ce06257ba1709df3d2` exact-head automated validation `46695531323` failed at Ruff before tests. Findings: LOG001 (direct isolated logger constructor), UP034 (quantile parentheses), F811 (redundant `temporary_root` annotation), FURB162 (ISO-Z normalization), and two I001 import formatting findings.
 - Repairs preserve semantics: noqa for intentional standalone logger construction, simplify arithmetic grouping, remove redundant annotation, rely on Python 3.12 ISO-Z parsing, format imports.
 - Concurrent D12 SLI/SLO/alert tranche was appended at head `e8a24f1a8d9c71087c044c3e617c7a92b4f3f29a`; these repairs are applied on that head. Fresh exact-head CI required; no test outcome inferred from Ruff-failed run.
+
+
+## Audit correction: D12 SLI alert lint repair — 2026-12-01
+
+- Exact-head run `46696201579` on `097ddfdc333433a5e964a9e82171c23257a37779` failed at Ruff only, before tests. The newly added D12 SLI alert executor had F811 (redundant temp-root annotation) and SIM223 (predicate simplified by constant false term).
+- Corrected by removing the annotation and replacing `invalid and not (not datasource_available and False)` with `invalid`; equivalent predicate, because `invalid = not datasource_available`. Commit `ab6632228363e422093541c12dd9695d01f59dd6`.
+- Fresh exact-head validation required. No restricted population or test success inferred.
