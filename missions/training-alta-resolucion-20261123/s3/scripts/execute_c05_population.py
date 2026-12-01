@@ -307,9 +307,12 @@ def write_exclusive(path: Path, content: str) -> None:
 
 def main(argv: list[str]) -> int:
     parser=argparse.ArgumentParser(description="Execute only new C05 plans; reuse byte-verified prior PASS evidence.")
-    parser.add_argument("dossiers",type=Path); parser.add_argument("plans",type=Path)
-    parser.add_argument("evidence_root",type=Path); parser.add_argument("ledger",type=Path)
-    parser.add_argument("report",type=Path); parser.add_argument("sandbox_image")
+    parser.add_argument("dossiers",type=Path)
+    parser.add_argument("plans",type=Path)
+    parser.add_argument("evidence_root",type=Path)
+    parser.add_argument("ledger",type=Path)
+    parser.add_argument("report",type=Path)
+    parser.add_argument("sandbox_image")
     parser.add_argument("--resume-plans",type=Path,required=True)
     parser.add_argument("--resume-ledger",type=Path,required=True)
     parser.add_argument("--resume-report",type=Path,required=True)

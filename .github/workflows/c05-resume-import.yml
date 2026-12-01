@@ -133,10 +133,10 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            await github.rest.actions.createWorkflowDispatch({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              workflow_id: "c05-seed-execution.yml",
-              ref: context.ref.replace("refs/heads/","")
-            });
-            core.info("C05 incremental worker dispatched after 163 prior cases were byte-validated and imported.");
+            const ref=context.ref.replace("refs/heads/","");
+            const queued=await github.rest.actions.listWorkflowRuns({owner:context.repo.owner,repo:context.repo.repo,workflow_id:"c05-seed-execution.yml",branch:ref,status:"queued",per_page:20});
+            const running=await github.rest.actions.listWorkflowRuns({owner:context.repo.owner,repo:context.repo.repo,workflow_id:"c05-seed-execution.yml",branch:ref,status:"in_progress",per_page:20});
+            if (queued.data.total_count + running.data.total_count === 0) {
+              await github.rest.actions.createWorkflowDispatch({owner:context.repo.owner,repo:context.repo.repo,workflow_id:"c05-seed-execution.yml",ref});
+              core.info("C05 incremental worker dispatched after 163 prior cases were byte-validated and imported.");
+            } else core.info("C05 worker already queued/running; duplicate dispatch suppressed.");
