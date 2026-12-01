@@ -61,3 +61,17 @@ def test_d08_negative_and_boundary_controls_pass_both_adjudicators():
             )
             assert controls.accepts(item["expect"], result["observed"], result["lifecycle_status"]), (case_id, kind, result)
             assert _independent_control_accepts(item["expect"], result["observed"], result["lifecycle_status"]), (case_id, kind, result)
+
+
+def test_d08_0372_ed25519_accepts_one_byte_boundary_and_rejects_tampering():
+    arguments = {
+        "case_id": "MGL5-INF-0372",
+        "variant": "boundary",
+        "fixture": {"payload_hex": "00"},
+    }
+    observed = security_probe(**arguments)
+    assert observed["crypto_backend"] == "cryptography-Ed25519"
+    assert observed["signature_valid"] is True
+    assert observed["altered_bytes_rejected"] is True
+    assert observed["private_key_exposed"] is False
+    assert security_probe_oracle(arguments, observed)["ok"] is True

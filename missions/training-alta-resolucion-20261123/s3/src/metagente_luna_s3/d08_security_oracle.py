@@ -199,28 +199,38 @@ def security_probe_oracle(arguments: dict, observed: dict) -> dict:
               and observed.get("accepted") is ((not revoked) if enforced else False)
               and observed.get("decision") == ("REVOKED" if revoked and enforced else "LIMITATION" if not enforced else "ACCEPTED"))
     elif case_id == "MGL5-INF-0372":
+        from cryptography.exceptions import InvalidSignature
+        from cryptography.hazmat.primitives import serialization
         payload = bytes.fromhex(str(fixture.get("payload_hex", "7369676e65642d6172746966616374")))
-        with tempfile.TemporaryDirectory(prefix="c05-d08-oracle-sign-") as directory:
-            root = Path(directory)
-            pub, source, signature = root / "public.pem", root / "artifact.bin", root / "artifact.sig"
-            pub.write_text(str(observed.get("public_key_pem", "")), encoding="ascii")
-            source.write_bytes(payload)
-            signature.write_bytes(bytes.fromhex(str(observed.get("signature_hex", ""))))
-            verified = subprocess.run(["openssl", "pkeyutl", "-verify", "-pubin", "-inkey", str(pub),
-                                       "-rawin", "-in", str(source), "-sigfile", str(signature)],
-                                      capture_output=True, timeout=5, check=False)
-            changed = root / "changed.bin"
-            changed.write_bytes(payload + b"\\x00")
-            changed_result = subprocess.run(["openssl", "pkeyutl", "-verify", "-pubin", "-inkey", str(pub),
-                                              "-rawin", "-in", str(changed), "-sigfile", str(signature)],
-                                             capture_output=True, timeout=5, check=False)
-        ok = (observed.get("openssl_available") is True
-              and observed.get("algorithm") == "Ed25519"
-              and observed.get("payload_sha256") == hashlib.sha256(payload).hexdigest()
-              and observed.get("signature_valid") is (verified.returncode == 0)
-              and observed.get("signature_valid") is (variant != "negative")
-              and observed.get("altered_bytes_rejected") is (changed_result.returncode != 0)
-              and observed.get("private_key_exposed") is False)
+        try:
+            public_key = serialization.load_pem_public_key(
+                str(observed.get("public_key_pem", "")).encode("ascii")
+            )
+            signature = bytes.fromhex(str(observed.get("signature_hex", "")))
+            try:
+                public_key.verify(signature, payload)
+                signature_valid = True
+            except InvalidSignature:
+                signature_valid = False
+            try:
+                public_key.verify(signature, payload + b"\0")
+                altered_rejected = False
+            except InvalidSignature:
+                altered_rejected = True
+        except (ValueError, TypeError, UnicodeError):
+            signature_valid = False
+            altered_rejected = False
+        ok = (
+            observed.get("crypto_backend") == "cryptography-Ed25519"
+            and observed.get("algorithm") == "Ed25519"
+            and observed.get("payload_sha256") == hashlib.sha256(payload).hexdigest()
+            and observed.get("signature_valid") is signature_valid
+            and signature_valid is (variant != "negative")
+            and observed.get("altered_bytes_rejected") is altered_rejected
+            and altered_rejected is True
+            and observed.get("private_key_exposed") is False
+            and observed.get("test_only_key") is True
+        )
     elif case_id == "MGL5-INF-0373":
         payload = bytearray.fromhex(str(fixture.get("payload_hex", "414243")))
         offset = fixture.get("mutation_offset", 0)
