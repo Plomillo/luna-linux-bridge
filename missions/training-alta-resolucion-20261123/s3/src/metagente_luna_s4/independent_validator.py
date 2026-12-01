@@ -3297,7 +3297,7 @@ def _independent_d13_science_control_accepts(expect: str, observed: dict) -> boo
         drift = artifact.get("relative_final_drift", 0)
         return (
             artifact.get("method") == "symplectic-euler"
-            and artifact.get("step") == (2.5 if variant == "negative" else 0.0)
+            and artifact.get("step") == (2.01 if variant == "negative" else 0.0)
             and artifact.get("steps") == 1000
             and artifact.get("bounded_drift") is (variant == "boundary")
             and (drift > 0.1 if variant == "negative" else drift == 0.0)
