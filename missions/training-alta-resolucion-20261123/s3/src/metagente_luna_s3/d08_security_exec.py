@@ -273,7 +273,7 @@ def _security_probe(case_id: str, variant: str, fixture: dict) -> dict:
             return {"case_id": case_id, "hostname": hostname,
                     "chain_verified": result.returncode == 0,
                     "hostname_verified": result.returncode == 0,
-                    "verification_output": (result.stdout + result.stderr).strip()[:300],
+                    "verification_output": ("certificate verified" if result.returncode == 0 else "certificate verification failed"),
                     "openssl_used": True}
 
     if case_id == "MGL5-INF-0371":
