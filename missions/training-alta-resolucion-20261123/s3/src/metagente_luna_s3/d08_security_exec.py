@@ -12,6 +12,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
@@ -303,18 +304,12 @@ def _security_probe(case_id: str, variant: str, fixture: dict) -> dict:
         try:
             public_key.verify(signature_bytes, payload)
             signature_valid = True
-        except Exception as exc:
-            from cryptography.exceptions import InvalidSignature
-            if not isinstance(exc, InvalidSignature):
-                raise
+        except InvalidSignature:
             signature_valid = False
         try:
-            public_key.verify(signature_bytes, payload + b"\\x00")
+            public_key.verify(signature_bytes, payload + b"\x00")
             altered_rejected = False
-        except Exception as exc:
-            from cryptography.exceptions import InvalidSignature
-            if not isinstance(exc, InvalidSignature):
-                raise
+        except InvalidSignature:
             altered_rejected = True
         return {"case_id": case_id, "crypto_backend_available": True,
                 "crypto_backend": "cryptography-ed25519", "algorithm": "Ed25519",
