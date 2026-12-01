@@ -34,7 +34,7 @@ def _run(args: list[str], cwd: Path, env: dict | None = None, check: bool = True
     })
     if env: merged.update(env)
     proc = subprocess.run(["git", *args], cwd=cwd, env=merged, text=True,
-        capture_output=True, check=False)
+        capture_output=True, timeout=20, check=False)
     result = {"exit_code": proc.returncode, "stdout": proc.stdout, "stderr": proc.stderr}
     if check and proc.returncode:
         raise RuntimeError(f"git {' '.join(args)} failed ({proc.returncode}): {proc.stderr[-1200:]}")
