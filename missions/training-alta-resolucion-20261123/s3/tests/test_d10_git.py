@@ -127,3 +127,40 @@ def test_d10_git_lifecycle_0456_to_0466_three_runs_and_dual_controls():
             assert result["result_status"] == "PASS", (case_id, kind, result)
             assert controls.accepts(item["expect"], result["observed"], result["lifecycle_status"])
             assert _independent_control_accepts(item["expect"], result["observed"], result["lifecycle_status"])
+
+
+def test_d10_git_cases_0467_to_0477_three_runs_and_dual_controls():
+    controls._build()
+    stable_fields = {
+        "MGL5-INF-0467": ("signer_email", "signature_valid", "verify_exit_code", "head_oid", "commit_signature_present", "public_key_sha256"),
+        "MGL5-INF-0468": ("payload_sha256", "hook_exit_code", "hook_diagnostic", "commit_created", "head_oid"),
+        "MGL5-INF-0469": ("ignored_name", "ignored", "tracked_indexed", "tracked_is_ignored", "tracked_modified_visible", "untracked_visible"),
+        "MGL5-INF-0470": ("limit_bytes", "within_size", "within_commit_exit_code", "oversize_size", "oversize_commit_exit_code", "payload_size", "commit_exit_code"),
+        "MGL5-INF-0471": ("lfs_version", "pointer_present", "pointer_sha256", "payload_sha256", "lfs_push_exit_code", "remote_object_sha256", "clone_pull_exit_code", "recovered_sha256"),
+        "MGL5-INF-0472": ("submodule_add_exit_code", "gitmodules_url_present", "gitlink_present", "gitlink_record", "child_head"),
+        "MGL5-INF-0473": ("old_oid", "new_oid", "base_gitlink", "current_gitlink", "submodule_head", "update_exit_code"),
+        "MGL5-INF-0474": ("old_commit_oid", "follow_commits", "source_commit_found", "similarity_summary"),
+        "MGL5-INF-0475": ("blame_exit_code", "blame_commits", "commit_types", "first_oid"),
+        "MGL5-INF-0476": ("target_oid", "corrupted", "corrupt_file_sha256", "fsck_exit_code", "fsck_detected_corruption"),
+        "MGL5-INF-0477": ("is_shallow_initially", "shallow_commit_count", "old_commit_visible_before", "old_commit_visible_after", "deepen_exit_code", "old_commit_oid", "latest_commit_oid"),
+    }
+    for spec in CASES:
+        case_id = spec["case_id"]
+        number = int(case_id[-4:])
+        if not 467 <= number <= 477:
+            continue
+        runs = [execute(spec["capability_id"], spec["arguments"], case_id) for _ in range(3)]
+        assert all(row["result_status"] == "PASS" for row in runs), (case_id, runs)
+        assert all(row["oracle_result"]["ok"] is True for row in runs), (case_id, runs)
+        fields = stable_fields[case_id]
+        snapshots = [{key: row["observed"].get(key) for key in fields} for row in runs]
+        assert snapshots[0] == snapshots[1] == snapshots[2], (case_id, snapshots)
+        for kind in ("negative", "boundary"):
+            item = controls.CONTROLS[case_id][kind]
+            result = execute(item["capability_id"], item["arguments"], case_id, run_kind=kind.upper(),
+                control_metadata={"definition": f"{kind.upper()} source control for {case_id}",
+                                  "expected_behavior": item["expect"],
+                                  "source": f"d10_git_batch.py:{case_id}:{kind}"})
+            assert result["result_status"] == "PASS", (case_id, kind, result)
+            assert controls.accepts(item["expect"], result["observed"], result["lifecycle_status"])
+            assert _independent_control_accepts(item["expect"], result["observed"], result["lifecycle_status"])

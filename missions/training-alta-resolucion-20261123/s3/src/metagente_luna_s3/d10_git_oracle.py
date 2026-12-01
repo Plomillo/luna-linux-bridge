@@ -87,7 +87,7 @@ def git_probe_oracle(arguments: dict, observed: dict) -> dict:
 def _git_extended_oracle(arguments: dict, observed: dict) -> dict:
     case_id = arguments.get("case_id")
     variant = arguments.get("variant")
-    if (case_id not in {f"MGL5-INF-{number:04d}" for number in range(452, 467)}
+    if (case_id not in {f"MGL5-INF-{number:04d}" for number in range(452, 478)}
             or observed.get("case_id") != case_id or observed.get("variant") != variant
             or observed.get("seed") != int(case_id[-4:])
             or observed.get("external_network_used") is not False
@@ -332,6 +332,118 @@ def _git_extended_oracle(arguments: dict, observed: dict) -> dict:
                   and "C05 annotated release" in observed.get("tag_object", "")
                   and observed.get("worktree_clean") is True)
         return {"ok": bool(ok), "method": "Annotated tag object, tag metadata and peeled commit verification"}
+
+
+    if case_id == "MGL5-INF-0467":
+        if variant == "negative":
+            ok = (observed.get("commit_signature_present") is True and observed.get("signature_valid") is False
+                  and observed.get("verify_exit_code", 0) != 0 and observed.get("head_oid"))
+        else:
+            ok = (observed.get("commit_signature_present") is True and observed.get("signature_valid") is True
+                  and observed.get("verify_exit_code") == 0 and observed.get("head_oid")
+                  and observed.get("public_key_sha256") and observed.get("allowed_signers_sha256"))
+        return {"ok": bool(ok), "method": "SSH signature verification against isolated allowed-signers principal and commit object"}
+
+    if case_id == "MGL5-INF-0468":
+        if variant == "negative":
+            ok = (observed.get("hook_exit_code") == 0 and observed.get("commit_created") is True
+                  and observed.get("hook_diagnostic") is False and observed.get("head_oid"))
+        else:
+            ok = (observed.get("hook_exit_code") != 0 and observed.get("commit_created") is False
+                  and observed.get("hook_diagnostic") is True and observed.get("payload_sha256"))
+        return {"ok": bool(ok), "method": "Git pre-commit hook exit status, diagnostic and HEAD non-creation"}
+
+    if case_id == "MGL5-INF-0469":
+        if variant == "negative":
+            ok = (observed.get("ignored") is False and observed.get("untracked_visible") is True)
+        else:
+            ok = (observed.get("ignored") is True and observed.get("untracked_visible") is False)
+        ok = (ok and observed.get("tracked_indexed") is True and observed.get("tracked_is_ignored") is False
+              and observed.get("tracked_modified_visible") is True and observed.get("gitignore_sha256"))
+        return {"ok": bool(ok), "method": "Git ignore matching contrasted with tracked-index and worktree status"}
+
+    if case_id == "MGL5-INF-0470":
+        if variant == "normal":
+            ok = (observed.get("within_size") == 1024 and observed.get("within_commit_exit_code") == 0
+                  and observed.get("oversize_size") == 1025 and observed.get("oversize_commit_exit_code", 0) != 0
+                  and observed.get("oversize_rejected") is True and observed.get("limit_diagnostic") is True)
+        elif variant == "negative":
+            ok = (observed.get("payload_size") == 1025 and observed.get("commit_exit_code", 0) != 0
+                  and observed.get("rejected") is True and observed.get("limit_diagnostic") is True)
+        else:
+            ok = (observed.get("payload_size") == 1024 and observed.get("commit_exit_code") == 0
+                  and observed.get("rejected") is False)
+        return {"ok": bool(ok), "method": "Independent staged-blob byte count and pre-commit threshold enforcement"}
+
+    if case_id == "MGL5-INF-0471":
+        if variant == "negative":
+            ok = (observed.get("pointer_present") is False and observed.get("pointer_sha256") is None
+                  and observed.get("pointer_matches_payload") is False)
+        else:
+            ok = (observed.get("pointer_present") is True and observed.get("pointer_matches_payload") is True
+                  and observed.get("pointer_sha256") == observed.get("payload_sha256")
+                  and observed.get("lfs_push_exit_code") == 0 and observed.get("remote_object_present") is True
+                  and observed.get("remote_object_sha256") == observed.get("payload_sha256")
+                  and observed.get("clone_pull_exit_code") == 0
+                  and observed.get("recovered_sha256") == observed.get("payload_sha256"))
+        return {"ok": bool(ok), "method": "Git LFS pointer SHA-256, local bare-remote object and cloned recovery content"}
+
+    if case_id == "MGL5-INF-0472":
+        if variant == "negative":
+            ok = (observed.get("submodule_add_exit_code", 0) != 0 and observed.get("gitlink_present") is False
+                  and observed.get("gitmodules_url_present") is False)
+        else:
+            ok = (observed.get("submodule_add_exit_code") == 0 and observed.get("gitmodules_url_present") is True
+                  and observed.get("gitlink_present") is True and observed.get("child_head")
+                  and "160000" in observed.get("gitlink_record", ""))
+        return {"ok": bool(ok), "method": "Git tree mode 160000 gitlink and .gitmodules URL binding"}
+
+    if case_id == "MGL5-INF-0473":
+        if variant == "negative":
+            ok = (observed.get("update_exit_code", 0) != 0 and observed.get("submodule_updated") is True
+                  and observed.get("submodule_head") == observed.get("old_oid"))
+        else:
+            ok = (observed.get("update_exit_code") == 0 and observed.get("new_oid") != observed.get("old_oid")
+                  and observed.get("submodule_updated") is True and observed.get("submodule_head") == observed.get("new_oid")
+                  and observed.get("new_oid") in observed.get("current_gitlink", ""))
+        return {"ok": bool(ok), "method": "Git submodule HEAD and parent gitlink object identity after remote-tracking update"}
+
+    if case_id == "MGL5-INF-0474":
+        if variant == "negative":
+            ok = observed.get("source_commit_found") is False
+        else:
+            ok = (observed.get("source_commit_found") is True and observed.get("old_commit_oid") in observed.get("follow_commits", [])
+                  and len(observed.get("follow_commits", [])) >= 2)
+        return {"ok": bool(ok), "method": "Git log --follow ancestry continuity checked against original source commit"}
+
+    if case_id == "MGL5-INF-0475":
+        if variant == "negative":
+            ok = observed.get("blame_exit_code", 0) != 0 and observed.get("blame_commits") == []
+        else:
+            commits = observed.get("blame_commits", [])
+            ok = (observed.get("blame_exit_code") == 0 and bool(commits)
+                  and all(kind == "commit" for kind in (observed.get("commit_types") or {}).values())
+                  and all(oid in (observed.get("commit_types") or {}) for oid in commits))
+        return {"ok": bool(ok), "method": "Git blame per-line commit IDs independently resolved as commit objects"}
+
+    if case_id == "MGL5-INF-0476":
+        if variant == "negative":
+            ok = (observed.get("corrupted") is False and observed.get("fsck_exit_code") == 0
+                  and observed.get("fsck_detected_corruption") is False)
+        else:
+            ok = (observed.get("corrupted") is True and observed.get("fsck_exit_code", 0) != 0
+                  and observed.get("fsck_detected_corruption") is True and observed.get("corrupt_file_sha256"))
+        return {"ok": bool(ok), "method": "Git fsck strict integrity scan against deliberately altered loose object bytes"}
+
+    if case_id == "MGL5-INF-0477":
+        if variant == "negative":
+            ok = (observed.get("is_shallow_initially") is True and observed.get("old_commit_visible_before") is False
+                  and observed.get("old_commit_visible_after") is False and observed.get("deepen_exit_code") is None)
+        else:
+            ok = (observed.get("is_shallow_initially") is True and observed.get("shallow_commit_count") == 1
+                  and observed.get("old_commit_visible_before") is False and observed.get("deepen_exit_code") == 0
+                  and observed.get("old_commit_visible_after") is True)
+        return {"ok": bool(ok), "method": "Git shallow-boundary detection and history availability after measured deepen operation"}
 
     return {"ok": False, "method": "unsupported source case"}
 

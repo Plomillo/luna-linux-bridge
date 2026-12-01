@@ -635,7 +635,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     if expect.startswith("d10-git-"):
         parts = expect.split("-")
         if (len(parts) != 4 or not completed
-                or parts[2] not in {f"{number:04d}" for number in range(451, 467)}
+                or parts[2] not in {f"{number:04d}" for number in range(451, 478)}
                 or parts[3] not in {"negative", "boundary"}):
             return False
         case_id = f"MGL5-INF-{parts[2]}"
@@ -794,6 +794,55 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             return (observed.get("annotated") is True and observed.get("tag_type") == "tag"
                     and observed.get("tag_name") == expected and observed.get("peeled_oid") == observed.get("target_oid")
                     and "type commit" in observed.get("tag_object", "") and observed.get("worktree_clean") is True)
+
+        if case_id == "MGL5-INF-0467":
+            if variant == "negative":
+                return (observed.get("commit_signature_present") is True and observed.get("signature_valid") is False and observed.get("verify_exit_code", 0) != 0)
+            return observed.get("commit_signature_present") is True and observed.get("signature_valid") is True and observed.get("verify_exit_code") == 0 and bool(observed.get("public_key_sha256"))
+        if case_id == "MGL5-INF-0468":
+            if variant == "negative":
+                return observed.get("hook_exit_code") == 0 and observed.get("commit_created") is True and observed.get("hook_diagnostic") is False
+            return observed.get("hook_exit_code", 0) != 0 and observed.get("commit_created") is False and observed.get("hook_diagnostic") is True
+        if case_id == "MGL5-INF-0469":
+            expected_ignored = variant != "negative"
+            return (observed.get("ignored") is expected_ignored and observed.get("tracked_indexed") is True
+                    and observed.get("tracked_is_ignored") is False and observed.get("tracked_modified_visible") is True
+                    and observed.get("untracked_visible") is (variant == "negative"))
+        if case_id == "MGL5-INF-0470":
+            if variant == "normal":
+                return observed.get("within_commit_exit_code") == 0 and observed.get("oversize_commit_exit_code", 0) != 0 and observed.get("oversize_size") == 1025
+            if variant == "negative":
+                return observed.get("payload_size") == 1025 and observed.get("commit_exit_code", 0) != 0 and observed.get("rejected") is True
+            return observed.get("payload_size") == 1024 and observed.get("commit_exit_code") == 0 and observed.get("rejected") is False
+        if case_id == "MGL5-INF-0471":
+            if variant == "negative":
+                return observed.get("pointer_present") is False and observed.get("pointer_matches_payload") is False
+            return (observed.get("pointer_present") is True and observed.get("pointer_matches_payload") is True
+                    and observed.get("lfs_push_exit_code") == 0 and observed.get("remote_object_present") is True
+                    and observed.get("remote_object_sha256") == observed.get("payload_sha256")
+                    and observed.get("clone_pull_exit_code") == 0 and observed.get("recovered_sha256") == observed.get("payload_sha256"))
+        if case_id == "MGL5-INF-0472":
+            if variant == "negative":
+                return observed.get("submodule_add_exit_code", 0) != 0 and observed.get("gitlink_present") is False
+            return observed.get("submodule_add_exit_code") == 0 and observed.get("gitmodules_url_present") is True and observed.get("gitlink_present") is True and "160000" in observed.get("gitlink_record", "")
+        if case_id == "MGL5-INF-0473":
+            if variant == "negative":
+                return observed.get("update_exit_code", 0) != 0 and observed.get("submodule_head") == observed.get("old_oid")
+            return observed.get("update_exit_code") == 0 and observed.get("submodule_head") == observed.get("new_oid") and observed.get("new_oid") != observed.get("old_oid") and observed.get("new_oid") in observed.get("current_gitlink", "")
+        if case_id == "MGL5-INF-0474":
+            return observed.get("source_commit_found") is (variant != "negative") and (variant == "negative" or len(observed.get("follow_commits", [])) >= 2)
+        if case_id == "MGL5-INF-0475":
+            if variant == "negative":
+                return observed.get("blame_exit_code", 0) != 0 and observed.get("blame_commits") == []
+            return observed.get("blame_exit_code") == 0 and bool(observed.get("blame_commits")) and all(value == "commit" for value in (observed.get("commit_types") or {}).values())
+        if case_id == "MGL5-INF-0476":
+            if variant == "negative":
+                return observed.get("corrupted") is False and observed.get("fsck_exit_code") == 0 and observed.get("fsck_detected_corruption") is False
+            return observed.get("corrupted") is True and observed.get("fsck_exit_code", 0) != 0 and observed.get("fsck_detected_corruption") is True
+        if case_id == "MGL5-INF-0477":
+            if variant == "negative":
+                return observed.get("is_shallow_initially") is True and observed.get("old_commit_visible_before") is False and observed.get("old_commit_visible_after") is False and observed.get("deepen_exit_code") is None
+            return observed.get("is_shallow_initially") is True and observed.get("old_commit_visible_before") is False and observed.get("deepen_exit_code") == 0 and observed.get("old_commit_visible_after") is True
 
         return False
 

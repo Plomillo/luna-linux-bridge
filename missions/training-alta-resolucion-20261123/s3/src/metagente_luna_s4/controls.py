@@ -752,6 +752,28 @@ def _build() -> None:
     _add("MGL5-INF-0465", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0465","variant":"boundary","fixture":{"seed":465}}, "d10-git-0465-boundary")
     _add("MGL5-INF-0466", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0466","variant":"negative","fixture":{"seed":466}}, "d10-git-0466-negative")
     _add("MGL5-INF-0466", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0466","variant":"boundary","fixture":{"seed":466}}, "d10-git-0466-boundary")
+    _add("MGL5-INF-0467", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0467","variant":"negative","fixture":{"seed":467}}, "d10-git-0467-negative")
+    _add("MGL5-INF-0467", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0467","variant":"boundary","fixture":{"seed":467}}, "d10-git-0467-boundary")
+    _add("MGL5-INF-0468", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0468","variant":"negative","fixture":{"seed":468}}, "d10-git-0468-negative")
+    _add("MGL5-INF-0468", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0468","variant":"boundary","fixture":{"seed":468}}, "d10-git-0468-boundary")
+    _add("MGL5-INF-0469", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0469","variant":"negative","fixture":{"seed":469}}, "d10-git-0469-negative")
+    _add("MGL5-INF-0469", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0469","variant":"boundary","fixture":{"seed":469}}, "d10-git-0469-boundary")
+    _add("MGL5-INF-0470", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0470","variant":"negative","fixture":{"seed":470}}, "d10-git-0470-negative")
+    _add("MGL5-INF-0470", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0470","variant":"boundary","fixture":{"seed":470}}, "d10-git-0470-boundary")
+    _add("MGL5-INF-0471", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0471","variant":"negative","fixture":{"seed":471}}, "d10-git-0471-negative")
+    _add("MGL5-INF-0471", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0471","variant":"boundary","fixture":{"seed":471}}, "d10-git-0471-boundary")
+    _add("MGL5-INF-0472", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0472","variant":"negative","fixture":{"seed":472}}, "d10-git-0472-negative")
+    _add("MGL5-INF-0472", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0472","variant":"boundary","fixture":{"seed":472}}, "d10-git-0472-boundary")
+    _add("MGL5-INF-0473", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0473","variant":"negative","fixture":{"seed":473}}, "d10-git-0473-negative")
+    _add("MGL5-INF-0473", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0473","variant":"boundary","fixture":{"seed":473}}, "d10-git-0473-boundary")
+    _add("MGL5-INF-0474", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0474","variant":"negative","fixture":{"seed":474}}, "d10-git-0474-negative")
+    _add("MGL5-INF-0474", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0474","variant":"boundary","fixture":{"seed":474}}, "d10-git-0474-boundary")
+    _add("MGL5-INF-0475", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0475","variant":"negative","fixture":{"seed":475}}, "d10-git-0475-negative")
+    _add("MGL5-INF-0475", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0475","variant":"boundary","fixture":{"seed":475}}, "d10-git-0475-boundary")
+    _add("MGL5-INF-0476", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0476","variant":"negative","fixture":{"seed":476}}, "d10-git-0476-negative")
+    _add("MGL5-INF-0476", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0476","variant":"boundary","fixture":{"seed":476}}, "d10-git-0476-boundary")
+    _add("MGL5-INF-0477", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0477","variant":"negative","fixture":{"seed":477}}, "d10-git-0477-negative")
+    _add("MGL5-INF-0477", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0477","variant":"boundary","fixture":{"seed":477}}, "d10-git-0477-boundary")
     _add("MGL5-INF-0272", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0272","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0272-negative")
     _add("MGL5-INF-0272", "boundary", "d06_http_probe", {"case_id":"MGL5-INF-0272","variant":"boundary","fixture":{"timeout_seconds":2.0}}, "d06-http-0272-boundary")
     _add("MGL5-INF-0273", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0273","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0273-negative")
@@ -1072,7 +1094,7 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
 
     if expect.startswith("d10-git-"):
         parts = expect.split("-")
-        if len(parts) != 4 or not control_completed or parts[2] not in {f"{number:04d}" for number in range(451, 467)} or parts[3] not in {"negative", "boundary"}:
+        if len(parts) != 4 or not control_completed or parts[2] not in {f"{number:04d}" for number in range(451, 478)} or parts[3] not in {"negative", "boundary"}:
             return False
         case_id = f"MGL5-INF-{parts[2]}"
         if observed.get("case_id") != case_id or observed.get("variant") != parts[3]:

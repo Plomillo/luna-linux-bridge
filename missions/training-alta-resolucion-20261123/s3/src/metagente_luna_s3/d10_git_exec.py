@@ -610,17 +610,17 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
 
 
         elif case_id == "MGL5-INF-0467":
-            keygen = shutil.which("ssh-keygen")
-            if keygen is None:
-                raise RuntimeError("openssh-client/ssh-keygen unavailable")
+            from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+            from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat, PublicFormat
+
             name, email = ("A", "x@x.invalid") if variant == "boundary" else ("C05 Signer", "c05-signer@example.invalid")
             configure(name, email)
+            key_seed = hashlib.sha256(f"C05-TEST-ONLY-SSH-SIGNER-{case_id}".encode()).digest()
+            signing_key = Ed25519PrivateKey.from_private_bytes(key_seed)
             private_key = root / "signing_key"
-            generated = subprocess.run([keygen, "-q", "-t", "ed25519", "-N", "", "-C", email, "-f", str(private_key)],
-                                       cwd=root, env=env, capture_output=True, check=False, timeout=20)
-            if generated.returncode != 0:
-                raise RuntimeError(generated.stderr.decode("utf-8", "replace"))
-            public_key = (root / "signing_key.pub").read_text(encoding="utf-8").strip()
+            private_key.write_bytes(signing_key.private_bytes(Encoding.PEM, PrivateFormat.OpenSSH, NoEncryption()))
+            os.chmod(private_key, 0o600)
+            public_key = signing_key.public_key().public_bytes(Encoding.OpenSSH, PublicFormat.OpenSSH).decode() + " C05 fixture"
             allowed = root / "allowed_signers"
             allowed.write_text(f'{email} namespaces="git" {public_key}\n', encoding="utf-8")
             run("sign_format", "config", "gpg.format", "ssh")

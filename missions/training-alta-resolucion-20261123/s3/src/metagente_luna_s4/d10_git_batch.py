@@ -104,4 +104,71 @@ CASES = [
         "arguments": {"case_id": "MGL5-INF-0466", "variant": "normal", "fixture": {"seed": 466}},
         "fixture_provenance": "Fuente INF-0466: crear tag anotado y verificar objeto tag, commit apuntado y metadatos. Negativo tag ligero; frontera nombre de tag mínimo.",
     }
+,
+    {
+        "case_id": "MGL5-INF-0467",
+        "capability_id": "d10_git_repo_init",
+        "arguments": {"case_id": "MGL5-INF-0467", "variant": "normal", "fixture": {"seed": 467}},
+        "fixture_provenance": "Firma un commit local mediante OpenSSH ED25519 y verifica la firma con allowed_signers y el principal configurado. Control negativo usa principal distinto; frontera usa identidad mínima.",
+    },
+    {
+        "case_id": "MGL5-INF-0468",
+        "capability_id": "d10_git_repo_init",
+        "arguments": {"case_id": "MGL5-INF-0468", "variant": "normal", "fixture": {"seed": 468}},
+        "fixture_provenance": "Instala un hook pre-commit que parsea JSON staged y rechaza contenido malformado antes de crear commit. Negativo JSON válido; frontera archivo vacío.",
+    },
+    {
+        "case_id": "MGL5-INF-0469",
+        "capability_id": "d10_git_repo_init",
+        "arguments": {"case_id": "MGL5-INF-0469", "variant": "normal", "fixture": {"seed": 469}},
+        "fixture_provenance": "Aplica .gitignore a archivo no rastreado y comprueba que un archivo ya trackeado continúa visible en status al modificarse. Negativo patrón ausente; frontera patrón exacto *.tmp.",
+    },
+    {
+        "case_id": "MGL5-INF-0470",
+        "capability_id": "d10_git_repo_init",
+        "arguments": {"case_id": "MGL5-INF-0470", "variant": "normal", "fixture": {"seed": 470}},
+        "fixture_provenance": "Instala un hook que mide blobs staged y limita a 1024 bytes; normal incluye archivo exactamente en límite y otro de 1025 rechazado. Negativo solo sobrelímite; frontera exactamente 1024.",
+    },
+    {
+        "case_id": "MGL5-INF-0471",
+        "capability_id": "d10_git_repo_init",
+        "arguments": {"case_id": "MGL5-INF-0471", "variant": "normal", "fixture": {"seed": 471}},
+        "fixture_provenance": "Usa Git LFS en fixture local, comprueba pointer SHA-256, envía objeto al bare remote file://, lo recupera desde clon independiente y verifica bytes. Negativo archivo ordinario no-LFS; frontera un byte.",
+    },
+    {
+        "case_id": "MGL5-INF-0472",
+        "capability_id": "d10_git_repo_init",
+        "arguments": {"case_id": "MGL5-INF-0472", "variant": "normal", "fixture": {"seed": 472}},
+        "fixture_provenance": "Añade repo hijo local como submódulo en commit fijo y verifica URL .gitmodules y tree entry mode 160000. Negativo repo hijo sin commit; frontera commit de un byte.",
+    },
+    {
+        "case_id": "MGL5-INF-0473",
+        "capability_id": "d10_git_repo_init",
+        "arguments": {"case_id": "MGL5-INF-0473", "variant": "normal", "fixture": {"seed": 473}},
+        "fixture_provenance": "Avanza un repositorio hijo y ejecuta submodule update --remote; comprueba HEAD del submódulo y gitlink del padre. Negativo branch remoto inexistente; frontera payload mínimo.",
+    },
+    {
+        "case_id": "MGL5-INF-0474",
+        "capability_id": "d10_git_repo_init",
+        "arguments": {"case_id": "MGL5-INF-0474", "variant": "normal", "fixture": {"seed": 474}},
+        "fixture_provenance": "Renombra archivo con git mv y comprueba continuidad del historial usando git log --follow. Negativo contenido no similar; frontera rename sin modificación.",
+    },
+    {
+        "case_id": "MGL5-INF-0475",
+        "capability_id": "d10_git_repo_init",
+        "arguments": {"case_id": "MGL5-INF-0475", "variant": "normal", "fixture": {"seed": 475}},
+        "fixture_provenance": "Ejecuta git blame --line-porcelain y comprueba que cada línea se atribuye a un commit que existe. Negativo rango de línea inexistente; frontera archivo de una línea.",
+    },
+    {
+        "case_id": "MGL5-INF-0476",
+        "capability_id": "d10_git_repo_init",
+        "arguments": {"case_id": "MGL5-INF-0476", "variant": "normal", "fixture": {"seed": 476}},
+        "fixture_provenance": "Corrompe un objeto loose de repositorio temporal y exige que git fsck --full --strict detecte corrupción. Negativo repositorio intacto; frontera objeto de un byte.",
+    },
+    {
+        "case_id": "MGL5-INF-0477",
+        "capability_id": "d10_git_repo_init",
+        "arguments": {"case_id": "MGL5-INF-0477", "variant": "normal", "fixture": {"seed": 477}},
+        "fixture_provenance": "Clona con depth 1, mide la ausencia del commit antiguo y profundiza historial para recuperarlo. Negativo se mantiene shallow; frontera historial de dos commits.",
+    }
 ]
