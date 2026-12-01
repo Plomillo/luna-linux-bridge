@@ -159,7 +159,8 @@ jobs:
             if (!selected) throw new Error("No completed C05 run on PR #205 branch has both source backlog and coverage artifacts.");
             const {run, backlog, coverage} = selected;
             core.setOutput("source_branch", branch);
-            core.setOutput("source_head_sha", headSha);
+            core.setOutput("source_head_sha", run.head_sha);
+            core.setOutput("current_pr_head_sha", headSha);
             core.setOutput("source_run_id", String(run.id));
             core.setOutput("source_run_conclusion", String(run.conclusion || "unknown"));
             core.setOutput("backlog_artifact_id", String(backlog.id));
@@ -205,8 +206,10 @@ jobs:
             --source-head-sha "${{ steps.c05.outputs.source_head_sha }}" \
             --source-branch "${{ steps.c05.outputs.source_branch }}" \
             --source-run-conclusion "${{ steps.c05.outputs.source_run_conclusion }}" \
-            --artifact-id "${{ steps.c05.outputs.artifact_id }}" \
-            --artifact-name "${{ steps.c05.outputs.artifact_name }}"
+            --backlog-artifact-id "${{ steps.c05.outputs.backlog_artifact_id }}" \
+            --coverage-artifact-id "${{ steps.c05.outputs.coverage_artifact_id }}" \
+            --backlog-artifact-name "${{ steps.c05.outputs.backlog_artifact_name }}" \
+            --coverage-artifact-name "${{ steps.c05.outputs.coverage_artifact_name }}"
           python -c 'import json,sys; d=json.load(open(sys.argv[1],encoding="utf-8")); print(json.dumps({k:d[k] for k in ("candidate_count","counts","by_m01_family","candidate_jsonl_sha256","certification_status")},ensure_ascii=False,sort_keys=True))' "$SUMMARY"
 
       - name: Persist append-only UF plan drafts
@@ -215,11 +218,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           RUN_ID="${{ steps.c05.outputs.source_run_id }}"
-          OUTPUT="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_647_RUN_"$RUN_ID".jsonl"
-          SUMMARY="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_647_RUN_"$RUN_ID"_SUMMARY.json"
+          OUTPUT="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_PENDING_RUN_"$RUN_ID".jsonl"
+          SUMMARY="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_PENDING_RUN_"$RUN_ID"_SUMMARY.json"
           git add "$OUTPUT" "$SUMMARY"
           if ! git diff --cached --quiet; then
-            git commit -m "docs(c05): persist UF-generated drafts for 647 pending cases"
+            git commit -m "docs(c05): persist UF-generated drafts for pending source cases"
             git push origin "HEAD:${{ github.event.pull_request.head.ref || github.ref_name }}"
           fi
 
@@ -229,7 +232,7 @@ jobs:
         with:
           name: c05-uf-plan-candidates-${{ steps.c05.outputs.source_run_id }}
           path: |
-            missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_647_RUN_${{ steps.c05.outputs.source_run_id }}.jsonl
-            missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_647_RUN_${{ steps.c05.outputs.source_run_id }}_SUMMARY.json
+            missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_PENDING_RUN_${{ steps.c05.outputs.source_run_id }}.jsonl
+            missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_PENDING_RUN_${{ steps.c05.outputs.source_run_id }}_SUMMARY.json
           if-no-files-found: warn
           retention-days: 90
