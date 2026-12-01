@@ -213,8 +213,13 @@ def d09_ml_oracle(arguments: dict, observed: dict) -> dict:
         selected=matches[0] if matches else None;supported=bool(selected and fixture.get("answer") and fixture["answer"] in selected["text"])
         expected.update({"rejected":False,"retrieved_id":selected["id"] if selected else None,"answer_supported":supported,"citation":{"document_id":selected["id"],"page":selected["page"],"section":selected["section"]} if selected else None,"abstained":not supported})
     elif case_id == "MGL5-INF-0421":
-        found=any(set(fixture["query"].split())&set(doc["text"].split()) for doc in fixture["documents"]);abstain=fixture.get("abstain",False)
-        expected.update({"rejected":False,"evidence_found":found,"abstained":abstain,"response":fixture.get("response") if not abstain else None,"unsupported_claim":not abstain and not found})
+        query_tokens=set(fixture["query"].casefold().split())
+        found=bool(query_tokens) and any(query_tokens.issubset(set(doc["text"].casefold().split())) for doc in fixture["documents"])
+        candidate=fixture.get("response")
+        answer_supported=bool(candidate) and found and any(candidate in doc["text"] for doc in fixture["documents"])
+        abstain=bool(fixture.get("abstain",False)) or not answer_supported
+        response=None if abstain else candidate
+        expected.update({"rejected":False,"evidence_found":found,"abstained":abstain,"response":response,"unsupported_claim":bool(response) and not answer_supported})
     elif case_id == "MGL5-INF-0422":
         docs=fixture["documents"];values=sorted({doc["claim"] for doc in docs});dates=sorted(doc["date"] for doc in docs);conflict=len(values)>1
         expected.update({"rejected":False,"conflict_detected":conflict and not fixture.get("silently_merge",False),"claim_values":values,"dates":dates,"silent_merge":fixture.get("silently_merge",False)})
@@ -243,8 +248,10 @@ def d09_ml_oracle(arguments: dict, observed: dict) -> dict:
         nodes,edges=fixture["nodes"],fixture["edges"];valid=all(len(e)==3 and e[0] in nodes and e[2] in nodes and all(isinstance(x,str) and x for x in e) for e in edges)
         expected.update({"rejected":not valid,"node_count":len(nodes),"edges":edges,"edge_count":len(edges),"valid_graph":valid})
     elif case_id == "MGL5-INF-0429":
-        triples=fixture["triples"];valid=all(len(t)==3 and all(isinstance(x,str) and x for x in t) for t in triples)
-        expected.update({"rejected":not valid,"triples":triples,"triple_count":len(triples)})
+        triples=fixture["triples"]
+        valid_triples=[list(t) for t in triples if isinstance(t,(list,tuple)) and len(t)==3 and all(isinstance(x,str) and x.strip() for x in t)]
+        invalid_count=len(triples)-len(valid_triples)
+        expected.update({"rejected":invalid_count>0,"triples":valid_triples,"triple_count":len(valid_triples),"invalid_triple_count":invalid_count})
     elif case_id == "MGL5-INF-0430":
         prefixes=fixture["prefixes"]
         def expand(value):
@@ -296,7 +303,8 @@ def d09_ml_oracle(arguments: dict, observed: dict) -> dict:
         expected.update({"rejected":False,"decisions":rows,"strong_answered":not rows[0]["abstained"],"weak_abstained":rows[1]["abstained"],"absent_abstained":rows[2]["abstained"]})
     elif case_id == "MGL5-INF-0442":
         rows=fixture["predictions"];coverage=sum(r["lower"]<=r["target"]<=r["upper"] for r in rows)/len(rows) if rows else 0.0;widths=[r["upper"]-r["lower"] for r in rows]
-        expected.update({"rejected":False,"coverage":coverage,"mean_width":sum(widths)/len(widths) if widths else 0.0,"method":fixture["method"],"calibration_supported":fixture["method"]=="empirical"})
+        mean_width=round(sum(widths)/len(widths),8) if widths else 0.0
+        expected.update({"rejected":False,"coverage":coverage,"mean_width":mean_width,"method":fixture["method"],"calibration_supported":fixture["method"]=="empirical"})
     elif case_id == "MGL5-INF-0443":
         rows=fixture["paraphrases"];equivalent=all(r["intent"]==rows[0]["intent"] and r["evidence_id"]==rows[0]["evidence_id"] for r in rows)
         expected.update({"rejected":False,"count":len(rows),"equivalent":equivalent,"intents":sorted({r["intent"] for r in rows}),"evidence_ids":sorted({r["evidence_id"] for r in rows})})
@@ -314,7 +322,7 @@ def d09_ml_oracle(arguments: dict, observed: dict) -> dict:
     elif case_id == "MGL5-INF-0447":
         overlap=set(fixture["train"])&set(fixture["test"]);expected.update({"rejected":False,"overlap":sorted(overlap),"contamination_detected":bool(overlap),"evaluation_valid":not overlap})
     elif case_id == "MGL5-INF-0448":
-        a,b=fixture["windows"];shift=abs(b["mean"]-a["mean"]);drop=a["metric"]-b["metric"]
+        a,b=fixture["windows"];shift=round(abs(b["mean"]-a["mean"]),8);drop=round(a["metric"]-b["metric"],8)
         expected.update({"rejected":False,"mean_shift":shift,"metric_drop":drop,"distribution_shift":shift>=fixture["mean_shift_threshold"],"performance_degradation":drop>=fixture["metric_drop_threshold"]})
     elif case_id == "MGL5-INF-0449":
         ratings=fixture["ratings"];agree=ratings[0]["score"]==ratings[1]["score"]
