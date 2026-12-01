@@ -18,6 +18,7 @@ def main():
     p.add_argument("--state-dir",required=True,type=Path)
     p.add_argument("--packet-dir",required=True,type=Path)
     p.add_argument("--source-report",required=True,type=Path)
+    p.add_argument("--prerequisite-report",required=True,type=Path)
     p.add_argument("--preparation-dir",required=True,type=Path)
     p.add_argument("--plan",required=True,type=Path)
     p.add_argument("--output",required=True,type=Path)
@@ -54,6 +55,7 @@ def main():
         if packet.get("certification")!="NOT_GRANTED": fail(f"{c} packet carries unauthorized certification")
         packet_hashes.append(row["sha256"])
     source=json.loads(a.source_report.read_text(encoding="utf-8"))
+    prerequisite=json.loads(a.prerequisite_report.read_text(encoding="utf-8"))
     if source.get("source_reconciliation")!="PASS" or source.get("c05_execution_eligible") is not False: fail("source reconciliation status or gate mismatch")
     if source["protocol"]["sha256"]!="81752b5d837b69a0e50fbb1ec3a6c4f8701cbcad0cbfdb1ebd16ab1efddf06a5": fail("protocol hash mismatch")
     if source["training_program"]["sha256"]!="f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf": fail("training-program hash mismatch")
@@ -88,13 +90,23 @@ def main():
             fail(f"{condition} persistent mission state does not bind its M03 preparation receipt")
         if receipt.get("m07_policy")!={"default":"DENY","allowed":4,"denied":4}:
             fail(f"{condition} M07 default-deny policy evidence mismatch")
+    if prerequisite.get("result")!="PASS" or set(prerequisite.get("prerequisites",{}))!=set(PREREQUISITES): fail("authoritative C01-C04 checkpoint report missing/incomplete")
     if set(state["prerequisites"])!=set(PREREQUISITES): fail("prerequisite identity mismatch")
     prereq_statuses={k:v["status"] for k,v in state["prerequisites"].items()}
-    if any(value not in {"IN_PROGRESS","PASS"} for value in prereq_statuses.values()): fail("invalid C01-C04 prerequisite state")
-    prereqs_pass=all(value=="PASS" for value in prereq_statuses.values())
+    if any(value!="PASS" for value in prereq_statuses.values()): fail("C01-C04 are not all PASS from authoritative checkpoint evidence")
+    checkpoint_hashes=prerequisite.get("checkpoint_sha256",{})
+    for condition in PREREQUISITES:
+        if prerequisite["prerequisites"][condition].get("status")!="PASS": fail(condition+" checkpoint report is not PASS")
+        if state["prerequisites"][condition].get("evidence")!="sha256:"+checkpoint_hashes.get(condition,""): fail(condition+" persisted prerequisite evidence does not match contract checkpoint bytes")
+    prereqs_pass=True
     c05_status=state["conditions"]["C05"]["status"]
-    if not prereqs_pass and c05_status not in {"BLOCKED","REOPENED","FAILED"}: fail("C05 opened without C01-C04 PASS")
-    if prereqs_pass and c05_status not in {"IN_PROGRESS","AWAITING_VALIDATION","PASS","BLOCKED","FAILED","REOPENED"}: fail("C05 state invalid after prerequisite PASS")
+    if c05_status not in {"IN_PROGRESS","AWAITING_VALIDATION","PASS","BLOCKED","FAILED","REOPENED"}: fail("C05 state invalid after prerequisite PASS")
+    resume_task=state["conditions"]["C05"]["tasks"].get("resume-existing-population-evidence")
+    if not resume_task or resume_task.get("status") not in {"BLOCKED","PASS"}: fail("historical C05 evidence resume gate missing")
+    if resume_task.get("status")=="BLOCKED" and any(
+        t.get("mode")=="EXECUTE" and t.get("status") in {"RUNNING","PASS"}
+        for t in state["conditions"]["C05"]["tasks"].values()
+    ): fail("C05 execution started before prior evidence import was validated")
     for index,condition in enumerate(CONDITIONS[1:],start=1):
         previous=CONDITIONS[index-1]
         current=state["conditions"][condition]["status"]
@@ -125,8 +137,9 @@ def main():
       "condition_packet_sha256":packet_hashes,
       "source_corpus_file_count":source["training_corpus"]["tracked_files"],
       "source_reconciliation":"PASS",
-      "C01_C04":"IN_PROGRESS_NOT_PASS",
-      "C05":"BLOCKED_FAIL_CLOSED",
+      "C01_C04":"PASS_FROM_AUTHORITATIVE_CHECKPOINTS",
+      "C05":c05_status,
+      "C05_RESUME_IMPORT":resume_task["status"],
       "C06_C26":"BLOCKED_BY_SEQUENTIAL_DEPENDENCIES",
       "v4_queue_execution_started":any(t["mode"]=="EXECUTE" and t["status"] in {"RUNNING","PASS","FAILED"} for item in state["conditions"].values() for t in item["tasks"].values()),
       "historical_c05_execution":"RUN_46523281622_PARTIAL_NOT_PASSED",

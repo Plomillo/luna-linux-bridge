@@ -96,6 +96,9 @@ jobs:
               raise SystemExit("V4_PLAN_HASH_MISMATCH: refusing C05 execution")
           if any(state["prerequisites"][f"C{i:02d}"]["status"] != "PASS" for i in range(1,5)):
               raise SystemExit("C01_C04_GATE_CLOSED: predecessor evidence is not PASS; preparation may continue, C05 execution may not")
+          resume=state["conditions"]["C05"]["tasks"].get("resume-existing-population-evidence")
+          if not resume or resume.get("status") != "PASS":
+              raise SystemExit("C05_RESUME_GATE_CLOSED: import and independently validate run 46523281622 evidence before replaying any previously executed case")
           if state["conditions"]["C05"]["status"] != "IN_PROGRESS":
               raise SystemExit("C05_NOT_ENABLED_IN_PERSISTENT_MISSION_STATE")
           ready=controller.schedulable()

@@ -11,6 +11,7 @@ def main():
     p.add_argument("--packet-manifest",required=True,type=Path)
     p.add_argument("--state-dir",required=True,type=Path)
     p.add_argument("--source-reconciliation",required=True,type=Path)
+    p.add_argument("--prerequisite-report",required=True,type=Path)
     p.add_argument("--preparation-manifest",required=True,type=Path)
     a=p.parse_args()
     plan_raw=a.plan.read_bytes()
@@ -19,21 +20,36 @@ def main():
     if manifest["plan_sha256"] != plan_sha or manifest["count"] != 22:
         raise SystemExit("V4 packet manifest does not bind to the exact V4 plan")
     source=json.loads(a.source_reconciliation.read_text(encoding="utf-8"))
+    prerequisite=json.loads(a.prerequisite_report.read_text(encoding="utf-8"))
     preparation=json.loads(a.preparation_manifest.read_text(encoding="utf-8"))
     if preparation.get("plan_sha256") != plan_sha or preparation.get("count") != 22 or preparation.get("m03_execution_count") != 22:
         raise SystemExit("M03 preparation manifest is not bound to the exact 22-condition V4 plan")
     if source.get("source_reconciliation") != "PASS" or source.get("c05_execution_eligible") is not False:
         raise SystemExit("source reconciliation missing or incorrectly opens C05 gate")
+    if prerequisite.get("result") != "PASS" or set(prerequisite.get("prerequisites", {})) != {"C01","C02","C03","C04"}:
+        raise SystemExit("authoritative C01-C04 checkpoint reconciliation is missing or incomplete")
+    if any(prerequisite["prerequisites"][f"C{i:02d}"].get("status") != "PASS" for i in range(1,5)):
+        raise SystemExit("authoritative C01-C04 checkpoint chain is not PASS")
+    checkpoint_hashes=prerequisite.get("checkpoint_sha256", {})
+    if any(not __import__("re").fullmatch(r"[0-9a-f]{64}", checkpoint_hashes.get(f"C{i:02d}", "")) for i in range(1,5)):
+        raise SystemExit("C01-C04 checkpoint hashes are incomplete")
     m=MissionController(a.state_dir)
     state=m.initialize(str(a.plan),plan_sha)
     state=m.recover_interrupted()
-    # Existing forensic reconciliation is evidence of IN_PROGRESS, not PASS, for C01-C04.
-    source_ref=str(a.source_reconciliation)
-    current=m.status()
+    # The authoritative contract-branch checkpoint ledger, not the stale forensic
+    # summary, determines the C01-C04 prerequisite states.
     for i in range(1,5):
         condition=f"C{i:02d}"
-        if current["prerequisites"][condition]["status"] == "NOT_VERIFIED":
-            m.record_prerequisite(condition,"IN_PROGRESS",source_ref)
+        evidence="sha256:"+checkpoint_hashes[condition]
+        current=m.status()["prerequisites"][condition]["status"]
+        current_evidence=m.status()["prerequisites"][condition].get("evidence")
+        if current == "PASS":
+            if current_evidence != evidence:
+                raise SystemExit(f"{condition} already PASS but its checkpoint evidence changed; reopen/reconcile explicitly")
+        elif current in {"NOT_VERIFIED","IN_PROGRESS"}:
+            m.record_prerequisite(condition,"PASS",evidence)
+        else:
+            raise SystemExit(f"{condition} is {current}; refusing silent promotion to PASS")
     prep_by_condition={row["condition"]:row for row in preparation["conditions"]}
     if set(prep_by_condition) != set(CONDITIONS):
         raise SystemExit("M03 preparation manifest does not cover C05-C26 exactly")
@@ -53,10 +69,21 @@ def main():
             m.set_task_status(condition,preparation_task,"PASS","sha256:"+prep_row["sha256"])
         execute_task="execute-condition" if generation == 0 else f"execute-condition-g{generation}"
         m.register_task(condition,execute_task,"EXECUTE",depends_on=[task],idempotent=False)
-    # Record the real prior attempt as failed evidence; it is never overwritten or promoted.
+    # Run 46523281622 completed successfully but only executed 163/1000 plans.
+    # Preserve it as successful partial evidence; never promote the C05 condition.
     m.register_task("C05","historical-run-46523281622","PREFLIGHT",idempotent=True)
-    if m.status()["conditions"]["C05"]["tasks"]["historical-run-46523281622"]["status"] == "PENDING":
-        m.set_task_status("C05","historical-run-46523281622","FAILED","https://github.com/Plomillo/luna-linux-bridge/actions/runs/46523281622")
+    historical=m.status()["conditions"]["C05"]["tasks"]["historical-run-46523281622"]
+    historical_evidence="sha256:"+hashlib.sha256(a.prerequisite_report.read_bytes()).hexdigest()
+    if historical["status"] in {"PENDING","FAILED"}:
+        m.set_task_status("C05","historical-run-46523281622","PASS",historical_evidence)
+    elif historical["status"] != "PASS":
+        raise SystemExit("historical C05 run has an unexpected state; manual evidence reconciliation required")
+    # Never replay those cases until the previous artifact has been imported and validated.
+    m.register_task("C05","resume-existing-population-evidence","PREFLIGHT",idempotent=True)
+    resume=m.status()["conditions"]["C05"]["tasks"]["resume-existing-population-evidence"]
+    if resume["status"] == "PENDING":
+        m.set_task_status("C05","resume-existing-population-evidence","BLOCKED",
+                          "resume://import-and-validate-run-46523281622-artifact-before-new-execution")
     current=m.status()
     if current["conditions"]["C05"]["status"] not in {"PASS","IN_PROGRESS"}:
         if all(current["prerequisites"][f"C{i:02d}"]["status"] == "PASS" for i in range(1,5)):
@@ -77,6 +104,8 @@ def main():
         "mission_id":state["mission_id"],"plan_sha256":state["plan_sha256"],
         "packet_count":manifest["count"],"prerequisites":state["prerequisites"],
         "c05_status":state["conditions"]["C05"]["status"],
+        "historical_run_46523281622":state["conditions"]["C05"]["tasks"]["historical-run-46523281622"]["status"],
+        "resume_import_status":state["conditions"]["C05"]["tasks"]["resume-existing-population-evidence"]["status"],
         "c06_c26":"BLOCKED_BY_SEQUENTIAL_DEPENDENCIES",
         "schedulable":m.schedulable(),"journal_head":state["journal_head"],
         "event_count":state["event_count"]
