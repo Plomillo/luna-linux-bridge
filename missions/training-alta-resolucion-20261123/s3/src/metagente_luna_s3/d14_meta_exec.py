@@ -293,7 +293,7 @@ def _run_case(number: int, variant: str) -> dict:
         }
         budget = 128
         feasible = [name for name, row in candidates.items() if row["memory_mb"] <= budget]
-        selected = "A" if variant == "negative" else ("B" if variant == "boundary" else "B")
+        selected = "A" if variant == "negative" else "B"
         return {
             "memory_budget_mb": budget,
             "candidates": candidates,
