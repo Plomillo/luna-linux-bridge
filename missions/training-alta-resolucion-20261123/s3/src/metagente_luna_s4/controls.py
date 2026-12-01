@@ -32,11 +32,12 @@ from metagente_luna_s4.d06_tls_batch import CASES as D06_TLS
 from metagente_luna_s4.d07_database_batch import CASES as SEVENTEENTH
 from metagente_luna_s4.d08_batch import CASES as D08_SECURITY
 from metagente_luna_s4.d09_ml_batch import CASES as D09_ML
+from metagente_luna_s4.apk_batch import CASES as APK_CASES
 from metagente_luna_s4.d09_ml_batch import FIXTURES as D09_FIXTURES
 from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML
+CASES = FIRST + SECOND + APK_CASES + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML
 
 
 CONTROLS: dict[str, dict] = {}
