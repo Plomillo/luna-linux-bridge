@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 
 
 def _git_oid(kind: str, data: bytes) -> str:
