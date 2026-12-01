@@ -111,7 +111,7 @@ jobs:
 
 
   uf-m01-m02-materialize-647:
-    if: github.ref_name == 'plan/uf-c05-c26-master-20261130' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: (github.event_name == 'push' && github.ref_name == 'plan/uf-c05-c26-master-20261130') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'plan/uf-c05-c26-master-20261130') || (github.event_name == 'workflow_dispatch' && github.ref_name == 'plan/uf-c05-c26-master-20261130')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:
@@ -122,7 +122,7 @@ jobs:
       - name: Checkout UF branch
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
           fetch-depth: 0
 
       - name: Set up Python and bounded M01 runtime
@@ -203,7 +203,7 @@ jobs:
           git add "$OUTPUT" "$SUMMARY"
           if ! git diff --cached --quiet; then
             git commit -m "docs(c05): persist UF-generated drafts for 647 pending cases"
-            git push origin "HEAD:$GITHUB_REF_NAME"
+            git push origin "HEAD:${{ github.event.pull_request.head.ref || github.ref_name }}"
           fi
 
       - name: Upload UF plan-draft evidence
