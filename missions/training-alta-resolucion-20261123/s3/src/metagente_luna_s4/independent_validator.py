@@ -68,6 +68,29 @@ def _json(data: bytes | None) -> dict | None:
 
 
 def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_status: str | None) -> bool:
+    if expect in {
+        "unique-keys-not-flagged",
+        "identical-duplicate-key-detected",
+        "different-values-not-equal",
+        "empty-object-canonical-equality",
+        "different-namespace-uri-not-equal",
+        "single-expanded-name-boundary",
+    }:
+        if lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        if expect == "unique-keys-not-flagged":
+            return observed.get("duplicate_detected") is False and observed.get("deterministic") is True and observed.get("policy") == "REJECT"
+        if expect == "identical-duplicate-key-detected":
+            return observed.get("duplicate_detected") is True and observed.get("deterministic") is True and observed.get("policy") == "REJECT"
+        if expect == "different-values-not-equal":
+            return observed.get("same") is False and observed.get("canonical") == '{"a":1}'
+        if expect == "empty-object-canonical-equality":
+            return observed.get("same") is True and observed.get("canonical") == "{}"
+        if expect == "different-namespace-uri-not-equal":
+            return observed.get("same_expanded_name") is False and observed.get("expanded_names") == ["{urn:x}x", "{urn:y}x"]
+        if expect == "single-expanded-name-boundary":
+            return observed.get("same_expanded_name") is True and observed.get("expanded_names") == ["{urn:x}x"]
+        return False
     if expect.startswith("d07-store-"):
         parts = expect.split("-")
         if (
