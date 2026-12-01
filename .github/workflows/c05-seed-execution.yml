@@ -16,7 +16,7 @@ concurrency:
 jobs:
   seed-0254-container:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 360
     defaults:
       run:
         working-directory: missions/training-alta-resolucion-20261123/s3
