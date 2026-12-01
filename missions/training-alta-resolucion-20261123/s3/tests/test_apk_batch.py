@@ -7,7 +7,8 @@ from metagente_luna_s3.apk_signature_oracle import apk_signature_oracle
 from metagente_luna_s3.format_exec import dex_inspect
 from metagente_luna_s3.format_oracle import dex_header_oracle, dex_tables_oracle
 from metagente_luna_s3.registry import REGISTRY
-from metagente_luna_s4.apk_batch import APK_ENTRIES, CASES as APK_CASES
+from metagente_luna_s4.apk_batch import APK_ENTRIES
+from metagente_luna_s4.apk_batch import CASES as APK_CASES
 from metagente_luna_s4.batch2 import CASES as BATCH2
 
 
