@@ -96,7 +96,7 @@ def test_executable_plan_compiler_matches_all_coverage_ready_case_ids():
 def test_d15_and_d16_family_plans_and_both_controls_are_in_coverage():
     rows, summary = coverage.build()
     by_id = {row["CASE_ID"]: row for row in rows}
-    family_ids = [f"MGL5-INF-{number:04d}" for number in range(701, 761)]
+    family_ids = [f"MGL5-INF-{number:04d}" for number in range(701, 763)] + [f"MGL5-INF-{number:04d}" for number in range(766, 801)]
 
     assert all(by_id[case_id]["normal_spec_defined"] for case_id in family_ids)
     assert all(by_id[case_id]["negative_control_defined"] for case_id in family_ids)
@@ -119,9 +119,7 @@ def test_exact_v4_634_case_id_reconciliation_is_id_based_and_never_promotes_exec
     assert summary["certification"] == "NOT_PASSED"
     expected_d16 = {
         "MGL5-INF-0761", "MGL5-INF-0762",
-        "MGL5-INF-0766", "MGL5-INF-0767", "MGL5-INF-0768",
-        "MGL5-INF-0769", "MGL5-INF-0770", "MGL5-INF-0771",
-        "MGL5-INF-0772", "MGL5-INF-0773",
+        *{f"MGL5-INF-{number:04d}" for number in range(766, 801)},
     }
     index = __import__("json").loads(coverage.V4_INDEX.read_text(encoding="utf-8"))
     v4_ids = {row["case_id"] for row in index["records"]}
