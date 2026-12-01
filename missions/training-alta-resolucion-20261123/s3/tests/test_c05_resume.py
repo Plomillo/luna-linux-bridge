@@ -54,6 +54,27 @@ class C05ResumeTests(unittest.TestCase):
             ledger=[row]+[{"CASE_ID":f"MGL5-INF-{i:04d}","execution_status":"NOT_RUN"} for i in range(2,1001)]
             self.assertEqual(select_reusable_rows(self.plans,self.plans,ledger,evidence_root=root),{})
 
+    def test_invalidates_all_prior_cases_when_historical_validator_sources_drift(self):
+        import os
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as historical, tempfile.TemporaryDirectory() as current:
+            historical_root = Path(historical) / "metagente_luna_s4"
+            current_root = Path(current) / "metagente_luna_s4"
+            historical_root.mkdir()
+            current_root.mkdir()
+            for module in ("controls", "independent_validator", "isolation"):
+                (historical_root / f"{module}.py").write_text("VERSION = 'historical'\\n", encoding="utf-8")
+                (current_root / f"{module}.py").write_text("VERSION = 'current'\\n", encoding="utf-8")
+            with patch.dict(os.environ, {
+                "C05_VALIDATION_PYTHONPATH": historical,
+                "C05_SOURCE_PYTHONPATH": current,
+            }):
+                result = select_reusable_rows(self.plans, self.plans, self.ledger)
+        self.assertEqual(result, {})
+
     def test_quarantines_missing_control_run_for_reexecution(self):
         self.ledger[0]["controls"]=self.ledger[0]["controls"][:1]
         self.assertEqual(select_reusable_rows(self.plans,self.plans,self.ledger),{})
