@@ -605,6 +605,8 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     if expect == "euler-equal-step-boundary": return completed and abs(observed.get("fine_error", 0) - observed.get("coarse_error", 0)) < 1e-12
     if expect == "rk4-step-out-of-range-rejected": return completed and observed.get("rejected") is True
     if expect == "rk4-single-step-boundary": return completed and observed.get("rejected") is not True and observed.get("step") == 1.0
+    if expect == "d14-negative-rejected": return completed and observed.get("rejected") is True and observed.get("case_id", "").startswith("MGL5-INF-06")
+    if expect == "d14-boundary-valid": return completed and observed.get("rejected") is False and observed.get("variant") == "boundary"
     return False
 
 
