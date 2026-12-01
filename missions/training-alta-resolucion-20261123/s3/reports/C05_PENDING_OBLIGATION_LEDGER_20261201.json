@@ -1,0 +1,39 @@
+{
+  "schema": "c05.pending-obligation-ledger.v1",
+  "mission": "C05",
+  "repository": "Plomillo/luna-linux-bridge",
+  "source_program": "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt",
+  "governing_protocol": "PROTODEFINITIVO.txt",
+  "source_validation": {
+    "pr": 205,
+    "head": "90ee586dab5662e699c6a6707ad155cea729acb8",
+    "run_id": 46573865888,
+    "conclusion": "success",
+    "source_sha256": "f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf",
+    "population": 1000,
+    "existing_ready": 366,
+    "pending": 634
+  },
+  "candidate_evidence": {
+    "materializer_run_id": 46576300507,
+    "conclusion": "success",
+    "unique_candidate_count": 634,
+    "sha256": "6bc2cce5962f36c4e70bc869c22c7d5367113db7d92b143636fb204011a5c1ec",
+    "artifact_id": 15452414213,
+    "classified_m01": 248,
+    "ambiguous_m01": 386,
+    "status": "PERSISTED_SOURCE_LINKED_OBLIGATION_NOT_EXECUTABLE_PLAN"
+  },
+  "user_directive": {
+    "interpretation": "Every unique pending source case is mandatory work. M01 ambiguity, candidate labels, or prior draft terminology do not waive, exclude, or indefinitely defer cases.",
+    "count_rule": "Reconcile against the exact source and current executable-plan set. If the unique remainder is 634, implement 634; if fewer, implement the exact smaller remainder; if more, all are mandatory.",
+    "no_duplicate_rule": "Case-ID uniqueness and exact source provenance must be checked before materialization; existing validated normal plans are not reimplemented, but incomplete cases remain in scope.",
+    "terminal_target": "1000/1000 authentic C05 cases, each with source-grounded typed normal plan, registered executor, negative and boundary controls, independent oracle, required repetitions, complete evidence, and independent validation."
+  },
+  "execution_state": "IN_PROGRESS",
+  "materialization_count": 0,
+  "execution_credit": 0,
+  "certification": "NOT_PASSED",
+  "next_action": "Run exact-head validation and candidate indexer; reconcile unique pending IDs; implement bounded family batches with complete per-case controls and independent oracles; execute and validate each batch; continue until 1000/1000.",
+  "limitation_observed": "The available GitHub connector can read and write repository content and inspect Actions runs, but does not expose workflow dispatch or approval operations. Workflow run 46570859435 is action_required and returned no jobs. This is an execution-control limitation, not a technical impossibility claim."
+}
