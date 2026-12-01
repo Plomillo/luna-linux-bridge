@@ -288,6 +288,17 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(parts[2])}}
         return database_probe_oracle(arguments, observed).get("ok") is True
 
+    if expect.startswith("d12-watchdog-"):
+        parts = expect.split("-")
+        if (len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}
+                or parts[2] not in {f"{number:04d}" for number in range(581, 591)}
+                or parts[3] not in {"negative", "boundary"}):
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != parts[3]:
+            return False
+        return _independent_d12_watchdog_control_accepts(expect, observed)
+
     if expect.startswith("d12-recovery-"):
         parts = expect.split("-")
         if (len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}
@@ -2907,3 +2918,111 @@ def d12_recovery_dispatch_ready() -> bool:
     source = inspect.getsource(_independent_control_accepts)
     dispatch = "return _independent_d12_recovery_control_accepts(expect, observed)"
     return callable(globals().get("_independent_d12_recovery_control_accepts")) and dispatch in source
+
+
+
+def _independent_d12_watchdog_control_accepts(expect: str, observed: dict) -> bool:
+    """Recompute liveness and starvation control results from local evidence."""
+    parts = expect.split("-")
+    if len(parts) != 4 or parts[0:2] != ["d12", "watchdog"] or not parts[2].isdigit():
+        return False
+    number = int(parts[2])
+    variant = parts[3]
+    artifact = observed.get("artifact")
+    if not 581 <= number <= 590 or variant not in {"negative", "boundary"} or not isinstance(artifact, dict):
+        return False
+    encoded = json.dumps(artifact, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    if (hashlib.sha256(encoded).hexdigest() != observed.get("artifact_sha256")
+            or len(encoded) != observed.get("artifact_bytes")
+            or observed.get("fixture_root_removed_on_return") is not True
+            or observed.get("external_network_used") is not False
+            or observed.get("host_services_mutated") is not False
+            or observed.get("worktree_mutated") is not False):
+        return False
+    if number == 581:
+        stalled = variant == "boundary"
+        return (
+            artifact.get("thread_alive_during_probe") is stalled
+            and artifact.get("liveness_stalled") is stalled
+            and artifact.get("progress_count") == (0 if stalled else 8)
+            and artifact.get("threshold_ms") == 5.0
+        )
+    if number == 582:
+        ready = variant == "boundary"
+        return (
+            artifact.get("readiness") is ready
+            and artifact.get("traffic_routed") is ready
+            and artifact.get("missing_dependencies") == ([] if ready else ["queue"])
+        )
+    if number == 583:
+        graph = artifact.get("wait_for_graph", {})
+        cycle = _has_cycle(graph)
+        expected = variant == "boundary"
+        return (
+            cycle is expected
+            and artifact.get("cycle_detected") is expected
+            and artifact.get("threads_released_after_probe") is True
+            and artifact.get("both_waiters_observed") is expected
+        )
+    if number == 584:
+        suspected = variant == "boundary"
+        return (
+            artifact.get("worker_suspected") is suspected
+            and artifact.get("timeout_ms") == 8.0
+            and (artifact.get("heartbeat_age_ms", 1e9) > 8.0 if suspected else artifact.get("heartbeat_age_ms", 1e9) <= 8.0)
+        )
+    if number == 585:
+        stalled = variant == "boundary"
+        return (
+            artifact.get("heartbeat_alive") is True
+            and artifact.get("progress_count") == (0 if stalled else 10)
+            and artifact.get("progress_stalled") is stalled
+            and artifact.get("false_health_prevented") is True
+        )
+    if number == 586:
+        drained = variant == "negative"
+        return (
+            artifact.get("enqueued") == 500
+            and artifact.get("consumed") == (500 if drained else 0)
+            and artifact.get("backlog") == (0 if drained else 500)
+            and artifact.get("backlog_alert") is (not drained)
+        )
+    if number == 587:
+        graph = artifact.get("reactivation_graph", {})
+        cycle = _has_cycle(graph)
+        stopped = variant == "boundary"
+        return (
+            cycle is (not variant == "negative")
+            and artifact.get("limit_stopped_reactivation") is stopped
+            and artifact.get("runaway_prevented") is (cycle or stopped)
+        )
+    if number == 588:
+        timeout = variant == "boundary"
+        return (
+            artifact.get("timed_out") is timeout
+            and artifact.get("terminated") is True
+            and artifact.get("started_marker_preserved") is True
+            and (artifact.get("stdout") == "" if timeout else artifact.get("stdout") == "completed\\n")
+        )
+    if number == 589:
+        breached = variant == "negative"
+        return (
+            artifact.get("sla_breached") is breached
+            and artifact.get("low_priority_dispatched_at") == (None if breached else 10)
+            and artifact.get("fairness_action") == ("SLA_BREACH_DECLARED" if breached else "LOW_PRIORITY_SCHEDULED")
+        )
+    starved = variant == "boundary"
+    return (
+        artifact.get("pool_starved") is starved
+        and artifact.get("queued_task_completed_before_release") is (not starved)
+        and artifact.get("started_workers") == (2 if starved else 1)
+        and len(artifact.get("released_tasks", [])) == (3 if starved else 2)
+        and (not starved or "wait" in artifact.get("stack_evidence", "").lower())
+    )
+
+
+def d12_watchdog_dispatch_ready() -> bool:
+    """Fail closed unless D12 watchdog controls reach the second adjudicator."""
+    source = inspect.getsource(_independent_control_accepts)
+    dispatch = "return _independent_d12_watchdog_control_accepts(expect, observed)"
+    return callable(globals().get("_independent_d12_watchdog_control_accepts")) and dispatch in source
