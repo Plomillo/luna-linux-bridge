@@ -10,7 +10,7 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: uf-v4-mission-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: c05-seed-execution-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
