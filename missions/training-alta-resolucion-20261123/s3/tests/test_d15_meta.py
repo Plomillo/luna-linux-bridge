@@ -6,10 +6,10 @@ from metagente_luna_s4.d15_meta_batch import CASES
 from metagente_luna_s4.independent_validator import _independent_control_accepts
 
 
-def test_twenty_four_source_bound_d15_plans_are_registered_with_distinct_oracles():
+def test_fifty_source_bound_d15_plans_are_registered_with_distinct_oracles():
     _build()
     assert len(CASES) == 50
-    assert len({row["case_id"] for row in CASES}) == 10
+    assert len({row["case_id"] for row in CASES}) == 50
     for spec in CASES:
         capability = REGISTRY[spec["capability_id"]]
         producer = EXECUTORS[spec["capability_id"]]

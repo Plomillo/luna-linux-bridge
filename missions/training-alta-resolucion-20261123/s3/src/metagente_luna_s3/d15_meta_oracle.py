@@ -636,9 +636,35 @@ def d15_0739_oracle(arguments: dict, observed: dict) -> dict:
 
 
 def d15_0740_oracle(arguments: dict, observed: dict) -> dict:
-    if not _identity(arguments, observed, "MGL5-INF-0740"): return _answer(False,"independent-external-benchmark-gap")
-    f=arguments["fixture"]; missing=sorted(set(f["external_benchmark_families"])-set(f["generated_families"])); coverage=len(set(f["external_benchmark_families"])&set(f["generated_families"]))/len(set(f["external_benchmark_families"]))
-    return _answer(observed.get("rejected") is False and observed.get("missing_families")==missing and observed.get("coverage")==coverage and observed.get("self_critique_complete") is True,"independent-external-benchmark-gap")
+    method = "independent-external-benchmark-gap"
+    if not _identity(arguments, observed, "MGL5-INF-0740"):
+        return _answer(False, method)
+    fixture = arguments.get("fixture", {})
+    generated = fixture.get("generated_families") if isinstance(fixture, dict) else None
+    benchmark = fixture.get("external_benchmark_families") if isinstance(fixture, dict) else None
+    valid = (
+        isinstance(generated, list)
+        and isinstance(benchmark, list)
+        and bool(benchmark)
+        and all(isinstance(item, str) for item in generated + benchmark)
+    )
+    if not valid:
+        return _answer(
+            observed.get("rejected") is True
+            and observed.get("reason") == "invalid-external-benchmark",
+            method,
+        )
+    benchmark_set = set(benchmark)
+    generated_set = set(generated)
+    missing = sorted(benchmark_set - generated_set)
+    coverage = len(benchmark_set & generated_set) / len(benchmark_set)
+    return _answer(
+        observed.get("rejected") is False
+        and observed.get("missing_families") == missing
+        and observed.get("coverage") == coverage
+        and observed.get("self_critique_complete") is True,
+        method,
+    )
 
 
 def d15_0741_oracle(arguments: dict, observed: dict) -> dict:
