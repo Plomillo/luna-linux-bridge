@@ -25,6 +25,14 @@ def test_d08_security_cases_have_independent_normal_oracles():
         else:
             assert observed == repeated, spec["case_id"]
         assert security_probe_oracle(args, observed)["ok"] is True, spec["case_id"]
+        if spec["case_id"] == "MGL5-INF-0370":
+            assert observed["verification_output"] in {
+                "certificate verified", "certificate verification failed"
+            }
+            assert "/tmp/" not in observed["verification_output"]
+        if spec["case_id"] == "MGL5-INF-0372":
+            assert observed["signature_valid"] is True
+            assert observed["altered_bytes_rejected"] is True
 
 
 def test_d08_oracle_rejects_tampered_observations():
