@@ -72,21 +72,25 @@ def test_d08_independent_adjudicator_does_not_reuse_primary_oracle(monkeypatch):
 
 
 
-def test_d08_0372_ed25519_boundary_uses_minimal_nonempty_payload():
+def test_d08_0372_ed25519_empty_payload_boundary_is_supported():
     controls._build()
     item = controls.CONTROLS["MGL5-INF-0372"]["boundary"]
-    assert item["arguments"]["fixture"]["payload_hex"] == "00"
+    assert item["arguments"]["fixture"]["payload_hex"] == ""
     result = execute(
         item["capability_id"],
         item["arguments"],
         "MGL5-INF-0372",
         run_kind="BOUNDARY",
         control_metadata={
-            "definition": "one-byte Ed25519 payload boundary",
+            "definition": "empty-message Ed25519 boundary regression",
             "expected_behavior": item["expect"],
             "source": "controls.py:MGL5-INF-0372:boundary",
         },
     )
     assert result["lifecycle_status"] == "EXECUTED", result
-    assert controls.accepts(item["expect"], result["observed"], result["lifecycle_status"])
-    assert _independent_control_accepts(item["expect"], result["observed"], result["lifecycle_status"])
+    observed = result["observed"]
+    assert observed["payload_sha256"] == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    assert observed["signature_valid"] is True
+    assert observed["altered_bytes_rejected"] is True
+    assert controls.accepts(item["expect"], observed, result["lifecycle_status"])
+    assert _independent_control_accepts(item["expect"], observed, result["lifecycle_status"])
