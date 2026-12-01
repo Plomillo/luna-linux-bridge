@@ -83,6 +83,25 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         return False
     completed = lifecycle_status in {"EXECUTED", "FAIL"}
 
+    if expect == "apk-signature-tampered-rejected":
+        return (completed and observed.get("case_id") == "MGL5-INF-0066"
+                and observed.get("signature_valid") is False
+                and observed.get("original_signature_valid") is True
+                and observed.get("altered_bytes_rejected") is True
+                and observed.get("verification_exit_code", 0) != 0
+                and observed.get("private_key_exposed") is False
+                and observed.get("test_key_only") is True
+                and observed.get("trust_status") == "SELF_SIGNED_TEST_CERTIFICATE_NOT_TRUSTED")
+    if expect == "apk-signature-minimal-valid":
+        return (completed and observed.get("case_id") == "MGL5-INF-0066"
+                and observed.get("signature_valid") is True
+                and observed.get("original_signature_valid") is True
+                and observed.get("altered_bytes_rejected") is True
+                and observed.get("verification_exit_code") == 0
+                and observed.get("private_key_exposed") is False
+                and observed.get("test_key_only") is True
+                and observed.get("trust_status") == "SELF_SIGNED_TEST_CERTIFICATE_NOT_TRUSTED")
+
     if expect == "tls-valid-trust":
         return completed and observed.get("connected") is True and observed.get("failure_class") is None and observed.get("request_response_ok") is True
     if expect == "tls-expired-rejected":
