@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import hashlib
-import math
 import inspect
 import json
 import math
@@ -3004,7 +3003,7 @@ def _independent_d12_watchdog_control_accepts(expect: str, observed: dict) -> bo
         cycle = _d12_has_cycle(graph)
         stopped = variant == "boundary"
         return (
-            cycle is (not variant == "negative")
+            cycle is (variant != "negative")
             and artifact.get("limit_stopped_reactivation") is stopped
             and artifact.get("runaway_prevented") is (cycle or stopped)
         )
