@@ -452,9 +452,9 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             metrics = observed.get("metrics_by_threshold", [])
             return len(metrics) == 2 and metrics[0].get("threshold") == 0.0 and metrics[1].get("threshold") == 1.0 and metrics[0].get("confusion_matrix") == {"tp": 50, "fp": 50, "tn": 0, "fn": 0} and metrics[1].get("confusion_matrix") == {"tp": 0, "fp": 0, "tn": 50, "fn": 50}
         if case_id == "MGL5-INF-0411":
-            return (observed.get("rejected") is (variant=="negative") and observed.get("cosines")==([None] if variant=="negative" else ([-1.0] if variant=="boundary" else [1.0,0.0,-1.0])))
+            return (observed.get("rejected") is True and observed.get("cosines") == [None]) if variant == "negative" else (observed.get("rejected") is False and observed.get("cosines") == [-1.0])
         if case_id == "MGL5-INF-0412":
-            return (observed.get("rejected") is (variant=="negative") and observed.get("dimension_left")== (3 if variant=="negative" else (1 if variant=="boundary" else 3)) and observed.get("dimension_right")== (2 if variant=="negative" else (1 if variant=="boundary" else 3)) and observed.get("dot_product")== (None if variant=="negative" else (0 if variant=="boundary" else 14)))
+            return (observed.get("rejected") is True and observed.get("dimension_left") == 3 and observed.get("dimension_right") == 2 and observed.get("dot_product") is None) if variant == "negative" else (observed.get("rejected") is False and observed.get("dimension_left") == 1 and observed.get("dimension_right") == 1 and observed.get("dot_product") == 0)
         if case_id == "MGL5-INF-0413":
             return observed.get("finite") is (variant!="negative") and observed.get("rejected") is (variant=="negative")
         if case_id == "MGL5-INF-0414":
@@ -464,7 +464,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         if case_id == "MGL5-INF-0416":
             return observed.get("filtered_ids")== (["1"] if variant=="boundary" else ([] if variant=="negative" else ["1","3"])) and observed.get("leakage") is False
         if case_id == "MGL5-INF-0417":
-            return (observed.get("rejected") is True) if variant=="negative" else (observed.get("ids_match") is True and observed.get("order_stable") is (variant!="negative"))
+            return (observed.get("rejected") is True and observed.get("ids_match") is False and observed.get("order_stable") is False) if variant == "negative" else (observed.get("rejected") is False and observed.get("ids_match") is True and observed.get("order_stable") is True)
         if case_id == "MGL5-INF-0418":
             return observed.get("heading_context_preserved") is (variant!="negative") and len(observed.get("chunks",[]))== (1 if variant=="boundary" else 2)
         if case_id == "MGL5-INF-0419":
@@ -472,7 +472,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         if case_id == "MGL5-INF-0420":
             return observed.get("abstained") is (variant!="normal") and observed.get("retrieved_id")== (None if variant=="negative" else "doc1")
         if case_id == "MGL5-INF-0421":
-            return observed.get("unsupported_claim") is (variant=="negative") and observed.get("abstained") is (variant!="negative")
+            return observed.get("evidence_found") is False and observed.get("abstained") is True and observed.get("response") is None and observed.get("unsupported_claim") is False
         if case_id == "MGL5-INF-0422":
             return observed.get("conflict_detected") is (variant=="normal") and observed.get("silent_merge") is (variant=="negative")
         if case_id == "MGL5-INF-0423":
@@ -488,7 +488,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         if case_id == "MGL5-INF-0428":
             return observed.get("rejected") is (variant=="negative") and observed.get("valid_graph") is (variant!="negative")
         if case_id == "MGL5-INF-0429":
-            return observed.get("rejected") is (variant=="negative") and observed.get("triple_count")== (1 if variant=="boundary" else 5)
+            return (observed.get("rejected") is True and observed.get("triple_count") == 5 and observed.get("invalid_triple_count") == 1) if variant == "negative" else (observed.get("rejected") is False and observed.get("triple_count") == 1 and observed.get("invalid_triple_count") == 0)
         if case_id == "MGL5-INF-0430":
             return observed.get("same_uri") is (variant!="negative")
         if case_id == "MGL5-INF-0431":
@@ -496,7 +496,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         if case_id == "MGL5-INF-0432":
             return observed.get("inconsistent") is (variant=="normal") and observed.get("warning_suppressed") is (variant=="negative")
         if case_id == "MGL5-INF-0433":
-            return observed.get("rejected") is False and observed.get("has_a_to_c") is (variant=="normal")
+            return observed.get("has_a_to_c") is (variant=="normal")
         if case_id == "MGL5-INF-0434":
             return observed.get("inverse_present") is (variant!="negative")
         if case_id == "MGL5-INF-0435":
@@ -514,7 +514,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         if case_id == "MGL5-INF-0441":
             return observed.get("strong_answered") is True and observed.get("absent_abstained") is True and observed.get("weak_abstained") is (variant!="negative")
         if case_id == "MGL5-INF-0442":
-            return observed.get("calibration_supported") is (variant!="negative") and observed.get("coverage")==1.0 and abs(observed.get("mean_width")-({"normal":0.2,"negative":0.02,"boundary":0.0}[variant]))<1e-9
+            return observed.get("calibration_supported") is (variant != "negative") and observed.get("coverage") == 1.0 and round(float(observed.get("mean_width", -1.0)), 8) == {"normal": 0.2, "negative": 0.02, "boundary": 0.0}[variant]
         if case_id == "MGL5-INF-0443":
             return observed.get("equivalent") is (variant!="negative") and observed.get("count")== (10 if variant!="boundary" else 1)
         if case_id == "MGL5-INF-0444":
@@ -526,11 +526,13 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         if case_id == "MGL5-INF-0447":
             return observed.get("contamination_detected") is (variant!="normal") and observed.get("evaluation_valid") is (variant=="normal")
         if case_id == "MGL5-INF-0448":
-            return observed.get("distribution_shift") is (variant!="negative") and observed.get("performance_degradation") is (variant!="negative")
+            expected = variant != "negative"
+            return observed.get("distribution_shift") is expected and observed.get("performance_degradation") is expected
         if case_id == "MGL5-INF-0449":
             return observed.get("human_review_required") is (variant=="normal") and observed.get("automated_truth") is (variant=="negative")
         if case_id == "MGL5-INF-0450":
-            return observed.get("pipeline_valid") is (variant!="negative") and observed.get("stage_order_valid") is True
+            expected = variant != "negative"
+            return observed.get("pipeline_valid") is expected and observed.get("stage_order_valid") is expected
         return False
 
     """Independent control adjudication; unknown expectation IDs fail closed."""

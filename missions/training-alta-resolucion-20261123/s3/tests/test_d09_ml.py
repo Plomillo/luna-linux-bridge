@@ -37,6 +37,7 @@ def test_d09_negative_and_boundary_controls_pass_both_adjudicators():
                     "source": f"d09_ml_batch.py:{case_id}:{kind}",
                 },
             )
+            assert d09_ml_oracle(item["arguments"], result["observed"])["ok"] is True, (case_id, kind, result)
             assert controls.accepts(
                 item["expect"], result["observed"], result["lifecycle_status"]
             ), (case_id, kind, result)
