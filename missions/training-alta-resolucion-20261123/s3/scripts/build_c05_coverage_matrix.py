@@ -7,6 +7,7 @@ import json
 import re
 from pathlib import Path
 
+from metagente_luna_s3.interpret import interpret
 from metagente_luna_s3.registry import REGISTRY
 from metagente_luna_s4.apk_batch import CASES as APK_CASES
 from metagente_luna_s4.batch2 import CASES as BATCH2
@@ -14,7 +15,6 @@ from metagente_luna_s4.batch3 import CASES as BATCH3
 from metagente_luna_s4.batch4 import CASES as BATCH4
 from metagente_luna_s4.batch5 import CASES as BATCH5
 from metagente_luna_s4.batch6 import CASES as BATCH6, OPERATIONS as BATCH6_OPERATIONS
-from metagente_luna_s3.interpret import interpret
 from metagente_luna_s4.controls import CONTROLS, _build as build_controls
 from metagente_luna_s4.d01_batch import CASES as D01
 from metagente_luna_s4.d03_batch import CASES as D03
@@ -27,11 +27,11 @@ from metagente_luna_s4.d06_dns_batch import CASES as D06_DNS
 from metagente_luna_s4.d06_http_batch import CASES as D06_HTTP
 from metagente_luna_s4.d06_tcp_batch import CASES as D06_TCP
 from metagente_luna_s4.d06_tls_batch import CASES as D06_TLS
-from metagente_luna_s4.d10_git_batch import CASES as D10_GIT
-from metagente_luna_s4.d11_orchestration_batch import CASES as D11_ORCHESTRATION
 from metagente_luna_s4.d07_database_batch import CASES as D07_DATABASE
 from metagente_luna_s4.d08_batch import CASES as D08_SECURITY
 from metagente_luna_s4.d09_ml_batch import CASES as D09_ML
+from metagente_luna_s4.d10_git_batch import CASES as D10_GIT
+from metagente_luna_s4.d11_orchestration_batch import CASES as D11_ORCHESTRATION
 
 ROOT = Path(__file__).resolve().parents[4]
 SOURCE = ROOT / "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
