@@ -93,3 +93,10 @@ Expand the executable-plan backlog with the next source-bound case(s), including
 - Source provenance for D08 INF-0371–0374 is the immutable named source commit `b8e793c0a09021e6b269f0161ddee2396b792f76`, blob `c259b6bca37fdfc9711ffda07b3e388e3b9774ff`, SHA-256 `f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf`. The source criterion for INF-0220 is “identify differences relative to the host namespace”; the host-injected identity is recorded as the comparison reference.
 - Current authored-spec expectation after the D08 tranche: 352 normal specs; 349 ready for execution; 3 intentionally incomplete specs; 651 cases without a ready plan. These are candidate coverage counts only, not execution or certification.
 - Latest code head before this audit append: `13709959670060f26013989bbd0c23ad4c4bafd2`. Exact-head CI was pending at the time of this entry; the next commit requires fresh unit/adversarial and restricted-container runs. C05 remains `NOT_PASSED`; no merge or certification is claimed.
+
+
+## Audit entry: 2026-12-01 — D12 runtime Ruff repair
+
+- Existing PR #232 head `99c0c21e560242b4d3f610ce06257ba1709df3d2` exact-head automated validation `46695531323` failed at Ruff before tests. Findings: LOG001 (direct isolated logger constructor), UP034 (quantile parentheses), F811 (redundant `temporary_root` annotation), FURB162 (ISO-Z normalization), and two I001 import formatting findings.
+- Repairs preserve semantics: noqa for intentional standalone logger construction, simplify arithmetic grouping, remove redundant annotation, rely on Python 3.12 ISO-Z parsing, format imports.
+- Concurrent D12 SLI/SLO/alert tranche was appended at head `e8a24f1a8d9c71087c044c3e617c7a92b4f3f29a`; these repairs are applied on that head. Fresh exact-head CI required; no test outcome inferred from Ruff-failed run.
