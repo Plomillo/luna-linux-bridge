@@ -1,0 +1,16 @@
+{
+  "authorization_id": "AUTH-V4-PREP-0f1917b0d146c118",
+  "certification": "NOT_GRANTED",
+  "condition_execution_authorized": false,
+  "engine_allowlist": [
+    "M03",
+    "M07",
+    "M14",
+    "M18"
+  ],
+  "execution_context_id": "UF-PROJ-9026",
+  "parent_mission_id": "UF-C05-C26-V4-20261130",
+  "plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "purpose": "CONTROL_PLANE_PREPARATION_ONLY",
+  "schema": "louksna.uf.v4.execution-context.v1"
+}
