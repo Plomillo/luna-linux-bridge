@@ -36,12 +36,12 @@ from metagente_luna_s4.d09_ml_batch import CASES as D09_ML
 from metagente_luna_s4.d09_ml_batch import FIXTURES as D09_FIXTURES
 from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
 from metagente_luna_s4.d11_orchestration_batch import CASES as D11_ORCHESTRATION
-from metagente_luna_s4.d12_observability_runtime_batch import CASES as D12_RUNTIME
-from metagente_luna_s4.d12_sli_alert_batch import CASES as D12_SLI_ALERT
-from metagente_luna_s4.d12_resilience_batch import CASES as D12_RESILIENCE
-from metagente_luna_s4.d12_recovery_batch import CASES as D12_RECOVERY
-from metagente_luna_s4.d12_watchdog_batch import CASES as D12_WATCHDOG
 from metagente_luna_s4.d12_deep_observability_batch import CASES as D12_DEEP_OBSERVABILITY
+from metagente_luna_s4.d12_observability_runtime_batch import CASES as D12_RUNTIME
+from metagente_luna_s4.d12_recovery_batch import CASES as D12_RECOVERY
+from metagente_luna_s4.d12_resilience_batch import CASES as D12_RESILIENCE
+from metagente_luna_s4.d12_sli_alert_batch import CASES as D12_SLI_ALERT
+from metagente_luna_s4.d12_watchdog_batch import CASES as D12_WATCHDOG
 from metagente_luna_s4.runner import execute
 
 CASES = APK_CASES + FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D11_ORCHESTRATION + D12_RUNTIME + D12_SLI_ALERT + D12_RESILIENCE + D12_RECOVERY + D12_WATCHDOG + D12_DEEP_OBSERVABILITY
@@ -1354,7 +1354,9 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         case_id = f"MGL5-INF-{parts[3]}"
         if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != parts[4]:
             return False
-        from metagente_luna_s3.d12_deep_observability_oracle import d12_deep_observability_oracle
+        from metagente_luna_s3.d12_deep_observability_oracle import (
+            d12_deep_observability_oracle,
+        )
         arguments = {"case_id": case_id, "variant": parts[4], "fixture": {"seed": int(parts[3])}}
         return d12_deep_observability_oracle(arguments, observed).get("ok") is True
 
