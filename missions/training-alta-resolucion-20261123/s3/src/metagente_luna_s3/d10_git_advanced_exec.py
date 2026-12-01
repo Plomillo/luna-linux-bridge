@@ -8,6 +8,7 @@ PR_FIXTURE = {
     "state": "open", "base": "main", "base_sha": "871963958bdbac915650b5629bc7f1c5b7a04d37",
     "head": "work/c05-pending-obligation-20261201",
     "head_sha": "27169e591316a6330bdd43e8acc13ff031a8f17c",
+    "description": "## C05 mandatory pending obligation + bounded authoring tooling\n\n- Append-only ledger records the 634 pending candidates as obligations; M01 ambiguity is not an exclusion.\n- Added build_c05_candidate_authoring_queue.py: source-field bound queue, deterministic per-domain batches, missing-source-field accounting, strict ID/duplicate checks, and explicit non-promotion status.\n- Added unit tests for ambiguity retention, deterministic batch bounds, duplicate/out-of-population fail-closed behavior, and missing source fields.\n- No plan, executor, control, execution, or certification is falsely credited. This is a support-tooling increment toward the 1,000/1,000 terminal goal.\n\n## C05 case fixture binding\n\nC05_CASE=MGL5-INF-0482 — this open pull request is the real GitHub fixture for PR metadata verification. Its recorded head/base refs, head SHA, description, and changed-file inventory are read-only evidence. The case runner must not create or merge another PR, and it must fail closed when the PR cannot be retrieved.\n\n## Validation\nCI is required; no local/Remote Commander execution was used.",
     "changed_paths": [
         "missions/training-alta-resolucion-20261123/s3/reports/C05_PENDING_OBLIGATION_LEDGER_20261201.json",
         "missions/training-alta-resolucion-20261123/s3/scripts/build_c05_candidate_authoring_queue.py",
@@ -96,7 +97,7 @@ def git_advanced_probe(case_id: str, variant: str, fixture: dict) -> dict:
             result.update({"pr_number": snap["number"], "title": snap["title"], "state": snap["state"],
                 "base": snap["base"], "base_sha": snap["base_sha"], "head": snap["head"], "head_sha": snap["head_sha"],
                 "changed_paths": snap["changed_paths"], "changed_file_count": len(snap["changed_paths"]),
-                "description_present": bool(snap["title"]), "metadata_sha256": _hash(payload),
+                "description_present": bool(snap["description"]), "description_excerpt": snap["description"], "metadata_sha256": _hash(payload),
                 "fixture_read_only": True, "write_operations": 0, "real_pr_created": False, "real_pr_merged": False})
 
         elif number == 483:
