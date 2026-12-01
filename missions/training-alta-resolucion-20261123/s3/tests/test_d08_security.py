@@ -22,6 +22,15 @@ def test_d08_security_cases_have_independent_normal_oracles():
             assert {key: observed[key] for key in stable_keys} == {key: repeated[key] for key in stable_keys}
             assert observed["encrypted_application_data_hex"] != args["fixture"]["payload_hex"]
             assert repeated["encrypted_application_data_hex"] != args["fixture"]["payload_hex"]
+        elif spec["case_id"] == "MGL5-INF-0372":
+            # Ed25519 key generation is intentionally nondeterministic. The
+            # independent oracle verifies each public-key/signature pair.
+            stable_keys = set(observed) - {"public_key_pem", "signature_hex"}
+            assert {key: observed[key] for key in stable_keys} == {key: repeated[key] for key in stable_keys}
+            assert observed["signature_valid"] is True
+            assert repeated["signature_valid"] is True
+            assert observed["altered_bytes_rejected"] is True
+            assert repeated["altered_bytes_rejected"] is True
         else:
             assert observed == repeated, spec["case_id"]
         assert security_probe_oracle(args, observed)["ok"] is True, spec["case_id"]
