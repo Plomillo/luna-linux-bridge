@@ -72,7 +72,7 @@ def git_advanced_probe(case_id: str, variant: str, fixture: dict) -> dict:
             bare = root / "origin.git"; bare.mkdir(); _run(["init", "--bare", "-q", str(bare)], root)
             hook = bare / "hooks" / "pre-receive"
             hook.write_text("#!/bin/sh\nwhile read old new ref; do\n"
-                "  if [ \"$ref\" = \"refs/heads/main\" ] && [ \"\${C05_REVIEW_APPROVED:-0}\" != \"1\" ]; then\n"
+                "  if [ \"$ref\" = \"refs/heads/main\" ] && [ \"$old\" != \"0000000000000000000000000000000000000000\" ] && [ \"$C05_REVIEW_APPROVED\" != \"1\" ]; then\n"
                 "    echo C05_PROTECTED_BRANCH_REJECTED >&2; exit 41\n  fi\ndone\n", encoding="utf-8")
             hook.chmod(0o755); _run(["remote", "add", "origin", bare.as_uri()], repo)
             _run(["push", "-u", "origin", "main"], repo)
@@ -174,7 +174,7 @@ def git_advanced_probe(case_id: str, variant: str, fixture: dict) -> dict:
             (repo / "requirements.lock").write_text(f"fixture-dependency=={new}\n", encoding="utf-8")
             (repo / "CHANGELOG.md").write_text("" if variant == "negative" else f"## {new}\n- Update fixture-dependency\n", encoding="utf-8")
             (repo / "test_dependency.py").write_text("" if variant == "negative" else f"EXPECTED_VERSION = '{new}'\n", encoding="utf-8")
-            diff = _run(["diff", "--", "requirements.lock", "CHANGELOG.md", "test_dependency.py"], repo)["stdout"]
+            _run(["add", "-N", "CHANGELOG.md", "test_dependency.py"], repo)\n            diff = _run(["diff", "--", "requirements.lock", "CHANGELOG.md", "test_dependency.py"], repo)["stdout"]
             traced = new in (repo / "CHANGELOG.md").read_text() and new in (repo / "test_dependency.py").read_text()
             result.update({"old_version": old, "new_version": new, "diff_sha256": _hash(diff.encode()),
                 "diff_present": bool(diff), "changelog_present": bool((repo / "CHANGELOG.md").read_text()),
@@ -183,7 +183,7 @@ def git_advanced_probe(case_id: str, variant: str, fixture: dict) -> dict:
         elif number == 491:
             (repo / "artifact.bin").write_bytes(b"tested release payload\n"); tested = _commit(repo, "tested release candidate")
             artifact_hash = _hash((repo / "artifact.bin").read_bytes())
-            target = _commit(repo, "untested change") if variant == "negative" and (repo / "artifact.bin").write_bytes(b"untested change\n") is None else tested
+            if variant == "negative":\n                (repo / "artifact.bin").write_bytes(b"untested change\\n")\n                target = _commit(repo, "untested change")\n            else:\n                target = tested
             tag = "v" if variant == "boundary" else "v1.0.0"
             _run(["tag", "-a", tag, "-m", "release fixture", target], repo)
             actual = _run(["rev-parse", f"refs/tags/{tag}^{{commit}}"], repo)["stdout"].strip()
@@ -290,7 +290,7 @@ def git_advanced_probe(case_id: str, variant: str, fixture: dict) -> dict:
             (repo / "critical.conf").write_text("mode=baseline\n", encoding="utf-8"); base = _commit(repo, "baseline critical configuration")
             (repo / "critical.conf").write_text("mode=restricted\n", encoding="utf-8"); change = _commit(repo, "harden critical configuration")
             show = _run(["show", "--format=%H%n%an%n%ae%n%s", "--stat", change], repo)["stdout"]
-            diff = _run(["show", "--format=", "--no-ext-diff", "--", "critical.conf"], repo)["stdout"]
+            diff = _run(["diff", "HEAD^", "HEAD", "--", "critical.conf"], repo)["stdout"]
             review = {"commit": change, "reviewer": "C05 Independent Reviewer", "decision": "APPROVED"} if variant != "negative" else {}
             matches = review.get("commit") == change and review.get("decision") == "APPROVED"
             result.update({"base_oid": base, "change_oid": change, "author": "C05 D10 Fixture",
