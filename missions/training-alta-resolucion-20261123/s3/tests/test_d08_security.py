@@ -53,3 +53,20 @@ def test_d08_negative_and_boundary_controls_pass_both_adjudicators():
             )
             assert controls.accepts(item["expect"], result["observed"], result["lifecycle_status"]), (case_id, kind, result)
             assert _independent_control_accepts(item["expect"], result["observed"], result["lifecycle_status"]), (case_id, kind, result)
+
+def test_d08_independent_adjudicator_does_not_reuse_primary_oracle(monkeypatch):
+    from metagente_luna_s3 import d08_security_oracle
+
+    controls._build()
+    case_id = "MGL5-INF-0351"
+    item = controls.CONTROLS[case_id]["negative"]
+    result = execute(
+        item["capability_id"],
+        item["arguments"],
+        case_id,
+        run_kind="NEGATIVE",
+        control_metadata={"definition": "independence regression", "expected_behavior": item["expect"], "source": "test"},
+    )
+    monkeypatch.setattr(d08_security_oracle, "security_probe_oracle", lambda *_args: {"ok": False})
+    assert _independent_control_accepts(item["expect"], result["observed"], result["lifecycle_status"]) is True
+
