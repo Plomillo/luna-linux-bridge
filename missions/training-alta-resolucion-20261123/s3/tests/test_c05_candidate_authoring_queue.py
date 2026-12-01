@@ -57,4 +57,4 @@ def test_missing_source_fields_remain_explicit():
     source = row("MGL5-INF-0210")
     source["source_fields"]["oracle_requirement"] = ""
     cases, _ = queue_module.compile_queue([source], "f" * 64)
-    assert cases[0]["missing_source_fields"] == ["oracle_requirement"]
+    assert cases[0]["missing_source_fields"] == ["oracle_requirement", "negative_requirement", "boundary_requirement"]
