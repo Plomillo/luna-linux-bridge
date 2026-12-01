@@ -3,8 +3,8 @@ from __future__ import annotations
 from metagente_luna_s3.d14_adaptive_exec import EXECUTORS
 from metagente_luna_s3.d14_adaptive_oracle import ORACLES
 from metagente_luna_s3.registry import REGISTRY
-from metagente_luna_s4.d14_adaptive_batch import CASES
 from metagente_luna_s4.controls import CONTROLS, _build, accepts
+from metagente_luna_s4.d14_adaptive_batch import CASES
 from metagente_luna_s4.independent_validator import _independent_control_accepts
 
 
