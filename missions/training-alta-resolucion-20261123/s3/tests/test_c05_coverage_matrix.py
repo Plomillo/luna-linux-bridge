@@ -32,8 +32,8 @@ def test_coverage_matrix_accounts_for_every_source_case_without_promoting_missin
     assert summary["counts"]["independent_control_adjudication_missing"] == 0
     assert summary["certification"] == "NOT_PASSED"
     assert summary["duplicate_case_ids"] == []
-    assert summary["counts"]["ready_for_execution"] == 565
-    assert summary["counts"]["blocked"] == 435
+    assert summary["counts"]["ready_for_execution"] == 575
+    assert summary["counts"]["blocked"] == 425
     assert by_id["MGL5-INF-0555"]["normal_spec_defined"] is True
     assert by_id["MGL5-INF-0555"]["normal_capability"] == "d12_observability_runtime"
     assert by_id["MGL5-INF-0555"]["ready_for_execution"] is True
@@ -100,6 +100,18 @@ def test_coverage_matrix_accounts_for_every_source_case_without_promoting_missin
             "selector_exactness", "selector_tail_latency", "selector_energy_budget",
             "selector_learned_threshold", "selector_failure_memory",
             "selector_transfer_preconditions", "selector_uncertainty",
+        }
+        assert by_id[case_id]["ready_for_execution"] is True
+        assert by_id[case_id]["negative_control_defined"] is True
+        assert by_id[case_id]["boundary_control_defined"] is True
+    for number in range(661, 671):
+        case_id = f"MGL5-INF-{number:04d}"
+        assert by_id[case_id]["normal_spec_defined"] is True
+        assert by_id[case_id]["normal_capability"] in {
+            "meta_dataset_provenance", "meta_feature_profile", "bias_coverage_guard",
+            "family_holdout_overfit", "few_shot_holdout", "unlabeled_domain_adapt",
+            "ood_shift_detector", "objective_reweight", "pareto_frontier",
+            "hard_memory_budget",
         }
         assert by_id[case_id]["ready_for_execution"] is True
         assert by_id[case_id]["negative_control_defined"] is True
