@@ -155,7 +155,9 @@ def d16_0755(case_id: str, variant: str, fixture: dict) -> dict:
 def d16_0756(case_id: str, variant: str, fixture: dict) -> dict:
     _identity("MGL5-INF-0756", case_id, variant)
     count, seed = (fixture.get("count"), fixture.get("seed")) if isinstance(fixture, dict) else (None, None)
-    diverge_at, delta = fixture.get("diverge_at"), fixture.get("delta", 0) if isinstance(fixture, dict) else (None, 0)
+    if not isinstance(fixture, dict):
+        return _rejected(case_id, variant, "differential-fixture-invalid")
+    diverge_at, delta = fixture.get("diverge_at"), fixture.get("delta", 0)
     if not isinstance(count, int) or isinstance(count, bool) or not 1 <= count <= 1000:
         return _rejected(case_id, variant, "input-count-out-of-range")
     if not isinstance(seed, int) or isinstance(seed, bool) or not isinstance(delta, int) or isinstance(delta, bool):
@@ -188,7 +190,8 @@ def d16_0757(case_id: str, variant: str, fixture: dict) -> dict:
             continue
         actual = sum(item)
         claimed = claimed_sums[index] if isinstance(claimed_sums, list) and index < len(claimed_sums) else actual
-        rows.append({"index": index, "valid_permutation": True, "sum": actual, "claimed_sum": claimed, "invariant": math.isclose(actual, baseline, rel_tol=0, abs_tol=1e-9) and math.isclose(claimed, baseline, rel_tol=0, abs_tol=1e-9)})
+        claimed_valid = _number(claimed) and math.isclose(claimed, baseline, rel_tol=0, abs_tol=1e-9)
+        rows.append({"index": index, "valid_permutation": True, "sum": actual, "claimed_sum": claimed, "invariant": math.isclose(actual, baseline, rel_tol=0, abs_tol=1e-9) and claimed_valid})
     return {"case_id": case_id, "variant": variant, "rejected": False, "baseline_sum": baseline, "tested_permutations": len(rows), "violations": [row["index"] for row in rows if not row["invariant"]], "results": rows}
 
 
