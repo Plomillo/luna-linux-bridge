@@ -239,6 +239,46 @@ def d09_ml_oracle(arguments: dict, observed: dict) -> dict:
         ideal=sorted(items,key=lambda x:(-x["relevance"],x["id"]))[:k];idcg=sum((2**item["relevance"]-1)/math.log2(i+2) for i,item in enumerate(ideal))
         rank=next((i+1 for i,item in enumerate(ranked) if item["relevance"]>0),None)
         expected.update({"rejected":False,"ranked_ids":[x["id"] for x in ranked],"ndcg_at_k":dcg/idcg if idcg else 0.0,"mrr":1/rank if rank else 0.0,"k":k})
+    elif case_id == "MGL5-INF-0428":
+        nodes,edges=fixture["nodes"],fixture["edges"];valid=all(len(e)==3 and e[0] in nodes and e[2] in nodes and all(isinstance(x,str) and x for x in e) for e in edges)
+        expected.update({"rejected":not valid,"node_count":len(nodes),"edges":edges,"edge_count":len(edges),"valid_graph":valid})
+    elif case_id == "MGL5-INF-0429":
+        triples=fixture["triples"];valid=all(len(t)==3 and all(isinstance(x,str) and x for x in t) for t in triples)
+        expected.update({"rejected":not valid,"triples":triples,"triple_count":len(triples)})
+    elif case_id == "MGL5-INF-0430":
+        prefixes=fixture["prefixes"]
+        def expand(value):
+            if ":" not in value:return value
+            p,local=value.split(":",1);return prefixes.get(p,p+":")+local
+        expanded=[[expand(x) for x in triple] for triple in fixture["triples"]
+        expected.update({"rejected":False,"expanded_triples":expanded,"same_uri":len(set(tuple(t) for t in expanded))==1})
+    elif case_id == "MGL5-INF-0431":
+        instances=fixture["instances"];violations=[i["id"] for i in instances if not fixture["min"]<=len(i["children"])<=fixture["max"]]
+        expected.update({"rejected":False,"violations":violations,"consistent":not violations,"instance_count":len(instances)})
+    elif case_id == "MGL5-INF-0432":
+        axioms=fixture["axioms"];disjoint={(a,b) for a,op,b in axioms if op=="disjoint"}|{(b,a) for a,op,b in axioms if op=="disjoint"};types={}
+        for s,op,o in axioms:
+            if op=="type":types.setdefault(s,set()).add(o)
+        conflicts=[s for s,labels in types.items() if any((a,b) in disjoint for a in labels for b in labels)]
+        expected.update({"rejected":False,"inconsistent":bool(conflicts) and not fixture.get("suppress_warning",False),"conflicting_entities":conflicts,"warning_suppressed":fixture.get("suppress_warning",False)})
+    elif case_id == "MGL5-INF-0433":
+        closure=set(tuple(x) for x in fixture["edges"])
+        if fixture.get("transitive"):
+            while True:
+                additions={(a,d) for a,b in closure for c,d in closure if b==c}-closure
+                if not additions:break
+                closure|=additions
+        expected.update({"rejected":False,"inferred_edges":sorted(closure),"has_a_to_c":("A","C") in closure})
+    elif case_id == "MGL5-INF-0434":
+        edges=set(tuple(x) for x in fixture["edges"])
+        if fixture.get("symmetric"):edges|={(b,a) for a,b in edges}
+        expected.update({"rejected":False,"relations":sorted(edges),"inverse_present":all((b,a) in edges for a,b in fixture["edges"])})
+    elif case_id == "MGL5-INF-0435":
+        threshold,operator=fixture["threshold"],fixture.get("operator",">");values=fixture["values"]
+        expected.update({"rejected":False,"results":[v>threshold if operator==">" else v>=threshold for v in values],"operator":operator,"threshold":threshold})
+    elif case_id == "MGL5-INF-0436":
+        active=[r["then"] for r in fixture["rules"] if r["if"]=="x"];conflict=len(set(active))>1;strategy=fixture["strategy"]
+        expected.update({"rejected":False,"active_conclusions":sorted(set(active)),"conflict_detected":conflict,"conflict_reported":conflict and strategy=="CONFLICT_REPORT","strategy":strategy,"conclusion":active[0] if active and strategy=="SILENT_FIRST" else None})
     else:
         return {"ok": False, "result": "FAIL", "detail": {"unknown_case": case_id}}
     return {"ok": _matches(observed, expected), "result": "PASS" if _matches(observed, expected) else "FAIL",
