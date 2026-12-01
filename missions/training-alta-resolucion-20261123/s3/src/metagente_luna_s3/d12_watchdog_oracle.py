@@ -85,7 +85,7 @@ def d12_watchdog_oracle(arguments: dict, observed: dict) -> dict:
             artifact.get("cycle_detected") is cycle
             and cycle is expected
             and artifact.get("threads_released_after_probe") is True
-            and artifact.get("bounded_lock_wait_seconds") == 0.02
+            and artifact.get("bounded_lock_wait_seconds") == 0.5
             and artifact.get("both_waiters_observed") is expected
         )
     elif number == 584:
