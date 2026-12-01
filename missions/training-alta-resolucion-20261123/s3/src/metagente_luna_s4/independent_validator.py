@@ -224,6 +224,18 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         return completed and observed.get("error") is None and isinstance(observed.get("value"), (int, float)) and abs(observed["value"] - 1.0) < 1e-9
     if expect == "perfect-negative-correlation":
         return completed and observed.get("error") is None and isinstance(observed.get("value"), (int, float)) and abs(observed["value"] + 1.0) < 1e-9
+    if expect in {"cosine-opposite", "cosine-orthogonal"}:
+        expected = -1.0 if expect == "cosine-opposite" else 0.0
+        values = observed.get("values")
+        return (
+            completed
+            and observed.get("rejected") is False
+            and isinstance(values, list)
+            and len(values) == 1
+            and isinstance(values[0], (int, float))
+            and not isinstance(values[0], bool)
+            and abs(values[0] - expected) < 1e-9
+        )
     if expect == "nfc-mismatch":
         return completed and observed.get("same_nfc") is False and observed.get("nfc") == "é"
     if expect == "n-tilde-decomposed":
