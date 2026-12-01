@@ -16,7 +16,7 @@ on:
 
 concurrency:
   group: uf-spec-${{ github.event.pull_request.head.ref || github.ref_name }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
