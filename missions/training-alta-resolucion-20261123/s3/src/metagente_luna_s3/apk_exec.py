@@ -46,7 +46,7 @@ def verify_signature(case_id: str, variant: str, entries: list[dict]) -> dict:
         raise ValueError("APK fixture must contain unique AndroidManifest.xml and classes.dex entries")
     for item in entries:
         name = item.get("name")
-        if not isinstance(name, str) or name.startswith("/") or ".." in name.split("/") or name.startswith("META-INF/"):
+        if not isinstance(name, str) or name.startswith(("/", "META-INF/")) or ".." in name.split("/"):
             raise ValueError("unsafe or reserved APK entry name")
         raw_hex = item.get("data_hex")
         if not isinstance(raw_hex, str) or len(raw_hex) % 2 or any(ch not in "0123456789abcdefABCDEF" for ch in raw_hex):
@@ -110,7 +110,7 @@ def verify_signature(case_id: str, variant: str, entries: list[dict]) -> dict:
         signed.write_bytes(unsigned.read_bytes())
         tampered = root / "tampered.apk"
         rewrite_tampered(signed, tampered)
-        valid_original, original_code, original_output = verify(signed)
+        valid_original, _original_code, _original_output = verify(signed)
         valid_tampered, tampered_code, tampered_output = verify(tampered)
         actual = tampered if variant == "negative" else signed
         actual_valid, actual_code, actual_output = verify(actual)
