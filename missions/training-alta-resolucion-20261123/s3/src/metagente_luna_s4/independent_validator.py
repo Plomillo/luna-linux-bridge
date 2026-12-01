@@ -102,6 +102,19 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
                 and observed.get("test_key_only") is True
                 and observed.get("trust_status") == "SELF_SIGNED_TEST_CERTIFICATE_NOT_TRUSTED")
 
+    if expect == "depth-limit-invalid-rejected":
+        return completed and observed.get("rejected") is True and observed.get("status") == "REJECTED_INVALID_LIMIT" and observed.get("input_integrity") is True
+    if expect == "depth-limit-boundary-processed":
+        return completed and observed.get("processed") is True and observed.get("observed_depth") == 16 and observed.get("limit_handled") is False and observed.get("uncontrolled_exception") is False
+    if expect == "fibonacci-negative-n-rejected":
+        return completed and observed.get("rejected") is True and observed.get("reason") == "n-out-of-range"
+    if expect == "fibonacci-zero-boundary":
+        return completed and observed.get("naive_value") == 0 and observed.get("memoized_value") == 0 and observed.get("naive_calls") == 1 and observed.get("memoized_calls") == 0
+    if expect == "knapsack-negative-weight-rejected":
+        return completed and observed.get("rejected") is True and observed.get("reason") == "invalid-knapsack-input"
+    if expect == "knapsack-zero-capacity-boundary":
+        return completed and observed.get("capacity") == 0 and observed.get("optimal_value") == 0 and observed.get("rejected") is False
+
     if expect == "tls-valid-trust":
         return completed and observed.get("connected") is True and observed.get("failure_class") is None and observed.get("request_response_ok") is True
     if expect == "tls-expired-rejected":
