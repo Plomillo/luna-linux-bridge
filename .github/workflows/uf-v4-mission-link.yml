@@ -168,6 +168,50 @@ jobs:
             echo "Could not persist V4 checkpoint after five non-force attempts."
             exit 1
           fi
+      - name: Reconcile stale C05 execution lease against exact GitHub worker runs
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { execFileSync } = require("child_process");
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const c05Branch = "work/c05-animal-inf0065-apk-inventory-20261128";
+            const branch = await github.rest.repos.getBranch({ owner, repo, branch: c05Branch });
+            const headSha = branch.data.commit.sha;
+            const response = await github.rest.actions.listWorkflowRuns({
+              owner, repo, workflow_id: "c05-seed-execution.yml",
+              branch: c05Branch, per_page: 100
+            });
+            const exact = response.data.workflow_runs
+              .filter(run => run.head_sha === headSha)
+              .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+            const active = exact.find(run => run.status !== "completed");
+            const completed = exact.find(run => run.status === "completed");
+            const statePath = "UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json";
+            const state = JSON.parse(fs.readFileSync(statePath, "utf8"));
+            const task = state.conditions.C05.tasks["execute-condition"];
+            if (task?.status !== "RUNNING") {
+              core.info("C05 execution task is not stale RUNNING; no reconciliation required.");
+              return;
+            }
+            let target, evidence;
+            if (active) {
+              target = "RUNNING";
+              evidence = "github-actions-reconciliation:active-run:" + active.id + ":" + active.html_url;
+            } else if (completed) {
+              target = "BLOCKED";
+              evidence = "github-actions-reconciliation:completed-run:" + completed.id + ":" + completed.conclusion + ":" + completed.html_url;
+            } else {
+              target = "PENDING";
+              evidence = "github-actions-reconciliation:no-active-run:head:" + headSha;
+            }
+            execFileSync("python", [
+              "UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/mission_controller.py",
+              "--state-dir", "UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4",
+              "reconcile-task", "--condition", "C05", "--task-id", "execute-condition",
+              "--status", target, "--evidence", evidence
+            ], { encoding: "utf8", stdio: "inherit" });
+            core.info("C05 stale execution lease reconciled to " + target + (active ? " using active run " + active.id : completed ? " using completed run " + completed.id : " after exact-head no-active-run census") + ".");
       - name: Dispatch C05 worker only when persisted predecessor gates are PASS
         if: success()
         uses: actions/github-script@v7

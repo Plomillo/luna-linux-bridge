@@ -139,3 +139,31 @@ class MissionControllerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_execution_reconciliation_requires_github_run_evidence(self):
+        controller = self.controller()
+        controller.register_task("C05", "execute-condition", "EXECUTE", [], idempotent=False)
+        controller.set_task_status("C05", "execute-condition", "RUNNING")
+        with self.assertRaises(MissionError):
+            controller.reconcile_task_status(
+                "C05", "execute-condition", "PENDING", "no worker found"
+            )
+        active = controller.reconcile_task_status(
+            "C05", "execute-condition", "RUNNING",
+            "github-actions-reconciliation:active-run:123:https://github.com/example/run/123",
+        )
+        task = active["conditions"]["C05"]["tasks"]["execute-condition"]
+        self.assertEqual(task["status"], "RUNNING")
+        self.assertIn("active-run:123", task["evidence"])
+
+    def test_execution_reconciliation_releases_stale_lease_only_with_no_active_run(self):
+        controller = self.controller()
+        controller.register_task("C05", "execute-condition", "EXECUTE", [], idempotent=False)
+        controller.set_task_status("C05", "execute-condition", "RUNNING")
+        state = controller.reconcile_task_status(
+            "C05", "execute-condition", "PENDING",
+            "github-actions-reconciliation:no-active-run:head:" + "a" * 40,
+        )
+        self.assertEqual(state["conditions"]["C05"]["tasks"]["execute-condition"]["status"], "PENDING")
+

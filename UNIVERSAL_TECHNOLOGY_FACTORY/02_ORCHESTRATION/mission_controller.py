@@ -182,6 +182,31 @@ class MissionController:
                           "status": status, "evidence": evidence})
             return self._derive()
 
+
+    def reconcile_task_status(self, condition: str, task_id: str, status: str, evidence: str) -> dict[str, Any]:
+        """Reconcile an interrupted EXECUTE lease only against a GitHub run census."""
+        if condition not in CONDITIONS or status not in {"RUNNING", "PENDING", "BLOCKED"}:
+            raise MissionError("invalid execution reconciliation target")
+        if not isinstance(evidence, str) or not evidence.startswith("github-actions-reconciliation:"):
+            raise MissionError("execution reconciliation requires GitHub run evidence")
+        if status == "RUNNING" and ":active-run:" not in evidence:
+            raise MissionError("RUNNING reconciliation requires an active GitHub run")
+        if status == "PENDING" and ":no-active-run:" not in evidence:
+            raise MissionError("PENDING reconciliation requires proof that no worker is active")
+        if status == "BLOCKED" and ":completed-run:" not in evidence:
+            raise MissionError("BLOCKED reconciliation requires a completed worker run")
+        with self._locked() as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            state = self._derive()
+            task = state["conditions"][condition]["tasks"].get(task_id)
+            if not task or task["mode"] != "EXECUTE":
+                raise MissionError("reconciliation target must be a registered EXECUTE task")
+            if task["status"] not in {"RUNNING", "PENDING", "BLOCKED"}:
+                raise MissionError("task state is not eligible for execution reconciliation")
+            self._append({"kind": "task_status", "condition": condition, "task_id": task_id,
+                          "status": status, "evidence": evidence})
+            return self._derive()
+
     def set_condition_status(self, condition: str, status: str, evidence: str | None = None) -> dict[str, Any]:
         if condition not in CONDITIONS or status not in {"IN_PROGRESS", "BLOCKED", "FAILED", "AWAITING_VALIDATION", "PASS", "REOPENED"}:
             raise MissionError("invalid condition transition")
@@ -299,6 +324,11 @@ def main() -> None:
     sub.add_parser("status")
     sub.add_parser("recover")
     ready = sub.add_parser("ready")
+    reconcile = sub.add_parser("reconcile-task")
+    reconcile.add_argument("--condition", required=True)
+    reconcile.add_argument("--task-id", required=True)
+    reconcile.add_argument("--status", required=True, choices=["RUNNING", "PENDING", "BLOCKED"])
+    reconcile.add_argument("--evidence", required=True)
     args = parser.parse_args()
     controller = MissionController(args.state_dir)
     if args.command == "init":
@@ -307,6 +337,8 @@ def main() -> None:
         result = controller.status()
     elif args.command == "recover":
         result = controller.recover_interrupted()
+    elif args.command == "reconcile-task":
+        result = controller.reconcile_task_status(args.condition, args.task_id, args.status, args.evidence)
     else:
         result = {"schedulable": controller.schedulable()}
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
