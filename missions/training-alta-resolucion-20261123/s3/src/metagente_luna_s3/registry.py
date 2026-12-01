@@ -21,6 +21,8 @@ from metagente_luna_s3 import (
     d01_oracle,
     d15_meta_exec,
     d15_meta_oracle,
+    d16_eval_exec,
+    d16_eval_oracle,
     format_exec,
     format_oracle,
     more_exec,
@@ -538,6 +540,20 @@ for _number in range(701, 751):
     REGISTRY[_capability_id] = _cap(_capability_id, _oracle_id, _schema)
     EXECUTORS[_capability_id] = getattr(d15_meta_exec, f"d15_{_number:04d}")
     ORACLES[_oracle_id] = getattr(d15_meta_oracle, f"d15_{_number:04d}_oracle")
+
+for _number in range(751, 761):
+    _capability_id = f"d16_eval_{_number:04d}"
+    _oracle_id = f"{_capability_id}_independent"
+    _schema = {
+        **_D15_SCHEMA,
+        "properties": {
+            **_D15_SCHEMA["properties"],
+            "case_id": {"type": "string", "const": f"MGL5-INF-{_number:04d}"},
+        },
+    }
+    REGISTRY[_capability_id] = _cap(_capability_id, _oracle_id, _schema)
+    EXECUTORS[_capability_id] = getattr(d16_eval_exec, f"d16_{_number:04d}")
+    ORACLES[_oracle_id] = getattr(d16_eval_oracle, f"d16_{_number:04d}_oracle")
 
 
 def run(capability_id: str, arguments: dict) -> dict:
