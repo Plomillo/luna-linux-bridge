@@ -345,3 +345,27 @@ def test_contract_adjudication_rejects_any_nonpassing_normal_repetition():
 
     result = population.evaluate_contract(plan, runs)
     assert result["normal_repetitions_pass"] is False
+
+
+def test_execution_diagnostics_preserve_compact_subprocess_failure_details():
+    rows = population.execution_diagnostics([
+        {
+            "run_id": "diagnostic-run-1",
+            "run_kind": "NORMAL",
+            "execution_status": "INCONCLUSIVE",
+            "exit_code": 1,
+            "backend": "DOCKER_RESTRICTED_CONTAINER",
+            "stderr": "ModuleNotFoundError: synthetic worker import failure",
+            "stdout": "",
+        },
+        {
+            "run_id": "diagnostic-run-2",
+            "run_kind": "NORMAL",
+            "execution_status": "EXECUTED",
+            "exit_code": 0,
+            "stderr": "",
+        },
+    ])
+    assert len(rows) == 1
+    assert rows[0]["run_id"] == "diagnostic-run-1"
+    assert "ModuleNotFoundError" in rows[0]["stderr"]
