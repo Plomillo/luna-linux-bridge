@@ -61,7 +61,7 @@ jobs:
 
       - name: Bind C05 source commit and immutable training program
         env:
-          C05_SOURCE_HEAD_SHA: __SOURCE_SHA__
+          C05_SOURCE_HEAD_SHA: ${{ steps.c05_source.outputs.source_head_sha }}
           C05_SOURCE_BRANCH: ${{ steps.c05_source.outputs.source_branch }}
           C05_SOURCE_RUN_ID: ${{ steps.c05_source.outputs.source_run_id }}
         run: |
