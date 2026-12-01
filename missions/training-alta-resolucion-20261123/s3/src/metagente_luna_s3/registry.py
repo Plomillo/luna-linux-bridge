@@ -21,6 +21,8 @@ from metagente_luna_s3 import (
     d01_oracle,
     d14_adaptive_exec,
     d14_adaptive_oracle,
+    d14_adaptive_exec2,
+    d14_adaptive_oracle2,
     format_exec,
     format_oracle,
     more_exec,
@@ -520,10 +522,18 @@ def run(capability_id: str, arguments: dict) -> dict:
     return EXECUTORS[capability_id](**arguments)
 
 # D14 adaptive-selector tranche INF-0651–0660: typed schema + independent oracle pairs.
-_D14_SCHEMA = {"type": "object", "required": ["case_id", "variant", "fixture"], "properties": {"case_id": {"type": "string", "enum": [f"MGL5-INF-{n:04d}" for n in range(651, 661)]}, "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]}, "fixture": {"type": "object"}}, "additionalProperties": False}
+_D14_SCHEMA = {"type": "object", "required": ["case_id", "variant", "fixture"], "properties": {"case_id": {"type": "string", "enum": [f"MGL5-INF-{n:04d}" for n in range(651, 671)]}, "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]}, "fixture": {"type": "object"}}, "additionalProperties": False}
 for _d14_n in range(651, 661):
     _d14_id = f"d14_{_d14_n:04d}"
     _d14_oracle_id = f"d14_oracle_{_d14_n:04d}"
     REGISTRY[_d14_id] = _cap(_d14_id, _d14_oracle_id, _D14_SCHEMA)
     EXECUTORS[_d14_id] = d14_adaptive_exec.EXECUTORS[_d14_id]
     ORACLES[_d14_oracle_id] = d14_adaptive_oracle.ORACLES[_d14_oracle_id]
+
+# D14 meta-dataset/objective tranche INF-0661–0670.
+for _d14_n in range(661, 671):
+    _d14_id = f"d14_{_d14_n:04d}"
+    _d14_oracle_id = f"d14_oracle_{_d14_n:04d}"
+    REGISTRY[_d14_id] = _cap(_d14_id, _d14_oracle_id, _D14_SCHEMA)
+    EXECUTORS[_d14_id] = d14_adaptive_exec2.EXECUTORS[_d14_id]
+    ORACLES[_d14_oracle_id] = d14_adaptive_oracle2.ORACLES[_d14_oracle_id]
