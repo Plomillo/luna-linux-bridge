@@ -92,32 +92,24 @@ jobs:
           else: raise SystemExit("C05_RESUME_GATE_INVALID")
           with open(os.environ["GITHUB_ENV"],"a",encoding="utf-8") as stream:
               for key,value in env.items(): stream.write(f"{key}={value}\\n")
+          with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as stream:
+              stream.write(f"import_mode={env['RESUME_IMPORT_MODE']}\\n")
           print(json.dumps({"resume_import_mode":env["RESUME_IMPORT_MODE"],"resume_run_id":env["RESUME_RUN_ID"],"artifact_id":env["RESUME_ARTIFACT_ID"]},sort_keys=True))
           PY
-      - name: Verify prior artifact identity and SHA-256 through GitHub
-        uses: actions/github-script@v7
+      - name: Verify and download prior C05 artifact by exact run/name/digest
         env:
-          RESUME_ARTIFACT_ID: ${{ env.RESUME_ARTIFACT_ID }}
-          RESUME_ARTIFACT_NAME: ${{ env.RESUME_ARTIFACT_NAME }}
-          RESUME_ARTIFACT_DIGEST: ${{ env.RESUME_ARTIFACT_DIGEST }}
-        with:
-          script: |
-            const { data } = await github.rest.actions.getArtifact({
-              owner: context.repo.owner, repo: context.repo.repo,
-              artifact_id: Number(process.env.RESUME_ARTIFACT_ID)
-            });
-            if (data.expired || data.name !== process.env.RESUME_ARTIFACT_NAME
-                || data.digest !== process.env.RESUME_ARTIFACT_DIGEST) {
-              throw new Error("C05 resume artifact metadata mismatch; no replay authorized");
-            }
-      - name: Download prior byte-verified C05 population artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: ${{ env.RESUME_ARTIFACT_NAME }}
-          run-id: ${{ env.RESUME_RUN_ID }}
-          github-token: ${{ github.token }}
-          path: reports/previous-run
-
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$RESUME_ARTIFACT_ID" > "$RUNNER_TEMP/c05-artifact.json"
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          artifact=json.loads(Path(os.environ["RUNNER_TEMP"]+"/c05-artifact.json").read_text())
+          if artifact.get("expired") or artifact.get("name")!=os.environ["RESUME_ARTIFACT_NAME"] or artifact.get("digest")!=os.environ["RESUME_ARTIFACT_DIGEST"]:
+              raise SystemExit("C05_RESUME_ARTIFACT_METADATA_MISMATCH")
+          PY
+          gh run download "$RESUME_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$RESUME_ARTIFACT_NAME" --dir reports/previous-run
       - name: Import or revalidate prior C05 population and seed evidence
         id: resume_import
         env:
@@ -132,7 +124,7 @@ jobs:
           fi
           cp -a reports/previous-run/C05_SEED_0254_EVIDENCE reports/C05_SEED_0254_EVIDENCE
       - name: Persist first C05 resume authorization from validated historical artifact
-        if: steps.resume_import.outcome == 'success' && env.RESUME_IMPORT_MODE == 'true'
+        if: steps.resume_import.outcome == 'success' && steps.resume_pointer.outputs.import_mode == 'true'
         env:
           RUN_ID: ${{ github.run_id }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
