@@ -47,6 +47,21 @@ def test_d12_candidate_probes_recompute_normal_negative_and_boundary_variants():
                 assert snapshots[0]["worktree_mutated"] is False
 
 
+def test_pool_saturation_equality_boundary_keeps_timeout_and_metrics_distinct():
+    observed = observability_probe("MGL5-INF-0572", "boundary", {"seed": 572})
+    verdict = observability_oracle(
+        {"case_id": "MGL5-INF-0572", "variant": "boundary", "fixture": {"seed": 572}},
+        observed,
+    )
+    assert observed["wait_ms"] == observed["timeout_ms"] == 3000
+    assert observed["wait_timeout_detected"] is False
+    assert observed["metric_names"] == [
+        "active_connections", "pool_size", "timeout_ms", "wait_ms", "waiting_requests"
+    ]
+    assert observed["metrics_separated"] is True
+    assert verdict["ok"] is True
+
+
 def test_d12_simulation_candidates_do_not_promote_unmaterialized_cases():
     rows, summary = coverage.build()
     by_id = {row["CASE_ID"]: row for row in rows}
