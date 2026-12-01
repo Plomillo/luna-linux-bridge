@@ -231,26 +231,56 @@ def select_reusable_rows(current_plans: list[dict], previous_plans: list[dict], 
     return reused
 
 def _validate_with_historical_source(rows: list[dict], evidence_root: Path) -> dict:
-    """Reproduce a historical report with the exact validator and module sources that created it."""
+    """Reproduce a historical report with the exact validator and package sources that created it."""
     source_root_value = os.environ.get("C05_VALIDATION_PYTHONPATH")
     if not source_root_value:
         return validate(rows, evidence_root=evidence_root)
-    validator_path = Path(source_root_value) / "metagente_luna_s4" / "c05_validator.py"
+    source_root = Path(source_root_value)
+    validator_path = source_root / "metagente_luna_s4" / "c05_validator.py"
     if not validator_path.is_file():
         raise FileNotFoundError(f"historical C05 validator missing: {validator_path}")
-    _load_source_validation_modules()
-    module_name = "metagente_luna_s4._historical_c05_validator"
-    spec = importlib.util.spec_from_file_location(module_name, validator_path)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"cannot load historical C05 validator: {validator_path}")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[module_name] = module
-    spec.loader.exec_module(module)
-    historical_validate = getattr(module, "validate", None)
-    if not callable(historical_validate):
-        raise TypeError("historical C05 validator has no validate function")
-    return historical_validate(rows, evidence_root=evidence_root)
 
+    prefixes = ("metagente_luna_s4", "metagente_luna_s3")
+    saved_modules = {
+        name: module
+        for name, module in sys.modules.items()
+        if any(name == prefix or name.startswith(prefix + ".") for prefix in prefixes)
+    }
+    saved_paths = {
+        prefix: list(getattr(saved_modules[prefix], "__path__", []))
+        for prefix in prefixes
+        if prefix in saved_modules
+    }
+    saved_sys_path = list(sys.path)
+    try:
+        sys.path.insert(0, str(source_root))
+        for prefix in prefixes:
+            package = sys.modules.get(prefix)
+            if package is not None and hasattr(package, "__path__"):
+                package.__path__ = [str(source_root / prefix)]
+        _load_source_validation_modules()
+        module_name = "metagente_luna_s4._historical_c05_validator"
+        spec = importlib.util.spec_from_file_location(module_name, validator_path)
+        if spec is None or spec.loader is None:
+            raise ImportError(f"cannot load historical C05 validator: {validator_path}")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[module_name] = module
+        spec.loader.exec_module(module)
+        historical_validate = getattr(module, "validate", None)
+        if not callable(historical_validate):
+            raise TypeError("historical C05 validator has no validate function")
+        return historical_validate(rows, evidence_root=evidence_root)
+    finally:
+        for name in list(sys.modules):
+            if any(name == prefix or name.startswith(prefix + ".") for prefix in prefixes):
+                if name not in saved_modules:
+                    del sys.modules[name]
+        sys.modules.update(saved_modules)
+        for prefix, package_path in saved_paths.items():
+            package = sys.modules.get(prefix)
+            if package is not None:
+                package.__path__ = package_path
+        sys.path[:] = saved_sys_path
 
 def validate_previous_population(current_plans: list[dict], previous_plans: list[dict], previous_rows: list[dict],
                                   previous_report: dict, evidence_root: Path) -> tuple[dict,dict]:
