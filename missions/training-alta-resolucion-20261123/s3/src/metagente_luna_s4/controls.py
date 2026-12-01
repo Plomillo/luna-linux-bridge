@@ -41,9 +41,10 @@ from metagente_luna_s4.d12_sli_alert_batch import CASES as D12_SLI_ALERT
 from metagente_luna_s4.d12_resilience_batch import CASES as D12_RESILIENCE
 from metagente_luna_s4.d12_recovery_batch import CASES as D12_RECOVERY
 from metagente_luna_s4.d12_watchdog_batch import CASES as D12_WATCHDOG
+from metagente_luna_s4.d12_deep_observability_batch import CASES as D12_DEEP_OBSERVABILITY
 from metagente_luna_s4.runner import execute
 
-CASES = APK_CASES + FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D11_ORCHESTRATION + D12_RUNTIME + D12_SLI_ALERT + D12_RESILIENCE + D12_RECOVERY + D12_WATCHDOG
+CASES = APK_CASES + FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D11_ORCHESTRATION + D12_RUNTIME + D12_SLI_ALERT + D12_RESILIENCE + D12_RECOVERY + D12_WATCHDOG + D12_DEEP_OBSERVABILITY
 
 
 CONTROLS: dict[str, dict] = {}
@@ -991,6 +992,26 @@ def _build() -> None:
     _add("MGL5-INF-0589", "boundary", "d12_watchdog", {"case_id": "MGL5-INF-0589", "variant": "boundary", "fixture": {"seed": 589}}, "d12-watchdog-0589-boundary")
     _add("MGL5-INF-0590", "negative", "d12_watchdog", {"case_id": "MGL5-INF-0590", "variant": "negative", "fixture": {"seed": 590}}, "d12-watchdog-0590-negative")
     _add("MGL5-INF-0590", "boundary", "d12_watchdog", {"case_id": "MGL5-INF-0590", "variant": "boundary", "fixture": {"seed": 590}}, "d12-watchdog-0590-boundary")
+    _add("MGL5-INF-0591", "negative", "d12_deep_observability", {"case_id": "MGL5-INF-0591", "variant": "negative", "fixture": {"seed": 591}}, "d12-deep-observability-0591-negative")
+    _add("MGL5-INF-0591", "boundary", "d12_deep_observability", {"case_id": "MGL5-INF-0591", "variant": "boundary", "fixture": {"seed": 591}}, "d12-deep-observability-0591-boundary")
+    _add("MGL5-INF-0592", "negative", "d12_deep_observability", {"case_id": "MGL5-INF-0592", "variant": "negative", "fixture": {"seed": 592}}, "d12-deep-observability-0592-negative")
+    _add("MGL5-INF-0592", "boundary", "d12_deep_observability", {"case_id": "MGL5-INF-0592", "variant": "boundary", "fixture": {"seed": 592}}, "d12-deep-observability-0592-boundary")
+    _add("MGL5-INF-0593", "negative", "d12_deep_observability", {"case_id": "MGL5-INF-0593", "variant": "negative", "fixture": {"seed": 593}}, "d12-deep-observability-0593-negative")
+    _add("MGL5-INF-0593", "boundary", "d12_deep_observability", {"case_id": "MGL5-INF-0593", "variant": "boundary", "fixture": {"seed": 593}}, "d12-deep-observability-0593-boundary")
+    _add("MGL5-INF-0594", "negative", "d12_deep_observability", {"case_id": "MGL5-INF-0594", "variant": "negative", "fixture": {"seed": 594}}, "d12-deep-observability-0594-negative")
+    _add("MGL5-INF-0594", "boundary", "d12_deep_observability", {"case_id": "MGL5-INF-0594", "variant": "boundary", "fixture": {"seed": 594}}, "d12-deep-observability-0594-boundary")
+    _add("MGL5-INF-0595", "negative", "d12_deep_observability", {"case_id": "MGL5-INF-0595", "variant": "negative", "fixture": {"seed": 595}}, "d12-deep-observability-0595-negative")
+    _add("MGL5-INF-0595", "boundary", "d12_deep_observability", {"case_id": "MGL5-INF-0595", "variant": "boundary", "fixture": {"seed": 595}}, "d12-deep-observability-0595-boundary")
+    _add("MGL5-INF-0596", "negative", "d12_deep_observability", {"case_id": "MGL5-INF-0596", "variant": "negative", "fixture": {"seed": 596}}, "d12-deep-observability-0596-negative")
+    _add("MGL5-INF-0596", "boundary", "d12_deep_observability", {"case_id": "MGL5-INF-0596", "variant": "boundary", "fixture": {"seed": 596}}, "d12-deep-observability-0596-boundary")
+    _add("MGL5-INF-0597", "negative", "d12_deep_observability", {"case_id": "MGL5-INF-0597", "variant": "negative", "fixture": {"seed": 597}}, "d12-deep-observability-0597-negative")
+    _add("MGL5-INF-0597", "boundary", "d12_deep_observability", {"case_id": "MGL5-INF-0597", "variant": "boundary", "fixture": {"seed": 597}}, "d12-deep-observability-0597-boundary")
+    _add("MGL5-INF-0598", "negative", "d12_deep_observability", {"case_id": "MGL5-INF-0598", "variant": "negative", "fixture": {"seed": 598}}, "d12-deep-observability-0598-negative")
+    _add("MGL5-INF-0598", "boundary", "d12_deep_observability", {"case_id": "MGL5-INF-0598", "variant": "boundary", "fixture": {"seed": 598}}, "d12-deep-observability-0598-boundary")
+    _add("MGL5-INF-0599", "negative", "d12_deep_observability", {"case_id": "MGL5-INF-0599", "variant": "negative", "fixture": {"seed": 599}}, "d12-deep-observability-0599-negative")
+    _add("MGL5-INF-0599", "boundary", "d12_deep_observability", {"case_id": "MGL5-INF-0599", "variant": "boundary", "fixture": {"seed": 599}}, "d12-deep-observability-0599-boundary")
+    _add("MGL5-INF-0600", "negative", "d12_deep_observability", {"case_id": "MGL5-INF-0600", "variant": "negative", "fixture": {"seed": 600}}, "d12-deep-observability-0600-negative")
+    _add("MGL5-INF-0600", "boundary", "d12_deep_observability", {"case_id": "MGL5-INF-0600", "variant": "boundary", "fixture": {"seed": 600}}, "d12-deep-observability-0600-boundary")
     _add("MGL5-INF-0272", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0272","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0272-negative")
     _add("MGL5-INF-0272", "boundary", "d06_http_probe", {"case_id":"MGL5-INF-0272","variant":"boundary","fixture":{"timeout_seconds":2.0}}, "d06-http-0272-boundary")
     _add("MGL5-INF-0273", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0273","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0273-negative")
@@ -1323,6 +1344,19 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         arguments = {"case_id": case_id, "variant": parts[3], "fixture": {"seed": int(parts[2])}}
         return git_probe_oracle(arguments, observed).get("ok") is True
 
+
+    if expect.startswith("d12-deep-observability-"):
+        parts = expect.split("-")
+        if (len(parts) != 5 or not control_completed
+                or parts[3] not in {f"{number:04d}" for number in range(591, 601)}
+                or parts[4] not in {"negative", "boundary"}):
+            return False
+        case_id = f"MGL5-INF-{parts[3]}"
+        if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != parts[4]:
+            return False
+        from metagente_luna_s3.d12_deep_observability_oracle import d12_deep_observability_oracle
+        arguments = {"case_id": case_id, "variant": parts[4], "fixture": {"seed": int(parts[3])}}
+        return d12_deep_observability_oracle(arguments, observed).get("ok") is True
 
     if expect.startswith("d12-watchdog-"):
         parts = expect.split("-")
