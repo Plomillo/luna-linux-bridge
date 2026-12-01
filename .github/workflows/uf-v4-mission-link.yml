@@ -115,8 +115,8 @@ jobs:
             const statePath = "UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json";
             const state = JSON.parse(fs.readFileSync(statePath, "utf8"));
             const task = state.conditions.C05.tasks["execute-condition"];
-            if (task?.status !== "RUNNING") {
-              core.info("C05 execution task is not stale RUNNING; no reconciliation required.");
+            if (!task || !["RUNNING", "PENDING", "BLOCKED"].includes(task.status)) {
+              core.info("C05 execution task is not eligible for worker reconciliation.");
               return;
             }
             let target, evidence;
@@ -129,6 +129,10 @@ jobs:
             } else {
               target = "PENDING";
               evidence = "github-actions-reconciliation:no-active-run:head:" + headSha;
+            }
+            if (task.status === target && task.evidence === evidence) {
+              core.info("C05 execution task already matches the exact GitHub run census.");
+              return;
             }
             execFileSync("python", [
               "UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/mission_controller.py",
