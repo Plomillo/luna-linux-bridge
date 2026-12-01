@@ -83,7 +83,80 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         return False
     completed = lifecycle_status in {"EXECUTED", "FAIL"}
 
-    if expect.startswith("d08-"):
+    if expect == "tls-valid-trust":
+        return completed and observed.get("connected") is True and observed.get("failure_class") is None and observed.get("request_response_ok") is True
+    if expect == "tls-expired-rejected":
+        return completed and observed.get("connected") is False and observed.get("failure_class") == "CERT_EXPIRED"
+    if expect == "tls-hostname-mismatch-rejected":
+        return completed and observed.get("connected") is False and observed.get("failure_class") == "HOSTNAME_MISMATCH"
+    if expect == "tls-untrusted-ca-rejected":
+        return completed and observed.get("connected") is False and observed.get("failure_class") == "UNTRUSTED_CA"
+    if expect == "tls-wildcard-host-boundary":
+        return completed and observed.get("connected") is True and observed.get("hostname") == "node.lab.local" and observed.get("request_response_ok") is True
+    if expect == "tls-version-mismatch-rejected":
+        return completed and observed.get("connected") is False and observed.get("failure_class") == "TLS_VERSION_MISMATCH"
+    if expect == "tls-version-12-negotiated":
+        return completed and observed.get("connected") is True and observed.get("negotiated_version") == "TLSv1.2"
+
+    d08_expectations = {
+            "d08-351-negative",
+            "d08-351-boundary",
+            "d08-352-negative",
+            "d08-352-boundary",
+            "d08-353-negative",
+            "d08-353-boundary",
+            "d08-354-negative",
+            "d08-354-boundary",
+            "d08-355-negative",
+            "d08-355-boundary",
+            "d08-356-negative",
+            "d08-356-boundary",
+            "d08-357-negative",
+            "d08-357-boundary",
+            "d08-358-negative",
+            "d08-358-boundary",
+            "d08-359-negative",
+            "d08-359-boundary",
+            "d08-360-negative",
+            "d08-360-boundary",
+            "d08-361-negative",
+            "d08-361-boundary",
+            "d08-362-negative",
+            "d08-362-boundary",
+            "d08-363-negative",
+            "d08-363-boundary",
+            "d08-364-negative",
+            "d08-364-boundary",
+            "d08-365-negative",
+            "d08-365-boundary",
+            "d08-366-negative",
+            "d08-366-boundary",
+            "d08-367-negative",
+            "d08-367-boundary",
+            "d08-368-negative",
+            "d08-368-boundary",
+            "d08-369-negative",
+            "d08-369-boundary",
+            "d08-370-negative",
+            "d08-370-boundary",
+            "d08-371-negative",
+            "d08-371-boundary",
+            "d08-372-negative",
+            "d08-372-boundary",
+            "d08-373-negative",
+            "d08-373-boundary",
+            "d08-374-negative",
+            "d08-374-boundary",
+            "d08-375-negative",
+            "d08-375-boundary",
+            "d08-376-negative",
+            "d08-376-boundary",
+            "d08-377-negative",
+            "d08-377-boundary",
+            "d08-378-negative",
+            "d08-378-boundary",
+    }
+    if expect in d08_expectations:
         parts = expect.split("-")
         if len(parts) != 3 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
             return False
