@@ -211,7 +211,7 @@ def security_probe_oracle(arguments: dict, observed: dict) -> dict:
         except InvalidSignature:
             verified = False
         try:
-            public_key.verify(signature, payload + b"\\x00")
+            public_key.verify(signature, payload + b"\x00")
             changed_rejected = False
         except InvalidSignature:
             changed_rejected = True
