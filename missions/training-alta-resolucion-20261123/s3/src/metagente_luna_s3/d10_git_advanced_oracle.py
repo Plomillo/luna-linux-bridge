@@ -49,6 +49,8 @@ def git_advanced_oracle(arguments: dict, observed: dict) -> dict:
                   and observed.get("base_sha") == PR_BASE and observed.get("head") == "work/c05-pending-obligation-20261201"
                   and observed.get("head_sha") == PR_HEAD and observed.get("changed_paths") == paths
                   and observed.get("changed_file_count") == len(paths) and observed.get("description_present") is True
+                  and "C05_CASE=MGL5-INF-0482" in observed.get("description_excerpt", "")
+                  and "changed-file inventory are read-only evidence" in observed.get("description_excerpt", "")
                   and observed.get("fixture_read_only") is True and observed.get("write_operations") == 0)
         return {"ok": bool(ok), "method": "pinned read-only GitHub PR #231 metadata, base/head and changed-file set"}
 
@@ -85,7 +87,7 @@ def git_advanced_oracle(arguments: dict, observed: dict) -> dict:
 
     if number == 487:
         ok = (observed.get("artifacts_equal") is (variant != "negative")
-              and observed.get("runner_a_sha256") == observed.get("runner_b_sha256") is (variant != "negative")
+              and (observed.get("runner_a_sha256") == observed.get("runner_b_sha256")) is (variant != "negative")
               and observed.get("environment_differences_documented") is (variant != "negative"))
         return {"ok": bool(ok), "method": "deterministic archive byte and SHA-256 comparison across runner fixtures"}
 
