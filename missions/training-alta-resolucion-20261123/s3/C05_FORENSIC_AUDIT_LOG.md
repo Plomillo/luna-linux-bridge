@@ -107,3 +107,9 @@ Expand the executable-plan backlog with the next source-bound case(s), including
 - Exact-head run `46696201579` on `097ddfdc333433a5e964a9e82171c23257a37779` failed at Ruff only, before tests. The newly added D12 SLI alert executor had F811 (redundant temp-root annotation) and SIM223 (predicate simplified by constant false term).
 - Corrected by removing the annotation and replacing `invalid and not (not datasource_available and False)` with `invalid`; equivalent predicate, because `invalid = not datasource_available`. Commit `ab6632228363e422093541c12dd9695d01f59dd6`.
 - Fresh exact-head validation required. No restricted population or test success inferred.
+
+
+## Audit correction: D12 SLI independent-validator import — 2026-12-01
+
+- Hosted validation run `46696462650` on `1eb88cbc50a67236d566bfff0da98fe52b9a7960` failed Ruff with three F821 references to `math.isclose` in the new independent SLI/SLO oracle. This was a missing import, tests were not reached.
+- Added `import math` to the independent validator at commit `554fc1ce6f2d8044b52c69272f0b3cce808e019c`. Exact-head CI required; no result inferred.
