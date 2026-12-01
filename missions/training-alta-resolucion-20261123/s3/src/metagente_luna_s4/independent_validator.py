@@ -288,6 +288,17 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(parts[2])}}
         return database_probe_oracle(arguments, observed).get("ok") is True
 
+    if expect.startswith("d14-meta-"):
+        parts = expect.split("-")
+        if (len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}
+                or parts[2] not in {f"{number:04d}" for number in range(661, 671)}
+                or parts[3] not in {"negative", "boundary"}):
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != parts[3]:
+            return False
+        return _independent_d14_meta_control_accepts(expect, observed)
+
     if expect.startswith("d14-selector-"):
         parts = expect.split("-")
         if (len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}
@@ -3485,3 +3496,131 @@ def d14_selector_dispatch_ready() -> bool:
     source = inspect.getsource(_independent_control_accepts)
     dispatch = "return _independent_d14_selector_control_accepts(expect, observed)"
     return callable(globals().get("_independent_d14_selector_control_accepts")) and dispatch in source
+
+
+def _independent_d14_meta_control_accepts(expect: str, observed: dict) -> bool:
+    """Independent second-path checks for D14 meta-learning negative and boundary controls."""
+    parts = expect.split("-")
+    if len(parts) != 4 or parts[:2] != ["d14", "meta"] or not parts[2].isdigit():
+        return False
+    number = int(parts[2])
+    variant = parts[3]
+    artifact = observed.get("artifact")
+    if not 661 <= number <= 670 or variant not in {"negative", "boundary"} or not isinstance(artifact, dict):
+        return False
+    encoded = json.dumps(artifact, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    if (hashlib.sha256(encoded).hexdigest() != observed.get("artifact_sha256")
+            or len(encoded) != observed.get("artifact_bytes")
+            or observed.get("fixture_root_removed_on_return") is not True
+            or observed.get("external_network_used") is not False
+            or observed.get("host_services_mutated") is not False
+            or observed.get("worktree_mutated") is not False):
+        return False
+    if number == 661:
+        rows = artifact.get("rows", [])
+        train = {row.get("observation_id") for row in rows if row.get("split") == "TRAIN"}
+        test = {row.get("observation_id") for row in rows if row.get("split") == "TEST"}
+        leakage = bool(train & test)
+        return (
+            artifact.get("row_count") == (21 if variant == "negative" else 1)
+            and artifact.get("split_ids_disjoint") is (not leakage)
+            and artifact.get("leakage_detected") is leakage
+            and artifact.get("generalization_claim_allowed") is (not leakage and bool(test))
+            and artifact.get("provenance_complete") is True
+            and artifact.get("target_present") is True
+        )
+    if number == 662:
+        density = artifact.get("density", -1)
+        sparsity = artifact.get("sparsity", -1)
+        expected_valid = math.isclose(sparsity, 1.0 - density, abs_tol=1e-12)
+        return (
+            artifact.get("dimensionality") == 3
+            and artifact.get("feature_calculation_valid") is expected_valid
+            and expected_valid is (variant == "boundary")
+            and (sparsity > 1.0 - density if variant == "negative" else sparsity == 1.0 - density)
+        )
+    if number == 663:
+        coverage = artifact.get("difficulty_coverage", [])
+        representative = coverage == ["EASY", "HARD", "MEDIUM"]
+        return (
+            artifact.get("representative_coverage") is representative
+            and artifact.get("generalization_claim_allowed") is representative
+            and artifact.get("coverage_gap_detected") is (not representative)
+            and artifact.get("confidence_limit") == ("LOW" if not representative else "HIGH")
+            and representative is False
+        )
+    if number == 664:
+        train = artifact.get("train_families", [])
+        test = artifact.get("test_families", [])
+        overlap = bool(set(train) & set(test))
+        gap = artifact.get("generalization_gap", 0)
+        return (
+            artifact.get("family_overlap") is overlap
+            and artifact.get("family_holdout_enforced") is (not overlap)
+            and artifact.get("overfit_risk_detected") is (overlap or gap > 0.15)
+            and overlap is (variant == "negative")
+        )
+    if number == 665:
+        support = {row.get("id") for row in artifact.get("support_examples", [])}
+        test = {row.get("id") for row in artifact.get("test_examples", [])}
+        leakage = bool(support & test)
+        return (
+            artifact.get("support_test_disjoint") is (not leakage)
+            and artifact.get("leakage_detected") is leakage
+            and artifact.get("test_evaluation_eligible") is (not leakage)
+            and leakage is (variant == "negative")
+            and artifact.get("support_count") == 5
+        )
+    if number == 666:
+        return (
+            artifact.get("unlabeled_count") == 12
+            and artifact.get("reserved_labels_present") is (variant == "negative")
+            and artifact.get("reserved_labels_accessed") is False
+            and artifact.get("labels_used") is False
+            and artifact.get("assumptions_recorded") is True
+            and artifact.get("adaptation_status") == "UNSUPERVISED"
+        )
+    if number == 667:
+        distance = artifact.get("shift_distance", 0)
+        expected = distance > artifact.get("ood_threshold", 1e9)
+        return (
+            artifact.get("expected_ood") is expected
+            and artifact.get("ood_detected") is (expected and variant != "negative")
+            and artifact.get("detection_miss_detected") is (expected and variant == "negative")
+            and artifact.get("confidence_reduced") is (expected and variant != "negative")
+            and artifact.get("confidence") == ("LOW" if expected and variant != "negative" else "CALIBRATED")
+        )
+    if number == 668:
+        return (
+            artifact.get("previous_objective") == "SPEED"
+            and artifact.get("new_objective") == "MEMORY"
+            and artifact.get("objective_updated") is (variant == "boundary")
+            and artifact.get("stale_ranking_reused") is (variant == "negative")
+            and artifact.get("selected_candidate") == ("A" if variant == "negative" else "C")
+            and artifact.get("selection_reason") == ("STALE_SPEED_RANKING" if variant == "negative" else "NEW_MEMORY_OBJECTIVE")
+        )
+    if number == 669:
+        selected = artifact.get("selected_candidate")
+        feasible = artifact.get("feasible_candidates", [])
+        return (
+            artifact.get("selected_is_feasible") is (selected in feasible)
+            and artifact.get("constraint_violation_detected") is (selected not in feasible)
+            and (selected not in feasible if variant == "negative" else selected in feasible)
+            and artifact.get("objectives") == ["latency_ms", "memory_mb", "accuracy"]
+            and artifact.get("selected_candidate") == ("A" if variant == "negative" else "B")
+        )
+    return (
+        artifact.get("memory_budget_mb") == 128
+        and artifact.get("selected_candidate") == ("A" if variant == "negative" else "B")
+        and artifact.get("selected_is_feasible") is (variant == "boundary")
+        and artifact.get("hard_constraint_violation_detected") is (variant == "negative")
+        and artifact.get("over_budget_candidate_rejected") is True
+        and artifact.get("hard_constraint_enforced") is (variant == "boundary")
+    )
+
+
+def d14_meta_dispatch_ready() -> bool:
+    """Fail closed unless all D14 meta controls use the separate adjudicator."""
+    source = inspect.getsource(_independent_control_accepts)
+    dispatch = "return _independent_d14_meta_control_accepts(expect, observed)"
+    return callable(globals().get("_independent_d14_meta_control_accepts")) and dispatch in source
