@@ -16,6 +16,7 @@ from metagente_luna_s4.batch6 import CASES as BATCH6, OPERATIONS as BATCH6_OPERA
 from metagente_luna_s4.batch7 import CASES as BATCH7
 from metagente_luna_s4.batch8 import CASES as BATCH8
 from metagente_luna_s4.d06_dns_batch import CASES as D06_DNS
+from metagente_luna_s4.d06_http_batch import CASES as D06_HTTP
 from metagente_luna_s3.interpret import interpret
 from metagente_luna_s4.controls import CONTROLS, _build as build_controls
 from metagente_luna_s4.d01_batch import CASES as D01
@@ -34,7 +35,7 @@ def build() -> tuple[list[dict], dict]:
         match.group(1)
         for match in re.finditer(r"(?m)^\[(MGL5-INF-\d{4})\]", text)
     }
-    specs = D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6 + BATCH7 + BATCH8 + D06_DNS
+    specs = D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6 + BATCH7 + BATCH8 + D06_DNS + D06_HTTP
     by_id: dict[str, dict] = {}
     duplicates: set[str] = set()
     for spec in specs:
