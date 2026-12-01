@@ -4,6 +4,8 @@ from metagente_luna_s4 import controls
 from metagente_luna_s4.batch3 import CASES
 from metagente_luna_s4.independent_validator import _independent_control_accepts
 from metagente_luna_s4.runner import execute
+from metagente_luna_s3.software_exec import recursion_depth_probe
+import pytest
 
 
 def test_d03_software_algorithm_normal_cases_have_independent_oracles():
@@ -38,9 +40,6 @@ def test_d03_software_algorithm_negative_and_boundary_controls():
 
 
 def test_recursion_depth_rejects_non_integer_limit_type():
-    import pytest
-    from metagente_luna_s3.software_exec import recursion_depth_probe
-
     with pytest.raises(TypeError):
         recursion_depth_probe("MGL5-INF-0121", "negative", 3, "128")
 
