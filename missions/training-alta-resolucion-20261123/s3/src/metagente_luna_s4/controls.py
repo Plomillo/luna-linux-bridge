@@ -15,8 +15,19 @@ CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH
 CONTROLS: dict[str, dict] = {}
 
 
-def _add(case_id: str, kind: str, capability: str, arguments: dict, expect: str) -> None:
-    CONTROLS.setdefault(case_id, {})[kind] = {"capability_id": capability, "arguments": arguments, "expect": expect}
+def _add(
+    case_id: str,
+    kind: str,
+    capability: str,
+    arguments: dict,
+    expect: str,
+    *,
+    source_derivation: str | None = None,
+) -> None:
+    control = {"capability_id": capability, "arguments": arguments, "expect": expect}
+    if source_derivation is not None:
+        control["source_derivation"] = source_derivation
+    CONTROLS.setdefault(case_id, {})[kind] = control
 
 
 def _build() -> None:
@@ -81,6 +92,24 @@ def _build() -> None:
     _add("MGL5-INF-0155", "boundary", "arithmetic", {"expression": "1+2*3"}, "arithmetic-value:7")
     _add("MGL5-INF-0168", "negative", "arithmetic", {"expression": "2*3+"}, "arithmetic-parse-rejected")
     _add("MGL5-INF-0168", "boundary", "arithmetic", {"expression": "2+3*4"}, "arithmetic-value:14")
+    # Source MGL5-INF-0411 specifies identical, orthogonal and opposite vectors
+    # using the literals 1 and 0. These controls isolate the latter two relations.
+    _add(
+        "MGL5-INF-0411",
+        "negative",
+        "cosine_set",
+        {"pairs": [[[1, 0], [-1, 0]]]},
+        "cosine-opposite",
+        source_derivation="SOURCE_OPERATION: opposite vectors; invert the sign of the source literal vector [1,0] to [-1,0].",
+    )
+    _add(
+        "MGL5-INF-0411",
+        "boundary",
+        "cosine_set",
+        {"pairs": [[[1, 0], [0, 1]]]},
+        "cosine-orthogonal",
+        source_derivation="SOURCE_OPERATION: orthogonal vectors; swap the source literals 1 and 0 across the two axes to form [1,0] and [0,1].",
+    )
     _add("MGL5-INF-0017", "boundary", "nfd_decompose", {"composed": "a"}, "ascii-nfd")
     _add("MGL5-INF-0018", "boundary", "nfkc_compat", {"text": "A"}, "ascii-nfkc")
     _add("MGL5-INF-0019", "negative", "text_units", {"text": "a"}, "one-unit")
@@ -357,6 +386,18 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         return control_completed and observed.get("error") is None and abs(observed.get("value", 0) - 1.0) < 1e-9
     if expect == "perfect-negative-correlation":
         return control_completed and observed.get("error") is None and abs(observed.get("value", 0) + 1.0) < 1e-9
+    if expect in {"cosine-opposite", "cosine-orthogonal"}:
+        expected = -1.0 if expect == "cosine-opposite" else 0.0
+        values = observed.get("values")
+        return (
+            control_completed
+            and observed.get("rejected") is False
+            and isinstance(values, list)
+            and len(values) == 1
+            and isinstance(values[0], (int, float))
+            and not isinstance(values[0], bool)
+            and abs(values[0] - expected) < 1e-9
+        )
     if expect == "nfc-mismatch":
         return control_completed and observed.get("same_nfc") is False and observed.get("nfc") == "é"
     if expect == "n-tilde-decomposed":
