@@ -113,3 +113,9 @@ Expand the executable-plan backlog with the next source-bound case(s), including
 
 - Hosted validation run `46696462650` on `1eb88cbc50a67236d566bfff0da98fe52b9a7960` failed Ruff with three F821 references to `math.isclose` in the new independent SLI/SLO oracle. This was a missing import, tests were not reached.
 - Added `import math` to the independent validator at commit `554fc1ce6f2d8044b52c69272f0b3cce808e019c`. Exact-head CI required; no result inferred.
+
+
+## Audit correction: D12 SLI validator import order — 2026-12-01
+
+- Exact-head run `46696818151` on `3e7d906ad432b52fd7edc3ea87d8641baf249c00` failed Ruff I001 in `independent_validator.py`; `math` was present but sorted before `inspect/json` incorrectly. Tests were not reached.
+- Sorted the standard-library imports at commit `7df0b7b4429474310e07e863a905d6e1b63f61fe`. Fresh exact-head CI required.
