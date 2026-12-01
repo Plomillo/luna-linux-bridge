@@ -175,7 +175,8 @@ def git_advanced_probe(case_id: str, variant: str, fixture: dict) -> dict:
             (repo / "requirements.lock").write_text(f"fixture-dependency=={new}\n", encoding="utf-8")
             (repo / "CHANGELOG.md").write_text("" if variant == "negative" else f"## {new}\n- Update fixture-dependency\n", encoding="utf-8")
             (repo / "test_dependency.py").write_text("" if variant == "negative" else f"EXPECTED_VERSION = '{new}'\n", encoding="utf-8")
-            _run(["add", "-N", "CHANGELOG.md", "test_dependency.py"], repo)\n            diff = _run(["diff", "--", "requirements.lock", "CHANGELOG.md", "test_dependency.py"], repo)["stdout"]
+            _run(["add", "-N", "CHANGELOG.md", "test_dependency.py"], repo)
+            diff = _run(["diff", "--", "requirements.lock", "CHANGELOG.md", "test_dependency.py"], repo)["stdout"]
             traced = new in (repo / "CHANGELOG.md").read_text() and new in (repo / "test_dependency.py").read_text()
             result.update({"old_version": old, "new_version": new, "diff_sha256": _hash(diff.encode()),
                 "diff_present": bool(diff), "changelog_present": bool((repo / "CHANGELOG.md").read_text()),
