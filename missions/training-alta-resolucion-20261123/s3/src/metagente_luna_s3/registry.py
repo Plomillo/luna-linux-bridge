@@ -59,6 +59,8 @@ from metagente_luna_s3 import (
     d12_sli_alert_oracle,
     d12_resilience_exec,
     d12_resilience_oracle,
+    d12_recovery_exec,
+    d12_recovery_oracle,
     format_exec,
     format_oracle,
     more_exec,
@@ -906,6 +908,29 @@ REGISTRY["d12_resilience"] = _cap(
 EXECUTORS["d12_resilience"] = d12_resilience_exec.d12_resilience_probe
 ORACLES["d12_resilience_independent"] = d12_resilience_oracle.d12_resilience_oracle
 ORACLES["d12_resilience"] = d12_resilience_oracle.d12_resilience_oracle
+
+
+_D12_RECOVERY_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-057[8-9]$|^MGL5-INF-0580$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "required": ["seed"],
+            "properties": {"seed": {"type": "integer", "minimum": 578, "maximum": 580}},
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d12_recovery"] = _cap(
+    "d12_recovery", "d12_recovery_independent", _D12_RECOVERY_SCHEMA
+)
+EXECUTORS["d12_recovery"] = d12_recovery_exec.d12_recovery_probe
+ORACLES["d12_recovery_independent"] = d12_recovery_oracle.d12_recovery_oracle
+ORACLES["d12_recovery"] = d12_recovery_oracle.d12_recovery_oracle
 
 
 _D06_HTTP_SCHEMA = {
