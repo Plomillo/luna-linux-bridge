@@ -25,6 +25,17 @@ class C05ResumeTests(unittest.TestCase):
     def test_quarantines_failed_or_partial_prior_execution_for_reexecution(self):
         self.ledger[0]["execution_status"]="FAIL"
         self.assertEqual(select_reusable_rows(self.plans,self.plans,self.ledger),{})
+
+    def test_invalidates_pass_when_producer_source_bytes_change(self):
+        import copy
+        row=copy.deepcopy(self.row)
+        row["repetitions"][0]["oracle"]={
+            "producer_module":"metagente_luna_s3.d08_security_exec",
+            "producer_source_sha256":"0"*64,
+        }
+        ledger=[row]+[{"CASE_ID":f"MGL5-INF-{i:04d}","execution_status":"NOT_RUN"} for i in range(2,1001)]
+        self.assertEqual(select_reusable_rows(self.plans,self.plans,ledger),{})
+
     def test_quarantines_missing_control_run_for_reexecution(self):
         self.ledger[0]["controls"]=self.ledger[0]["controls"][:1]
         self.assertEqual(select_reusable_rows(self.plans,self.plans,self.ledger),{})
