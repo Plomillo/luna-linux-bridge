@@ -29,6 +29,9 @@ from metagente_luna_s4.d08_batch import CASES as D08_SECURITY
 from metagente_luna_s4.runner import execute
 
 
+
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + DNS_CASES + HTTP_CASES + D06_TLS + D07_CASES + D08_SECURITY
+
 D08_CONTROL_SOURCE_INDEX = {
     "MGL5-INF-0351:negative": "d08-0351-negative",
     "MGL5-INF-0351:boundary": "d08-0351-boundary",
@@ -87,8 +90,6 @@ D08_CONTROL_SOURCE_INDEX = {
     "MGL5-INF-0378:negative": "d08-0378-negative",
     "MGL5-INF-0378:boundary": "d08-0378-boundary",
 }
-
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + DNS_CASES + HTTP_CASES + D06_TLS + D07_CASES + D08_SECURITY
 
 
 CONTROLS: dict[str, dict] = {}
