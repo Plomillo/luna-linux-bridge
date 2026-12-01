@@ -1,5 +1,6 @@
 """Source-bound D10 Git governance, CI and delivery fixtures for INF-0481..0500."""
 from __future__ import annotations
+
 import fnmatch
 import hashlib
 import json
