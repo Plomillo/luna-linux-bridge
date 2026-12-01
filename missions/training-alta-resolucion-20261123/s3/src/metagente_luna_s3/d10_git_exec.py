@@ -1050,6 +1050,10 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
 _git_probe_0451 = git_probe
 
 def git_probe(case_id: str, variant: str, fixture: dict) -> dict:
+    number = int(case_id[-4:]) if isinstance(case_id, str) and case_id.startswith("MGL5-INF-") else 0
+    if 481 <= number <= 500:
+        from metagente_luna_s3.d10_git_advanced_exec import git_advanced_probe
+        return git_advanced_probe(case_id, variant, fixture)
     if case_id == "MGL5-INF-0451":
         return _git_probe_0451(case_id, variant, fixture)
     return _git_extended_probe(case_id, variant, fixture)
