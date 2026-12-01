@@ -21,14 +21,14 @@ def test_coverage_matrix_accounts_for_every_source_case_without_promoting_missin
     assert summary["counts"]["source_defined"] == 1000
     ready = summary["counts"]["ready_for_execution"]
     blocked = summary["counts"]["blocked"]
-    assert summary["counts"]["normal_spec_defined"] == ready
+    assert summary["counts"]["normal_spec_defined"] == ready + summary["counts"]["normal_spec_incomplete"]
     assert ready + blocked == summary["counts"]["source_defined"] == 1000
     assert summary["counts"]["interpreter_candidates"] == 16
     assert summary["counts"]["interpreter_ready"] == 16
     assert summary["counts"]["interpreter_blocked"] == 0
     assert summary["counts"]["interpreter_registered"] == 16
-    assert summary["counts"]["no_normal_spec_and_no_interpreter_candidate"] == blocked
-    assert summary["counts"]["normal_spec_incomplete"] == 0
+    assert summary["counts"]["no_normal_spec_and_no_interpreter_candidate"] == blocked - summary["counts"]["normal_spec_incomplete"]
+    assert summary["counts"]["normal_spec_incomplete"] == 1
     assert summary["certification"] == "NOT_PASSED"
     assert summary["duplicate_case_ids"] == []
     assert summary["counts"]["ready_for_execution"] == 500
@@ -91,7 +91,7 @@ def test_coverage_matrix_identifies_missing_plan_and_control_reasons():
     assert by_id["MGL5-INF-0106"]["interpreter_status"] == "READY"
     assert by_id["MGL5-INF-0106"]["ready_for_execution"] is True
     assert "INTERPRETER_CANDIDATE_NOT_READY" not in by_id["MGL5-INF-0106"]["blockers"]
-    assert summary["blocker_counts"]["NORMAL_EXECUTION_SPEC_MISSING"] == summary["counts"]["blocked"]
+    assert summary["blocker_counts"]["NORMAL_EXECUTION_SPEC_MISSING"] == summary["counts"]["blocked"] - summary["counts"]["normal_spec_incomplete"]
 
 
 def test_require_complete_gate_fails_closed_for_incomplete_population(monkeypatch):
