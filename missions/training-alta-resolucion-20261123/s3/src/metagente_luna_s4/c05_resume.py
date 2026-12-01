@@ -82,15 +82,17 @@ def select_reusable_rows(current_plans: list[dict], previous_plans: list[dict], 
     if [row.get("CASE_ID") for row in previous_rows] != EXPECTED:
         raise ValueError("previous ledger is not the complete ordered INF-0001..INF-1000 population")
     if not old: raise ValueError("previous artifact has no executable plans")
+    changed_plans=set()
     for case_id,plan in old.items():
         if case_id not in current: raise ValueError("previously executed plan disappeared: "+case_id)
         if canonical(plan)!=canonical(current[case_id]):
             changed=sorted(key for key in set(plan)|set(current[case_id])
                 if canonical({"value":plan.get(key)})!=canonical({"value":current[case_id].get(key)}))
-            raise ValueError("previously executed plan changed; do not replay or reuse: "
-                +case_id+"; differing_top_level_fields="+",".join(changed)
-                +"; prior_sha256="+hashlib.sha256(canonical(plan)).hexdigest()
-                +"; current_sha256="+hashlib.sha256(canonical(current[case_id])).hexdigest())
+            changed_plans.add(case_id)
+            print("C05_PRIOR_PLAN_INVALIDATED="+json.dumps({"case_id":case_id,
+                "differing_top_level_fields":changed,
+                "prior_sha256":hashlib.sha256(canonical(plan)).hexdigest(),
+                "current_sha256":hashlib.sha256(canonical(current[case_id])).hexdigest()},sort_keys=True))
     reused={}
     for case_id,row in ledger.items():
         status=row.get("execution_status")
@@ -112,9 +114,10 @@ def select_reusable_rows(current_plans: list[dict], previous_plans: list[dict], 
             raise ValueError("previous PASS lacks independent validation: "+case_id)
         if row.get("contract_evaluation",{}).get("normal_repetitions_pass") is not True or row.get("contract_evaluation",{}).get("controls_pass") is not True:
             raise ValueError("previous PASS lacks complete contract evaluation: "+case_id)
-        reused[case_id]=row
-    if set(reused)!=set(old):
-        raise ValueError("previous executable plan set and authentic PASS ledger set differ")
+        if case_id not in changed_plans:
+            reused[case_id]=row
+    if set(reused)!=(set(old)-changed_plans):
+        raise ValueError("previous executable plan set and authentic reusable PASS ledger set differ")
     return reused
 
 def validate_previous_population(current_plans: list[dict], previous_plans: list[dict], previous_rows: list[dict],
@@ -148,12 +151,15 @@ def build_artifact_report(artifact_root: Path, *, run_id: int, artifact_id: int,
     seed=validate_seed_evidence(artifact_root/"C05_SEED_0254_EVIDENCE")
     current_count=len(current_plans) if current_plans is not None else len(previous_plans)
     if current_count<len(previous_plans): raise ValueError("current plan population regressed")
+    invalidated=sorted(set(row["CASE_ID"] for row in previous_plans)-set(reusable))
     return {
         "schema":"louksna.c05.resumable-artifact.v1","result":"PASS",
         "source_run_id":run_id,"artifact_id":artifact_id,"artifact_name":artifact_name,
         "artifact_digest":artifact_digest,"source_head_sha":source_head_sha,
         "previous_plan_count":len(previous_plans),"current_plan_count":current_count,
-        "new_plan_count":current_count-len(previous_plans),
+        "new_plan_count":current_count-len(previous_plans)+len(invalidated),
+        "reexecution_required_count":len(invalidated),"invalidated_case_ids":invalidated,
+        "invalidated_case_ids_sha256":hashlib.sha256("\n".join(invalidated).encode()).hexdigest(),
         "not_yet_planned_count":1000-current_count,
         "reusable_pass_count":len(reusable),"reusable_case_ids_sha256":hashlib.sha256("\n".join(sorted(reusable)).encode()).hexdigest(),
         "ledger_sha256":sha256_file(artifact_root/"C05_POPULATION_LEDGER.jsonl"),
