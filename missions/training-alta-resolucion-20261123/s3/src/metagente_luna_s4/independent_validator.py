@@ -2995,6 +2995,8 @@ def _independent_d12_watchdog_control_accepts(expect: str, observed: dict) -> bo
             and artifact.get("threads_released_after_probe") is True
             and artifact.get("bounded_lock_wait_seconds") == 0.5
             and artifact.get("both_waiters_observed") is expected
+            and artifact.get("barrier_errors", []) == []
+            and artifact.get("waiter_names", []) == (["worker-A", "worker-B"] if expected else [])
         )
     if number == 584:
         suspected = variant == "boundary"
