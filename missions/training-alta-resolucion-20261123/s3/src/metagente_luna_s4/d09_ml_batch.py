@@ -163,7 +163,7 @@ FIXTURES = {
     },
     "MGL5-INF-0427": {
         "normal": {"seed":427,"items":[{"id":"a","relevance":3,"score":0.9},{"id":"b","relevance":2,"score":0.8},{"id":"c","relevance":0,"score":0.1}],"k":3},
-        "negative": {"seed":427,"items":[{"id":"a","relevance":3,"score":0.1},{"id":"b","relevance":2,"score":0.9},{"id":"c","relevance":0,"score":0.8}],"k":3},
+        "negative": {"seed":427,"items":[{"id":"a","relevance":3,"score":0.1},{"id":"b","relevance":2,"score":0.8},{"id":"c","relevance":0,"score":0.9}],"k":3},
         "boundary": {"seed":427,"items":[{"id":"a","relevance":1,"score":1.0}],"k":1},
     },
 }
