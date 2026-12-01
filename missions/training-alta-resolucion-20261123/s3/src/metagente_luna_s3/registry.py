@@ -61,6 +61,10 @@ from metagente_luna_s3 import (
     more_oracle,
     zip_central_exec,
     zip_central_oracle,
+    d15_meta_exec,
+    d15_meta_oracle,
+    d16_eval_exec,
+    d16_eval_oracle,
 )
 from metagente_luna_s3.independent_oracles import cidr_bounds_oracle
 from metagente_luna_s4 import c05_preflight, c05_preflight_oracle
@@ -980,3 +984,42 @@ REGISTRY["d08_security_probe"] = _cap(
 )
 EXECUTORS["d08_security_probe"] = d08_security_exec.security_probe
 ORACLES["d08_security_probe_independent"] = d08_security_oracle.security_probe_oracle
+
+
+_D15_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+for _number in range(701, 751):
+    _capability_id = f"d15_meta_{_number:04d}"
+    _oracle_id = f"{_capability_id}_independent"
+    _schema = {
+        **_D15_SCHEMA,
+        "properties": {
+            **_D15_SCHEMA["properties"],
+            "case_id": {"type": "string", "const": f"MGL5-INF-{_number:04d}"},
+        },
+    }
+    REGISTRY[_capability_id] = _cap(_capability_id, _oracle_id, _schema)
+    EXECUTORS[_capability_id] = getattr(d15_meta_exec, f"d15_{_number:04d}")
+    ORACLES[_oracle_id] = getattr(d15_meta_oracle, f"d15_{_number:04d}_oracle")
+
+for _number in range(751, 761):
+    _capability_id = f"d16_eval_{_number:04d}"
+    _oracle_id = f"{_capability_id}_independent"
+    _schema = {
+        **_D15_SCHEMA,
+        "properties": {
+            **_D15_SCHEMA["properties"],
+            "case_id": {"type": "string", "const": f"MGL5-INF-{_number:04d}"},
+        },
+    }
+    REGISTRY[_capability_id] = _cap(_capability_id, _oracle_id, _schema)
+    EXECUTORS[_capability_id] = getattr(d16_eval_exec, f"d16_{_number:04d}")
+    ORACLES[_oracle_id] = getattr(d16_eval_oracle, f"d16_{_number:04d}_oracle")
