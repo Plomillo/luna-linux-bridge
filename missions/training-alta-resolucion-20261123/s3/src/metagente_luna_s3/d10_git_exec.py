@@ -644,7 +644,10 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
             run("stage_signed", "add", "--", "signed.txt")
             run("signed_commit", "commit", "-q", "-S", "-m", "C05 signed commit")
             if variant == "negative":
-                allowed.write_text(f'other@example.invalid namespaces="git" {public_key}\n', encoding="utf-8")
+                wrong_seed = hashlib.sha256(f"C05-TEST-ONLY-SSH-WRONG-KEY-{case_id}".encode()).digest()
+                wrong_key = Ed25519PrivateKey.from_private_bytes(wrong_seed)
+                wrong_public_key = wrong_key.public_key().public_bytes(Encoding.OpenSSH, PublicFormat.OpenSSH).decode() + " C05 wrong fixture"
+                allowed.write_text(f'{email} namespaces="git" {wrong_public_key}\n', encoding="utf-8")
             run("verify_signed_commit", "verify-commit", "HEAD", check=variant != "negative")
             result.update({
                 "signer_email": email, "signature_valid": commands["verify_signed_commit"]["exit_code"] == 0,
@@ -861,6 +864,7 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 env["GIT_LFS_SKIP_SMUDGE"] = "1"
                 run_at("clone_remote", root, "clone", bare.as_uri(), str(clone))
                 if variant != "negative":
+                    run_at("clone_lfs_install", clone, "lfs", "install", "--local")
                     run_at("clone_lfs_endpoint", clone, "config", "lfs.url", endpoint)
                 if variant == "negative":
                     clone_pull_exit = 0
@@ -1137,6 +1141,7 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 run_at("left_add", left, "add", "left.txt")
                 run_at("left_commit", left, "commit", "-q", "-m", "left advance")
                 run_at("left_push", left, "push", "origin", "main")
+                remote_before = run_at("remote_before_divergent_attempt", bare, "rev-parse", "refs/heads/main").decode().strip()
                 (right / "right.txt").write_bytes(b"right history\n")
                 run_at("right_add", right, "add", "right.txt")
                 run_at("right_commit", right, "commit", "-q", "-m", "right divergent")
