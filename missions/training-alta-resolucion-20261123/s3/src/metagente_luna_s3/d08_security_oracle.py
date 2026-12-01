@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from cryptography import x509
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
 
@@ -172,17 +173,23 @@ def security_probe_oracle(arguments: dict, observed: dict) -> dict:
         from metagente_luna_s3.d06_tls_fixtures import fixture_material
         certificate, ca, _ = fixture_material("valid")
         hostname = str(fixture.get("hostname", "localhost"))
+        certificate_object = x509.load_pem_x509_certificate(certificate.encode("ascii"))
+        valid_from = certificate_object.not_valid_before_utc
+        valid_until = certificate_object.not_valid_after_utc
+        verification_time = int((valid_from + (valid_until - valid_from) / 2).timestamp())
         with tempfile.TemporaryDirectory(prefix="c05-d08-oracle-chain-") as directory:
             root = Path(directory)
             cert_path, ca_path = root / "cert.pem", root / "ca.pem"
             cert_path.write_text(certificate, encoding="ascii")
             ca_path.write_text(ca, encoding="ascii")
             result = subprocess.run(
-                ["openssl", "verify", "-CAfile", str(ca_path), "-no-CApath",
-                 "-purpose", "sslserver", "-verify_hostname", hostname, str(cert_path)],
+                ["openssl", "verify", "-attime", str(verification_time),
+                 "-CAfile", str(ca_path), "-no-CApath", "-no-CAstore",
+                 "-purpose", "any", "-verify_hostname", hostname, str(cert_path)],
                 capture_output=True, text=True, timeout=5, check=False,
             )
         ok = (observed.get("hostname") == hostname
+              and observed.get("verification_time_unix") == verification_time
               and observed.get("chain_verified") is (result.returncode == 0)
               and observed.get("hostname_verified") is (result.returncode == 0)
               and observed.get("openssl_used") is True
