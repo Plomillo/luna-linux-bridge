@@ -16,7 +16,7 @@ from metagente_luna_s4.batch4 import CASES as BATCH4
 from metagente_luna_s4.batch5 import CASES as BATCH5
 from metagente_luna_s4.batch6 import CASES as BATCH6, OPERATIONS as BATCH6_OPERATIONS
 from metagente_luna_s4.controls import CONTROLS, _build as build_controls
-from metagente_luna_s4.independent_validator import d11_independent_dispatch_ready, d12_runtime_dispatch_ready, d12_sli_dispatch_ready, d12_resilience_dispatch_ready, d12_recovery_dispatch_ready, d12_watchdog_dispatch_ready, d12_deep_observability_dispatch_ready, d13_science_dispatch_ready, d14_selector_dispatch_ready, d14_meta_dispatch_ready
+from metagente_luna_s4.independent_validator import d11_independent_dispatch_ready, d12_runtime_dispatch_ready, d12_sli_dispatch_ready, d12_resilience_dispatch_ready, d12_recovery_dispatch_ready, d12_watchdog_dispatch_ready, d12_deep_observability_dispatch_ready, d13_science_dispatch_ready, d14_meta_dispatch_ready, d14_selector_dispatch_ready
 from metagente_luna_s4.d01_batch import CASES as D01
 from metagente_luna_s4.d03_batch import CASES as D03
 from metagente_luna_s4.d03_engineering_batch import CASES as D03_ENGINEERING
@@ -40,8 +40,8 @@ from metagente_luna_s4.d12_recovery_batch import CASES as D12_RECOVERY
 from metagente_luna_s4.d12_watchdog_batch import CASES as D12_WATCHDOG
 from metagente_luna_s4.d12_deep_observability_batch import CASES as D12_DEEP_OBSERVABILITY
 from metagente_luna_s4.d13_science_batch import CASES as D13_SCIENCE
-from metagente_luna_s4.d14_selector_batch import CASES as D14_SELECTOR
 from metagente_luna_s4.d14_meta_batch import CASES as D14_META
+from metagente_luna_s4.d14_selector_batch import CASES as D14_SELECTOR
 
 ROOT = Path(__file__).resolve().parents[4]
 SOURCE = ROOT / "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
