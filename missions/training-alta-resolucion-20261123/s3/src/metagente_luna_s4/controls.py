@@ -45,8 +45,8 @@ from metagente_luna_s4.d12_resilience_batch import CASES as D12_RESILIENCE
 from metagente_luna_s4.d12_sli_alert_batch import CASES as D12_SLI_ALERT
 from metagente_luna_s4.d12_watchdog_batch import CASES as D12_WATCHDOG
 from metagente_luna_s4.d13_science_batch import CASES as D13_SCIENCE
-from metagente_luna_s4.d14_selector_batch import CASES as D14_SELECTOR
 from metagente_luna_s4.d14_meta_batch import CASES as D14_META
+from metagente_luna_s4.d14_selector_batch import CASES as D14_SELECTOR
 from metagente_luna_s4.runner import execute
 
 CASES = APK_CASES + FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D11_ORCHESTRATION + D12_RUNTIME + D12_SLI_ALERT + D12_RESILIENCE + D12_RECOVERY + D12_WATCHDOG + D12_DEEP_OBSERVABILITY + D13_SCIENCE + D14_SELECTOR + D14_META
