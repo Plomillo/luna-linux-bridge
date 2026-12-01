@@ -123,6 +123,17 @@ def test_exact_v4_634_case_id_reconciliation_is_id_based_and_never_promotes_exec
     }
     index = __import__("json").loads(coverage.V4_INDEX.read_text(encoding="utf-8"))
     v4_ids = {row["case_id"] for row in index["records"]}
+    assert index["index_version"] == "V2"
+    assert index["hash_completeness"] == {
+        "candidate": 634,
+        "m03_receipt": 634,
+        "m02_plan_receipt": 634,
+        "source_excerpt": 634,
+    }
+    assert all(len(row["candidate_sha256"]) == 64 for row in index["records"])
+    assert all(len(row["m03_dependency_preflight_receipt_sha256"]) == 64 for row in index["records"])
+    assert all(len(row["m02_plan_receipt_sha256"]) == 64 for row in index["records"])
+    assert all(len(row["source_excerpt_sha256"]) == 64 for row in index["records"])
     assert expected_d16 <= v4_ids
     assert not ({"MGL5-INF-0763", "MGL5-INF-0764", "MGL5-INF-0765"} & v4_ids)
     matrix = {row["CASE_ID"]: row for row in rows}
