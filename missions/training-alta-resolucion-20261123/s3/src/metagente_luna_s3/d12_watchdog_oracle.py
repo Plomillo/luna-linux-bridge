@@ -87,6 +87,7 @@ def d12_watchdog_oracle(arguments: dict, observed: dict) -> dict:
             and artifact.get("threads_released_after_probe") is True
             and artifact.get("bounded_lock_wait_seconds") == 0.5
             and artifact.get("both_waiters_observed") is expected
+            and artifact.get("barrier_errors", []) == ([] if expected else [])
         )
     elif number == 584:
         suspected = variant != "negative"
