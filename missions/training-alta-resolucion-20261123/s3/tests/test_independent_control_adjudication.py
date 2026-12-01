@@ -55,6 +55,8 @@ def test_independent_negative_and_boundary_controls_accept_oracle_rejection_when
         ("extension-agrees", {"detected": "png", "extension_matches_content": True}),
         ("elf-extension-match", {"detected": "elf", "extension_matches_content": True}),
         ("float-edge", {"equal": False, "difference": 1}),
+        ("cosine-opposite", {"rejected": False, "values": [-1.0]}),
+        ("cosine-orthogonal", {"rejected": False, "values": [0.0]}),
     ]
     for expectation, observed in cases:
         assert _independent_control_accepts(expectation, observed, "FAIL") is True, expectation
@@ -80,4 +82,22 @@ def test_independent_adjudicator_preserves_special_failure_and_schema_rejection_
     ) is True
     assert _independent_control_accepts(
         "rejected", {"rejected": []}, "FAIL"
+    ) is False
+
+
+def test_independent_cosine_controls_reject_wrong_results_and_blocked_lifecycle():
+    assert _independent_control_accepts(
+        "cosine-opposite", {"rejected": False, "values": [-1.0]}, "EXECUTED"
+    ) is True
+    assert _independent_control_accepts(
+        "cosine-orthogonal", {"rejected": False, "values": [0.0]}, "FAIL"
+    ) is True
+    assert _independent_control_accepts(
+        "cosine-opposite", {"rejected": False, "values": [1.0]}, "EXECUTED"
+    ) is False
+    assert _independent_control_accepts(
+        "cosine-orthogonal", {"rejected": True, "values": [0.0]}, "EXECUTED"
+    ) is False
+    assert _independent_control_accepts(
+        "cosine-opposite", {"rejected": False, "values": [-1.0]}, "BLOCKED"
     ) is False
