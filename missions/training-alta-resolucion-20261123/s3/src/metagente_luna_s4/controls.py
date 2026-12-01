@@ -329,8 +329,8 @@ def _build() -> None:
     _add("MGL5-INF-0639", "negative", "rk4_decay", {"step": 2.0}, "rk4-step-out-of-range-rejected")
     _add("MGL5-INF-0639", "boundary", "rk4_decay", {"step": 1.0}, "rk4-single-step-boundary")
 
-    _add("MGL5-INF-0033", "negative", "yaml_types", {"text": "name: Luna\n  broken: true\n"}, "yaml-rejected")
-    _add("MGL5-INF-0033", "boundary", "yaml_types", {"text": "name: ''\nenabled: false\ncount: 0\nitems: []\n"}, "yaml-empty-boundary")
+    _add("MGL5-INF-0033", "negative", "yaml_types", {"text": "name: Luna\n  broken: True\n"}, "yaml-rejected")
+    _add("MGL5-INF-0033", "boundary", "yaml_types", {"text": "name: ''\nenabled: False\ncount: 0\nitems: []\n"}, "yaml-empty-boundary")
     _add("MGL5-INF-0034", "negative", "yaml_ambiguous", {"text": "flag: yes\n  broken: x\n", "schema_version": "1.1"}, "yaml-invalid-rejected")
     _add("MGL5-INF-0034", "boundary", "yaml_ambiguous", {"text": "flag: yes\ndate: 2026-01-02\n", "schema_version": "1.2"}, "yaml12-ambiguous-strings")
     _add("MGL5-INF-0035", "negative", "protobuf_old_reader", {"wire_hex": "08071205"}, "protobuf-malformed-rejected")
@@ -412,8 +412,8 @@ def _build() -> None:
 
     _add("MGL5-INF-0725", "negative", "d15_meta_0725", {"case_id":"MGL5-INF-0725","variant":"negative","fixture":{"operators":[{"id":"A","outputs":["x"]},{"id":"B","outputs":["y"]}]}}, "d15-0725-no-redundant-operator")
     _add("MGL5-INF-0725", "boundary", "d15_meta_0725", {"case_id":"MGL5-INF-0725","variant":"boundary","fixture":{"operators":[{"id":"A","outputs":["x"]},{"id":"B","outputs":["x"]}]}}, "d15-0725-one-duplicate-removed")
-    _add("MGL5-INF-0726", "negative", "d15_meta_0726", {"case_id":"MGL5-INF-0726","variant":"negative","fixture":{"existing_families":["linear"],"new_operator":{"id":"bad","candidates":[{"family":"graph","valid":false}]}}}, "d15-0726-invalid-new-operator-rejected")
-    _add("MGL5-INF-0726", "boundary", "d15_meta_0726", {"case_id":"MGL5-INF-0726","variant":"boundary","fixture":{"existing_families":["linear"],"new_operator":{"id":"tree","candidates":[{"family":"tree","valid":true}]}}}, "d15-0726-one-new-family-validated")
+    _add("MGL5-INF-0726", "negative", "d15_meta_0726", {"case_id":"MGL5-INF-0726","variant":"negative","fixture":{"existing_families":["linear"],"new_operator":{"id":"bad","candidates":[{"family":"graph","valid":False}]}}}, "d15-0726-invalid-new-operator-rejected")
+    _add("MGL5-INF-0726", "boundary", "d15_meta_0726", {"case_id":"MGL5-INF-0726","variant":"boundary","fixture":{"existing_families":["linear"],"new_operator":{"id":"tree","candidates":[{"family":"tree","valid":True}]}}}, "d15-0726-one-new-family-validated")
     _add("MGL5-INF-0727", "negative", "d15_meta_0727", {"case_id":"MGL5-INF-0727","variant":"negative","fixture":{"baseline_fitness":0.9,"minimum_diversity":0.5,"population":[{"id":"A","fitness":0.8,"structure":"a"},{"id":"B","fitness":0.7,"structure":"b"}]}}, "d15-0727-no-fitness-improvement-rejected")
     _add("MGL5-INF-0727", "boundary", "d15_meta_0727", {"case_id":"MGL5-INF-0727","variant":"boundary","fixture":{"baseline_fitness":0.7,"minimum_diversity":0.5,"population":[{"id":"A","fitness":0.71,"structure":"a"},{"id":"B","fitness":0.8,"structure":"b"}]}}, "d15-0727-diversity-threshold-boundary")
     _add("MGL5-INF-0728", "negative", "d15_meta_0728", {"case_id":"MGL5-INF-0728","variant":"negative","fixture":{"seeds":[],"candidates":[{"id":"A","fitness":1},{"id":"B","fitness":0.5}]}}, "d15-0728-empty-seeds-rejected")
