@@ -635,7 +635,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     if expect.startswith("d10-git-"):
         parts = expect.split("-")
         if (len(parts) != 4 or not completed
-                or parts[2] not in {f"{number:04d}" for number in range(451,481)}
+                or parts[2] not in {f"{number:04d}" for number in range(451,501)}
                 or parts[3] not in {"negative", "boundary"}):
             return False
         case_id = f"MGL5-INF-{parts[2]}"
