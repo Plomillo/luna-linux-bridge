@@ -32,8 +32,8 @@ def test_coverage_matrix_accounts_for_every_source_case_without_promoting_missin
     assert summary["counts"]["independent_control_adjudication_missing"] == 0
     assert summary["certification"] == "NOT_PASSED"
     assert summary["duplicate_case_ids"] == []
-    assert summary["counts"]["ready_for_execution"] == 545
-    assert summary["counts"]["blocked"] == 455
+    assert summary["counts"]["ready_for_execution"] == 555
+    assert summary["counts"]["blocked"] == 445
     assert by_id["MGL5-INF-0555"]["normal_spec_defined"] is True
     assert by_id["MGL5-INF-0555"]["normal_capability"] == "d12_observability_runtime"
     assert by_id["MGL5-INF-0555"]["ready_for_execution"] is True
@@ -77,6 +77,18 @@ def test_coverage_matrix_accounts_for_every_source_case_without_promoting_missin
         case_id = f"MGL5-INF-{number:04d}"
         assert by_id[case_id]["normal_spec_defined"] is True
         assert by_id[case_id]["normal_capability"] == "d12_deep_observability"
+        assert by_id[case_id]["ready_for_execution"] is True
+        assert by_id[case_id]["negative_control_defined"] is True
+        assert by_id[case_id]["boundary_control_defined"] is True
+    for number in range(641, 651):
+        case_id = f"MGL5-INF-{number:04d}"
+        assert by_id[case_id]["normal_spec_defined"] is True
+        assert by_id[case_id]["normal_capability"] in {
+            "lorenz_system", "lorenz_sensitivity", "convex_quadratic",
+            "nonconvex_landscape", "gradient_compare", "gradient_network_check",
+            "mass_conservation", "energy_conservation", "seed_reproducibility",
+            "scientific_audit",
+        }
         assert by_id[case_id]["ready_for_execution"] is True
         assert by_id[case_id]["negative_control_defined"] is True
         assert by_id[case_id]["boundary_control_defined"] is True
