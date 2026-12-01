@@ -85,7 +85,7 @@ def build_m02_payload(ident,fields,classification):
       "operation":"BUILD_PLAN","objective":objective,
       "constraints":[
         "Exact C05 source excerpt and hashes are normative; preserve identifiers and acceptance wording.",
-        "This record is a mandatory C05 implementation obligation, not an optional draft; it does not falsely claim an executable plan, C05 execution, or certification.",
+        "This record is a mandatory C05 implementation obligation, not an optional proposal; it does not falsely claim an executable plan, C05 execution, or certification.",
         "Do not invent fixture literals, negative-control values, boundary thresholds, or external approvals.",
         "Do not compile before a specialized C05 executor, both controls, and an independent oracle are registered."
       ],
