@@ -174,7 +174,7 @@ def test_numerical_fit_and_integrator_controls_are_independently_adjudicated():
         assert _independent_control_accepts(expect, observed, "BLOCKED") is False, expect
 
 
-def test_d11_control_expectations_remain_fail_closed_until_independent_dispatch_exists():
+def test_d11_independent_dispatch_rejects_unbound_observations():
     _build()
     expectations = {
         control["expect"]
@@ -183,6 +183,8 @@ def test_d11_control_expectations_remain_fail_closed_until_independent_dispatch_
         for control in pair.values()
     }
     assert len(expectations) == 100
+    from metagente_luna_s4.independent_validator import d11_independent_dispatch_ready
+    assert d11_independent_dispatch_ready() is True
     assert all(expect.startswith("d11-orch-") for expect in expectations)
     assert all(_independent_control_accepts(expect, {}, "EXECUTED") is False for expect in expectations)
     assert all(_independent_control_accepts(expect, {}, "BLOCKED") is False for expect in expectations)
