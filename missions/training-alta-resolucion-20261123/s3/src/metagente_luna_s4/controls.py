@@ -20,10 +20,11 @@ from metagente_luna_s4.batch5 import CASES as FIFTH
 from metagente_luna_s4.batch6 import CASES as SIXTH
 from metagente_luna_s4.batch7 import CASES as SEVENTH
 from metagente_luna_s4.batch8 import CASES as EIGHTH
+from metagente_luna_s4.d06_dns_batch import CASES as DNS_CASES
 from metagente_luna_s4.d01_batch import CASES as FIRST
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + DNS_CASES
 
 
 CONTROLS: dict[str, dict] = {}
@@ -392,11 +393,39 @@ def _build() -> None:
     _add("MGL5-INF-0632", "negative", "moving_average_c05", {"values": [1, 2, 3], "window": 4}, "moving-window-too-wide")
     _add("MGL5-INF-0632", "boundary", "moving_average_c05", {"values": [9], "window": 1}, "moving-single-value-boundary")
 
+    _add("MGL5-INF-0257", "negative", "d06_dns_probe", {"case_id": "MGL5-INF-0257", "variant": "negative", "fixture": {"timeout_seconds": 0.15}}, "d06-dns-257-negative")
+    _add("MGL5-INF-0257", "boundary", "d06_dns_probe", {"case_id": "MGL5-INF-0257", "variant": "boundary", "fixture": {"timeout_seconds": 0.15}}, "d06-dns-257-boundary")
+    _add("MGL5-INF-0258", "negative", "d06_dns_probe", {"case_id": "MGL5-INF-0258", "variant": "negative", "fixture": {"timeout_seconds": 0.15}}, "d06-dns-258-negative")
+    _add("MGL5-INF-0258", "boundary", "d06_dns_probe", {"case_id": "MGL5-INF-0258", "variant": "boundary", "fixture": {"timeout_seconds": 0.15}}, "d06-dns-258-boundary")
+    _add("MGL5-INF-0259", "negative", "d06_dns_probe", {"case_id": "MGL5-INF-0259", "variant": "negative", "fixture": {"timeout_seconds": 0.15}}, "d06-dns-259-negative")
+    _add("MGL5-INF-0259", "boundary", "d06_dns_probe", {"case_id": "MGL5-INF-0259", "variant": "boundary", "fixture": {"timeout_seconds": 0.15}}, "d06-dns-259-boundary")
+    _add("MGL5-INF-0260", "negative", "d06_dns_probe", {"case_id": "MGL5-INF-0260", "variant": "negative", "fixture": {"timeout_seconds": 0.15}}, "d06-dns-260-negative")
+    _add("MGL5-INF-0260", "boundary", "d06_dns_probe", {"case_id": "MGL5-INF-0260", "variant": "boundary", "fixture": {"timeout_seconds": 0.15}}, "d06-dns-260-boundary")
+    _add("MGL5-INF-0261", "negative", "d06_dns_probe", {"case_id": "MGL5-INF-0261", "variant": "negative", "fixture": {"timeout_seconds": 0.15}}, "d06-dns-261-negative")
+    _add("MGL5-INF-0261", "boundary", "d06_dns_probe", {"case_id": "MGL5-INF-0261", "variant": "boundary", "fixture": {"timeout_seconds": 0.15}}, "d06-dns-261-boundary")
+    _add("MGL5-INF-0262", "negative", "d06_dns_probe", {"case_id": "MGL5-INF-0262", "variant": "negative", "fixture": {"timeout_seconds": 0.15}}, "d06-dns-262-negative")
+    _add("MGL5-INF-0262", "boundary", "d06_dns_probe", {"case_id": "MGL5-INF-0262", "variant": "boundary", "fixture": {"timeout_seconds": 0.15}}, "d06-dns-262-boundary")
+    _add("MGL5-INF-0263", "negative", "d06_dns_probe", {"case_id": "MGL5-INF-0263", "variant": "negative", "fixture": {"timeout_seconds": 0.15}}, "d06-dns-263-negative")
+    _add("MGL5-INF-0263", "boundary", "d06_dns_probe", {"case_id": "MGL5-INF-0263", "variant": "boundary", "fixture": {"timeout_seconds": 0.15}}, "d06-dns-263-boundary")
+
 def accepts(expect: str, observed: dict, status: str) -> bool:
     # A control is adjudicated against its own expected behavior, not the
     # NORMAL-case oracle verdict. FAIL means the executor ran and the normal
     # oracle rejected this control input; the observed control may still pass.
     control_completed = status in {"EXECUTED", "FAIL"}
+
+    if expect.startswith("d06-dns-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or not control_completed:
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        variant = parts[3]
+        if observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        from metagente_luna_s3.d06_dns_oracle import dns_probe_oracle
+        arguments = {"case_id": case_id, "variant": variant, "fixture": {"timeout_seconds": 0.15}}
+        return dns_probe_oracle(arguments, observed).get("ok") is True
+
 
 
     if expect == "dijkstra-negative-weight-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "negative_weight_rejected"
