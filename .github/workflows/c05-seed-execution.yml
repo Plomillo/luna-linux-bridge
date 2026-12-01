@@ -111,7 +111,7 @@ jobs:
           echo "C05_BASE_IMAGE=$BASE_IMAGE" >> "$GITHUB_ENV"
       - name: Build restricted worker image and capture immutable image ID
         run: |
-          docker build --build-arg BASE_IMAGE="$C05_BASE_IMAGE" -f Dockerfile.c05-sandbox -t luna-c05-worker:ci .
+          docker build --build-arg BASE_IMAGE="$C05_BASE_IMAGE" -f "$C05_SOURCE_ROOT/Dockerfile.c05-sandbox" -t luna-c05-worker:ci "$C05_SOURCE_ROOT"
           IMAGE_ID="$(docker image inspect --format '{{.Id}}' luna-c05-worker:ci)"
           echo "$IMAGE_ID" | grep -Eq '^sha256:[0-9a-f]{64}$'
           echo "LUNA_C05_SANDBOX_IMAGE=$IMAGE_ID" >> "$GITHUB_ENV"
@@ -120,14 +120,20 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install host evidence collector dependencies
-        run: python -m pip install -e ".[dev]"
+        run: python -m pip install -e "${C05_SOURCE_ROOT}[dev]"
       - name: Build exact 1,000-case source-bound dossier population
-        run: python scripts/build_c05_source_backlog.py
+        run: |
+          PYTHONPATH="$C05_SOURCE_PYTHONPATH" python "$C05_SOURCE_ROOT/scripts/build_c05_source_backlog.py"
+          cp "$C05_SOURCE_ROOT/reports/C05_SOURCE_PLAN_BACKLOG.jsonl" reports/C05_SOURCE_PLAN_BACKLOG.jsonl
+          cp "$C05_SOURCE_ROOT/reports/C05_SOURCE_PLAN_BACKLOG_SUMMARY.json" reports/C05_SOURCE_PLAN_BACKLOG_SUMMARY.json
       - name: Build exact per-case blocker inventory
-        run: python scripts/build_c05_coverage_matrix.py
+        run: |
+          PYTHONPATH="$C05_SOURCE_PYTHONPATH" python "$C05_SOURCE_ROOT/scripts/build_c05_coverage_matrix.py"
+          cp "$C05_SOURCE_ROOT/reports/C05_COVERAGE_MATRIX.jsonl" reports/C05_COVERAGE_MATRIX.jsonl
+          cp "$C05_SOURCE_ROOT/reports/C05_COVERAGE_MATRIX_SUMMARY.json" reports/C05_COVERAGE_MATRIX_SUMMARY.json
       - name: Compile only existing authored plans with both controls
         run: |
-          python scripts/build_c05_executable_plans.py \
+          PYTHONPATH="$C05_SOURCE_PYTHONPATH" python "$C05_SOURCE_ROOT/scripts/build_c05_executable_plans.py" \
             --output reports/C05_EXECUTABLE_PLANS.jsonl \
             --report reports/C05_EXECUTABLE_PLANS_SUMMARY.json
       - name: Resolve append-only prior C05 artifact pointer
@@ -254,12 +260,12 @@ jobs:
       - name: Import or revalidate prior C05 population and seed evidence
         id: resume_import
         env:
-          PYTHONPATH: src
+          PYTHONPATH: ${{ github.workspace }}/c05-source/missions/training-alta-resolucion-20261123/s3/src
           RUN_ID: ${{ github.run_id }}
         run: |
           set -Eeuo pipefail
           if [ "$RESUME_IMPORT_MODE" = "true" ]; then
-            python scripts/import_c05_previous_evidence.py --artifact-root "$RESUME_ROOT" --current-plans reports/C05_EXECUTABLE_PLANS.jsonl --source-run-id "$RESUME_RUN_ID" --artifact-id "$RESUME_ARTIFACT_ID" --artifact-name "$RESUME_ARTIFACT_NAME" --artifact-digest "$RESUME_ARTIFACT_DIGEST" --source-head-sha "$RESUME_SOURCE_HEAD_SHA" --output "reports/C05_RESUME_IMPORT_REPORT_${RUN_ID}.json"
+            python "$C05_SOURCE_ROOT/scripts/import_c05_previous_evidence.py" --artifact-root "$RESUME_ROOT" --current-plans reports/C05_EXECUTABLE_PLANS.jsonl --source-run-id "$RESUME_RUN_ID" --artifact-id "$RESUME_ARTIFACT_ID" --artifact-name "$RESUME_ARTIFACT_NAME" --artifact-digest "$RESUME_ARTIFACT_DIGEST" --source-head-sha "$RESUME_SOURCE_HEAD_SHA" --output "reports/C05_RESUME_IMPORT_REPORT_${RUN_ID}.json"
           else
             python scripts/import_c05_previous_evidence.py --artifact-root "$RESUME_ROOT" --current-plans reports/C05_EXECUTABLE_PLANS.jsonl --source-run-id "$RESUME_RUN_ID" --artifact-id "$RESUME_ARTIFACT_ID" --artifact-name "$RESUME_ARTIFACT_NAME" --artifact-digest "$RESUME_ARTIFACT_DIGEST" --source-head-sha "$RESUME_SOURCE_HEAD_SHA" --verify-report "$RESUME_REPORT_PATH"
           fi
@@ -269,7 +275,7 @@ jobs:
         env:
           RUN_ID: ${{ github.run_id }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
-          PYTHONPATH: src:../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
+          PYTHONPATH: ${{ github.workspace }}/c05-source/missions/training-alta-resolucion-20261123/s3/src:../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
         run: |
           set -Eeuo pipefail
           python - <<'PY'
@@ -417,6 +423,10 @@ jobs:
               "repository": os.environ["REPOSITORY"],
               "branch": os.environ["BRANCH"],
               "source_commit": os.environ["COMMIT"],
+              "c05_source_head_sha": os.environ["C05_SOURCE_HEAD_SHA"],
+              "c05_source_branch": os.environ["C05_SOURCE_BRANCH"],
+              "c05_source_validation_run_id": int(os.environ["C05_SOURCE_RUN_ID"]),
+              "training_program_sha256": os.environ["C05_SOURCE_PROGRAM_SHA256"],
               "workflow_run_id": int(os.environ["RUN_ID"]),
               "authorization": "EXPLICIT_USER_INSTRUCTION_TO_EXECUTE_V4",
               "authorized_scope": "C05-C26 sequential mission; 22 M03 preparation DAGs; C05 worker gated; C06-C26 execution remains predecessor-gated",
@@ -435,7 +445,7 @@ jobs:
         if: success() && steps.v4_gate.outcome == 'success'
         run: |
           set -Eeuo pipefail
-          PYTHONPATH=src python - <<'PY'
+          PYTHONPATH="$C05_SOURCE_PYTHONPATH" python - <<'PY'
           import json, os
           from pathlib import Path
           from metagente_luna_s4.runner import execute_isolated
@@ -461,7 +471,7 @@ jobs:
               "stdout": str(result.get("stdout") or "")[:600],
           }
           print("C05_SANDBOX_SMOKE=" + json.dumps(summary, sort_keys=True))
-          if result.get("execution_status") != "EXECUTED" or result.get("exit_code") != 0:
+          if result.get("execution_status") != "PASS" or result.get("exit_code") != 0:
               raise SystemExit("C05_SANDBOX_SMOKE_FAILED: " + json.dumps(summary, sort_keys=True))
           PY
       - name: Persist C05 RUNNING state before starting the worker
@@ -498,7 +508,7 @@ jobs:
       - name: Execute compiled batch in pinned restricted Docker image
         id: population
         run: |
-          python scripts/execute_c05_population.py \
+          PYTHONPATH="$C05_SOURCE_PYTHONPATH" python "$C05_SOURCE_ROOT/scripts/execute_c05_population.py" \
             reports/C05_SOURCE_PLAN_BACKLOG.jsonl \
             reports/C05_EXECUTABLE_PLANS.jsonl \
             reports/C05_POPULATION_EVIDENCE \
@@ -553,7 +563,7 @@ jobs:
             }
       - name: Verify evidence population while keeping functional C05 gate closed
         id: verify_evidence
-        if: always() && steps.v4_binding.outcome == 'success'
+        if: always() && steps.population.outcome != 'skipped' && steps.v4_binding.outcome == 'success'
         run: |
           python - <<'PY'
           import json
@@ -709,6 +719,7 @@ jobs:
             missions/training-alta-resolucion-20261123/s3/reports/C05_SANDBOX_SMOKE_EVIDENCE
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_LEDGER.jsonl
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_REPORT.json
+            missions/training-alta-resolucion-20261123/s3/reports/C05_SOURCE_BINDING.json
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_BLOCKERS.jsonl
             missions/training-alta-resolucion-20261123/s3/reports/C05_C26_V4_BINDING.json
             missions/training-alta-resolucion-20261123/s3/reports/C05_C26_CHECKPOINT_*.json
@@ -724,7 +735,7 @@ jobs:
           SOURCE_HEAD_SHA: ${{ github.sha }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
           BATCH_NEW_EXECUTIONS: ${{ steps.population.outcome == 'success' && 'true' || 'false' }}
-          PYTHONPATH: src:../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
+          PYTHONPATH: ${{ github.workspace }}/c05-source/missions/training-alta-resolucion-20261123/s3/src:../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
         run: |
           set -Eeuo pipefail
           python - <<'PY'
