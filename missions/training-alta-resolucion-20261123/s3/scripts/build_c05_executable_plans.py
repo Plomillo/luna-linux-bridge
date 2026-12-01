@@ -123,6 +123,9 @@ def compile_plans() -> tuple[list[dict], dict]:
         if set(controls) != {"negative", "boundary"}:
             skipped.append({"case_id": case_id, "reason": "BOTH_CONTROLS_NOT_AUTHORED"})
             continue
+        if any(control.get("expect", "").startswith("d11-orch-") for control in controls.values()):
+            skipped.append({"case_id": case_id, "reason": "INDEPENDENT_CONTROL_ADJUDICATION_MISSING"})
+            continue
         all_specs = [normal, controls["negative"], controls["boundary"]]
         if any(spec.get("capability_id") not in REGISTRY for spec in all_specs):
             skipped.append({"case_id": case_id, "reason": "CAPABILITY_NOT_REGISTERED"})
