@@ -97,6 +97,8 @@ jobs:
           PYTHONPATH: UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
         run: |
           python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
           from mission_controller import MissionController, MissionError
           m=MissionController("UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")
           s=m.status()
@@ -105,11 +107,25 @@ jobs:
           assert all(s["prerequisites"][f"C{i:02d}"]["status"] == "PASS" for i in range(1,5))
           assert s["conditions"]["C05"]["status"] == "IN_PROGRESS"
           assert s["conditions"]["C05"]["tasks"]["historical-run-46523281622"]["status"] == "PASS"
-          assert s["conditions"]["C05"]["tasks"]["resume-existing-population-evidence"]["status"] == "BLOCKED"
+          resume=s["conditions"]["C05"]["tasks"]["resume-existing-population-evidence"]
+          assert resume["status"] in {"BLOCKED","PASS"}
+          if resume["status"]=="PASS":
+              evidence=resume.get("evidence","")
+              prefix="resume-report:"
+              assert evidence.startswith(prefix) and "#sha256:" in evidence
+              relative,digest=evidence[len(prefix):].rsplit("#sha256:",1)
+              report_path=Path(relative)
+              raw=report_path.read_bytes()
+              assert hashlib.sha256(raw).hexdigest()==digest
+              report=json.loads(raw)
+              assert report.get("result")=="PASS" and report.get("certification")=="NOT_GRANTED"
+              assert report.get("previous_plan_count")==163
+              assert report.get("reusable_pass_count",0)+report.get("reexecution_required_count",0)==163
           ready=m.schedulable()
           assert any(x["condition"]=="C05" and x["task_id"]=="execute-condition" and x["mode"]=="EXECUTE" for x in ready)
           assert all(s["conditions"][f"C{i:02d}"]["status"] == "BLOCKED" for i in range(6,27))
-          print("V4_QUEUE=PASS; C01_C04=PASS; C05=READY_PENDING_RESUME_IMPORT; C06_C26=SEQUENTIALLY_BLOCKED")
+          state_label="READY_PENDING_EXECUTION" if resume["status"]=="PASS" else "READY_PENDING_RESUME_IMPORT"
+          print(f"V4_QUEUE=PASS; C01_C04=PASS; C05={state_label}; C06_C26=SEQUENTIALLY_BLOCKED")
           PY
       - name: Independently verify V4 binding, packet hashes, journal and gates
         run: |
