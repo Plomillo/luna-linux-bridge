@@ -1,0 +1,23 @@
+{
+  "all_states": {
+    "c05_compilation_status": "NOT_COMPILED",
+    "c05_execution_status": "NOT_RUN",
+    "certification": "NOT_CERTIFIED",
+    "execution_authorized": false
+  },
+  "ambiguous_sha256": "550ba0e324e4f4e676f9008c2601a2fac8f9375e40d0a86962b30d0577da004b",
+  "candidate_count": 634,
+  "candidate_sha256": "6bc2cce5962f36c4e70bc869c22c7d5367113db7d92b143636fb204011a5c1ec",
+  "classified_sha256": "9b56221175f416a3e739e53dcd3ffd7961836c1c7b13d57fe62619cf1d3a2155",
+  "index_partition": {
+    "ambiguous": 386,
+    "classified": 248,
+    "disjoint_union_equals_candidate_set": true
+  },
+  "record_hashes_verified": 634,
+  "schema": "uf-c05.v4-index-validation.v1",
+  "source_commit": "c2c3e3c1db616a2dbe81d59f776d3261395b57d7",
+  "source_population_partition_previously_verified": true,
+  "source_run_id": 46568148122,
+  "status": "634_CANDIDATE_AND_248_386_INDEXES_VALIDATED_PENDING_SPECIALIZED_EXECUTABLE_PLANS"
+}
