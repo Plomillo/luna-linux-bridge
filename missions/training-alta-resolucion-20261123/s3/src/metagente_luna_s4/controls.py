@@ -20,9 +20,10 @@ from metagente_luna_s4.batch5 import CASES as FIFTH
 from metagente_luna_s4.batch6 import CASES as SIXTH
 from metagente_luna_s4.d01_batch import CASES as FIRST
 from metagente_luna_s4.d14_adaptive_batch import CASES as D14_CASES
+from metagente_luna_s4.d14_adaptive_batch2 import CASES2 as D14_CASES2
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + D14_CASES
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + D14_CASES + D14_CASES2
 
 
 CONTROLS: dict[str, dict] = {}
@@ -35,7 +36,7 @@ def _add(case_id: str, kind: str, capability: str, arguments: dict, expect: str)
 def _build() -> None:
     if CONTROLS:
         return
-    for spec in D14_CASES:
+    for spec in D14_CASES + D14_CASES2:
         _add(spec['case_id'], 'negative', spec['capability_id'], spec['negative_fixture'], 'd14-negative-rejected')
         _add(spec['case_id'], 'boundary', spec['capability_id'], spec['boundary_fixture'], 'd14-boundary-valid')
     text = "utf8_roundtrip"
