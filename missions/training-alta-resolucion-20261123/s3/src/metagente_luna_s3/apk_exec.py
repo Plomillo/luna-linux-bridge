@@ -35,6 +35,7 @@ def verify_signature(case_id: str, variant: str, entries: list[dict]) -> dict:
     from pathlib import Path
 
     from cryptography import x509
+    from cryptography.hazmat.primitives import hashes
 
     if case_id != "MGL5-INF-0066" or variant not in {"normal", "negative", "boundary"}:
         raise ValueError("unsupported APK signature probe")
@@ -131,7 +132,7 @@ def verify_signature(case_id: str, variant: str, entries: list[dict]) -> dict:
             "apk_sha256": hashlib.sha256(apk_bytes).hexdigest(),
             "apk_hex": apk_bytes.hex(),
             "certificate_der_hex": cert_der.hex(),
-            "certificate_sha256": cert.fingerprint(__import__("cryptography").hazmat.primitives.hashes.SHA256()).hex(),
+            "certificate_sha256": cert.fingerprint(hashes.SHA256()).hex(),
             "signature_entries": signature_entries,
             "source_member_count": len(entries),
             "private_key_exposed": False,
