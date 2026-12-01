@@ -41,47 +41,45 @@ def _has_cycle(graph: dict[str, list[str]]) -> bool:
 def _deadlock_probe() -> dict:
     lock_a = threading.Lock()
     lock_b = threading.Lock()
-    ready_a = threading.Event()
-    ready_b = threading.Event()
-    start_attempts = threading.Event()
+    rendezvous = threading.Barrier(2, timeout=0.75)
     waiting: dict[str, bool] = {}
     lock_wait_seconds = 0.5
+    barrier_errors: list[str] = []
 
-    def worker(
-        name: str,
-        first: threading.Lock,
-        second: threading.Lock,
-        ready: threading.Event,
-    ) -> None:
+    def worker(name: str, first: threading.Lock, second: threading.Lock) -> None:
         first.acquire()
         try:
-            ready.set()
-            start_attempts.wait(timeout=1.0)
+            rendezvous.wait()
             acquired = second.acquire(timeout=lock_wait_seconds)
             waiting[name] = not acquired
             if acquired:
                 second.release()
+        except threading.BrokenBarrierError:
+            barrier_errors.append(name)
         finally:
             first.release()
 
     first = threading.Thread(
         target=worker,
-        args=("worker-A", lock_a, lock_b, ready_a),
+        args=("worker-A", lock_a, lock_b),
         daemon=True,
     )
     second = threading.Thread(
         target=worker,
-        args=("worker-B", lock_b, lock_a, ready_b),
+        args=("worker-B", lock_b, lock_a),
         daemon=True,
     )
     first.start()
     second.start()
-    both_ready = ready_a.wait(timeout=0.5)
-    both_ready = ready_b.wait(timeout=0.5) and both_ready
-    start_attempts.set()
     first.join(timeout=1.5)
     second.join(timeout=1.5)
-    cycle = both_ready and waiting.get("worker-A") is True and waiting.get("worker-B") is True
+    cycle = (
+        not barrier_errors
+        and not first.is_alive()
+        and not second.is_alive()
+        and waiting.get("worker-A") is True
+        and waiting.get("worker-B") is True
+    )
     graph = {"worker-A": ["worker-B"], "worker-B": ["worker-A"]} if cycle else {}
     return {
         "wait_for_graph": graph,
@@ -89,6 +87,8 @@ def _deadlock_probe() -> dict:
         "bounded_lock_wait_seconds": lock_wait_seconds,
         "threads_released_after_probe": not first.is_alive() and not second.is_alive(),
         "both_waiters_observed": cycle,
+        "barrier_errors": sorted(barrier_errors),
+        "waiter_names": sorted(waiting),
     }
 
 def _watchdog_process(timeout_seconds: float, infinite: bool) -> dict:
