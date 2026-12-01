@@ -299,4 +299,52 @@ def d09_ml_probe(case_id: str, variant: str, fixture: dict) -> dict:
         idcg=sum(ideal_gains);ndcg=sum(gains)/idcg if idcg else 0.0
         first_relevant=next((index+1 for index,item in enumerate(ranked) if item["relevance"]>0),None)
         return {"case_id":case_id,"variant":variant,"rejected":False,"ranked_ids":[x["id"] for x in ranked],"ndcg_at_k":ndcg,"mrr":1/first_relevant if first_relevant else 0.0,"k":k}
+    if case_id == "MGL5-INF-0428":
+        nodes,edges=fixture["nodes"],fixture["edges"];valid=all(len(edge)==3 and edge[0] in nodes and edge[2] in nodes and all(isinstance(x,str) and x for x in edge) for edge in edges)
+        return {"case_id":case_id,"variant":variant,"rejected":not valid,"node_count":len(nodes),"edges":edges,"edge_count":len(edges),"valid_graph":valid}
+    if case_id == "MGL5-INF-0429":
+        triples=fixture["triples"];valid=all(len(t)==3 and all(isinstance(x,str) and x for x in t) for t in triples)
+        return {"case_id":case_id,"variant":variant,"rejected":not valid,"triples":triples,"triple_count":len(triples)}
+    if case_id == "MGL5-INF-0430":
+        prefixes=fixture["prefixes"]
+        def expand(value):
+            if ":" not in value:return value
+            prefix,local=value.split(":",1)
+            return prefixes.get(prefix,prefix+":")+local
+        expanded=[[expand(x) for x in triple] for triple in fixture["triples"]]
+        return {"case_id":case_id,"variant":variant,"rejected":False,"expanded_triples":expanded,"same_uri":len(set(tuple(t) for t in expanded))==1}
+    if case_id == "MGL5-INF-0431":
+        instances=fixture["instances"];minc,maxc=fixture["min"],fixture["max"]
+        violations=[item["id"] for item in instances if not minc<=len(item["children"])<=maxc]
+        return {"case_id":case_id,"variant":variant,"rejected":False,"violations":violations,"consistent":not violations,"instance_count":len(instances)}
+    if case_id == "MGL5-INF-0432":
+        axioms=fixture["axioms"];disjoint={(a,b) for a,op,b in axioms if op=="disjoint"}|{(b,a) for a,op,b in axioms if op=="disjoint"}
+        types={}
+        for subject,op,obj in axioms:
+            if op=="type":types.setdefault(subject,set()).add(obj)
+        conflicts=[subject for subject,labels in types.items() if any((a,b) in disjoint for a in labels for b in labels)]
+        return {"case_id":case_id,"variant":variant,"rejected":False,"inconsistent":bool(conflicts) and not fixture.get("suppress_warning",False),"conflicting_entities":conflicts,"warning_suppressed":fixture.get("suppress_warning",False)}
+    if case_id == "MGL5-INF-0433":
+        edges=fixture["edges"];closure=set(edges)
+        if fixture.get("transitive"):
+            changed=True
+            while changed:
+                changed=False
+                for a,b in list(closure):
+                    for c,d in list(closure):
+                        if b==c and (a,d) not in closure:closure.add((a,d));changed=True
+        return {"case_id":case_id,"variant":variant,"rejected":False,"inferred_edges":sorted(closure),"has_a_to_c":("A","C") in closure}
+    if case_id == "MGL5-INF-0434":
+        edges=set(tuple(x) for x in fixture["edges"])
+        if fixture.get("symmetric"):edges|={(b,a) for a,b in edges}
+        return {"case_id":case_id,"variant":variant,"rejected":False,"relations":sorted(edges),"inverse_present":all((b,a) in edges for a,b in fixture["edges"])}
+    if case_id == "MGL5-INF-0435":
+        threshold=fixture["threshold"];operator=fixture.get("operator",">")
+        values=fixture["values"];results=[v>threshold if operator==">" else v>=threshold for v in values]
+        return {"case_id":case_id,"variant":variant,"rejected":False,"results":results,"operator":operator,"threshold":threshold}
+    if case_id == "MGL5-INF-0436":
+        active=[rule["then"] for rule in fixture["rules"] if rule["if"]=="x"];conflict=len(set(active))>1
+        strategy=fixture["strategy"]
+        conclusion=active[0] if active and strategy=="SILENT_FIRST" else None
+        return {"case_id":case_id,"variant":variant,"rejected":False,"active_conclusions":sorted(set(active)),"conflict_detected":conflict,"conflict_reported":conflict and strategy=="CONFLICT_REPORT","strategy":strategy,"conclusion":conclusion}
     raise KeyError(case_id)
