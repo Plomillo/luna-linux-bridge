@@ -39,9 +39,10 @@ from metagente_luna_s4.d11_orchestration_batch import CASES as D11_ORCHESTRATION
 from metagente_luna_s4.d12_observability_runtime_batch import CASES as D12_RUNTIME
 from metagente_luna_s4.d12_sli_alert_batch import CASES as D12_SLI_ALERT
 from metagente_luna_s4.d12_resilience_batch import CASES as D12_RESILIENCE
+from metagente_luna_s4.d12_recovery_batch import CASES as D12_RECOVERY
 from metagente_luna_s4.runner import execute
 
-CASES = APK_CASES + FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D11_ORCHESTRATION + D12_RUNTIME + D12_SLI_ALERT + D12_RESILIENCE
+CASES = APK_CASES + FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D11_ORCHESTRATION + D12_RUNTIME + D12_SLI_ALERT + D12_RESILIENCE + D12_RECOVERY
 
 
 CONTROLS: dict[str, dict] = {}
@@ -963,6 +964,12 @@ def _build() -> None:
     _add("MGL5-INF-0576", "boundary", "d12_resilience", {"case_id": "MGL5-INF-0576", "variant": "boundary", "fixture": {"seed": 576}}, "d12-resilience-0576-boundary")
     _add("MGL5-INF-0577", "negative", "d12_resilience", {"case_id": "MGL5-INF-0577", "variant": "negative", "fixture": {"seed": 577}}, "d12-resilience-0577-negative")
     _add("MGL5-INF-0577", "boundary", "d12_resilience", {"case_id": "MGL5-INF-0577", "variant": "boundary", "fixture": {"seed": 577}}, "d12-resilience-0577-boundary")
+    _add("MGL5-INF-0578", "negative", "d12_recovery", {"case_id": "MGL5-INF-0578", "variant": "negative", "fixture": {"seed": 578}}, "d12-recovery-0578-negative")
+    _add("MGL5-INF-0578", "boundary", "d12_recovery", {"case_id": "MGL5-INF-0578", "variant": "boundary", "fixture": {"seed": 578}}, "d12-recovery-0578-boundary")
+    _add("MGL5-INF-0579", "negative", "d12_recovery", {"case_id": "MGL5-INF-0579", "variant": "negative", "fixture": {"seed": 579}}, "d12-recovery-0579-negative")
+    _add("MGL5-INF-0579", "boundary", "d12_recovery", {"case_id": "MGL5-INF-0579", "variant": "boundary", "fixture": {"seed": 579}}, "d12-recovery-0579-boundary")
+    _add("MGL5-INF-0580", "negative", "d12_recovery", {"case_id": "MGL5-INF-0580", "variant": "negative", "fixture": {"seed": 580}}, "d12-recovery-0580-negative")
+    _add("MGL5-INF-0580", "boundary", "d12_recovery", {"case_id": "MGL5-INF-0580", "variant": "boundary", "fixture": {"seed": 580}}, "d12-recovery-0580-boundary")
     _add("MGL5-INF-0272", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0272","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0272-negative")
     _add("MGL5-INF-0272", "boundary", "d06_http_probe", {"case_id":"MGL5-INF-0272","variant":"boundary","fixture":{"timeout_seconds":2.0}}, "d06-http-0272-boundary")
     _add("MGL5-INF-0273", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0273","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0273-negative")
@@ -1295,6 +1302,19 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         arguments = {"case_id": case_id, "variant": parts[3], "fixture": {"seed": int(parts[2])}}
         return git_probe_oracle(arguments, observed).get("ok") is True
 
+
+    if expect.startswith("d12-recovery-"):
+        parts = expect.split("-")
+        if (len(parts) != 4 or not control_completed
+                or parts[2] not in {"0578", "0579", "0580"}
+                or parts[3] not in {"negative", "boundary"}):
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != parts[3]:
+            return False
+        from metagente_luna_s3.d12_recovery_oracle import d12_recovery_oracle
+        arguments = {"case_id": case_id, "variant": parts[3], "fixture": {"seed": int(parts[2])}}
+        return d12_recovery_oracle(arguments, observed).get("ok") is True
 
     if expect.startswith("d12-resilience-"):
         parts = expect.split("-")
