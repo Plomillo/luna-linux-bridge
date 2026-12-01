@@ -55,6 +55,7 @@ class C05ResumeTests(unittest.TestCase):
             self.assertEqual(select_reusable_rows(self.plans,self.plans,ledger,evidence_root=root),{})
 
     def test_historical_report_uses_validator_from_the_artifact_source_revision(self):
+        import os
         import sys
         import tempfile
         from pathlib import Path
@@ -73,9 +74,10 @@ class C05ResumeTests(unittest.TestCase):
                 "    return {'validator_revision': 'historical', 'rows': len(rows)}\n",
                 encoding="utf-8",
             )
-            with patch.dict(sys.modules):
-                with patch.dict(os.environ, {"C05_VALIDATION_PYTHONPATH": directory}):
-                    result = _validate_with_historical_source([{"CASE_ID": "MGL5-INF-0001"}], root)
+            with patch.dict(sys.modules), patch.dict(
+                os.environ, {"C05_VALIDATION_PYTHONPATH": directory}
+            ):
+                result = _validate_with_historical_source([{"CASE_ID": "MGL5-INF-0001"}], root)
         self.assertEqual(result, {"validator_revision": "historical", "rows": 1})
 
     def test_invalidates_all_prior_cases_when_historical_validator_sources_drift(self):
