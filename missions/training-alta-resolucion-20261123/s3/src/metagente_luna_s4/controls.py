@@ -37,9 +37,10 @@ from metagente_luna_s4.d09_ml_batch import FIXTURES as D09_FIXTURES
 from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
 from metagente_luna_s4.d11_orchestration_batch import CASES as D11_ORCHESTRATION
 from metagente_luna_s4.d12_observability_runtime_batch import CASES as D12_RUNTIME
+from metagente_luna_s4.d12_sli_alert_batch import CASES as D12_SLI_ALERT
 from metagente_luna_s4.runner import execute
 
-CASES = APK_CASES + FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D11_ORCHESTRATION + D12_RUNTIME
+CASES = APK_CASES + FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D11_ORCHESTRATION + D12_RUNTIME + D12_SLI_ALERT
 
 
 CONTROLS: dict[str, dict] = {}
@@ -937,6 +938,20 @@ def _build() -> None:
     _add("MGL5-INF-0549", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0549","variant":"boundary","fixture":{"seed":549}}, "d11-orch-0549-boundary")
     _add("MGL5-INF-0550", "negative", "d11_orchestration_probe", {"case_id":"MGL5-INF-0550","variant":"negative","fixture":{"seed":550}}, "d11-orch-0550-negative")
     _add("MGL5-INF-0550", "boundary", "d11_orchestration_probe", {"case_id":"MGL5-INF-0550","variant":"boundary","fixture":{"seed":550}}, "d11-orch-0550-boundary")
+    _add("MGL5-INF-0562", "negative", "d12_sli_alert", {"case_id": "MGL5-INF-0562", "variant": "negative", "fixture": {"seed": 562}}, "d12-sli-0562-negative")
+    _add("MGL5-INF-0562", "boundary", "d12_sli_alert", {"case_id": "MGL5-INF-0562", "variant": "boundary", "fixture": {"seed": 562}}, "d12-sli-0562-boundary")
+    _add("MGL5-INF-0563", "negative", "d12_sli_alert", {"case_id": "MGL5-INF-0563", "variant": "negative", "fixture": {"seed": 563}}, "d12-sli-0563-negative")
+    _add("MGL5-INF-0563", "boundary", "d12_sli_alert", {"case_id": "MGL5-INF-0563", "variant": "boundary", "fixture": {"seed": 563}}, "d12-sli-0563-boundary")
+    _add("MGL5-INF-0564", "negative", "d12_sli_alert", {"case_id": "MGL5-INF-0564", "variant": "negative", "fixture": {"seed": 564}}, "d12-sli-0564-negative")
+    _add("MGL5-INF-0564", "boundary", "d12_sli_alert", {"case_id": "MGL5-INF-0564", "variant": "boundary", "fixture": {"seed": 564}}, "d12-sli-0564-boundary")
+    _add("MGL5-INF-0565", "negative", "d12_sli_alert", {"case_id": "MGL5-INF-0565", "variant": "negative", "fixture": {"seed": 565}}, "d12-sli-0565-negative")
+    _add("MGL5-INF-0565", "boundary", "d12_sli_alert", {"case_id": "MGL5-INF-0565", "variant": "boundary", "fixture": {"seed": 565}}, "d12-sli-0565-boundary")
+    _add("MGL5-INF-0566", "negative", "d12_sli_alert", {"case_id": "MGL5-INF-0566", "variant": "negative", "fixture": {"seed": 566}}, "d12-sli-0566-negative")
+    _add("MGL5-INF-0566", "boundary", "d12_sli_alert", {"case_id": "MGL5-INF-0566", "variant": "boundary", "fixture": {"seed": 566}}, "d12-sli-0566-boundary")
+    _add("MGL5-INF-0567", "negative", "d12_sli_alert", {"case_id": "MGL5-INF-0567", "variant": "negative", "fixture": {"seed": 567}}, "d12-sli-0567-negative")
+    _add("MGL5-INF-0567", "boundary", "d12_sli_alert", {"case_id": "MGL5-INF-0567", "variant": "boundary", "fixture": {"seed": 567}}, "d12-sli-0567-boundary")
+    _add("MGL5-INF-0568", "negative", "d12_sli_alert", {"case_id": "MGL5-INF-0568", "variant": "negative", "fixture": {"seed": 568}}, "d12-sli-0568-negative")
+    _add("MGL5-INF-0568", "boundary", "d12_sli_alert", {"case_id": "MGL5-INF-0568", "variant": "boundary", "fixture": {"seed": 568}}, "d12-sli-0568-boundary")
     _add("MGL5-INF-0272", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0272","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0272-negative")
     _add("MGL5-INF-0272", "boundary", "d06_http_probe", {"case_id":"MGL5-INF-0272","variant":"boundary","fixture":{"timeout_seconds":2.0}}, "d06-http-0272-boundary")
     _add("MGL5-INF-0273", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0273","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0273-negative")
@@ -1269,6 +1284,19 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         arguments = {"case_id": case_id, "variant": parts[3], "fixture": {"seed": int(parts[2])}}
         return git_probe_oracle(arguments, observed).get("ok") is True
 
+
+    if expect.startswith("d12-sli-"):
+        parts = expect.split("-")
+        if (len(parts) != 4 or not control_completed
+                or parts[2] not in {f"{number:04d}" for number in range(562, 569)}
+                or parts[3] not in {"negative", "boundary"}):
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != parts[3]:
+            return False
+        from metagente_luna_s3.d12_sli_alert_oracle import d12_sli_alert_oracle
+        arguments = {"case_id": case_id, "variant": parts[3], "fixture": {"seed": int(parts[2])}}
+        return d12_sli_alert_oracle(arguments, observed).get("ok") is True
 
     if expect.startswith("d12-observability-"):
         parts = expect.split("-")
