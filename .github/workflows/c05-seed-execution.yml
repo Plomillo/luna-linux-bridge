@@ -147,7 +147,8 @@ jobs:
           import hashlib,json,os
           from pathlib import Path
           from mission_controller import MissionController
-          name=f"C05_RESUME_IMPORT_REPORT_{os.environ[\"RUN_ID\"]}.json"; path=Path("reports")/name
+          run_id=os.environ["RUN_ID"]
+          name=f"C05_RESUME_IMPORT_REPORT_{run_id}.json"; path=Path("reports")/name
           raw=path.read_bytes(); digest=hashlib.sha256(raw).hexdigest(); report=json.loads(raw)
           if report.get("result")!="PASS" or report.get("previous_plan_count")!=163: raise SystemExit("C05_RESUME_IMPORT_PRIOR_POPULATION_MISMATCH")
           if report.get("reusable_pass_count",0)+report.get("reexecution_required_count",0)!=163: raise SystemExit("C05_RESUME_IMPORT_REUSE_INVALIDATION_PARTITION_MISMATCH")
