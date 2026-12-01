@@ -4,8 +4,13 @@ on:
     branches:
       - repair/metagente-luna-structured-20261125
       - 'work/c05-*'
-  pull_request:
-    branches: [main]
+    paths:
+      - 'missions/training-alta-resolucion-20261123/s3/src/**'
+      - 'missions/training-alta-resolucion-20261123/s3/scripts/build_c05_executable_plans.py'
+      - 'missions/training-alta-resolucion-20261123/s3/scripts/execute_c05_population.py'
+      - 'missions/training-alta-resolucion-20261123/s3/Dockerfile.c05-sandbox'
+      - 'missions/training-alta-resolucion-20261123/s3/pyproject.toml'
+      - 'PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt'
   workflow_dispatch:
 permissions:
   actions: read
@@ -14,7 +19,7 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: c05-seed-${{ github.event.pull_request.head.ref || github.ref_name }}-${{ github.event_name }}
+  group: c05-seed-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:

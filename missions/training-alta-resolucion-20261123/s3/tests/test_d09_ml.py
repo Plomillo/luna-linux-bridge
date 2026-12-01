@@ -1,0 +1,44 @@
+from __future__ import annotations
+
+from metagente_luna_s3.d09_ml_exec import d09_ml_probe
+from metagente_luna_s3.d09_ml_oracle import d09_ml_oracle
+from metagente_luna_s4 import controls
+from metagente_luna_s4.d09_ml_batch import CASES
+from metagente_luna_s4.independent_validator import _independent_control_accepts
+from metagente_luna_s4.runner import execute
+
+
+def test_d09_normal_cases_have_independent_recomputable_oracles():
+    assert len(CASES) == 10
+    assert len({spec["case_id"] for spec in CASES}) == 10
+    for spec in CASES:
+        arguments = spec["arguments"]
+        first = d09_ml_probe(**arguments)
+        second = d09_ml_probe(**arguments)
+        assert first == second, spec["case_id"]
+        assert d09_ml_oracle(arguments, first)["ok"] is True, spec["case_id"]
+
+
+def test_d09_negative_and_boundary_controls_pass_both_adjudicators():
+    controls._build()
+    for spec in CASES:
+        case_id = spec["case_id"]
+        for kind in ("negative", "boundary"):
+            item = controls.CONTROLS[case_id][kind]
+            result = execute(
+                item["capability_id"],
+                item["arguments"],
+                case_id,
+                run_kind=kind.upper(),
+                control_metadata={
+                    "definition": f"D09 ML {kind} control",
+                    "expected_behavior": item["expect"],
+                    "source": f"d09_ml_batch.py:{case_id}:{kind}",
+                },
+            )
+            assert controls.accepts(
+                item["expect"], result["observed"], result["lifecycle_status"]
+            ), (case_id, kind, result)
+            assert _independent_control_accepts(
+                item["expect"], result["observed"], result["lifecycle_status"]
+            ), (case_id, kind, result)
