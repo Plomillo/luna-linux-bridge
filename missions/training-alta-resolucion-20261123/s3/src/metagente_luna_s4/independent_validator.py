@@ -68,6 +68,11 @@ def _json(data: bytes | None) -> dict | None:
 
 
 def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_status: str | None) -> bool:
+    # D11 controls are intentionally fail-closed until the full independent
+    # semantic dispatch for INF-0501..0550 is authored. Do not accept them by
+    # delegating to the primary D11 oracle or by matching a self-reported flag.
+    if expect.startswith("d11-orch-"):
+        return False
     if expect in {"apk-required-manifest-missing", "apk-empty-single-member"}:
         if lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
             return False
