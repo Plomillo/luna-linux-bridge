@@ -261,10 +261,14 @@ def d09_ml_probe(case_id: str, variant: str, fixture: dict) -> dict:
         supported=bool(selected and fixture.get("answer") and fixture["answer"] in selected["text"])
         return {"case_id":case_id,"variant":variant,"rejected":False,"retrieved_id":selected["id"] if selected else None,"answer_supported":supported,"citation":{"document_id":selected["id"],"page":selected["page"],"section":selected["section"]} if selected else None,"abstained":not supported}
     if case_id == "MGL5-INF-0421":
-        docs,query=fixture["documents"],fixture["query"]
-        found=any(set(query.split())&set(doc["text"].split()) for doc in docs)
-        abstain=fixture.get("abstain",False)
-        return {"case_id":case_id,"variant":variant,"rejected":False,"evidence_found":found,"abstained":abstain,"response":fixture.get("response") if not abstain else None,"unsupported_claim":not abstain and not found}
+        docs, query = fixture["documents"], fixture["query"]
+        query_tokens = set(query.casefold().split())
+        found = bool(query_tokens) and any(query_tokens.issubset(set(doc["text"].casefold().split())) for doc in docs)
+        candidate = fixture.get("response")
+        answer_supported = bool(candidate) and found and any(candidate in doc["text"] for doc in docs)
+        abstain = bool(fixture.get("abstain", False)) or not answer_supported
+        response = None if abstain else candidate
+        return {"case_id":case_id,"variant":variant,"rejected":False,"evidence_found":found,"abstained":abstain,"response":response,"unsupported_claim":bool(response) and not answer_supported}
     if case_id == "MGL5-INF-0422":
         docs=fixture["documents"];unique_claims={doc["claim"] for doc in docs}; dates=sorted(doc["date"] for doc in docs)
         conflict=len(unique_claims)>1
@@ -301,8 +305,10 @@ def d09_ml_probe(case_id: str, variant: str, fixture: dict) -> dict:
         nodes,edges=fixture["nodes"],fixture["edges"];valid=all(len(edge)==3 and edge[0] in nodes and edge[2] in nodes and all(isinstance(x,str) and x for x in edge) for edge in edges)
         return {"case_id":case_id,"variant":variant,"rejected":not valid,"node_count":len(nodes),"edges":edges,"edge_count":len(edges),"valid_graph":valid}
     if case_id == "MGL5-INF-0429":
-        triples=fixture["triples"];valid=all(len(t)==3 and all(isinstance(x,str) and x for x in t) for t in triples)
-        return {"case_id":case_id,"variant":variant,"rejected":not valid,"triples":triples,"triple_count":len(triples)}
+        triples = fixture["triples"]
+        valid_triples = [list(t) for t in triples if isinstance(t, (list, tuple)) and len(t) == 3 and all(isinstance(x, str) and x.strip() for x in t)]
+        invalid_count = len(triples) - len(valid_triples)
+        return {"case_id":case_id,"variant":variant,"rejected":invalid_count > 0,"triples":valid_triples,"triple_count":len(valid_triples),"invalid_triple_count":invalid_count}
     if case_id == "MGL5-INF-0430":
         prefixes=fixture["prefixes"]
         def expand(value):
@@ -323,7 +329,8 @@ def d09_ml_probe(case_id: str, variant: str, fixture: dict) -> dict:
         conflicts=[subject for subject,labels in types.items() if any((a,b) in disjoint for a in labels for b in labels)]
         return {"case_id":case_id,"variant":variant,"rejected":False,"inconsistent":bool(conflicts) and not fixture.get("suppress_warning",False),"conflicting_entities":conflicts,"warning_suppressed":fixture.get("suppress_warning",False)}
     if case_id == "MGL5-INF-0433":
-        edges=fixture["edges"];closure=set(edges)
+        edges = fixture["edges"]
+        closure = {tuple(edge) for edge in edges if isinstance(edge, (list, tuple)) and len(edge) == 2}
         if fixture.get("transitive"):
             changed=True
             while changed:
@@ -364,7 +371,8 @@ def d09_ml_probe(case_id: str, variant: str, fixture: dict) -> dict:
     if case_id == "MGL5-INF-0442":
         rows=fixture["predictions"];coverage=sum(row["lower"]<=row["target"]<=row["upper"] for row in rows)/len(rows) if rows else 0.0
         widths=[row["upper"]-row["lower"] for row in rows]
-        return {"case_id":case_id,"variant":variant,"rejected":False,"coverage":coverage,"mean_width":sum(widths)/len(widths) if widths else 0.0,"method":fixture["method"],"calibration_supported":fixture["method"]=="empirical"}
+        mean_width=round(sum(widths)/len(widths),8) if widths else 0.0
+        return {"case_id":case_id,"variant":variant,"rejected":False,"coverage":coverage,"mean_width":mean_width,"method":fixture["method"],"calibration_supported":fixture["method"]=="empirical"}
     if case_id == "MGL5-INF-0443":
         rows=fixture["paraphrases"];equivalent=all(row["intent"]==rows[0]["intent"] and row["evidence_id"]==rows[0]["evidence_id"] for row in rows)
         return {"case_id":case_id,"variant":variant,"rejected":False,"count":len(rows),"equivalent":equivalent,"intents":sorted({row["intent"] for row in rows}),"evidence_ids":sorted({row["evidence_id"] for row in rows})}
@@ -383,8 +391,10 @@ def d09_ml_probe(case_id: str, variant: str, fixture: dict) -> dict:
         overlap=set(fixture["train"])&set(fixture["test"]);contaminated=bool(overlap)
         return {"case_id":case_id,"variant":variant,"rejected":False,"overlap":sorted(overlap),"contamination_detected":contaminated,"evaluation_valid":not contaminated}
     if case_id == "MGL5-INF-0448":
-        first,second=fixture["windows"];shift=abs(second["mean"]-first["mean"]);drop=first["metric"]-second["metric"]
-        return {"case_id":case_id,"variant":variant,"rejected":False,"mean_shift":shift,"metric_drop":drop,"distribution_shift":shift>=fixture["mean_shift_threshold"],"performance_degradation":drop>=fixture["metric_drop_threshold"]}
+        first,second=fixture["windows"]
+        shift=round(abs(second["mean"]-first["mean"]),8)
+        drop=round(first["metric"]-second["metric"],8)
+        return {"case_id":case_id,"variant":variant,"rejected":False,"mean_shift":shift,"metric_drop":drop,"distribution_shift":shift>=fixture["mean_shift_threshold"],"performance_degradation":drop>=fixture["metric_drop_threshold"}
     if case_id == "MGL5-INF-0449":
         ratings=fixture["ratings"];agree=ratings[0]["score"]==ratings[1]["score"]
         return {"case_id":case_id,"variant":variant,"rejected":False,"agreement":agree,"disagreement":not agree,"judge_count":len(ratings),"automated_truth":fixture["automated_truth"],"human_review_required":not agree}
