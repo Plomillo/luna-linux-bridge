@@ -87,7 +87,7 @@ def git_probe_oracle(arguments: dict, observed: dict) -> dict:
 def _git_extended_oracle(arguments: dict, observed: dict) -> dict:
     case_id = arguments.get("case_id")
     variant = arguments.get("variant")
-    if (case_id not in {f"MGL5-INF-{number:04d}" for number in range(452, 478)}
+    if (case_id not in {f"MGL5-INF-{number:04d}" for number in range(452, 481)}
             or observed.get("case_id") != case_id or observed.get("variant") != variant
             or observed.get("seed") != int(case_id[-4:])
             or observed.get("external_network_used") is not False
@@ -445,6 +445,37 @@ def _git_extended_oracle(arguments: dict, observed: dict) -> dict:
                   and observed.get("old_commit_visible_after") is True)
         return {"ok": bool(ok), "method": "Git shallow-boundary detection and history availability after measured deepen operation"}
 
+
+    if case_id == "MGL5-INF-0478":
+        if variant == "negative":
+            ok = (observed.get("refs_equal") is False and observed.get("mirror_mode") == "false"
+                  and observed.get("mirror_bare") is True and observed.get("source_object_count", 0) > observed.get("mirror_object_count", 0))
+        else:
+            ok = (observed.get("refs_equal") is True and observed.get("mirror_mode") == "true"
+                  and observed.get("mirror_bare") is True and observed.get("object_ids_equal") is True
+                  and observed.get("source_object_count") == observed.get("mirror_object_count"))
+        return {"ok": bool(ok), "method": "Independent Git refs, object-ID inventory and mirror configuration comparison"}
+
+    if case_id == "MGL5-INF-0479":
+        if variant == "negative":
+            ok = (observed.get("fetch_exit_code") == 0 and observed.get("local_head_before") == observed.get("local_head_after_fetch")
+                  and observed.get("tracking_after_fetch") == observed.get("remote_oid")
+                  and observed.get("fetch_integrated") is False and observed.get("pull_integrated") is False)
+        else:
+            ok = (observed.get("fetch_exit_code") == 0 and observed.get("fetch_integrated") is False
+                  and observed.get("tracking_after_fetch") == observed.get("remote_oid")
+                  and observed.get("pull_exit_code") == 0 and observed.get("pull_integrated") is True
+                  and observed.get("local_head_after_pull") == observed.get("remote_oid"))
+        return {"ok": bool(ok), "method": "Independent local HEAD and origin/main object identity before fetch, after fetch and after pull"}
+
+    if case_id == "MGL5-INF-0480":
+        if variant == "boundary":
+            ok = (observed.get("push_exit_code") == 0 and observed.get("remote_unchanged") is False
+                  and observed.get("remote_after") != observed.get("remote_before"))
+        else:
+            ok = (observed.get("push_rejected") is True and observed.get("policy_diagnostic") is True
+                  and observed.get("remote_unchanged") is True and observed.get("remote_after") == observed.get("remote_before"))
+        return {"ok": bool(ok), "method": "Bare remote pre-receive ancestry gate and remote ref immutability inspection"}
     return {"ok": False, "method": "unsupported source case"}
 
 

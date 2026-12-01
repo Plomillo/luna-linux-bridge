@@ -164,3 +164,28 @@ def test_d10_git_cases_0467_to_0477_three_runs_and_dual_controls():
             assert result["result_status"] == "PASS", (case_id, kind, result)
             assert controls.accepts(item["expect"], result["observed"], result["lifecycle_status"])
             assert _independent_control_accepts(item["expect"], result["observed"], result["lifecycle_status"])
+
+
+def test_d10_git_remote_cases_0478_to_0480_three_runs_and_dual_controls():
+    controls._build()
+    stable = {
+        "MGL5-INF-0478": ("source_refs", "mirror_refs", "refs_equal", "mirror_mode", "source_object_count", "mirror_object_count", "object_ids_equal"),
+        "MGL5-INF-0479": ("local_head_before", "local_head_after_fetch", "tracking_after_fetch", "local_head_after_pull", "remote_oid", "fetch_integrated", "pull_integrated"),
+        "MGL5-INF-0480": ("push_exit_code", "push_rejected", "policy_diagnostic", "remote_before", "remote_after", "remote_unchanged"),
+    }
+    for spec in CASES:
+        case_id = spec["case_id"]
+        if not 478 <= int(case_id[-4:]) <= 480:
+            continue
+        runs = [execute(spec["capability_id"], spec["arguments"], case_id) for _ in range(3)]
+        assert all(item["result_status"] == "PASS" and item["oracle_result"]["ok"] is True for item in runs), (case_id, runs)
+        snapshots = [{key: item["observed"].get(key) for key in stable[case_id]} for item in runs]
+        assert snapshots[0] == snapshots[1] == snapshots[2], (case_id, snapshots)
+        for kind in ("negative", "boundary"):
+            control = controls.CONTROLS[case_id][kind]
+            result = execute(control["capability_id"], control["arguments"], case_id, run_kind=kind.upper(),
+                control_metadata={"definition": f"{kind.upper()} source control for {case_id}",
+                                  "expected_behavior": control["expect"], "source": f"d10_git_batch.py:{case_id}:{kind}"})
+            assert result["result_status"] == "PASS", (case_id, kind, result)
+            assert controls.accepts(control["expect"], result["observed"], result["lifecycle_status"])
+            assert _independent_control_accepts(control["expect"], result["observed"], result["lifecycle_status"])

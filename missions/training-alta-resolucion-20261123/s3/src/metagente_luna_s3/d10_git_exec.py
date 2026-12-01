@@ -116,7 +116,7 @@ def git_probe(case_id: str, variant: str, fixture: dict) -> dict:
 # Source-bound D10 cases 0452-0455. Every operation uses a disposable local
 # repository; no remote, user repository, or network is touched.
 def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
-    supported = {f"MGL5-INF-{number:04d}" for number in range(452, 478)}
+    supported = {f"MGL5-INF-{number:04d}" for number in range(452, 481)}
     if case_id not in supported or variant not in {"normal", "negative", "boundary"}:
         return {"rejected": True, "reason": "unsupported_git_case_or_variant"}
     if not isinstance(fixture, dict) or fixture.get("seed") != int(case_id[-4:]):
@@ -921,6 +921,126 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 "deepen_exit_code": commands.get("deepen", {}).get("exit_code"),
                 "old_commit_oid": commits[0], "latest_commit_oid": commits[-1],
                 "worktree_clean": status() == "", "status_porcelain": status(),
+            })
+
+
+        elif case_id == "MGL5-INF-0478":
+            configure()
+            write("README.md", b"mirror fixture\n"); commit("main", "mirror main commit")
+            if variant != "boundary":
+                run("side_branch", "checkout", "-b", "side")
+                write("side.txt", b"side object\n"); commit("side", "mirror side branch")
+                run("back_main", "checkout", "main")
+                run("tag_side", "tag", "v-side", "side")
+            source_refs = run("source_refs", "for-each-ref", "--format=%(refname) %(objectname)").decode().splitlines()
+            mirror = root / "mirror.git"
+            if variant == "negative":
+                run_at("clone_mirror", root, "clone", "--bare", "--single-branch", "--branch", "main", repo.as_uri(), str(mirror))
+            else:
+                run_at("clone_mirror", root, "clone", "--mirror", repo.as_uri(), str(mirror))
+            mirror_refs = run_at("mirror_refs", mirror, "for-each-ref", "--format=%(refname) %(objectname)").decode().splitlines()
+            mirror_mode = run_at("mirror_config", mirror, "config", "--bool", "remote.origin.mirror").decode().strip()
+            source_objects = run("source_objects", "rev-list", "--all", "--objects").decode().splitlines()
+            mirror_objects = run_at("mirror_objects", mirror, "rev-list", "--all", "--objects").decode().splitlines()
+            result.update({
+                "source_refs": sorted(source_refs), "mirror_refs": sorted(mirror_refs),
+                "refs_equal": sorted(source_refs) == sorted(mirror_refs),
+                "mirror_mode": mirror_mode, "source_object_count": len(source_objects),
+                "mirror_object_count": len(mirror_objects),
+                "object_ids_equal": set(item.split()[0] for item in source_objects) == set(item.split()[0] for item in mirror_objects),
+                "mirror_bare": run_at("mirror_bare", mirror, "rev-parse", "--is-bare-repository").decode().strip() == "true",
+                "worktree_clean": status() == "", "status_porcelain": status(),
+            })
+
+        elif case_id == "MGL5-INF-0479":
+            configure()
+            write("README.md", b"remote base\n"); commit("base", "remote baseline")
+            bare = root / "origin.git"
+            run_at("origin_init", root, "init", "--bare", str(bare))
+            run("origin_add", "remote", "add", "origin", bare.as_uri())
+            run("origin_push_base", "push", "-u", "origin", "main")
+            local = root / "local"
+            run_at("clone_local", root, "clone", bare.as_uri(), str(local))
+            writer = root / "writer"
+            run_at("clone_writer", root, "clone", bare.as_uri(), str(writer))
+            run_at("writer_name", writer, "config", "user.name", "C05 Writer")
+            run_at("writer_email", writer, "config", "user.email", "writer@example.invalid")
+            payload = b"x" if variant == "boundary" else b"remote update\n"
+            (writer / "README.md").write_bytes(payload)
+            run_at("writer_add", writer, "add", "README.md")
+            run_at("writer_commit", writer, "commit", "-q", "-m", "remote update")
+            remote_oid = run_at("writer_head", writer, "rev-parse", "HEAD").decode().strip()
+            run_at("writer_push", writer, "push", "origin", "main")
+            local_before = run_at("local_head_before", local, "rev-parse", "HEAD").decode().strip()
+            run_at("fetch", local, "fetch", "origin")
+            local_after_fetch = run_at("local_head_after_fetch", local, "rev-parse", "HEAD").decode().strip()
+            tracking_after_fetch = run_at("tracking_after_fetch", local, "rev-parse", "refs/remotes/origin/main").decode().strip()
+            pull_exit = None
+            if variant != "negative":
+                run_at("pull", local, "pull", "--ff-only", "origin", "main")
+                pull_exit = commands["pull"]["exit_code"]
+            local_after_pull = run_at("local_head_after_pull", local, "rev-parse", "HEAD").decode().strip()
+            result.update({
+                "local_head_before": local_before, "local_head_after_fetch": local_after_fetch,
+                "tracking_after_fetch": tracking_after_fetch, "local_head_after_pull": local_after_pull,
+                "remote_oid": remote_oid, "pull_exit_code": pull_exit,
+                "fetch_exit_code": commands["fetch"]["exit_code"],
+                "fetch_integrated": local_after_fetch == remote_oid,
+                "pull_integrated": local_after_pull == remote_oid,
+                "worktree_clean": run_at("local_status", local, "status", "--porcelain").decode() == "",
+                "status_porcelain": status(),
+            })
+
+        elif case_id == "MGL5-INF-0480":
+            configure()
+            write("README.md", b"base\n"); commit("base", "push base")
+            bare = root / "origin.git"
+            run_at("origin_init", root, "init", "--bare", str(bare))
+            hook = bare / "hooks" / "pre-receive"
+            hook.write_text(
+                "#!/bin/sh\n"
+                "while read old new ref; do\n"
+                "  if [ \"$old\" != \"0000000000000000000000000000000000000000\" ] && ! git merge-base --is-ancestor \"$old\" \"$new\"; then\n"
+                "    echo C05_NON_FAST_FORWARD_REJECTED >&2; exit 1\n"
+                "  fi\n"
+                "done\n",
+                encoding="utf-8",
+            )
+            os.chmod(hook, 0o755)
+            run("origin_add", "remote", "add", "origin", bare.as_uri())
+            run("origin_push_base", "push", "-u", "origin", "main")
+            remote_before = run_at("remote_before", bare, "rev-parse", "refs/heads/main").decode().strip()
+            left = root / "left"; right = root / "right"
+            run_at("clone_left", root, "clone", bare.as_uri(), str(left))
+            run_at("clone_right", root, "clone", bare.as_uri(), str(right))
+            for name, email in ((left, "left@example.invalid"), (right, "right@example.invalid")):
+                run_at(f"name_{name.name}", name, "config", "user.name", name.name)
+                run_at(f"email_{name.name}", name, "config", "user.email", email)
+            if variant == "boundary":
+                (left / "README.md").write_bytes(b"fast forward\n")
+                run_at("left_add", left, "add", "README.md")
+                run_at("left_commit", left, "commit", "-q", "-m", "fast-forward")
+                run_at("push_attempt", left, "push", "origin", "main")
+            else:
+                (left / "left.txt").write_bytes(b"left history\n")
+                run_at("left_add", left, "add", "left.txt")
+                run_at("left_commit", left, "commit", "-q", "-m", "left advance")
+                run_at("left_push", left, "push", "origin", "main")
+                (right / "right.txt").write_bytes(b"right history\n")
+                run_at("right_add", right, "add", "right.txt")
+                run_at("right_commit", right, "commit", "-q", "-m", "right divergent")
+                push_args = ["push", "origin", "main"]
+                if variant == "negative":
+                    push_args.insert(1, "--force")
+                run_at("push_attempt", right, *push_args, check=False)
+            remote_after = run_at("remote_after", bare, "rev-parse", "refs/heads/main").decode().strip()
+            result.update({
+                "variant": variant, "push_exit_code": commands["push_attempt"]["exit_code"],
+                "push_rejected": commands["push_attempt"]["exit_code"] != 0,
+                "policy_diagnostic": "C05_NON_FAST_FORWARD_REJECTED" in commands["push_attempt"]["stderr"],
+                "remote_before": remote_before, "remote_after": remote_after,
+                "remote_unchanged": remote_before == remote_after,
+                "worktree_clean": run("final_status", "status", "--porcelain").decode() == "",
             })
 
         result["command_results"] = commands

@@ -635,7 +635,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     if expect.startswith("d10-git-"):
         parts = expect.split("-")
         if (len(parts) != 4 or not completed
-                or parts[2] not in {f"{number:04d}" for number in range(451, 478)}
+                or parts[2] not in {f"{number:04d}" for number in range(451,481)}
                 or parts[3] not in {"negative", "boundary"}):
             return False
         case_id = f"MGL5-INF-{parts[2]}"
@@ -843,6 +843,19 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             if variant == "negative":
                 return observed.get("is_shallow_initially") is True and observed.get("old_commit_visible_before") is False and observed.get("old_commit_visible_after") is False and observed.get("deepen_exit_code") is None
             return observed.get("is_shallow_initially") is True and observed.get("old_commit_visible_before") is False and observed.get("deepen_exit_code") == 0 and observed.get("old_commit_visible_after") is True
+
+        if case_id == "MGL5-INF-0478":
+            if variant == "negative":
+                return observed.get("refs_equal") is False and observed.get("mirror_mode") == "false" and observed.get("mirror_bare") is True
+            return observed.get("refs_equal") is True and observed.get("mirror_mode") == "true" and observed.get("mirror_bare") is True and observed.get("object_ids_equal") is True
+        if case_id == "MGL5-INF-0479":
+            if variant == "negative":
+                return observed.get("fetch_exit_code") == 0 and observed.get("local_head_before") == observed.get("local_head_after_fetch") and observed.get("tracking_after_fetch") == observed.get("remote_oid") and observed.get("pull_integrated") is False
+            return observed.get("fetch_integrated") is False and observed.get("pull_exit_code") == 0 and observed.get("pull_integrated") is True and observed.get("local_head_after_pull") == observed.get("remote_oid")
+        if case_id == "MGL5-INF-0480":
+            if variant == "boundary":
+                return observed.get("push_exit_code") == 0 and observed.get("remote_unchanged") is False and observed.get("remote_after") != observed.get("remote_before")
+            return observed.get("push_rejected") is True and observed.get("policy_diagnostic") is True and observed.get("remote_unchanged") is True
 
         return False
 

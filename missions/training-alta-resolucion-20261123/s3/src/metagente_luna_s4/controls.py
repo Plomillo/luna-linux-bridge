@@ -774,6 +774,12 @@ def _build() -> None:
     _add("MGL5-INF-0476", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0476","variant":"boundary","fixture":{"seed":476}}, "d10-git-0476-boundary")
     _add("MGL5-INF-0477", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0477","variant":"negative","fixture":{"seed":477}}, "d10-git-0477-negative")
     _add("MGL5-INF-0477", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0477","variant":"boundary","fixture":{"seed":477}}, "d10-git-0477-boundary")
+    _add("MGL5-INF-0478", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0478","variant":"negative","fixture":{"seed":478}}, "d10-git-0478-negative")
+    _add("MGL5-INF-0478", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0478","variant":"boundary","fixture":{"seed":478}}, "d10-git-0478-boundary")
+    _add("MGL5-INF-0479", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0479","variant":"negative","fixture":{"seed":479}}, "d10-git-0479-negative")
+    _add("MGL5-INF-0479", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0479","variant":"boundary","fixture":{"seed":479}}, "d10-git-0479-boundary")
+    _add("MGL5-INF-0480", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0480","variant":"negative","fixture":{"seed":480}}, "d10-git-0480-negative")
+    _add("MGL5-INF-0480", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0480","variant":"boundary","fixture":{"seed":480}}, "d10-git-0480-boundary")
     _add("MGL5-INF-0272", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0272","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0272-negative")
     _add("MGL5-INF-0272", "boundary", "d06_http_probe", {"case_id":"MGL5-INF-0272","variant":"boundary","fixture":{"timeout_seconds":2.0}}, "d06-http-0272-boundary")
     _add("MGL5-INF-0273", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0273","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0273-negative")
@@ -1094,7 +1100,7 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
 
     if expect.startswith("d10-git-"):
         parts = expect.split("-")
-        if len(parts) != 4 or not control_completed or parts[2] not in {f"{number:04d}" for number in range(451, 478)} or parts[3] not in {"negative", "boundary"}:
+        if len(parts) != 4 or not control_completed or parts[2] not in {f"{number:04d}" for number in range(451, 481)} or parts[3] not in {"negative", "boundary"}:
             return False
         case_id = f"MGL5-INF-{parts[2]}"
         if observed.get("case_id") != case_id or observed.get("variant") != parts[3]:

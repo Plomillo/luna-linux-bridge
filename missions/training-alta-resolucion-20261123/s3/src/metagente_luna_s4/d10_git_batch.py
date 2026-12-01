@@ -171,4 +171,23 @@ CASES = [
         "arguments": {"case_id": "MGL5-INF-0477", "variant": "normal", "fixture": {"seed": 477}},
         "fixture_provenance": "Clona con depth 1, mide la ausencia del commit antiguo y profundiza historial para recuperarlo. Negativo se mantiene shallow; frontera historial de dos commits.",
     }
+,
+    {
+        "case_id": "MGL5-INF-0478",
+        "capability_id": "d10_git_repo_init",
+        "arguments": {"case_id": "MGL5-INF-0478", "variant": "normal", "fixture": {"seed": 478}},
+        "fixture_provenance": "Crea repositorio local con rama y tag; clona con --mirror y contrasta refs y objetos por OID. Control negativo utiliza --single-branch --bare y debe mostrar pérdida de refs; frontera repositorio de una sola rama.",
+    },
+    {
+        "case_id": "MGL5-INF-0479",
+        "capability_id": "d10_git_repo_init",
+        "arguments": {"case_id": "MGL5-INF-0479", "variant": "normal", "fixture": {"seed": 479}},
+        "fixture_provenance": "Crea bare origin y clones independientes; writer avanza remoto; local ejecuta fetch y demuestra que solo avanza refs/remotes/origin/main, y luego pull integra. Negativo solo fetch; frontera pull up-to-date.",
+    },
+    {
+        "case_id": "MGL5-INF-0480",
+        "capability_id": "d10_git_repo_init",
+        "arguments": {"case_id": "MGL5-INF-0480", "variant": "normal", "fixture": {"seed": 480}},
+        "fixture_provenance": "Dos clones divergen frente a bare origin con pre-receive que prohíbe actualización no fast-forward. Normal push divergente rechazado; negativo intenta --force y debe ser rechazado por política; frontera fast-forward permitido.",
+    }
 ]
