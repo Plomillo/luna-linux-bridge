@@ -33,7 +33,7 @@ from metagente_luna_s4.d07_database_batch import CASES as SEVENTEENTH
 from metagente_luna_s4.d08_batch import CASES as D08_SECURITY
 from metagente_luna_s4.d09_ml_batch import CASES as D09_ML
 from metagente_luna_s4.d09_ml_batch import FIXTURES as D09_FIXTURES
-from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
+from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH\nfrom metagente_luna_s4.d11_orchestration_batch import CASES as D11_ORCHESTRATION
 from metagente_luna_s4.d11_orchestration_batch import CASES as EIGHTEENTH
 from metagente_luna_s4.runner import execute
 
