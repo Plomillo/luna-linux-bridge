@@ -995,7 +995,7 @@ def _apk_signature_control_status(observed: dict) -> str | None:
             if len(names) != len(set(names)):
                 return None
             if "META-INF/LUNA.TESTSIG" not in names:
-                return "ABSENT" if observed.get("signature_present") is False and observed.get("signature_valid") is False and observed.get("status") == "ABSENT" and observed.get("algorithm") is None else None
+                return "ABSENT" if observed.get("signature_present") is False and observed.get("signature_valid") is False and observed.get("status") == "ABSENT" and observed.get("algorithm") is None and observed.get("member_count") == len(names) and observed.get("archive_unchanged") is True and observed.get("input_entries_unchanged") is True and observed.get("verification_scope") == "TEST_FIXTURE_ONLY" else None
             envelope = json.loads(archive.read("META-INF/LUNA.TESTSIG").decode("utf-8"))
             signature = bytes.fromhex(envelope.get("signature_hex", ""))
             message = bytearray(b"APKTESTSIG1\\n")
@@ -1300,8 +1300,8 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "moving-single-value-boundary": return control_completed and observed.get("rejected") is False and observed.get("averages") == [9.0] and observed.get("start_indices") == [0]
     if expect == "zip-central-local-filename-mismatch-detected": return control_completed and observed.get("mismatch_detected") is True and observed.get("extraction_performed") is False and observed.get("outside_destination_write") is False
     if expect == "zip-central-local-empty-member-matches": return control_completed and observed.get("mismatch_detected") is False and observed.get("local_names") == observed.get("central_names") == ["empty"] and observed.get("extraction_performed") is False
-    if expect == "apk-signature-invalid-detected": return control_completed and observed.get("signature_present") is True and observed.get("signature_valid") is False and observed.get("status") == "INVALID"
-    if expect == "apk-signature-absence-detected": return control_completed and observed.get("signature_present") is False and observed.get("signature_valid") is False and observed.get("status") == "ABSENT"
+    if expect == "apk-signature-invalid-detected": return control_completed and _apk_signature_control_status(observed) == "INVALID"
+    if expect == "apk-signature-absence-detected": return control_completed and _apk_signature_control_status(observed) == "ABSENT"
     if expect == "apk-dex-missing-reported": return control_completed and observed.get("missing") == ["classes.dex"] and observed.get("present") == {"manifest": True, "resources": True, "dex": False}
     if expect == "apk-empty-members-listed": return control_completed and observed.get("present") == {"manifest": True, "resources": True, "dex": True} and observed.get("uncompressed_bytes") == 0
 
