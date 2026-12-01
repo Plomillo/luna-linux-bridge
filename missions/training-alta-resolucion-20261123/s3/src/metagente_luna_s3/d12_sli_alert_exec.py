@@ -43,7 +43,6 @@ def d12_sli_alert_probe(case_id: str, variant: str, fixture: dict) -> dict:
     if variant not in {"normal", "negative", "boundary"} or not isinstance(fixture, dict) or fixture.get("seed") != number:
         return {"rejected": True, "reason": "fixture_binding_mismatch"}
 
-    temp_root: str | None = None
     with tempfile.TemporaryDirectory(prefix=f"c05-d12-sli-{number:04d}-") as temp_root:
         root = Path(temp_root)
         fixture_path = root / "fixture.json"
@@ -162,7 +161,7 @@ def d12_sli_alert_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 "configuration_valid": not invalid,
                 "activation_attempted": True,
                 "activated": not invalid,
-                "rejected_before_activation": invalid and not (not datasource_available and False),
+                "rejected_before_activation": invalid,
                 "validation_error": "DATASOURCE_NOT_AVAILABLE" if invalid else None,
             }
 
