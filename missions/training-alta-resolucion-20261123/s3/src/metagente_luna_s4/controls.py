@@ -109,6 +109,21 @@ def _build() -> None:
     _add("MGL5-INF-0068", "boundary", "dex_tables", {"payload_hex": _DEX_BOUNDARY_HEX}, "dex-valid-table-indices")
     _add("MGL5-INF-0065", "negative", "apk_inventory", {"entries": [{"name": "AndroidManifest.xml", "data_hex": "3c6d616e69666573742f3e"}, {"name": "resources.arsc", "data_hex": "00"}]}, "apk-dex-missing-detected")
     _add("MGL5-INF-0065", "boundary", "apk_inventory", {"entries": [{"name": "AndroidManifest.xml", "data_hex": "3c6d616e69666573742f3e"}, {"name": "resources.arsc", "data_hex": ""}, {"name": "classes.dex", "data_hex": _DEX_HEX}]}, "apk-minimal-components-present")
+
+    _add("MGL5-INF-0066", "negative", "apk_signature", {
+        "case_id": "MGL5-INF-0066", "variant": "negative",
+        "entries": [
+            {"name": "AndroidManifest.xml", "data_hex": "3c6d616e69666573742f3e"},
+            {"name": "classes.dex", "data_hex": _DEX_HEX},
+        ],
+    }, "apk-signature-tampered-rejected")
+    _add("MGL5-INF-0066", "boundary", "apk_signature", {
+        "case_id": "MGL5-INF-0066", "variant": "boundary",
+        "entries": [
+            {"name": "AndroidManifest.xml", "data_hex": "3c6d616e69666573742f3e"},
+            {"name": "classes.dex", "data_hex": "00"},
+        ],
+    }, "apk-signature-minimal-valid")
     _add("MGL5-INF-0069", "negative", "zip_central_directory", {"entries": [{"name": "central.bin", "local_name_override": "local__.bin", "data_hex": "78"}]}, "zip-central-local-mismatch-detected")
     _add("MGL5-INF-0069", "boundary", "zip_central_directory", {"entries": [{"name": "empty.txt", "data_hex": ""}]}, "zip-central-local-single-entry")
     _add("MGL5-INF-0070", "negative", "zip_path_safety", {"entries": [{"name": "../../escape", "data_hex": "78"}]}, "zip-traversal-blocked")
