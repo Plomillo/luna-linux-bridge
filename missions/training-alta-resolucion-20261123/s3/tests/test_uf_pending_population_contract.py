@@ -7,7 +7,10 @@ ROOT = Path(__file__).resolve().parents[4]
 UF_ROOT = ROOT / "UNIVERSAL_TECHNOLOGY_FACTORY"
 sys.path.insert(0, str(UF_ROOT))
 
-from tools.materialize_c05_pending_plans import build_m02_payload, partition_source_population
+from tools.materialize_c05_pending_plans import (
+    build_m02_payload,
+    partition_source_population,
+)
 
 
 def test_pending_population_is_derived_from_exact_coverage_not_hardcoded():
