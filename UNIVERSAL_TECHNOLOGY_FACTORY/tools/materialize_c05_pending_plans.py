@@ -105,21 +105,22 @@ def main():
     if output.exists() or summary_path.exists(): raise FileExistsError("Append-only output exists; refusing overwrite")
     source_hash=sha(source.read_bytes())
     backlog_path=find_file(root,"C05_SOURCE_PLAN_BACKLOG.jsonl")
-    plans_path=find_file(root,"C05_EXECUTABLE_PLANS.jsonl")
-    blockers_path=find_file(root,"C05_POPULATION_BLOCKERS.jsonl")
-    report_path=find_file(root,"C05_POPULATION_REPORT.json")
-    backlog=read_jsonl(backlog_path); plans=read_jsonl(plans_path); blockers=read_jsonl(blockers_path); report=json.loads(report_path.read_text(encoding="utf-8"))
-    source_ids=[get_id(x) for x in backlog]; compiled_ids=[get_id(x) for x in plans]; pending_ids=[get_id(x) for x in blockers]
-    if None in source_ids+compiled_ids+pending_ids: raise ValueError("Invalid case ID in population evidence")
+    coverage_path=find_file(root,"C05_COVERAGE_MATRIX.jsonl")
+    backlog=read_jsonl(backlog_path); coverage=read_jsonl(coverage_path)
+    source_ids=[get_id(x) for x in backlog]; coverage_ids=[get_id(x) for x in coverage]
+    if None in source_ids+coverage_ids: raise ValueError("Invalid case ID in source backlog or coverage matrix")
     if len(source_ids)!=1000 or len(set(source_ids))!=1000: raise ValueError("Source backlog is not exactly 1,000 unique cases")
-    if len(compiled_ids)!=353 or len(set(compiled_ids))!=353: raise ValueError("Compiled plan inventory is not exactly 353 unique plans")
-    if len(pending_ids)!=647 or len(set(pending_ids))!=647: raise ValueError("NOT_RUN inventory is not exactly 647 unique cases")
-    if set(compiled_ids)&set(pending_ids) or set(source_ids)!=(set(compiled_ids)|set(pending_ids)): raise ValueError("Source, compiled and pending inventories do not partition the 1,000 cases")
-    if report.get("not_run")!=647 or report.get("compiled_executable_plans")!=353 or report.get("authentic_results")!=352: raise ValueError("Population report does not match 647 NOT_RUN / 353 compiled / 352 authentic")
+    if len(coverage_ids)!=1000 or len(set(coverage_ids))!=1000: raise ValueError("Coverage matrix is not exactly 1,000 unique cases")
+    if set(source_ids)!=set(coverage_ids): raise ValueError("Source backlog and coverage matrix do not describe the same case population")
+    coverage_by_id={get_id(x):x for x in coverage}
+    compiled_ids=[ident for ident,row in coverage_by_id.items() if row.get("ready_for_execution") is True]
+    pending_ids=[ident for ident,row in coverage_by_id.items() if row.get("ready_for_execution") is not True]
+    if set(compiled_ids)&set(pending_ids) or set(source_ids)!=(set(compiled_ids)|set(pending_ids)): raise ValueError("Coverage matrix does not partition source cases")
     by_id={get_id(x):x for x in backlog}; rows=[by_id[x] for x in sorted(pending_ids)]
     for row in rows:
-        meta=row.get("source_metadata") or {}; excerpt=row.get("source_excerpt")
-        if str(meta.get("file_sha256","")).removeprefix("sha256:")!=source_hash: raise ValueError(f"{get_id(row)} source file hash mismatch")
+        meta=row.get("source_metadata") or row.get("source") or {}; excerpt=row.get("source_excerpt") or meta.get("excerpt")
+        declared_source_hash=str(meta.get("file_sha256") or meta.get("source_sha256") or "").removeprefix("sha256:")
+        if declared_source_hash!=source_hash: raise ValueError(f"{get_id(row)} source file hash mismatch")
         if not isinstance(excerpt,str) or not excerpt.strip(): raise ValueError(f"{get_id(row)} source excerpt missing")
         expected=str(meta.get("excerpt_sha256","")).removeprefix("sha256:")
         if expected and sha(excerpt.encode("utf-8"))!=expected: raise ValueError(f"{get_id(row)} excerpt hash mismatch")
@@ -165,7 +166,7 @@ def main():
     summary={"schema_version":"1.0","mission_id":MISSION,"generated_at_utc":datetime.now(timezone.utc).isoformat(),
       "source_c05_run_id":args.source_run_id,"source_c05_head_sha":args.source_head_sha,"source_c05_branch":args.source_branch,
       "source_c05_artifact_id":args.artifact_id,"source_c05_artifact_name":args.artifact_name,
-      "source_file_sha256":source_hash,"source_case_count":len(source_ids),"compiled_plan_count":len(compiled_ids),"pending_source_case_count":len(rows),
+      "source_file_sha256":source_hash,"source_case_count":len(source_ids),"coverage_ready_count":len(compiled_ids),"pending_source_case_count":len(rows),
       "candidate_count":len(rows),"candidate_jsonl":str(output),"candidate_jsonl_sha256":output_sha,
       "m01_training":{"corpus_sha256":sha(Path(args.training_corpus).read_bytes()),"receipt_sha256":training["receipt_sha256"],"model_artifact_sha256":model_sha,"encoder_sha256":trained.get("encoder_sha256"),"validation_metrics":trained.get("validation_metrics"),"independent_attestation":"NOT_PERFORMED"},
       "m03_dependency_preflight":graph,"counts":dict(counts),"by_source_domain":dict(domains),"by_m01_family":dict(families),
