@@ -22,6 +22,7 @@ from metagente_luna_s4.d07_database_batch import CASES as D07_DATABASE
 from metagente_luna_s4.d08_batch import CASES as D08_SECURITY
 from metagente_luna_s3.interpret import interpret
 from metagente_luna_s4.controls import CONTROLS, _build as build_controls
+from metagente_luna_s4.c05_plan_sources import resolve_control_source
 from metagente_luna_s4.d01_batch import CASES as D01
 
 
@@ -107,24 +108,33 @@ def compile_plans() -> tuple[list[dict], dict]:
             control = controls[kind]
             if not isinstance(control.get("arguments"), dict) or not isinstance(control.get("expect"), str):
                 raise ValueError(f"incomplete {kind} control: {case_id}")
-            catalog_line = next(
-                (number for number, line in enumerate(control_lines, start=1)
-                 if f'_add("{case_id}", "{kind}",' in line),
-                None,
-            )
-            if catalog_line is None:
-                raise ValueError(f"control source line missing: {case_id}:{kind}")
+            source_location = resolve_control_source(case_id, kind, control_lines)
+            catalog_line = source_location["catalog_line"]
             expect = control["expect"]
+            control_metadata = {
+                "definition": f"{kind.upper()} control authored in controls.py",
+                "expected_behavior": f"controls.accepts({expect!r}, observed, lifecycle_status) must be true",
+                "source": f"{CONTROL_PATH.relative_to(ROOT)}:{catalog_line}; {SOURCE_PATH.name}:{metadata['line_start']}-{metadata['line_end']}",
+                "expect": expect,
+                "catalog_line": catalog_line,
+            }
+            if source_location["source_kind"] == "D08_CONTROL_SOURCE_INDEX":
+                control_metadata.update({
+                    "catalog_source_kind": source_location["source_kind"],
+                    "case_branch_line": source_location["case_branch_line"],
+                    "catalog_generator_line": source_location["generator_line"],
+                    "catalog_emission_line": source_location["emission_line"],
+                })
+                control_metadata["source"] = (
+                    f"{CONTROL_PATH.relative_to(ROOT)}:{catalog_line} [D08_CONTROL_SOURCE_INDEX]; "
+                    f"case branch:{source_location['case_branch_line']}; "
+                    f"generator:{source_location['generator_line']}; emission:{source_location['emission_line']}; "
+                    f"{SOURCE_PATH.name}:{metadata['line_start']}-{metadata['line_end']}"
+                )
             plan[kind] = {
                 "capability_id": control["capability_id"],
                 "arguments": control["arguments"],
-                "control_metadata": {
-                    "definition": f"{kind.upper()} control authored in controls.py",
-                    "expected_behavior": f"controls.accepts({expect!r}, observed, lifecycle_status) must be true",
-                    "source": f"{CONTROL_PATH.relative_to(ROOT)}:{catalog_line}; {SOURCE_PATH.name}:{metadata['line_start']}-{metadata['line_end']}",
-                    "expect": expect,
-                    "catalog_line": catalog_line,
-                },
+                "control_metadata": control_metadata,
             }
         plans.append(plan)
 
