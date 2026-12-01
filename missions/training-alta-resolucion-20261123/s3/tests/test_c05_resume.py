@@ -67,10 +67,10 @@ class C05ResumeTests(unittest.TestCase):
             package = root / "metagente_luna_s4"
             package.mkdir()
             for module in ("controls", "independent_validator"):
-                (package / f"{module}.py").write_text("VERSION = 'historical'\\n", encoding="utf-8")
+                (package / f"{module}.py").write_text("VERSION = 'historical'\n", encoding="utf-8")
             (package / "c05_validator.py").write_text(
-                "def validate(rows, evidence_root=None):\\n"
-                "    return {'validator_revision': 'historical', 'rows': len(rows)}\\n",
+                "def validate(rows, evidence_root=None):\n"
+                "    return {'validator_revision': 'historical', 'rows': len(rows)}\n",
                 encoding="utf-8",
             )
             with patch.dict(sys.modules):
