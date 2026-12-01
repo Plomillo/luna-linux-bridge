@@ -275,7 +275,8 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
 
     if expect.startswith("d11-orch-"):
         parts = expect.split("-")
-        if (len(parts) != 4 or not completed
+        if (len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}
+                or not isinstance(observed, dict)
                 or parts[2] not in {f"{number:04d}" for number in range(501, 551)}
                 or parts[3] not in {"negative", "boundary"}):
             return False

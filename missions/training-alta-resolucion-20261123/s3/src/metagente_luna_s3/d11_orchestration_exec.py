@@ -340,12 +340,11 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
                     with counter_lock:
                         active -= 1
                 else:
-                    with resource_lock:
-                        with counter_lock:
-                            active += 1
-                            maximum = max(maximum, active)
-                            winners.append(owner)
-                            active -= 1
+                    with resource_lock, counter_lock:
+                        active += 1
+                        maximum = max(maximum, active)
+                        winners.append(owner)
+                        active -= 1
             owners = ["worker-a", "worker-b"]
             if variant == "boundary":
                 owners = ["worker-a"]
