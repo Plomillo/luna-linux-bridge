@@ -605,6 +605,27 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     if expect == "euler-equal-step-boundary": return completed and abs(observed.get("fine_error", 0) - observed.get("coarse_error", 0)) < 1e-12
     if expect == "rk4-step-out-of-range-rejected": return completed and observed.get("rejected") is True
     if expect == "rk4-single-step-boundary": return completed and observed.get("rejected") is not True and observed.get("step") == 1.0
+
+    if expect == "d15-0701-invalid-spec-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "invalid-classifier-spec"
+    if expect == "d15-0701-single-feature-valid": return completed and observed.get("rejected") is False and observed.get("feature_count") == 1
+    if expect == "d15-0702-zero-count-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "candidate-count-out-of-range"
+    if expect == "d15-0702-single-candidate-valid": return completed and observed.get("rejected") is False and observed.get("candidate_count") == observed.get("unique_structures") == 1
+    if expect == "d15-0703-unmarked-over-limit-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "unreported-over-limit-candidate"
+    if expect == "d15-0703-exact-budget-valid": return completed and observed.get("rejected") is False and observed.get("maximum_selected_memory_mib") == 64
+    if expect == "d15-0704-missing-unit-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "typed-output-contract-invalid"
+    if expect == "d15-0704-unitless-explicit-valid": return completed and observed.get("rejected") is False and observed.get("all_typed") is True
+    if expect == "d15-0705-cycle-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "dependency-cycle"
+    if expect == "d15-0705-single-node-valid": return completed and observed.get("rejected") is False and observed.get("is_dag") is True and observed.get("topological_order") == ["A"]
+    if expect == "d15-0706-invalid-schema-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "invalid-schema-definition"
+    if expect == "d15-0706-minimal-schema-valid": return completed and observed.get("rejected") is False and observed.get("valid_example_accepted") is True and observed.get("invalid_example_rejected") is True
+    if expect == "d15-0707-disjoint-instance-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "disjoint-class-contradiction"
+    if expect == "d15-0707-parent-class-instance-valid": return completed and observed.get("rejected") is False and observed.get("consistent") is True and observed.get("entailed_types") == ["Person"]
+    if expect == "d15-0708-overlap-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "threshold-gap-or-overlap"
+    if expect == "d15-0708-threshold-equality-valid": return completed and observed.get("rejected") is False and observed.get("classifications") == [{"score": 80, "label": "high"}]
+    if expect == "d15-0709-over-limit-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "component-limit-exceeded"
+    if expect == "d15-0709-one-component-valid": return completed and observed.get("rejected") is False and observed.get("selected", [{}])[0].get("component_count") == 1
+    if expect == "d15-0710-invalid-metric-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "invalid-objective-metrics"
+    if expect == "d15-0710-single-point-valid": return completed and observed.get("rejected") is False and observed.get("pareto_frontier") == [{"candidate_id": "only", "cost": 0, "precision": 0}]
     return False
 
 

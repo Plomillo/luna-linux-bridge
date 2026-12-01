@@ -7,6 +7,8 @@ from collections.abc import Callable
 from pydantic import BaseModel
 
 from metagente_luna_s3 import (
+    d15_meta_exec,
+    d15_meta_oracle,
     archive_exec,
     archive_oracle,
     batch3_exec,
@@ -510,6 +512,32 @@ for _name, _oracle_name, _schema in batch5_exec.SPECS:
     REGISTRY[_name] = _cap(_name, _oracle_name, _schema)
     EXECUTORS[_name] = getattr(batch5_exec, _name)
     ORACLES[_oracle_name] = getattr(batch5_oracle, _oracle_name)
+
+
+
+_D15_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+for _number in range(701, 711):
+    _capability_id = f"d15_meta_{_number:04d}"
+    _oracle_id = f"{_capability_id}_independent"
+    _schema = {
+        **_D15_SCHEMA,
+        "properties": {
+            **_D15_SCHEMA["properties"],
+            "case_id": {"type": "string", "const": f"MGL5-INF-{_number:04d}"},
+        },
+    }
+    REGISTRY[_capability_id] = _cap(_capability_id, _oracle_id, _schema)
+    EXECUTORS[_capability_id] = getattr(d15_meta_exec, f"d15_{_number:04d}")
+    ORACLES[_oracle_id] = getattr(d15_meta_oracle, f"d15_{_number:04d}_oracle")
 
 
 def run(capability_id: str, arguments: dict) -> dict:

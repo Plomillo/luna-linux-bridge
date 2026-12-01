@@ -19,9 +19,10 @@ from metagente_luna_s4.batch4 import CASES as FOURTH
 from metagente_luna_s4.batch5 import CASES as FIFTH
 from metagente_luna_s4.batch6 import CASES as SIXTH
 from metagente_luna_s4.d01_batch import CASES as FIRST
+from metagente_luna_s4.d15_meta_batch import CASES as D15_CASES
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + D15_CASES
 
 
 CONTROLS: dict[str, dict] = {}
@@ -385,6 +386,31 @@ def _build() -> None:
     _add("MGL5-INF-0611", "boundary", "determinant_3x3", {"matrix": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]}, "determinant-identity-one")
     _add("MGL5-INF-0632", "negative", "moving_average_c05", {"values": [1, 2, 3], "window": 4}, "moving-window-too-wide")
     _add("MGL5-INF-0632", "boundary", "moving_average_c05", {"values": [9], "window": 1}, "moving-single-value-boundary")
+
+
+    # D15: source-grounded normal plans are paired with distinct invalid and boundary fixtures.
+    _add("MGL5-INF-0701", "negative", "d15_meta_0701", {"case_id": "MGL5-INF-0701", "variant": "negative", "fixture": {"table": "users", "features": [{"name": "age", "unit": "years"}], "target": {"name": "eligible", "type": "boolean", "unit": "1"}}}, "d15-0701-invalid-spec-rejected")
+    _add("MGL5-INF-0701", "boundary", "d15_meta_0701", {"case_id": "MGL5-INF-0701", "variant": "boundary", "fixture": {"table": "users", "features": [{"name": "age", "type": "integer", "unit": "years"}], "target": {"name": "eligible", "type": "boolean", "unit": "1"}}}, "d15-0701-single-feature-valid")
+    _add("MGL5-INF-0702", "negative", "d15_meta_0702", {"case_id": "MGL5-INF-0702", "variant": "negative", "fixture": {"problem": "tabular-classification", "count": 0}}, "d15-0702-zero-count-rejected")
+    _add("MGL5-INF-0702", "boundary", "d15_meta_0702", {"case_id": "MGL5-INF-0702", "variant": "boundary", "fixture": {"problem": "tabular-classification", "count": 1}}, "d15-0702-single-candidate-valid")
+    _add("MGL5-INF-0703", "negative", "d15_meta_0703", {"case_id": "MGL5-INF-0703", "variant": "negative", "fixture": {"memory_limit_mib": 64, "candidates": [{"candidate_id": "X", "estimated_memory_mib": 65, "over_limit_declared": False}]}}, "d15-0703-unmarked-over-limit-rejected")
+    _add("MGL5-INF-0703", "boundary", "d15_meta_0703", {"case_id": "MGL5-INF-0703", "variant": "boundary", "fixture": {"memory_limit_mib": 64, "candidates": [{"candidate_id": "X", "estimated_memory_mib": 64, "over_limit_declared": False}]}}, "d15-0703-exact-budget-valid")
+    _add("MGL5-INF-0704", "negative", "d15_meta_0704", {"case_id": "MGL5-INF-0704", "variant": "negative", "fixture": {"outputs": [{"name": "score", "type": "number"}]}}, "d15-0704-missing-unit-rejected")
+    _add("MGL5-INF-0704", "boundary", "d15_meta_0704", {"case_id": "MGL5-INF-0704", "variant": "boundary", "fixture": {"outputs": [{"name": "flag", "type": "boolean", "unit": "1"}]}}, "d15-0704-unitless-explicit-valid")
+    _add("MGL5-INF-0705", "negative", "d15_meta_0705", {"case_id": "MGL5-INF-0705", "variant": "negative", "fixture": {"nodes": ["A", "B"], "dependencies": [["A", "B"], ["B", "A"]], "require_dag": True}}, "d15-0705-cycle-rejected")
+    _add("MGL5-INF-0705", "boundary", "d15_meta_0705", {"case_id": "MGL5-INF-0705", "variant": "boundary", "fixture": {"nodes": ["A"], "dependencies": [], "require_dag": True}}, "d15-0705-single-node-valid")
+    _add("MGL5-INF-0706", "negative", "d15_meta_0706", {"case_id": "MGL5-INF-0706", "variant": "negative", "fixture": {"fields": [{"name": "age", "type": "decimal"}], "valid_example": {"age": 4}, "invalid_example": {"age": "x"}}}, "d15-0706-invalid-schema-rejected")
+    _add("MGL5-INF-0706", "boundary", "d15_meta_0706", {"case_id": "MGL5-INF-0706", "variant": "boundary", "fixture": {"fields": [{"name": "user_id", "type": "string"}], "valid_example": {"user_id": "u-1"}, "invalid_example": {"user_id": 1}}, "d15-0706-minimal-schema-valid")
+    _add("MGL5-INF-0707", "negative", "d15_meta_0707", {"case_id": "MGL5-INF-0707", "variant": "negative", "fixture": {"classes": ["Person", "Employee", "Contractor"], "subclass_of": [["Employee", "Person"], ["Contractor", "Person"]], "disjoint": [["Employee", "Contractor"]], "instance": {"id": "x", "types": ["Employee", "Contractor"]}}}, "d15-0707-disjoint-instance-rejected")
+    _add("MGL5-INF-0707", "boundary", "d15_meta_0707", {"case_id": "MGL5-INF-0707", "variant": "boundary", "fixture": {"classes": ["Person", "Employee", "Contractor"], "subclass_of": [["Employee", "Person"], ["Contractor", "Person"]], "disjoint": [["Employee", "Contractor"]], "instance": {"id": "p", "types": ["Person"]}}}, "d15-0707-parent-class-instance-valid")
+    _add("MGL5-INF-0708", "negative", "d15_meta_0708", {"case_id": "MGL5-INF-0708", "variant": "negative", "fixture": {"rules": [{"label": "low", "lower": 0, "upper": 60}, {"label": "high", "lower": 50, "upper": 101}], "scores": [55]}}, "d15-0708-overlap-rejected")
+    _add("MGL5-INF-0708", "boundary", "d15_meta_0708", {"case_id": "MGL5-INF-0708", "variant": "boundary", "fixture": {"rules": [{"label": "low", "lower": 0, "upper": 80}, {"label": "high", "lower": 80, "upper": 101}], "scores": [80]}}, "d15-0708-threshold-equality-valid")
+    _add("MGL5-INF-0709", "negative", "d15_meta_0709", {"case_id": "MGL5-INF-0709", "variant": "negative", "fixture": {"max_components": 5, "candidates": [{"candidate_id": "M6", "components": ["a", "b", "c", "d", "e", "f"]}]}}, "d15-0709-over-limit-rejected")
+    _add("MGL5-INF-0709", "boundary", "d15_meta_0709", {"case_id": "MGL5-INF-0709", "variant": "boundary", "fixture": {"max_components": 5, "candidates": [{"candidate_id": "M1", "components": ["a"]}]}}, "d15-0709-one-component-valid")
+    _add("MGL5-INF-0710", "negative", "d15_meta_0710", {"case_id": "MGL5-INF-0710", "variant": "negative", "fixture": {"candidates": [{"candidate_id": "bad", "cost": 1, "precision": 1.1}]}}, "d15-0710-invalid-metric-rejected")
+    _add("MGL5-INF-0710", "boundary", "d15_meta_0710", {"case_id": "MGL5-INF-0710", "variant": "boundary", "fixture": {"candidates": [{"candidate_id": "only", "cost": 0, "precision": 0}]}}, "d15-0710-single-point-valid")
+
+
 
 def accepts(expect: str, observed: dict, status: str) -> bool:
     # A control is adjudicated against its own expected behavior, not the
@@ -907,6 +933,27 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "euler-equal-step-boundary": return control_completed and abs(observed.get("fine_error", 0) - observed.get("coarse_error", 0)) < 1e-12
     if expect == "rk4-step-out-of-range-rejected": return control_completed and observed.get("rejected") is True
     if expect == "rk4-single-step-boundary": return control_completed and observed.get("rejected") is not True and observed.get("step") == 1.0
+
+    if expect == "d15-0701-invalid-spec-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "invalid-classifier-spec"
+    if expect == "d15-0701-single-feature-valid": return control_completed and observed.get("rejected") is False and observed.get("feature_count") == 1
+    if expect == "d15-0702-zero-count-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "candidate-count-out-of-range"
+    if expect == "d15-0702-single-candidate-valid": return control_completed and observed.get("rejected") is False and observed.get("candidate_count") == observed.get("unique_structures") == 1
+    if expect == "d15-0703-unmarked-over-limit-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "unreported-over-limit-candidate"
+    if expect == "d15-0703-exact-budget-valid": return control_completed and observed.get("rejected") is False and observed.get("maximum_selected_memory_mib") == 64
+    if expect == "d15-0704-missing-unit-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "typed-output-contract-invalid"
+    if expect == "d15-0704-unitless-explicit-valid": return control_completed and observed.get("rejected") is False and observed.get("all_typed") is True
+    if expect == "d15-0705-cycle-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "dependency-cycle"
+    if expect == "d15-0705-single-node-valid": return control_completed and observed.get("rejected") is False and observed.get("is_dag") is True and observed.get("topological_order") == ["A"]
+    if expect == "d15-0706-invalid-schema-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "invalid-schema-definition"
+    if expect == "d15-0706-minimal-schema-valid": return control_completed and observed.get("rejected") is False and observed.get("valid_example_accepted") is True and observed.get("invalid_example_rejected") is True
+    if expect == "d15-0707-disjoint-instance-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "disjoint-class-contradiction"
+    if expect == "d15-0707-parent-class-instance-valid": return control_completed and observed.get("rejected") is False and observed.get("consistent") is True and observed.get("entailed_types") == ["Person"]
+    if expect == "d15-0708-overlap-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "threshold-gap-or-overlap"
+    if expect == "d15-0708-threshold-equality-valid": return control_completed and observed.get("rejected") is False and observed.get("classifications") == [{"score": 80, "label": "high"}]
+    if expect == "d15-0709-over-limit-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "component-limit-exceeded"
+    if expect == "d15-0709-one-component-valid": return control_completed and observed.get("rejected") is False and observed.get("selected", [{}])[0].get("component_count") == 1
+    if expect == "d15-0710-invalid-metric-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "invalid-objective-metrics"
+    if expect == "d15-0710-single-point-valid": return control_completed and observed.get("rejected") is False and observed.get("pareto_frontier") == [{"candidate_id": "only", "cost": 0, "precision": 0}]
     return False
 
 
