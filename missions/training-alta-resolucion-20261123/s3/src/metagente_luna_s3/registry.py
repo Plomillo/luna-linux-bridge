@@ -51,6 +51,8 @@ from metagente_luna_s3 import (
     d07_storage_oracle,
     d08_security_exec,
     d08_security_oracle,
+    d09_ml_exec,
+    d09_ml_oracle,
     d10_git_exec,
     d10_git_oracle,
     format_exec,
@@ -247,6 +249,15 @@ REGISTRY: dict[str, Capability] = {
         "additionalProperties": False,
     }),
 }
+
+REGISTRY["d09_ml_probe"] = _cap(
+    "d09_ml_probe", "d09_ml_reference",
+    {"type": "object", "required": ["case_id", "variant", "fixture"],
+     "properties": {"case_id": {"type": "string", "pattern": "^MGL5-INF-04(0[1-9]|10)$"},
+                    "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+                    "fixture": {"type": "object"}},
+     "additionalProperties": False},
+)
 
 REGISTRY["c05_preflight_blocked"] = _cap(
     "c05_preflight_blocked", "c05_preflight_blocked_oracle",
@@ -497,6 +508,7 @@ ORACLES["elf_dynamic_dependencies_independent"] = format_oracle.elf_dynamic_depe
 ORACLES["elf_rpath_runpath_independent"] = format_oracle.elf_rpath_runpath_oracle
 ORACLES["pe_inspect_independent"] = format_oracle.pe_inspect_oracle
 
+ORACLES["d09_ml_reference"] = d09_ml_oracle.d09_ml_oracle
 ORACLES["apk_inventory_independent"] = apk_inventory_oracle.apk_inventory_oracle
 ORACLES["apk_signature_independent"] = apk_signature_oracle.apk_signature_oracle
 ORACLES["zip_central_independent"] = zip_central_oracle.zip_central_compare_oracle
@@ -592,6 +604,7 @@ EXECUTORS: dict[str, Callable[..., dict]] = {
     "moving_average_c05": batch6_exec.moving_average,
 }
 
+EXECUTORS["d09_ml_probe"] = d09_ml_exec.d09_ml_probe
 EXECUTORS["apk_inventory"] = apk_inventory_exec.apk_inventory
 EXECUTORS["apk_signature_verify"] = apk_signature_exec.apk_signature_verify
 EXECUTORS["zip_central_compare"] = zip_central_exec.zip_central_compare

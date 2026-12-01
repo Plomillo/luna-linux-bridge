@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 VALIDATOR_ID = "LUNA_C05_INDEPENDENT_VALIDATOR"
-VALIDATOR_VERSION = "1.1.0"
+VALIDATOR_VERSION = "1.2.0"
 REQUIRED = {
     "fixture", "environment", "procedure", "control_spec", "stdout", "stderr",
     "observed", "oracle", "metrics", "oracle_source", "producer_source", "source_excerpt", "environment_lock", "sha256sums",
@@ -281,6 +281,42 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             isinstance(observed.get("signature_hex"), str) and len(observed["signature_hex"]) == 128,
             isinstance(observed.get("payload_sha256"), str) and len(observed["payload_sha256"]) == 64,
         ))
+
+    if expect.startswith("d09-"):
+        parts = expect.split("-")
+        if (len(parts) != 3 or parts[1] not in {f"{number:04d}" for number in range(401, 411)}
+                or parts[2] not in {"negative", "boundary"}
+                or lifecycle_status not in {"EXECUTED", "FAIL"}
+                or not isinstance(observed, dict)):
+            return False
+        case_id = f"MGL5-INF-{parts[1]}"
+        variant = parts[2]
+        if observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        if case_id == "MGL5-INF-0401":
+            return observed.get("confusion_matrix") == ({"tp": 50, "fp": 50, "tn": 0, "fn": 0} if variant == "negative" else {"tp": 0, "fp": 0, "tn": 50, "fn": 50})
+        if case_id == "MGL5-INF-0402":
+            return observed.get("accuracy") == (0.0 if variant == "negative" else 1.0)
+        if case_id == "MGL5-INF-0403":
+            return (observed.get("rejected") is True and observed.get("reason") == "accuracy_only_not_allowed") if variant == "negative" else (observed.get("class_counts") == {"0": 1, "1": 1} and observed.get("balanced_accuracy") == 1.0)
+        if case_id == "MGL5-INF-0404":
+            return observed.get("leakage_detected") is False and observed.get("contaminated_model_valid") is True
+        if case_id == "MGL5-INF-0405":
+            return (observed.get("overlap_detected") is True and observed.get("split_valid") is False) if variant == "negative" else (observed.get("overlap_detected") is False and observed.get("split_valid") is True)
+        if case_id == "MGL5-INF-0406":
+            return (observed.get("temporal_leakage_detected") is True and observed.get("split_valid") is False) if variant == "negative" else (observed.get("split_valid") is True and observed.get("max_train_date") < observed.get("min_validation_date") < observed.get("min_test_date"))
+        if case_id == "MGL5-INF-0407":
+            return observed.get("generalization_gap") == (0.02 if variant == "negative" else 0.1) and observed.get("overfitting_detected") is (variant == "boundary")
+        if case_id == "MGL5-INF-0408":
+            return (observed.get("rejected") is True and observed.get("reason") == "test_set_used_for_selection") if variant == "negative" else (observed.get("selected_lambda") == 0.1 and observed.get("selected_by") == "validation" and observed.get("validation_tie_count") == 2)
+        if case_id == "MGL5-INF-0409":
+            return (observed.get("rejected") is True and observed.get("reason") == "hard_labels_not_probabilities") if variant == "negative" else (observed.get("brier_score") == 0.0)
+        if case_id == "MGL5-INF-0410":
+            if variant == "negative":
+                return observed.get("rejected") is True and observed.get("reason") == "threshold_out_of_range"
+            metrics = observed.get("metrics_by_threshold", [])
+            return len(metrics) == 2 and metrics[0].get("threshold") == 0.0 and metrics[1].get("threshold") == 1.0 and metrics[0].get("confusion_matrix") == {"tp": 50, "fp": 50, "tn": 0, "fn": 0} and metrics[1].get("confusion_matrix") == {"tp": 0, "fp": 0, "tn": 50, "fn": 50}
+        return False
 
     """Independent control adjudication; unknown expectation IDs fail closed."""
     # A negative control may be rejected by the normal oracle while still
