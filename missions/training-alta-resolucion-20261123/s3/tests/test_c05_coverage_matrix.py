@@ -19,6 +19,10 @@ def test_coverage_matrix_accounts_for_every_source_case_without_promoting_missin
     ]
     assert summary["counts"]["source_defined"] == 1000
     assert summary["counts"]["normal_spec_defined"] == 103
+    assert summary["counts"]["negative_control_defined"] == 86
+    assert summary["counts"]["boundary_control_defined"] == 87
+    assert summary["counts"]["negative_expectations_defined"] == 86
+    assert summary["counts"]["boundary_expectations_defined"] == 87
     assert summary["counts"]["ready_for_execution"] == 86
     assert summary["counts"]["blocked"] == 914
     assert summary["counts"]["interpreter_candidates"] == 7
