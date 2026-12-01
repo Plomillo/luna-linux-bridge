@@ -824,14 +824,16 @@ jobs:
           PYTHONPATH: UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
         run: |
           set -Eeuo pipefail
+          MISSION_STATE_ROOT="UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4"
+          if [[ ! -f "$MISSION_STATE_ROOT/mission-events.jsonl" ]]; then
+            echo "C05_RECOVERY_DEFERRED_NO_CHECKED_OUT_MISSION_STATE"
+            exit 0
+          fi
           python - <<'PY'
           import os
           from pathlib import Path
           from mission_controller import MissionController
           root=Path("UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")
-          if not (root/"mission-events.jsonl").is_file():
-              print("C05_RECOVERY_DEFERRED_NO_CHECKED_OUT_MISSION_STATE")
-              raise SystemExit(0)
           controller=MissionController(root)
           state=controller.status()
           condition=state["conditions"]["C05"]
