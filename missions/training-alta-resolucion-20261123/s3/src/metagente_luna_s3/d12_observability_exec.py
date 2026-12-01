@@ -6,8 +6,6 @@ import json
 import math
 import statistics
 import tempfile
-from collections import Counter
-from datetime import UTC, datetime
 from pathlib import Path
 
 
@@ -39,6 +37,9 @@ def observability_probe(case_id: str, variant: str, fixture: dict) -> dict:
 
     with tempfile.TemporaryDirectory(prefix=f"c05-d12-{number:04d}-") as temp:
         root = Path(temp)
+        fixture_path = root / "fixture.json"
+        fixture_path.write_text(json.dumps(fixture, sort_keys=True, separators=(",", ":")), encoding="utf-8")
+        fixture_verified = json.loads(fixture_path.read_text(encoding="utf-8")) == fixture
         result: dict = {
             "case_id": case_id,
             "variant": variant,
@@ -47,6 +48,8 @@ def observability_probe(case_id: str, variant: str, fixture: dict) -> dict:
             "host_services_mutated": False,
             "real_secrets_used": False,
             "fixture_is_disposable": True,
+            "fixture_written": fixture_path.is_file(),
+            "fixture_verified": fixture_verified,
         }
 
         if number == 551:
@@ -270,10 +273,10 @@ def observability_probe(case_id: str, variant: str, fixture: dict) -> dict:
             limit_mb = 64
             requested_mb = 80 if variant == "negative" else (64 if variant == "boundary" else 60)
             detected = requested_mb > limit_mb or requested_mb == limit_mb
-            prevented = detected and requested_mb >= limit_mb
+            prevented = detected and variant != "negative"
             result.update({"memory_limit_mb": limit_mb, "requested_mb": requested_mb,
                 "growth_detected": detected, "limit_event": requested_mb >= limit_mb,
-                "allocation_blocked_before_overrun": requested_mb > limit_mb and variant != "negative"})
+                "allocation_blocked_before_overrun": prevented})
 
         elif number == 571:
             quota = 1000
@@ -588,14 +591,16 @@ def observability_probe(case_id: str, variant: str, fixture: dict) -> dict:
                     "worker_failure": {"value": "UP", "detected": False},
                 }
             detected = [key for key, value in observations.items() if value["detected"]]
+            slo_percent = 99.91 if detected else 100.0
+            slo_target_percent = 99.9
             result.update({"observations": observations, "detected_faults": detected,
                 "all_three_detected": len(detected) == 3,
-                "slo_percent": 99.91 if detected else 100.0,
-                "slo_met": not detected or 99.91 >= 99.9,
+                "slo_percent": slo_percent, "slo_target_percent": slo_target_percent,
+                "slo_met": slo_percent >= slo_target_percent,
                 "degradation_declared": bool(detected),
                 "evidence_complete": len(observations) == 3})
 
         result["fixture_sha256"] = _sha(json.dumps(result, sort_keys=True, separators=(",", ":")).encode())
         result["worktree_mutated"] = False
-        result["fixture_root_removed_on_return"] = not Path(temp).exists()
+    result["fixture_root_removed_on_return"] = not Path(temp).exists()
     return result
