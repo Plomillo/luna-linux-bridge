@@ -125,7 +125,7 @@ def _pool_probe(starve: bool) -> dict:
             release.wait(timeout=1.0)
         return "released"
 
-    max_workers = 2 if starve else 2
+    max_workers = 2
     executor = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="c05-pool")
     try:
         first = executor.submit(blocked)
