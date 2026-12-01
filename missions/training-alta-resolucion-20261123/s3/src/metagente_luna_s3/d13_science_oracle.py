@@ -108,6 +108,7 @@ def d13_science_oracle(arguments: dict, observed: dict) -> dict:
             initial_loss = 0.5 * ((initial[0] - 3.0) ** 2 + 2.0 * (initial[1] + 1.0) ** 2)
             ok = (
                 artifact.get("initial") == initial
+                and math.isclose(artifact.get("initial_loss", math.nan), initial_loss, rel_tol=1e-12, abs_tol=1e-12)
                 and artifact.get("learning_rate") == rate
                 and artifact.get("steps") == 100
                 and math.isclose(artifact.get("final_loss", math.nan), expected_loss, rel_tol=1e-12, abs_tol=1e-12)
@@ -221,6 +222,7 @@ def d13_science_oracle(arguments: dict, observed: dict) -> dict:
             and artifact.get("second") == second
             and artifact.get("same_seed_identical") is (variant != "negative")
             and artifact.get("different_seed_differs") is True
+            and first != other
             and artifact.get("sample_sha256") == hashlib.sha256(_canonical(first)).hexdigest()
             and artifact.get("second_run_seed") == (seed + 1 if variant == "negative" else seed)
         )
