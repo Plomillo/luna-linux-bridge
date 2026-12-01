@@ -1,0 +1,114 @@
+name: C05 UF pending-plan materialization
+
+on:
+  push:
+    branches:
+      - plan/uf-c05-c26-master-20261130
+    paths:
+      - UNIVERSAL_TECHNOLOGY_FACTORY/tools/materialize_c05_pending_plans.py
+      - UNIVERSAL_TECHNOLOGY_FACTORY/tests/test_c05_uf_plan_materialization.py
+      - .github/workflows/c05-uf-plan-materialization.yml
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+  pull-requests: read
+
+jobs:
+  materialize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Resolve exact C05 PR #205 run and artifact
+        id: c05
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = await github.rest.pulls.get({owner: context.repo.owner, repo: context.repo.repo, pull_number: 205});
+            if (pr.data.state !== "open" || pr.data.merged) throw new Error("C05 PR #205 is not open.");
+            const branch = pr.data.head.ref;
+            const headSha = pr.data.head.sha;
+            const runs = await github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner, repo: context.repo.repo,
+              workflow_id: "c05-seed-execution.yml", branch, per_page: 30
+            });
+            const run = runs.data.workflow_runs.find(item => item.head_sha === headSha && item.status === "completed");
+            if (!run) throw new Error("No completed C05 run for exact PR #205 head " + headSha);
+            const artifacts = await github.rest.actions.listWorkflowRunArtifacts({
+              owner: context.repo.owner, repo: context.repo.repo, run_id: run.id, per_page: 100
+            });
+            const artifact = artifacts.data.artifacts.find(item => !item.expired && item.name.startsWith("c05-seed-"));
+            if (!artifact) throw new Error("Exact C05 run has no non-expired seed artifact.");
+            core.setOutput("source_branch", branch);
+            core.setOutput("source_head_sha", headSha);
+            core.setOutput("source_run_id", String(run.id));
+            core.setOutput("artifact_id", String(artifact.id));
+            core.setOutput("artifact_name", artifact.name);
+
+      - name: Checkout exact C05 source commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.c05.outputs.source_head_sha }}
+          path: c05-source
+          sparse-checkout: PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt
+          sparse-checkout-cone-mode: false
+
+      - name: Download exact C05 population artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.c05.outputs.artifact_name }}
+          run-id: ${{ steps.c05.outputs.source_run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/c05-population-artifact
+
+      - name: Run UF M01/M02 planning and M03 dependency preflight
+        run: |
+          set -euo pipefail
+          RUN_ID="${{ steps.c05.outputs.source_run_id }}"
+          OUTPUT="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_647_RUN_"$RUN_ID".jsonl"
+          SUMMARY="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_647_RUN_"$RUN_ID"_SUMMARY.json"
+          python UNIVERSAL_TECHNOLOGY_FACTORY/tools/materialize_c05_pending_plans.py \
+            --artifact-root "${{ runner.temp }}/c05-population-artifact" \
+            --source "c05-source/PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt" \
+            --output "$OUTPUT" --summary "$SUMMARY" \
+            --source-run-id "$RUN_ID" \
+            --source-head-sha "${{ steps.c05.outputs.source_head_sha }}" \
+            --source-branch "${{ steps.c05.outputs.source_branch }}" \
+            --artifact-id "${{ steps.c05.outputs.artifact_id }}" \
+            --artifact-name "${{ steps.c05.outputs.artifact_name }}"
+          python -c 'import json,sys; d=json.load(open(sys.argv[1],encoding="utf-8")); print(json.dumps({k:d[k] for k in ("candidate_count","counts","by_m01_family","candidate_jsonl_sha256","certification_status")},ensure_ascii=False,sort_keys=True))' "$SUMMARY"
+
+      - name: Persist append-only drafts to UF branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          RUN_ID="${{ steps.c05.outputs.source_run_id }}"
+          OUTPUT="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_647_RUN_"$RUN_ID".jsonl"
+          SUMMARY="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_647_RUN_"$RUN_ID"_SUMMARY.json"
+          git add "$OUTPUT" "$SUMMARY"
+          if ! git diff --cached --quiet; then
+            git commit -m "docs(c05): persist UF-generated drafts for 647 pending cases"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
+
+      - name: Upload generated plan artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c05-uf-plan-candidates-${{ steps.c05.outputs.source_run_id }}
+          path: |
+            missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_647_RUN_${{ steps.c05.outputs.source_run_id }}.jsonl
+            missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_647_RUN_${{ steps.c05.outputs.source_run_id }}_SUMMARY.json
+          if-no-files-found: warn
+          retention-days: 90
