@@ -99,6 +99,7 @@ class C05SeedWorkflowRecoveryContractTests(unittest.TestCase):
         )[0]
         self.assertIn("hashlib.sha256(program_path.read_bytes()).hexdigest()", binding)
         self.assertIn('os.environ["PROGRAM_SHA256_EXPECTED"]', binding)
+        self.assertIn('export PROGRAM_SHA256_EXPECTED="$PROGRAM_SHA"', binding)
         self.assertNotIn('os.environ["C05_SOURCE_PROGRAM_SHA256"]', binding)
 
     def test_training_program_binding_reads_the_auxiliary_checkout_from_workspace_root(self):
