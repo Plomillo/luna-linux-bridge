@@ -80,3 +80,27 @@ def test_d15_0725_to_0750_normal_negative_and_boundary_independent_contracts():
             result = EXECUTORS[control["capability_id"]](**control["arguments"])
             assert accepts(control["expect"], result, "EXECUTED"), (case_id, kind, result)
             assert _independent_control_accepts(control["expect"], result, "EXECUTED"), (case_id, kind, result)
+
+
+def test_control_adjudicators_return_strict_booleans_for_truthy_evidence():
+    from metagente_luna_s4.controls import accepts
+    from metagente_luna_s4.independent_validator import _independent_control_accepts
+
+    sat_arguments = {
+        "case_id": "MGL5-INF-0720", "variant": "boundary",
+        "fixture": {"clauses": [[{"var": "x", "positive": True}], [{"var": "x", "positive": False}]]},
+    }
+    sat_observed = EXECUTORS["d15_meta_0720"](**sat_arguments)
+    digest_arguments = {
+        "case_id": "MGL5-INF-0732", "variant": "boundary",
+        "fixture": {"constraints": [{"field": "age", "op": "min", "value": 18}]},
+    }
+    digest_observed = EXECUTORS["d15_meta_0732"](**digest_arguments)
+    for expect, observed in (
+        ("d15-0720-minimal-contradiction-unsat", sat_observed),
+        ("d15-0732-order-permutation-equivalent", digest_observed),
+    ):
+        assert type(accepts(expect, observed, "EXECUTED")) is bool
+        assert accepts(expect, observed, "EXECUTED") is True
+        assert type(_independent_control_accepts(expect, observed, "EXECUTED")) is bool
+        assert _independent_control_accepts(expect, observed, "EXECUTED") is True

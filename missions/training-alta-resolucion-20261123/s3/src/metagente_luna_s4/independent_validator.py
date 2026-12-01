@@ -646,7 +646,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     if expect == "d15-0719-unsat-rejected": return completed and observed.get("rejected") is False and observed.get("status") == "UNSAT"
     if expect == "d15-0719-single-unit-sat": return completed and observed.get("rejected") is False and observed.get("status") == "SAT"
     if expect == "d15-0720-sat-rejected": return completed and observed.get("rejected") is False and observed.get("status") == "SAT"
-    if expect == "d15-0720-minimal-contradiction-unsat": return completed and observed.get("rejected") is False and observed.get("status") == "UNSAT" and observed.get("contradiction_evidence")
+    if expect == "d15-0720-minimal-contradiction-unsat": return completed and observed.get("rejected") is False and observed.get("status") == "UNSAT" and bool(observed.get("contradiction_evidence"))
     if expect == "d15-0721-no-defect-no-fix": return completed and observed.get("rejected") is False and observed.get("defect_removed") is False
     if expect == "d15-0721-single-field-repair": return completed and observed.get("rejected") is False and observed.get("defect_removed") is True
     if expect == "d15-0722-contradicted-feedback-ignored": return completed and observed.get("rejected") is False and observed.get("feedback_supported") is False and observed.get("unchanged") is True
@@ -671,7 +671,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     if expect == "d15-0731-no-overfit-discarded": return completed and observed.get("rejected") is False and observed.get("overfit_detected") is False
     if expect == "d15-0731-heldout-overfit-detected": return completed and observed.get("rejected") is False and observed.get("overfit_detected") is True
     if expect == "d15-0732-empty-constraints-rejected": return completed and observed.get("rejected") is True
-    if expect == "d15-0732-order-permutation-equivalent": return completed and observed.get("rejected") is False and observed.get("semantic_digest")
+    if expect == "d15-0732-order-permutation-equivalent": return completed and observed.get("rejected") is False and bool(observed.get("semantic_digest"))
     if expect == "d15-0733-invalid-grammar-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "grammar-parse-error"
     if expect == "d15-0733-one-field-grammar-valid": return completed and observed.get("rejected") is False and observed.get("ast") == {"field":"x","type":"string"}
     if expect == "d15-0734-unsupported-version-field-reported": return completed and observed.get("rejected") is False and observed.get("compatible") is False and observed.get("unsupported_fields") == ["new"] and observed.get("silent_loss") is False
