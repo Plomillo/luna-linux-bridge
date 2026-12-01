@@ -191,7 +191,7 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
             if variant == "negative":
                 write("README.md", b"identity-negative\n")
                 run("stage", "add", "--", "README.md")
-                failed = run("commit", "-c", "user.useConfigOnly=true", "commit", "-m", "missing identity", check=False)
+                run("commit", "-c", "user.useConfigOnly=true", "commit", "-m", "missing identity", check=False)
                 result.update({
                     "rejected": commands["commit"]["exit_code"] != 0,
                     "commit_exit_code": commands["commit"]["exit_code"],
@@ -275,17 +275,17 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 write("main.txt", b"main diverges\n")
                 commit("main", "diverging main commit")
             before_merge = head()
+            merge_base = run("merge_base", "merge-base", "main", "feature").decode().strip()
+            base_ancestor = subprocess.run([executable, "merge-base", "--is-ancestor", base_oid, feature_oid],
+                                           cwd=repo, env=env, capture_output=True, check=False, timeout=10).returncode == 0
             run("merge_ff_only", "merge", "--ff-only", "feature", check=variant != "negative")
             after_merge = head()
             parent_line = run("head_parents", "rev-list", "--parents", "-n", "1", "HEAD").decode().strip().split()
-            merge_base = run("merge_base", "merge-base", "main", "feature").decode().strip()
-            ancestor_main = subprocess.run([executable, "merge-base", "--is-ancestor", "main", "feature"],
-                                           cwd=repo, env=env, capture_output=True, check=False, timeout=10).returncode == 0
             result.update({
                 "base_oid": base_oid, "feature_oid": feature_oid, "before_merge_oid": before_merge,
                 "head_oid": after_merge, "head_parents": parent_line[1:],
                 "merge_exit_code": commands["merge_ff_only"]["exit_code"], "merge_base_oid": merge_base,
-                "base_is_ancestor_of_feature": ancestor_main,
+                "base_is_ancestor_of_feature": base_ancestor,
                 "commit_count": int(run("count", "rev-list", "--count", "HEAD").decode().strip()),
                 "worktree_clean": status() == "", "status_porcelain": status(),
                 "rejected": variant == "negative" and commands["merge_ff_only"]["exit_code"] != 0,
