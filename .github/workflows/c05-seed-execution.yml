@@ -79,9 +79,11 @@ jobs:
           echo "C05_SOURCE_RUN_ID=$C05_SOURCE_RUN_ID" >> "$GITHUB_ENV"
           echo "C05_SOURCE_PROGRAM_SHA256=$PROGRAM_SHA" >> "$GITHUB_ENV"
           python - <<'PY'
+          import os
           import re
           from pathlib import Path
-          source=Path("c05-source/PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt").read_text(encoding="utf-8")
+          source_path=Path(os.environ["GITHUB_WORKSPACE"])/"c05-source"/"PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
+          source=source_path.read_text(encoding="utf-8")
           ids=re.findall(r"^\[MGL5-INF-(\d{4})\]",source,re.M)
           if len(ids)!=1000 or len(set(ids))!=1000 or set(ids)!={f"{n:04d}" for n in range(1,1001)}:
               raise SystemExit("C05_SOURCE_PROGRAM_POPULATION_OR_UNIQUENESS_MISMATCH")
