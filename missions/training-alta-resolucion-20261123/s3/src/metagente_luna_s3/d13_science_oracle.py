@@ -247,3 +247,49 @@ def d13_science_oracle(arguments: dict, observed: dict) -> dict:
             and artifact.get("reproducible_chain") is (variant != "negative")
         )
     return {"ok": bool(ok), "method": "independent recomputation of numerical, conservation, reproducibility and provenance invariants"}
+
+
+def _bound_case_oracle(case_id: str, arguments: dict, observed: dict) -> dict:
+    if arguments.get("case_id") != case_id:
+        return {"ok": False, "method": "capability-to-source-case binding"}
+    return d13_science_oracle(arguments, observed)
+
+
+def lorenz_system_oracle(arguments: dict, observed: dict) -> dict:
+    return _bound_case_oracle("MGL5-INF-0641", arguments, observed)
+
+
+def lorenz_sensitivity_oracle(arguments: dict, observed: dict) -> dict:
+    return _bound_case_oracle("MGL5-INF-0642", arguments, observed)
+
+
+def convex_quadratic_oracle(arguments: dict, observed: dict) -> dict:
+    return _bound_case_oracle("MGL5-INF-0643", arguments, observed)
+
+
+def nonconvex_landscape_oracle(arguments: dict, observed: dict) -> dict:
+    return _bound_case_oracle("MGL5-INF-0644", arguments, observed)
+
+
+def gradient_compare_oracle(arguments: dict, observed: dict) -> dict:
+    return _bound_case_oracle("MGL5-INF-0645", arguments, observed)
+
+
+def gradient_network_oracle(arguments: dict, observed: dict) -> dict:
+    return _bound_case_oracle("MGL5-INF-0646", arguments, observed)
+
+
+def mass_conservation_oracle(arguments: dict, observed: dict) -> dict:
+    return _bound_case_oracle("MGL5-INF-0647", arguments, observed)
+
+
+def energy_conservation_oracle(arguments: dict, observed: dict) -> dict:
+    return _bound_case_oracle("MGL5-INF-0648", arguments, observed)
+
+
+def seed_reproducibility_oracle(arguments: dict, observed: dict) -> dict:
+    return _bound_case_oracle("MGL5-INF-0649", arguments, observed)
+
+
+def scientific_audit_oracle(arguments: dict, observed: dict) -> dict:
+    return _bound_case_oracle("MGL5-INF-0650", arguments, observed)
