@@ -431,6 +431,8 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
             commit("source", "isolated source commit")
             source_oid = head()
             run("switch_main", "checkout", "main")
+            if variant != "negative":
+                env["GIT_COMMITTER_DATE"] = "2000-01-02T00:00:00+0000"
             run("cherry_pick", "cherry-pick", source_oid if variant != "negative" else "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef", check=variant != "negative")
             result.update({
                 "base_oid": base_oid, "source_oid": source_oid, "head_oid": head(),
@@ -547,7 +549,7 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
 
         elif case_id == "MGL5-INF-0465":
             configure()
-            versions = (["GOOD\n", "GOOD\n", "BAD\n", "BAD\n"] if variant != "boundary" else ["GOOD\n", "BAD\n"])
+            versions = (["GOOD 0\n", "GOOD 1\n", "BAD 2\n", "BAD 3\n"] if variant != "boundary" else ["GOOD 0\n", "BAD 1\n"])
             commits = []
             for index, content in enumerate(versions):
                 write("probe.txt", content.encode())

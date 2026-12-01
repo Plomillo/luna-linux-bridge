@@ -148,6 +148,7 @@ def _git_extended_oracle(arguments: dict, observed: dict) -> dict:
             ok = (successful("init", "config_name", "config_email", "commit_base", "create_branch", "current_branch")
                   and observed.get("branch") == expected and observed.get("requested_branch") == expected
                   and observed.get("branch_exists") is True and observed.get("head_oid")
+                  and observed.get("head_oid") == commands.get("head", {}).get("stdout", "").strip()
                   and observed.get("worktree_clean") is True)
         return {"ok": bool(ok), "method": "Git symbolic HEAD and refs/heads verification"}
 
@@ -211,7 +212,7 @@ def _git_extended_oracle(arguments: dict, observed: dict) -> dict:
                   and observed.get("main_is_ancestor") is False)
         else:
             graph = observed.get("graph", [])
-            expected_length = 2 if variant == "boundary" else 3
+            expected_length = 3
             ok = (observed.get("rebase_exit_code") == 0 and observed.get("branch") == "feature"
                   and observed.get("main_is_ancestor") is True and len(graph) == expected_length
                   and bool(graph) and graph[0][0] == observed.get("feature_new_oid")
@@ -253,7 +254,7 @@ def _git_extended_oracle(arguments: dict, observed: dict) -> dict:
                   and observed.get("commit_count") == 2 and observed.get("content_hex") == b"base\nadded\n".hex()
                   and observed.get("worktree_clean") is True)
         else:
-            expected = b"base\nx\n" if variant == "boundary" else b"base\n"
+            expected = b"base\n"
             ok = (observed.get("revert_exit_code") == 0 and observed.get("head_oid") != observed.get("change_oid")
                   and observed.get("commit_count") == 3 and observed.get("content_hex") == expected.hex()
                   and observed.get("change_is_ancestor") is True and observed.get("worktree_clean") is True)

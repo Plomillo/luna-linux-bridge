@@ -922,9 +922,9 @@ def _d09_control_accepts(case_id: str, variant: str, observed: dict) -> bool:
         metrics = observed.get("metrics_by_threshold", [])
         return len(metrics) == 2 and metrics[0].get("threshold") == 0.0 and metrics[1].get("threshold") == 1.0 and metrics[0].get("confusion_matrix") == {"tp": 50, "fp": 50, "tn": 0, "fn": 0} and metrics[1].get("confusion_matrix") == {"tp": 0, "fp": 0, "tn": 50, "fn": 50}
     if case_id == "MGL5-INF-0411":
-        return observed.get("rejected") is (variant=="negative") and observed.get("cosines")==([-1.0] if variant=="boundary" else [1.0,0.0,-1.0])
+        return (observed.get("rejected") is (variant=="negative") and observed.get("cosines")==([None] if variant=="negative" else ([-1.0] if variant=="boundary" else [1.0,0.0,-1.0])))
     if case_id == "MGL5-INF-0412":
-        return observed.get("rejected") is (variant=="negative") and observed.get("dot_product")== (0 if variant=="boundary" else 14)
+        return (observed.get("rejected") is (variant=="negative") and observed.get("dimension_left")== (3 if variant=="negative" else (1 if variant=="boundary" else 3)) and observed.get("dimension_right")== (2 if variant=="negative" else (1 if variant=="boundary" else 3)) and observed.get("dot_product")== (None if variant=="negative" else (0 if variant=="boundary" else 14)))
     if case_id == "MGL5-INF-0413":
         return observed.get("finite") is (variant!="negative") and observed.get("rejected") is (variant=="negative")
     if case_id == "MGL5-INF-0414":

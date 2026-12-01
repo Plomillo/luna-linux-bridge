@@ -323,15 +323,20 @@ def d09_ml_probe(case_id: str, variant: str, fixture: dict) -> dict:
         conflicts=[subject for subject,labels in types.items() if any((a,b) in disjoint for a in labels for b in labels)]
         return {"case_id":case_id,"variant":variant,"rejected":False,"inconsistent":bool(conflicts) and not fixture.get("suppress_warning",False),"conflicting_entities":conflicts,"warning_suppressed":fixture.get("suppress_warning",False)}
     if case_id == "MGL5-INF-0433":
-        edges=fixture["edges"];closure=set(edges)
+        edges = fixture["edges"]
+        valid_edges = [(edge[0], edge[1]) for edge in edges if isinstance(edge, (list, tuple)) and len(edge) == 2 and all(isinstance(value, str) and value.strip() for value in edge)]
+        invalid_edge_count = len(edges) - len(valid_edges)
+        closure = set(valid_edges)
         if fixture.get("transitive"):
-            changed=True
+            changed = True
             while changed:
-                changed=False
-                for a,b in list(closure):
-                    for c,d in list(closure):
-                        if b==c and (a,d) not in closure:closure.add((a,d));changed=True
-        return {"case_id":case_id,"variant":variant,"rejected":False,"inferred_edges":sorted(closure),"has_a_to_c":("A","C") in closure}
+                changed = False
+                for left, middle in list(closure):
+                    for candidate, right in list(closure):
+                        if middle == candidate and (left, right) not in closure:
+                            closure.add((left, right))
+                            changed = True
+        return {"case_id": case_id, "variant": variant, "rejected": invalid_edge_count > 0, "valid_edge_count": len(valid_edges), "invalid_edge_count": invalid_edge_count, "inferred_edges": sorted(closure), "has_a_to_c": ("A", "C") in closure}
     if case_id == "MGL5-INF-0434":
         edges={tuple(x) for x in fixture["edges"]}
         if fixture.get("symmetric"):edges|={(b,a) for a,b in edges}
