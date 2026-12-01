@@ -193,12 +193,12 @@ jobs:
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/c05-population-artifact
 
-      - name: Materialize all remaining pending source cases through UF M01 and M02
+      - name: Materialize all remaining mandatory source cases through UF M01 and M02
         run: |
           set -euo pipefail
           RUN_ID="${{ steps.c05.outputs.source_run_id }}"
-          OUTPUT="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_PENDING_RUN_"$RUN_ID".jsonl"
-          SUMMARY="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_PENDING_RUN_"$RUN_ID"_SUMMARY.json"
+          OUTPUT="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_MANDATORY_WORK_ITEMS_PENDING_RUN_"$RUN_ID".jsonl"
+          SUMMARY="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_MANDATORY_WORK_ITEMS_PENDING_RUN_"$RUN_ID"_SUMMARY.json"
           python UNIVERSAL_TECHNOLOGY_FACTORY/tools/materialize_c05_pending_plans.py \
             --artifact-root "${{ runner.temp }}/c05-population-artifact" \
             --source "c05-source/PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt" \
@@ -217,7 +217,7 @@ jobs:
         run: |
           set -euo pipefail
           RUN_ID="${{ steps.c05.outputs.source_run_id }}"
-          BASE="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_PENDING_RUN_"$RUN_ID
+          BASE="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_MANDATORY_WORK_ITEMS_PENDING_RUN_"$RUN_ID
           python UNIVERSAL_TECHNOLOGY_FACTORY/tools/index_c05_candidates.py \
             --input "$BASE.jsonl" \
             --candidate-summary "$BASE"_SUMMARY.json \
@@ -225,14 +225,14 @@ jobs:
             --ambiguous-output "missions/training-alta-resolucion-20261123/s3/reports/UF_C05_AMBIGUOUS_INDEX_RUN_"$RUN_ID".jsonl" \
             --index-summary "missions/training-alta-resolucion-20261123/s3/reports/UF_C05_CANDIDATE_INDEX_SUMMARY_RUN_"$RUN_ID".json"
 
-      - name: Persist append-only UF plan drafts
+      - name: Persist append-only mandatory C05 implementation work orders
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           RUN_ID="${{ steps.c05.outputs.source_run_id }}"
-          OUTPUT="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_PENDING_RUN_"$RUN_ID".jsonl"
-          SUMMARY="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_PENDING_RUN_"$RUN_ID"_SUMMARY.json"
+          OUTPUT="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_MANDATORY_WORK_ITEMS_PENDING_RUN_"$RUN_ID".jsonl"
+          SUMMARY="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_MANDATORY_WORK_ITEMS_PENDING_RUN_"$RUN_ID"_SUMMARY.json"
           CLASSIFIED="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_CLASSIFIED_INDEX_RUN_"$RUN_ID".jsonl"
           AMBIGUOUS="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_AMBIGUOUS_INDEX_RUN_"$RUN_ID".jsonl"
           INDEX_SUMMARY="missions/training-alta-resolucion-20261123/s3/reports/UF_C05_CANDIDATE_INDEX_SUMMARY_RUN_"$RUN_ID".json"
@@ -242,14 +242,14 @@ jobs:
             git push origin "HEAD:${{ github.event.pull_request.head.ref || github.ref_name }}"
           fi
 
-      - name: Upload UF plan-draft evidence
+      - name: Upload mandatory C05 work-order evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: c05-uf-plan-candidates-${{ steps.c05.outputs.source_run_id }}
+          name: c05-uf-mandatory-work-items-${{ steps.c05.outputs.source_run_id }}
           path: |
-            missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_PENDING_RUN_${{ steps.c05.outputs.source_run_id }}.jsonl
-            missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_PENDING_RUN_${{ steps.c05.outputs.source_run_id }}_SUMMARY.json
+            missions/training-alta-resolucion-20261123/s3/reports/UF_C05_MANDATORY_WORK_ITEMS_PENDING_RUN_${{ steps.c05.outputs.source_run_id }}.jsonl
+            missions/training-alta-resolucion-20261123/s3/reports/UF_C05_MANDATORY_WORK_ITEMS_PENDING_RUN_${{ steps.c05.outputs.source_run_id }}_SUMMARY.json
             missions/training-alta-resolucion-20261123/s3/reports/UF_C05_CLASSIFIED_INDEX_RUN_${{ steps.c05.outputs.source_run_id }}.jsonl
             missions/training-alta-resolucion-20261123/s3/reports/UF_C05_AMBIGUOUS_INDEX_RUN_${{ steps.c05.outputs.source_run_id }}.jsonl
             missions/training-alta-resolucion-20261123/s3/reports/UF_C05_CANDIDATE_INDEX_SUMMARY_RUN_${{ steps.c05.outputs.source_run_id }}.json
