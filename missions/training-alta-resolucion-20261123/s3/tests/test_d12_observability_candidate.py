@@ -68,6 +68,12 @@ def test_d12_simulation_candidates_do_not_promote_unmaterialized_cases():
             assert row["ready_for_execution"] is True
             assert row["negative_control_defined"] is True
             assert row["boundary_control_defined"] is True
+        elif 573 <= number <= 577:
+            assert row["normal_spec_defined"] is True
+            assert row["normal_capability"] == "d12_resilience"
+            assert row["ready_for_execution"] is True
+            assert row["negative_control_defined"] is True
+            assert row["boundary_control_defined"] is True
         elif number == 561:
             assert row["normal_spec_defined"] is True
             assert row["normal_capability"] == "request_log"
@@ -84,8 +90,8 @@ def test_d12_simulation_candidates_do_not_promote_unmaterialized_cases():
     assert summary["counts"]["source_defined"] == 1000
     assert summary["counts"]["ready_for_execution"] + summary["counts"]["blocked"] == 1000
     assert summary["certification"] == "NOT_PASSED"
-    assert summary["counts"]["ready_for_execution"] == 517
-    assert summary["counts"]["blocked"] == 483
+    assert summary["counts"]["ready_for_execution"] == 522
+    assert summary["counts"]["blocked"] == 478
 
 
 def test_d12_probe_rejects_unbound_case_ids_variants_and_seed_mismatch():
