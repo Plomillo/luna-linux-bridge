@@ -88,6 +88,8 @@ def _git_extended_oracle(arguments: dict, observed: dict) -> dict:
     case_id = arguments.get("case_id")
     variant = arguments.get("variant")
     if (case_id not in {f"MGL5-INF-{number:04d}" for number in range(452, 481)}
+            or not isinstance(arguments.get("fixture"), dict)
+            or arguments["fixture"].get("seed") != int(case_id[-4:])
             or observed.get("case_id") != case_id or observed.get("variant") != variant
             or observed.get("seed") != int(case_id[-4:])
             or observed.get("external_network_used") is not False
