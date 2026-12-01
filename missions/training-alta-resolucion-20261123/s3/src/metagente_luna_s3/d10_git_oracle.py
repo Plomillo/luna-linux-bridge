@@ -482,6 +482,11 @@ def _git_extended_oracle(arguments: dict, observed: dict) -> dict:
 _git_probe_0451_oracle = git_probe_oracle
 
 def git_probe_oracle(arguments: dict, observed: dict) -> dict:
-    if arguments.get("case_id") == "MGL5-INF-0451":
+    case_id = arguments.get("case_id")
+    number = int(case_id[-4:]) if isinstance(case_id, str) and case_id.startswith("MGL5-INF-") else 0
+    if 481 <= number <= 500:
+        from metagente_luna_s3.d10_git_advanced_oracle import git_advanced_oracle
+        return git_advanced_oracle(arguments, observed)
+    if case_id == "MGL5-INF-0451":
         return _git_probe_0451_oracle(arguments, observed)
     return _git_extended_oracle(arguments, observed)
