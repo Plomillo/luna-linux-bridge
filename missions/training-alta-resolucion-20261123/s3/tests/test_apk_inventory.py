@@ -30,7 +30,9 @@ def test_apk_inventory_boundary_minimal_three_entries():
 
 def test_apk_signature_v1_and_independent_oracle():
     import shutil
+
     import pytest
+
     from metagente_luna_s3.apk_exec import verify_signature
     from metagente_luna_s3.apk_oracle import signature_oracle
     from metagente_luna_s4.batch7 import CASES as BATCH7_CASES
@@ -49,7 +51,9 @@ def test_apk_signature_v1_and_independent_oracle():
 
 def test_apk_signature_negative_and_boundary_controls():
     import shutil
+
     import pytest
+
     from metagente_luna_s4 import controls
     from metagente_luna_s4.independent_validator import _independent_control_accepts
     from metagente_luna_s4.runner import execute
