@@ -72,7 +72,7 @@ class _JsonLineHandler(logging.Handler):
 
 
 def _logger(path: Path) -> tuple[logging.Logger, _JsonLineHandler]:
-    logger = logging.Logger("c05-d12-runtime", level=logging.INFO)
+    logger = logging.Logger("c05-d12-runtime", level=logging.INFO)  # noqa: LOG001 - isolated logger avoids global registry configuration
     logger.propagate = False
     handler = _JsonLineHandler(path)
     logger.addHandler(handler)
@@ -89,7 +89,7 @@ def _trace_id(seed: int) -> str:
 
 def _quantile(values: list[int], q: float) -> int:
     ordered = sorted(values)
-    return ordered[max(0, min(len(ordered) - 1, int((len(ordered) * q + 0.999999)) - 1))]
+    return ordered[max(0, min(len(ordered) - 1, int(len(ordered) * q + 0.999999) - 1))]
 
 
 class _Counter:
@@ -144,7 +144,6 @@ def observability_runtime_probe(case_id: str, variant: str, fixture: dict) -> di
     if variant not in {"normal", "negative", "boundary"} or not isinstance(fixture, dict) or fixture.get("seed") != number:
         return {"rejected": True, "reason": "fixture_binding_mismatch"}
 
-    temporary_root: str | None = None
     with tempfile.TemporaryDirectory(prefix=f"c05-d12-runtime-{number:04d}-") as temporary_root:
         root = Path(temporary_root)
         fixture_path = root / "fixture.json"
