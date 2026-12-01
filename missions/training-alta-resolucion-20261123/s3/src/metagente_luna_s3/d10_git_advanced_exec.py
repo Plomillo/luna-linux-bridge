@@ -298,7 +298,7 @@ def git_advanced_probe(case_id: str, variant: str, fixture: dict) -> dict:
             recovery = _run(["branch", "recovery", candidate], repo, check=False)
             recovered = _run(["rev-parse", "refs/heads/recovery"], repo, check=False)
             result.update({"lost_oid": lost, "reset_exit_code": reset["exit_code"], "reflog_contains_lost_commit": lost in reflog,
-                "recovery_branch_exit_code": recovery["exit_code"], "recovery_branch_oid": recovered["stdout"].strip() or None,
+                "recovery_branch_exit_code": recovery["exit_code"], "recovery_branch_oid": recovered["stdout"].strip() if recovered["exit_code"] == 0 else None,
                 "recovered_content": _run(["show", "recovery:history.txt"], repo, check=False)["stdout"]})
 
         elif number == 499:
@@ -319,7 +319,7 @@ def git_advanced_probe(case_id: str, variant: str, fixture: dict) -> dict:
             (repo / "src.py").write_text("VALUE = 1\n", encoding="utf-8"); candidate = _commit(repo, "delivery candidate")
             ci = 1 if variant == "negative" else 0; review = True; merge_allowed = ci == 0 and review
             if merge_allowed:
-                _run(["checkout", "-q", "main"], repo); _run(["merge", "--no-ff", "-q", "-m", "approved delivery merge", "release-candidate"], repo)
+                _run(["checkout", "-q", "main"], repo); _run(["merge", "--ff-only", "-q", "release-candidate"], repo)
                 release = _run(["rev-parse", "HEAD"], repo)["stdout"].strip()
                 _run(["tag", "-a", "v1.0.0", "-m", "release fixture", release], repo)
                 artifact = _hash(_zip_snapshot({"README.md": b"integral delivery fixture\n", "src.py": b"VALUE = 1\n"}))
