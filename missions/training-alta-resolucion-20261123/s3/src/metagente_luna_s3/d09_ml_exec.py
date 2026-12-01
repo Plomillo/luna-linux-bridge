@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import random
-from datetime import date
 
 
 def _reject(case_id: str, variant: str, reason: str) -> dict:
