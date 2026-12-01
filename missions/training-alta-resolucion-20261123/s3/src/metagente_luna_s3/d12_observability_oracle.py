@@ -1,8 +1,6 @@
 """Independent D12 observability and resilience adjudicator."""
 from __future__ import annotations
 
-import hashlib
-import json
 import math
 import statistics
 
@@ -155,11 +153,12 @@ def observability_oracle(arguments: dict, observed: dict) -> dict:
               and observed.get("alert_fired") is fired
               and (bool(observed.get("alert_labels")) is fired))
     elif number == 566:
-        expected_notifications = 0 if variant in {"negative", "boundary"} else 2
-        expected_transitions = 0 if variant == "negative" else 0 if variant == "boundary" else 3
+        expected_notifications = 2 if variant == "normal" else 0
+        expected_transitions = 3 if variant == "normal" else 0
+        expected_state = "FIRING" if variant == "normal" else "NORMAL"
         ok = (observed.get("notification_count") == expected_notifications
               and observed.get("state_transitions") == expected_transitions
-              and observed.get("final_state") == "NORMAL")
+              and observed.get("final_state") == expected_state)
     elif number == 567:
         event_minute = 21 if variant == "negative" else (20 if variant == "boundary" else 15)
         suppressed = 10 <= event_minute < 20
@@ -220,11 +219,13 @@ def observability_oracle(arguments: dict, observed: dict) -> dict:
               and observed.get("noncritical_available") is (variant != "negative"))
     elif number == 576:
         requested = 1000 if variant == "negative" else 200
-        allowed = requested if variant == "negative" else min(requested, 50)
+        allowed = min(requested, 50)
         ok = (observed.get("retry_attempts_requested") == requested
               and observed.get("retry_attempts_allowed") == allowed
-              and observed.get("amplification_limited") is (variant != "negative")
-              and observed.get("backoff_applied") is (variant != "negative"))
+              and observed.get("amplification_limited") is True
+              and observed.get("backoff_applied") is True
+              and observed.get("bypass_attempted") is (variant == "negative")
+              and observed.get("bypass_rejected") is (variant == "negative"))
     elif number == 577:
         core_available = variant != "negative"
         recommendation_available = variant == "boundary"
@@ -257,9 +258,10 @@ def observability_oracle(arguments: dict, observed: dict) -> dict:
     elif number == 582:
         dependency = variant == "boundary"
         ok = (observed.get("dependency_available") is dependency
-              and observed.get("readiness") is (dependency and variant != "negative")
-              and observed.get("traffic_routed") is (dependency and variant != "negative")
-              and observed.get("unsafe_route_blocked") is (not dependency and variant != "negative"))
+              and observed.get("readiness") is dependency
+              and observed.get("readiness_override_attempted") is (variant == "negative")
+              and observed.get("traffic_routed") is dependency
+              and observed.get("unsafe_route_blocked") is (variant == "negative"))
     elif number == 583:
         cycle = variant == "normal"
         ok = (observed.get("deadlock_detected") is cycle
@@ -272,7 +274,7 @@ def observability_oracle(arguments: dict, observed: dict) -> dict:
     elif number == 585:
         stalled = variant != "boundary"
         ok = (observed.get("heartbeat_present") is True and observed.get("progress_stalled") is stalled
-              and observed.get("stagnation_detected") is (variant == "normal"))
+              and observed.get("stagnation_detected") is stalled)
     elif number == 586:
         alert = variant != "boundary"
         ok = (observed.get("backlog_count") == 500 and observed.get("consumer_count") == 0
@@ -285,11 +287,10 @@ def observability_oracle(arguments: dict, observed: dict) -> dict:
               and observed.get("activation_count") == (0 if cycle else 2 if variant == "negative" else 1))
     elif number == 588:
         no_progress = variant != "boundary"
-        detected = no_progress and variant == "normal"
         ok = (observed.get("progress_counter_advanced") is (not no_progress)
-              and observed.get("watchdog_triggered") is detected
-              and observed.get("worker_isolated") is detected
-              and observed.get("evidence_preserved") is (detected or variant == "boundary"))
+              and observed.get("watchdog_triggered") is no_progress
+              and observed.get("worker_isolated") is no_progress
+              and observed.get("evidence_preserved") is True)
     elif number == 589:
         wait = 120 if variant == "negative" else 12
         served = wait <= 30
@@ -297,7 +298,7 @@ def observability_oracle(arguments: dict, observed: dict) -> dict:
               and observed.get("low_priority_served") is served
               and observed.get("sla_met") is served)
     elif number == 590:
-        detected = variant == "normal"
+        detected = variant != "boundary"
         blocked = 3 if variant == "boundary" else 4
         ok = (observed.get("pool_size") == 4 and observed.get("blocked_threads") == blocked
               and observed.get("starvation_detected") is detected
@@ -315,10 +316,11 @@ def observability_oracle(arguments: dict, observed: dict) -> dict:
               and observed.get("complete_claim_allowed") is (not has_gap)
               and observed.get("missing_sequence_ids") == ([42] if has_gap else []))
     elif number == 593:
-        retained = 0 if variant == "negative" else 10
         ok = (observed.get("sampling_percent") == 10
-              and observed.get("critical_retained") == retained
-              and observed.get("critical_policy_enforced") is (variant != "negative"))
+              and observed.get("critical_retained") == 10
+              and observed.get("critical_policy_enforced") is True
+              and observed.get("critical_drop_attempted") is (variant == "negative")
+              and observed.get("critical_drop_blocked") is (variant == "negative"))
     elif number == 595:
         confirmed = variant == "normal"
         ok = (observed.get("causality_confirmed_by_isolation") is confirmed
@@ -332,8 +334,8 @@ def observability_oracle(arguments: dict, observed: dict) -> dict:
     elif number == 597:
         recovery = variant != "negative"
         ok = (observed.get("recovery_step_present") is recovery
-              and observed.get("safe_abort_defined") is True
-              and observed.get("runbook_executable") is True)
+              and observed.get("safe_abort_defined") is recovery
+              and observed.get("runbook_executable") is recovery)
     elif number == 598:
         safe = variant != "negative"
         ok = (observed.get("blast_radius_respected") is safe
@@ -346,14 +348,13 @@ def observability_oracle(arguments: dict, observed: dict) -> dict:
               and observed.get("non_regression_passed") is non_regression
               and observed.get("change_versioned") is (not non_regression or variant == "boundary"))
     elif number == 600:
-        detected = 3 if variant == "normal" else (0 if variant == "boundary" else 2)
+        detected = 3 if variant != "boundary" else 0
         expected_slo = 99.91 if detected else 100.0
         ok = (len(observed.get("observations", {})) == 3
               and len(observed.get("detected_faults", [])) == detected
-              and observed.get("all_three_detected") is (variant == "normal")
+              and observed.get("all_three_detected") is (variant != "boundary")
               and observed.get("slo_percent") == expected_slo
               and observed.get("slo_target_percent") == 99.9
-              and observed.get("slo_met") is (expected_slo >= 99.9)
+              and observed.get("slo_met") is True
               and observed.get("evidence_complete") is True
-              and (observed.get("degradation_declared") is (variant != "boundary")))
-    return {"ok": bool(ok), "method": "Independent recomputation of source-defined observability, resilience and liveness criteria"}
+              and observed.get("degradation_declared") is (variant != "boundary"))

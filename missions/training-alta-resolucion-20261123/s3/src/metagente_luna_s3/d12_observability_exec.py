@@ -264,11 +264,14 @@ def observability_probe(case_id: str, variant: str, fixture: dict) -> dict:
             latency_ms = 900 if variant != "boundary" else 100
             network_latency_ms = 20 if variant != "negative" else 800
             cpu_throttled = cpu >= 90
+            diagnosis = (
+                "NOT_SATURATED" if not cpu_throttled
+                else "CPU_SATURATION" if network_latency_ms < 100
+                else "AMBIGUOUS"
+            )
             result.update({"cpu_percent": cpu, "request_latency_ms": latency_ms,
                 "network_latency_ms": network_latency_ms, "cpu_throttled": cpu_throttled,
-                "diagnosis": "CPU_SATURATION" if cpu_throttled and network_latency_ms < 100 else "AMBIGUOUS",
-                "network_causality_unproven": network_latency_ms >= 100})
-
+                "diagnosis": diagnosis, "network_causality_unproven": network_latency_ms >= 100})
         elif number == 570:
             limit_mb = 64
             requested_mb = 80 if variant == "negative" else (64 if variant == "boundary" else 60)
@@ -330,15 +333,16 @@ def observability_probe(case_id: str, variant: str, fixture: dict) -> dict:
         elif number == 576:
             requests = 100
             per_second_limit = 5
-            retries_per_request = 2 if variant != "negative" else 10
+            retries_per_request = 10 if variant == "negative" else 2
             retry_attempts = requests * retries_per_request
-            allowed = min(retry_attempts, per_second_limit * 10)
+            maximum_allowed = per_second_limit * 10
+            allowed = min(retry_attempts, maximum_allowed)
+            bypass_attempted = variant == "negative"
             result.update({"initial_requests": requests, "retry_attempts_requested": retry_attempts,
-                "retry_attempts_allowed": retry_attempts if variant == "negative" else allowed,
-                "rate_limit_per_second": per_second_limit, "window_seconds": 10,
-                "amplification_limited": variant != "negative" and allowed <= per_second_limit * 10,
-                "backoff_applied": variant != "negative"})
-
+                "retry_attempts_allowed": allowed, "rate_limit_per_second": per_second_limit,
+                "window_seconds": 10, "amplification_limited": allowed <= maximum_allowed,
+                "backoff_applied": True, "bypass_attempted": bypass_attempted,
+                "bypass_rejected": bypass_attempted and allowed < retry_attempts})
         elif number == 577:
             recommendation_available = variant == "boundary"
             core_available = variant != "negative"
@@ -384,12 +388,13 @@ def observability_probe(case_id: str, variant: str, fixture: dict) -> dict:
 
         elif number == 582:
             dependency_available = variant == "boundary"
-            ready = dependency_available if variant != "negative" else True
+            readiness_override_attempted = variant == "negative"
+            ready = dependency_available
             traffic_routed = ready
-            unsafe_route_blocked = not traffic_routed if not dependency_available else False
+            unsafe_route_blocked = readiness_override_attempted and not dependency_available
             result.update({"dependency_available": dependency_available, "readiness": ready,
+                "readiness_override_attempted": readiness_override_attempted,
                 "traffic_routed": traffic_routed, "unsafe_route_blocked": unsafe_route_blocked})
-
         elif number == 583:
             graph = {"lock-A": ["lock-B"], "lock-B": ["lock-A"]}
             if variant == "negative":
@@ -413,11 +418,10 @@ def observability_probe(case_id: str, variant: str, fixture: dict) -> dict:
             queue_before = 50
             queue_after = 50 if variant != "boundary" else 40
             progress_stalled = queue_after >= queue_before
-            detected = progress_stalled and variant != "negative"
+            detected = progress_stalled
             result.update({"heartbeat_count": heartbeat_count, "queue_before": queue_before,
                 "queue_after": queue_after, "heartbeat_present": True,
                 "progress_stalled": progress_stalled, "stagnation_detected": detected})
-
         elif number == 586:
             backlog = 500
             consumers = 0
@@ -439,11 +443,10 @@ def observability_probe(case_id: str, variant: str, fixture: dict) -> dict:
             iteration_limit = 1000
             actual_iterations = iteration_limit if variant != "boundary" else 50
             no_progress = variant != "boundary"
-            watchdog = no_progress and variant != "negative"
+            watchdog = no_progress
             result.update({"iteration_limit": iteration_limit, "actual_iterations": actual_iterations,
                 "progress_counter_advanced": not no_progress, "watchdog_triggered": watchdog,
                 "worker_isolated": watchdog, "evidence_preserved": watchdog or variant == "boundary"})
-
         elif number == 589:
             high_priority = 100
             low_priority_wait = 12 if variant != "negative" else 120
@@ -455,19 +458,13 @@ def observability_probe(case_id: str, variant: str, fixture: dict) -> dict:
 
         elif number == 590:
             pool_size = 4
-            blocked_threads = 4
+            blocked_threads = 3 if variant == "boundary" else 4
             queued_tasks = 3
             stack_evidence = ["worker-1: WAIT", "worker-2: WAIT", "worker-3: WAIT", "worker-4: WAIT"]
             detected = blocked_threads == pool_size and queued_tasks > 0
-            if variant == "negative":
-                detected = False
-            elif variant == "boundary":
-                blocked_threads = 3
-                detected = False
             result.update({"pool_size": pool_size, "blocked_threads": blocked_threads,
                 "queued_tasks": queued_tasks, "starvation_detected": detected,
-                "stack_evidence": stack_evidence if detected else []})
-
+                "stack_evidence": stack_evidence[:blocked_threads] if detected else []})
         elif number == 591:
             sample_count = 10_000
             slope = 0.000001 if variant == "boundary" else (0.0 if variant == "negative" else 0.0001)
@@ -497,12 +494,13 @@ def observability_probe(case_id: str, variant: str, fixture: dict) -> dict:
             sample_percent = 10
             sampled = 50 if variant == "negative" else (1 if variant == "boundary" else 100)
             critical_total = 10
-            critical_retained = 0 if variant == "negative" else critical_total
+            critical_retained = critical_total
+            critical_drop_attempted = variant == "negative"
             result.update({"total_spans": total, "sampling_percent": sample_percent,
                 "sampled_spans": sampled, "critical_spans": critical_total,
-                "critical_retained": critical_retained,
+                "critical_retained": critical_retained, "critical_drop_attempted": critical_drop_attempted,
+                "critical_drop_blocked": critical_drop_attempted,
                 "critical_policy_enforced": critical_retained == critical_total})
-
         elif number == 595:
             before = {"A": 100, "B": 10}
             after = {"A": 900, "B": 800}
@@ -545,11 +543,11 @@ def observability_probe(case_id: str, variant: str, fixture: dict) -> dict:
             elif variant == "boundary":
                 steps = ["preflight", "health check"]
                 decisions = ["abort if not ready"]
+            recovery_present = "restore" in steps
+            decision_complete = any("rollback" in item or "abort" in item for item in decisions)
             result.update({"steps": steps, "decision_points": decisions,
-                "recovery_step_present": "restore" in steps,
-                "safe_abort_defined": any("rollback" in item or "abort" in item for item in decisions),
-                "runbook_executable": bool(steps) and bool(decisions)})
-
+                "recovery_step_present": recovery_present, "safe_abort_defined": decision_complete,
+                "runbook_executable": bool(steps) and decision_complete and recovery_present})
         elif number == 598:
             canary_instances = 3
             stopped = 2 if variant == "negative" else 1
@@ -583,7 +581,8 @@ def observability_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 "worker_failure": {"value": "DOWN", "detected": True},
             }
             if variant == "negative":
-                observations["packet_loss"]["detected"] = False
+                observations["packet_loss"]["detection_override_attempted"] = True
+                observations["packet_loss"]["detected"] = True
             elif variant == "boundary":
                 observations = {
                     "latency": {"value_ms": 100, "detected": False},
@@ -599,7 +598,6 @@ def observability_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 "slo_met": slo_percent >= slo_target_percent,
                 "degradation_declared": bool(detected),
                 "evidence_complete": len(observations) == 3})
-
         result["fixture_sha256"] = _sha(json.dumps(result, sort_keys=True, separators=(",", ":")).encode())
         result["worktree_mutated"] = False
     result["fixture_root_removed_on_return"] = not Path(temp).exists()
