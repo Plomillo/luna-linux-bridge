@@ -8,9 +8,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
-import queue
-import signal
 import subprocess
 import sys
 import tempfile
@@ -65,9 +62,7 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
     if variant not in {"normal", "negative", "boundary"} or not isinstance(fixture, dict) or fixture.get("seed") != number:
         return {"rejected": True, "reason": "fixture_binding_mismatch"}
 
-    temp_name = None
     with tempfile.TemporaryDirectory(prefix=f"c05-d11-{number:04d}-") as temp:
-        temp_name = temp
         root = Path(temp)
         result: dict = {
             "case_id": case_id,
@@ -223,14 +218,15 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
 
         elif number == 510:
             base = 1
-            factor = 2
+            factor = 0 if variant == "negative" else 2
             maximum_delay = 2 if variant == "boundary" else 8
             delays = []
             for index in range(3):
                 delays.append(min(base * (factor ** index), maximum_delay))
-            invalid = variant == "negative"
+            policy_valid = factor == 2 and delays == [1, 2, 4]
             result.update({"base_seconds": base, "factor": factor, "delays": delays,
-                "max_delay_seconds": maximum_delay, "policy_valid": not invalid or delays == [1, 2, 4]})
+                "max_delay_seconds": maximum_delay, "policy_valid": policy_valid,
+                "configuration_rejected": not policy_valid})
 
         elif number == 511:
             timeout = 3.0
@@ -327,22 +323,40 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 "stale_ack_accepted": stale_ack_accepted, "new_owner_eligible": second_generation > first_generation})
 
         elif number == 519:
-            mutex = threading.Lock()
+            counter_lock = threading.Lock()
+            resource_lock = threading.Lock()
+            barrier = threading.Barrier(2) if variant == "negative" else None
             active = 0
             maximum = 0
             winners: list[str] = []
             def acquire(owner: str) -> None:
                 nonlocal active, maximum
-                with mutex:
-                    active += 1
-                    maximum = max(maximum, active)
-                    winners.append(owner)
-                    active -= 1
+                if barrier is not None:
+                    with counter_lock:
+                        active += 1
+                        maximum = max(maximum, active)
+                        winners.append(owner)
+                    barrier.wait(timeout=2)
+                    with counter_lock:
+                        active -= 1
+                else:
+                    with resource_lock:
+                        with counter_lock:
+                            active += 1
+                            maximum = max(maximum, active)
+                            winners.append(owner)
+                            active -= 1
             owners = ["worker-a", "worker-b"]
-            for owner in owners:
-                acquire(owner)
+            if variant == "boundary":
+                owners = ["worker-a"]
+            if variant == "negative":
+                with ThreadPoolExecutor(max_workers=2) as pool:
+                    list(pool.map(acquire, owners))
+            else:
+                for owner in owners:
+                    acquire(owner)
             result.update({"owners": winners, "exclusive_max_owners": maximum,
-                "mutual_exclusion": maximum == 1, "both_granted_same_interval": variant == "negative"})
+                "mutual_exclusion": maximum == 1, "both_granted_same_interval": maximum > 1})
 
         elif number == 520:
             arrival = ["B", "A"]
@@ -363,15 +377,16 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
             schedule_hour = 0 if variant == "boundary" else 3
             occurrences = []
             cursor = start
-            while len(occurrences) < 3:
-                candidate = cursor.replace(hour=schedule_hour, minute=0, second=0, microsecond=0)
-                if candidate <= cursor:
-                    candidate += timedelta(days=1)
-                occurrences.append(candidate.isoformat().replace("+00:00", "Z"))
-                cursor = candidate
-            result.update({"cron": f"0 {schedule_hour} * * *", "timezone": "UTC",
-                "next_occurrences": occurrences, "daily_interval_hours": 24,
-                "valid": variant != "negative"})
+            if variant != "negative":
+                while len(occurrences) < 3:
+                    candidate = cursor.replace(hour=schedule_hour, minute=0, second=0, microsecond=0)
+                    if candidate <= cursor:
+                        candidate += timedelta(days=1)
+                    occurrences.append(candidate.isoformat().replace("+00:00", "Z"))
+                    cursor = candidate
+            result.update({"cron": "not a cron expression" if variant == "negative" else f"0 {schedule_hour} * * *",
+                "timezone": "UTC", "next_occurrences": occurrences,
+                "daily_interval_hours": 24 if occurrences else None, "valid": bool(occurrences)})
 
         elif number == 522:
             zone = ZoneInfo("America/New_York")
@@ -450,7 +465,7 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
             versions = {"token": {"value": "fixture-v1", "active": True}}
             first_accepted = versions["token"]["active"]
             versions["token"] = {"value": "fixture-v2", "active": True}
-            old_revoked = not versions["token"]["value"] == "fixture-v1"
+            old_revoked = versions["token"]["value"] != "fixture-v1"
             new_accepted = versions["token"]["value"] == "fixture-v2"
             if variant == "negative":
                 old_revoked = False
@@ -508,11 +523,14 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
             previous = "v1"
             deployed = "v2-broken"
             health_ok = variant == "boundary"
-            active = deployed if health_ok else previous
+            rollback_succeeds = variant != "negative"
+            rollback_performed = not health_ok and rollback_succeeds
+            active = previous if rollback_performed else deployed
+            recovered = active == previous if not health_ok else active == deployed
             result.update({"previous_version": previous, "deployed_version": deployed,
                 "health_check": "PASS" if health_ok else "FAIL",
-                "rollback_performed": not health_ok, "active_version": active,
-                "recovered": active == previous if not health_ok else active == deployed})
+                "rollback_performed": rollback_performed, "rollback_failed": not health_ok and not rollback_succeeds,
+                "active_version": active, "recovered": recovered})
 
         elif number == 536:
             participants = ["A", "B"]
@@ -526,24 +544,24 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 "all_prepared_before_commit": committed})
 
         elif number == 537:
-            tool = root / "tool-that-does-not-exist"
-            present = tool.exists()
+            tool = root / "required-fixture-tool"
+            if variant == "boundary":
+                tool.write_text("fixture tool marker", encoding="utf-8")
+            present = tool.is_file()
             result.update({"required_tool": str(tool.name), "tool_present": present,
                 "preflight_blocked": not present, "blocker_code": "DEPENDENCY_MISSING" if not present else None,
                 "operation_invoked": present})
 
         elif number == 538:
-            actual = "2.0.0"
+            actual = "1.5.0" if variant == "boundary" else "2.0.0"
             required = "1.5.0"
             compatible = actual.split(".", 1)[0] == required.split(".", 1)[0]
-            if variant == "boundary":
-                actual = required
-                compatible = True
-            elif variant == "negative":
-                compatible = True
+            override_attempted = variant == "negative"
+            override_rejected = override_attempted and not compatible
             result.update({"required_version": required, "actual_version": actual,
                 "compatible": compatible, "execution_allowed": compatible,
-                "version_gate_enforced": variant != "negative" or not compatible})
+                "override_attempted": override_attempted, "override_rejected": override_rejected,
+                "version_gate_enforced": not override_attempted or override_rejected})
 
         elif number == 539:
             raw = b'{"tool":"runner","ok":'
@@ -557,10 +575,11 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 parsed = json.loads(raw)
             except json.JSONDecodeError:
                 parse_error = True
-            result.update({"raw_output_hex": raw.hex(), "raw_output_sha256": _digest(raw),
+            raw_hex = raw.hex()
+            preserved_hex = bytes.fromhex(raw_hex).hex()
+            result.update({"raw_output_hex": raw_hex, "raw_output_sha256": _digest(raw),
                 "parse_error": parse_error, "parsed": parsed,
-                "raw_preserved": raw.hex() == result.get("raw_output_hex", raw.hex()),
-                "fields_invented": False})
+                "raw_preserved": preserved_hex == raw_hex, "fields_invented": False})
 
         elif number == 540:
             deadline = 3.0
@@ -611,8 +630,6 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
             limit = 100
             raw = "x" * (120 if variant != "boundary" else 100)
             selected = raw[:limit]
-            if variant == "negative":
-                selected = raw
             result.update({"context_limit": limit, "input_length": len(raw),
                 "received_length": len(selected), "truncated": len(selected) < len(raw),
                 "selection_documented": True, "claims_full_context": False})
@@ -639,10 +656,10 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
             path = [f"agent-{index}" for index in range(max_depth)]
             recursive_target = "agent-0" if variant == "normal" else "agent-8"
             cycle = recursive_target in path
-            stopped = cycle or len(path) >= max_depth
+            depth_exceeded = len(path) >= max_depth and not cycle
+            stopped = cycle or depth_exceeded
             result.update({"max_depth": max_depth, "visited": path, "next_agent": recursive_target,
-                "cycle_detected": cycle, "stopped": stopped,
-                "depth_exceeded": len(path) >= max_depth})
+                "cycle_detected": cycle, "stopped": stopped, "depth_exceeded": depth_exceeded})
 
         elif number == 549:
             artifact = root / "delegated.partial"
@@ -650,10 +667,11 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
             status = "PARTIAL" if variant != "boundary" else "COMPLETE"
             review_required = status == "PARTIAL"
             integrated = status == "COMPLETE" and variant == "boundary"
-            if variant == "negative":
-                integrated = True
+            integration_attempted = variant == "negative" or integrated
+            integration_rejected = integration_attempted and status == "PARTIAL" and not integrated
             result.update({"artifact_exists": artifact.exists(), "artifact_sha256": _digest(artifact.read_bytes()),
                 "artifact_status": status, "review_required": review_required,
+                "integration_attempted": integration_attempted, "integration_rejected": integration_rejected,
                 "integrated": integrated, "promotion_blocked": status == "PARTIAL" and not integrated})
 
         elif number == 550:
@@ -672,5 +690,5 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 "flow_complete": events == ["PREFLIGHT", "AUTHORIZATION", "PARALLEL_TASKS", "CHECKPOINT", "VALIDATION", "ROLLBACK_AVAILABLE"]})
 
         result["worktree_mutated"] = False
-        result["fixture_root_removed_on_return"] = not Path(temp).exists()
-        return result
+    result["fixture_root_removed_on_return"] = not Path(temp).exists()
+    return result

@@ -55,6 +55,8 @@ from metagente_luna_s3 import (
     d09_ml_oracle,
     d10_git_exec,
     d10_git_oracle,
+    d11_orchestration_exec,
+    d11_orchestration_oracle,
     format_exec,
     format_oracle,
     more_exec,
@@ -863,6 +865,29 @@ REGISTRY["d10_git_repo_init"] = _cap(
 EXECUTORS["d10_git_repo_init"] = d10_git_exec.git_probe
 ORACLES["d10_git_repo_init_independent"] = d10_git_oracle.git_probe_oracle
 ORACLES["d10_git_repo_init"] = d10_git_oracle.git_probe_oracle
+
+
+_D11_ORCHESTRATION_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-05(0[1-9]|[1-4][0-9]|50)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "required": ["seed"],
+            "properties": {"seed": {"type": "integer", "minimum": 501, "maximum": 550}},
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d11_orchestration_probe"] = _cap(
+    "d11_orchestration_probe", "d11_orchestration_probe_independent", _D11_ORCHESTRATION_SCHEMA
+)
+EXECUTORS["d11_orchestration_probe"] = d11_orchestration_exec.orchestration_probe
+ORACLES["d11_orchestration_probe_independent"] = d11_orchestration_oracle.orchestration_oracle
+ORACLES["d11_orchestration_probe"] = d11_orchestration_oracle.orchestration_oracle
 
 
 _D06_HTTP_SCHEMA = {

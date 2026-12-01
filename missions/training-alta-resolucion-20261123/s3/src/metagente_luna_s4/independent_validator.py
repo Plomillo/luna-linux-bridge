@@ -273,6 +273,20 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(parts[2])}}
         return database_probe_oracle(arguments, observed).get("ok") is True
 
+    if expect.startswith("d11-orch-"):
+        parts = expect.split("-")
+        if (len(parts) != 4 or not completed
+                or parts[2] not in {f"{number:04d}" for number in range(501, 551)}
+                or parts[3] not in {"negative", "boundary"}):
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        variant = parts[3]
+        if observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        from metagente_luna_s3.d11_orchestration_oracle import orchestration_oracle
+        arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(parts[2])}}
+        return orchestration_oracle(arguments, observed).get("ok") is True
+
     if expect.startswith("d06-tcp-"):
         variant = expect.split("-")[-1]
         if lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
