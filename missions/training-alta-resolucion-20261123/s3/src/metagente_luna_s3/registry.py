@@ -63,6 +63,8 @@ from metagente_luna_s3 import (
     d12_recovery_oracle,
     d12_watchdog_exec,
     d12_watchdog_oracle,
+    d12_deep_observability_exec,
+    d12_deep_observability_oracle,
     format_exec,
     format_oracle,
     more_exec,
@@ -956,6 +958,29 @@ REGISTRY["d12_watchdog"] = _cap(
 EXECUTORS["d12_watchdog"] = d12_watchdog_exec.d12_watchdog_probe
 ORACLES["d12_watchdog_independent"] = d12_watchdog_oracle.d12_watchdog_oracle
 ORACLES["d12_watchdog"] = d12_watchdog_oracle.d12_watchdog_oracle
+
+
+_D12_DEEP_OBSERVABILITY_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-059[1-9]$|^MGL5-INF-0600$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "required": ["seed"],
+            "properties": {"seed": {"type": "integer", "minimum": 591, "maximum": 600}},
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d12_deep_observability"] = _cap(
+    "d12_deep_observability", "d12_deep_observability_independent", _D12_DEEP_OBSERVABILITY_SCHEMA
+)
+EXECUTORS["d12_deep_observability"] = d12_deep_observability_exec.d12_deep_observability_probe
+ORACLES["d12_deep_observability_independent"] = d12_deep_observability_oracle.d12_deep_observability_oracle
+ORACLES["d12_deep_observability"] = d12_deep_observability_oracle.d12_deep_observability_oracle
 
 
 _D06_HTTP_SCHEMA = {
