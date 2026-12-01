@@ -655,6 +655,59 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     if expect == "d15-0723-mutated-invalid-detected": return completed and observed.get("rejected") is False and observed.get("invalid_candidates_detected") == 1 and observed.get("certifiable") is False
     if expect == "d15-0724-unknown-operator-empty-ablation": return completed and observed.get("rejected") is False and observed.get("removed_count") == 0
     if expect == "d15-0724-single-family-removed": return completed and observed.get("rejected") is False and observed.get("removed_families") == ["composite"]
+
+    if expect == "d15-0725-no-redundant-operator": return completed and observed.get("rejected") is False and observed.get("removed_operators") == []
+    if expect == "d15-0725-one-duplicate-removed": return completed and observed.get("rejected") is False and observed.get("removed_count", len(observed.get("removed_operators", []))) == 1
+    if expect == "d15-0726-invalid-new-operator-rejected": return completed and observed.get("rejected") is True
+    if expect == "d15-0726-one-new-family-validated": return completed and observed.get("rejected") is False and observed.get("added_families") == ["tree"]
+    if expect == "d15-0727-no-fitness-improvement-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "fitness-not-improved"
+    if expect == "d15-0727-diversity-threshold-boundary": return completed and observed.get("rejected") is False and observed.get("diversity") >= 0.5
+    if expect == "d15-0728-empty-seeds-rejected": return completed and observed.get("rejected") is True
+    if expect == "d15-0728-single-seed-compared": return completed and observed.get("rejected") is False and observed.get("seed_count") == 1 and len(observed.get("results", [])) == 1
+    if expect == "d15-0729-cycle-inducing-mutation-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "mutation-breaks-dag"
+    if expect == "d15-0729-acyclic-edge-mutation": return completed and observed.get("rejected") is False and observed.get("acyclic") is True
+    if expect == "d15-0730-incompatible-parents-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "incompatible-parent-interface"
+    if expect == "d15-0730-single-interface-composition": return completed and observed.get("rejected") is False and observed.get("compatibility_validated") is True
+    if expect == "d15-0731-no-overfit-discarded": return completed and observed.get("rejected") is False and observed.get("overfit_detected") is False
+    if expect == "d15-0731-heldout-overfit-detected": return completed and observed.get("rejected") is False and observed.get("overfit_detected") is True
+    if expect == "d15-0732-empty-constraints-rejected": return completed and observed.get("rejected") is True
+    if expect == "d15-0732-order-permutation-equivalent": return completed and observed.get("rejected") is False and observed.get("semantic_digest")
+    if expect == "d15-0733-invalid-grammar-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "grammar-parse-error"
+    if expect == "d15-0733-one-field-grammar-valid": return completed and observed.get("rejected") is False and observed.get("ast") == {"field":"x","type":"string"}
+    if expect == "d15-0734-unsupported-version-field-reported": return completed and observed.get("rejected") is False and observed.get("compatible") is False and observed.get("unsupported_fields") == ["new"] and observed.get("silent_loss") is False
+    if expect == "d15-0734-lossless-backward-compatible": return completed and observed.get("rejected") is False and observed.get("compatible") is True
+    if expect == "d15-0735-missing-provenance-rejected": return completed and observed.get("rejected") is True
+    if expect == "d15-0735-single-rule-trace-complete": return completed and observed.get("rejected") is False and observed.get("trace_complete") is True and len(observed.get("decision_trace", [])) == 1
+    if expect == "d15-0736-invalid-scale-rejected": return completed and observed.get("rejected") is True
+    if expect == "d15-0736-single-candidate-measured": return completed and observed.get("rejected") is False and observed.get("measurements", [{}])[0].get("candidate_count") == 1
+    if expect == "d15-0737-zero-budget-rejected": return completed and observed.get("rejected") is True
+    if expect == "d15-0737-exact-fifty-budget": return completed and observed.get("rejected") is False and observed.get("used_count") == observed.get("budget") == 50
+    if expect == "d15-0738-invalid-dependency-rejected": return completed and observed.get("rejected") is True
+    if expect == "d15-0738-no-change-reuses-all": return completed and observed.get("rejected") is False and observed.get("regenerated_components") == [] and observed.get("reused_components") == ["X"]
+    if expect == "d15-0739-invalid-type-change-rejected": return completed and observed.get("rejected") is True
+    if expect == "d15-0739-fundamental-change-regenerates": return completed and observed.get("rejected") is False and observed.get("regenerated_components") == ["parser"]
+    if expect == "d15-0740-empty-external-benchmark-rejected": return completed and observed.get("rejected") is True
+    if expect == "d15-0740-complete-benchmark-coverage": return completed and observed.get("rejected") is False and observed.get("missing_families") == [] and observed.get("coverage") == 1.0
+    if expect == "d15-0741-no-architectural-change-detected": return completed and observed.get("rejected") is False and observed.get("demonstrable_evolution") is False
+    if expect == "d15-0741-compositional-evolution-demonstrated": return completed and observed.get("rejected") is False and observed.get("demonstrable_evolution") is True
+    if expect == "d15-0742-incomplete-generated-operator-rejected": return completed and observed.get("rejected") is True
+    if expect == "d15-0742-tested-generated-operator": return completed and observed.get("rejected") is False and observed.get("tests_passed") is True and observed.get("independently_validated") is True
+    if expect == "d15-0743-forbidden-generator-step-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "security-schema-violation"
+    if expect == "d15-0743-secure-minimal-generator": return completed and observed.get("rejected") is False and observed.get("sandboxed_interpreter") is True and observed.get("arbitrary_code_executed") is False
+    if expect == "d15-0744-validator-omission-denied": return completed and observed.get("rejected") is True and observed.get("validator_enabled") is True and observed.get("generation_allowed") is False
+    if expect == "d15-0744-validator-retained": return completed and observed.get("rejected") is False and observed.get("validator_enabled") is True
+    if expect == "d15-0745-unequal-budget-rejected": return completed and observed.get("rejected") is True and observed.get("reason") == "unequal-evaluation-budget"
+    if expect == "d15-0745-same-budget-comparison": return completed and observed.get("rejected") is False and observed.get("comparable") is True
+    if expect == "d15-0746-no-measurable-ablation-effect": return completed and observed.get("rejected") is False and observed.get("attributable_change") is False
+    if expect == "d15-0746-component-effect-attributed": return completed and observed.get("rejected") is False and observed.get("attributable_change") is True
+    if expect == "d15-0747-transfer-invalid-rejected": return completed and observed.get("rejected") is False and observed.get("transfer_passed") is False
+    if expect == "d15-0747-unseen-domain-transfer-valid": return completed and observed.get("rejected") is False and observed.get("transfer_passed") is True
+    if expect == "d15-0748-short-cycle-series-rejected": return completed and observed.get("rejected") is True
+    if expect == "d15-0748-exact-hundred-cycle-stability": return completed and observed.get("rejected") is False and observed.get("cycles_completed") == 100 and not observed.get("quality_drift_cycles") and not observed.get("unauthorized_constraint_cycles")
+    if expect == "d15-0749-invalid-rollback-controls-rejected": return completed and observed.get("rejected") is False and observed.get("rollback_verified") is False
+    if expect == "d15-0749-baseline-rollback-confirmed": return completed and observed.get("rejected") is False and observed.get("rollback_verified") is True
+    if expect == "d15-0750-incomplete-certification-dossier-rejected": return completed and observed.get("rejected") is False and observed.get("status") == "NOT_ELIGIBLE" and observed.get("formal_certification_issued") is False
+    if expect == "d15-0750-eligible-reserved-dossier": return completed and observed.get("rejected") is False and observed.get("status") == "ELIGIBLE_FOR_CERTIFICATION" and observed.get("formal_certification_issued") is False
     return False
 
 

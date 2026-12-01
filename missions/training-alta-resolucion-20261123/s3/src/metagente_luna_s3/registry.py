@@ -525,7 +525,7 @@ _D15_SCHEMA = {
     },
     "additionalProperties": False,
 }
-for _number in range(701, 725):
+for _number in range(701, 751):
     _capability_id = f"d15_meta_{_number:04d}"
     _oracle_id = f"{_capability_id}_independent"
     _schema = {

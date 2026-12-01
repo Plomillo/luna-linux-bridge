@@ -8,7 +8,7 @@ from metagente_luna_s4.independent_validator import _independent_control_accepts
 
 def test_twenty_four_source_bound_d15_plans_are_registered_with_distinct_oracles():
     _build()
-    assert len(CASES) == 24
+    assert len(CASES) == 50
     assert len({row["case_id"] for row in CASES}) == 10
     for spec in CASES:
         capability = REGISTRY[spec["capability_id"]]
@@ -49,6 +49,25 @@ def test_d15_0711_to_0724_normal_negative_and_boundary_independent_contracts():
     _build()
     for spec in CASES:
         if int(spec["case_id"][-4:]) < 711:
+            continue
+        case_id = spec["case_id"]
+        capability_id = spec["capability_id"]
+        normal = spec["arguments"]
+        observed = EXECUTORS[capability_id](**normal)
+        verdict = ORACLES[REGISTRY[capability_id].oracle_id](normal, observed)
+        assert verdict["ok"] is True, (case_id, observed, verdict)
+        for kind in ("negative", "boundary"):
+            control = CONTROLS[case_id][kind]
+            result = EXECUTORS[control["capability_id"]](**control["arguments"])
+            assert accepts(control["expect"], result, "EXECUTED"), (case_id, kind, result)
+            assert _independent_control_accepts(control["expect"], result, "EXECUTED"), (case_id, kind, result)
+
+
+
+def test_d15_0725_to_0750_normal_negative_and_boundary_independent_contracts():
+    _build()
+    for spec in CASES:
+        if not 725 <= int(spec["case_id"][-4:]) <= 750:
             continue
         case_id = spec["case_id"]
         capability_id = spec["capability_id"]

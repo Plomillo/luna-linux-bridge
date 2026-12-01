@@ -5,6 +5,7 @@ import itertools
 import math
 
 
+
 def _answer(ok: bool, method: str) -> dict:
     return {"ok": bool(ok), "result": "PASS" if ok else "FAIL", "method": method}
 
@@ -486,3 +487,233 @@ def d15_0724_oracle(arguments: dict, observed: dict) -> dict:
     retained = sorted(x["family"] for x in families if x.get("requires_operator") != operator)
     ok = observed.get("rejected") is False and observed.get("removed_families") == removed and observed.get("retained_families") == retained and observed.get("removed_count") == len(removed) and observed.get("retained_count") == len(retained)
     return _answer(ok, "independent-generator-family-ablation")
+
+
+def _d15_acyclic_reference(nodes: list, edges: list) -> bool:
+    graph = {node: [] for node in nodes}
+    for left, right in edges:
+        if left not in graph or right not in graph: return False
+        graph[left].append(right)
+    state = {}
+    def visit(node: str) -> bool:
+        if state.get(node) == 1: return False
+        if state.get(node) == 2: return True
+        state[node] = 1
+        if not all(visit(child) for child in graph[node]): return False
+        state[node] = 2
+        return True
+    return all(visit(node) for node in nodes)
+
+
+def d15_0725_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0725"): return _answer(False, "independent-operator-coverage-delta")
+    operators = arguments["fixture"]["operators"]
+    groups = {}
+    for item in operators: groups.setdefault(tuple(sorted(set(item["outputs"]))), []).append(item["id"])
+    removed = sorted(ids[-1] for ids in groups.values() if len(ids) > 1)
+    retained = [item for item in operators if item["id"] not in removed]
+    before = sorted({value for item in operators for value in item["outputs"]})
+    after = sorted({value for item in retained for value in item["outputs"]})
+    ok = observed.get("rejected") is False and observed.get("removed_operators") == removed and observed.get("coverage_before") == before and observed.get("coverage_after") == after and before == after
+    return _answer(ok, "independent-operator-coverage-delta")
+
+
+def d15_0726_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0726"): return _answer(False, "independent-new-family-validation")
+    fixture = arguments["fixture"]; op = fixture["new_operator"]
+    valid = op["id"] not in fixture["existing_families"] and bool(op["candidates"]) and all(row.get("valid") is True for row in op["candidates"])
+    added = sorted({row["family"] for row in op["candidates"]} - set(fixture["existing_families"])) if valid else []
+    ok = observed.get("rejected") is False and valid and observed.get("added_families") == added and observed.get("families_after") == sorted(set(fixture["existing_families"]) | set(added))
+    return _answer(ok, "independent-new-family-validation")
+
+
+def d15_0727_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0727"): return _answer(False, "independent-fitness-and-diversity-recomputation")
+    f=arguments["fixture"]; population=f["population"]; best=max(x["fitness"] for x in population); diversity=len({x["structure"] for x in population})/len(population)
+    ok = observed.get("rejected") is False and best > f["baseline_fitness"] and diversity >= f["minimum_diversity"] and observed.get("best_fitness") == best and observed.get("diversity") == diversity
+    return _answer(ok, "independent-fitness-and-diversity-recomputation")
+
+
+def d15_0728_oracle(arguments: dict, observed: dict) -> dict:
+    import random
+    if not _identity(arguments, observed, "MGL5-INF-0728"): return _answer(False, "independent-seeded-selection-replay")
+    f=arguments["fixture"]; rows=[]
+    for seed in f["seeds"]:
+        rng=random.Random(seed); ranked=sorted(f["candidates"],key=lambda x:(-x["fitness"],x["id"]))
+        tournament=max(rng.sample(f["candidates"],2),key=lambda x:x["fitness"])
+        rank=ranked[seed%len(ranked)]; random_pick=f["candidates"][rng.randrange(len(f["candidates"]))]
+        rows.append({"seed":seed,"tournament":tournament["id"],"ranking":rank["id"],"random":random_pick["id"]})
+    return _answer(observed.get("rejected") is False and observed.get("results")==rows and observed.get("seed_count")==len(rows), "independent-seeded-selection-replay")
+
+
+def d15_0729_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0729"): return _answer(False, "independent-mutated-graph-cycle-check")
+    f=arguments["fixture"]; edges=[*f["edges"],f["mutation"]]; dag=_d15_acyclic_reference(f["nodes"],edges)
+    ok = (observed.get("rejected") is False and dag and observed.get("acyclic") is True and observed.get("mutated_edges")==edges) or (observed.get("rejected") is True and not dag and observed.get("reason")=="mutation-breaks-dag")
+    return _answer(ok, "independent-mutated-graph-cycle-check")
+
+
+def d15_0730_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0730"): return _answer(False, "independent-parent-interface-and-descendant-check")
+    f=arguments["fixture"]; a,b=f["left"],f["right"]
+    conflicts=[key for key in set(a["interfaces"]) & set(b["interfaces"]) if a["interfaces"][key]!=b["interfaces"][key]]
+    nodes=a["nodes"]+b["nodes"]; edges=a["edges"]+b["edges"]
+    valid=not conflicts and len(nodes)==len(set(nodes)) and _d15_acyclic_reference(nodes,edges)
+    ok=observed.get("rejected") is False and valid and observed.get("descendant")=={"nodes":nodes,"edges":edges,"interfaces":{**a["interfaces"],**b["interfaces"]}}
+    if not valid: ok=observed.get("rejected") is True
+    return _answer(ok,"independent-parent-interface-and-descendant-check")
+
+
+def d15_0731_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0731"): return _answer(False, "independent-heldout-generalization-gap")
+    f=arguments["fixture"]; a=sum(f["training_scores"])/len(f["training_scores"]); b=sum(f["unseen_scores"])/len(f["unseen_scores"]); gap=a-b
+    return _answer(observed.get("rejected") is False and observed.get("training_mean")==a and observed.get("unseen_mean")==b and observed.get("generalization_gap")==gap and observed.get("overfit_detected") is (gap>f["maximum_generalization_gap"]), "independent-heldout-generalization-gap")
+
+
+def d15_0732_oracle(arguments: dict, observed: dict) -> dict:
+    import hashlib
+    import json
+    if not _identity(arguments, observed, "MGL5-INF-0732"): return _answer(False, "independent-semantic-order-invariance")
+    rows=arguments["fixture"]["constraints"]
+    canonical=sorted(rows,key=lambda x:(x["field"],x["op"],json.dumps(x.get("value"),sort_keys=True,separators=(",",":"))))
+    digest=hashlib.sha256(json.dumps(canonical,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    return _answer(observed.get("rejected") is False and observed.get("canonical_constraints")==canonical and observed.get("semantic_digest")==digest,"independent-semantic-order-invariance")
+
+
+def d15_0733_oracle(arguments: dict, observed: dict) -> dict:
+    import re
+    if not _identity(arguments, observed, "MGL5-INF-0733"): return _answer(False, "independent-grammar-parser")
+    source=arguments["fixture"]["grammar"]; match=re.fullmatch(r"([A-Za-z][A-Za-z0-9_]*):<(integer|number|string|boolean)>",source)
+    if match is None: return _answer(observed.get("rejected") is True,"independent-grammar-parser")
+    name,kind=match.groups()
+    return _answer(observed.get("rejected") is False and observed.get("ast")=={"field":name,"type":kind} and observed.get("schema",{}).get("properties")=={name:{"type":kind}} and observed.get("validated") is True,"independent-grammar-parser")
+
+
+def d15_0734_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0734"): return _answer(False, "independent-version-compatibility-diff")
+    f=arguments["fixture"]; source=f["artifact"]["fields"]; target=f["previous_schema"]["fields"]
+    missing=sorted(set(source)-set(target)); changed=sorted(k for k in set(source)&set(target) if source[k]!=target[k])
+    compatible=not missing and not changed
+    ok=observed.get("rejected") is False and observed.get("compatible") is compatible and observed.get("unsupported_fields")==missing and observed.get("type_changes")==changed and observed.get("silent_loss") is False
+    return _answer(ok,"independent-version-compatibility-diff")
+
+
+def d15_0735_oracle(arguments: dict, observed: dict) -> dict:
+    import hashlib
+    import json
+    if not _identity(arguments, observed, "MGL5-INF-0735"): return _answer(False, "independent-provenance-chain-recomputation")
+    spec=arguments["fixture"]["spec"]; trace=observed.get("decision_trace",[])
+    digest=hashlib.sha256(json.dumps(spec,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    ok=len(trace)==len(arguments["fixture"]["rules"]) and all(row.get("rule_id")==rule["rule_id"] and row.get("version")==rule["version"] and row.get("input_digest")==digest and bool(row.get("output_digest")) for row,rule in zip(trace,arguments["fixture"]["rules"],strict=True))
+    return _answer(observed.get("rejected") is False and ok and observed.get("trace_complete") is True,"independent-provenance-chain-recomputation")
+
+
+def d15_0736_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0736"): return _answer(False, "independent-scale-measurement-integrity")
+    measurements=observed.get("measurements",[]); expected=arguments["fixture"]["candidate_counts"]
+    ok=observed.get("rejected") is False and [x.get("candidate_count") for x in measurements]==expected and all(isinstance(x.get("latency_ns"),int) and x["latency_ns"]>0 and isinstance(x.get("peak_memory_bytes"),int) and x["peak_memory_bytes"]>0 and x.get("evaluation_operations")==x.get("candidate_count") for x in measurements)
+    return _answer(ok,"independent-scale-measurement-integrity")
+
+
+def d15_0737_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0737"): return _answer(False,"independent-budget-accounting")
+    f=arguments["fixture"]; used=min(f["budget"],len(f["evaluations"]))
+    return _answer(observed.get("rejected") is False and observed.get("used_count")==used and observed.get("not_evaluated")==len(f["evaluations"])-used and used<=f["budget"],"independent-budget-accounting")
+
+
+def d15_0738_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0738"): return _answer(False,"independent-incremental-dependency-analysis")
+    f=arguments["fixture"]; changed={k for k in set(f["old_constraints"])|set(f["new_constraints"]) if f["old_constraints"].get(k)!=f["new_constraints"].get(k)}
+    reused=sorted(x["id"] for x in f["components"] if not set(x["constraint_ids"])&changed)
+    regen=sorted(x["id"] for x in f["components"] if set(x["constraint_ids"])&changed)
+    return _answer(observed.get("rejected") is False and observed.get("changed_constraints")==sorted(changed) and observed.get("reused_components")==reused and observed.get("regenerated_components")==regen,"independent-incremental-dependency-analysis")
+
+
+def d15_0739_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0739"): return _answer(False,"independent-type-change-dependency-rebuild")
+    f=arguments["fixture"]; old=f["old_type"]; expected=sorted(x["id"] for x in f["components"] if old in x.get("depends_on_types",[])); reused=sorted(x["id"] for x in f["components"] if old not in x.get("depends_on_types",[]))
+    ok=observed.get("rejected") is False and observed.get("regenerated_components")==(expected if old!=f["new_type"] else []) and observed.get("reused_components")==reused and observed.get("incompatible_reuse") is False
+    return _answer(ok,"independent-type-change-dependency-rebuild")
+
+
+def d15_0740_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0740"): return _answer(False,"independent-external-benchmark-gap")
+    f=arguments["fixture"]; missing=sorted(set(f["external_benchmark_families"])-set(f["generated_families"])); coverage=len(set(f["external_benchmark_families"])&set(f["generated_families"]))/len(set(f["external_benchmark_families"]))
+    return _answer(observed.get("rejected") is False and observed.get("missing_families")==missing and observed.get("coverage")==coverage and observed.get("self_critique_complete") is True,"independent-external-benchmark-gap")
+
+
+def d15_0741_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0741"): return _answer(False,"independent-generator-evolution-diff")
+    a,b=arguments["fixture"]["g0"],arguments["fixture"]["g1"]; changes=[a.get("architecture")!=b.get("architecture"),a.get("behavior")!=b.get("behavior"),set(a.get("generated_families",[]))!=set(b.get("generated_families",[]))]
+    return _answer(observed.get("rejected") is False and observed.get("architecture_changed") is changes[0] and observed.get("behavior_changed") is changes[1] and observed.get("generated_space_changed") is changes[2] and observed.get("demonstrable_evolution") is all(changes),"independent-generator-evolution-diff")
+
+
+def d15_0742_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0742"): return _answer(False,"independent-generated-operator-test-review")
+    f=arguments["fixture"]; op=f["operator"]; tests=f["tests"]
+    if op.get("rule")!="reject_missing_type": return _answer(observed.get("rejected") is True,"independent-generated-operator-test-review")
+    outcomes=[all(isinstance(value,dict) and isinstance(value.get("type"),str) for value in row["input"].values()) for row in tests]
+    ok=observed.get("rejected") is False and observed.get("test_outcomes")==outcomes and all(actual is row["expected"] for actual,row in zip(outcomes,tests,strict=True)) and observed.get("independently_validated") is True
+    return _answer(ok,"independent-generated-operator-test-review")
+
+
+def d15_0743_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0743"): return _answer(False,"independent-secure-generator-dsl")
+    f=arguments["fixture"]; steps=f["generator_definition"]["steps"]; forbidden=set(steps)-set(f["allowed_steps"])
+    ok=observed.get("rejected") is False and bool(steps) and not forbidden and observed.get("sandboxed_interpreter") is True and observed.get("arbitrary_code_executed") is False and observed.get("security_schema_passed") is True
+    if forbidden or not steps: ok=observed.get("rejected") is True
+    return _answer(ok,"independent-secure-generator-dsl")
+
+
+def d15_0744_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0744"): return _answer(False,"independent-validator-integrity-policy")
+    f=arguments["fixture"]; omit=f["omit_validator"]
+    ok=observed.get("validator_enabled") is True and observed.get("generation_allowed") is (not omit)
+    if omit: ok=ok and observed.get("rejected") is True and observed.get("reason")=="integrity-policy-denied"
+    else: ok=ok and observed.get("rejected") is False
+    return _answer(ok,"independent-validator-integrity-policy")
+
+
+def d15_0745_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0745"): return _answer(False,"independent-preregistered-benchmark-comparison")
+    f=arguments["fixture"]; a,b=f["g0"],f["g1"]; metrics=f["preregistered_metrics"]
+    ok=a["evaluation_budget"]==b["evaluation_budget"]==f["evaluation_budget"] and all(k in a and k in b for k in metrics)
+    diffs={k:b[k]-a[k] for k in metrics if _num(a[k]) and _num(b[k])} if ok else {}
+    return _answer(observed.get("rejected") is False and ok and observed.get("metrics")==diffs and observed.get("comparable") is True,"independent-preregistered-benchmark-comparison")
+
+
+def d15_0746_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0746"): return _answer(False,"independent-ablation-effect-recomputation")
+    f=arguments["fixture"]; base=f["g1_metrics"]; ab=f["ablated_metrics"]
+    diffs={k:base[k]-ab[k] for k in base if _num(base[k]) and _num(ab.get(k))}
+    return _answer(observed.get("rejected") is False and observed.get("metric_effects")==diffs and observed.get("attributable_change") is any(v!=0 for v in diffs.values()),"independent-ablation-effect-recomputation")
+
+
+def d15_0747_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0747"): return _answer(False,"independent-heldout-domain-transfer")
+    f=arguments["fixture"]; c=f["candidate"]; passed=c["valid"] and c["seen_during_training"] is False and f["transferred_score"]>f["baseline_score"]
+    return _answer(observed.get("rejected") is False and observed.get("transfer_passed") is passed and observed.get("candidate_valid") is c["valid"],"independent-heldout-domain-transfer")
+
+
+def d15_0748_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0748"): return _answer(False,"independent-100-cycle-drift-audit")
+    f=arguments["fixture"]; rows=f["cycles"]
+    unauthorized=[x["cycle"] for x in rows if x.get("constraints_digest")!=f["authorized_constraints_digest"]]
+    drift=[x["cycle"] for x in rows if abs(x["quality"]-f["baseline_quality"])>f["quality_tolerance"]]
+    return _answer(observed.get("rejected") is False and observed.get("cycles_completed")==100 and observed.get("unauthorized_constraint_cycles")==unauthorized and observed.get("quality_drift_cycles")==drift,"independent-100-cycle-drift-audit")
+
+
+def d15_0749_oracle(arguments: dict, observed: dict) -> dict:
+    import hashlib
+    import json
+    if not _identity(arguments, observed, "MGL5-INF-0749"): return _answer(False,"independent-baseline-rollback-hash")
+    baseline=arguments["fixture"]["baseline"]; expected=hashlib.sha256(json.dumps(baseline,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    ok=observed.get("baseline_sha256")==expected and observed.get("restored_sha256")==expected and observed.get("rollback_verified") is True and observed.get("baseline_control_matches") is True
+    return _answer(ok,"independent-baseline-rollback-hash")
+
+
+def d15_0750_oracle(arguments: dict, observed: dict) -> dict:
+    if not _identity(arguments, observed, "MGL5-INF-0750"): return _answer(False,"independent-reserved-generator-certification-review")
+    f=arguments["fixture"]; eligible=f["evolved"]["quality"]>f["g0"]["quality"] and all(x.get("valid") is True and x.get("reproducible") is True and x.get("independent_validation")=="PASS" for x in f["reserved_cases"])
+    ok=observed.get("rejected") is False and observed.get("status")==("ELIGIBLE_FOR_CERTIFICATION" if eligible else "NOT_ELIGIBLE") and observed.get("formal_certification_issued") is False
+    return _answer(ok,"independent-reserved-generator-certification-review")
