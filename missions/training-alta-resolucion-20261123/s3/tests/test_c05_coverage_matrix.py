@@ -29,6 +29,10 @@ def test_coverage_matrix_accounts_for_every_source_case_without_promoting_missin
     assert summary["counts"]["no_normal_spec_and_no_interpreter_candidate"] == blocked
     assert summary["counts"]["normal_spec_incomplete"] == 0
     assert summary["certification"] == "NOT_PASSED"
+    assert summary["duplicate_case_ids"] == []
+    assert summary["counts"]["ready_for_execution"] == 501
+    assert summary["counts"]["blocked"] == 499
+    assert by_id["MGL5-INF-0503"]["normal_capability"] == "d11_orchestration_probe"
 
 
 def test_coverage_matrix_identifies_missing_plan_and_control_reasons():
