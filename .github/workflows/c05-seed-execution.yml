@@ -75,10 +75,17 @@ jobs:
           from pathlib import Path
 
           reports = Path("reports")
-          source = json.loads((reports / "C05_V4_PENDING_ID_INDEX_20261201.json").read_text())
+          source = json.loads((reports / "C05_V4_PENDING_ID_INDEX_20261201_V2.json").read_text())
           matrix = json.loads((reports / "C05_V4_PENDING_RECONCILIATION_20261201.json").read_text())
           assert source["population_count"] == 634
           assert source["unique_case_ids"] == 634
+          hashes = source["hash_completeness"]
+          assert hashes == {
+              "candidate": 634,
+              "m03_receipt": 634,
+              "m02_plan_receipt": 634,
+              "source_excerpt": 634,
+          }
           assert matrix["population_count"] == 634
           coverage = matrix["plan_coverage"]
           assert coverage["ready_for_execution"] + coverage["still_missing_or_blocked"] == 634
@@ -226,6 +233,8 @@ jobs:
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_LEDGER.jsonl
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_REPORT.json
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_BLOCKERS.jsonl
+            missions/training-alta-resolucion-20261123/s3/reports/C05_V4_PENDING_ID_INDEX_20261201_V2.json
+            missions/training-alta-resolucion-20261123/s3/reports/C05_V4_PENDING_ID_INDEX_ERRATUM_20261201.json
             missions/training-alta-resolucion-20261123/s3/reports/C05_V4_PENDING_ID_INDEX_20261201.json
             missions/training-alta-resolucion-20261123/s3/reports/C05_V4_PENDING_RECONCILIATION_20261201.json
           if-no-files-found: error
