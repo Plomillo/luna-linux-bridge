@@ -924,7 +924,7 @@ def _d09_control_accepts(case_id: str, variant: str, observed: dict) -> bool:
     if case_id == "MGL5-INF-0426":
         return observed.get("both_methods_used") is (variant=="normal") and observed.get("contributions")==({"lexical":0.5,"semantic":0.5} if variant=="normal" else {"lexical":1.0,"semantic":0.0})
     if case_id == "MGL5-INF-0427":
-        return observed.get("ndcg_at_k")== (1.0 if variant!="negative" else observed.get("ndcg_at_k")) and observed.get("mrr")== (1.0 if variant!="negative" else 1/3)
+        return (observed.get("ndcg_at_k")==1.0 and observed.get("mrr")==1.0) if variant!="negative" else (observed.get("ndcg_at_k")<1.0 and observed.get("mrr")==0.5)
     return False
 
 
