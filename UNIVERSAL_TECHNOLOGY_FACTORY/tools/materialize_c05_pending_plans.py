@@ -103,7 +103,9 @@ def m03_preflight(model_b64,model_sha):
 
 def main():
     ap=argparse.ArgumentParser()
-    for name in ("artifact-root","source","output","summary","source-run-id","source-head-sha","source-branch","artifact-id","artifact-name"): ap.add_argument("--"+name,required=True)
+    for name in ("artifact-root","source","output","summary","source-run-id","source-head-sha","source-branch"): ap.add_argument("--"+name,required=True)
+    ap.add_argument("--artifact-id",default=None)
+    ap.add_argument("--artifact-name",default=None)
     ap.add_argument("--training-corpus",default=str(UF_ROOT/"runtime"/"m01_training_corpus.json"))
     args=ap.parse_args()
     root=Path(args.artifact_root); source=Path(args.source); output=Path(args.output); summary_path=Path(args.summary)
