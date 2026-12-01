@@ -49,3 +49,10 @@ INF-0065 and INF-0066 are now explicitly blocked in the compiler/coverage invent
 - The helper tests remain unit tests of ZIP/HMAC utilities only. They are not source-case controls, plans, execution, or evidence.
 - Required fixture provenance before re-materialization: upstream source repository and pinned commit, path, SHA-256, valid signature scheme, invalid signature derived by controlled tamper, and unsigned APK. Verify using a genuine Android verifier such as `apksigner verify` / AOSP `apksig`, independently cross-checking the observed result.
 - Readiness count is expected to drop to 499/1,000; this is a deliberate correction, not a regression in execution.
+
+
+## Addendum de reconciliación — 2026-12-01
+
+La lectura del inventario de planes existentes encontró dos excepciones que el resumen anterior no había separado: **INF-0555** ya posee un plan normal en `batch4.py` con capacidad `increment` y controles negativo/frontera; **INF-0561** posee un plan normal con `request_log` y ambos controles. Son planes preexistentes, independientes del adaptador de simulación `d12_observability_exec.py`; por tanto, no constituyen una promoción del simulador ni requieren registrar ese adaptador como capacidad.
+
+Consecuencia de cobertura: dentro de los 50 identificadores D12, esos dos casos tienen plan/controles tipados; **los otros 48 continúan bloqueados** por ausencia de plan normal y/o controles. La cifra de cobertura global pasa a **500/1.000 listos y 500/1.000 bloqueados**, pendiente de confirmación de la CI del nuevo commit. La certificación permanece `NOT_PASSED`. Esta nota no atribuye ejecución real a los 48 candidatos ni certifica el backend de observabilidad.

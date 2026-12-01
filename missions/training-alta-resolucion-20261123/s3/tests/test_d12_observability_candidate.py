@@ -47,26 +47,35 @@ def test_d12_candidate_probes_recompute_normal_negative_and_boundary_variants():
                 assert snapshots[0]["worktree_mutated"] is False
 
 
-def test_d12_simulation_candidates_remain_unmaterialized_in_c05_coverage():
+def test_d12_simulation_candidates_do_not_promote_unmaterialized_cases():
     rows, summary = coverage.build()
     by_id = {row["CASE_ID"]: row for row in rows}
 
     for number in range(551, 601):
-        row = by_id[f"MGL5-INF-{number:04d}"]
+        case_id = f"MGL5-INF-{number:04d}"
+        row = by_id[case_id]
         assert row["source_defined"] is True
-        assert row["normal_spec_defined"] is False
-        assert row["ready_for_execution"] is False
-        assert set(row["blockers"]) == {
-            "NORMAL_EXECUTION_SPEC_MISSING",
-            "NEGATIVE_CONTROL_MISSING",
-            "BOUNDARY_CONTROL_MISSING",
-        }
+        if number in {555, 561}:
+            expected_capability = "increment" if number == 555 else "request_log"
+            assert row["normal_spec_defined"] is True
+            assert row["normal_capability"] == expected_capability
+            assert row["ready_for_execution"] is True
+            assert row["negative_control_defined"] is True
+            assert row["boundary_control_defined"] is True
+        else:
+            assert row["normal_spec_defined"] is False
+            assert row["ready_for_execution"] is False
+            assert set(row["blockers"]) == {
+                "NORMAL_EXECUTION_SPEC_MISSING",
+                "NEGATIVE_CONTROL_MISSING",
+                "BOUNDARY_CONTROL_MISSING",
+            }
 
     assert summary["counts"]["source_defined"] == 1000
     assert summary["counts"]["ready_for_execution"] + summary["counts"]["blocked"] == 1000
     assert summary["certification"] == "NOT_PASSED"
-    assert summary["counts"]["ready_for_execution"] == 499
-    assert summary["counts"]["blocked"] == 501
+    assert summary["counts"]["ready_for_execution"] == 500
+    assert summary["counts"]["blocked"] == 500
 
 
 def test_d12_probe_rejects_unbound_case_ids_variants_and_seed_mismatch():

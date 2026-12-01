@@ -10,14 +10,16 @@ from metagente_luna_s3.registry import REGISTRY
 from metagente_luna_s4.apk_batch import APK_ENTRIES, CASES
 
 
-def test_apk_inventory_signature_and_dex_cases_are_materialized():
+def test_apk_inventory_signature_helpers_are_not_promoted_and_dex_remains_materialized():
     expected = {
         "MGL5-INF-0065": "apk_inventory",
         "MGL5-INF-0066": "apk_signature_verify",
         "MGL5-INF-0067": "dex_header",
     }
     assert {row["case_id"]: row["capability_id"] for row in CASES} == expected
-    assert all(capability in REGISTRY for capability in expected.values())
+    assert "dex_header" in REGISTRY
+    assert "apk_inventory" not in REGISTRY
+    assert "apk_signature_verify" not in REGISTRY
 
 
 def test_apk_inventory_and_signature_normal_plans_pass_independent_oracles():

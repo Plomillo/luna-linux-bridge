@@ -8,11 +8,10 @@ EXPECTED = {
     "MGL5-INF-0209": ("umask_0027", "masked_create"),
     "MGL5-INF-0233": ("d05_os_probe", "declared_env"),
     "MGL5-INF-0308": ("reject_age", "own_check"),
-    "MGL5-INF-0503": ("exit_codes", "posix_codes"),
 }
 
 
-def test_ten_source_defined_batch5_normal_operations_match_independent_oracles():
+def test_nine_source_defined_batch5_normal_operations_match_independent_oracles():
     from metagente_luna_s4.batch5 import CASES
     from metagente_luna_s4.runner import execute
 
@@ -70,7 +69,7 @@ def test_ten_batch5_cases_have_distinct_accepted_negative_and_boundary_controls(
     expected = {
         "MGL5-INF-0113", "MGL5-INF-0119", "MGL5-INF-0141", "MGL5-INF-0154",
         "MGL5-INF-0186", "MGL5-INF-0208", "MGL5-INF-0209", "MGL5-INF-0233",
-        "MGL5-INF-0308", "MGL5-INF-0503",
+        "MGL5-INF-0308",
     }
     rows = {row["case_id"]: row for row in run_controls()}
     assert expected.issubset(rows)

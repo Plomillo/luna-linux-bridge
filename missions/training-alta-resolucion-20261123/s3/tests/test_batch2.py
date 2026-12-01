@@ -17,4 +17,8 @@ def test_second_batch_meets_the_stated_criteria():
     assert by_id["MGL5-INF-0052"]["extension_matches_content"] is False
     first = {row["case_id"] for row in run_first()}
     assert first.isdisjoint({row["case_id"] for row in rows})
-    assert len(first) + len(rows) == 105
+    assert len(first) + len(rows) == 103
+    first_and_second = first | {row["case_id"] for row in rows}
+    assert {f"MGL5-INF-{number:04d}" for number in range(1, 106)} - first_and_second == {
+        "MGL5-INF-0065", "MGL5-INF-0066", "MGL5-INF-0103", "MGL5-INF-0104", "MGL5-INF-0105"
+    }
