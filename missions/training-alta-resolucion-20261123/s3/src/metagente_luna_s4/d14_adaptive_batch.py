@@ -66,7 +66,7 @@ CASES = [
         "case_id": "MGL5-INF-0659", "capability_id": "d14_0659",
         "arguments": {"case_id": "MGL5-INF-0659", "variant": "normal", "fixture": {"source_structure": "vector", "target_structure": "linked-list", "strategy": "binary-search", "preconditions": {"operation_preserved": False, "complexity_preserved": False, "representation_adapter": False}}},
         "fixture_provenance": "SOURCE_DERIVED_TYPED_MINIMAL",
-        "negative_fixture": {"case_id": "MGL5-INF-0659", "variant": "negative", "fixture": {"source_structure": "vector", "target_structure": "linked-list", "strategy": "", "preconditions": {}}},
+        "negative_fixture": {"case_id": "MGL5-INF-0659", "variant": "negative", "fixture": {"source_structure": "vector", "target_structure": "linked-list", "strategy": "binary-search", "preconditions": "malformed"}},
         "boundary_fixture": {"case_id": "MGL5-INF-0659", "variant": "boundary", "fixture": {"source_structure": "vector", "target_structure": "linked-list", "strategy": "linear-search", "preconditions": {"operation_preserved": True, "complexity_preserved": True, "representation_adapter": True}}},
     },
     {
