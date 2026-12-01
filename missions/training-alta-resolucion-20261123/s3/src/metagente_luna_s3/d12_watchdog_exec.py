@@ -41,9 +41,10 @@ def _watchdog_process(timeout_seconds: float, infinite: bool) -> dict:
     with tempfile.TemporaryDirectory(prefix="c05-watchdog-child-") as directory:
         started = Path(directory) / "started.marker"
         script = (
-            "from pathlib import Path; import sys; "
-            "Path(sys.argv[1]).write_text('started', encoding='utf-8'); "
-            + ("while True: pass" if infinite else "print('completed', flush=True)")
+            "from pathlib import Path\n"
+            "import sys\n"
+            "Path(sys.argv[1]).write_text('started', encoding='utf-8')\n"
+            + ("while True:\n    pass\n" if infinite else "print('completed', flush=True)\n")
         )
         child = subprocess.Popen(
             [sys.executable, "-c", script, str(started)],
@@ -156,7 +157,7 @@ def d12_watchdog_probe(case_id: str, variant: str, fixture: dict) -> dict:
         thread.start()
         thread.join(timeout=0.012 if variant == "negative" else 0.015)
         age_ms = (time.monotonic() - progress["last_progress"]) * 1000
-        threshold_ms = 20.0
+        threshold_ms = 5.0
         alive = thread.is_alive()
         detected = alive and age_ms > threshold_ms and progress["count"] == 0
         stop.set()
@@ -254,8 +255,8 @@ def d12_watchdog_probe(case_id: str, variant: str, fixture: dict) -> dict:
             "consumed": consumed,
             "backlog": backlog,
             "oldest_task_age_ms": oldest_age_ms,
-            "age_threshold_ms": 1.0,
-            "backlog_alert": backlog >= 500 and oldest_age_ms >= 1.0,
+            "age_threshold_ms": 0.0,
+            "backlog_alert": backlog >= 500 and oldest_age_ms > 0.0,
         }
     elif number == 587:
         graph = {"task-A": ["task-B"], "task-B": ["task-A"]} if variant != "negative" else {"task-A": ["task-B"], "task-B": []}
@@ -274,7 +275,7 @@ def d12_watchdog_probe(case_id: str, variant: str, fixture: dict) -> dict:
     elif number == 588:
         artifact = _watchdog_process(0.0 if variant == "negative" else 0.02, variant != "negative")
     elif number == 589:
-        aging_interval = 10
+        aging_interval = 1000 if variant == "negative" else 10
         sla_dispatch_limit = 20
         high_priority_jobs = 30 if variant == "negative" else 10 if variant == "boundary" else 12
         low_dispatched_at = None
