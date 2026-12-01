@@ -89,6 +89,7 @@ jobs:
           PY
           mkdir -p reports
           C05_SOURCE_BINDING_PATH="reports/C05_SOURCE_BINDING_${C05_SOURCE_RUN_ID}_${GITHUB_RUN_ID}.json"
+          export C05_SOURCE_BINDING_PATH
           test ! -e "$C05_SOURCE_BINDING_PATH"
           echo "C05_SOURCE_BINDING_PATH=$C05_SOURCE_BINDING_PATH" >> "$GITHUB_ENV"
           python - <<'PY'
