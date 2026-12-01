@@ -143,9 +143,9 @@ jobs:
             if (active) {
               target = "RUNNING";
               evidence = "github-actions-reconciliation:active-run:" + active.id + ":" + active.html_url;
-            } else if (pendingCheckpoint && (!completed || completed.conclusion !== "success")) {
+            } else if (pendingCheckpoint && completed && completed.conclusion !== "success") {
               target = "PENDING";
-              evidence = pendingCheckpoint.event.evidence;
+              evidence = "github-actions-reconciliation:completed-run:" + completed.id + ":" + completed.conclusion + ":" + completed.html_url + ":checkpoint:" + pendingCheckpoint.event.evidence;
             } else if (completed) {
               target = "BLOCKED";
               evidence = "github-actions-reconciliation:completed-run:" + completed.id + ":" + completed.conclusion + ":" + completed.html_url;
