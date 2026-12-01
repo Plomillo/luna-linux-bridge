@@ -119,3 +119,9 @@ Expand the executable-plan backlog with the next source-bound case(s), including
 - Exact-head run `46695603107` on `047dff3891887b34daf89111ee9d3937da8ced4f`: Ruff passed; 224 tests passed and one test failed. The failure showed the new archive-recomputing helper was added but the primary/independent `accepts` predicates still trusted reported flags. This is a real false-positive path, not a test-only issue.
 - Wired both control adjudicators to the byte-parsing helper for invalid/absent signature expectations; tightened absent-signature checks to require member count, archive/input integrity flags and fixture scope. No case/plan/execution credit.
 - Fresh exact-head CI is required after this repair.
+
+
+## Audit correction: INF-0066 canonical-byte false positive — 2026-12-01
+
+- CI run `46696626234` on `559c79220da05f001c1b11285790bfc3400d9619`: Ruff passed; 224 tests passed; one adversarial test failed. The primary control helper recomputed HMAC using a wrongly double-escaped delimiter (`\\n`, `\\0` interpreted as literal backslash sequences), causing a valid archive to be misclassified INVALID and the forged-status test to be accepted. The independent control helper also still trusted flags.
+- Corrected both helpers to use the same byte delimiters as the executor/oracle and wired independent control adjudication to archive recomputation. This is a genuine false-positive defect; fresh CI required.
