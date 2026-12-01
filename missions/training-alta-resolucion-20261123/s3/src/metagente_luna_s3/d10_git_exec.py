@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -340,7 +341,7 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
             commit("main", "main edit")
             before_merge = head()
             if variant == "negative":
-                abort = run("abort_without_merge", "merge", "--abort", check=False)
+                run("abort_without_merge", "merge", "--abort", check=False)
                 result.update({
                     "abort_exit_code": commands["abort_without_merge"]["exit_code"],
                     "head_before_abort": before_merge, "head_after_abort": head(),
