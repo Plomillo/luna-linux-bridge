@@ -3,6 +3,14 @@ on:
   push:
     branches:
       - plan/uf-c05-c26-master-20261130
+    paths:
+      - PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt
+      - missions/training-alta-resolucion-20261123/s3/src/**
+      - missions/training-alta-resolucion-20261123/s3/scripts/**
+      - missions/training-alta-resolucion-20261123/s3/tests/**
+      - missions/training-alta-resolucion-20261123/s3/Dockerfile.c05-sandbox
+      - missions/training-alta-resolucion-20261123/s3/pyproject.toml
+      - missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md
   workflow_dispatch:
 permissions:
   actions: write
