@@ -161,6 +161,23 @@ def evaluate_contract(plan: dict, runs: list[dict]) -> dict:
     }
 
 
+def execution_diagnostics(runs: list[dict]) -> list[dict]:
+    """Retain compact subprocess failure details instead of emitting reason=null."""
+    diagnostics = []
+    for run in runs:
+        if run.get("execution_status") not in {"EXECUTED", "FAIL"} or run.get("exit_code") not in {0, None}:
+            diagnostics.append({
+                "run_id": run.get("run_id"),
+                "run_kind": run.get("run_kind"),
+                "execution_status": run.get("execution_status"),
+                "exit_code": run.get("exit_code"),
+                "backend": run.get("backend"),
+                "stderr": str(run.get("stderr") or "")[:1600],
+                "stdout": str(run.get("stdout") or "")[:600],
+            })
+    return diagnostics
+
+
 def execute_plan(plan: dict, case_id: str, evidence_root: Path, timeout_seconds: int, sandbox_image: str) -> dict:
     source_metadata = plan["source_metadata"]
     source_excerpt = plan["source_excerpt"]
@@ -185,6 +202,13 @@ def execute_plan(plan: dict, case_id: str, evidence_root: Path, timeout_seconds:
         ))
     row = assemble_case_record(case_id, runs)
     row["source_metadata"] = source_metadata
+    diagnostics = execution_diagnostics(runs)
+    if diagnostics:
+        row["execution_diagnostics"] = diagnostics
+        row["reason"] = "; ".join(
+            f'{item.get("run_kind")}:{item.get("execution_status")}:{item.get("stderr") or "no-stderr"}'
+            for item in diagnostics[:5]
+        )[:4000]
 
     row["contract_evaluation"] = evaluate_contract(plan, runs)
     row["independent_validation"] = independently_validate_case(row, evidence_root)
