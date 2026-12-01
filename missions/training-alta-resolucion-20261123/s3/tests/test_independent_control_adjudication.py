@@ -21,9 +21,10 @@ def test_independent_validator_covers_every_authored_control_expectation():
     dynamic_d07 = {item for item in expectations if item.startswith(("d07-db-", "d07-adv-", "d07-store-"))}
     dynamic_d08 = {item for item in expectations if item.startswith("d08-")}
     dynamic_d09 = {item for item in expectations if item.startswith("d09-")}
+    dynamic_d10 = {item for item in expectations if item.startswith("d10-git-")}
     missing = sorted(
         expectation
-        for expectation in expectations - dynamic_tcp - dynamic_d07 - dynamic_d08 - dynamic_d09
+        for expectation in expectations - dynamic_tcp - dynamic_d07 - dynamic_d08 - dynamic_d09 - dynamic_d10
         if f'"{expectation}"' not in source
     )
     assert not missing, f"independent adjudicator lacks authored expectations: {missing}"

@@ -496,7 +496,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         if case_id == "MGL5-INF-0432":
             return observed.get("inconsistent") is (variant=="normal") and observed.get("warning_suppressed") is (variant=="negative")
         if case_id == "MGL5-INF-0433":
-            return observed.get("has_a_to_c") is (variant=="normal")
+            return observed.get("rejected") is False and observed.get("has_a_to_c") is (variant=="normal")
         if case_id == "MGL5-INF-0434":
             return observed.get("inverse_present") is (variant!="negative")
         if case_id == "MGL5-INF-0435":
