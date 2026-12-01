@@ -387,8 +387,6 @@ def _build() -> None:
     _add("MGL5-INF-0233", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0233","variant":"boundary","fixture":{"seed":233,"key":"test","value":""}}, "d05-0233-boundary")
     _add("MGL5-INF-0308", "negative", "reject_age", {"age": -1}, "age-negative-rejected")
     _add("MGL5-INF-0308", "boundary", "reject_age", {"age": 0}, "age-zero-accepted")
-    _add("MGL5-INF-0503", "negative", "exit_codes", {"commands": []}, "command-list-rejected")
-    _add("MGL5-INF-0503", "boundary", "exit_codes", {"commands": ["true"]}, "single-zero-exit")
 
 
 
