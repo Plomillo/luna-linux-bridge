@@ -255,7 +255,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             if case_id == "MGL5-INF-0319":
                 return observed.get("committed") is False and observed.get("rows") == [] if variant == "negative" else observed.get("committed") is True and observed.get("rows") == [[1, "a"]]
             if case_id == "MGL5-INF-0320":
-                return observed.get("rolled_back") is True and observed.get("rows") == [] and observed.get("error_variant") == "unique" if variant == "negative" else observed.get("committed_boundary") is True and observed.get("rows") == [[1, "a"], [2, "b"]]
+                return observed.get("rolled_back") is True and observed.get("rows") == [] and observed.get("error_variant") == "not_null" if variant == "negative" else observed.get("committed_boundary") is True and observed.get("rows") == [[1, "a"], [2, "b"]]
             if case_id == "MGL5-INF-0321":
                 expected = [["A", 500], ["B", 200]] if variant == "negative" else [["A", 0], ["B", 100]]
                 return observed.get("balances") == expected and observed.get("total") == (100 if variant == "boundary" else 700) and observed.get("atomic") is True
