@@ -97,10 +97,13 @@ class C05SeedWorkflowRecoveryContractTests(unittest.TestCase):
         binding = self.workflow.split(marker, 1)[1].split(
             "\\n      - name:", 1
         )[0]
-        self.assertIn("hashlib.sha256(program_path.read_bytes()).hexdigest()", binding)
-        self.assertIn('os.environ["PROGRAM_SHA256_EXPECTED"]', binding)
         self.assertIn('export PROGRAM_SHA256_EXPECTED="$PROGRAM_SHA"', binding)
-        self.assertNotIn('os.environ["C05_SOURCE_PROGRAM_SHA256"]', binding)
+        python_binding = binding.split("python - <<'PY'", 1)[1].split(
+            "\\n          PY", 1
+        )[0]
+        self.assertIn("hashlib.sha256(program_path.read_bytes()).hexdigest()", python_binding)
+        self.assertIn('os.environ["PROGRAM_SHA256_EXPECTED"]', python_binding)
+        self.assertNotIn('os.environ["C05_SOURCE_PROGRAM_SHA256"]', python_binding)
 
     def test_training_program_binding_reads_the_auxiliary_checkout_from_workspace_root(self):
         marker = "- name: Bind C05 source commit and immutable training program"
