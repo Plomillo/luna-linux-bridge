@@ -13,7 +13,8 @@ from metagente_luna_s4.batch2 import (
     _PDF_ENCRYPTED_BOUNDARY_HEX,
     _PDF_ENCRYPTED_HEX,
 )
-from metagente_luna_s4.apk_batch import CASES as APK_CASES\nfrom metagente_luna_s4.batch2 import CASES as SECOND
+from metagente_luna_s4.apk_batch import CASES as APK_CASES
+from metagente_luna_s4.batch2 import CASES as SECOND
 from metagente_luna_s4.batch3 import CASES as THIRD
 from metagente_luna_s4.batch4 import CASES as FOURTH
 from metagente_luna_s4.batch5 import CASES as FIFTH
@@ -33,7 +34,8 @@ from metagente_luna_s4.d07_database_batch import CASES as SEVENTEENTH
 from metagente_luna_s4.d08_batch import CASES as D08_SECURITY
 from metagente_luna_s4.d09_ml_batch import CASES as D09_ML
 from metagente_luna_s4.d09_ml_batch import FIXTURES as D09_FIXTURES
-from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH\nfrom metagente_luna_s4.d11_orchestration_batch import CASES as D11_ORCHESTRATION
+from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
+from metagente_luna_s4.d11_orchestration_batch import CASES as D11_ORCHESTRATION
 from metagente_luna_s4.d11_orchestration_batch import CASES as EIGHTEENTH
 from metagente_luna_s4.runner import execute
 
