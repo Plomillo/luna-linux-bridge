@@ -9,8 +9,6 @@ from pydantic import BaseModel
 from metagente_luna_s3 import (
     archive_exec,
     archive_oracle,
-    apk_inventory_exec,
-    apk_inventory_oracle,
     batch3_exec,
     batch3_oracle,
     batch4_exec,
@@ -62,6 +60,8 @@ from metagente_luna_s3 import (
     zip_central_exec,
     zip_central_oracle,
 )
+from metagente_luna_s3.apk_inventory_exec import apk_inventory
+from metagente_luna_s3.apk_inventory_oracle import apk_inventory_oracle
 from metagente_luna_s3.independent_oracles import cidr_bounds_oracle
 from metagente_luna_s4 import c05_preflight, c05_preflight_oracle
 
@@ -966,6 +966,6 @@ _APK_INVENTORY_SCHEMA = {
     "additionalProperties": False,
 }
 REGISTRY["apk_inventory"] = _cap("apk_inventory", "apk_inventory_independent", _APK_INVENTORY_SCHEMA)
-EXECUTORS["apk_inventory"] = apk_inventory_exec.apk_inventory
-ORACLES["apk_inventory_independent"] = apk_inventory_oracle.apk_inventory_oracle
-ORACLES["apk_inventory"] = apk_inventory_oracle.apk_inventory_oracle
+EXECUTORS["apk_inventory"] = apk_inventory
+ORACLES["apk_inventory_independent"] = apk_inventory_oracle
+ORACLES["apk_inventory"] = apk_inventory_oracle
