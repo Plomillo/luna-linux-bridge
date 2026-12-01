@@ -900,6 +900,25 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     # NORMAL-case oracle verdict. FAIL means the executor ran and the normal
     # oracle rejected this control input; the observed control may still pass.
     control_completed = status in {"EXECUTED", "FAIL"}
+    if not control_completed or not isinstance(observed, dict):
+        return False
+    # Explicit D01 controls for JSON duplicate keys, canonical equality and
+    # XML expanded names. These predicates adjudicate the observed semantics,
+    # not the NORMAL oracle's verdict.
+    if expect == "unique-keys-not-flagged":
+        return observed.get("duplicate_detected") is False and observed.get("deterministic") is True and observed.get("policy") == "REJECT"
+    if expect == "identical-duplicate-key-detected":
+        return observed.get("duplicate_detected") is True and observed.get("deterministic") is True and observed.get("policy") == "REJECT"
+    if expect == "different-values-not-equal":
+        return observed.get("same") is False and observed.get("canonical") == '{"a":1}'
+    if expect == "empty-object-canonical-equality":
+        return observed.get("same") is True and observed.get("canonical") == "{}"
+    if expect == "different-namespace-uri-not-equal":
+        names = observed.get("expanded_names")
+        return observed.get("same_expanded_name") is False and names == ["{urn:x}x", "{urn:y}x"]
+    if expect == "single-expanded-name-boundary":
+        names = observed.get("expanded_names")
+        return observed.get("same_expanded_name") is True and names == ["{urn:x}x"]
     if expect.startswith("d09-"):
         parts = expect.split("-")
         if len(parts) != 3 or parts[1] not in {f"{number:04d}" for number in range(401, 411)} or parts[2] not in {"negative", "boundary"} or not control_completed or not isinstance(observed, dict):
