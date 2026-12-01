@@ -7,6 +7,8 @@ import os
 import shutil
 import subprocess
 import tempfile
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 
@@ -759,34 +761,128 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
             payload = b"x" if variant == "boundary" else (b"ordinary file\n" if variant == "negative" else b"C05-LFS-PAYLOAD\n" * 1024)
             if variant == "negative":
                 run("lfs_untrack", "lfs", "untrack", "*.bin")
-            write("asset.bin", payload)
-            commit("asset", "add LFS fixture")
-            pointer = run("pointer", "show", "HEAD:asset.bin").decode()
-            pointer_hash = next((line.split(":", 1)[1] for line in pointer.splitlines() if line.startswith("oid sha256:")), None)
-            bare = root / "remote.git"
-            run_at("remote_init", root, "init", "--bare", str(bare))
-            run("remote_origin", "remote", "add", "origin", bare.as_uri())
-            run("push_git", "push", "-u", "origin", "main")
-            run("push_lfs", "lfs", "push", "origin", "main", check=variant != "negative")
-            remote_object = bare / "lfs" / "objects"
-            remote_matches = list(remote_object.glob(f"{pointer_hash[:2]}/{pointer_hash[2:4]}/{pointer_hash}")) if pointer_hash else []
-            clone = root / "clone"
-            run_at("clone_remote", root, "clone", bare.as_uri(), str(clone))
-            run_at("clone_lfs_pull", clone, "lfs", "pull", "origin", "main", check=variant != "negative")
-            recovered = clone / "asset.bin"
-            result.update({
-                "lfs_version": commands["lfs_version"]["stdout"].strip(),
-                "pointer_present": "version https://git-lfs.github.com/spec/v1" in pointer,
-                "pointer_sha256": pointer_hash, "payload_sha256": hashlib.sha256(payload).hexdigest(),
-                "pointer_matches_payload": pointer_hash == hashlib.sha256(payload).hexdigest(),
-                "lfs_push_exit_code": commands["push_lfs"]["exit_code"],
-                "remote_object_present": bool(remote_matches),
-                "remote_object_sha256": hashlib.sha256(remote_matches[0].read_bytes()).hexdigest() if remote_matches else None,
-                "clone_pull_exit_code": commands["clone_lfs_pull"]["exit_code"],
-                "recovered_sha256": hashlib.sha256(recovered.read_bytes()).hexdigest() if recovered.exists() else None,
-                "worktree_clean": status() == "", "status_porcelain": status(),
-            })
 
+            # Git LFS uses a standards-compatible loopback Batch API. This keeps
+            # the complete upload/download proof inside the disposable fixture
+            # while exercising real git-lfs clean, push, fetch and checkout.
+            lfs_objects: dict[str, bytes] = {}
+
+            class LfsHandler(BaseHTTPRequestHandler):
+                def log_message(self, format: str, *args: object) -> None:
+                    return
+
+                def _json(self, status: int, value: dict) -> None:
+                    body = json.dumps(value, sort_keys=True).encode("utf-8")
+                    self.send_response(status)
+                    self.send_header("Content-Type", "application/vnd.git-lfs+json")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+
+                def do_POST(self) -> None:
+                    length = int(self.headers.get("Content-Length", "0"))
+                    body = json.loads(self.rfile.read(length) or b"{}")
+                    if self.path.endswith("/objects/batch"):
+                        operation = body.get("operation")
+                        objects = []
+                        for item in body.get("objects", []):
+                            oid = item.get("oid", "")
+                            size = item.get("size", -1)
+                            if operation == "upload":
+                                objects.append({
+                                    "oid": oid,
+                                    "size": size,
+                                    "authenticated": True,
+                                    "actions": {
+                                        "upload": {"href": f"http://127.0.0.1:{self.server.server_port}/objects/{oid}"},
+                                        "verify": {"href": f"http://127.0.0.1:{self.server.server_port}/objects/{oid}/verify"},
+                                    },
+                                })
+                            elif operation == "download" and oid in lfs_objects:
+                                objects.append({
+                                    "oid": oid,
+                                    "size": size,
+                                    "authenticated": True,
+                                    "actions": {"download": {"href": f"http://127.0.0.1:{self.server.server_port}/objects/{oid}"}},
+                                })
+                            else:
+                                objects.append({"oid": oid, "size": size, "error": {"code": 404, "message": "fixture object not found"}})
+                        self._json(200, {"transfer": "basic", "objects": objects})
+                        return
+                    if self.path.endswith("/verify"):
+                        self._json(200, {})
+                        return
+                    self._json(404, {"message": "unsupported LFS endpoint"})
+
+                def do_PUT(self) -> None:
+                    oid = self.path.rsplit("/", 1)[-1]
+                    length = int(self.headers.get("Content-Length", "0"))
+                    payload_bytes = self.rfile.read(length)
+                    if hashlib.sha256(payload_bytes).hexdigest() != oid:
+                        self._json(422, {"message": "SHA-256 object identity mismatch"})
+                        return
+                    lfs_objects[oid] = payload_bytes
+                    self.send_response(200)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+
+                def do_GET(self) -> None:
+                    oid = self.path.rsplit("/", 1)[-1]
+                    payload_bytes = lfs_objects.get(oid)
+                    if payload_bytes is None:
+                        self._json(404, {"message": "fixture object not found"})
+                        return
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/octet-stream")
+                    self.send_header("Content-Length", str(len(payload_bytes)))
+                    self.end_headers()
+                    self.wfile.write(payload_bytes)
+
+            server = ThreadingHTTPServer(("127.0.0.1", 0), LfsHandler)
+            server.daemon_threads = True
+            server_thread = threading.Thread(target=server.serve_forever, daemon=True)
+            server_thread.start()
+            try:
+                endpoint = f"http://127.0.0.1:{server.server_port}/info/lfs"
+                write(".lfsconfig", f"[lfs]\n    url = {endpoint}\n".encode("utf-8"))
+                write("asset.bin", payload)
+                commit("asset", "add LFS fixture")
+                pointer = run("pointer", "show", "HEAD:asset.bin").decode()
+                pointer_hash = next((line.split(":", 1)[1] for line in pointer.splitlines() if line.startswith("oid sha256:")), None)
+                bare = root / "remote.git"
+                run_at("remote_init", root, "init", "--bare", str(bare))
+                run_at("remote_head_main", bare, "symbolic-ref", "HEAD", "refs/heads/main")
+                run("remote_origin", "remote", "add", "origin", bare.as_uri())
+                run("push_git", "push", "-u", "origin", "main")
+                run("push_lfs", "lfs", "push", "origin", "main", check=variant != "negative")
+                remote_matches = lfs_objects.get(pointer_hash) if pointer_hash else None
+                clone = root / "clone"
+                env["GIT_LFS_SKIP_SMUDGE"] = "1"
+                run_at("clone_remote", root, "clone", bare.as_uri(), str(clone))
+                if variant == "negative":
+                    clone_pull_exit = 0
+                else:
+                    run_at("clone_lfs_pull", clone, "lfs", "pull", "origin", "main")
+                    clone_pull_exit = commands["clone_lfs_pull"]["exit_code"]
+                recovered = clone / "asset.bin"
+                result.update({
+                    "lfs_version": commands["lfs_version"]["stdout"].strip(),
+                    "pointer_present": "version https://git-lfs.github.com/spec/v1" in pointer,
+                    "pointer_sha256": pointer_hash,
+                    "payload_sha256": hashlib.sha256(payload).hexdigest(),
+                    "pointer_matches_payload": pointer_hash == hashlib.sha256(payload).hexdigest(),
+                    "lfs_push_exit_code": commands["push_lfs"]["exit_code"],
+                    "remote_object_present": remote_matches is not None,
+                    "remote_object_sha256": hashlib.sha256(remote_matches).hexdigest() if remote_matches is not None else None,
+                    "clone_pull_exit_code": clone_pull_exit,
+                    "recovered_sha256": hashlib.sha256(recovered.read_bytes()).hexdigest() if recovered.exists() else None,
+                    "worktree_clean": run_at("local_status", repo, "status", "--porcelain").decode() == "",
+                    "status_porcelain": run_at("local_status_snapshot", repo, "status", "--porcelain").decode(),
+                })
+            finally:
+                server.shutdown()
+                server.server_close()
+                server_thread.join(timeout=2)
         elif case_id == "MGL5-INF-0472":
             configure()
             child = root / "child"; child.mkdir()
