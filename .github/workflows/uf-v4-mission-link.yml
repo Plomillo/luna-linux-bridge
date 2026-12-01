@@ -9,6 +9,7 @@ on:
       - "!missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_*/**"
       - "!missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_*/**"
       - "!missions/training-alta-resolucion-20261123/s3/reports/V4_SOURCE_RECONCILIATION_*.json"
+      - "!missions/training-alta-resolucion-20261123/s3/reports/V4_PREREQUISITE_RECONCILIATION_*.json"
       - "!missions/training-alta-resolucion-20261123/s3/reports/V4_LINK_INDEPENDENT_VALIDATION_*.json"
   pull_request:
     branches: [main]
