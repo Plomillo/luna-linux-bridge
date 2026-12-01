@@ -1277,7 +1277,9 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         case_id = f"MGL5-INF-{parts[2]}"
         if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != parts[3]:
             return False
-        from metagente_luna_s3.d12_observability_runtime_oracle import observability_runtime_oracle
+        from metagente_luna_s3.d12_observability_runtime_oracle import (
+            observability_runtime_oracle,
+        )
         arguments = {"case_id": case_id, "variant": parts[3], "fixture": {"seed": int(parts[2])}}
         return observability_runtime_oracle(arguments, observed).get("ok") is True
 
