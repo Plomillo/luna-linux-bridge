@@ -28,8 +28,6 @@ from metagente_luna_s4.d07_database_batch import CASES as D07_CASES
 from metagente_luna_s4.d08_batch import CASES as D08_SECURITY
 from metagente_luna_s4.runner import execute
 
-
-
 CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + DNS_CASES + HTTP_CASES + D06_TLS + D07_CASES + D08_SECURITY
 
 D08_CONTROL_SOURCE_INDEX = {
