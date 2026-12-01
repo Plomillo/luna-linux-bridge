@@ -96,8 +96,8 @@ def _independent_apk_signature_control_status(observed: dict) -> str | None:
             envelope = json.loads(zf.read(sig_name).decode("utf-8"))
             sig = bytes.fromhex(envelope.get("signature_hex", ""))
             unsigned_records = sorted((record for record in records if record.filename != sig_name), key=lambda record: record.filename)
-            signed_data = b"APKTESTSIG1\\n" + b"".join(
-                record.filename.encode("utf-8") + b"\\0" + zf.read(record) + b"\\n"
+            signed_data = b"APKTESTSIG1\n" + b"".join(
+                record.filename.encode("utf-8") + b"\0" + zf.read(record) + b"\n"
                 for record in unsigned_records
             )
             test_key = bytes.fromhex("c05a11f066d20b7e4a9308b5d3f0e2a1")
@@ -984,9 +984,9 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     if expect == "zip-central-local-empty-member-matches":
         return completed and observed.get("mismatch_detected") is False and observed.get("local_names") == observed.get("central_names") == ["empty"] and observed.get("extraction_performed") is False
     if expect == "apk-signature-invalid-detected":
-        return completed and observed.get("signature_present") is True and observed.get("signature_valid") is False and observed.get("status") == "INVALID"
+        return completed and _independent_apk_signature_control_status(observed) == "INVALID"
     if expect == "apk-signature-absence-detected":
-        return completed and observed.get("signature_present") is False and observed.get("signature_valid") is False and observed.get("status") == "ABSENT"
+        return completed and _independent_apk_signature_control_status(observed) == "ABSENT"
     if expect == "apk-dex-missing-reported":
         return completed and observed.get("missing") == ["classes.dex"] and observed.get("present") == {"manifest": True, "resources": True, "dex": False}
     if expect == "apk-empty-members-listed":
