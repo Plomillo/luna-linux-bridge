@@ -92,6 +92,15 @@ class C05SeedWorkflowRecoveryContractTests(unittest.TestCase):
             recovery.index("python - <<'PY'"),
         )
 
+    def test_training_program_binding_hashes_source_in_python_without_unexported_github_env_dependency(self):
+        marker = "- name: Bind C05 source commit and immutable training program"
+        binding = self.workflow.split(marker, 1)[1].split(
+            "\\n      - name:", 1
+        )[0]
+        self.assertIn("hashlib.sha256(program_path.read_bytes()).hexdigest()", binding)
+        self.assertIn('os.environ["PROGRAM_SHA256_EXPECTED"]', binding)
+        self.assertNotIn('os.environ["C05_SOURCE_PROGRAM_SHA256"]', binding)
+
     def test_training_program_binding_reads_the_auxiliary_checkout_from_workspace_root(self):
         marker = "- name: Bind C05 source commit and immutable training program"
         self.assertIn(marker, self.workflow)
