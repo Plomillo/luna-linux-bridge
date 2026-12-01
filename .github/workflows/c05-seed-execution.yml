@@ -104,6 +104,52 @@ jobs:
               stream.write(f"import_mode={env['RESUME_IMPORT_MODE']}\n")
           print(json.dumps({"resume_import_mode":env["RESUME_IMPORT_MODE"],"resume_run_id":env["RESUME_RUN_ID"],"artifact_id":env["RESUME_ARTIFACT_ID"]},sort_keys=True))
           PY
+      - name: Reconcile interrupted C05 execution lease before resuming
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONPATH: ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
+        run: |
+          set -Eeuo pipefail
+          python - <<'PY'
+          import json,re,subprocess
+          from pathlib import Path
+          from mission_controller import MissionController
+          root=Path("../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")
+          controller=MissionController(root)
+          state=controller.status()
+          condition=state["conditions"]["C05"]
+          task=condition["tasks"].get("execute-condition")
+          if condition["status"]!="IN_PROGRESS" or not task or task["status"]!="RUNNING":
+              print("C05_EXECUTION_LEASE_RECONCILIATION=NOT_REQUIRED")
+              raise SystemExit(0)
+          evidence=str(task.get("evidence") or "")
+          match=re.search(r"(?:active-run:)([0-9]+)",evidence)
+          if not match:
+              raise SystemExit("C05_STALE_RUNNING_STATE_WITHOUT_RUN_ID")
+          previous_run_id=match.group(1)
+          response=subprocess.run(
+              ["gh","api",f"repos/{__import__('os').environ['GITHUB_REPOSITORY']}/actions/runs/{previous_run_id}"],
+              check=True,capture_output=True,text=True)
+          run=json.loads(response.stdout)
+          if run.get("status")!="completed":
+              raise SystemExit("C05_PREVIOUS_WORKER_NOT_TERMINAL: "+str(run.get("status")))
+          recovery_evidence=f"github-actions-reconciliation:no-active-run:{previous_run_id}:{run.get('html_url','')}:conclusion:{run.get('conclusion','unknown')}"
+          controller.reconcile_task_status("C05","execute-condition","PENDING",recovery_evidence)
+          print("C05_EXECUTION_LEASE_RECOVERED="+recovery_evidence)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(uf): reconcile interrupted C05 execution lease"
+            for attempt in 1 2 3 4 5; do
+              git fetch origin "$BRANCH"
+              if ! git rebase "origin/$BRANCH"; then git rebase --abort || true; exit 1; fi
+              if git push origin "HEAD:$BRANCH"; then exit 0; fi
+            done
+            exit 1
+          fi
+
       - name: Verify and download prior C05 artifact by exact run/name/digest
         env:
           GH_TOKEN: ${{ github.token }}
