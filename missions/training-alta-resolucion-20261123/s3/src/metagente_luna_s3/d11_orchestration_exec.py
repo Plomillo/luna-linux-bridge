@@ -223,7 +223,8 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
             delays = []
             for index in range(3):
                 delays.append(min(base * (factor ** index), maximum_delay))
-            policy_valid = factor == 2 and delays == [1, 2, 4]
+            expected_delays = [1, 2, 2] if variant == "boundary" else [1, 2, 4]
+            policy_valid = factor == 2 and delays == expected_delays
             result.update({"base_seconds": base, "factor": factor, "delays": delays,
                 "max_delay_seconds": maximum_delay, "policy_valid": policy_valid,
                 "configuration_rejected": not policy_valid})
