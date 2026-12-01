@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import copy
-import json
 
 from metagente_luna_s3.d12_deep_observability_exec import d12_deep_observability_probe
-from metagente_luna_s3.d12_deep_observability_oracle import d12_deep_observability_oracle
+from metagente_luna_s3.d12_deep_observability_oracle import (
+    d12_deep_observability_oracle,
+)
 from metagente_luna_s4.controls import CONTROLS, _build, accepts
 from metagente_luna_s4.d12_deep_observability_batch import CASES
 from metagente_luna_s4.independent_validator import (
