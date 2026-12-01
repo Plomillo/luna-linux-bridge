@@ -116,7 +116,7 @@ def d12_deep_observability_oracle(arguments: dict, observed: dict) -> dict:
             and (("MITIGATION_APPLIED" not in events and not actions and artifact.get("cause_claimed_confirmed") is True)
                  if incomplete
                  else ("MITIGATION_APPLIED" in events and len(actions) >= 2 and artifact.get("cause_claimed_confirmed") is False and artifact.get("cause_status") == "UNKNOWN"))
-            and artifact.get("action_ids_unique") is (not incomplete)
+            and artifact.get("action_ids_unique") is True
         )
     elif number == 597:
         canary_total = artifact.get("canary_requests")
