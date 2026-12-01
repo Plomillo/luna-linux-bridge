@@ -42,3 +42,24 @@
 ### Next action
 
 Review latest CI logs and candidate test results. If tests fail, fix and rerun. Then materialize source-grounded plans and real negative/boundary controls for the next security-relevant case (INF-0066 APK signature verification) or next D10 source case. Do not integrate the D12 simulation batch as executable coverage until its capabilities, controls, source bindings, and actual target operations are implemented and independently validated.
+
+## Entry 2026-12-01T13:00:08-03:00
+
+- Latest candidate commit inspected: `e6b00ac28c7afd0b5235750d41def4ab6797ee95`; main remains `871963958bdbac915650b5629bc7f1c5b7a04d37`. The requested PR #199 remains merged/closed; work branch remains the existing non-PR branch.
+- CI failure `46684521159` identified `F821 by_id` in the coverage regression test; fixed in `e5b3bfc17e46ce602ae0da8f52d18450d32b2191`.
+- CI failure `46685486969` identified missing `hashlib/json` imports and a missing final oracle return (F841) in D12; fixed in `e6b00ac28c7afd0b5235750d41def4ab6797ee95`. The INF-0600 oracle also had an incorrect negative expectation (3 instead of 2 faults); fixed independently.
+- Latest validation run `46685853233` is in progress on the fixed oracle commit; no final conclusion yet.
+- Forensic false-positive review: INF-0065 uses an APK-like synthetic ZIP and checks only member names. INF-0066 signs a custom `META-INF/LUNA.TESTSIG` envelope with HMAC-SHA256; the implementation explicitly states it is **not** Android APK signature schemes v1/v2/v3/v4. Neither fixture satisfies the source operation as a real APK test.
+- Removed INF-0065 and INF-0066 from source plan compilation, controls, and registry capability exposure. Their low-level ZIP/HMAC helper tests remain, clearly scoped as helpers, not case execution. This deliberately reduces readiness by two rather than falsely counting them.
+- After duplicate INF-0503 removal and blocking synthetic APK cases, expected inventory is 499 ready / 501 blocked / 0 duplicate normal specs, pending artifact confirmation. D12 INF-0551..0600 remains unmaterialized and blocked.
+- AOSP reference for authentic APK-signature fixtures: `platform/tools/apksig` tests use signed APK fixtures; CTS `pkgsigverify` test APKs are generated with `apksigner`. See https://android.googlesource.com/platform/tools/apksig/+/refs/heads/main/src/test/java/com/android/apksig/ApkVerifierTest.java and https://android.googlesource.com/platform/cts/+/refs/heads/main/hostsidetests/appsecurity/res/pkgsigverify/README.md. No binary fixture has been imported or claimed verified in this run.
+- Hosted restricted execution remains blocked operationally: its workflow is `workflow_dispatch` only; the available GitHub connector has no workflow-dispatch action. No new restricted population run or per-case evidence is claimed. Local clone also failed DNS.
+
+### New corrective commits
+
+8. `14c7c59845b4b3346fccad19d5b0ebe2766714ef` — block synthetic APK inventory/HMAC cases from C05 coverage, remove registry/control exposure, and assert blockers.
+9. `e6b00ac28c7afd0b5235750d41def4ab6797ee95` — restore D12 oracle imports/return and correct negative INF-0600 expected SLO observations.
+
+### Next authorized work
+
+Wait for run `46685853233` and inspect logs/artifacts. Repair any failures. Then materialize INF-0065/0066 only with authentic upstream APK fixture bytes, pinned source commit, exact SHA-256, and verifier that checks actual Android APK signing (not HMAC). Do not promote D12 simulations or count NOT_RUN as execution.
