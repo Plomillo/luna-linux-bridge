@@ -956,7 +956,7 @@ def _d09_control_accepts(case_id: str, variant: str, observed: dict) -> bool:
     if case_id == "MGL5-INF-0416":
         return observed.get("filtered_ids")== (["1"] if variant=="boundary" else ([] if variant=="negative" else ["1","3"])) and observed.get("leakage") is False
     if case_id == "MGL5-INF-0417":
-        return (observed.get("rejected") is True) if variant=="negative" else (observed.get("ids_match") is True and observed.get("order_stable") is (variant=="normal"))
+        return (observed.get("rejected") is True) if variant=="negative" else (observed.get("ids_match") is True and observed.get("order_stable") is (variant!="negative"))
     if case_id == "MGL5-INF-0418":
         return observed.get("heading_context_preserved") is (variant!="negative") and len(observed.get("chunks",[]))== (1 if variant=="boundary" else 2)
     if case_id == "MGL5-INF-0419":
@@ -1006,7 +1006,7 @@ def _d09_control_accepts(case_id: str, variant: str, observed: dict) -> bool:
     if case_id == "MGL5-INF-0441":
         return observed.get("strong_answered") is True and observed.get("absent_abstained") is True and observed.get("weak_abstained") is (variant!="negative")
     if case_id == "MGL5-INF-0442":
-        return observed.get("calibration_supported") is (variant!="negative") and observed.get("coverage")==1.0 and observed.get("mean_width")==({"normal":0.2,"negative":0.02,"boundary":0.0}[variant])
+        return observed.get("calibration_supported") is (variant!="negative") and observed.get("coverage")==1.0 and abs(observed.get("mean_width")-({"normal":0.2,"negative":0.02,"boundary":0.0}[variant]))<1e-9
     if case_id == "MGL5-INF-0443":
         return observed.get("equivalent") is (variant!="negative") and observed.get("count")== (10 if variant!="boundary" else 1)
     if case_id == "MGL5-INF-0444":

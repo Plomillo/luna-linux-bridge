@@ -262,7 +262,7 @@ def d09_ml_probe(case_id: str, variant: str, fixture: dict) -> dict:
         return {"case_id":case_id,"variant":variant,"rejected":False,"retrieved_id":selected["id"] if selected else None,"answer_supported":supported,"citation":{"document_id":selected["id"],"page":selected["page"],"section":selected["section"]} if selected else None,"abstained":not supported}
     if case_id == "MGL5-INF-0421":
         docs,query=fixture["documents"],fixture["query"]
-        found=any(set(query.split())&set(doc["text"].split()) for doc in docs)
+        query_terms=set(query.lower().split()); found=any(query_terms <= set(doc["text"].lower().split()) for doc in docs)
         abstain=fixture.get("abstain",False)
         return {"case_id":case_id,"variant":variant,"rejected":False,"evidence_found":found,"abstained":abstain,"response":fixture.get("response") if not abstain else None,"unsupported_claim":not abstain and not found}
     if case_id == "MGL5-INF-0422":
@@ -301,8 +301,8 @@ def d09_ml_probe(case_id: str, variant: str, fixture: dict) -> dict:
         nodes,edges=fixture["nodes"],fixture["edges"];valid=all(len(edge)==3 and edge[0] in nodes and edge[2] in nodes and all(isinstance(x,str) and x for x in edge) for edge in edges)
         return {"case_id":case_id,"variant":variant,"rejected":not valid,"node_count":len(nodes),"edges":edges,"edge_count":len(edges),"valid_graph":valid}
     if case_id == "MGL5-INF-0429":
-        triples=fixture["triples"];valid=all(len(t)==3 and all(isinstance(x,str) and x for x in t) for t in triples)
-        return {"case_id":case_id,"variant":variant,"rejected":not valid,"triples":triples,"triple_count":len(triples)}
+        triples=fixture["triples"];valid_rows=[t for t in triples if isinstance(t,(list,tuple)) and len(t)==3 and all(isinstance(x,str) and x.strip() for x in t)];valid=len(valid_rows)==len(triples)
+        return {"case_id":case_id,"variant":variant,"rejected":not valid,"triples":triples,"triple_count":len(valid_rows),"input_triple_count":len(triples)}
     if case_id == "MGL5-INF-0430":
         prefixes=fixture["prefixes"]
         def expand(value):
@@ -389,11 +389,11 @@ def d09_ml_probe(case_id: str, variant: str, fixture: dict) -> dict:
         return {"case_id":case_id,"variant":variant,"rejected":False,"overlap":sorted(overlap),"contamination_detected":contaminated,"evaluation_valid":not contaminated}
     if case_id == "MGL5-INF-0448":
         first,second=fixture["windows"];shift=abs(second["mean"]-first["mean"]);drop=first["metric"]-second["metric"]
-        return {"case_id":case_id,"variant":variant,"rejected":False,"mean_shift":shift,"metric_drop":drop,"distribution_shift":shift>=fixture["mean_shift_threshold"],"performance_degradation":drop>=fixture["metric_drop_threshold"]}
+        return {"case_id":case_id,"variant":variant,"rejected":False,"mean_shift":shift,"metric_drop":drop,"distribution_shift":shift+1e-12>=fixture["mean_shift_threshold"],"performance_degradation":drop+1e-12>=fixture["metric_drop_threshold"]}
     if case_id == "MGL5-INF-0449":
         ratings=fixture["ratings"];agree=ratings[0]["score"]==ratings[1]["score"]
         return {"case_id":case_id,"variant":variant,"rejected":False,"agreement":agree,"disagreement":not agree,"judge_count":len(ratings),"automated_truth":fixture["automated_truth"],"human_review_required":not agree}
     if case_id == "MGL5-INF-0450":
-        stages,logs=fixture["stages"],fixture["logs"];complete=stages==logs
-        return {"case_id":case_id,"variant":variant,"rejected":False,"stage_order_valid":logs==stages[:len(logs)],"all_stages_logged":complete,"provenance_complete":fixture["provenance_complete"],"metrics_complete":fixture["metrics_complete"],"pipeline_valid":complete and fixture["provenance_complete"] and fixture["metrics_complete"]}
+        stages,logs=fixture["stages"],fixture["logs"];complete=stages==logs;positions=[stages.index(item) for item in logs if item in stages];ordered=len(positions)==len(logs) and positions==sorted(positions) and len(set(positions))==len(positions)
+        return {"case_id":case_id,"variant":variant,"rejected":False,"stage_order_valid":ordered,"all_stages_logged":complete,"provenance_complete":fixture["provenance_complete"],"metrics_complete":fixture["metrics_complete"],"pipeline_valid":complete and ordered and fixture["provenance_complete"] and fixture["metrics_complete"]}
     raise KeyError(case_id)

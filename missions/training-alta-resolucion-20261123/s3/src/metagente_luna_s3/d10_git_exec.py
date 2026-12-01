@@ -568,7 +568,7 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 commit(f"bisect_{index}", f"bisect state {index}")
                 commits.append(head())
             if variant == "negative":
-                run("bisect_start", "bisect", "start", "not-a-commit", commits[1], check=False)
+                run("bisect_start", "bisect", "start", "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef", commits[1], check=False)
                 bisect_run_exit = None
                 bisect_head = None
                 bisect_log = ""

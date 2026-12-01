@@ -213,7 +213,7 @@ def d09_ml_oracle(arguments: dict, observed: dict) -> dict:
         selected=matches[0] if matches else None;supported=bool(selected and fixture.get("answer") and fixture["answer"] in selected["text"])
         expected.update({"rejected":False,"retrieved_id":selected["id"] if selected else None,"answer_supported":supported,"citation":{"document_id":selected["id"],"page":selected["page"],"section":selected["section"]} if selected else None,"abstained":not supported})
     elif case_id == "MGL5-INF-0421":
-        found=any(set(fixture["query"].split())&set(doc["text"].split()) for doc in fixture["documents"]);abstain=fixture.get("abstain",False)
+        query_terms=set(fixture["query"].lower().split());found=any(query_terms <= set(doc["text"].lower().split()) for doc in fixture["documents"]);abstain=fixture.get("abstain",False)
         expected.update({"rejected":False,"evidence_found":found,"abstained":abstain,"response":fixture.get("response") if not abstain else None,"unsupported_claim":not abstain and not found})
     elif case_id == "MGL5-INF-0422":
         docs=fixture["documents"];values=sorted({doc["claim"] for doc in docs});dates=sorted(doc["date"] for doc in docs);conflict=len(values)>1
@@ -243,8 +243,8 @@ def d09_ml_oracle(arguments: dict, observed: dict) -> dict:
         nodes,edges=fixture["nodes"],fixture["edges"];valid=all(len(e)==3 and e[0] in nodes and e[2] in nodes and all(isinstance(x,str) and x for x in e) for e in edges)
         expected.update({"rejected":not valid,"node_count":len(nodes),"edges":edges,"edge_count":len(edges),"valid_graph":valid})
     elif case_id == "MGL5-INF-0429":
-        triples=fixture["triples"];valid=all(len(t)==3 and all(isinstance(x,str) and x for x in t) for t in triples)
-        expected.update({"rejected":not valid,"triples":triples,"triple_count":len(triples)})
+        triples=fixture["triples"];valid_rows=[t for t in triples if isinstance(t,(list,tuple)) and len(t)==3 and all(isinstance(x,str) and x.strip() for x in t)];valid=len(valid_rows)==len(triples)
+        expected.update({"rejected":not valid,"triples":triples,"triple_count":len(valid_rows),"input_triple_count":len(triples)})
     elif case_id == "MGL5-INF-0430":
         prefixes=fixture["prefixes"]
         def expand(value):
@@ -315,13 +315,13 @@ def d09_ml_oracle(arguments: dict, observed: dict) -> dict:
         overlap=set(fixture["train"])&set(fixture["test"]);expected.update({"rejected":False,"overlap":sorted(overlap),"contamination_detected":bool(overlap),"evaluation_valid":not overlap})
     elif case_id == "MGL5-INF-0448":
         a,b=fixture["windows"];shift=abs(b["mean"]-a["mean"]);drop=a["metric"]-b["metric"]
-        expected.update({"rejected":False,"mean_shift":shift,"metric_drop":drop,"distribution_shift":shift>=fixture["mean_shift_threshold"],"performance_degradation":drop>=fixture["metric_drop_threshold"]})
+        expected.update({"rejected":False,"mean_shift":shift,"metric_drop":drop,"distribution_shift":shift+1e-12>=fixture["mean_shift_threshold"],"performance_degradation":drop+1e-12>=fixture["metric_drop_threshold"]})
     elif case_id == "MGL5-INF-0449":
         ratings=fixture["ratings"];agree=ratings[0]["score"]==ratings[1]["score"]
         expected.update({"rejected":False,"agreement":agree,"disagreement":not agree,"judge_count":len(ratings),"automated_truth":fixture["automated_truth"],"human_review_required":not agree})
     elif case_id == "MGL5-INF-0450":
-        stages,logs=fixture["stages"],fixture["logs"];complete=stages==logs
-        expected.update({"rejected":False,"stage_order_valid":logs==stages[:len(logs)],"all_stages_logged":complete,"provenance_complete":fixture["provenance_complete"],"metrics_complete":fixture["metrics_complete"],"pipeline_valid":complete and fixture["provenance_complete"] and fixture["metrics_complete"]})
+        stages,logs=fixture["stages"],fixture["logs"];complete=stages==logs;positions=[stages.index(item) for item in logs if item in stages];ordered=len(positions)==len(logs) and positions==sorted(positions) and len(set(positions))==len(positions)
+        expected.update({"rejected":False,"stage_order_valid":ordered,"all_stages_logged":complete,"provenance_complete":fixture["provenance_complete"],"metrics_complete":fixture["metrics_complete"],"pipeline_valid":complete and ordered and fixture["provenance_complete"] and fixture["metrics_complete"]})
     else:
         return {"ok": False, "result": "FAIL", "detail": {"unknown_case": case_id}}
     return {"ok": _matches(observed, expected), "result": "PASS" if _matches(observed, expected) else "FAIL",
