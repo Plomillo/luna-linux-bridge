@@ -47,7 +47,7 @@ jobs:
         id: packets
         run: |
           set -Eeuo pipefail
-          OUT="missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_${GITHUB_RUN_ID}"
+          OUT="missions/training-alta-resolucion-20261123/s3/reports/V4_CONDITION_PACKETS_${GITHUB_RUN_ID}_A${GITHUB_RUN_ATTEMPT}"
           python UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/compile_v4_condition_packets.py \
             --plan missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md \
             --output-dir "$OUT"
@@ -56,7 +56,7 @@ jobs:
       - name: Execute 22 anticipatory preparation DAGs through UF M03
         run: |
           set -Eeuo pipefail
-          OUT="missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_${GITHUB_RUN_ID}"
+          OUT="missions/training-alta-resolucion-20261123/s3/reports/V4_PREPARATION_DAGS_${GITHUB_RUN_ID}_A${GITHUB_RUN_ATTEMPT}"
           PLAN_SHA="$(python -c 'import json,os; print(json.load(open(os.environ["PACKET_MANIFEST"]))["plan_sha256"])')"
           python UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/execute_v4_preparation_dags.py \
             --packet-dir "$PACKET_DIR" \
@@ -66,7 +66,7 @@ jobs:
       - name: Read and hash normative sources and the complete tracked training corpus
         run: |
           set -Eeuo pipefail
-          SOURCE_REPORT="missions/training-alta-resolucion-20261123/s3/reports/V4_SOURCE_RECONCILIATION_${GITHUB_RUN_ID}.json"
+          SOURCE_REPORT="missions/training-alta-resolucion-20261123/s3/reports/V4_SOURCE_RECONCILIATION_${GITHUB_RUN_ID}_A${GITHUB_RUN_ATTEMPT}.json"
           python UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/reconcile_v4_sources.py --output "$SOURCE_REPORT"
           echo "SOURCE_REPORT=$SOURCE_REPORT" >> "$GITHUB_ENV"
       - name: Fetch authoritative prerequisite refs and reconcile C01-C04 checkpoints
@@ -80,7 +80,7 @@ jobs:
             +refs/heads/automation/mtls-evidence-gate-20261013:refs/remotes/origin/automation/mtls-evidence-gate-20261013 \
             +refs/heads/work/luna-v3-reconstruction-20261119:refs/remotes/origin/work/luna-v3-reconstruction-20261119 \
             +refs/heads/work/luna-v3-phase0-reference-freeze-20261119:refs/remotes/origin/work/luna-v3-phase0-reference-freeze-20261119
-          REPORT="missions/training-alta-resolucion-20261123/s3/reports/V4_PREREQUISITE_RECONCILIATION_${GITHUB_RUN_ID}.json"
+          REPORT="missions/training-alta-resolucion-20261123/s3/reports/V4_PREREQUISITE_RECONCILIATION_${GITHUB_RUN_ID}_A${GITHUB_RUN_ATTEMPT}.json"
           python UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/reconcile_v4_prerequisites.py --output "$REPORT"
           echo "PREREQUISITE_REPORT=$REPORT" >> "$GITHUB_ENV"
       - name: Bootstrap append-only C05-C26 mission queue
@@ -210,7 +210,7 @@ jobs:
       - name: Independently verify V4 binding, packet hashes, journal and gates
         run: |
           set -Eeuo pipefail
-          VALIDATION_REPORT="missions/training-alta-resolucion-20261123/s3/reports/V4_LINK_INDEPENDENT_VALIDATION_${GITHUB_RUN_ID}.json"
+          VALIDATION_REPORT="missions/training-alta-resolucion-20261123/s3/reports/V4_LINK_INDEPENDENT_VALIDATION_${GITHUB_RUN_ID}_A${GITHUB_RUN_ATTEMPT}.json"
           python UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/independent_validate_v4_link.py \
             --state-dir UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4 \
             --packet-dir "$PACKET_DIR" \
