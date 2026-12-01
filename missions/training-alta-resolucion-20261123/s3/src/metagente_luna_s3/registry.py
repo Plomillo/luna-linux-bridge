@@ -148,7 +148,28 @@ REGISTRY: dict[str, Capability] = {
     "acf_lag0": _cap("acf_lag0", "lag_identity", {"type": "object", "required": ["values"], "properties": {"values": {"type": "array"}}, "additionalProperties": False}),
     "linear_integral": _cap("linear_integral", "half", {"type": "object", "required": ["panels"], "properties": {"panels": {"type": "integer", "minimum": 1}}, "additionalProperties": False}),
     "square_integral": _cap("square_integral", "one_third", {"type": "object", "required": ["panels"], "properties": {"panels": {"type": "integer", "minimum": 1}}, "additionalProperties": False}),
-    "cosine_set": _cap("cosine_set", "axis_cosines", {"type": "object", "required": ["pairs"], "properties": {"pairs": {"type": "array"}}, "additionalProperties": False}),
+    "cosine_set": _cap("cosine_set", "axis_cosines", {
+        "type": "object",
+        "required": ["pairs"],
+        "properties": {
+            "pairs": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {"type": "number"},
+                    },
+                },
+            },
+        },
+        "additionalProperties": False,
+    }),
     "confined": _cap("confined", "escapes", {"type": "object", "required": ["requested"], "properties": {"requested": {"type": "string"}}, "additionalProperties": False}),
     "request_log": _cap("request_log", "request_counts", {"type": "object", "required": ["successes", "failures"], "properties": {"successes": {"type": "integer"}, "failures": {"type": "integer"}}, "additionalProperties": False}),
     "stable_ages": _cap("stable_ages", "stable_age_records", {
