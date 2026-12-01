@@ -947,7 +947,7 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 "refs_equal": sorted(source_refs) == sorted(mirror_refs),
                 "mirror_mode": mirror_mode, "source_object_count": len(source_objects),
                 "mirror_object_count": len(mirror_objects),
-                "object_ids_equal": set(item.split()[0] for item in source_objects) == set(item.split()[0] for item in mirror_objects),
+                "object_ids_equal": {item.split()[0] for item in source_objects} == {item.split()[0] for item in mirror_objects},
                 "mirror_bare": run_at("mirror_bare", mirror, "rev-parse", "--is-bare-repository").decode().strip() == "true",
                 "worktree_clean": status() == "", "status_porcelain": status(),
             })
