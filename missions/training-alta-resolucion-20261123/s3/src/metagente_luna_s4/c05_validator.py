@@ -7,8 +7,11 @@ bytes. Inline self-hashed payloads are deliberately not accepted.
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
+import os
 import re
+import sys
 from pathlib import Path
 
 EXPECTED = [f"MGL5-INF-{number:04d}" for number in range(1, 1001)]
@@ -380,6 +383,7 @@ def _validate_row(row: dict, evidence_root: Path | None) -> list[str]:
     # Never trust a caller-supplied "independent PASS" object. Re-run the
     # separate automated verifier at the gate and compare its complete result.
     try:
+        _load_source_validation_modules()
         from metagente_luna_s4.independent_validator import independently_validate_case
 
         recomputed = independently_validate_case(row, evidence_root)
@@ -414,6 +418,29 @@ def _functional_population_passes(rows: list[dict]) -> bool:
             for row in rows
         )
     )
+
+
+def _load_source_validation_modules() -> None:
+    """Use the exact C05 checkout for producer/oracle adjudication."""
+    source_root_value = os.environ.get("C05_SOURCE_PYTHONPATH")
+    if not source_root_value:
+        return
+    source_root = Path(source_root_value).resolve()
+    if str(source_root) not in sys.path:
+        sys.path.insert(0, str(source_root))
+    for module_name in (
+        "metagente_luna_s4.controls",
+        "metagente_luna_s4.independent_validator",
+    ):
+        module_path = source_root.joinpath(*module_name.split(".")).with_suffix(".py")
+        if not module_path.is_file():
+            raise FileNotFoundError(f"source validation module missing: {module_path}")
+        spec = importlib.util.spec_from_file_location(module_name, module_path)
+        if spec is None or spec.loader is None:
+            raise ImportError(f"cannot load source validation module: {module_name}")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[module_name] = module
+        spec.loader.exec_module(module)
 
 
 def validate(rows: list[dict], evidence_root: str | Path | None = None) -> dict:
