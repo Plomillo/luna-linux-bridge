@@ -85,6 +85,12 @@ class C05SeedWorkflowRecoveryContractTests(unittest.TestCase):
             "C05_RECOVERY_DEFERRED_NO_CHECKED_OUT_MISSION_STATE",
             recovery,
         )
+        missing_state_guard = 'if [[ ! -f "$MISSION_STATE_ROOT/mission-events.jsonl" ]]; then'
+        self.assertIn(missing_state_guard, recovery)
+        self.assertLess(
+            recovery.index(missing_state_guard),
+            recovery.index("python - <<'PY'"),
+        )
 
     def test_training_program_binding_reads_the_auxiliary_checkout_from_workspace_root(self):
         marker = "- name: Bind C05 source commit and immutable training program"
