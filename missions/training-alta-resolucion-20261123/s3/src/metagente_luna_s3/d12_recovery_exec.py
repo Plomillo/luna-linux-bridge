@@ -91,7 +91,7 @@ def _sqlite_recovery(root: Path, allowed_loss: int) -> dict:
         for sequence in range(1, 11):
             primary.execute("INSERT INTO writes(sequence, payload) VALUES (?, ?)", (sequence, f"confirmed-{sequence}"))
             primary.commit()
-            if sequence % 2 == 0:
+            if sequence % 2 == 0 and sequence < 10:
                 primary.backup(replica)
                 last_replicated = sequence
         primary.close()
