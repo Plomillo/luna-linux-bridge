@@ -127,13 +127,61 @@ def main():
     ap.add_argument("--training-corpus",default=str(UF_ROOT/"runtime"/"m01_training_corpus.json"))
     args=ap.parse_args()
     root=Path(args.artifact_root); source=Path(args.source); output=Path(args.output); summary_path=Path(args.summary)
-    if output.exists() or summary_path.exists(): raise FileExistsError("Append-only output exists; refusing overwrite")
     source_hash=sha(source.read_bytes())
     backlog_path=find_file(root,"C05_SOURCE_PLAN_BACKLOG.jsonl")
     coverage_path=find_file(root,"C05_COVERAGE_MATRIX.jsonl")
     backlog=read_jsonl(backlog_path); coverage=read_jsonl(coverage_path)
     by_id,compiled_ids,pending_ids=partition_source_population(backlog,coverage)
     rows=[by_id[x] for x in sorted(pending_ids)]
+
+    # Idempotent recovery: verify an existing append-only output; never overwrite it.
+    if output.exists() or summary_path.exists():
+        if not output.is_file() or not summary_path.is_file():
+            raise FileExistsError("Append-only recovery requires both candidate JSONL and summary")
+        existing_summary=json.loads(summary_path.read_text(encoding="utf-8"))
+        existing_rows=read_jsonl(output)
+        existing_ids=[get_id(item) for item in existing_rows]
+        if len(existing_rows)!=len(pending_ids) or None in existing_ids or len(set(existing_ids))!=len(existing_ids) or set(existing_ids)!=set(pending_ids):
+            raise ValueError("APPEND_ONLY_EXISTING_CANDIDATES_POPULATION_MISMATCH")
+        if sha(output.read_bytes())!=existing_summary.get("candidate_jsonl_sha256"):
+            raise ValueError("APPEND_ONLY_EXISTING_CANDIDATE_SHA256_MISMATCH")
+        expected_summary={
+            "source_c05_run_id":args.source_run_id,
+            "source_c05_run_conclusion":args.source_run_conclusion,
+            "source_c05_head_sha":args.source_head_sha,
+            "source_c05_branch":args.source_branch,
+            "source_c05_backlog_artifact_id":args.backlog_artifact_id,
+            "source_c05_coverage_artifact_id":args.coverage_artifact_id,
+            "source_c05_backlog_artifact_name":args.backlog_artifact_name,
+            "source_c05_coverage_artifact_name":args.coverage_artifact_name,
+            "source_file_sha256":source_hash,
+            "source_case_count":len(backlog),
+            "coverage_ready_count":len(compiled_ids),
+            "pending_source_case_count":len(pending_ids),
+            "candidate_count":len(pending_ids),
+            "certification_status":"NOT_CERTIFIED",
+            "terminal_state":"DRAFTS_MATERIALIZED_PENDING_SPECIALIZED_EXECUTORS_CONTROLS_AND_C05_COMPILATION"
+        }
+        mismatches=[key for key,value in expected_summary.items() if existing_summary.get(key)!=value]
+        if mismatches: raise ValueError("APPEND_ONLY_EXISTING_SUMMARY_MISMATCH:"+",".join(mismatches))
+        row_counts=Counter(); row_families=Counter()
+        for item in existing_rows:
+            declared=item.get("candidate_sha256")
+            payload=dict(item); payload.pop("candidate_sha256",None)
+            if not isinstance(declared,str) or sha(canonical(payload).encode("utf-8"))!=declared:
+                raise ValueError("APPEND_ONLY_EXISTING_CANDIDATE_RECORD_HASH_MISMATCH:"+str(get_id(item)))
+            if item.get("execution_authorized") is not False or item.get("certification_status")!="NOT_CERTIFIED" or item.get("c05_compilation_status")!="NOT_COMPILED" or item.get("c05_execution_status")!="NOT_RUN":
+                raise ValueError("APPEND_ONLY_EXISTING_CANDIDATE_PROMOTION_VIOLATION:"+str(get_id(item)))
+            if (item.get("source") or {}).get("file_sha256")!=source_hash:
+                raise ValueError("APPEND_ONLY_EXISTING_CANDIDATE_SOURCE_HASH_MISMATCH:"+str(get_id(item)))
+            if item.get("negative_control",{}).get("status")!="PENDING_SPECIALIZED_C05_ADAPTER" or item.get("boundary_control",{}).get("status")!="PENDING_SPECIALIZED_C05_ADAPTER":
+                raise ValueError("APPEND_ONLY_EXISTING_CONTROL_STATE_MISMATCH:"+str(get_id(item)))
+            row_counts[item.get("status","MISSING_STATUS")]+=1
+            row_families[((item.get("m01") or {}).get("family") or {}).get("selected_category") or "UNCLASSIFIED"]+=1
+        if dict(row_counts)!=existing_summary.get("counts") or dict(row_families)!=existing_summary.get("by_m01_family"):
+            raise ValueError("APPEND_ONLY_EXISTING_AGGREGATE_MISMATCH")
+        print(json.dumps({"candidate_count":len(existing_rows),"candidate_jsonl_sha256":existing_summary["candidate_jsonl_sha256"],"existing_output_verified":True,"certification_status":"NOT_CERTIFIED"},sort_keys=True))
+        return 0
     for row in rows:
         meta=row.get("source_metadata") or row.get("source") or {}; excerpt=row.get("source_excerpt") or meta.get("excerpt")
         declared_source_hash=str(meta.get("file_sha256") or meta.get("source_sha256") or "").removeprefix("sha256:")
