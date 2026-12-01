@@ -67,6 +67,8 @@ from metagente_luna_s3 import (
     d12_watchdog_oracle,
     d13_science_exec,
     d13_science_oracle,
+    d14_selector_exec,
+    d14_selector_oracle,
     format_exec,
     format_oracle,
     more_exec,
@@ -1017,6 +1019,42 @@ for _capability_name, (_case_id, _oracle_name) in _D13_SCIENCE_CASES.items():
     REGISTRY[_capability_name] = _cap(_capability_name, f"d13-{_capability_name}-independent", _case_schema)
     EXECUTORS[_capability_name] = d13_science_exec.d13_science_probe
     ORACLES[f"d13-{_capability_name}-independent"] = getattr(d13_science_oracle, _oracle_name)
+
+
+
+_D14_SELECTOR_CASES = {
+    "selector_preconditions": ("MGL5-INF-0651", "selector_preconditions_oracle", "selector_preconditions_exec"),
+    "selector_size_cost": ("MGL5-INF-0652", "selector_size_cost_oracle", "selector_size_cost_exec"),
+    "selector_memory_budget": ("MGL5-INF-0653", "selector_memory_budget_oracle", "selector_memory_budget_exec"),
+    "selector_exactness": ("MGL5-INF-0654", "selector_exactness_oracle", "selector_exactness_exec"),
+    "selector_tail_latency": ("MGL5-INF-0655", "selector_tail_latency_oracle", "selector_tail_latency_exec"),
+    "selector_energy_budget": ("MGL5-INF-0656", "selector_energy_budget_oracle", "selector_energy_budget_exec"),
+    "selector_learned_threshold": ("MGL5-INF-0657", "selector_learned_threshold_oracle", "selector_learned_threshold_exec"),
+    "selector_failure_memory": ("MGL5-INF-0658", "selector_failure_memory_oracle", "selector_failure_memory_exec"),
+    "selector_transfer_preconditions": ("MGL5-INF-0659", "selector_transfer_preconditions_oracle", "selector_transfer_preconditions_exec"),
+    "selector_uncertainty": ("MGL5-INF-0660", "selector_uncertainty_oracle", "selector_uncertainty_exec"),
+}
+for _capability_name, (_case_id, _oracle_name, _executor_name) in _D14_SELECTOR_CASES.items():
+    _case_number = int(_case_id[-4:])
+    _case_schema = {
+        "type": "object",
+        "required": ["case_id", "variant", "fixture"],
+        "properties": {
+            "case_id": {"type": "string", "const": _case_id},
+            "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+            "fixture": {
+                "type": "object",
+                "required": ["seed"],
+                "properties": {"seed": {"type": "integer", "const": _case_number}},
+                "additionalProperties": False,
+            },
+        },
+        "additionalProperties": False,
+    }
+    _oracle_id = f"d14-{_capability_name}-independent"
+    REGISTRY[_capability_name] = _cap(_capability_name, _oracle_id, _case_schema)
+    EXECUTORS[_capability_name] = getattr(d14_selector_exec, _executor_name)
+    ORACLES[_oracle_id] = getattr(d14_selector_oracle, _oracle_name)
 
 
 _D06_HTTP_SCHEMA = {
