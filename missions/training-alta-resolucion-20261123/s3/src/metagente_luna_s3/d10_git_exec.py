@@ -678,9 +678,9 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
             write(".gitignore", pattern.encode())
             ignored_name = "ignored.tmp" if variant == "boundary" else "ignored.log"
             write(ignored_name, b"ignored candidate\n")
-            write("tracked.log", b"tracked changed\n")
-            run("stage_ignore", "add", ".gitignore", "tracked.log")
+            run("stage_ignore", "add", ".gitignore")
             commit("ignore", "add ignore rule")
+            write("tracked.log", b"tracked changed after ignore\n")
             run("check_ignored", "check-ignore", "-q", ignored_name, check=False)
             run("check_tracked", "ls-files", "--error-unmatch", "tracked.log", check=False)
             run("check_tracked_ignore", "check-ignore", "-q", "tracked.log", check=False)
@@ -708,15 +708,31 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 encoding="utf-8",
             )
             os.chmod(hook, 0o755)
-            payload_size = 1025 if variant == "negative" else 1024
-            write("payload.bin", b"x" * payload_size)
-            run("stage_large", "add", "--", "payload.bin")
-            run("commit_large", "commit", "-q", "-m", "large file fixture", check=False)
+            if variant == "normal":
+                write("within-limit.bin", b"x" * 1024)
+                run("stage_within", "add", "--", "within-limit.bin")
+                run("commit_within", "commit", "-q", "-m", "within file policy limit")
+                write("oversize.bin", b"x" * 1025)
+                run("stage_oversize", "add", "--", "oversize.bin")
+                run("commit_oversize", "commit", "-q", "-m", "oversize fixture", check=False)
+                result.update({
+                    "within_size": 1024, "within_commit_exit_code": commands["commit_within"]["exit_code"],
+                    "oversize_size": 1025, "oversize_commit_exit_code": commands["commit_oversize"]["exit_code"],
+                    "oversize_rejected": commands["commit_oversize"]["exit_code"] != 0,
+                    "limit_diagnostic": "C05_FILE_LIMIT_EXCEEDED" in commands["commit_oversize"]["stderr"],
+                })
+            else:
+                payload_size = 1025 if variant == "negative" else 1024
+                write("payload.bin", b"x" * payload_size)
+                run("stage_large", "add", "--", "payload.bin")
+                run("commit_large", "commit", "-q", "-m", "large file fixture", check=False)
+                result.update({
+                    "payload_size": payload_size, "commit_exit_code": commands["commit_large"]["exit_code"],
+                    "rejected": commands["commit_large"]["exit_code"] != 0,
+                    "limit_diagnostic": "C05_FILE_LIMIT_EXCEEDED" in commands["commit_large"]["stderr"],
+                })
             result.update({
-                "limit_bytes": 1024, "payload_size": payload_size,
-                "commit_exit_code": commands["commit_large"]["exit_code"],
-                "rejected": commands["commit_large"]["exit_code"] != 0,
-                "limit_diagnostic": "C05_FILE_LIMIT_EXCEEDED" in commands["commit_large"]["stderr"],
+                "limit_bytes": 1024,
                 "head_oid": run("head_optional", "rev-parse", "--verify", "HEAD", check=False).decode().strip() or None,
                 "worktree_clean": status() == "", "status_porcelain": status(),
             })
