@@ -103,7 +103,7 @@ def cosine_set(pairs: list[list[list[int | float]]]) -> dict:
             ):
                 return {"rejected": True, "reason": "invalid-vector-value"}
             left_scale = math.sqrt(sum(float(item) ** 2 for item in left))
-            right_scale = math.sqrt(sum(float(item) ** 2 for item in right)
+            right_scale = math.sqrt(sum(float(item) ** 2 for item in right))
         except (TypeError, ValueError, OverflowError):
             return {"rejected": True, "reason": "invalid-vector-value"}
         if not math.isfinite(left_scale) or not math.isfinite(right_scale):
