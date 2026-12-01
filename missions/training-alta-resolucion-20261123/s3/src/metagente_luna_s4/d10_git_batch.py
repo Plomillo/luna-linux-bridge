@@ -1,6 +1,8 @@
 """Source-bound Git initialization case INF-0451."""
 from __future__ import annotations
 
+from .d10_git_advanced_batch import CASES as ADVANCED_CASES
+
 CASES = [
     {
         "case_id": "MGL5-INF-0451",
@@ -191,3 +193,6 @@ CASES = [
         "fixture_provenance": "Dos clones divergen frente a bare origin con pre-receive que prohíbe actualización no fast-forward. Normal push divergente rechazado; negativo intenta --force y debe ser rechazado por política; frontera fast-forward permitido.",
     }
 ]
+
+# Append the source-grounded D10 governance tranche without reassigning earlier IDs.
+CASES.extend(ADVANCED_CASES)
