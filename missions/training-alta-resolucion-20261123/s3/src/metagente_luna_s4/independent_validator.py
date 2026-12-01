@@ -2447,7 +2447,7 @@ def d11_independent_dispatch_ready() -> bool:
     """Return true only when D11 routes to its distinct semantic evaluator."""
     source = inspect.getsource(_independent_control_accepts)
     dispatch = 'return _independent_d11_control_semantics(arguments, observed).get("ok") is True'
-    fail_closed = 'if expect.startswith("d11-orch-"):\\n        return False'
+    fail_closed = 'if expect.startswith("d11-orch-"):\n        return False'
     return (
         callable(globals().get("_independent_d11_control_semantics"))
         and dispatch in source
