@@ -112,6 +112,10 @@ def test_population_cli_rejects_mutable_or_unpinned_image_reference(capsys):
         "ledger.jsonl",
         "report.json",
         "python:3.12-slim",
+        "--resume-plans", "resume-plans.jsonl",
+        "--resume-ledger", "resume-ledger.jsonl",
+        "--resume-report", "resume-report.json",
+        "--resume-evidence-root", "resume-evidence",
     ])
 
     assert result == 2
@@ -128,8 +132,8 @@ def test_plan_compiler_emits_only_cases_with_both_authored_controls():
 
     plans, report = compiler.compile_plans()
 
-    assert report["compiled_executable_plans"] == len(plans) == 245
-    assert report["not_in_plan_set"] == 755
+    assert report["compiled_executable_plans"] == len(plans) == 246
+    assert report["not_in_plan_set"] == 754
     assert report["certification"] == "NOT_PASSED"
     assert [plan["CASE_ID"] for plan in plans] == sorted(plan["CASE_ID"] for plan in plans)
     for plan in plans:
@@ -197,7 +201,7 @@ def _compiled_case_ids():
     return {plan["CASE_ID"] for plan in plans}
 
 
-def test_245_authored_plans_and_755_explicit_not_run_complete_inventory_not_c05():
+def test_246_authored_plans_and_754_explicit_not_run_complete_inventory_not_c05():
     executable = _compiled_case_ids()
     rejected = [case_id for case_id in population.EXPECTED if case_id not in executable]
     report = {
@@ -210,8 +214,8 @@ def test_245_authored_plans_and_755_explicit_not_run_complete_inventory_not_c05(
         "c05_status": "NOT_PASSED",
     }
 
-    assert len(executable) == 245
-    assert len(rejected) == 755
+    assert len(executable) == 246
+    assert len(rejected) == 754
     assert population.evidence_inventory_complete(report, executable) is True
     assert report["c05_passed"] is False
     assert report["c05_status"] == "NOT_PASSED"
@@ -285,6 +289,10 @@ def test_population_refuses_preexisting_blocker_output_before_any_execution(tmp_
         str(ledger),
         str(report),
         "sha256:" + "a" * 64,
+        "--resume-plans", "resume-plans.jsonl",
+        "--resume-ledger", "resume-ledger.jsonl",
+        "--resume-report", "resume-report.json",
+        "--resume-evidence-root", "resume-evidence",
     ])
 
     assert result == 2
