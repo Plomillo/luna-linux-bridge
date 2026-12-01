@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import os
+import sys
 from pathlib import Path
 
-from .c05_validator import EXPECTED, _validate_repetition, validate
+from .c05_validator import EXPECTED, _load_source_validation_modules, _validate_repetition, validate
 
 REQUIRED_ARTIFACT_FILES = (
     "C05_EXECUTABLE_PLANS.jsonl",
@@ -56,6 +58,12 @@ def _validation_source_drift_reasons() -> list[str]:
             continue
         if sha256_file(historical_path) != sha256_file(current_path):
             reasons.append(f"VALIDATION_MODULE_CHANGED:{module_name}")
+    historical_validator = historical_root / "metagente_luna_s4" / "c05_validator.py"
+    current_validator = Path(__file__).with_name("c05_validator.py")
+    if not historical_validator.is_file():
+        reasons.append("VALIDATION_MODULE_MISSING:c05_validator")
+    elif sha256_file(historical_validator) != sha256_file(current_validator):
+        reasons.append("C05_VALIDATOR_IMPLEMENTATION_CHANGED")
     return reasons
 
 
@@ -217,9 +225,31 @@ def select_reusable_rows(current_plans: list[dict], previous_plans: list[dict], 
     },sort_keys=True))
     return reused
 
+def _validate_with_historical_source(rows: list[dict], evidence_root: Path) -> dict:
+    """Reproduce a historical report with the exact validator and module sources that created it."""
+    source_root_value = os.environ.get("C05_VALIDATION_PYTHONPATH")
+    if not source_root_value:
+        return validate(rows, evidence_root=evidence_root)
+    validator_path = Path(source_root_value) / "metagente_luna_s4" / "c05_validator.py"
+    if not validator_path.is_file():
+        raise FileNotFoundError(f"historical C05 validator missing: {validator_path}")
+    _load_source_validation_modules()
+    module_name = "metagente_luna_s4._historical_c05_validator"
+    spec = importlib.util.spec_from_file_location(module_name, validator_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load historical C05 validator: {validator_path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = module
+    spec.loader.exec_module(module)
+    historical_validate = getattr(module, "validate", None)
+    if not callable(historical_validate):
+        raise TypeError("historical C05 validator has no validate function")
+    return historical_validate(rows, evidence_root=evidence_root)
+
+
 def validate_previous_population(current_plans: list[dict], previous_plans: list[dict], previous_rows: list[dict],
                                   previous_report: dict, evidence_root: Path) -> tuple[dict,dict]:
-    recomputed=validate(previous_rows,evidence_root=evidence_root)
+    recomputed=_validate_with_historical_source(previous_rows,evidence_root)
     for key in ("expected","rows","authentic_results","not_run","contractual_pass","operation_passed","execution_outcomes","c05_passed","c05_status"):
         if previous_report.get(key)!=recomputed.get(key):
             raise ValueError("historical report disagrees with byte-recomputed evidence: "+key)
