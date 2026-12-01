@@ -21,6 +21,8 @@ from metagente_luna_s3 import (
     batch6_oracle,
     d01_exec,
     d01_oracle,
+    d06_dns_exec,
+    d06_dns_oracle,
     format_exec,
     format_oracle,
     more_exec,
@@ -523,6 +525,28 @@ for _name, _oracle_name, _schema in batch5_exec.SPECS:
     EXECUTORS[_name] = getattr(batch5_exec, _name)
     ORACLES[_oracle_name] = getattr(batch5_oracle, _oracle_name)
 
+
+
+_D06_DNS_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-02(57|58|59|60|61|62|63)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "properties": {"timeout_seconds": {"type": "number", "minimum": 0.05, "maximum": 1.0}},
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d06_dns_probe"] = _cap(
+    "d06_dns_probe", "d06_dns_probe_independent", _D06_DNS_SCHEMA
+)
+EXECUTORS["d06_dns_probe"] = d06_dns_exec.dns_probe
+ORACLES["d06_dns_probe_independent"] = d06_dns_oracle.dns_probe_oracle
+ORACLES["d06_dns_probe"] = d06_dns_oracle.dns_probe_oracle
 
 def run(capability_id: str, arguments: dict) -> dict:
     if capability_id not in REGISTRY or capability_id not in EXECUTORS:
