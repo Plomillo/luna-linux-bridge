@@ -95,7 +95,7 @@ def nan_policy(value_kind: str) -> dict:
     print("nan" if math.isnan(value) else value)
     return {
         "is_nan": math.isnan(value),
-        "equals_itself": bool(value == value),
+        "equals_itself": not math.isnan(value),
         "ordinary": math.isfinite(value),
         "sign_negative": math.copysign(1.0, value) < 0,
         "serialization_rejected": serialization_rejected,

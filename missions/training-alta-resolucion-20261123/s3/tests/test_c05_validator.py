@@ -220,6 +220,24 @@ def test_real_persisted_artifacts_are_verified_for_a_dossier(tmp_path):
     assert _validate_row(row, tmp_path) == []
 
 
+def test_primary_and_independent_validators_accept_exact_restricted_docker_profile(tmp_path):
+    row = _valid_row_with_artifacts(tmp_path)
+
+    errors = _validate_row(row, tmp_path)
+    independent = independently_validate_case(row, tmp_path)
+
+    assert errors == []
+    assert independent["status"] == "PASS"
+    assert independent["checked_run_count"] == 5
+    assert independent["checked_artifact_count"] == 70
+    assert independent["findings"] == []
+    for run in row["repetitions"] + row["controls"]:
+        environment = json.loads((tmp_path / run["artifacts"]["environment"]["path"]).read_text())
+        isolation = environment["isolation"]
+        assert isolation["image_id"] == "sha256:" + "a" * 64
+        assert isolation["kernel_isolation"] == "SHARED_HOST_KERNEL_NOT_VM"
+
+
 def test_primary_and_independent_validators_reject_host_process_evidence(tmp_path):
     row = _valid_row_with_artifacts(tmp_path)
     run = row["repetitions"][0]
@@ -459,6 +477,33 @@ def test_functional_c05_gate_requires_all_1000_contractual_operation_passes():
     assert _functional_population_passes(passed) is True
     passed[-1]["execution_status"] = "BLOCKED"
     assert _functional_population_passes(passed) is False
+
+def test_independent_ieee_control_oracles_are_separate_and_fail_closed():
+    assert _independent_control_accepts(
+        "finite-not-nan", {"is_nan": False, "equals_itself": True, "ordinary": True, "serialization_rejected": False, "serialized": '{"value": 1.0}'}, "EXECUTED"
+    ) is True
+    assert _independent_control_accepts(
+        "negative-nan-edge", {"is_nan": True, "equals_itself": False, "ordinary": False, "sign_negative": True, "serialization_rejected": True, "serialized": None}, "EXECUTED"
+    ) is True
+    assert _independent_control_accepts(
+        "negative-nan-edge", {"is_nan": True, "equals_itself": False, "ordinary": False, "sign_negative": False, "serialization_rejected": True, "serialized": None}, "EXECUTED"
+    ) is False
+    assert _independent_control_accepts(
+        "finite-not-infinite", {"positive_is_infinite": False, "negative_is_infinite": False, "output_format": "1.0 -1.0"}, "EXECUTED"
+    ) is True
+    assert _independent_control_accepts(
+        "negative-infinity-edge", {"positive_sign": True, "negative_sign": True, "positive_is_infinite": False, "negative_is_infinite": True, "output_format": "0.0 -inf"}, "EXECUTED"
+    ) is True
+    assert _independent_control_accepts(
+        "zero-not-subnormal", {"is_subnormal": False, "float32_bits_hex": "00000000", "float64_bits_hex": "0000000000000000", "precision_loss_on_widening": False}, "EXECUTED"
+    ) is True
+    assert _independent_control_accepts(
+        "smallest-normal-edge", {"is_subnormal": False, "float32_bits_hex": "00800000", "float64_bits_hex": "3810000000000000", "precision_loss_on_widening": False}, "EXECUTED"
+    ) is True
+    assert _independent_control_accepts(
+        "smallest-normal-edge", {"is_subnormal": False, "float32_bits_hex": "00800000", "float64_bits_hex": "3810000000000000", "precision_loss_on_widening": False}, "BLOCKED"
+    ) is False
+
 
 def test_independent_control_oracle_is_separate_and_fails_closed():
     assert _independent_control_accepts(

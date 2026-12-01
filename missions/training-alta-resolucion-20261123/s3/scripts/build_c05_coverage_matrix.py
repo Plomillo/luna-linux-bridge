@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import jsonschema
 import re
 from pathlib import Path
 
@@ -64,6 +65,7 @@ def build() -> tuple[list[dict], dict]:
             reasons.append("SOURCE_CASE_MISSING")
         normal_oracle_ready = False
         normal_arguments_typed = False
+        normal_arguments_schema_valid = False
         if spec is None:
             reasons.append("NORMAL_EXECUTION_SPEC_MISSING")
         else:
@@ -77,6 +79,13 @@ def build() -> tuple[list[dict], dict]:
             normal_arguments_typed = isinstance(spec.get("arguments"), dict)
             if not normal_arguments_typed:
                 reasons.append("NORMAL_ARGUMENTS_NOT_TYPED_OBJECT")
+            elif capability in REGISTRY:
+                try:
+                    jsonschema.validate(spec["arguments"], REGISTRY[capability].input_schema)
+                except jsonschema.ValidationError:
+                    reasons.append("NORMAL_ARGUMENTS_SCHEMA_INVALID")
+                else:
+                    normal_arguments_schema_valid = True
         # An interpreter candidate is an alternative planning route, not
         # an additional gate when a complete typed normal spec already exists.
         if interpreter is not None and spec is None:
@@ -90,6 +99,7 @@ def build() -> tuple[list[dict], dict]:
         negative = controls.get("negative")
         negative_oracle_ready = False
         negative_arguments_typed = False
+        negative_arguments_schema_valid = False
         negative_expectation_defined = False
         if not isinstance(negative, dict):
             reasons.append("NEGATIVE_CONTROL_MISSING")
@@ -104,6 +114,13 @@ def build() -> tuple[list[dict], dict]:
             negative_arguments_typed = isinstance(negative.get("arguments"), dict)
             if not negative_arguments_typed:
                 reasons.append("NEGATIVE_CONTROL_ARGUMENTS_NOT_TYPED_OBJECT")
+            elif negative_capability in REGISTRY:
+                try:
+                    jsonschema.validate(negative["arguments"], REGISTRY[negative_capability].input_schema)
+                except jsonschema.ValidationError:
+                    reasons.append("NEGATIVE_CONTROL_ARGUMENTS_SCHEMA_INVALID")
+                else:
+                    negative_arguments_schema_valid = True
             negative_expectation_defined = isinstance(negative.get("expect"), str) and bool(negative.get("expect"))
             if not negative_expectation_defined:
                 reasons.append("NEGATIVE_CONTROL_EXPECTATION_MISSING")
@@ -111,6 +128,7 @@ def build() -> tuple[list[dict], dict]:
         boundary = controls.get("boundary")
         boundary_oracle_ready = False
         boundary_arguments_typed = False
+        boundary_arguments_schema_valid = False
         boundary_expectation_defined = False
         if not isinstance(boundary, dict):
             reasons.append("BOUNDARY_CONTROL_MISSING")
@@ -125,6 +143,13 @@ def build() -> tuple[list[dict], dict]:
             boundary_arguments_typed = isinstance(boundary.get("arguments"), dict)
             if not boundary_arguments_typed:
                 reasons.append("BOUNDARY_CONTROL_ARGUMENTS_NOT_TYPED_OBJECT")
+            elif boundary_capability in REGISTRY:
+                try:
+                    jsonschema.validate(boundary["arguments"], REGISTRY[boundary_capability].input_schema)
+                except jsonschema.ValidationError:
+                    reasons.append("BOUNDARY_CONTROL_ARGUMENTS_SCHEMA_INVALID")
+                else:
+                    boundary_arguments_schema_valid = True
             boundary_expectation_defined = isinstance(boundary.get("expect"), str) and bool(boundary.get("expect"))
             if not boundary_expectation_defined:
                 reasons.append("BOUNDARY_CONTROL_EXPECTATION_MISSING")
@@ -142,13 +167,16 @@ def build() -> tuple[list[dict], dict]:
             "interpreter_independent_oracle_ready": interpreter.get("independent_oracle_ready") if interpreter else False,
             "interpreter_missing": interpreter.get("missing", []) if interpreter else [],
             "normal_arguments_typed": normal_arguments_typed,
+            "normal_arguments_schema_valid": normal_arguments_schema_valid,
             "normal_independent_oracle_ready": normal_oracle_ready,
             "negative_control_defined": isinstance(negative, dict),
             "negative_arguments_typed": negative_arguments_typed,
+            "negative_arguments_schema_valid": negative_arguments_schema_valid,
             "negative_expectation_defined": negative_expectation_defined,
             "negative_independent_oracle_ready": negative_oracle_ready,
             "boundary_control_defined": isinstance(boundary, dict),
             "boundary_arguments_typed": boundary_arguments_typed,
+            "boundary_arguments_schema_valid": boundary_arguments_schema_valid,
             "boundary_expectation_defined": boundary_expectation_defined,
             "boundary_independent_oracle_ready": boundary_oracle_ready,
             "ready_for_execution": not reasons,
@@ -171,6 +199,9 @@ def build() -> tuple[list[dict], dict]:
         "boundary_independent_oracle_ready": sum(row["boundary_independent_oracle_ready"] for row in rows),
         "typed_negative_controls": sum(row["negative_arguments_typed"] for row in rows),
         "typed_boundary_controls": sum(row["boundary_arguments_typed"] for row in rows),
+        "schema_valid_normal_arguments": sum(row["normal_arguments_schema_valid"] for row in rows),
+        "schema_valid_negative_controls": sum(row["negative_arguments_schema_valid"] for row in rows),
+        "schema_valid_boundary_controls": sum(row["boundary_arguments_schema_valid"] for row in rows),
         "negative_expectations_defined": sum(row["negative_expectation_defined"] for row in rows),
         "boundary_expectations_defined": sum(row["boundary_expectation_defined"] for row in rows),
         "no_normal_spec_and_no_interpreter_candidate": sum(not row["normal_spec_defined"] and not row["interpreter_candidate_defined"] for row in rows),

@@ -14,18 +14,43 @@ def test_plan_compiler_reports_exact_missing_control_kinds_without_promoting_cas
     plans, report = compiler.compile_plans()
     skipped = {row["case_id"]: row for row in report["skipped"]}
 
-    for case_id in (
-        "MGL5-INF-0013",
-        "MGL5-INF-0014",
-        "MGL5-INF-0015",
-        "MGL5-INF-0601",
-    ):
-        assert skipped[case_id]["reason"] == "NEGATIVE_CONTROL_NOT_AUTHORED"
-        assert skipped[case_id]["missing_controls"] == ["negative"]
+    assert skipped["MGL5-INF-0601"]["reason"] == "NEGATIVE_CONTROL_NOT_AUTHORED"
+    assert skipped["MGL5-INF-0601"]["missing_controls"] == ["negative"]
+    ready_ids = {plan["CASE_ID"] for plan in plans}
+    assert {"MGL5-INF-0013", "MGL5-INF-0014", "MGL5-INF-0015"} <= ready_ids
 
     assert skipped["MGL5-INF-0112"]["reason"] == "BOTH_CONTROLS_NOT_AUTHORED"
     assert skipped["MGL5-INF-0112"]["missing_controls"] == ["negative", "boundary"]
-    assert report["compiled_executable_plans"] == len(plans) == 79
-    assert report["skipped_specs"] == 24
-    assert report["not_in_plan_set"] == 921
+    assert report["compiled_executable_plans"] == len(plans) == 82
+    assert report["skipped_specs"] == 21
+    assert report["not_in_plan_set"] == 918
     assert report["certification"] == "NOT_PASSED"
+
+
+def test_plan_compiler_rejects_schema_invalid_normal_arguments(monkeypatch):
+    import copy
+
+    specs = copy.deepcopy(compiler.CASE_SPECS)
+    normal = next(spec for spec in specs if spec["case_id"] == "MGL5-INF-0013")
+    normal["arguments"] = {"value_kind": "ordinary"}
+    monkeypatch.setattr(compiler, "CASE_SPECS", specs)
+
+    plans, report = compiler.compile_plans()
+    skipped = {row["case_id"]: row for row in report["skipped"]}
+
+    assert "MGL5-INF-0013" not in {plan["CASE_ID"] for plan in plans}
+    assert skipped["MGL5-INF-0013"]["reason"] == "NORMAL_ARGUMENTS_SCHEMA_INVALID"
+
+
+def test_plan_compiler_rejects_schema_invalid_control_arguments(monkeypatch):
+    import copy
+
+    controls = copy.deepcopy(compiler.CONTROLS)
+    controls["MGL5-INF-0013"]["boundary"]["arguments"] = {"value_kind": "ordinary"}
+    monkeypatch.setattr(compiler, "CONTROLS", controls)
+
+    plans, report = compiler.compile_plans()
+    skipped = {row["case_id"]: row for row in report["skipped"]}
+
+    assert "MGL5-INF-0013" not in {plan["CASE_ID"] for plan in plans}
+    assert skipped["MGL5-INF-0013"]["reason"] == "BOUNDARY_CONTROL_ARGUMENTS_SCHEMA_INVALID"

@@ -104,6 +104,18 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     if not isinstance(observed, dict):
         return False
     completed = lifecycle_status in {"EXECUTED", "FAIL"}
+    if expect == "finite-not-nan":
+        return completed and observed.get("is_nan") is False and observed.get("equals_itself") is True and observed.get("ordinary") is True and observed.get("serialization_rejected") is False and observed.get("serialized") == '{"value": 1.0}'
+    if expect == "negative-nan-edge":
+        return completed and observed.get("is_nan") is True and observed.get("equals_itself") is False and observed.get("ordinary") is False and observed.get("sign_negative") is True and observed.get("serialization_rejected") is True and observed.get("serialized") is None
+    if expect == "finite-not-infinite":
+        return completed and observed.get("positive_is_infinite") is False and observed.get("negative_is_infinite") is False and observed.get("output_format") == "1.0 -1.0"
+    if expect == "negative-infinity-edge":
+        return completed and observed.get("positive_sign") is True and observed.get("negative_sign") is True and observed.get("positive_is_infinite") is False and observed.get("negative_is_infinite") is True and observed.get("output_format") == "0.0 -inf"
+    if expect == "zero-not-subnormal":
+        return completed and observed.get("is_subnormal") is False and observed.get("float32_bits_hex") == "00000000" and observed.get("float64_bits_hex") == "0000000000000000" and observed.get("precision_loss_on_widening") is False
+    if expect == "smallest-normal-edge":
+        return completed and observed.get("is_subnormal") is False and observed.get("float32_bits_hex") == "00800000" and observed.get("float64_bits_hex") == "3810000000000000" and observed.get("precision_loss_on_widening") is False
     if expect == "empty-token-stream":
         return completed and observed.get("tokens") == []
     if expect == "increment-negative-rejected":

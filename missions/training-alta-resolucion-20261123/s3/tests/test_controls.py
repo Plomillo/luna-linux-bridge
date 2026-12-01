@@ -39,6 +39,23 @@ def test_controls_that_were_defined_are_accepted():
     # registry is the authoritative count, not a stale historical constant.
     assert {row["case_id"] for row in defined} == set(CONTROLS)
     assert len(defined) == len(CONTROLS) == 83
+    by_id = {row["case_id"]: row for row in defined}
+    for case_id in ("MGL5-INF-0013", "MGL5-INF-0014", "MGL5-INF-0015"):
+        assert by_id[case_id]["controls"]["negative"]["accepted"] is True
+        assert by_id[case_id]["controls"]["boundary"]["accepted"] is True
+
+def test_ieee_control_expectations_are_adversarial_and_fail_closed():
+    assert accepts("finite-not-nan", {"is_nan": False, "equals_itself": True, "ordinary": True, "serialization_rejected": False, "serialized": '{"value": 1.0}'}, "EXECUTED") is True
+    assert accepts("finite-not-nan", {"is_nan": True, "equals_itself": False, "ordinary": False, "serialization_rejected": True, "serialized": None}, "EXECUTED") is False
+    assert accepts("negative-nan-edge", {"is_nan": True, "equals_itself": False, "ordinary": False, "sign_negative": True, "serialization_rejected": True, "serialized": None}, "EXECUTED") is True
+    assert accepts("negative-nan-edge", {"is_nan": True, "equals_itself": False, "ordinary": False, "sign_negative": False, "serialization_rejected": True, "serialized": None}, "EXECUTED") is False
+    assert accepts("finite-not-infinite", {"positive_is_infinite": False, "negative_is_infinite": False, "output_format": "1.0 -1.0"}, "EXECUTED") is True
+    assert accepts("negative-infinity-edge", {"positive_sign": True, "negative_sign": True, "positive_is_infinite": False, "negative_is_infinite": True, "output_format": "0.0 -inf"}, "EXECUTED") is True
+    assert accepts("zero-not-subnormal", {"is_subnormal": False, "float32_bits_hex": "00000000", "float64_bits_hex": "0000000000000000", "precision_loss_on_widening": False}, "EXECUTED") is True
+    assert accepts("smallest-normal-edge", {"is_subnormal": False, "float32_bits_hex": "00800000", "float64_bits_hex": "3810000000000000", "precision_loss_on_widening": False}, "EXECUTED") is True
+    assert accepts("smallest-normal-edge", {"is_subnormal": True, "float32_bits_hex": "00000001", "float64_bits_hex": "36a0000000000000", "precision_loss_on_widening": False}, "EXECUTED") is False
+    assert accepts("finite-not-nan", {"is_nan": False, "equals_itself": True, "ordinary": True, "serialization_rejected": False, "serialized": '{"value": 1.0}'}, "BLOCKED") is False
+
 
 def test_both_kept_control_returns_a_boolean_not_a_collection():
     result = accepts("both-kept", {"kept": [0, 65535]}, "EXECUTED")

@@ -69,9 +69,12 @@ def _build() -> None:
     _add("MGL5-INF-0151", "negative", "tokenize", {"text": "x"}, "one-token")
     _add("MGL5-INF-0025", "negative", "json_roundtrip", {"document": {"n": 1}}, "other-json")
     _add("MGL5-INF-0050", "negative", "manifest_hash", {"document": {"name": "luna"}, "altered": {"name": "luna"}}, "unchanged")
-    _add("MGL5-INF-0013", "boundary", "nan_policy", {}, "nan-edge")
-    _add("MGL5-INF-0014", "boundary", "inf_policy", {}, "inf-edge")
-    _add("MGL5-INF-0015", "boundary", "subnormal_f32", {}, "subnormal-edge")
+    _add("MGL5-INF-0013", "negative", "nan_policy", {"value_kind": "finite"}, "finite-not-nan")
+    _add("MGL5-INF-0013", "boundary", "nan_policy", {"value_kind": "negative-nan"}, "negative-nan-edge")
+    _add("MGL5-INF-0014", "negative", "inf_policy", {"value_kind": "finite"}, "finite-not-infinite")
+    _add("MGL5-INF-0014", "boundary", "inf_policy", {"value_kind": "negative"}, "negative-infinity-edge")
+    _add("MGL5-INF-0015", "negative", "subnormal_f32", {"value_kind": "zero"}, "zero-not-subnormal")
+    _add("MGL5-INF-0015", "boundary", "subnormal_f32", {"value_kind": "smallest-normal"}, "smallest-normal-edge")
     _add("MGL5-INF-0017", "boundary", "nfd_decompose", {"composed": "a"}, "ascii-nfd")
     _add("MGL5-INF-0018", "boundary", "nfkc_compat", {"text": "A"}, "ascii-nfkc")
     _add("MGL5-INF-0019", "negative", "text_units", {"text": "a"}, "one-unit")
@@ -436,6 +439,18 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         return control_completed and observed["parsed"] == {"n": 1}
     if expect == "unchanged":
         return observed is not None and observed["altered_changes"] is False
+    if expect == "finite-not-nan":
+        return control_completed and observed.get("is_nan") is False and observed.get("equals_itself") is True and observed.get("ordinary") is True and observed.get("serialization_rejected") is False and observed.get("serialized") == '{"value": 1.0}'
+    if expect == "negative-nan-edge":
+        return control_completed and observed.get("is_nan") is True and observed.get("equals_itself") is False and observed.get("ordinary") is False and observed.get("sign_negative") is True and observed.get("serialization_rejected") is True and observed.get("serialized") is None
+    if expect == "finite-not-infinite":
+        return control_completed and observed.get("positive_is_infinite") is False and observed.get("negative_is_infinite") is False and observed.get("output_format") == "1.0 -1.0"
+    if expect == "negative-infinity-edge":
+        return control_completed and observed.get("positive_sign") is True and observed.get("negative_sign") is True and observed.get("positive_is_infinite") is False and observed.get("negative_is_infinite") is True and observed.get("output_format") == "0.0 -inf"
+    if expect == "zero-not-subnormal":
+        return control_completed and observed.get("is_subnormal") is False and observed.get("float32_bits_hex") == "00000000" and observed.get("float64_bits_hex") == "0000000000000000" and observed.get("precision_loss_on_widening") is False
+    if expect == "smallest-normal-edge":
+        return control_completed and observed.get("is_subnormal") is False and observed.get("float32_bits_hex") == "00800000" and observed.get("float64_bits_hex") == "3810000000000000" and observed.get("precision_loss_on_widening") is False
     if expect == "nan-edge":
         return control_completed and observed["equals_itself"] is False
     if expect == "inf-edge":

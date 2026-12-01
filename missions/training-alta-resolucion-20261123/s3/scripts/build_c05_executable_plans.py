@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import jsonschema
 import re
 from pathlib import Path
 
@@ -117,6 +118,11 @@ def compile_plans() -> tuple[list[dict], dict]:
         if not isinstance(normal.get("arguments"), dict):
             skipped.append({"case_id": case_id, "reason": "NORMAL_ARGUMENTS_MISSING"})
             continue
+        try:
+            jsonschema.validate(normal["arguments"], REGISTRY[normal["capability_id"]].input_schema)
+        except jsonschema.ValidationError as exc:
+            skipped.append({"case_id": case_id, "reason": "NORMAL_ARGUMENTS_SCHEMA_INVALID", "detail": exc.message})
+            continue
         incomplete_control = next(
             (
                 (kind, control)
@@ -135,6 +141,17 @@ def compile_plans() -> tuple[list[dict], dict]:
                 else f"{kind.upper()}_CONTROL_EXPECTATION_MISSING"
             )
             skipped.append({"case_id": case_id, "reason": reason})
+            continue
+        invalid_control_schema = None
+        for kind, control in (("negative", controls["negative"]), ("boundary", controls["boundary"])):
+            try:
+                jsonschema.validate(control["arguments"], REGISTRY[control["capability_id"]].input_schema)
+            except jsonschema.ValidationError as exc:
+                invalid_control_schema = (kind, exc.message)
+                break
+        if invalid_control_schema is not None:
+            kind, detail = invalid_control_schema
+            skipped.append({"case_id": case_id, "reason": f"{kind.upper()}_CONTROL_ARGUMENTS_SCHEMA_INVALID", "detail": detail})
             continue
         metadata, excerpt = _source_record(case_id, source, text, lines)
         plan = {
