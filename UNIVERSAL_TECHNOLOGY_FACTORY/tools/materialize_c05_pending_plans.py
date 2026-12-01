@@ -44,7 +44,9 @@ def extract_source_fields(excerpt,ident):
     lines=[x.strip() for x in excerpt.splitlines() if x.strip()]
     title=ident
     for line in lines[:4]:
-        m=re.search(re.escape(ident)+r"\s*[—-]\s*(.+)$",line)
+        m=re.search(r"^(?:###?\\s*)?\\["+re.escape(ident)+r"\\]\\s*(?:[—-]\\s*)?(.+)$",line)
+        if m:title=m.group(1).strip();break
+        m=re.search(re.escape(ident)+r"\\s*[—-]\\s*(.+)$",line)
         if m:title=m.group(1).strip();break
     out={
       "title":title,"domain":_field(lines,"DOMINIO","DOMAIN"),
@@ -55,6 +57,9 @@ def extract_source_fields(excerpt,ident):
       "negative_requirement":_field(lines,"NEGATIVE","NEGATIVE CONTROL","CONTROL NEGATIVO"),
       "boundary_requirement":_field(lines,"BOUNDARY","BOUNDARY CONTROL","CONTROL DE FRONTERA"),
     }
+    if not out["domain"]:
+        domain=re.search(r"\\bD\\d{2}\\b[^\\n]*",title)
+        if domain: out["domain"]=domain.group(0).strip()
     out["missing_fields"]=[k for k in ("domain","operation","fixture_instruction","pass_criterion","oracle_requirement") if not out[k]]
     return out
 def build_m02_payload(ident,fields,classification):
@@ -138,7 +143,7 @@ def main():
             ident=get_id(row); excerpt=row["source_excerpt"]; meta=row.get("source_metadata") or {}; fields=extract_source_fields(excerpt,ident)
             request="\n".join(v for v in (fields["title"],fields["domain"],fields["operation"],fields["fixture_instruction"],fields["pass_criterion"],fields["oracle_requirement"]) if v) or excerpt
             candidate={"schema_version":"1.0","mission_id":MISSION,"case_id":ident,
-              "source":{"file":meta.get("source_file"),"file_sha256":source_hash,"excerpt_sha256":meta.get("excerpt_sha256"),"line_start":meta.get("line_start"),"line_end":meta.get("line_end"),"source_blob":meta.get("source_blob")},
+              "source":{"file":meta.get("source_file") or meta.get("file"),"file_sha256":source_hash,"excerpt_sha256":meta.get("excerpt_sha256"),"line_start":meta.get("line_start"),"line_end":meta.get("line_end"),"source_blob":meta.get("source_blob")},
               "source_fields":fields,"m03_dependency_preflight":graph,"m01":{},"m02_plan":None,
               "negative_control":{"status":"PENDING_SPECIALIZED_C05_ADAPTER","source_requirement":fields["negative_requirement"]},
               "boundary_control":{"status":"PENDING_SPECIALIZED_C05_ADAPTER","source_requirement":fields["boundary_requirement"]},
