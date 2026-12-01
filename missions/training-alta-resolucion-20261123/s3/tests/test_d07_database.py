@@ -147,6 +147,32 @@ def test_d07_storage_executor_rejects_wrong_seed_and_unknown_case():
     assert storage_probe("MGL5-INF-0999", "normal", {"seed": 999})["rejected"] is True
 
 
+
+def test_d07_independent_adjudicator_does_not_reuse_primary_oracles(monkeypatch):
+    from metagente_luna_s3 import d07_advanced_oracle, d07_database_oracle, d07_storage_oracle
+
+    build_controls()
+    samples = (
+        ("MGL5-INF-0301", "d07-db-0301-negative", d07_database_oracle, "database_probe_oracle"),
+        ("MGL5-INF-0310", "d07-adv-0310-negative", d07_advanced_oracle, "advanced_database_oracle"),
+        ("MGL5-INF-0322", "d07-store-0322-negative", d07_storage_oracle, "storage_oracle"),
+    )
+    completed = []
+    for case_id, expect, _module, _name in samples:
+        item = CONTROLS[case_id]["negative"]
+        result = execute(
+            item["capability_id"],
+            item["arguments"],
+            case_id,
+            run_kind="NEGATIVE",
+            control_metadata={"definition": "independence regression", "expected_behavior": expect, "source": "test"},
+        )
+        completed.append((expect, result["observed"], result["lifecycle_status"]))
+    for _case_id, _expect, module, name in samples:
+        monkeypatch.setattr(module, name, lambda *_args: {"ok": False})
+    for expect, observed, status in completed:
+        assert _independent_control_accepts(expect, observed, status) is True
+
 def test_d07_mvcc_single_row_boundary_and_independent_control_recomputation(monkeypatch):
     from metagente_luna_s3 import d07_storage_oracle
     from metagente_luna_s3.d07_storage_exec import storage_probe
