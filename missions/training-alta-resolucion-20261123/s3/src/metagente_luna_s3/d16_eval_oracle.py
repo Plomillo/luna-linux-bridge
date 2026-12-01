@@ -29,9 +29,8 @@ def _schema_reference(document: object, schema: object) -> bool:
     for field in required:
         if type(field) is not str or field not in document:
             return False
-    if schema.get("additionalProperties") is False:
-        if any(field not in props for field in document):
-            return False
+    if schema.get("additionalProperties") is False and any(field not in props for field in document):
+        return False
     for field, value in document.items():
         definition = props.get(field)
         if definition is None:
