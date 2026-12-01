@@ -35,10 +35,24 @@ def observability_oracle(arguments: dict, observed: dict) -> dict:
         return {"ok": False, "method": "source seed binding"}
     if observed.get("case_id") != case_id or observed.get("variant") != variant or observed.get("seed") != number:
         return {"ok": False, "method": "case and variant binding"}
-    if observed.get("external_network_used") is not False or observed.get("host_services_mutated") is not False:
-        return {"ok": False, "method": "external-effect isolation"}
-    if observed.get("fixture_is_disposable") is not True or observed.get("fixture_root_removed_on_return") is not True:
+    if (observed.get("external_network_used") is not False
+            or observed.get("host_services_mutated") is not False
+            or observed.get("real_secrets_used") is not False):
+        return {"ok": False, "method": "external-effect and secret isolation"}
+    if (observed.get("fixture_is_disposable") is not True
+            or observed.get("fixture_written") is not True
+            or observed.get("fixture_verified") is not True
+            or observed.get("fixture_root_removed_on_return") is not True):
         return {"ok": False, "method": "disposable fixture lifecycle"}
+    digest_payload = {
+        key: value for key, value in observed.items()
+        if key not in {"fixture_sha256", "worktree_mutated", "fixture_root_removed_on_return"}
+    }
+    expected_digest = hashlib.sha256(
+        json.dumps(digest_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    if observed.get("fixture_sha256") != expected_digest:
+        return {"ok": False, "method": "fixture output digest recomputation"}
     if observed.get("worktree_mutated") is not False:
         return {"ok": False, "method": "no persistent repository mutation"}
 
@@ -145,7 +159,7 @@ def observability_oracle(arguments: dict, observed: dict) -> dict:
         expected_transitions = 0 if variant == "negative" else 0 if variant == "boundary" else 3
         ok = (observed.get("notification_count") == expected_notifications
               and observed.get("state_transitions") == expected_transitions
-              and observed.get("final_state") == ("NORMAL" if variant != "negative" else "NORMAL"))
+              and observed.get("final_state") == "NORMAL")
     elif number == 567:
         event_minute = 21 if variant == "negative" else (20 if variant == "boundary" else 15)
         suppressed = 10 <= event_minute < 20
@@ -166,10 +180,12 @@ def observability_oracle(arguments: dict, observed: dict) -> dict:
               and observed.get("network_causality_unproven") is (variant == "negative"))
     elif number == 570:
         requested = 80 if variant == "negative" else (64 if variant == "boundary" else 60)
+        blocked_before_overrun = requested >= 64 and variant != "negative"
         ok = (observed.get("requested_mb") == requested
               and observed.get("memory_limit_mb") == 64
               and observed.get("growth_detected") is (requested >= 64)
-              and observed.get("limit_event") is (requested >= 64))
+              and observed.get("limit_event") is (requested >= 64)
+              and observed.get("allocation_blocked_before_overrun") is blocked_before_overrun)
     elif number == 571:
         used = 990 if variant == "negative" else (900 if variant == "boundary" else 940)
         alert = used >= 900
@@ -299,7 +315,7 @@ def observability_oracle(arguments: dict, observed: dict) -> dict:
               and observed.get("complete_claim_allowed") is (not has_gap)
               and observed.get("missing_sequence_ids") == ([42] if has_gap else []))
     elif number == 593:
-        retained = 0 if variant == "negative" else (10 if variant == "normal" else 10)
+        retained = 0 if variant == "negative" else 10
         ok = (observed.get("sampling_percent") == 10
               and observed.get("critical_retained") == retained
               and observed.get("critical_policy_enforced") is (variant != "negative"))
@@ -331,9 +347,13 @@ def observability_oracle(arguments: dict, observed: dict) -> dict:
               and observed.get("change_versioned") is (not non_regression or variant == "boundary"))
     elif number == 600:
         detected = 3 if variant == "normal" else (0 if variant == "boundary" else 2)
+        expected_slo = 99.91 if detected else 100.0
         ok = (len(observed.get("observations", {})) == 3
               and len(observed.get("detected_faults", [])) == detected
               and observed.get("all_three_detected") is (variant == "normal")
+              and observed.get("slo_percent") == expected_slo
+              and observed.get("slo_target_percent") == 99.9
+              and observed.get("slo_met") is (expected_slo >= 99.9)
               and observed.get("evidence_complete") is True
               and (observed.get("degradation_declared") is (variant != "boundary")))
     return {"ok": bool(ok), "method": "Independent recomputation of source-defined observability, resilience and liveness criteria"}
