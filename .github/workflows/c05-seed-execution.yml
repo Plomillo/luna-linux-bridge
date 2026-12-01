@@ -88,6 +88,9 @@ jobs:
           print("C05_SOURCE_PROGRAM=1000/1000; UNIQUE_IDS=1000")
           PY
           mkdir -p reports
+          C05_SOURCE_BINDING_PATH="reports/C05_SOURCE_BINDING_${C05_SOURCE_RUN_ID}_${GITHUB_RUN_ID}.json"
+          test ! -e "$C05_SOURCE_BINDING_PATH"
+          echo "C05_SOURCE_BINDING_PATH=$C05_SOURCE_BINDING_PATH" >> "$GITHUB_ENV"
           python - <<'PY'
           import json, os
           from pathlib import Path
@@ -99,7 +102,7 @@ jobs:
             "training_program_sha256":os.environ["C05_SOURCE_PROGRAM_SHA256"],
             "population":1000,"unique_case_ids":1000,"certification":"NOT_GRANTED"
           }
-          Path("reports/C05_SOURCE_BINDING.json").write_text(json.dumps(binding,indent=2,sort_keys=True)+"\n",encoding="utf-8")
+          Path(os.environ["C05_SOURCE_BINDING_PATH"]).write_text(json.dumps(binding,indent=2,sort_keys=True)+"\n",encoding="utf-8")
           PY
 
       - name: Resolve immutable Python base image
@@ -220,7 +223,7 @@ jobs:
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
+          git add "$C05_SOURCE_BINDING_PATH" ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
           if ! git diff --cached --quiet; then
             git commit -m "chore(uf): reconcile interrupted C05 execution lease"
             for attempt in 1 2 3 4 5; do
@@ -719,7 +722,7 @@ jobs:
             missions/training-alta-resolucion-20261123/s3/reports/C05_SANDBOX_SMOKE_EVIDENCE
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_LEDGER.jsonl
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_REPORT.json
-            missions/training-alta-resolucion-20261123/s3/reports/C05_SOURCE_BINDING.json
+            missions/training-alta-resolucion-20261123/s3/reports/C05_SOURCE_BINDING_*.json
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_BLOCKERS.jsonl
             missions/training-alta-resolucion-20261123/s3/reports/C05_C26_V4_BINDING.json
             missions/training-alta-resolucion-20261123/s3/reports/C05_C26_CHECKPOINT_*.json
