@@ -116,7 +116,7 @@ def git_probe(case_id: str, variant: str, fixture: dict) -> dict:
 # Source-bound D10 cases 0452-0455. Every operation uses a disposable local
 # repository; no remote, user repository, or network is touched.
 def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
-    supported = {f"MGL5-INF-{number:04d}" for number in range(452, 467)}
+    supported = {f"MGL5-INF-{number:04d}" for number in range(452, 478)}
     if case_id not in supported or variant not in {"normal", "negative", "boundary"}:
         return {"rejected": True, "reason": "unsupported_git_case_or_variant"}
     if not isinstance(fixture, dict) or fixture.get("seed") != int(case_id[-4:]):
@@ -146,6 +146,18 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
         def run(name: str, *args: str, check: bool = True) -> bytes:
             completed = subprocess.run([executable, *args], cwd=repo, env=env,
                                        capture_output=True, check=False, timeout=10)
+            commands[name] = {
+                "exit_code": completed.returncode,
+                "stdout": completed.stdout.decode("utf-8", errors="replace"),
+                "stderr": completed.stderr.decode("utf-8", errors="replace"),
+            }
+            if check and completed.returncode != 0:
+                raise RuntimeError(f"{name} failed: {commands[name]['stderr']}")
+            return completed.stdout
+
+        def run_at(name: str, cwd: Path, *args: str, check: bool = True) -> bytes:
+            completed = subprocess.run([executable, *args], cwd=cwd, env=env,
+                                       capture_output=True, check=False, timeout=20)
             commands[name] = {
                 "exit_code": completed.returncode,
                 "stdout": completed.stdout.decode("utf-8", errors="replace"),
@@ -594,6 +606,298 @@ def _git_extended_probe(case_id: str, variant: str, fixture: dict) -> dict:
                 "peeled_oid": peeled_oid, "tag_object": tag_object,
                 "annotated": tag_type == "tag", "worktree_clean": status() == "",
                 "status_porcelain": status(),
+            })
+
+
+        elif case_id == "MGL5-INF-0467":
+            keygen = shutil.which("ssh-keygen")
+            if keygen is None:
+                raise RuntimeError("openssh-client/ssh-keygen unavailable")
+            name, email = ("A", "x@x.invalid") if variant == "boundary" else ("C05 Signer", "c05-signer@example.invalid")
+            configure(name, email)
+            private_key = root / "signing_key"
+            generated = subprocess.run([keygen, "-q", "-t", "ed25519", "-N", "", "-C", email, "-f", str(private_key)],
+                                       cwd=root, env=env, capture_output=True, check=False, timeout=20)
+            if generated.returncode != 0:
+                raise RuntimeError(generated.stderr.decode("utf-8", "replace"))
+            public_key = (root / "signing_key.pub").read_text(encoding="utf-8").strip()
+            allowed = root / "allowed_signers"
+            allowed.write_text(f'{email} namespaces="git" {public_key}\n', encoding="utf-8")
+            run("sign_format", "config", "gpg.format", "ssh")
+            run("signing_key", "config", "user.signingkey", str(private_key))
+            run("allowed_signers", "config", "gpg.ssh.allowedSignersFile", str(allowed))
+            write("signed.txt", b"signed fixture\n")
+            run("stage_signed", "add", "--", "signed.txt")
+            run("signed_commit", "commit", "-q", "-S", "-m", "C05 signed commit")
+            if variant == "negative":
+                allowed.write_text(f'other@example.invalid namespaces="git" {public_key}\n', encoding="utf-8")
+            run("verify_signed_commit", "verify-commit", "HEAD", check=variant != "negative")
+            result.update({
+                "signer_email": email, "signature_valid": commands["verify_signed_commit"]["exit_code"] == 0,
+                "verify_exit_code": commands["verify_signed_commit"]["exit_code"],
+                "head_oid": head(), "commit_signature_present": "gpgsig" in run("signed_object", "cat-file", "-p", "HEAD").decode(errors="replace"),
+                "public_key_sha256": hashlib.sha256((root / "signing_key.pub").read_bytes()).hexdigest(),
+                "allowed_signers_sha256": hashlib.sha256(allowed.read_bytes()).hexdigest(),
+                "worktree_clean": status() == "", "status_porcelain": status(),
+            })
+
+        elif case_id == "MGL5-INF-0468":
+            configure()
+            hook = repo / ".git" / "hooks" / "pre-commit"
+            hook.write_text(
+                "#!/usr/bin/env python3\nimport json, subprocess, sys\n"
+                "paths = subprocess.check_output(['git','diff','--cached','--name-only','-z']).decode().split('\\0')\n"
+                "for name in filter(None, paths):\n"
+                "    if name == 'payload.json':\n"
+                "        try:\n"
+                "            with open(name, encoding='utf-8') as stream: json.load(stream)\n"
+                "        except Exception:\n"
+                "            print('C05_HOOK_REJECTED_MALFORMED_JSON', file=sys.stderr); sys.exit(42)\n",
+                encoding="utf-8",
+            )
+            os.chmod(hook, 0o755)
+            payload = b'{"ok":true}\n' if variant == "negative" else (b"" if variant == "boundary" else b'{"ok":\n')
+            write("payload.json", payload)
+            run("stage_payload", "add", "--", "payload.json")
+            run("hook_commit", "commit", "-q", "-m", "pre-commit fixture", check=variant == "negative")
+            head_result = run("head_optional", "rev-parse", "--verify", "HEAD", check=False)
+            result.update({
+                "payload_sha256": hashlib.sha256(payload).hexdigest(),
+                "hook_exit_code": commands["hook_commit"]["exit_code"],
+                "hook_diagnostic": "C05_HOOK_REJECTED_MALFORMED_JSON" in commands["hook_commit"]["stderr"],
+                "commit_created": commands["head_optional"]["exit_code"] == 0,
+                "head_oid": head_result.decode().strip() if head_result else None,
+                "worktree_clean": status() == "", "status_porcelain": status(),
+            })
+
+        elif case_id == "MGL5-INF-0469":
+            configure()
+            write("tracked.log", b"tracked baseline\n")
+            commit("tracked", "track log before ignore")
+            pattern = "*.tmp\n" if variant == "boundary" else ("# deliberately no log ignore\n" if variant == "negative" else "*.log\n")
+            write(".gitignore", pattern.encode())
+            ignored_name = "ignored.tmp" if variant == "boundary" else "ignored.log"
+            write(ignored_name, b"ignored candidate\n")
+            write("tracked.log", b"tracked changed\n")
+            run("stage_ignore", "add", ".gitignore", "tracked.log")
+            commit("ignore", "add ignore rule")
+            run("check_ignored", "check-ignore", "-q", ignored_name, check=False)
+            run("check_tracked", "ls-files", "--error-unmatch", "tracked.log", check=False)
+            run("check_tracked_ignore", "check-ignore", "-q", "tracked.log", check=False)
+            status_text = status()
+            result.update({
+                "ignored_name": ignored_name, "ignored": commands["check_ignored"]["exit_code"] == 0,
+                "tracked_indexed": commands["check_tracked"]["exit_code"] == 0,
+                "tracked_is_ignored": commands["check_tracked_ignore"]["exit_code"] == 0,
+                "tracked_modified_visible": "tracked.log" in status_text,
+                "untracked_visible": ignored_name in status_text,
+                "gitignore_sha256": hashlib.sha256((repo / ".gitignore").read_bytes()).hexdigest(),
+                "worktree_clean": status_text == "", "status_porcelain": status_text,
+            })
+
+        elif case_id == "MGL5-INF-0470":
+            configure()
+            hook = repo / ".git" / "hooks" / "pre-commit"
+            hook.write_text(
+                "#!/usr/bin/env python3\nimport subprocess, sys\n"
+                "names = subprocess.check_output(['git','diff','--cached','--name-only','-z']).decode().split('\\0')\n"
+                "for name in filter(None, names):\n"
+                "    data = subprocess.check_output(['git','show',':' + name])\n"
+                "    if len(data) > 1024:\n"
+                "        print('C05_FILE_LIMIT_EXCEEDED:' + name, file=sys.stderr); sys.exit(43)\n",
+                encoding="utf-8",
+            )
+            os.chmod(hook, 0o755)
+            payload_size = 1025 if variant == "negative" else 1024
+            write("payload.bin", b"x" * payload_size)
+            run("stage_large", "add", "--", "payload.bin")
+            run("commit_large", "commit", "-q", "-m", "large file fixture", check=False)
+            result.update({
+                "limit_bytes": 1024, "payload_size": payload_size,
+                "commit_exit_code": commands["commit_large"]["exit_code"],
+                "rejected": commands["commit_large"]["exit_code"] != 0,
+                "limit_diagnostic": "C05_FILE_LIMIT_EXCEEDED" in commands["commit_large"]["stderr"],
+                "head_oid": run("head_optional", "rev-parse", "--verify", "HEAD", check=False).decode().strip() or None,
+                "worktree_clean": status() == "", "status_porcelain": status(),
+            })
+
+        elif case_id == "MGL5-INF-0471":
+            if shutil.which("git-lfs") is None:
+                raise RuntimeError("git-lfs unavailable")
+            configure()
+            run("lfs_version", "lfs", "version")
+            run("lfs_install", "lfs", "install", "--local")
+            run("lfs_track", "lfs", "track", "*.bin")
+            payload = b"x" if variant == "boundary" else (b"ordinary file\n" if variant == "negative" else b"C05-LFS-PAYLOAD\n" * 1024)
+            if variant == "negative":
+                run("lfs_untrack", "lfs", "untrack", "*.bin")
+            write("asset.bin", payload)
+            commit("asset", "add LFS fixture")
+            pointer = run("pointer", "show", "HEAD:asset.bin").decode()
+            pointer_hash = next((line.split(":", 1)[1] for line in pointer.splitlines() if line.startswith("oid sha256:")), None)
+            bare = root / "remote.git"
+            run_at("remote_init", root, "init", "--bare", str(bare))
+            run("remote_origin", "remote", "add", "origin", bare.as_uri())
+            run("push_git", "push", "-u", "origin", "main")
+            run("push_lfs", "lfs", "push", "origin", "main", check=variant != "negative")
+            remote_object = bare / "lfs" / "objects"
+            remote_matches = list(remote_object.glob(f"{pointer_hash[:2]}/{pointer_hash[2:4]}/{pointer_hash}")) if pointer_hash else []
+            clone = root / "clone"
+            run_at("clone_remote", root, "clone", bare.as_uri(), str(clone))
+            run_at("clone_lfs_pull", clone, "lfs", "pull", "origin", "main", check=variant != "negative")
+            recovered = clone / "asset.bin"
+            result.update({
+                "lfs_version": commands["lfs_version"]["stdout"].strip(),
+                "pointer_present": "version https://git-lfs.github.com/spec/v1" in pointer,
+                "pointer_sha256": pointer_hash, "payload_sha256": hashlib.sha256(payload).hexdigest(),
+                "pointer_matches_payload": pointer_hash == hashlib.sha256(payload).hexdigest(),
+                "lfs_push_exit_code": commands["push_lfs"]["exit_code"],
+                "remote_object_present": bool(remote_matches),
+                "remote_object_sha256": hashlib.sha256(remote_matches[0].read_bytes()).hexdigest() if remote_matches else None,
+                "clone_pull_exit_code": commands["clone_lfs_pull"]["exit_code"],
+                "recovered_sha256": hashlib.sha256(recovered.read_bytes()).hexdigest() if recovered.exists() else None,
+                "worktree_clean": status() == "", "status_porcelain": status(),
+            })
+
+        elif case_id == "MGL5-INF-0472":
+            configure()
+            child = root / "child"; child.mkdir()
+            run_at("child_init", child, "init", "-q", "-b", "main")
+            run_at("child_name", child, "config", "user.name", "C05 Child")
+            run_at("child_email", child, "config", "user.email", "child@example.invalid")
+            if variant != "negative":
+                (child / "child.txt").write_bytes(b"x" if variant == "boundary" else b"child fixture\n")
+                run_at("child_add", child, "add", ".")
+                run_at("child_commit", child, "commit", "-q", "-m", "child pin")
+            run("submodule_add", "-c", "protocol.file.allow=always", "submodule", "add", child.as_uri(), "deps/child", check=variant != "negative")
+            if variant == "negative":
+                run("gitlink", "ls-tree", "HEAD", "deps/child", check=False)
+            else:
+                run("gitlink", "ls-files", "--stage", "deps/child")
+            gitmodules = (repo / ".gitmodules").read_text(encoding="utf-8") if (repo / ".gitmodules").exists() else ""
+            result.update({
+                "submodule_add_exit_code": commands["submodule_add"]["exit_code"],
+                "gitmodules_url_present": child.as_uri() in gitmodules,
+                "gitlink_present": "160000" in commands["gitlink"]["stdout"],
+                "gitlink_record": commands["gitlink"]["stdout"].strip(),
+                "child_head": run_at("child_head", child, "rev-parse", "HEAD", check=False).decode().strip() or None,
+                "worktree_clean": status() == "", "status_porcelain": status(),
+            })
+
+        elif case_id == "MGL5-INF-0473":
+            configure()
+            child = root / "child"; child.mkdir()
+            run_at("child_init", child, "init", "-q", "-b", "main")
+            run_at("child_name", child, "config", "user.name", "C05 Child")
+            run_at("child_email", child, "config", "user.email", "child@example.invalid")
+            (child / "version.txt").write_bytes(b"v1\n")
+            run_at("child_add_v1", child, "add", ".")
+            run_at("child_commit_v1", child, "commit", "-q", "-m", "child v1")
+            old_oid = run_at("child_old_oid", child, "rev-parse", "HEAD").decode().strip()
+            run("submodule_add", "-c", "protocol.file.allow=always", "submodule", "add", "-b", "main", child.as_uri(), "deps/child")
+            base_link = run("parent_gitlink_v1", "ls-tree", "HEAD", "deps/child").decode().strip()
+            new_oid = None
+            if variant == "negative":
+                run("update_remote_missing", "-c", "protocol.file.allow=always", "submodule", "update", "--remote", "missing", check=False)
+            else:
+                (child / "version.txt").write_bytes(b"v2\n" if variant == "boundary" else b"v2 updated\n")
+                run_at("child_add_v2", child, "add", ".")
+                run_at("child_commit_v2", child, "commit", "-q", "-m", "child v2")
+                new_oid = run_at("child_new_oid", child, "rev-parse", "HEAD").decode().strip()
+                run("submodule_update", "-c", "protocol.file.allow=always", "submodule", "update", "--remote", "deps/child")
+                run("stage_gitlink", "add", "deps/child")
+                commit("update_gitlink", "update submodule gitlink")
+            current = run_at("submodule_head", repo / "deps" / "child", "rev-parse", "HEAD", check=False).decode().strip() or None
+            link = run("gitlink_current", "ls-tree", "HEAD", "deps/child", check=False).decode().strip()
+            result.update({
+                "old_oid": old_oid, "new_oid": new_oid, "base_gitlink": base_link,
+                "current_gitlink": link, "submodule_head": current,
+                "update_exit_code": commands.get("submodule_update", commands.get("update_remote_missing", {})).get("exit_code"),
+                "submodule_updated": current == (new_oid if new_oid else old_oid),
+                "worktree_clean": status() == "", "status_porcelain": status(),
+            })
+
+        elif case_id == "MGL5-INF-0474":
+            configure()
+            write("src/legacy.txt", b"alpha line\nbeta line\ngamma line\n")
+            commit("legacy", "add legacy file"); old_oid = head()
+            run("rename", "mv", "src/legacy.txt", "src/current.txt")
+            if variant == "negative":
+                write("src/current.txt", b"unrelated content\n" * 8)
+            elif variant == "normal":
+                write("src/current.txt", b"alpha line\nbeta line\ngamma updated\n")
+            commit("renamed", "rename file")
+            follows = run("follow_history", "log", "--follow", "--format=%H", "--", "src/current.txt").decode().splitlines()
+            result.update({
+                "old_commit_oid": old_oid, "follow_commits": follows,
+                "source_commit_found": old_oid in follows,
+                "similarity_summary": run("similarity", "diff", "--summary", "HEAD^", "HEAD").decode(),
+                "worktree_clean": status() == "", "status_porcelain": status(),
+            })
+
+        elif case_id == "MGL5-INF-0475":
+            configure()
+            payload = b"first\n" if variant == "boundary" else b"first\nsecond\nthird\n"
+            write("blame.txt", payload); commit("initial", "initial blame lines"); first_oid = head()
+            if variant == "negative":
+                run("blame", "blame", "-L", "99,99", "--", "blame.txt", check=False)
+            else:
+                if variant == "normal":
+                    write("blame.txt", b"first\nsecond changed\nthird\n"); commit("edit", "edit second line")
+                run("blame", "blame", "--line-porcelain", "--", "blame.txt")
+            commits = sorted({line.split()[0] for line in commands["blame"]["stdout"].splitlines() if len(line.split()) >= 3 and len(line.split()[0]) in {40,64}})
+            types = {oid: run(f"verify_{oid[:8]}", "cat-file", "-t", oid, check=False).decode().strip() for oid in commits}
+            result.update({
+                "blame_exit_code": commands["blame"]["exit_code"], "blame_commits": commits,
+                "commit_types": types, "first_oid": first_oid, "worktree_clean": status() == "",
+                "status_porcelain": status(),
+            })
+
+        elif case_id == "MGL5-INF-0476":
+            configure()
+            write("corrupt.txt", b"x" if variant == "boundary" else b"object to corrupt\n")
+            commit("corruptible", "create object for fsck")
+            target = run("target_blob", "rev-parse", "HEAD:corrupt.txt").decode().strip()
+            object_path = repo / ".git" / "objects" / target[:2] / target[2:]
+            original = object_path.read_bytes()
+            if variant != "negative":
+                object_path.write_bytes(b"C05-CORRUPTED-OBJECT\n" + original[:16])
+            run("fsck", "fsck", "--full", "--strict", check=False)
+            diagnostic = commands["fsck"]["stderr"] + commands["fsck"]["stdout"]
+            result.update({
+                "target_oid": target, "corrupted": variant != "negative",
+                "corrupt_file_sha256": hashlib.sha256(object_path.read_bytes()).hexdigest(),
+                "fsck_exit_code": commands["fsck"]["exit_code"],
+                "fsck_detected_corruption": commands["fsck"]["exit_code"] != 0 and target[:12] in diagnostic,
+                "fsck_diagnostic": diagnostic, "worktree_clean": status() == "",
+                "status_porcelain": status(),
+            })
+
+        elif case_id == "MGL5-INF-0477":
+            configure()
+            count = 2 if variant == "boundary" else 3
+            commits = []
+            for index in range(count):
+                write(f"history-{index}.txt", f"revision-{index}\n".encode())
+                commit(f"origin_{index}", f"shallow history {index}")
+                commits.append(head())
+            shallow = root / "shallow"
+            run_at("shallow_clone", root, "clone", "--depth=1", repo.as_uri(), str(shallow))
+            shallow_state = run_at("is_shallow", shallow, "rev-parse", "--is-shallow-repository").decode().strip()
+            shallow_count = int(run_at("shallow_count", shallow, "rev-list", "--all", "--count").decode().strip())
+            run_at("old_before", shallow, "cat-file", "-e", f"{commits[0]}^{{commit}}", check=False)
+            if variant == "normal":
+                run_at("deepen", shallow, "fetch", "--deepen=2", "origin", "main")
+            elif variant == "boundary":
+                run_at("deepen", shallow, "fetch", "--deepen=1", "origin", "main")
+            run_at("old_after", shallow, "cat-file", "-e", f"{commits[0]}^{{commit}}", check=False)
+            result.update({
+                "is_shallow_initially": shallow_state == "true", "shallow_commit_count": shallow_count,
+                "old_commit_visible_before": commands["old_before"]["exit_code"] == 0,
+                "old_commit_visible_after": commands["old_after"]["exit_code"] == 0,
+                "deepen_exit_code": commands.get("deepen", {}).get("exit_code"),
+                "old_commit_oid": commits[0], "latest_commit_oid": commits[-1],
+                "worktree_clean": status() == "", "status_porcelain": status(),
             })
 
         result["command_results"] = commands
