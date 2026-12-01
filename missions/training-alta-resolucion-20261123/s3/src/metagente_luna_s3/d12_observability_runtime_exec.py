@@ -370,7 +370,7 @@ def observability_runtime_probe(case_id: str, variant: str, fixture: dict) -> di
             "real_secrets_used": False,
             "fixture_is_disposable": True,
             "fixture_written": fixture_path.is_file(),
-            "fixture_verified": fixture_verified and fixture_verified,
+            "fixture_verified": fixture_verified,
             "artifact_verified": artifact_verified,
             "artifact": artifact,
             "artifact_bytes": len(artifact_bytes),
