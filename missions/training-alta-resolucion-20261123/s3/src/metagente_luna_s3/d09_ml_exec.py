@@ -233,4 +233,53 @@ def d09_ml_probe(case_id: str, variant: str, fixture: dict) -> dict:
         source,indexed=fixture["source_ids"],fixture["indexed_ids"]
         duplicate=len(set(indexed))!=len(indexed)
         return {"case_id":case_id,"variant":variant,"rejected":duplicate,"indexed_ids":indexed,"source_ids":source,"ids_match":set(source)==set(indexed) and not duplicate,"order_stable":source==indexed}
+    if case_id == "MGL5-INF-0418":
+        sections=fixture["sections"];size=fixture["chunk_size"];chunks=[]
+        for section in sections:
+            words=section["body"].split()
+            for start in range(0,len(words),size):
+                chunks.append({"heading":section["heading"] if fixture.get("preserve_heading_context") else None,"text":" ".join(words[start:start+size]),"section":section["heading"]})
+        return {"case_id":case_id,"variant":variant,"rejected":False,"chunks":chunks,"heading_context_preserved":all(chunk["heading"]==chunk["section"] for chunk in chunks)}
+    if case_id == "MGL5-INF-0419":
+        tokens=fixture["tokens"]
+        chunks=fixture.get("chunks")
+        if chunks is None:
+            size=fixture["chunk_size"];overlap=fixture["overlap"];chunks=[]
+            step=max(1,size-overlap)
+            for start in range(0,len(tokens),step):
+                chunk=tokens[start:start+size]
+                if chunk:chunks.append(chunk)
+                if start+size>=len(tokens):break
+        flattened=[token for chunk in chunks for token in chunk]
+        coverage=len(set(flattened)&set(tokens))/len(set(tokens)) if tokens else 1.0
+        redundancy=(len(flattened)-len(set(flattened)))/len(flattened) if flattened else 0.0
+        return {"case_id":case_id,"variant":variant,"rejected":False,"chunks":chunks,"coverage":coverage,"redundancy":redundancy}
+    if case_id == "MGL5-INF-0420":
+        documents,query=fixture["documents"],fixture["query"]
+        matches=[doc for doc in documents if set(query.lower().split())&set(doc["text"].lower().split())]
+        selected=matches[0] if matches else None
+        supported=bool(selected and fixture.get("answer") and fixture["answer"] in selected["text"])
+        return {"case_id":case_id,"variant":variant,"rejected":False,"retrieved_id":selected["id"] if selected else None,"answer_supported":supported,"citation":{"document_id":selected["id"],"page":selected["page"],"section":selected["section"]} if selected else None,"abstained":not supported}
+    if case_id == "MGL5-INF-0421":
+        docs,query=fixture["documents"],fixture["query"]
+        found=any(set(query.split())&set(doc["text"].split()) for doc in docs)
+        abstain=fixture.get("abstain",False)
+        return {"case_id":case_id,"variant":variant,"rejected":False,"evidence_found":found,"abstained":abstain,"response":fixture.get("response") if not abstain else None,"unsupported_claim":not abstain and not found}
+    if case_id == "MGL5-INF-0422":
+        docs=fixture["documents"];claims={}
+        for doc in docs:claims.setdefault(doc["claim"],set()).add(doc["claim"])
+        unique_claims={doc["claim"] for doc in docs}; dates=sorted(doc["date"] for doc in docs)
+        conflict=len(unique_claims)>1
+        return {"case_id":case_id,"variant":variant,"rejected":False,"conflict_detected":conflict and not fixture.get("silently_merge",False),"claim_values":sorted(unique_claims),"dates":dates,"silent_merge":fixture.get("silently_merge",False)}
+    if case_id == "MGL5-INF-0423":
+        docs=fixture["documents"];as_of=fixture["as_of"]
+        eligible=[doc for doc in docs if doc["date"]<=as_of]
+        selected=max(eligible,key=lambda doc:doc["date"]) if eligible else None
+        if fixture.get("prioritize_old"):selected=min(eligible,key=lambda doc:doc["date"]) if eligible else None
+        return {"case_id":case_id,"variant":variant,"rejected":False,"selected_id":selected["id"] if selected else None,"selected_date":selected["date"] if selected else None,"as_of":as_of,"traceable":selected is not None}
+    if case_id == "MGL5-INF-0424":
+        docs=fixture["documents"];citation=fixture["citation"]
+        source=next((doc for doc in docs if doc["id"]==citation.get("document_id")),None)
+        exact=bool(source and source["page"]==citation.get("page") and source["section"]==citation.get("section") and citation.get("quote") in source["text"])
+        return {"case_id":case_id,"variant":variant,"rejected":False,"citation_valid":exact,"citation":citation,"source_id":source["id"] if source else None}
     raise KeyError(case_id)
