@@ -267,7 +267,7 @@ jobs:
           if [ "$RESUME_IMPORT_MODE" = "true" ]; then
             python "$C05_SOURCE_ROOT/scripts/import_c05_previous_evidence.py" --artifact-root "$RESUME_ROOT" --current-plans reports/C05_EXECUTABLE_PLANS.jsonl --source-run-id "$RESUME_RUN_ID" --artifact-id "$RESUME_ARTIFACT_ID" --artifact-name "$RESUME_ARTIFACT_NAME" --artifact-digest "$RESUME_ARTIFACT_DIGEST" --source-head-sha "$RESUME_SOURCE_HEAD_SHA" --output "reports/C05_RESUME_IMPORT_REPORT_${RUN_ID}.json"
           else
-            python scripts/import_c05_previous_evidence.py --artifact-root "$RESUME_ROOT" --current-plans reports/C05_EXECUTABLE_PLANS.jsonl --source-run-id "$RESUME_RUN_ID" --artifact-id "$RESUME_ARTIFACT_ID" --artifact-name "$RESUME_ARTIFACT_NAME" --artifact-digest "$RESUME_ARTIFACT_DIGEST" --source-head-sha "$RESUME_SOURCE_HEAD_SHA" --verify-report "$RESUME_REPORT_PATH"
+            python "$C05_SOURCE_ROOT/scripts/import_c05_previous_evidence.py" --artifact-root "$RESUME_ROOT" --current-plans reports/C05_EXECUTABLE_PLANS.jsonl --source-run-id "$RESUME_RUN_ID" --artifact-id "$RESUME_ARTIFACT_ID" --artifact-name "$RESUME_ARTIFACT_NAME" --artifact-digest "$RESUME_ARTIFACT_DIGEST" --source-head-sha "$RESUME_SOURCE_HEAD_SHA" --verify-report "$RESUME_REPORT_PATH"
           fi
           cp -a "$RESUME_ROOT/C05_SEED_0254_EVIDENCE" reports/C05_SEED_0254_EVIDENCE
       - name: Persist first C05 resume authorization from validated historical artifact
@@ -708,7 +708,7 @@ jobs:
         if: always() && steps.v4_binding.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: c05-seed-0254-container-${{ github.sha }}
+          name: c05-seed-0254-container-${{ steps.c05_source.outputs.source_head_sha }}-${{ github.run_id }}
           path: |
             missions/training-alta-resolucion-20261123/s3/reports/C05_SEED_0254_EVIDENCE
             missions/training-alta-resolucion-20261123/s3/reports/C05_SOURCE_PLAN_BACKLOG.jsonl
@@ -731,8 +731,8 @@ jobs:
           RUN_ID: ${{ github.run_id }}
           ARTIFACT_ID: ${{ steps.upload_population_artifact.outputs.artifact-id }}
           ARTIFACT_DIGEST: ${{ steps.upload_population_artifact.outputs.artifact-digest }}
-          ARTIFACT_NAME: c05-seed-0254-container-${{ github.sha }}
-          SOURCE_HEAD_SHA: ${{ github.sha }}
+          ARTIFACT_NAME: c05-seed-0254-container-${{ steps.c05_source.outputs.source_head_sha }}-${{ github.run_id }}
+          SOURCE_HEAD_SHA: ${{ steps.c05_source.outputs.source_head_sha }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
           BATCH_NEW_EXECUTIONS: ${{ steps.population.outcome == 'success' && 'true' || 'false' }}
           PYTHONPATH: ${{ github.workspace }}/c05-source/missions/training-alta-resolucion-20261123/s3/src:../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
