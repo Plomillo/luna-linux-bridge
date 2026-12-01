@@ -288,6 +288,17 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(parts[2])}}
         return database_probe_oracle(arguments, observed).get("ok") is True
 
+    if expect.startswith("d12-deep-observability-"):
+        parts = expect.split("-")
+        if (len(parts) != 5 or lifecycle_status not in {"EXECUTED", "FAIL"}
+                or parts[3] not in {f"{number:04d}" for number in range(591, 601)}
+                or parts[4] not in {"negative", "boundary"}):
+            return False
+        case_id = f"MGL5-INF-{parts[3]}"
+        if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != parts[4]:
+            return False
+        return _independent_d12_deep_observability_control_accepts(expect, observed)
+
     if expect.startswith("d12-watchdog-"):
         parts = expect.split("-")
         if (len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}
@@ -3046,3 +3057,135 @@ def _d12_has_cycle(graph: dict[str, list[str]]) -> bool:
         return False
 
     return any(visit(node) for node in graph)
+
+
+
+def _independent_d12_deep_observability_control_accepts(expect: str, observed: dict) -> bool:
+    """Independently recompute deep-observability controls from measured artifacts."""
+    parts = expect.split("-")
+    if len(parts) != 5 or parts[:3] != ["d12", "deep", "observability"] or not parts[3].isdigit():
+        return False
+    number = int(parts[3])
+    variant = parts[4]
+    artifact = observed.get("artifact")
+    if not 591 <= number <= 600 or variant not in {"negative", "boundary"} or not isinstance(artifact, dict):
+        return False
+    encoded = json.dumps(artifact, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    if (hashlib.sha256(encoded).hexdigest() != observed.get("artifact_sha256")
+            or len(encoded) != observed.get("artifact_bytes")
+            or observed.get("fixture_root_removed_on_return") is not True
+            or observed.get("external_network_used") is not False
+            or observed.get("host_services_mutated") is not False
+            or observed.get("worktree_mutated") is not False):
+        return False
+    if number == 591:
+        slope = artifact.get("growth_bytes_per_cycle")
+        detected = isinstance(slope, (int, float)) and slope > artifact.get("sensitivity_threshold_bytes_per_cycle", float("inf"))
+        return (
+            artifact.get("cycles") == 10000
+            and len(artifact.get("samples", [])) == 10
+            and artifact.get("growth_detected") is detected
+            and detected is False
+            and artifact.get("retained_objects") == 0
+        )
+    if number == 592:
+        expected_loss = 0.0 if variant == "negative" else 5.0
+        return (
+            artifact.get("sent") == 100
+            and artifact.get("loss_percent") == expected_loss
+            and artifact.get("acknowledged", -1) + artifact.get("lost", -1) == 100
+            and artifact.get("loopback_only") is True
+            and artifact.get("receiver_thread_stopped") is True
+            and artifact.get("mean_rtt_ms") is not None
+            and artifact.get("mean_rtt_ms") < 10
+        )
+    if number == 593:
+        violation = variant == "negative"
+        return (
+            artifact.get("routine_events") == 1000
+            and artifact.get("critical_events") == 30
+            and artifact.get("critical_policy_violation_detected") is violation
+            and (artifact.get("critical_retention_percent", 100) < 100 if violation else artifact.get("critical_retention_percent") == 100)
+            and artifact.get("critical_policy") == ("UNSAFE_SAMPLING" if violation else "ALWAYS_RETAIN")
+        )
+    if number == 594:
+        bounded = variant == "boundary"
+        return (
+            artifact.get("attempted_series") == 5000
+            and artifact.get("cardinality_cap") == 100
+            and artifact.get("accepted_series") == (100 if bounded else 5000)
+            and artifact.get("bounded") is bounded
+            and artifact.get("unbounded_growth_detected") is (not bounded)
+        )
+    if number == 595:
+        attributed = variant == "boundary"
+        return (
+            artifact.get("intervention_applied_to_b") is attributed
+            and artifact.get("intervention_applied_to_a") is (not attributed)
+            and artifact.get("correlation") == ("DEPENDENCY_B_CORRELATED" if attributed else "INSUFFICIENT_EVIDENCE")
+            and artifact.get("causality_claimed") is False
+            and (artifact.get("delta_b_ms", 0) > 4 if attributed else artifact.get("delta_b_ms", 1e9) < 4)
+        )
+    if number == 596:
+        incomplete = variant == "negative"
+        events = [row.get("event") for row in artifact.get("timeline", [])]
+        return (
+            artifact.get("duration_seconds") == 240
+            and artifact.get("impact", {}).get("degraded_seconds") == 240
+            and (("MITIGATION_APPLIED" not in events and not artifact.get("actions") and artifact.get("cause_claimed_confirmed") is True)
+                 if incomplete
+                 else ("MITIGATION_APPLIED" in events and len(artifact.get("actions", [])) >= 2 and artifact.get("cause_claimed_confirmed") is False))
+        )
+    if number == 597:
+        rollback = variant == "negative"
+        expected_errors = 20 if rollback else 1
+        return (
+            artifact.get("canary_requests") == 100
+            and artifact.get("canary_percent") == 10
+            and artifact.get("error_count") == expected_errors
+            and artifact.get("rollback_triggered") is rollback
+            and artifact.get("release_state") == ("ROLLED_BACK" if rollback else "CANARY_HEALTHY")
+        )
+    if number == 598:
+        stopped = variant == "boundary"
+        return (
+            artifact.get("canary_stopped") is stopped
+            and artifact.get("canary_connection_failures") == (5 if stopped else 0)
+            and artifact.get("breaker_open") is stopped
+            and artifact.get("core_protected") is True
+            and artifact.get("core_status_after_chaos") == "200"
+            and artifact.get("local_only") is True
+        )
+    if number == 599:
+        regression = variant == "negative"
+        additive = variant == "boundary"
+        return (
+            artifact.get("regression_detected") is regression
+            and bool(artifact.get("critical_regressions")) is regression
+            and artifact.get("additive_noncritical_allowed") is additive
+            and ("worker_active" in artifact.get("after", {})) is additive
+        )
+    latency_injected = variant == "boundary"
+    packet = artifact.get("packet_evidence", {})
+    cpu = artifact.get("cpu_work", {})
+    return (
+        artifact.get("latency_injected") is latency_injected
+        and artifact.get("latency_limit_ms") == 10
+        and artifact.get("packet_loss_percent") == 5
+        and artifact.get("packet_loss_limit_percent") == 1
+        and packet.get("loopback_only") is True
+        and artifact.get("worker_removed") is True
+        and artifact.get("worker_stopped") is True
+        and cpu.get("bounded") is True
+        and cpu.get("iterations", 0) > 0
+        and artifact.get("all_three_detected") is latency_injected
+        and artifact.get("service_slo_met") is False
+        and artifact.get("service_declared_noncompliant") is True
+    )
+
+
+def d12_deep_observability_dispatch_ready() -> bool:
+    """Fail closed unless deep-observability controls use this separate evaluator."""
+    source = inspect.getsource(_independent_control_accepts)
+    dispatch = "return _independent_d12_deep_observability_control_accepts(expect, observed)"
+    return callable(globals().get("_independent_d12_deep_observability_control_accepts")) and dispatch in source
