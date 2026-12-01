@@ -846,12 +846,12 @@ _D10_GIT_SCHEMA = {
     "type": "object",
     "required": ["case_id", "variant", "fixture"],
     "properties": {
-        "case_id": {"type": "string", "pattern": "^MGL5-INF-04(5[1-9]|[67][0-9]|80)$"},
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-(04(5[1-9]|[67][0-9]|8[0-9]|9[0-9])|0500)$"},
         "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
         "fixture": {
             "type": "object",
             "required": ["seed"],
-            "properties": {"seed": {"type": "integer", "minimum": 451, "maximum": 480}},
+            "properties": {"seed": {"type": "integer", "minimum": 451, "maximum": 500}},
             "additionalProperties": False,
         },
     },
