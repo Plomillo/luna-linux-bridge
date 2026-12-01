@@ -287,6 +287,17 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(parts[2])}}
         return database_probe_oracle(arguments, observed).get("ok") is True
 
+    if expect.startswith("d12-sli-"):
+        parts = expect.split("-")
+        if (len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}
+                or parts[2] not in {f"{number:04d}" for number in range(562, 569)}
+                or parts[3] not in {"negative", "boundary"}):
+            return False
+        case_id = f"MGL5-INF-{parts[2]}"
+        if not isinstance(observed, dict) or observed.get("case_id") != case_id or observed.get("variant") != parts[3]:
+            return False
+        return _independent_d12_sli_control_accepts(expect, observed)
+
     if expect.startswith("d12-observability-"):
         parts = expect.split("-")
         if (len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"}
@@ -2598,3 +2609,123 @@ def d12_runtime_dispatch_ready() -> bool:
     source = inspect.getsource(_independent_control_accepts)
     dispatch = "return _independent_d12_runtime_control_accepts(expect, observed)"
     return callable(globals().get("_independent_d12_runtime_control_accepts")) and dispatch in source
+
+
+
+def _independent_d12_sli_control_accepts(expect: str, observed: dict) -> bool:
+    """Recompute D12 SLI and alert controls from the artifact, without its primary oracle."""
+    parts = expect.split("-")
+    if len(parts) != 4 or parts[0:2] != ["d12", "sli"] or not parts[2].isdigit():
+        return False
+    number = int(parts[2])
+    variant = parts[3]
+    artifact = observed.get("artifact")
+    if not 562 <= number <= 568 or variant not in {"negative", "boundary"} or not isinstance(artifact, dict):
+        return False
+    encoded = json.dumps(artifact, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    if (hashlib.sha256(encoded).hexdigest() != observed.get("artifact_sha256")
+            or len(encoded) != observed.get("artifact_bytes")
+            or observed.get("fixture_root_removed_on_return") is not True
+            or observed.get("external_network_used") is not False
+            or observed.get("worktree_mutated") is not False):
+        return False
+    if number == 562:
+        if variant == "negative":
+            return artifact.get("definition_valid") is False and artifact.get("rejected") is True and artifact.get("denominator") is None
+        samples = artifact.get("samples_ms", [])
+        if not samples:
+            return False
+        expected = 100 * sum(value < 200 for value in samples) / len(samples)
+        return (
+            artifact.get("definition_valid") is True
+            and artifact.get("denominator") == len(samples)
+            and math.isclose(artifact.get("percentage", -1), expected, abs_tol=1e-9)
+            and (expected == 100 if variant == "boundary" else True)
+        )
+    if number == 563:
+        total, errors = artifact.get("total_requests"), artifact.get("errors")
+        if not isinstance(total, int) or total <= 0 or not isinstance(errors, int):
+            return False
+        availability = 100 * (total - errors) / total
+        budget = total * 0.001
+        expected_errors = 31 if variant == "negative" else 0
+        return (
+            artifact.get("window_days") == 30 and total == 30000
+            and errors == expected_errors
+            and math.isclose(artifact.get("availability_percent", -1), availability, abs_tol=1e-9)
+            and math.isclose(artifact.get("allowed_errors", -1), budget, abs_tol=1e-9)
+            and artifact.get("slo_met") is (variant == "boundary")
+        )
+    if number == 564:
+        errors, budget = artifact.get("injected_errors"), artifact.get("allowed_errors")
+        exceeded = isinstance(errors, int) and isinstance(budget, int) and errors > budget
+        expected_errors = 29 if variant == "negative" else 30
+        return (
+            errors == expected_errors and budget == 30
+            and artifact.get("budget_exceeded") is exceeded
+            and artifact.get("alert_active") is exceeded
+            and artifact.get("release_allowed") is (not exceeded)
+        )
+    if number == 565:
+        samples = artifact.get("samples", [])
+        threshold = artifact.get("threshold")
+        over = [value > threshold for value in samples]
+        duration = artifact.get("required_duration_seconds")
+        fired = isinstance(duration, int) and any(all(over[i:i + duration]) for i in range(max(0, len(over) - duration + 1)))
+        return (
+            duration == 2
+            and artifact.get("observed_duration_seconds") == (duration if fired else 0)
+            and artifact.get("alert_active") is fired
+            and fired is False
+        )
+    if number == 566:
+        samples = artifact.get("samples", [])
+        threshold, hyst, persistence = artifact.get("threshold"), artifact.get("hysteresis"), artifact.get("persistence_samples")
+        active = False
+        above = below = 0
+        transitions = []
+        for index, value in enumerate(samples):
+            if not active:
+                above = above + 1 if value > threshold else 0
+                if above >= persistence:
+                    active, below = True, 0
+                    transitions.append({"index": index, "state": "FIRING", "value": value})
+            else:
+                below = below + 1 if value < threshold - hyst else 0
+                if below >= persistence:
+                    active, above = False, 0
+                    transitions.append({"index": index, "state": "CLEAR", "value": value})
+        return (
+            artifact.get("transitions") == transitions
+            and artifact.get("transition_count") == len(transitions)
+            and artifact.get("flapping") is (len(transitions) > 2)
+            and (len(transitions) > 2 if variant == "negative" else len(transitions) == 0)
+        )
+    if number == 567:
+        window = artifact.get("silence_window", {})
+        events = artifact.get("events", [])
+        suppressed = [stamp for stamp in events if window.get("start", 0) <= stamp <= window.get("end", -1)]
+        audit = artifact.get("audit", [])
+        valid_audit = len(audit) == len(suppressed) and all(item.get("action") == "SILENCED" for item in audit)
+        return (
+            artifact.get("notifications") == [stamp for stamp in events if stamp not in suppressed]
+            and (not audit if variant == "negative" else valid_audit)
+            and artifact.get("all_silenced_events_audited") is (variant == "boundary")
+        )
+    if number == 568:
+        invalid = artifact.get("datasource_available") is False
+        return (
+            artifact.get("configuration_valid") is (not invalid)
+            and artifact.get("activated") is (not invalid)
+            and artifact.get("rejected_before_activation") is invalid
+            and artifact.get("validation_error") == ("DATASOURCE_NOT_AVAILABLE" if invalid else None)
+            and invalid is (variant == "negative")
+        )
+    return False
+
+
+def d12_sli_dispatch_ready() -> bool:
+    """Fail closed unless each D12 SLI control routes to the second adjudicator."""
+    source = inspect.getsource(_independent_control_accepts)
+    dispatch = "return _independent_d12_sli_control_accepts(expect, observed)"
+    return callable(globals().get("_independent_d12_sli_control_accepts")) and dispatch in source
