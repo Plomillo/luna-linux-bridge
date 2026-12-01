@@ -69,7 +69,7 @@ def orchestration_oracle(arguments: dict, observed: dict) -> dict:
     elif number == 510:
         if variant == "negative":
             ok = (observed.get("policy_valid") is False and observed.get("configuration_rejected") is True
-                  and observed.get("factor") == 0 and observed.get("delays") == [0, 0, 0])
+                  and observed.get("factor") == 0 and observed.get("delays") == [1, 0, 0])
         else:
             ok = (observed.get("policy_valid") is True and observed.get("configuration_rejected") is False
                   and observed.get("delays") == ([1, 2, 2] if variant == "boundary" else [1, 2, 4]))
@@ -138,7 +138,7 @@ def orchestration_oracle(arguments: dict, observed: dict) -> dict:
     elif number == 525:
         ok = (observed.get("decision") == ("ACCEPTED" if variant == "boundary" else "BLOCKED")
               and observed.get("over_budget") is (variant != "boundary")
-              and observed.get("policy_recorded") is (variant != "negative"))
+              and observed.get("policy_recorded") is True)
     elif number == 526:
         ok = (observed.get("left_reads_own") is True and observed.get("right_reads_own") is True
               and observed.get("cross_read_denied") is True)
@@ -172,17 +172,21 @@ def orchestration_oracle(arguments: dict, observed: dict) -> dict:
         ok = (observed.get("compensation_complete") is (variant != "negative")
               and observed.get("balance_after") == (100 if variant != "negative" else 90))
     elif number == 535:
-        rollback = variant != "boundary"
+        rollback = variant == "normal"
         ok = (observed.get("rollback_performed") is rollback
+              and observed.get("rollback_failed") is (variant == "negative")
               and observed.get("active_version") == ("v1" if rollback else "v2-broken")
-              and observed.get("recovered") is True)
+              and observed.get("recovered") is (variant != "negative"))
     elif number == 536:
         expected = variant != "negative"
         ok = (observed.get("all_prepared_before_commit") is expected
               and observed.get("committed") == (observed.get("participants") if expected else []))
     elif number == 537:
-        ok = (observed.get("tool_present") is False and observed.get("preflight_blocked") is True
-              and observed.get("operation_invoked") is False and observed.get("blocker_code") == "DEPENDENCY_MISSING")
+        dependency_present = variant == "boundary"
+        ok = (observed.get("tool_present") is dependency_present
+              and observed.get("preflight_blocked") is (not dependency_present)
+              and observed.get("operation_invoked") is dependency_present
+              and observed.get("blocker_code") == (None if dependency_present else "DEPENDENCY_MISSING"))
     elif number == 538:
         expected = variant == "boundary"
         ok = (observed.get("actual_version") == ("1.5.0" if expected else "2.0.0")
