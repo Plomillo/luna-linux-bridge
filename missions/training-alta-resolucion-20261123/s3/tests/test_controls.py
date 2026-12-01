@@ -38,9 +38,9 @@ def test_controls_that_were_defined_are_accepted():
     # The runner must execute every currently authored control case; the
     # registry is the authoritative count, not a stale historical constant.
     assert {row["case_id"] for row in defined} == set(CONTROLS)
-    assert len(defined) == len(CONTROLS) == 86
+    assert len(defined) == len(CONTROLS) == 87
     by_id = {row["case_id"]: row for row in defined}
-    for case_id in ("MGL5-INF-0013", "MGL5-INF-0014", "MGL5-INF-0015", "MGL5-INF-0125", "MGL5-INF-0155", "MGL5-INF-0168"):
+    for case_id in ("MGL5-INF-0013", "MGL5-INF-0014", "MGL5-INF-0015", "MGL5-INF-0125", "MGL5-INF-0155", "MGL5-INF-0168", "MGL5-INF-0411"):
         assert by_id[case_id]["controls"]["negative"]["accepted"] is True
         assert by_id[case_id]["controls"]["boundary"]["accepted"] is True
 
@@ -55,6 +55,14 @@ def test_ieee_control_expectations_are_adversarial_and_fail_closed():
     assert accepts("smallest-normal-edge", {"is_subnormal": False, "float32_bits_hex": "00800000", "float64_bits_hex": "3810000000000000", "precision_loss_on_widening": False}, "EXECUTED") is True
     assert accepts("smallest-normal-edge", {"is_subnormal": True, "float32_bits_hex": "00000001", "float64_bits_hex": "36a0000000000000", "precision_loss_on_widening": False}, "EXECUTED") is False
     assert accepts("finite-not-nan", {"is_nan": False, "equals_itself": True, "ordinary": True, "serialization_rejected": False, "serialized": '{"value": 1.0}'}, "BLOCKED") is False
+
+
+def test_cosine_controls_are_source_derived_and_fail_closed():
+    assert accepts("cosine-opposite", {"rejected": False, "values": [-1.0]}, "EXECUTED") is True
+    assert accepts("cosine-orthogonal", {"rejected": False, "values": [0.0]}, "EXECUTED") is True
+    assert accepts("cosine-opposite", {"rejected": False, "values": [1.0]}, "EXECUTED") is False
+    assert accepts("cosine-orthogonal", {"rejected": True, "values": [0.0]}, "EXECUTED") is False
+    assert accepts("cosine-opposite", {"rejected": False, "values": [-1.0]}, "BLOCKED") is False
 
 
 def test_arithmetic_controls_reject_malformed_tokens_and_check_independent_values():
