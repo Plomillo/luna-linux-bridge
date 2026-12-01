@@ -6,6 +6,7 @@ on:
       - repair/metagente-luna-structured-20261125
       - plan/uf-c05-c26-master-20261130
   pull_request:
+    types: [opened, synchronize, reopened, edited]
     branches:
       - main
     paths:
