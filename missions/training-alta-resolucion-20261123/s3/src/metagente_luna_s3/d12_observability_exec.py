@@ -146,7 +146,7 @@ def observability_probe(case_id: str, variant: str, fixture: dict) -> dict:
             result.update({"attempted_cardinality": count, "series_limit": limit,
                 "accepted_series": len(accepted), "rejected_series": len(rejected),
                 "cardinality_limit_enforced": len(accepted) <= limit,
-                "explosion_prevented": bool(rejected) == (variant != "boundary")})
+                "explosion_prevented": bool(rejected)})
 
         elif number == 559:
             state = "ABSENT" if variant != "boundary" else "PRESENT_ZERO"
