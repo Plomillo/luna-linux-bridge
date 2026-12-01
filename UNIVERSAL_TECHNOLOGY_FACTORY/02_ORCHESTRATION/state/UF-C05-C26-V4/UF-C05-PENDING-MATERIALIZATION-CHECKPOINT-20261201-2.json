@@ -1,0 +1,88 @@
+{
+  "schema": "louksna.uf.c05-pending-materialization-checkpoint.v2",
+  "mission_id": "UF-C05-C26-V4-20261130",
+  "checkpoint_date": "2026-12-01",
+  "previous_checkpoint": "UF-C05-PENDING-MATERIALIZATION-CHECKPOINT-20261201.json",
+  "repository": "Plomillo/luna-linux-bridge",
+  "work_branch": "plan/uf-c05-c26-master-20261130",
+  "branch_head_at_checkpoint": "2f0c9889d092f7ab08065111ff911f44c5dd2233",
+  "source_pr": 205,
+  "source_branch": "work/c05-animal-inf0065-apk-inventory-20261128",
+  "source_head_sha": "c2c3e3c1db616a2dbe81d59f776d3261395b57d7",
+  "source_population": {
+    "total": 1000,
+    "ready": 366,
+    "pending": 634,
+    "source_run_id": 46568148122,
+    "source_run_conclusion": "failure",
+    "backlog_artifact_id": 15448039499,
+    "coverage_artifact_id": 15448393770,
+    "source_file_sha256_verified_by_materializer": true
+  },
+  "persisted_candidate_evidence": {
+    "workflow_run_id": 46570190823,
+    "job_id": 142379174599,
+    "job_conclusion": "success",
+    "candidate_path": "missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_PENDING_RUN_46568148122.jsonl",
+    "summary_path": "missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_PENDING_RUN_46568148122_SUMMARY.json",
+    "candidate_count": 634,
+    "unique_case_ids_verified": 634,
+    "per_record_hashes_verified": true,
+    "source_population_partition_verified": true,
+    "summary_aggregates_verified": true,
+    "candidate_jsonl_sha256": "6bc2cce5962f36c4e70bc869c22c7d5367113db7d92b143636fb204011a5c1ec",
+    "counts": {
+      "DRAFT_COMPLETE_PENDING_M01_CLASSIFICATION_REVIEW_AND_SPECIALIZED_EXECUTOR": 386,
+      "DRAFT_COMPLETE_PENDING_SPECIALIZED_EXECUTOR_AND_CONTROLS": 248,
+      "M01_AMBIGUOUS": 386,
+      "M01_CLASSIFIED": 248
+    },
+    "by_m01_family": {
+      "F03": 291,
+      "F06": 6,
+      "F09": 28,
+      "F11": 86,
+      "UNCLASSIFIED": 223
+    },
+    "certification_status": "NOT_CERTIFIED"
+  },
+  "next_stage_implementation": {
+    "indexer": "UNIVERSAL_TECHNOLOGY_FACTORY/tools/index_c05_candidates.py",
+    "workflow": ".github/workflows/c05-automated-validation.yml",
+    "outputs": [
+      "UF_C05_CLASSIFIED_INDEX_RUN_46568148122.jsonl",
+      "UF_C05_AMBIGUOUS_INDEX_RUN_46568148122.jsonl",
+      "UF_C05_CANDIDATE_INDEX_SUMMARY_RUN_46568148122.json"
+    ],
+    "status": "IMPLEMENTED_NOT_VALIDATED",
+    "purpose": "Expose compact per-case source fields, M01 classification, M02 objective/deliverables, and missing controls for batched specialized plan construction."
+  },
+  "validation_repairs": {
+    "coverage_expectations": "UPDATED_TO_CURRENT_249_PLAN_INVENTORY",
+    "control_registry_expectation": "UPDATED_TO_249",
+    "ed25519_test": "UPDATED_TO_VERIFY_SIGNATURE_SEMANTICS_WITH_INDEPENDENT_ORACLE_INSTEAD_OF_RANDOM_KEY_BYTE_EQUALITY",
+    "status": "IMPLEMENTED_NOT_VALIDATED"
+  },
+  "latest_validation_gate": {
+    "workflow_run_id": 46570859435,
+    "status": "action_required",
+    "jobs_available": false,
+    "required_action": "Repository-authorized GitHub Actions approval before the updated C05 validation and indexer can execute."
+  },
+  "remaining_technical_work": {
+    "normal_typed_executable_plans_created_for_pending_population": 0,
+    "specialized_executors_registered_for_pending_population": 0,
+    "negative_controls_registered_for_pending_population": 0,
+    "boundary_controls_registered_for_pending_population": 0,
+    "independent_oracles_registered_for_pending_population": 0,
+    "execution_authorized": 0,
+    "certification": "NOT_GRANTED"
+  },
+  "explicit_non_claims": [
+    "The 634 candidate drafts are not 634 executable C05 plans.",
+    "The candidate JSONL is persisted and hash-verified, but the compact classified/ambiguous indexes have not yet been generated.",
+    "The C05 source CI and UF V4 resume-report repair have not yet passed a new validation run.",
+    "No C05 population execution or certification is claimed."
+  ],
+  "next_operation": "Run the pending C05 workflow after GitHub Actions approval, generate and verify the 248/386 compact indexes, then materialize domain-specific normal plans, specialized executors, negative controls, boundary controls, and independent oracles in bounded batches."
+}
