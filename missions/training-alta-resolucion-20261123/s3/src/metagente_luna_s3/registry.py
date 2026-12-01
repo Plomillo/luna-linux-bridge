@@ -501,6 +501,33 @@ EXECUTORS: dict[str, Callable[..., dict]] = {
 
 EXECUTORS.update({"zip_path_safety": archive_exec.zip_path_safety, "zip_crc": archive_exec.zip_crc, "zip_duplicates": archive_exec.zip_duplicates, "tar_offsets": archive_exec.tar_offsets, "tar_truncated": archive_exec.tar_truncated, "gzip_crc": archive_exec.gzip_crc})
 EXECUTORS["apk_inventory"] = apk_exec.inventory
+
+REGISTRY["apk_signature"] = _cap(
+    "apk_signature",
+    "apk_signature_independent",
+    {
+        "type": "object",
+        "required": ["case_id", "variant", "entries"],
+        "properties": {
+            "case_id": {"type": "string", "const": "MGL5-INF-0066"},
+            "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+            "entries": {
+                "type": "array", "minItems": 2,
+                "items": {
+                    "type": "object", "required": ["name", "data_hex"],
+                    "properties": {
+                        "name": {"type": "string", "minLength": 1},
+                        "data_hex": {"type": "string", "pattern": "^(?:[0-9a-fA-F]{2})*$"}
+                    },
+                    "additionalProperties": False
+                }
+            }
+        },
+        "additionalProperties": False
+    }
+)
+EXECUTORS["apk_signature"] = apk_exec.verify_signature
+ORACLES["apk_signature_independent"] = apk_oracle.signature_oracle
 EXECUTORS["zip_central_directory"] = zip_central_exec.inspect_archive
 EXECUTORS.update({"sqlite_header": format_exec.sqlite_header, "sqlite_integrity": format_exec.sqlite_integrity, "wasm_header": format_exec.wasm_header})
 EXECUTORS["png_chunks"] = format_exec.png_chunks
