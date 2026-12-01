@@ -708,6 +708,28 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     if expect == "d15-0749-baseline-rollback-confirmed": return completed and observed.get("rejected") is False and observed.get("rollback_verified") is True
     if expect == "d15-0750-incomplete-certification-dossier-rejected": return completed and observed.get("rejected") is False and observed.get("status") == "NOT_ELIGIBLE" and observed.get("formal_certification_issued") is False
     if expect == "d15-0750-eligible-reserved-dossier": return completed and observed.get("rejected") is False and observed.get("status") == "ELIGIBLE_FOR_CERTIFICATION" and observed.get("formal_certification_issued") is False
+
+    if expect == "d16-0751-invalid-documents-rejected": return completed and observed.get("rejected") is False and observed.get("accepted_count") == 7 and observed.get("rejected_count") == 3 and observed.get("mismatch_ids") == []
+    if expect == "d16-0751-ten-valid-documents-accepted": return completed and observed.get("rejected") is False and observed.get("accepted_count") == 10 and observed.get("rejected_count") == 0 and observed.get("mismatch_ids") == []
+    if expect == "d16-0752-invalid-remains-rejected": return completed and observed.get("new_acceptance") is False and observed.get("false_positive_detected") is False and observed.get("counterexample_preserved") is True
+    if expect == "d16-0752-valid-counterexample-preserved": return completed and observed.get("new_acceptance") is True and observed.get("false_positive_detected") is False and observed.get("counterexample_preserved") is True
+    if expect == "d16-0753-false-negative-corrected-invalid-rejected": return completed and observed.get("valid_case_accepted") is True and observed.get("invalid_case_rejected") is True and observed.get("false_negative_detected") is True
+    if expect == "d16-0753-valid-boundary-accepted": return completed and observed.get("valid_case_accepted") is True and observed.get("invalid_case_rejected") is True
+    if expect == "d16-0754-incompatible-type-rejected": return completed and observed.get("rejected") is False and observed.get("results") == [{"source":"boolean","target":"integer","compatible":False}]
+    if expect == "d16-0754-integer-to-number-compatible": return completed and observed.get("rejected") is False and observed.get("results") == [{"source":"integer","target":"number","compatible":True}]
+    if expect == "d16-0755-invariant-violation-detected": return completed and observed.get("rejected") is False and observed.get("violations") == ["R03"] and observed.get("record_count") == 20
+    if expect == "d16-0755-all-balances-preserved": return completed and observed.get("rejected") is False and observed.get("violations") == [] and observed.get("valid_count") == 20
+    if expect == "d16-0756-differential-mismatch-reproduced": return completed and observed.get("rejected") is False and observed.get("input_count") == 1000 and observed.get("mismatch_count") == 1 and observed.get("mismatch_indices") == [641]
+    if expect == "d16-0756-identical-single-input": return completed and observed.get("rejected") is False and observed.get("input_count") == 1 and observed.get("mismatch_count") == 0
+    if expect == "d16-0757-permutation-invariant-breach-detected": return completed and observed.get("rejected") is False and observed.get("baseline_sum") == 6 and observed.get("violations") == [1]
+    if expect == "d16-0757-singleton-sum-invariant": return completed and observed.get("rejected") is False and observed.get("baseline_sum") == 0 and observed.get("violations") == []
+    if expect == "d16-0758-invalid-payload-reported": return completed and observed.get("rejected") is False and observed.get("failures") == [0]
+    if expect == "d16-0758-empty-payload-roundtrip": return completed and observed.get("rejected") is False and observed.get("failures") == [] and observed.get("results", [])[0].get("roundtrip") is True
+    if expect == "d16-0759-independent-difference-detected": return completed and observed.get("rejected") is False and observed.get("match") is False and len(observed.get("differences", [])) == 1
+    if expect == "d16-0759-single-output-reference-match": return completed and observed.get("rejected") is False and observed.get("match") is True and observed.get("differences") == []
+    if expect == "d16-0760-missing-evidence-fails-closed": return completed and observed.get("rejected") is True and observed.get("reason") == "external-evidence-required"
+    if expect == "d16-0760-consistent-oracle-confirmed": return completed and observed.get("rejected") is False and observed.get("consistent") is True and observed.get("fault_detected") is False
+
     return False
 
 
