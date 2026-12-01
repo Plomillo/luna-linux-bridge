@@ -2956,7 +2956,7 @@ def _independent_d12_watchdog_control_accepts(expect: str, observed: dict) -> bo
         )
     if number == 583:
         graph = artifact.get("wait_for_graph", {})
-        cycle = _has_cycle(graph)
+        cycle = _d12_has_cycle(graph)
         expected = variant == "boundary"
         return (
             cycle is expected
@@ -2989,7 +2989,7 @@ def _independent_d12_watchdog_control_accepts(expect: str, observed: dict) -> bo
         )
     if number == 587:
         graph = artifact.get("reactivation_graph", {})
-        cycle = _has_cycle(graph)
+        cycle = _d12_has_cycle(graph)
         stopped = variant == "boundary"
         return (
             cycle is (not variant == "negative")
@@ -3002,7 +3002,7 @@ def _independent_d12_watchdog_control_accepts(expect: str, observed: dict) -> bo
             artifact.get("timed_out") is timeout
             and artifact.get("terminated") is True
             and artifact.get("started_marker_preserved") is True
-            and (artifact.get("stdout") == "" if timeout else artifact.get("stdout") == "completed\\n")
+            and (artifact.get("stdout") == "" if timeout else artifact.get("stdout", "").strip() == "completed")
         )
     if number == 589:
         breached = variant == "negative"
@@ -3026,3 +3026,23 @@ def d12_watchdog_dispatch_ready() -> bool:
     source = inspect.getsource(_independent_control_accepts)
     dispatch = "return _independent_d12_watchdog_control_accepts(expect, observed)"
     return callable(globals().get("_independent_d12_watchdog_control_accepts")) and dispatch in source
+
+
+
+def _d12_has_cycle(graph: dict[str, list[str]]) -> bool:
+    visiting: set[str] = set()
+    visited: set[str] = set()
+
+    def visit(node: str) -> bool:
+        if node in visiting:
+            return True
+        if node in visited:
+            return False
+        visiting.add(node)
+        if any(visit(child) for child in graph.get(node, [])):
+            return True
+        visiting.remove(node)
+        visited.add(node)
+        return False
+
+    return any(visit(node) for node in graph)
