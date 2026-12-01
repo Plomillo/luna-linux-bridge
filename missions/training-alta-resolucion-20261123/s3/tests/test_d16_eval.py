@@ -67,12 +67,10 @@ def test_exact_v4_pending_d16_continuation_has_ten_registered_independent_plans(
     _build()
     expected = {
         "MGL5-INF-0761", "MGL5-INF-0762",
-        "MGL5-INF-0766", "MGL5-INF-0767", "MGL5-INF-0768",
-        "MGL5-INF-0769", "MGL5-INF-0770", "MGL5-INF-0771",
-        "MGL5-INF-0772", "MGL5-INF-0773",
+        *{f"MGL5-INF-{number:04d}" for number in range(766, 801)},
     }
     assert {row["case_id"] for row in V4_PENDING_CASES} == expected
-    assert len(V4_PENDING_CASES) == 10
+    assert len(V4_PENDING_CASES) == 37
     assert not ({"MGL5-INF-0763", "MGL5-INF-0764", "MGL5-INF-0765"} & expected)
     for spec in V4_PENDING_CASES:
         capability = REGISTRY[spec["capability_id"]]
@@ -113,4 +111,55 @@ def test_d16_0773_reserved_test_labels_are_denied_and_audited_during_selection()
     assert observed["access_denied"] is True
     assert observed["audit_detected"] is True
     assert observed["selection_integrity_preserved"] is True
+    assert ORACLES[REGISTRY[spec["capability_id"]].oracle_id](spec["arguments"], observed)["ok"] is True
+
+
+def test_d16_0774_to_0800_all_normals_negative_boundary_and_independent_oracles():
+    _build()
+    expected_ids = {f"MGL5-INF-{number:04d}" for number in range(774, 801)}
+    specs = [row for row in V4_PENDING_CASES if row["case_id"] in expected_ids]
+    assert {row["case_id"] for row in specs} == expected_ids
+    assert len(specs) == 27
+    for spec in specs:
+        case_id = spec["case_id"]
+        capability_id = spec["capability_id"]
+        normal = spec["arguments"]
+        capability = REGISTRY[capability_id]
+        observed = EXECUTORS[capability_id](**normal)
+        verdict = ORACLES[capability.oracle_id](normal, observed)
+        assert observed.get("rejected") is False, (case_id, observed)
+        assert verdict["ok"] is True, (case_id, observed, verdict)
+        assert EXECUTORS[capability_id].__module__ != ORACLES[capability.oracle_id].__module__
+        assert set(CONTROLS[case_id]) == {"negative", "boundary"}
+        for kind in ("negative", "boundary"):
+            control = CONTROLS[case_id][kind]
+            observed_control = EXECUTORS[control["capability_id"]](**control["arguments"])
+            assert accepts(control["expect"], observed_control, "EXECUTED"), (case_id, kind, observed_control)
+            assert _independent_control_accepts(control["expect"], observed_control, "EXECUTED"), (case_id, kind, observed_control)
+
+
+def test_d16_0784_timeout_is_unknown_not_pass():
+    _build()
+    spec = next(row for row in V4_PENDING_CASES if row["case_id"] == "MGL5-INF-0784")
+    observed = EXECUTORS[spec["capability_id"]](**spec["arguments"])
+    assert observed["status"] == "UNKNOWN"
+    assert observed["termination"] == "TIMEOUT"
+    assert observed["property_passed"] is False
+    assert ORACLES[REGISTRY[spec["capability_id"]].oracle_id](spec["arguments"], observed)["ok"] is True
+
+
+def test_d16_0793_missing_logs_and_artifacts_never_count_as_success():
+    _build()
+    spec = next(row for row in V4_PENDING_CASES if row["case_id"] == "MGL5-INF-0793")
+    observed = EXECUTORS[spec["capability_id"]](**spec["arguments"])
+    assert observed["evidence_sufficient"] is False
+    assert observed["count_as_success"] is False
+    assert ORACLES[REGISTRY[spec["capability_id"]].oracle_id](spec["arguments"], observed)["ok"] is True
+
+
+def test_d16_0800_requires_all_chain_gates_and_independent_review():
+    _build()
+    spec = next(row for row in V4_PENDING_CASES if row["case_id"] == "MGL5-INF-0800")
+    observed = EXECUTORS[spec["capability_id"]](**spec["arguments"])
+    assert observed["chain_certifiable"] is True
     assert ORACLES[REGISTRY[spec["capability_id"]].oracle_id](spec["arguments"], observed)["ok"] is True
