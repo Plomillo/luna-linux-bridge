@@ -35,3 +35,11 @@ def test_d03_software_algorithm_negative_and_boundary_controls():
             assert _independent_control_accepts(
                 item["expect"], result["observed"], result["lifecycle_status"],
             ), result
+
+
+def test_recursion_depth_rejects_non_integer_limit_type():
+    import pytest
+    from metagente_luna_s3.software_exec import recursion_depth_probe
+
+    with pytest.raises(TypeError):
+        recursion_depth_probe("MGL5-INF-0121", "negative", 3, "128")
