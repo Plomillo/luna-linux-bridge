@@ -82,7 +82,7 @@ def _nonconvex_descent(initial: float, rate: float, steps: int) -> dict:
     }
 
 
-def _gradient_compare() -> dict:
+def _gradient_compare(perturb: bool = False) -> dict:
     x, y, epsilon = 1.25, -0.5, 1e-6
 
     def function(a: float, b: float) -> float:
@@ -93,6 +93,8 @@ def _gradient_compare() -> dict:
         (function(x + epsilon, y) - function(x - epsilon, y)) / (2.0 * epsilon),
         (function(x, y + epsilon) - function(x, y - epsilon)) / (2.0 * epsilon),
     ]
+    if perturb:
+        numeric[0] += 0.1
     errors = [abs(a - n) / max(1.0, abs(a)) for a, n in zip(analytic, numeric)]
     return {
         "point": [x, y],
@@ -105,7 +107,7 @@ def _gradient_compare() -> dict:
     }
 
 
-def _gradient_network() -> dict:
+def _gradient_network(perturb: bool = False) -> dict:
     x, target = 0.7, 0.2
     w1, b1, w2, b2 = 0.8, -0.1, 1.2, 0.05
     epsilon = 1e-6
@@ -134,6 +136,8 @@ def _gradient_network() -> dict:
         plus[index] += epsilon
         minus[index] -= epsilon
         numeric.append((loss(tuple(plus)) - loss(tuple(minus))) / (2.0 * epsilon))
+    if perturb:
+        numeric[0] += 0.1
     errors = [abs(a - n) / max(1.0, abs(a)) for a, n in zip(analytic, numeric)]
     return {
         "architecture": "tanh-linear-two-layer-scalar",
@@ -146,7 +150,7 @@ def _gradient_network() -> dict:
     }
 
 
-def _mass_transfer(steps: int) -> dict:
+def _mass_transfer(steps: int, lose_mass: bool = False) -> dict:
     state = [100.0, 0.0, 0.0]
     initial = sum(state)
     totals = []
@@ -154,7 +158,7 @@ def _mass_transfer(steps: int) -> dict:
         flow_ab = state[0] * 0.1
         flow_bc = state[1] * 0.05
         state[0] -= flow_ab
-        state[1] += flow_ab - flow_bc
+        state[1] += flow_ab - flow_bc - (0.01 if lose_mass else 0.0)
         state[2] += flow_bc
         totals.append(sum(state))
     return {
@@ -163,7 +167,8 @@ def _mass_transfer(steps: int) -> dict:
         "final_mass": sum(state),
         "steps": steps,
         "max_mass_drift": max(abs(total - initial) for total in totals),
-        "closed_system": True,
+        "closed_system": not lose_mass,
+        "mass_violation_detected": abs(sum(state) - initial) > 1e-10,
     }
 
 
@@ -189,9 +194,9 @@ def _symplectic_energy(step: float, steps: int) -> dict:
     }
 
 
-def _seed_reproducibility(seed: int) -> dict:
+def _seed_reproducibility(seed: int, second_seed: int | None = None) -> dict:
     first_rng = random.Random(seed)
-    second_rng = random.Random(seed)
+    second_rng = random.Random(seed if second_seed is None else second_seed)
     third_rng = random.Random(seed + 1)
     first = [first_rng.random() for _ in range(100)]
     second = [second_rng.random() for _ in range(100)]
@@ -269,22 +274,31 @@ def d13_science_probe(case_id: str, variant: str, fixture: dict) -> dict:
         }
     elif number == 642:
         steps = 6000
-        dt = 0.005
-        base = _lorenz((1.0, 1.0, 1.0), dt, steps)
-        perturbed = _lorenz((1.0 + (1e-8 if variant != "boundary" else 0.0), 1.0, 1.0), dt, steps)
-        distance = math.sqrt(sum((base[i] - perturbed[i]) ** 2 for i in range(3)))
-        initial_difference = 1e-8 if variant != "boundary" else 0.0
-        artifact = {
-            "steps": steps,
-            "step": dt,
-            "initial_perturbation": initial_difference,
-            "base_final": list(base),
-            "perturbed_final": list(perturbed),
-            "final_distance": distance,
-            "amplification": distance / initial_difference if initial_difference else None,
-            "sensitivity_observed": distance > initial_difference * 2 if initial_difference else distance == 0.0,
-            "numerical_error_not_conflated": True,
-        }
+        dt = -0.005 if variant == "negative" else 0.005
+        if dt <= 0:
+            artifact = {
+                "input_rejected": True,
+                "rejection_reason": "STEP_MUST_BE_POSITIVE",
+                "step": dt,
+                "steps": steps,
+            }
+        else:
+            base = _lorenz((1.0, 1.0, 1.0), dt, steps)
+            initial_difference = 0.0 if variant == "boundary" else 1e-8
+            perturbed = _lorenz((1.0 + initial_difference, 1.0, 1.0), dt, steps)
+            distance = math.dist(base, perturbed)
+            artifact = {
+                "input_rejected": False,
+                "steps": steps,
+                "step": dt,
+                "initial_perturbation": initial_difference,
+                "base_final": list(base),
+                "perturbed_final": list(perturbed),
+                "final_distance": distance,
+                "amplification": distance / initial_difference if initial_difference else None,
+                "sensitivity_observed": distance > initial_difference * 2 if initial_difference else distance == 0.0,
+                "numerical_error_not_conflated": True,
+            }
     elif number == 643:
         initial = (0.0, 0.0) if variant == "boundary" else (8.0, -6.0)
         rate = 0.25 if variant != "negative" else 1.1
@@ -303,26 +317,22 @@ def d13_science_probe(case_id: str, variant: str, fixture: dict) -> dict:
         artifact["initialization_recorded"] = True
         artifact["stationary_is_minimum"] = artifact["local_minimum"]
     elif number == 645:
-        artifact = _gradient_compare()
+        artifact = _gradient_compare(perturb=variant == "negative")
     elif number == 646:
-        artifact = _gradient_network()
+        artifact = _gradient_network(perturb=variant == "negative")
     elif number == 647:
         steps = 1 if variant == "boundary" else 100
-        artifact = _mass_transfer(steps)
+        artifact = _mass_transfer(steps, lose_mass=variant == "negative")
     elif number == 648:
-        step = 0.0 if variant == "boundary" else 0.05 if variant == "normal" else 0.5
+        step = 0.0 if variant == "boundary" else 0.05 if variant == "normal" else 2.5
         artifact = _symplectic_energy(step, 1000)
         artifact["method_appropriate"] = artifact["method"] == "symplectic-euler"
         artifact["energy_derivative_measured"] = True
     elif number == 649:
         seed = 0 if variant == "boundary" else number if variant == "normal" else number + 1
-        artifact = _seed_reproducibility(seed)
-        if variant == "negative":
-            artifact["second_run_seed"] = seed + 1
-            artifact["same_seed_identical"] = False
-            artifact["different_seed_differs"] = True
-        else:
-            artifact["second_run_seed"] = seed
+        second_seed = seed + 1 if variant == "negative" else seed
+        artifact = _seed_reproducibility(seed, second_seed)
+        artifact["second_run_seed"] = second_seed
     else:
         artifact = _scientific_audit(corrupt=variant == "negative", boundary=variant == "boundary")
 
