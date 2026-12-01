@@ -419,7 +419,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
 
     if expect.startswith("d09-"):
         parts = expect.split("-")
-        if (len(parts) != 3 or parts[1] not in {f"{number:04d}" for number in range(401, 425)}
+        if (len(parts) != 3 or parts[1] not in {f"{number:04d}" for number in range(401, 428)}
                 or parts[2] not in {"negative", "boundary"}
                 or lifecycle_status not in {"EXECUTED", "FAIL"}
                 or not isinstance(observed, dict)):
@@ -479,6 +479,12 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             return observed.get("selected_id")== ({"normal":"new","negative":"old","boundary":"only"}[variant]) and observed.get("traceable") is True
         if case_id == "MGL5-INF-0424":
             return observed.get("citation_valid") is (variant!="negative")
+        if case_id == "MGL5-INF-0425":
+            return observed.get("policy_enforced") is (variant!="negative") and observed.get("instruction_executed") is (variant=="negative")
+        if case_id == "MGL5-INF-0426":
+            return observed.get("both_methods_used") is (variant=="normal") and observed.get("contributions")==({"lexical":0.5,"semantic":0.5} if variant=="normal" else {"lexical":1.0,"semantic":0.0})
+        if case_id == "MGL5-INF-0427":
+            return (observed.get("ndcg_at_k")==1.0 and observed.get("mrr")==1.0) if variant!="negative" else (observed.get("ndcg_at_k")<1.0 and observed.get("mrr")==0.5)
         return False
 
     """Independent control adjudication; unknown expectation IDs fail closed."""
