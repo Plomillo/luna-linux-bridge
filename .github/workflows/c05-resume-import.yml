@@ -68,7 +68,7 @@ jobs:
           name: c05-seed-0254-container-56a7eb1a5c0fb649b6991855f4103c3a550060a2
           run-id: 46523281622
           github-token: ${{ github.token }}
-          path: reports/previous-run
+          path: missions/training-alta-resolucion-20261123/s3/reports/previous-run
       - name: Resolve historical artifact root without assuming ZIP layout
         id: artifact_root
         if: steps.required.outputs.required == 'true'
