@@ -112,3 +112,10 @@ Expand the executable-plan backlog with the next source-bound case(s), including
 - Commit `c5cc108043f416483844c6ec62dd3cf76cf36618` triggered automated validation runs `46695350310` and `46695334831`; both failed only at Ruff import sorting in `tests/test_apk_signature.py` (I001). The test step did not execute on those attempts.
 - Corrected import order. The next commit triggers fresh exact-head CI. No test outcome is inferred from the failed attempts.
 - Hosted restricted population remains blocked by workflow policy: branch `c05-seed-execution.yml` is `workflow_dispatch` only on this branch (comment says V4-gated/manual recovery). No dispatch action is exposed through the connected GitHub tools. The gate was not bypassed.
+
+
+## Audit correction: INF-0066 control adjudication wiring — 2026-12-01
+
+- Exact-head run `46695603107` on `047dff3891887b34daf89111ee9d3937da8ced4f`: Ruff passed; 224 tests passed and one test failed. The failure showed the new archive-recomputing helper was added but the primary/independent `accepts` predicates still trusted reported flags. This is a real false-positive path, not a test-only issue.
+- Wired both control adjudicators to the byte-parsing helper for invalid/absent signature expectations; tightened absent-signature checks to require member count, archive/input integrity flags and fixture scope. No case/plan/execution credit.
+- Fresh exact-head CI is required after this repair.
