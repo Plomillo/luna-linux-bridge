@@ -579,6 +579,7 @@ jobs:
             missions/training-alta-resolucion-20261123/s3/reports/C05_EXECUTABLE_PLANS.jsonl
             missions/training-alta-resolucion-20261123/s3/reports/C05_EXECUTABLE_PLANS_SUMMARY.json
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_EVIDENCE
+            missions/training-alta-resolucion-20261123/s3/reports/C05_SANDBOX_SMOKE_EVIDENCE
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_LEDGER.jsonl
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_REPORT.json
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_BLOCKERS.jsonl
