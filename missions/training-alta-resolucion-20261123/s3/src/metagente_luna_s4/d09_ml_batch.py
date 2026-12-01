@@ -218,7 +218,7 @@ FIXTURES = {
     },
     "MGL5-INF-0438": {
         "normal": {"seed":438,"memory":{"value":"temporary","expires_at":"2026-01-01T00:00:00Z"},"now":"2026-01-02T00:00:00Z"},
-        "negative": {"seed":438,"memory":{"value":"temporary","expires_at":"2026-01-01T00:00:00Z"},"now":"2025-12-31T23:00:00Z","use_expired":True},
+        "negative": {"seed":438,"memory":{"value":"temporary","expires_at":"2026-01-01T00:00:00Z"},"now":"2026-01-02T00:00:00Z","use_expired":True},
         "boundary": {"seed":438,"memory":{"value":"temporary","expires_at":"2026-01-01T00:00:00Z"},"now":"2026-01-01T00:00:00Z"},
     },
     "MGL5-INF-0439": {
