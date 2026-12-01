@@ -83,10 +83,13 @@ def d09_ml_oracle(arguments: dict, observed: dict) -> dict:
             counts[str(label)] = {"train": train_n, "validation": validation_n,
                                   "test": n - train_n - validation_n}
         overlap = bool(fixture.get("force_overlap"))
+        split_sizes = {name: sum(item[name] for item in counts.values())
+                       for name in ("train", "validation", "test")}
+        if fixture.get("force_overlap") and samples:
+            split_sizes["validation"] += 1
         expected.update({"rejected": False, "split_counts_by_class": counts,
                          "overlap_detected": overlap, "split_valid": not overlap,
-                         "split_sizes": {name: sum(item[name] for item in counts.values())
-                                         for name in ("train", "validation", "test")}})
+                         "split_sizes": split_sizes})
     elif case_id == "MGL5-INF-0406":
         events = sorted(fixture["events"], key=lambda item: item["date"])
         n = len(events)
