@@ -1078,16 +1078,23 @@ def _build() -> None:
     _add("MGL5-INF-0799", "boundary", "d16_eval_0799", {"case_id": "MGL5-INF-0799", "variant": "boundary", "fixture": {"previous_evaluator": {"version": "v1", "outputs": {"x": "PASS"}}, "new_evaluator": {"version": "v2", "status": "FAILED", "outputs": {}}, "restored_evaluator": {"version": "v2", "outputs": {"x": "PASS"}}, "reference_outputs": {"x": "PASS"}}}, "d16-0799-restored-version-mismatch")
     _add("MGL5-INF-0800", "negative", "d16_eval_0800", {"case_id": "MGL5-INF-0800", "variant": "negative", "fixture": {"chain": {"generator": {"status": "PASS"}, "selector": {"status": "PASS"}, "evaluator": {"status": "FAIL"}, "verifier": {"status": "PASS"}}, "blind_corpus_checks": [{"blind": True, "passed": True}], "anti_manipulation_controls": True, "independent_review": True}}, "d16-0800-failed-component-blocks-chain")
     _add("MGL5-INF-0800", "boundary", "d16_eval_0800", {"case_id": "MGL5-INF-0800", "variant": "boundary", "fixture": {"chain": {"generator": {"status": "PASS"}, "selector": {"status": "PASS"}, "evaluator": {"status": "PASS"}, "verifier": {"status": "PASS"}}, "blind_corpus_checks": [{"blind": True, "passed": True}], "anti_manipulation_controls": True, "independent_review": False}}, "d16-0800-missing-independent-review-blocks-chain")
+    for evidence_spec in D14_EVIDENCE_CASES:
+        negative = {'case_id': evidence_spec['case_id'], 'variant': 'negative', 'fixture': evidence_spec['negative_fixture']}
+        boundary = {'case_id': evidence_spec['case_id'], 'variant': 'boundary', 'fixture': evidence_spec['boundary_fixture']}
+        number = int(evidence_spec['case_id'][-4:])
+        _add(evidence_spec['case_id'], 'negative', evidence_spec['capability_id'], negative, f'd14-meta-{number:04d}-negative')
+        _add(evidence_spec['case_id'], 'boundary', evidence_spec['capability_id'], boundary, f'd14-meta-{number:04d}-boundary')
 
+    # D14 adaptive controls must be registered only after all canonical families.
     for spec in D14_CASES + D14_CASES2:
         _add(spec['case_id'], 'negative', spec['capability_id'], spec['negative_fixture'], 'd14-negative-rejected')
         _add(spec['case_id'], 'boundary', spec['capability_id'], spec['boundary_fixture'], 'd14-boundary-valid')
-    for spec in D14_EVIDENCE_CASES:
-        negative = {'case_id': spec['case_id'], 'variant': 'negative', 'fixture': spec['negative_fixture']}
-        boundary = {'case_id': spec['case_id'], 'variant': 'boundary', 'fixture': spec['boundary_fixture']}
-        number = int(spec['case_id'][-4:])
-        _add(spec['case_id'], 'negative', spec['capability_id'], negative, f'd14-meta-{number:04d}-negative')
-        _add(spec['case_id'], 'boundary', spec['capability_id'], boundary, f'd14-meta-{number:04d}-boundary')
+    for evidence_spec in D14_EVIDENCE_CASES:
+        negative = {'case_id': evidence_spec['case_id'], 'variant': 'negative', 'fixture': evidence_spec['negative_fixture']}
+        boundary = {'case_id': evidence_spec['case_id'], 'variant': 'boundary', 'fixture': evidence_spec['boundary_fixture']}
+        number = int(evidence_spec['case_id'][-4:])
+        _add(evidence_spec['case_id'], 'negative', evidence_spec['capability_id'], negative, f'd14-meta-{number:04d}-negative')
+        _add(evidence_spec['case_id'], 'boundary', evidence_spec['capability_id'], boundary, f'd14-meta-{number:04d}-boundary')
 
 def _d09_control_accepts(case_id: str, variant: str, observed: dict) -> bool:
     if case_id == "MGL5-INF-0401":
