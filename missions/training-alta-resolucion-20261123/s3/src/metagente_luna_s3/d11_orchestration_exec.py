@@ -50,7 +50,7 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
             return {"case_id":case_id,"variant":variant,"rejected":True,"reason":"dependency_cycle","started":[],"execution_order":[]}
         if case_id=="MGL5-INF-0504":
             valid=fixture.get("b_artifact_valid",True)
-            started=["A","B"] if valid else ["A","B"]
+            started=["A","B"]
             return {"case_id":case_id,"variant":variant,"rejected":False,"started":started+([] if not valid else ["C"]),"execution_order":order,"b_artifact_valid":valid,"c_started":bool(valid),"b_validated_before_c":bool(valid)}
         if case_id=="MGL5-INF-0506":
             withheld=fixture.get("withhold_predecessor")
@@ -103,6 +103,8 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
     if case_id=="MGL5-INF-0516":
         count=fixture.get("job_count"); workers=fixture.get("worker_count")
         if not isinstance(count,int) or count<1 or not isinstance(workers,int) or workers<1: return _reject(case_id,variant,"invalid_worker_fixture")
+        if fixture.get("duplicate_job"):
+            return _reject(case_id,variant,"duplicate_job_id")
         jobs=[f"JOB-{i:04d}" for i in range(1,count+1)]
         completed=[{"job_id":job,"worker":f"W{(i%workers)+1}","status":"COMPLETED"} for i,job in enumerate(jobs)]
         return {"case_id":case_id,"variant":variant,"rejected":False,"submitted":count,"completed":completed,"completed_count":len(completed),"unique_completed":len({x["job_id"] for x in completed}),"duplicate_completions":len(completed)-len({x["job_id"] for x in completed})}
@@ -121,5 +123,16 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
         order=_topological(["A","B"],fixture.get("dependencies",[]))
         if order is None: return _reject(case_id,variant,"dependency_cycle")
         arrival=fixture.get("arrival_order",[])
-        return {"case_id":case_id,"variant":variant,"rejected":False,"arrival_order":arrival,"execution_order":order,"dependency_respected":order.index("A")<order.index("B")}
+        failed=fixture.get("predecessor_failed") is True
+        return {"case_id":case_id,"variant":variant,"rejected":False,"arrival_order":arrival,"execution_order":order,"dependency_respected":order.index("A")<order.index("B"),"started":["A"] if failed else order,"b_started":not failed}
     return _reject(case_id,variant,"unhandled_case")
+
+
+# Keep the exact fixture beside the observation so control adjudication can
+# independently reconstruct the input without relying on agent-side state.
+_d11_probe = orchestration_probe
+def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
+    observed = _d11_probe(case_id, variant, fixture)
+    if isinstance(observed, dict):
+        observed["fixture"] = fixture
+    return observed

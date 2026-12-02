@@ -96,6 +96,8 @@ def orchestration_oracle(arguments: dict, observed: dict) -> dict:
     if case=="MGL5-INF-0514":
         total=f.get("total"); checkpoint=f.get("checkpoint")
         expected=list(range(checkpoint+1,total+1))
+        if f.get("corrupt"):
+            return _answer(observed.get("rejected") is True and observed.get("reason")=="checkpoint_integrity_mismatch","independent checkpoint integrity rejection")
         ok=(observed.get("rejected") is False and observed.get("checkpoint")==checkpoint and observed.get("total")==total and observed.get("resumed")==expected and observed.get("processed_count")==total and observed.get("unique_count")==total)
         return _answer(ok,"independent checkpoint interval and exactly-once index reconstruction")
     if case=="MGL5-INF-0515":
@@ -104,6 +106,8 @@ def orchestration_oracle(arguments: dict, observed: dict) -> dict:
         return _answer(observed.get("expected_sha256")==hashlib.sha256(raw).hexdigest() and observed.get("observed_sha256")==hashlib.sha256(bytes(data)).hexdigest() and observed.get("integrity_valid") is False and observed.get("resume_allowed") is False,"independent checkpoint digest recomputation")
     if case=="MGL5-INF-0516":
         count=f.get("job_count"); workers=f.get("worker_count"); rows=observed.get("completed")
+        if f.get("duplicate_job"):
+            return _answer(observed.get("rejected") is True and observed.get("reason")=="duplicate_job_id","independent duplicate job identity rejection")
         ids=[x.get("job_id") for x in rows] if isinstance(rows,list) else []
         expected=[f"JOB-{i:04d}" for i in range(1,count+1)]
         return _answer(observed.get("submitted")==count and ids==expected and observed.get("completed_count")==count and observed.get("unique_completed")==count and observed.get("duplicate_completions")==0 and all(x.get("worker") in {f"W{i}" for i in range(1,workers+1)} and x.get("status")=="COMPLETED" for x in rows),"independent job identity and completion cardinality")
@@ -118,6 +122,7 @@ def orchestration_oracle(arguments: dict, observed: dict) -> dict:
         return _answer(observed.get("granted")==workers[:1] and observed.get("denied")==workers[1:] and observed.get("active_lease_count")==1 and observed.get("resource")==f.get("exclusive_resource"),"independent exclusive-lease cardinality")
     if case=="MGL5-INF-0520":
         order=_dag(["A","B"],f.get("dependencies",[]))
-        ok=order is not None and observed.get("execution_order")==order and observed.get("dependency_respected") is True and observed.get("arrival_order")==f.get("arrival_order")
+        failed=f.get("predecessor_failed") is True
+        ok=order is not None and observed.get("execution_order")==order and observed.get("dependency_respected") is True and observed.get("arrival_order")==f.get("arrival_order") and observed.get("b_started") is (not failed) and observed.get("started")==(["A"] if failed else order)
         return _answer(ok,"independent dependency order over arrival order")
     return _answer(False,"unsupported D11 source case")
