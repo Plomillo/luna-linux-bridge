@@ -35,7 +35,11 @@ jobs:
         run: |
           set -Eeuo pipefail
           python3 -B document-factory/src/selftest.py
+          python3 -B document-factory/src/test_rubric_compiler.py
+          python3 -B document-factory/src/test_completion.py
           python3 -B document-factory/src/factory.py validate-profile document-factory/profiles/uniacc-neuroplasticidad-u2.json --repo-root .
+          python3 -B document-factory/src/factory.py validate-profile document-factory/profiles/uniacc-epistemologia-u4-2026.json --repo-root .
+          python3 -B document-factory/src/factory.py validate-profile document-factory/profiles/uniacc-psicologia-social-u2-2026.json --repo-root .
 
       - name: Acquire pinned Pandoc 3.12
         shell: bash

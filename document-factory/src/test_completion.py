@@ -6,7 +6,7 @@ from media_validation import validate_probe_metadata,ffprobe_admission
 from image_validation import validate_image_metadata
 from artifact_validation import validate_ooxml,validate_pdf
 from writer_policy import validate_writer_record
-from rubric_compiler import compile_rubric
+from rubric_compiler import compile_rubric,validate_maximum_score_gate,validate_rubric_coverage
 ledger={"sources":[{"source_id":"S1","verified":True,"title":"Synthetic one"},{"source_id":"S2","verified":True,"title":"Synthetic two"},{"source_id":"S3","verified":True,"title":"Synthetic three"}]}
 assert validate_ledger(ledger,3)["status"]=="PASS"
 assert validate_citations("A [@S1] B [@S2].",ledger)["status"]=="PASS"
@@ -30,4 +30,9 @@ with tempfile.TemporaryDirectory() as td:
 profile=json.loads((ROOT/"profiles/uniacc-neuroplasticidad-u2.json").read_text(encoding="utf-8"))
 assert compile_rubric(profile)["criterion_count"]==10
 adm=ffprobe_admission(ROOT/"toolchain.lock.json"); assert adm["status"] in ("ADMITTED","EXCLUDED")
+gate_profile={"rubric":{"declared_total_points":7,"criteria":[{"id":"R1","points":7,"maximum_points":7,"maximum_level":"EXCELENTE","maximum_level_descriptor":"Descriptor máximo","text":"Synthetic","validation":"G23_HUMAN"}],"maximum_score_gate":{"enabled":True,"mode":"MAXIMUM_ONLY","target_points":7,"target_percentage":100,"target_level":"EXCELENTE","all_criteria_required":True,"block_if_any_criterion_below_target":True,"human_grade_confirmation_required":True,"official_grade_is_not_model_claim":True}}}
+assert validate_maximum_score_gate(gate_profile)==[]
+coverage={"target_points":7,"target_level":"EXCELENTE","criteria":[{"criterion_id":"R1","target_points":7,"target_level":"EXCELENTE","evidence_refs":["source/report.md#r1"]}]}
+assert validate_rubric_coverage(gate_profile,coverage)["status"]=="PASS"
+assert validate_rubric_coverage(gate_profile,{"target_points":7,"target_level":"EXCELENTE","criteria":[]})["status"]=="FAIL"
 print(json.dumps({"status":"PASS","ffprobe_admission":adm["status"]},sort_keys=True))

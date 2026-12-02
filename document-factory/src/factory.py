@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse,json,pathlib,re,shutil,sys
 sys.path.insert(0,str(pathlib.Path(__file__).parent))
 from runtime import checkpoint,restore_checkpoint,run_stage,sha256_file,sha256_bytes,write_json,write_xlsx,verify_ooxml,append_audit,utc,hold
+from rubric_compiler import validate_maximum_score_gate,validate_rubric_coverage
 
 def load(path):
     return json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
@@ -22,6 +23,7 @@ def validate_profile(path,repo_root=None):
         total=sum(float(x.get("points",0)) for x in criteria)
         if abs(total-float(declared))>1e-9:
             failures.append(f"RUBRIC_TOTAL_MISMATCH:{total}!={declared}")
+    failures.extend(validate_maximum_score_gate(data))
     rp=data.get("runtime_policy") or {}
     if rp.get("heartbeat_interval_seconds")!=1:
         failures.append("HEARTBEAT_INTERVAL_NOT_ONE_SECOND")
@@ -64,7 +66,16 @@ def validate_sources(workspace,profile):
     items=data.get("sources") or []
     verified=[x for x in items if x.get("verified") is True and x.get("source_id")]
     unique={x["source_id"] for x in verified}
-    return {"check":"source_ledger","status":"PASS" if len(unique)>=required else "FAIL","required":required,"verified_distinct_sources":len(unique)}
+    failures=[]
+    if len(unique)<required: failures.append(f"MINIMUM_VERIFIED_SOURCES_NOT_MET:{len(unique)}<{required}")
+    required_ids=(profile.get("required_research") or {}).get("required_source_ids") or []
+    by_id={str(x.get("source_id")):x for x in items if x.get("source_id")}
+    for sid in required_ids:
+        row=by_id.get(str(sid))
+        if not row: failures.append("REQUIRED_SOURCE_MISSING:"+str(sid))
+        elif row.get("verified") is not True: failures.append("REQUIRED_SOURCE_NOT_VERIFIED:"+str(sid))
+        elif row.get("content_review_status")!="FULL_TEXT_REVIEWED": failures.append("REQUIRED_SOURCE_NOT_FULLY_REVIEWED:"+str(sid))
+    return {"check":"source_ledger","status":"PASS" if not failures else "FAIL","required":required,"verified_distinct_sources":len(unique),"failures":failures}
 
 def validate_workspace(workspace,profile_path,repo_root=None):
     root=pathlib.Path(workspace)
@@ -87,6 +98,14 @@ def validate_workspace(workspace,profile_path,repo_root=None):
     except Exception as exc:
         results.append({"check":"word_count","status":"FAIL","detail":str(exc)})
     results.append(validate_sources(root,profile))
+    score_gate=(profile.get("rubric") or {}).get("maximum_score_gate")
+    if score_gate and score_gate.get("enabled") is True:
+        coverage_path=root/"evidence"/"rubric-coverage.json"
+        if not coverage_path.is_file():
+            results.append({"check":"maximum_score_coverage","status":"FAIL","detail":"MISSING_RUBRIC_COVERAGE"})
+        else:
+            try: results.append({"check":"maximum_score_coverage",**validate_rubric_coverage(profile,load(coverage_path))})
+            except Exception as exc: results.append({"check":"maximum_score_coverage","status":"FAIL","detail":str(exc)})
     failures=[x for x in results if x.get("status")!="PASS"]
     report={"schema":"DOCUMENT_FACTORY_VALIDATION/1.0","observed_at_utc":utc(),"status":"PASS" if not failures else "FAIL","results":results}
     write_json(root/"evidence"/"validation.json",report)
@@ -130,6 +149,12 @@ def self_audit(workspace,profile_path):
         unresolved.append("FIRST_ORDER_VALIDATION_NOT_PASS")
     if independent:
         unresolved.append("INDEPENDENT_OR_HUMAN_RUBRIC_JUDGMENT_PENDING")
+    score_gate=(profile.get("rubric") or {}).get("maximum_score_gate")
+    if score_gate and score_gate.get("enabled") is True:
+        coverage_path=root/"evidence"/"rubric-coverage.json"
+        if not coverage_path.is_file(): unresolved.append("MAXIMUM_SCORE_COVERAGE_PENDING")
+        elif validate_rubric_coverage(profile,load(coverage_path)).get("status")!="PASS": unresolved.append("MAXIMUM_SCORE_COVERAGE_INCOMPLETE")
+        else: unresolved.append("OFFICIAL_GRADE_PENDING_INSTRUCTOR_AUTHORITY")
     if profile.get("unresolved_source_conflicts"):
         unresolved.append("SOURCE_CONFLICT_REQUIRES_GOVERNED_RESOLUTION")
     status="PASS"
