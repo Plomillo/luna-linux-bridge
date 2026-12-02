@@ -102,7 +102,7 @@ def _run_0674(case_id: str, variant: str, f: dict) -> dict:
         history[arm_id].append(reward)
         actions.append({"turn": turn, "arm_id": arm_id, "reward": reward})
     adaptive_mean = _mean([x["reward"] for x in actions])
-    random_baseline = _mean([float(a["rewards"][i]) for i in range(min(budget, len(arms))) for a in arms])
+    random_baseline = _mean([float(value) for arm in arms for value in arm["rewards"][:budget]])
     fixed_baselines = {a["arm_id"]: _mean([float(v) for v in a["rewards"][:budget]]) for a in arms}
     best_fixed = max(fixed_baselines.values())
     return {"case_id": case_id, "variant": variant, "rejected": False, "seed": seed, "actions": actions, "allocation": use_counts, "adaptive_mean_reward": adaptive_mean, "random_baseline_mean_reward": random_baseline, "fixed_baseline_mean_rewards": fixed_baselines, "best_fixed_mean_reward": best_fixed, "adaptive_allocation_changed": len({x["arm_id"] for x in actions}) > 1}
