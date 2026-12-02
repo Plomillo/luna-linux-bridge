@@ -9,7 +9,7 @@ import zipfile
 from pathlib import Path
 
 VALIDATOR_ID = "LUNA_C05_INDEPENDENT_VALIDATOR"
-VALIDATOR_VERSION = "1.2.1"
+VALIDATOR_VERSION = "1.3.0"
 REQUIRED = {
     "fixture", "environment", "procedure", "control_spec", "stdout", "stderr",
     "observed", "oracle", "metrics", "oracle_source", "producer_source", "source_excerpt", "environment_lock", "sha256sums",
@@ -711,9 +711,8 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         case_id = f"MGL5-INF-{parts[1]}"
         if observed.get("case_id") != case_id or observed.get("variant") != parts[2]:
             return False
-        from metagente_luna_s3.d11_orchestration_oracle import orchestration_oracle
-        arguments = {"case_id": case_id, "variant": parts[2], "fixture": observed.get("fixture")}
-        return orchestration_oracle(arguments, observed).get("ok") is True
+        from metagente_luna_s4.d11_independent_adjudicator import d11_control_holds
+        return d11_control_holds(observed)
 
     if expect.startswith("d10-git-045") and expect not in {
         "d10-git-0451-negative", "d10-git-0451-boundary"

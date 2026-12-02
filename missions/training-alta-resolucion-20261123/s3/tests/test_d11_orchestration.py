@@ -168,3 +168,28 @@ def test_d11_generic_dispatch_rejects_tampered_identity_and_producer_pass_flag()
     incomplete = dict(observed)
     incomplete.pop("fixture", None)
     assert _independent_control_accepts(expect, incomplete, "EXECUTED") is False
+    wrong_variant = dict(observed, variant="normal")
+    assert _independent_control_accepts(expect, wrong_variant, "EXECUTED") is False
+
+
+def test_d11_independent_adjudicator_ignores_primary_oracle(monkeypatch):
+    from pathlib import Path
+
+    import metagente_luna_s4.d11_independent_adjudicator as adjudicator
+    from metagente_luna_s4.independent_validator import _independent_control_accepts
+    source = Path(adjudicator.__file__).read_text(encoding="utf-8")
+    assert "orchestration_oracle" not in source
+    assert "d11_orchestration_oracle" not in source
+
+    def forbidden(*_args, **_kwargs):
+        raise AssertionError("primary oracle must not adjudicate independent D11 controls")
+
+    monkeypatch.setattr(
+        "metagente_luna_s3.d11_orchestration_oracle.orchestration_oracle",
+        forbidden,
+    )
+    build_controls()
+    for case_id in REJECTED_BY_STALE_D11_ALLOWLIST + PREVIOUSLY_ADMITTED_D11:
+        for control in CONTROLS[case_id].values():
+            observed = orchestration_probe(**control["arguments"])
+            assert _independent_control_accepts(control["expect"], observed, "EXECUTED") is True, (case_id, control["expect"])
