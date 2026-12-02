@@ -80,6 +80,10 @@ El plan actúa sobre la categorización, la formación de impresiones, las atrib
 
 ## Referencias
 
+Baron, R. A., & Byrne, D. (2005). *Psicología social* (10.ª ed.). Pearson Educación.
+
+Martín-Baró, I. (2018). *Acción e ideología: Psicología social desde Centroamérica*. UCA Editores.
+
 Instituto Nacional de Derechos Humanos. (2025). *Informe anual 2025: Situación de los derechos humanos en Chile. Capítulo 6: Migración y acceso a derechos económicos y sociales*. https://ciudadano.indh.cl/wp-content/uploads/2026/01/CAP6-informe-anual-indh-2025.pdf
 
 Instituto Nacional de Estadísticas. (2026, 30 de octubre). *INE publica documento de caracterización sociodemográfica de la población inmigrante internacional*. https://www.ine.gob.cl/sala-de-prensa/prensa/general/noticia/2026/10/30/ine-publica-documento-de-caracterizaci%C3%B3n-sociodemogr%C3%A1fica-de-la-poblaci%C3%B3n-inmigrante-internacional
