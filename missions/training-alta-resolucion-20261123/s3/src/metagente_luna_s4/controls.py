@@ -1036,7 +1036,7 @@ def _build() -> None:
     _add("MGL5-INF-0780", "negative", "d16_eval_0780", {"case_id": "MGL5-INF-0780", "variant": "negative", "fixture": {"threshold": "bad", "items": []}}, "d16-0780-invalid-calibration-rejected")
     _add("MGL5-INF-0780", "boundary", "d16_eval_0780", {"case_id": "MGL5-INF-0780", "variant": "boundary", "fixture": {"threshold": 0.5, "items": [{"item_id": "a", "judge_score": 0.8, "human_label": True}, {"item_id": "b", "judge_score": 0.2, "human_label": False}]}}, "d16-0780-human-calibration-perfect")
     _add("MGL5-INF-0781", "negative", "d16_eval_0781", {"case_id": "MGL5-INF-0781", "variant": "negative", "fixture": {"contingency": {"A": {"A": 0}}}}, "d16-0781-empty-table-rejected")
-    _add("MGL5-INF-0781", "boundary", "d16_eval_0781", {"case_id": "MGL5-INF-0781", "variant": "boundary", "fixture": {"contingency": {"A": {"A": 3, "B": 0}, "B": {"A": 0, "B": 2}}}}, "d16-0781-perfect-agreement-kappa-undefined")
+    _add("MGL5-INF-0781", "boundary", "d16_eval_0781", {"case_id": "MGL5-INF-0781", "variant": "boundary", "fixture": {"contingency": {"A": {"A": 5}}}}, "d16-0781-perfect-agreement-kappa-undefined")
     _add("MGL5-INF-0782", "negative", "d16_eval_0782", {"case_id": "MGL5-INF-0782", "variant": "negative", "fixture": {"input": [2, 1], "output": [2, 1]}}, "d16-0782-sort-property-fails")
     _add("MGL5-INF-0782", "boundary", "d16_eval_0782", {"case_id": "MGL5-INF-0782", "variant": "boundary", "fixture": {"input": [], "output": []}}, "d16-0782-empty-domain-vacuity-reported")
     _add("MGL5-INF-0783", "negative", "d16_eval_0783", {"case_id": "MGL5-INF-0783", "variant": "negative", "fixture": {"predicate": "p", "cases": [{"x": 2, "satisfies": True}]}}, "d16-0783-no-counterexample-found")
