@@ -1188,6 +1188,10 @@ def _d09_control_accepts(case_id: str, variant: str, observed: dict) -> bool:
 
 
 
+    for spec in D14_CASES + D14_CASES2:
+        _add(spec['case_id'], 'negative', spec['capability_id'], spec['negative_fixture'], 'd14-negative-rejected')
+        _add(spec['case_id'], 'boundary', spec['capability_id'], spec['boundary_fixture'], 'd14-boundary-valid')
+
 def _apk_signature_control_status(observed: dict) -> str | None:
     """Reparse archived bytes; do not trust executor-reported signature fields."""
     try:
@@ -1223,9 +1227,6 @@ def _apk_signature_control_status(observed: dict) -> str | None:
 
 
 
-for spec in D14_CASES + D14_CASES2:
-    _add(spec['case_id'], 'negative', spec['capability_id'], spec['negative_fixture'], 'd14-negative-rejected')
-    _add(spec['case_id'], 'boundary', spec['capability_id'], spec['boundary_fixture'], 'd14-boundary-valid')
 
 
 def accepts(expect: str, observed: dict, status: str) -> bool:
