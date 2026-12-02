@@ -23,6 +23,10 @@ from metagente_luna_s3 import (
     batch6_oracle,
     d01_exec,
     d01_oracle,
+    d14_adaptive_exec,
+    d14_adaptive_exec2,
+    d14_adaptive_oracle,
+    d14_adaptive_oracle2,
     d03_engineering_exec,
     d03_engineering_oracle,
     d03_exec,
@@ -1038,3 +1042,18 @@ for _number in _D16_V4_PENDING:
     REGISTRY[_capability_id] = _cap(_capability_id, _oracle_id, _schema)
     EXECUTORS[_capability_id] = getattr(d16_eval_exec, f"d16_{_number:04d}")
     ORACLES[_oracle_id] = getattr(d16_eval_oracle, f"d16_{_number:04d}_oracle")
+
+# D14 adaptive-selector cases INF-0651–0670.
+_D14_SCHEMA = {"type": "object", "required": ["case_id", "variant", "fixture"], "properties": {"case_id": {"type": "string", "enum": [f"MGL5-INF-{n:04d}" for n in range(651, 671)]}, "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]}, "fixture": {"type": "object"}}, "additionalProperties": False}
+for _d14_n in range(651, 661):
+    _d14_id = f"d14_{_d14_n:04d}"
+    _d14_oracle_id = f"d14_oracle_{_d14_n:04d}"
+    REGISTRY[_d14_id] = _cap(_d14_id, _d14_oracle_id, _D14_SCHEMA)
+    EXECUTORS[_d14_id] = d14_adaptive_exec.EXECUTORS[_d14_id]
+    ORACLES[_d14_oracle_id] = d14_adaptive_oracle.ORACLES[_d14_oracle_id]
+for _d14_n in range(661, 671):
+    _d14_id = f"d14_{_d14_n:04d}"
+    _d14_oracle_id = f"d14_oracle_{_d14_n:04d}"
+    REGISTRY[_d14_id] = _cap(_d14_id, _d14_oracle_id, _D14_SCHEMA)
+    EXECUTORS[_d14_id] = d14_adaptive_exec2.EXECUTORS[_d14_id]
+    ORACLES[_d14_oracle_id] = d14_adaptive_oracle2.ORACLES[_d14_oracle_id]
