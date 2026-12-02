@@ -1,6 +1,7 @@
 from metagente_luna_s3.d11_orchestration_exec import orchestration_probe
 from metagente_luna_s3.d11_orchestration_oracle import orchestration_oracle
-from metagente_luna_s4.controls import CONTROLS, _build as build_controls, accepts
+from metagente_luna_s4.controls import CONTROLS, accepts
+from metagente_luna_s4.controls import _build as build_controls
 
 
 def _run(case_id, fixture, variant="normal"):
