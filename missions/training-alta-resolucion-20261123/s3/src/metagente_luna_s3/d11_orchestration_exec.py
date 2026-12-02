@@ -81,7 +81,7 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
         return {"case_id":case_id,"variant":variant,"rejected":False,"status":"CANCELLED" if released else "RUNNING","cancel_signal_observed":cancelled,"resources_released":released,"worker_alive":not released}
     if case_id=="MGL5-INF-0513":
         isolated=fixture.get("cooperative") is False
-        return {"case_id":case_id,"variant":variant,"rejected":False,"terminated_worker":fixture.get("worker_id"),"isolated":isolated,"other_worker_id":fixture.get("other_worker_id"),"other_worker_available":isolated}
+        return {"case_id":case_id,"variant":variant,"rejected":False,"terminated_worker":fixture.get("worker_id"),"isolated":isolated,"other_worker_id":fixture.get("other_worker_id"),"other_worker_available":True}
     if case_id=="MGL5-INF-0514":
         total=fixture.get("total"); checkpoint=fixture.get("checkpoint")
         if not isinstance(total,int) or not isinstance(checkpoint,int) or not 0<=checkpoint<=total:

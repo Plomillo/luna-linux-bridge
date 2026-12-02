@@ -1,5 +1,6 @@
 from metagente_luna_s3.d11_orchestration_exec import orchestration_probe
 from metagente_luna_s3.d11_orchestration_oracle import orchestration_oracle
+from metagente_luna_s4.controls import CONTROLS, _build as build_controls, accepts
 
 
 def _run(case_id, fixture, variant="normal"):
@@ -74,3 +75,21 @@ def test_d11_concurrency_isolation_cleanup_and_secret_redaction():
     for case,fixture in cases:
         obs,verdict=_run(case,fixture)
         assert verdict["ok"], (case,obs,verdict)
+
+
+def test_d11_all_authored_controls_are_independently_adjudicated():
+    build_controls()
+    for case_id in (
+        "MGL5-INF-0501","MGL5-INF-0504","MGL5-INF-0506","MGL5-INF-0507",
+        "MGL5-INF-0508","MGL5-INF-0511","MGL5-INF-0512","MGL5-INF-0513",
+        "MGL5-INF-0514","MGL5-INF-0515","MGL5-INF-0516","MGL5-INF-0517",
+        "MGL5-INF-0518","MGL5-INF-0519","MGL5-INF-0520","MGL5-INF-0524",
+        "MGL5-INF-0526","MGL5-INF-0527","MGL5-INF-0528",
+    ):
+        for kind, control in CONTROLS[case_id].items():
+            arguments=control["arguments"]
+            observed=orchestration_probe(**arguments)
+            verdict=orchestration_oracle(arguments,observed)
+            lifecycle="EXECUTED" if verdict.get("ok") is True else "FAIL"
+            assert verdict.get("ok") is True, (case_id,kind,observed,verdict)
+            assert accepts(control["expect"],observed,lifecycle), (case_id,kind,observed)

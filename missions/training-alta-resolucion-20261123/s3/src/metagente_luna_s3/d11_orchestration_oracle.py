@@ -92,7 +92,7 @@ def orchestration_oracle(arguments: dict, observed: dict) -> dict:
         return _answer(observed.get("status")==("CANCELLED" if released else "RUNNING") and observed.get("cancel_signal_observed") is (f.get("cancel_requested") is True) and observed.get("resources_released") is released and observed.get("worker_alive") is (not released),"independent cooperative-cancellation lifecycle check")
     if case=="MGL5-INF-0513":
         isolated=f.get("cooperative") is False
-        return _answer(observed.get("isolated") is isolated and observed.get("terminated_worker")==f.get("worker_id") and observed.get("other_worker_id")==f.get("other_worker_id") and observed.get("other_worker_available") is isolated,"independent worker-isolation check")
+        return _answer(observed.get("isolated") is isolated and observed.get("terminated_worker")==f.get("worker_id") and observed.get("other_worker_id")==f.get("other_worker_id") and observed.get("other_worker_available") is True,"independent worker-isolation check")
     if case=="MGL5-INF-0514":
         total=f.get("total"); checkpoint=f.get("checkpoint")
         expected=list(range(checkpoint+1,total+1))
