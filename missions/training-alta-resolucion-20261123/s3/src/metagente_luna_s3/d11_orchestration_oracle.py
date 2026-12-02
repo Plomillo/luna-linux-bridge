@@ -219,7 +219,7 @@ def orchestration_oracle(arguments: dict, observed: dict) -> dict:
     if case=="MGL5-INF-0550":
         expected=["preflight","authorization","parallel_tasks","checkpoint","validation","rollback"]
         complete=f.get("stages")==expected and f.get("rollback_available") is True
-        return _answer(observed.get("transition_log")==f.get("stages") and observed.get("all_transitions_recorded") is complete and observed.get("rollback_available") is True and observed.get("recovery_testable") is complete,"independent orchestration transition and rollback evidence check")
+        return _answer(observed.get("transition_log")==f.get("stages") and observed.get("all_transitions_recorded") is complete and observed.get("rollback_available") is (f.get("rollback_available") is True) and observed.get("recovery_testable") is complete,"independent orchestration transition and rollback evidence check")
 
     if case=="MGL5-INF-0509":
         retryable=f.get("retry_validation_errors") is True; maximum=f.get("max_attempts")
