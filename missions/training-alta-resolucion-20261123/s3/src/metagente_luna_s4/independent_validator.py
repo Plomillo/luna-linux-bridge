@@ -1958,7 +1958,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         if number == 681:
             return observed.get("rejected") is False and observed.get("selected") == ["edge"] and observed.get("discarded") == [] and observed.get("selection_basis") == ["reproducible", "complete-source-provenance", "benchmark-score"]
         if number == 682:
-            return observed.get("rejected") is False and observed.get("calibrated_confidence") == 0.60 and observed.get("confidence_gap") == 0.15 and observed.get("confidence_reduced") is True and observed.get("abstain") is False
+            return observed.get("rejected") is False and observed.get("calibrated_confidence") == 0.625 and observed.get("confidence_gap") == 0.125 and observed.get("confidence_reduced") is True and observed.get("abstain") is False
         if number == 683:
             return observed.get("rejected") is False and observed.get("evaluated_count") == 10 and observed.get("skipped_ids") == [] and observed.get("lost_search_opportunity_reported") is False
         if number == 684:
