@@ -102,6 +102,14 @@ def _find_control_catalog_line(control_lines: list[str], case_id: str, kind: str
             (number for number, line in enumerate(control_lines, start=1) if dynamic_pattern.search(line)),
             None,
         )
+    if capability_id and capability_id.startswith("d14_"):
+        dynamic_pattern = re.compile(
+            rf"_add\(\s*spec\[['\"]case_id['\"]\]\s*,\s*['\"]{re.escape(kind)}['\"]\s*,"
+        )
+        return next(
+            (number for number, line in enumerate(control_lines, start=1) if dynamic_pattern.search(line)),
+            None,
+        )
     return None
 
 def compile_plans() -> tuple[list[dict], dict]:
