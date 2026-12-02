@@ -14,8 +14,6 @@ Entre los prejuicios aparecen la asociación generalizada con delincuencia e ins
 
 La encuesta Claves Ipsos N.º 40, aplicada a 800 personas e incluyendo una submuestra exploratoria de 78 personas migrantes, informó que el 78% de las personas migrantes consultadas había experimentado alguna vez discriminación o xenofobia en Chile. En la población nacional encuestada, el 66% describió el trato al migrante como basado en la desconfianza y el 40% mencionó la discriminación (Ipsos, 2025) [@IPSOS_2025]. La submuestra migrante es pequeña, por lo que estos resultados deben interpretarse como indicadores de percepción y experiencia, no como estimaciones definitivas de toda la población.
 
-<!-- PAGEBREAK -->
-
 ## 1. ¿Qué prejuicios recaen en las personas migrantes y por qué? (continuación)
 
 El prejuicio puede explicarse, en parte, por la categorización social: las personas agrupan a otros mediante rasgos visibles o socialmente significativos. Cuando una categoría se convierte en una explicación total de la persona, se pierde su individualidad. Las primeras impresiones integran información parcial en juicios generales; las atribuciones pueden adjudicar una conducta a rasgos internos sin considerar las circunstancias. Así, un hecho aislado puede generalizarse injustificadamente a un exogrupo.
@@ -23,8 +21,6 @@ El prejuicio puede explicarse, en parte, por la categorización social: las pers
 Las actitudes no se forman solo mediante experiencias directas. Baron y Byrne (2005) explican que la percepción social comprende los procesos mediante los cuales intentamos comprender a otras personas. Incluye la interpretación de señales no verbales, la atribución de causas al comportamiento y la formación y manejo de impresiones. Los autores advierten que esos procesos pueden producir errores: una señal aislada o una primera impresión no basta para conocer de manera fiable a alguien (pp. 39–69) [@BARON_BYRNE_2005_CHAPTER]. El apunte identifica el aprendizaje social, la comparación social y la persuasión como procesos relevantes. Los comentarios del entorno y la repetición de narrativas negativas pueden consolidar evaluaciones desfavorables. La presentación de la unidad explica también que el conflicto intergrupal puede intensificar la percepción negativa del exogrupo cuando los grupos se representan como competidores o adversarios (Rosas, 2022) [@ROSAS_SOCIAL_U2_NOTE]. Desde la perspectiva de Martín-Baró (2018), el análisis psicosocial no debe separar al individuo de la sociedad: las formas de pensar y actuar se comprenden en relación con los vínculos y condiciones sociales en que se producen [@MARTIN_BARO_2018_CHAPTER]. Por ello, el prejuicio no se reduce a un defecto privado de quien lo sostiene; también debe examinarse en las relaciones, discursos e instituciones que lo reproducen.
 
 El Informe Anual 2025 del INDH recoge encuestas en las que el 55% de las personas consultadas percibía conflictos muy fuertes entre población chilena y migrante; también consigna que el 68% percibía la migración como un problema para Chile. El mismo informe registra una disposición mayoritaria a interactuar con personas migrantes como compañeros de trabajo o estudio (85%) y vecinos (70%) (Instituto Nacional de Derechos Humanos [INDH], 2025) [@INDH_2025]. Esta coexistencia importa: una percepción general negativa puede convivir con experiencias interpersonales positivas. No corresponde confundir opinión pública con evidencia de que cada integrante del grupo representa una amenaza.
-
-<!-- PAGEBREAK -->
 
 ## 2. ¿Qué ideas o pensamientos podrían colaborar a disminuir esos prejuicios?
 
@@ -36,8 +32,6 @@ Una estrategia con respaldo empírico es el contacto intergrupal cooperativo. La
 
 Las personas migrantes deben participar en el diseño de las acciones, sin quedar obligadas a representar a todo su grupo ni a relatar experiencias dolorosas. La escucha, la reciprocidad y el reconocimiento de derechos son condiciones para una convivencia respetuosa.
 
-<!-- PAGEBREAK -->
-
 ## 3. ¿Qué ganancias o mejorías se verían en la sociedad si se derriban estos prejuicios?
 
 La primera mejora sería una convivencia basada en la evaluación de las personas por sus acciones y no por su origen. Disminuirían las interacciones marcadas por desconfianza automática, exclusión y trato desigual. Esto puede fortalecer la confianza comunitaria, facilitar la cooperación cotidiana y ampliar las oportunidades de participación en espacios educativos, laborales y vecinales.
@@ -47,8 +41,6 @@ Una segunda ganancia sería el mejor aprovechamiento de las capacidades de quien
 También se fortalecería el acceso igualitario a derechos y servicios. El INDH (2025) recuerda que los derechos fundamentales corresponden a todas las personas, con independencia de su nacionalidad o situación migratoria. Reducir la discriminación favorece que las personas busquen atención de salud, educación, vivienda y protección institucional sin temor a un trato degradante. Esto beneficia a quienes migran y a la comunidad en su conjunto, porque promueve relaciones más previsibles y cooperación con las instituciones.
 
 Derribar prejuicios no significa prohibir el desacuerdo sobre políticas migratorias; significa discutir políticas y conductas verificables sin atribuir culpabilidad colectiva a las personas por su origen.
-
-<!-- PAGEBREAK -->
 
 ## 4. Plan de acción para derribar prejuicios hacia las personas migrantes
 
@@ -63,8 +55,6 @@ Derribar prejuicios no significa prohibir el desacuerdo sobre políticas migrato
 **Fase 2. Alfabetización informativa (semana 3).** Se revisarán noticias y afirmaciones habituales sobre migración. Los participantes identificarán fuente, fecha, muestra, definición estadística y diferencia entre percepción y causalidad. Se utilizarán datos del INE, el INDH y encuestas, explicitando sus límites metodológicos.
 
 **Fase 3. Cooperación intergrupal (semanas 4 a 6).** Se formarán equipos mixtos que trabajarán en una meta común elegida por la comunidad, como mejorar un espacio vecinal o desarrollar una actividad de apoyo escolar. Las tareas se distribuirán de manera equitativa y requerirán interdependencia real. El contacto buscará colaboración sostenida y reconocimiento de capacidades.
-
-<!-- PAGEBREAK -->
 
 ## 4. Plan de acción (continuación) y conclusión
 
@@ -82,13 +72,13 @@ El plan actúa sobre la categorización, la formación de impresiones, las atrib
 
 Baron, R. A., & Byrne, D. (2005). *Psicología social* (10.ª ed.). Pearson Educación.
 
-Martín-Baró, I. (2018). *Acción e ideología: Psicología social desde Centroamérica*. UCA Editores.
-
 Instituto Nacional de Derechos Humanos. (2025). *Informe anual 2025: Situación de los derechos humanos en Chile. Capítulo 6: Migración y acceso a derechos económicos y sociales*. https://ciudadano.indh.cl/wp-content/uploads/2026/01/CAP6-informe-anual-indh-2025.pdf
 
 Instituto Nacional de Estadísticas. (2026, 30 de octubre). *INE publica documento de caracterización sociodemográfica de la población inmigrante internacional*. https://www.ine.gob.cl/sala-de-prensa/prensa/general/noticia/2026/10/30/ine-publica-documento-de-caracterizaci%C3%B3n-sociodemogr%C3%A1fica-de-la-poblaci%C3%B3n-inmigrante-internacional
 
 Ipsos. (2025, 3 de junio). *Menos del 50% en Chile apoya que el Estado proteja a migrantes y les entregue beneficios sociales*. https://www.ipsos.com/es-cl/menos-del-50-en-chile-apoya-que-el-estado-proteja-migrantes-y-les-entregue-beneficios-sociales
+
+Martín-Baró, I. (2018). *Acción e ideología: Psicología social desde Centroamérica*. UCA Editores.
 
 Pettigrew, T. F., & Tropp, L. R. (2006). A meta-analytic test of intergroup contact theory. *Journal of Personality and Social Psychology, 90*(5), 751–783. https://doi.org/10.1037/0022-3514.90.5.751
 
