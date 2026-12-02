@@ -7,6 +7,10 @@ from collections.abc import Callable
 from pydantic import BaseModel
 
 from metagente_luna_s3 import (
+    apk_inventory_exec,
+    apk_inventory_oracle,
+    apk_signature_exec,
+    apk_signature_oracle,
     archive_exec,
     archive_oracle,
     batch3_exec,
@@ -19,10 +23,52 @@ from metagente_luna_s3 import (
     batch6_oracle,
     d01_exec,
     d01_oracle,
+    d03_engineering_exec,
+    d03_engineering_oracle,
+    d03_exec,
+    d03_oracle,
+    d04_backend_exec,
+    d04_backend_oracle,
+    d04_compiler_exec,
+    d04_compiler_oracle,
+    d04_runtime_exec,
+    d04_runtime_oracle,
+    d05_exec,
+    d05_oracle,
+    d06_dns_exec,
+    d06_dns_oracle,
+    d06_http_exec,
+    d06_http_oracle,
+    d06_tcp_exec,
+    d06_tcp_oracle,
+    d06_tls_exec,
+    d06_tls_oracle,
+    d07_advanced_exec,
+    d07_advanced_oracle,
+    d07_database_exec,
+    d07_database_oracle,
+    d07_storage_exec,
+    d07_storage_oracle,
+    d08_security_exec,
+    d08_security_oracle,
+    d09_ml_exec,
+    d09_ml_oracle,
+    d10_git_exec,
+    d10_git_oracle,
+    d14_adaptive_exec,
+    d14_adaptive_exec2,
+    d14_adaptive_oracle,
+    d14_adaptive_oracle2,
+    d15_meta_exec,
+    d15_meta_oracle,
+    d16_eval_exec,
+    d16_eval_oracle,
     format_exec,
     format_oracle,
     more_exec,
     more_oracle,
+    zip_central_exec,
+    zip_central_oracle,
 )
 from metagente_luna_s3.independent_oracles import cidr_bounds_oracle
 from metagente_luna_s4 import c05_preflight, c05_preflight_oracle
@@ -212,6 +258,15 @@ REGISTRY: dict[str, Capability] = {
     }),
 }
 
+REGISTRY["d09_ml_probe"] = _cap(
+    "d09_ml_probe", "d09_ml_reference",
+    {"type": "object", "required": ["case_id", "variant", "fixture"],
+     "properties": {"case_id": {"type": "string", "pattern": "^MGL5-INF-04(0[1-9]|10|1[1-7]|1[89]|2[0-7]|2[89]|3[0-9]|4[0-9]|50)$"},
+                    "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+                    "fixture": {"type": "object"}},
+     "additionalProperties": False},
+)
+
 REGISTRY["c05_preflight_blocked"] = _cap(
     "c05_preflight_blocked", "c05_preflight_blocked_oracle",
     {"type": "object", "required": ["case_id", "blocker_code", "phase", "details"],
@@ -231,6 +286,83 @@ _ARCHIVE_SCHEMAS = {
 _ARCHIVE_ORACLES = {"zip_path_safety": "archive_path", "zip_crc": "archive_zip_crc", "zip_duplicates": "archive_zip_duplicates", "tar_offsets": "archive_tar_offsets", "tar_truncated": "archive_tar_truncated", "gzip_crc": "archive_gzip_crc"}
 for _archive_name, _archive_oracle in _ARCHIVE_ORACLES.items():
     REGISTRY[_archive_name] = _cap(_archive_name, _archive_oracle, _ARCHIVE_SCHEMAS[_archive_name])
+
+REGISTRY["apk_inventory"] = _cap(
+    "apk_inventory",
+    "apk_inventory_independent",
+    {
+        "type": "object",
+        "required": ["entries"],
+        "properties": {
+            "entries": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                    "type": "object",
+                    "required": ["name", "data_hex"],
+                    "properties": {
+                        "name": {"type": "string", "minLength": 1},
+                        "data_hex": {"type": "string", "pattern": "^([0-9a-fA-F]{2})*$"},
+                    },
+                    "additionalProperties": False,
+                },
+            },
+        },
+        "additionalProperties": False,
+    },
+)
+
+REGISTRY["zip_central_compare"] = _cap(
+    "zip_central_compare",
+    "zip_central_independent",
+    {
+        "type": "object",
+        "required": ["entries", "tamper_central_name"],
+        "properties": {
+            "entries": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                    "type": "object",
+                    "required": ["name", "data_hex"],
+                    "properties": {
+                        "name": {"type": "string", "minLength": 1},
+                        "data_hex": {"type": "string", "pattern": "^([0-9a-fA-F]{2})*$"},
+                    },
+                    "additionalProperties": False,
+                },
+            },
+            "tamper_central_name": {"type": "boolean"},
+        },
+        "additionalProperties": False,
+    },
+)
+
+REGISTRY["apk_signature_verify"] = _cap(
+    "apk_signature_verify",
+    "apk_signature_independent",
+    {
+        "type": "object",
+        "required": ["entries", "signature_mode"],
+        "properties": {
+            "entries": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                    "type": "object",
+                    "required": ["name", "data_hex"],
+                    "properties": {
+                        "name": {"type": "string", "minLength": 1},
+                        "data_hex": {"type": "string", "pattern": "^([0-9a-fA-F]{2})*$"},
+                    },
+                    "additionalProperties": False,
+                },
+            },
+            "signature_mode": {"type": "string", "enum": ["valid", "invalid", "absent"]},
+        },
+        "additionalProperties": False,
+    },
+)
 
 _FORMAT_SCHEMAS = {
     "sqlite_header": {"type": "object", "required": ["page_size"], "properties": {"page_size": {"type": "integer", "enum": [512, 1024, 2048, 4096, 8192, 16384, 32768, 65536]}}, "additionalProperties": False},
@@ -384,6 +516,11 @@ ORACLES["elf_dynamic_dependencies_independent"] = format_oracle.elf_dynamic_depe
 ORACLES["elf_rpath_runpath_independent"] = format_oracle.elf_rpath_runpath_oracle
 ORACLES["pe_inspect_independent"] = format_oracle.pe_inspect_oracle
 
+ORACLES["d09_ml_reference"] = d09_ml_oracle.d09_ml_oracle
+ORACLES["apk_inventory_independent"] = apk_inventory_oracle.apk_inventory_oracle
+ORACLES["apk_signature_independent"] = apk_signature_oracle.apk_signature_oracle
+ORACLES["zip_central_independent"] = zip_central_oracle.zip_central_compare_oracle
+
 EXECUTORS: dict[str, Callable[..., dict]] = {
     "cidr_bounds": cidr_bounds,
     "utf8_roundtrip": d01_exec.utf8_roundtrip,
@@ -475,6 +612,11 @@ EXECUTORS: dict[str, Callable[..., dict]] = {
     "moving_average_c05": batch6_exec.moving_average,
 }
 
+EXECUTORS["d09_ml_probe"] = d09_ml_exec.d09_ml_probe
+EXECUTORS["apk_inventory"] = apk_inventory_exec.apk_inventory
+EXECUTORS["apk_signature_verify"] = apk_signature_exec.apk_signature_verify
+EXECUTORS["zip_central_compare"] = zip_central_exec.zip_central_compare
+
 EXECUTORS.update({"zip_path_safety": archive_exec.zip_path_safety, "zip_crc": archive_exec.zip_crc, "zip_duplicates": archive_exec.zip_duplicates, "tar_offsets": archive_exec.tar_offsets, "tar_truncated": archive_exec.tar_truncated, "gzip_crc": archive_exec.gzip_crc})
 EXECUTORS.update({"sqlite_header": format_exec.sqlite_header, "sqlite_integrity": format_exec.sqlite_integrity, "wasm_header": format_exec.wasm_header})
 EXECUTORS["png_chunks"] = format_exec.png_chunks
@@ -516,3 +658,402 @@ def run(capability_id: str, arguments: dict) -> dict:
     if capability_id not in REGISTRY or capability_id not in EXECUTORS:
         raise KeyError(capability_id)
     return EXECUTORS[capability_id](**arguments)
+
+
+# D03 source-grounded implementations. Source-omitted literals are explicitly
+# recorded as fixture choices in d03_batch.py rather than attributed to source.
+REGISTRY.update({
+    "fibonacci_compare": _cap("fibonacci_compare", "fibonacci_independent", {"type":"object","required":["n"],"properties":{"n":{"type":"integer"}},"additionalProperties":False}),
+    "knapsack_01": _cap("knapsack_01", "knapsack_independent", {"type":"object","required":["items","capacity"],"properties":{"capacity":{"type":"integer"},"items":{"type":"array","items":{"type":"object","required":["weight","value"],"properties":{"weight":{"type":"integer"},"value":{"type":"integer"}},"additionalProperties":False}}},"additionalProperties":False}),
+    "email_syntax": _cap("email_syntax", "email_syntax_independent", {"type":"object","required":["addresses"],"properties":{"addresses":{"type":"array","items":{"type":"string"}}},"additionalProperties":False}),
+    "optional_value": _cap("optional_value", "optional_value_independent", {"type":"object","required":["present","value","default"],"properties":{"present":{"type":"boolean"},"value":{"type":["string","null"]},"default":{"type":"string"}},"additionalProperties":False}),
+    "read_cleanup": _cap("read_cleanup", "read_cleanup_independent", {"type":"object","required":["payload_hex","fail_read"],"properties":{"payload_hex":{"type":"string"},"fail_read":{"type":"boolean"}},"additionalProperties":False}),
+    "finally_once": _cap("finally_once", "finally_once_independent", {"type":"object","required":["raise_error","message"],"properties":{"raise_error":{"type":"boolean"},"message":{"type":"string"}},"additionalProperties":False}),
+    "raii_release": _cap("raii_release", "raii_release_independent", {"type":"object","required":["early_exit","payload_hex"],"properties":{"early_exit":{"type":"boolean"},"payload_hex":{"type":"string"}},"additionalProperties":False}),
+    "nested_depth": _cap("nested_depth", "nested_depth_independent", {"type":"object","required":["depth","max_depth"],"properties":{"depth":{"type":"integer"},"max_depth":{"type":"integer"}},"additionalProperties":False}),
+    "typed_assignment": _cap("typed_assignment", "typed_assignment_independent", {"type":"object","required":["source"],"properties":{"source":{"type":"string"}},"additionalProperties":False}),
+})
+ORACLES.update({
+    "fibonacci_compare": d03_oracle.fibonacci_oracle,
+    "knapsack_01": d03_oracle.knapsack_oracle,
+    "email_syntax": d03_oracle.email_oracle,
+    "optional_value": d03_oracle.optional_value_oracle,
+    "read_cleanup": d03_oracle.cleanup_oracle,
+    "finally_once": d03_oracle.finally_oracle,
+    "raii_release": d03_oracle.raii_oracle,
+    "nested_depth": d03_oracle.nested_depth_oracle,
+    "typed_assignment": d03_oracle.typed_assignment_oracle,
+    "fibonacci_independent": d03_oracle.fibonacci_oracle,
+    "knapsack_independent": d03_oracle.knapsack_oracle,
+    "email_syntax_independent": d03_oracle.email_oracle,
+    "optional_value_independent": d03_oracle.optional_value_oracle,
+    "read_cleanup_independent": d03_oracle.cleanup_oracle,
+    "finally_once_independent": d03_oracle.finally_oracle,
+    "raii_release_independent": d03_oracle.raii_oracle,
+    "nested_depth_independent": d03_oracle.nested_depth_oracle,
+    "typed_assignment_independent": d03_oracle.typed_assignment_oracle,
+})
+EXECUTORS.update({
+    "fibonacci_compare": d03_exec.fibonacci_compare,
+    "knapsack_01": d03_exec.knapsack_01,
+    "email_syntax": d03_exec.email_syntax,
+    "optional_value": d03_exec.optional_value,
+    "read_cleanup": d03_exec.read_cleanup,
+    "finally_once": d03_exec.finally_once,
+    "raii_release": d03_exec.raii_release,
+    "nested_depth": d03_exec.nested_depth_probe,
+    "typed_assignment": d03_exec.typed_assignment,
+})
+
+
+# D03 engineering cases 0131-0150. Case 0142 is already implemented by
+# the confined capability and retains its original controls.
+_D03_ENGINEERING = {
+    "race_counter": ({"type":"object","required":["threads","increments","repetitions"],"properties":{"threads":{"type":"integer"},"increments":{"type":"integer"},"repetitions":{"type":"integer"}},"additionalProperties":False}, "race_counter_independent", d03_engineering_exec.race_counter, d03_engineering_oracle.race_counter_oracle),
+    "deadlock_probe": ({"type":"object","required":["timeout_seconds"],"properties":{"timeout_seconds":{"type":"number"}},"additionalProperties":False}, "deadlock_independent", d03_engineering_exec.deadlock_probe, d03_engineering_oracle.deadlock_oracle),
+    "mutex_section": ({"type":"object","required":["workers","iterations"],"properties":{"workers":{"type":"integer"},"iterations":{"type":"integer"}},"additionalProperties":False}, "mutex_independent", d03_engineering_exec.mutex_section, d03_engineering_oracle.mutex_oracle),
+    "atomic_counter": ({"type":"object","required":["workers","increments"],"properties":{"workers":{"type":"integer"},"increments":{"type":"integer"}},"additionalProperties":False}, "atomic_independent", d03_engineering_exec.atomic_counter, d03_engineering_oracle.atomic_oracle),
+    "producer_consumer": ({"type":"object","required":["messages","queue_capacity"],"properties":{"messages":{"type":"integer"},"queue_capacity":{"type":"integer"}},"additionalProperties":False}, "producer_consumer_independent", d03_engineering_exec.producer_consumer, d03_engineering_oracle.queue_oracle),
+    "immutable_sharing": ({"type":"object","required":["readers","values"],"properties":{"readers":{"type":"integer"},"values":{"type":"array","items":{"type":"integer"}}},"additionalProperties":False}, "immutable_independent", d03_engineering_exec.immutable_sharing, d03_engineering_oracle.immutable_oracle),
+    "api_contract": ({"type":"object","required":["payload"],"properties":{"payload":{"type":"object"}},"additionalProperties":False}, "api_contract_independent", d03_engineering_exec.api_contract, d03_engineering_oracle.api_oracle),
+    "idempotent_operation": ({"type":"object","required":["key","payload","repeats"],"properties":{"key":{"type":"string"},"payload":{"type":"object"},"repeats":{"type":"integer"}},"additionalProperties":False}, "idempotency_independent", d03_engineering_exec.idempotent_operation, d03_engineering_oracle.idempotency_oracle),
+    "paginate": ({"type":"object","required":["total","page_size"],"properties":{"total":{"type":"integer"},"page_size":{"type":"integer"}},"additionalProperties":False}, "pagination_independent", d03_engineering_exec.paginate, d03_engineering_oracle.pagination_oracle),
+    "validate_inputs": ({"type":"object","required":["values"],"properties":{"values":{"type":"array"}},"additionalProperties":False}, "validation_independent", d03_engineering_exec.validate_inputs, d03_engineering_oracle.validation_oracle),
+    "sql_parameterization": ({"type":"object","required":["payload"],"properties":{"payload":{"type":"string"}},"additionalProperties":False}, "sql_parameterization_independent", d03_engineering_exec.sql_parameterization, d03_engineering_oracle.sql_oracle),
+    "path_traversal": ({"type":"object","required":["requested"],"properties":{"requested":{"type":"string"}},"additionalProperties":False}, "path_traversal_independent", d03_engineering_exec.path_traversal, d03_engineering_oracle.path_oracle),
+    "refactor_equivalence": ({"type":"object","required":["count","seed"],"properties":{"count":{"type":"integer"},"seed":{"type":"integer"}},"additionalProperties":False}, "refactor_independent", d03_engineering_exec.refactor_equivalence, d03_engineering_oracle.refactor_oracle),
+    "modular_design": ({"type":"object","required":["values"],"properties":{"values":{"type":"array"}},"additionalProperties":False}, "modular_design_independent", d03_engineering_exec.modular_design, d03_engineering_oracle.modular_oracle),
+    "mutation_suite": ({"type":"object","required":["variant"],"properties":{"variant":{"type":"string","enum":["standard","one_mutant","boundary"]}},"additionalProperties":False}, "mutation_suite_independent", d03_engineering_exec.mutation_suite, d03_engineering_oracle.mutation_suite_oracle),
+    "integration_flow": ({"type":"object","required":["name","email"],"properties":{"name":{"type":"string"},"email":{"type":"string"}},"additionalProperties":False}, "integration_flow_independent", d03_engineering_exec.integration_flow, d03_engineering_oracle.integration_oracle),
+    "acceptance_user": ({"type":"object","required":["name","email","consent"],"properties":{"name":{"type":"string"},"email":{"type":"string"},"consent":{"type":"boolean"}},"additionalProperties":False}, "acceptance_independent", d03_engineering_exec.acceptance_user, d03_engineering_oracle.acceptance_oracle),
+    "fuzz_parser": ({"type":"object","required":["iterations","seed"],"properties":{"iterations":{"type":"integer"},"seed":{"type":"integer"}},"additionalProperties":False}, "fuzz_independent", d03_engineering_exec.fuzz_parser, d03_engineering_oracle.fuzz_oracle),
+    "mutation_detection": ({"type":"object","required":["mutant_delta"],"properties":{"mutant_delta":{"type":"integer"}},"additionalProperties":False}, "mutation_detection_independent", d03_engineering_exec.mutation_detection, d03_engineering_oracle.mutation_detection_oracle),
+    "reproducible_build": ({"type":"object","required":["source_text","commit_id"],"properties":{"source_text":{"type":"string"},"commit_id":{"type":"string"},"perturb_second":{"type":"boolean"}},"additionalProperties":False}, "reproducible_build_independent", d03_engineering_exec.reproducible_build, d03_engineering_oracle.reproducible_oracle),
+}
+for _case_name, (_schema, _oracle_name, _executor, _oracle) in _D03_ENGINEERING.items():
+    REGISTRY[_case_name] = _cap(_case_name, _oracle_name, _schema)
+    EXECUTORS[_case_name] = _executor
+    ORACLES[_oracle_name] = _oracle
+    ORACLES[_case_name] = _oracle
+
+
+_D04_COMPILER_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["compiler_frontend"] = _cap(
+    "compiler_frontend", "compiler_frontend_independent", _D04_COMPILER_SCHEMA
+)
+EXECUTORS["compiler_frontend"] = d04_compiler_exec.compiler_frontend
+ORACLES["compiler_frontend_independent"] = d04_compiler_oracle.compiler_frontend_oracle
+
+
+_D04_BACKEND_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["compiler_backend"] = _cap(
+    "compiler_backend", "compiler_backend_independent", _D04_BACKEND_SCHEMA
+)
+EXECUTORS["compiler_backend"] = d04_backend_exec.compiler_backend
+ORACLES["compiler_backend_independent"] = d04_backend_oracle.compiler_backend_oracle
+
+
+_D04_RUNTIME_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["compiler_runtime"] = _cap(
+    "compiler_runtime", "compiler_runtime_independent", _D04_RUNTIME_SCHEMA
+)
+EXECUTORS["compiler_runtime"] = d04_runtime_exec.compiler_runtime
+ORACLES["compiler_runtime_independent"] = d04_runtime_oracle.compiler_runtime_oracle
+
+
+_D05_OS_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-02(0[1-9]|1[1-9]|18|21|22|23|20|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d05_os_probe"] = _cap(
+    "d05_os_probe", "d05_os_probe_independent", _D05_OS_SCHEMA
+)
+EXECUTORS["d05_os_probe"] = d05_exec.os_probe
+ORACLES["d05_os_probe_independent"] = d05_oracle.os_probe_oracle
+ORACLES["d05_os_probe"] = d05_oracle.os_probe_oracle
+
+
+_D06_DNS_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-02(57|58|59|60|61|62|63)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "properties": {"timeout_seconds": {"type": "number", "minimum": 0.05, "maximum": 1.0}},
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d06_dns_probe"] = _cap(
+    "d06_dns_probe", "d06_dns_probe_independent", _D06_DNS_SCHEMA
+)
+EXECUTORS["d06_dns_probe"] = d06_dns_exec.dns_probe
+ORACLES["d06_dns_probe_independent"] = d06_dns_oracle.dns_probe_oracle
+ORACLES["d06_dns_probe"] = d06_dns_oracle.dns_probe_oracle
+
+
+
+_D06_TCP_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "const": "MGL5-INF-0265"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "properties": {"timeout_seconds": {"type": "number", "minimum": 0.05, "maximum": 1.0}},
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d06_tcp_refused"] = _cap(
+    "d06_tcp_refused", "d06_tcp_refused_independent", _D06_TCP_SCHEMA
+)
+EXECUTORS["d06_tcp_refused"] = d06_tcp_exec.tcp_refused_probe
+ORACLES["d06_tcp_refused_independent"] = d06_tcp_oracle.tcp_refused_oracle
+ORACLES["d06_tcp_refused"] = d06_tcp_oracle.tcp_refused_oracle
+
+_D10_GIT_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "const": "MGL5-INF-0451"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "required": ["seed"],
+            "properties": {"seed": {"type": "integer", "const": 451}},
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d10_git_repo_init"] = _cap(
+    "d10_git_repo_init", "d10_git_repo_init_independent", _D10_GIT_SCHEMA
+)
+EXECUTORS["d10_git_repo_init"] = d10_git_exec.git_probe
+ORACLES["d10_git_repo_init_independent"] = d10_git_oracle.git_probe_oracle
+ORACLES["d10_git_repo_init"] = d10_git_oracle.git_probe_oracle
+
+
+_D06_HTTP_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-02(72|73|74|75|76|77|78|79|80)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "properties": {"timeout_seconds": {"type": "number", "minimum": 0.5, "maximum": 5.0}},
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d06_http_probe"] = _cap(
+    "d06_http_probe", "d06_http_probe_independent", _D06_HTTP_SCHEMA
+)
+EXECUTORS["d06_http_probe"] = d06_http_exec.http_probe
+ORACLES["d06_http_probe_independent"] = d06_http_oracle.http_probe_oracle
+ORACLES["d06_http_probe"] = d06_http_oracle.http_probe_oracle
+
+
+_D07_DATABASE_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-03(01|02|03|04|05|06|07|09)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d07_database_probe"] = _cap(
+    "d07_database_probe", "d07_database_probe_independent", _D07_DATABASE_SCHEMA
+)
+EXECUTORS["d07_database_probe"] = d07_database_exec.database_probe
+ORACLES["d07_database_probe_independent"] = d07_database_oracle.database_probe_oracle
+ORACLES["d07_database_probe"] = d07_database_oracle.database_probe_oracle
+
+
+_D07_ADVANCED_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-03(1[0-9]|20|21)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d07_advanced_probe"] = _cap(
+    "d07_advanced_probe", "d07_advanced_probe_independent", _D07_ADVANCED_SCHEMA
+)
+EXECUTORS["d07_advanced_probe"] = d07_advanced_exec.advanced_database_probe
+ORACLES["d07_advanced_probe_independent"] = d07_advanced_oracle.advanced_database_oracle
+ORACLES["d07_advanced_probe"] = d07_advanced_oracle.advanced_database_oracle
+
+_D07_STORAGE_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-03(22|23|24|25|26|27|28|29|30|35|39)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d07_storage_probe"] = _cap(
+    "d07_storage_probe", "d07_storage_probe_independent", _D07_STORAGE_SCHEMA
+)
+EXECUTORS["d07_storage_probe"] = d07_storage_exec.storage_probe
+ORACLES["d07_storage_probe_independent"] = d07_storage_oracle.storage_oracle
+ORACLES["d07_storage_probe"] = d07_storage_oracle.storage_oracle
+
+
+_TLS_SCHEMA = {
+    "type": "object",
+    "required": [
+        "fixture_id", "hostname", "client_min_version", "client_max_version",
+        "server_min_version", "server_max_version",
+    ],
+    "properties": {
+        "fixture_id": {
+            "type": "string",
+            "enum": ["valid", "expired", "wrong_host", "wildcard", "untrusted"],
+        },
+        "hostname": {"type": "string", "minLength": 1},
+        "client_min_version": {"type": "string", "enum": ["TLS1.2", "TLS1.3"]},
+        "client_max_version": {"type": "string", "enum": ["TLS1.2", "TLS1.3"]},
+        "server_min_version": {"type": "string", "enum": ["TLS1.2", "TLS1.3"]},
+        "server_max_version": {"type": "string", "enum": ["TLS1.2", "TLS1.3"]},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d06_tls_probe"] = _cap("d06_tls_probe", "d06_tls_independent", _TLS_SCHEMA)
+EXECUTORS["d06_tls_probe"] = d06_tls_exec.tls_probe
+ORACLES["d06_tls_independent"] = d06_tls_oracle.tls_probe_oracle
+
+
+
+_D08_SECURITY_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-03(5[1-9]|6[0-9]|7[0-8])$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d08_security_probe"] = _cap(
+    "d08_security_probe", "d08_security_probe_independent", _D08_SECURITY_SCHEMA
+)
+EXECUTORS["d08_security_probe"] = d08_security_exec.security_probe
+ORACLES["d08_security_probe_independent"] = d08_security_oracle.security_probe_oracle
+
+
+_D15_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+for _number in range(701, 751):
+    _capability_id = f"d15_meta_{_number:04d}"
+    _oracle_id = f"{_capability_id}_independent"
+    _schema = {
+        **_D15_SCHEMA,
+        "properties": {
+            **_D15_SCHEMA["properties"],
+            "case_id": {"type": "string", "const": f"MGL5-INF-{_number:04d}"},
+        },
+    }
+    REGISTRY[_capability_id] = _cap(_capability_id, _oracle_id, _schema)
+    EXECUTORS[_capability_id] = getattr(d15_meta_exec, f"d15_{_number:04d}")
+    ORACLES[_oracle_id] = getattr(d15_meta_oracle, f"d15_{_number:04d}_oracle")
+
+for _number in range(751, 761):
+    _capability_id = f"d16_eval_{_number:04d}"
+    _oracle_id = f"{_capability_id}_independent"
+    _schema = {
+        **_D15_SCHEMA,
+        "properties": {
+            **_D15_SCHEMA["properties"],
+            "case_id": {"type": "string", "const": f"MGL5-INF-{_number:04d}"},
+        },
+    }
+    REGISTRY[_capability_id] = _cap(_capability_id, _oracle_id, _schema)
+    EXECUTORS[_capability_id] = getattr(d16_eval_exec, f"d16_{_number:04d}")
+    ORACLES[_oracle_id] = getattr(d16_eval_oracle, f"d16_{_number:04d}_oracle")
+
+_D16_V4_PENDING = (761, 762, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779, 780, 781, 782, 783, 784, 785, 786, 787, 788, 789, 790, 791, 792, 793, 794, 795, 796, 797, 798, 799, 800)
+for _number in _D16_V4_PENDING:
+    _capability_id = f"d16_eval_{_number:04d}"
+    _oracle_id = f"{_capability_id}_independent"
+    _schema = {
+        **_D15_SCHEMA,
+        "properties": {
+            **_D15_SCHEMA["properties"],
+            "case_id": {"type": "string", "const": f"MGL5-INF-{_number:04d}"},
+        },
+    }
+    REGISTRY[_capability_id] = _cap(_capability_id, _oracle_id, _schema)
+    EXECUTORS[_capability_id] = getattr(d16_eval_exec, f"d16_{_number:04d}")
+    ORACLES[_oracle_id] = getattr(d16_eval_oracle, f"d16_{_number:04d}_oracle")
+
+# D14 adaptive-selector cases INF-0651–0670.
+_D14_SCHEMA = {"type": "object", "required": ["case_id", "variant", "fixture"], "properties": {"case_id": {"type": "string", "enum": [f"MGL5-INF-{n:04d}" for n in range(651, 671)]}, "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]}, "fixture": {"type": "object"}}, "additionalProperties": False}
+for _d14_n in range(651, 661):
+    _d14_id = f"d14_{_d14_n:04d}"
+    _d14_oracle_id = f"d14_oracle_{_d14_n:04d}"
+    REGISTRY[_d14_id] = _cap(_d14_id, _d14_oracle_id, _D14_SCHEMA)
+    EXECUTORS[_d14_id] = d14_adaptive_exec.EXECUTORS[_d14_id]
+    ORACLES[_d14_oracle_id] = d14_adaptive_oracle.ORACLES[_d14_oracle_id]
+for _d14_n in range(661, 671):
+    _d14_id = f"d14_{_d14_n:04d}"
+    _d14_oracle_id = f"d14_oracle_{_d14_n:04d}"
+    REGISTRY[_d14_id] = _cap(_d14_id, _d14_oracle_id, _D14_SCHEMA)
+    EXECUTORS[_d14_id] = d14_adaptive_exec2.EXECUTORS[_d14_id]
+    ORACLES[_d14_oracle_id] = d14_adaptive_oracle2.ORACLES[_d14_oracle_id]

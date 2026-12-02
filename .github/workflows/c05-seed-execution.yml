@@ -1,9 +1,11 @@
 name: C05 hosted restricted-container seed execution
 on:
+  # One-shot V4 population execution on the dedicated repair branch only.
+  # Other C05 authoring branches remain protected from automatic population reruns.
   push:
-    branches: [repair/metagente-luna-structured-20261125]
-  pull_request:
-    branches: [main]
+    branches:
+      - work/c05-v4-d15-control-repair-20261202
+  # Manual dispatch is retained for controlled recovery only.
   workflow_dispatch:
 permissions:
   actions: read
@@ -12,8 +14,8 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: c05-seed-${{ github.event.pull_request.head.ref || github.ref_name }}
-  cancel-in-progress: true
+  group: c05-seed-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   seed-0254-container:
@@ -70,6 +72,45 @@ jobs:
         run: python scripts/build_c05_source_backlog.py
       - name: Build exact per-case blocker inventory
         run: python scripts/build_c05_coverage_matrix.py
+      - name: Verify exact V4 pending ID index and plan coverage
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          reports = Path("reports")
+          source = json.loads((reports / "C05_V4_PENDING_ID_INDEX_20261201_V2.json").read_text())
+          matrix = json.loads((reports / "C05_V4_PENDING_RECONCILIATION_20261201.json").read_text())
+          assert source["population_count"] == 634
+          assert source["unique_case_ids"] == 634
+          hashes = source["hash_completeness"]
+          assert hashes == {
+              "candidate": 634,
+              "m03_receipt": 634,
+              "m02_plan_receipt": 634,
+              "source_excerpt": 634,
+          }
+          assert matrix["population_count"] == 634
+          coverage = matrix["plan_coverage"]
+          assert coverage["ready_for_execution"] + coverage["still_missing_or_blocked"] == 634
+          expected = {
+              "MGL5-INF-0761", "MGL5-INF-0762",
+              *{f"MGL5-INF-{number:04d}" for number in range(766, 801)},
+          }
+          assert expected <= set(coverage["ready_plan_ids"])
+          assert not ({"MGL5-INF-0763", "MGL5-INF-0764", "MGL5-INF-0765"} & {
+              row["case_id"] for row in source["records"]
+          })
+          assert matrix["certification"] == "NOT_PASSED"
+          print(json.dumps({
+              "v4_candidates": 634,
+              "ready_plans": coverage["ready_for_execution"],
+              "pending_plans": coverage["still_missing_or_blocked"],
+              "d16_continuation_count": len(expected),
+              "d16_continuation": sorted(expected),
+              "meaning": "plan coverage only; not execution or certification",
+          }, sort_keys=True))
+          PY
       - name: Compile only existing authored plans with both controls
         run: |
           python scripts/build_c05_executable_plans.py \
@@ -196,6 +237,10 @@ jobs:
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_LEDGER.jsonl
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_REPORT.json
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_BLOCKERS.jsonl
+            missions/training-alta-resolucion-20261123/s3/reports/C05_V4_PENDING_ID_INDEX_20261201_V2.json
+            missions/training-alta-resolucion-20261123/s3/reports/C05_V4_PENDING_ID_INDEX_ERRATUM_20261201.json
+            missions/training-alta-resolucion-20261123/s3/reports/C05_V4_PENDING_ID_INDEX_20261201.json
+            missions/training-alta-resolucion-20261123/s3/reports/C05_V4_PENDING_RECONCILIATION_20261201.json
           if-no-files-found: error
           retention-days: 90
       - name: Detect and report the first C05 failure immediately

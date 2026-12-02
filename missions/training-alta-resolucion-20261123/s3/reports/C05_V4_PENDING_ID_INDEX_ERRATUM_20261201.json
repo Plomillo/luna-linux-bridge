@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0",
+  "artifact": "C05_V4_PENDING_ID_INDEX_20261201.json",
+  "status": "SUPERSEDED_BY_V2_FOR_RECEIPT_HASH_COMPLETENESS",
+  "defect": "V1 read receipt_sha256 from the candidate root instead of m03_dependency_preflight.receipt_sha256 and omitted the M02 plan receipt digest.",
+  "correction": "V2 stores the M03 dependency-preflight receipt digest and the M02 plan receipt digest independently for all 634 source IDs.",
+  "original_v1_preserved": true,
+  "replacement_commit": "25bd3a792d275b600c34751174836a38e7230571"
+}
