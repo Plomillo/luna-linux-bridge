@@ -1,0 +1,203 @@
+{
+  "sheets": [
+    {
+      "name": "Sources",
+      "rows": [
+        [
+          "Source ID",
+          "Title",
+          "Access",
+          "Verified",
+          "Review status",
+          "SHA-256"
+        ],
+        [
+          "ROSAS_SOCIAL_U2_NOTE",
+          "La interacción social. Apunte de clase Unidad 2",
+          "LOCAL_MOODLE_FILE",
+          true,
+          "FULL_TEXT_REVIEWED",
+          "b30501c40d123d3781fbc0c1131034f6db8d2adeef5412c72768e954bd227d79"
+        ],
+        [
+          "UNIACC_SOCIAL_U2_VIDEO",
+          "Principales conceptos derivados de la realidad social estudiados por la psicología social",
+          "LOCAL_MOODLE_FILE",
+          true,
+          "FULL_TEXT_REVIEWED",
+          "7d7e7bfef905a6778e2126dc4d19052bd6b19a2263eeab7e8ac91acb45af96ec"
+        ],
+        [
+          "UNIACC_SOCIAL_U2_SLIDES",
+          "Presentación narrada: conceptos de la realidad social y prejuicio",
+          "LOCAL_MOODLE_FILE",
+          true,
+          "FULL_TEXT_REVIEWED",
+          "1fc002d64cd341a7cb48a16051a66ad2d2ba545a10c76d1b4774ea63061940b1"
+        ],
+        [
+          "BARON_BYRNE_2005_CHAPTER",
+          "Percepción social: comprender a los demás, pp. 39–69",
+          "LIBRARY_LOGIN_REQUIRED",
+          false,
+          "NOT_REVIEWED",
+          ""
+        ],
+        [
+          "MARTIN_BARO_2018_CHAPTER",
+          "Entre el individuo y la sociedad, pp. 1–51",
+          "LIBRARY_LOGIN_REQUIRED",
+          false,
+          "NOT_REVIEWED",
+          ""
+        ],
+        [
+          "INE_2026",
+          "Caracterización sociodemográfica de la población inmigrante internacional — Censo 2024",
+          "PUBLIC_WEB",
+          true,
+          "FULL_TEXT_REVIEWED",
+          ""
+        ],
+        [
+          "INDH_2025",
+          "Informe anual 2025, capítulo 6: migración y acceso a derechos económicos y sociales",
+          "PUBLIC_WEB",
+          true,
+          "TARGETED_REVIEW",
+          ""
+        ],
+        [
+          "IPSOS_2025",
+          "Claves Ipsos N.º 40: percepciones sobre migración y discriminación en Chile",
+          "PUBLIC_WEB",
+          true,
+          "FULL_TEXT_REVIEWED",
+          ""
+        ],
+        [
+          "PETTIGREW_TROPP_2006",
+          "A meta-analytic test of intergroup contact theory",
+          "DOI_PUBLICATION",
+          true,
+          "ABSTRACT_AND_KEY_FINDINGS_REVIEWED",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "Rubric",
+      "rows": [
+        [
+          "Criterion ID",
+          "Points",
+          "Target level",
+          "Validation class",
+          "Requirement"
+        ],
+        [
+          "S01",
+          1.75,
+          "EXCELENTE",
+          "AUTOMATED_PARTIAL_PLUS_PLATFORM_EVIDENCE",
+          "Entrega a tiempo."
+        ],
+        [
+          "S02",
+          1.75,
+          "EXCELENTE",
+          "AUTOMATED_FORMAT_PLUS_G23_HUMAN",
+          "Formato."
+        ],
+        [
+          "S03",
+          1.75,
+          "EXCELENTE",
+          "AUTOMATED_LINT_PLUS_G23_HUMAN",
+          "Uso del lenguaje (evaluación de los aspectos generales del trabajo)."
+        ],
+        [
+          "S04",
+          7,
+          "EXCELENTE",
+          "G23_HUMAN_DISCIPLINARY",
+          "Introducción."
+        ],
+        [
+          "S05",
+          7,
+          "EXCELENTE",
+          "G23_HUMAN_DISCIPLINARY",
+          "Respuesta a preguntas."
+        ],
+        [
+          "S06",
+          7,
+          "EXCELENTE",
+          "G23_HUMAN_DISCIPLINARY",
+          "Plan de acción."
+        ],
+        [
+          "S07",
+          7,
+          "EXCELENTE",
+          "G23_HUMAN_DISCIPLINARY",
+          "Conclusión."
+        ]
+      ]
+    },
+    {
+      "name": "Coverage",
+      "rows": [
+        [
+          "Criterion ID",
+          "Target points",
+          "Target level",
+          "Evidence refs"
+        ],
+        [
+          "S01",
+          1.75,
+          "EXCELENTE",
+          "evidence/submission-status.json"
+        ],
+        [
+          "S02",
+          1.75,
+          "EXCELENTE",
+          "evidence/format-audit.json"
+        ],
+        [
+          "S03",
+          1.75,
+          "EXCELENTE",
+          "evidence/language-audit.json"
+        ],
+        [
+          "S04",
+          7,
+          "EXCELENTE",
+          "source/report.md#introduction; evidence/source-review.md"
+        ],
+        [
+          "S05",
+          7,
+          "EXCELENTE",
+          "source/report.md#responses; evidence/source-review.md"
+        ],
+        [
+          "S06",
+          7,
+          "EXCELENTE",
+          "source/report.md#action-plan; evidence/source-review.md"
+        ],
+        [
+          "S07",
+          7,
+          "EXCELENTE",
+          "source/report.md#conclusion; evidence/source-review.md"
+        ]
+      ]
+    }
+  ]
+}

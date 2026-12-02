@@ -1,0 +1,82 @@
+{
+  "schema": "DOCUMENT_FACTORY_RUBRIC_COVERAGE/1.0",
+  "target_level": "EXCELENTE",
+  "target_points": 33.25,
+  "criteria": [
+    {
+      "criterion_id": "S01",
+      "target_level": "EXCELENTE",
+      "target_points": 1.75,
+      "evidence_refs": [
+        "evidence/submission-status.json"
+      ],
+      "assessment_state": "TARGET_ONLY_NOT_OFFICIAL_GRADE",
+      "claim_status": "UNASSESSED_BY_INSTRUCTOR"
+    },
+    {
+      "criterion_id": "S02",
+      "target_level": "EXCELENTE",
+      "target_points": 1.75,
+      "evidence_refs": [
+        "evidence/format-audit.json"
+      ],
+      "assessment_state": "TARGET_ONLY_NOT_OFFICIAL_GRADE",
+      "claim_status": "UNASSESSED_BY_INSTRUCTOR"
+    },
+    {
+      "criterion_id": "S03",
+      "target_level": "EXCELENTE",
+      "target_points": 1.75,
+      "evidence_refs": [
+        "evidence/language-audit.json"
+      ],
+      "assessment_state": "TARGET_ONLY_NOT_OFFICIAL_GRADE",
+      "claim_status": "UNASSESSED_BY_INSTRUCTOR"
+    },
+    {
+      "criterion_id": "S04",
+      "target_level": "EXCELENTE",
+      "target_points": 7,
+      "evidence_refs": [
+        "source/report.md#introduction",
+        "evidence/source-review.md"
+      ],
+      "assessment_state": "TARGET_ONLY_NOT_OFFICIAL_GRADE",
+      "claim_status": "UNASSESSED_BY_INSTRUCTOR"
+    },
+    {
+      "criterion_id": "S05",
+      "target_level": "EXCELENTE",
+      "target_points": 7,
+      "evidence_refs": [
+        "source/report.md#responses",
+        "evidence/source-review.md"
+      ],
+      "assessment_state": "TARGET_ONLY_NOT_OFFICIAL_GRADE",
+      "claim_status": "UNASSESSED_BY_INSTRUCTOR"
+    },
+    {
+      "criterion_id": "S06",
+      "target_level": "EXCELENTE",
+      "target_points": 7,
+      "evidence_refs": [
+        "source/report.md#action-plan",
+        "evidence/source-review.md"
+      ],
+      "assessment_state": "TARGET_ONLY_NOT_OFFICIAL_GRADE",
+      "claim_status": "UNASSESSED_BY_INSTRUCTOR"
+    },
+    {
+      "criterion_id": "S07",
+      "target_level": "EXCELENTE",
+      "target_points": 7,
+      "evidence_refs": [
+        "source/report.md#conclusion",
+        "evidence/source-review.md"
+      ],
+      "assessment_state": "TARGET_ONLY_NOT_OFFICIAL_GRADE",
+      "claim_status": "UNASSESSED_BY_INSTRUCTOR"
+    }
+  ],
+  "official_grade_claimed": false
+}

@@ -1,0 +1,19 @@
+{
+  "schema": "DOCUMENT_FACTORY_ROLLBACK_TEST/1.0",
+  "status": "PASS",
+  "checkpoint_digest_sha256": "6347923e42f299c26535c3de1b1a7c7ea78472b6e5e37e6e474923193848cab4",
+  "tampered_before_restore": [
+    "source/report.md",
+    "data/sheets.json"
+  ],
+  "verified_files": 5,
+  "test_isolated_copy": true,
+  "restoration_proof": {
+    "schema": "DOCUMENT_FACTORY_ROLLBACK_PROOF/1.0",
+    "status": "PASS",
+    "checkpoint_digest_sha256": "6347923e42f299c26535c3de1b1a7c7ea78472b6e5e37e6e474923193848cab4",
+    "verified_files": 5,
+    "restored_at_utc": "2026-12-02T17:44:39.809881+00:00"
+  },
+  "actual_workspace_modified": false
+}

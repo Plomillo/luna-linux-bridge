@@ -1,0 +1,255 @@
+{
+  "schema": "DOCUMENT_FACTORY_FILE_INTEGRITY/1.1",
+  "status": "PASS",
+  "files": [
+    {
+      "path": "source/reading-notes.md",
+      "sha256": "9f47966fea8acb5e973a4ce11dd7fa95d51645dd09e58c21a851a79551a6b90a",
+      "size_bytes": 2550
+    },
+    {
+      "path": "source/report.md",
+      "sha256": "49262aa4f9a63b89e8095e38f72642d30ca257c41e9ddda65328658e7b756de6",
+      "size_bytes": 13539
+    },
+    {
+      "path": "source/slides.md",
+      "sha256": "1d0524a874724937181e4e975a19afd8b01468252fe89a094f9c5eada9677601",
+      "size_bytes": 1533
+    },
+    {
+      "path": "data/sheets.json",
+      "sha256": "67f073522b4ed8088bf118126db9ddb6b669378f1cc36d85bcf82c038b7c3c40",
+      "size_bytes": 4831
+    },
+    {
+      "path": "data/source-ledger.json",
+      "sha256": "b1b2a6a7ec7f08cba6d957742310315da14c1c62052acca1c1f0bcbb6994a087",
+      "size_bytes": 6544
+    },
+    {
+      "path": "build/evidence.xlsx",
+      "sha256": "0544566aab2460c5f2a409e8436f4d1899ae71bcdf8bff0d900af41cdf2d26ca",
+      "size_bytes": 3988
+    },
+    {
+      "path": "build/report.docx",
+      "sha256": "03abae45ec4adf1b10697359b0c8c202dfa726a87ee4fc4d6f2e37e9d11af2e0",
+      "size_bytes": 43163
+    },
+    {
+      "path": "build/report.pdf",
+      "sha256": "0d673f21830a1af8b97ee283910cdfd974184774273dd05875f0e6a13031d15a",
+      "size_bytes": 93396
+    },
+    {
+      "path": "build/slides.pptx",
+      "sha256": "52ab3f5c433784edbb8c7a2c387cac6d7e385b0e4d2a821714cff125288d18a0",
+      "size_bytes": 35481
+    },
+    {
+      "path": "deliverables/Trabajo2_PsicologiaSocial_U2_CANDIDATO.docx",
+      "sha256": "03abae45ec4adf1b10697359b0c8c202dfa726a87ee4fc4d6f2e37e9d11af2e0",
+      "size_bytes": 43163
+    },
+    {
+      "path": "deliverables/Trabajo2_PsicologiaSocial_U2_CANDIDATO.pdf",
+      "sha256": "0d673f21830a1af8b97ee283910cdfd974184774273dd05875f0e6a13031d15a",
+      "size_bytes": 93396
+    },
+    {
+      "path": "evidence/audit.jsonl",
+      "sha256": "9beb399021548c7b8efd03f2d327f068e3bdefa3f901c3348158dc83d9a6c00f",
+      "size_bytes": 3717
+    },
+    {
+      "path": "evidence/citation-audit.json",
+      "sha256": "13ac53bc44de8189ae9aa0e458c83baadd83715be62e4df808ac376d3e783690",
+      "size_bytes": 230
+    },
+    {
+      "path": "evidence/delivery-manifest.json",
+      "sha256": "c7e5758d78ed26f1bec713271945dc2d1fb2e49abfa837a408fdd2ee76f48e87",
+      "size_bytes": 651
+    },
+    {
+      "path": "evidence/format-audit.json",
+      "sha256": "e98366c411ff7dcd17506f441097d0ad7719d313b5d0731ebda467f4fe79e2cb",
+      "size_bytes": 867
+    },
+    {
+      "path": "evidence/language-audit.json",
+      "sha256": "66a1ba214827a074d44a62b60ce30fbcad4bb65ea9523f7554c40c1d710808a4",
+      "size_bytes": 520
+    },
+    {
+      "path": "evidence/maximum-score-gate.json",
+      "sha256": "a6ceba836b149bce0d908c0020c1659bfde4aecb4ada0f469162e41d7faa7294",
+      "size_bytes": 352
+    },
+    {
+      "path": "evidence/pdf-page-audit.json",
+      "sha256": "56edc015da9f9570b4518252d849188c431ef66d60cd5fabe318a138300634f0",
+      "size_bytes": 254
+    },
+    {
+      "path": "evidence/profile-provenance.json",
+      "sha256": "762f638d6a3c02ba6a755a8411742a39f775c66496585ed12abfccc5cae1c07b",
+      "size_bytes": 921
+    },
+    {
+      "path": "evidence/profile-snapshot.json",
+      "sha256": "f2d0c3864ccad52f941c915872e2edb6ce723e8e31d2b3f6ea28ae18f61297c3",
+      "size_bytes": 17109
+    },
+    {
+      "path": "evidence/raw-instruction-snapshot.md",
+      "sha256": "b42769e2448b01abc5e5397b85439e51ac67c07f4d7fc96a08659391c7f338aa",
+      "size_bytes": 3423
+    },
+    {
+      "path": "evidence/raw-rubric-snapshot.json",
+      "sha256": "dc206b037e6ad7cb53cebce2a5c8a501b15c9f216965192f53157cc6586fc295",
+      "size_bytes": 6349
+    },
+    {
+      "path": "evidence/rollback-test.json",
+      "sha256": "31961fdec86f2d26a897fbb5336f58f25424800977ba994e6e62385460d8329b",
+      "size_bytes": 633
+    },
+    {
+      "path": "evidence/rubric-coverage.json",
+      "sha256": "9376f24d9614a596719438f746ce14f6cfb96cb920df1379ba6e0b531501f04c",
+      "size_bytes": 2318
+    },
+    {
+      "path": "evidence/rubric-obligations.json",
+      "sha256": "da1cd1eb4cd95cca74a19a77866408f24fde9593b7bf2d6671d8e551f6e1e0c0",
+      "size_bytes": 5131
+    },
+    {
+      "path": "evidence/rubric-source.json",
+      "sha256": "dc206b037e6ad7cb53cebce2a5c8a501b15c9f216965192f53157cc6586fc295",
+      "size_bytes": 6349
+    },
+    {
+      "path": "evidence/self-audit.json",
+      "sha256": "c304e8d80e25833a0753bd49fd00f642ffac1206f09fb858c5a7c16b84f20556",
+      "size_bytes": 587
+    },
+    {
+      "path": "evidence/source-coverage.json",
+      "sha256": "a8e1ebfd8b4f37641832598e0cf4318b7f19ad285096b467b89a5ac7f59ef838",
+      "size_bytes": 1327
+    },
+    {
+      "path": "evidence/source-review.md",
+      "sha256": "d88d2c3843f87a9bde1a03a773db8e75bdad59ecf548a116a8320bb2b081701d",
+      "size_bytes": 1688
+    },
+    {
+      "path": "evidence/source-validation.json",
+      "sha256": "00aa472051b141d82811cf6987e2468f345909153107899927f3ba0b4e9f4004",
+      "size_bytes": 381
+    },
+    {
+      "path": "evidence/submission-status.json",
+      "sha256": "6224c9174440c6b417cfa842e634865bb8a18df8fc0567aae400e47ca2f12d54",
+      "size_bytes": 475
+    },
+    {
+      "path": "evidence/teacher-name-status.json",
+      "sha256": "525a2633daf52a8038b2ed9ae7ffa6414df1434c212167e179ae619a4c34eb01",
+      "size_bytes": 307
+    },
+    {
+      "path": "evidence/validation.json",
+      "sha256": "4a470d12ab07cb476bd9c1b57d6f1ba919a1c6b37fc616e43ea17e2bc3c74262",
+      "size_bytes": 1416
+    },
+    {
+      "path": "runtime/audit.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "path": "runtime/checkpoint.json",
+      "sha256": "089855e489379f6d99c89795e011d477573d17211625743fac203bb499a027e2",
+      "size_bytes": 1132
+    },
+    {
+      "path": "runtime/checkpoints/6347923e42f299c26535c3de1b1a7c7ea78472b6e5e37e6e474923193848cab4/checkpoint.json",
+      "sha256": "089855e489379f6d99c89795e011d477573d17211625743fac203bb499a027e2",
+      "size_bytes": 1132
+    },
+    {
+      "path": "runtime/checkpoints/6347923e42f299c26535c3de1b1a7c7ea78472b6e5e37e6e474923193848cab4/snapshot/data/sheets.json",
+      "sha256": "67f073522b4ed8088bf118126db9ddb6b669378f1cc36d85bcf82c038b7c3c40",
+      "size_bytes": 4831
+    },
+    {
+      "path": "runtime/checkpoints/6347923e42f299c26535c3de1b1a7c7ea78472b6e5e37e6e474923193848cab4/snapshot/data/source-ledger.json",
+      "sha256": "b1b2a6a7ec7f08cba6d957742310315da14c1c62052acca1c1f0bcbb6994a087",
+      "size_bytes": 6544
+    },
+    {
+      "path": "runtime/checkpoints/6347923e42f299c26535c3de1b1a7c7ea78472b6e5e37e6e474923193848cab4/snapshot/source/reading-notes.md",
+      "sha256": "9f47966fea8acb5e973a4ce11dd7fa95d51645dd09e58c21a851a79551a6b90a",
+      "size_bytes": 2550
+    },
+    {
+      "path": "runtime/checkpoints/6347923e42f299c26535c3de1b1a7c7ea78472b6e5e37e6e474923193848cab4/snapshot/source/report.md",
+      "sha256": "49262aa4f9a63b89e8095e38f72642d30ca257c41e9ddda65328658e7b756de6",
+      "size_bytes": 13539
+    },
+    {
+      "path": "runtime/checkpoints/6347923e42f299c26535c3de1b1a7c7ea78472b6e5e37e6e474923193848cab4/snapshot/source/slides.md",
+      "sha256": "1d0524a874724937181e4e975a19afd8b01468252fe89a094f9c5eada9677601",
+      "size_bytes": 1533
+    },
+    {
+      "path": "runtime/checkpoints/c930b388dae80ac5f8c1dd5fe010d7461d7ce9e7f0ee51739163a2769f71a7dd/checkpoint.json",
+      "sha256": "e680f38b883cb56f1a033f791a0687ee3a2a47986baa7fd6a4377be945f574cd",
+      "size_bytes": 969
+    },
+    {
+      "path": "runtime/checkpoints/c930b388dae80ac5f8c1dd5fe010d7461d7ce9e7f0ee51739163a2769f71a7dd/snapshot/data/sheets.json",
+      "sha256": "67f073522b4ed8088bf118126db9ddb6b669378f1cc36d85bcf82c038b7c3c40",
+      "size_bytes": 4831
+    },
+    {
+      "path": "runtime/checkpoints/c930b388dae80ac5f8c1dd5fe010d7461d7ce9e7f0ee51739163a2769f71a7dd/snapshot/data/source-ledger.json",
+      "sha256": "b1b2a6a7ec7f08cba6d957742310315da14c1c62052acca1c1f0bcbb6994a087",
+      "size_bytes": 6544
+    },
+    {
+      "path": "runtime/checkpoints/c930b388dae80ac5f8c1dd5fe010d7461d7ce9e7f0ee51739163a2769f71a7dd/snapshot/source/report.md",
+      "sha256": "49262aa4f9a63b89e8095e38f72642d30ca257c41e9ddda65328658e7b756de6",
+      "size_bytes": 13539
+    },
+    {
+      "path": "runtime/checkpoints/c930b388dae80ac5f8c1dd5fe010d7461d7ce9e7f0ee51739163a2769f71a7dd/snapshot/source/slides.md",
+      "sha256": "1d0524a874724937181e4e975a19afd8b01468252fe89a094f9c5eada9677601",
+      "size_bytes": 1533
+    },
+    {
+      "path": "document-factory/profiles/uniacc-psicologia-social-u2-2026.json",
+      "sha256": "f2d0c3864ccad52f941c915872e2edb6ce723e8e31d2b3f6ea28ae18f61297c3",
+      "size_bytes": 17109
+    },
+    {
+      "path": "document-factory/profiles/raw/uniacc-psicologia-social-u2-2026.md",
+      "sha256": "b42769e2448b01abc5e5397b85439e51ac67c07f4d7fc96a08659391c7f338aa",
+      "size_bytes": 3423
+    },
+    {
+      "path": "document-factory/profiles/raw/uniacc-psicologia-social-u2-2026-rubric.json",
+      "sha256": "dc206b037e6ad7cb53cebce2a5c8a501b15c9f216965192f53157cc6586fc295",
+      "size_bytes": 6349
+    }
+  ],
+  "profile_and_raw_moodle_sources_included": true,
+  "all_delivery_copies_match_build": true,
+  "integrity_scope": "source,data,build,deliverables,evidence,runtime plus exact profile, Moodle instruction capture and rubric capture",
+  "self_hash_excluded": true
+}

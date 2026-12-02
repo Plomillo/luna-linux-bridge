@@ -1,0 +1,112 @@
+name: "UNIACC assignment workspaces — maximum rubric validation"
+
+on:
+  push:
+    branches:
+      - "candidate/document-factory-v1-*"
+    paths:
+      - "factory-runs/uniacc-epistemologia-u4-20261202/**"
+      - "factory-runs/uniacc-psicologia-social-u2-20261202/**"
+      - "document-factory/profiles/uniacc-epistemologia-u4-2026.json"
+      - "document-factory/profiles/uniacc-psicologia-social-u2-2026.json"
+      - "document-factory/profiles/raw/uniacc-epistemologia-u4-2026*"
+      - "document-factory/profiles/raw/uniacc-psicologia-social-u2-2026*"
+      - "document-factory/src/**"
+      - ".github/workflows/uniacc-assignment-validation.yml"
+  pull_request:
+    paths:
+      - "factory-runs/uniacc-epistemologia-u4-20261202/**"
+      - "factory-runs/uniacc-psicologia-social-u2-20261202/**"
+      - "document-factory/profiles/uniacc-epistemologia-u4-2026.json"
+      - "document-factory/profiles/uniacc-psicologia-social-u2-2026.json"
+      - "document-factory/profiles/raw/uniacc-epistemologia-u4-2026*"
+      - "document-factory/profiles/raw/uniacc-psicologia-social-u2-2026*"
+      - "document-factory/src/**"
+      - ".github/workflows/uniacc-assignment-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uniacc-assignment-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Run factory regression tests
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -B document-factory/src/selftest.py
+          python3 -B document-factory/src/test_rubric_compiler.py
+          python3 -B document-factory/src/test_completion.py
+
+      - name: Validate both independent profiles
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -B document-factory/src/factory.py validate-profile document-factory/profiles/uniacc-epistemologia-u4-2026.json --repo-root .
+          python3 -B document-factory/src/factory.py validate-profile document-factory/profiles/uniacc-psicologia-social-u2-2026.json --repo-root .
+
+      - name: Validate candidate workspaces and citation trace
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -B document-factory/src/factory.py validate factory-runs/uniacc-epistemologia-u4-20261202/workspace document-factory/profiles/uniacc-epistemologia-u4-2026.json --repo-root .
+          python3 -B document-factory/src/factory.py self-audit factory-runs/uniacc-epistemologia-u4-20261202/workspace document-factory/profiles/uniacc-epistemologia-u4-2026.json
+          python3 -B document-factory/src/factory.py validate factory-runs/uniacc-psicologia-social-u2-20261202/workspace document-factory/profiles/uniacc-psicologia-social-u2-2026.json --repo-root .
+          python3 -B document-factory/src/factory.py self-audit factory-runs/uniacc-psicologia-social-u2-20261202/workspace document-factory/profiles/uniacc-psicologia-social-u2-2026.json
+
+      - name: Enforce evidence and no-auto-certification invariants
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 - <<'PY'
+          import json,pathlib
+          root=pathlib.Path(".")
+          rows=[
+            ("factory-runs/uniacc-epistemologia-u4-20261202/workspace","49.0",6),
+            ("factory-runs/uniacc-psicologia-social-u2-20261202/workspace","33.25",8)
+          ]
+          for path,total,pages in rows:
+              w=root/path
+              v=json.loads((w/"evidence/validation.json").read_text())
+              a=json.loads((w/"evidence/self-audit.json").read_text())
+              f=json.loads((w/"evidence/format-audit.json").read_text())
+              c=json.loads((w/"evidence/citation-audit.json").read_text())
+              s=json.loads((w/"evidence/source-validation.json").read_text())
+              gate=json.loads((w/"evidence/maximum-score-gate.json").read_text())
+              assert v["status"]=="PASS", (path,v)
+              assert a["status"]=="PASS_WITH_ESCALATION", (path,a)
+              assert a["g23_granted"] is False and a["g24_granted"] is False
+              assert a["certification_authority"] is False
+              assert f["status"]=="PASS" and f["pdf_pages"]==pages
+              assert c["status"]=="PASS" and s["status"]=="PASS"
+              assert str(gate["target_points"])==total and gate["target_level"]=="EXCELENTE"
+              assert (w/"evidence/file-integrity.json").is_file()
+              submission=json.loads((w/"evidence/submission-status.json").read_text())
+              assert submission["official_score"]=="NOT_AVAILABLE"
+              assert submission["student_group_names"]=="DEFERRED_BY_USER"
+              print(path,"VALIDATION=PASS","SELF_AUDIT="+a["status"],"MAXIMUM_SCORE_TARGET="+total)
+          PY
+
+      - name: Upload validated candidate artifacts and evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: uniacc-assignment-candidates
+          path: |
+            factory-runs/uniacc-epistemologia-u4-20261202/workspace/deliverables/
+            factory-runs/uniacc-epistemologia-u4-20261202/workspace/evidence/
+            factory-runs/uniacc-psicologia-social-u2-20261202/workspace/deliverables/
+            factory-runs/uniacc-psicologia-social-u2-20261202/workspace/evidence/
+          if-no-files-found: error
+          retention-days: 90

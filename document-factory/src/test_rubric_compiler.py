@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import copy,json,pathlib,sys
-ROOT=pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0,str(ROOT/"src"))
+ROOT=pathlib.Path(__file__).resolve().parents[1]; REPO=ROOT.parent; sys.path.insert(0,str(ROOT/"src"))
 from rubric_compiler import compile_rubric,validate_maximum_score_gate,validate_rubric_coverage
 legacy=json.loads((ROOT/"profiles/uniacc-neuroplasticidad-u2.json").read_text(encoding="utf-8"))
 compiled=compile_rubric(legacy)
@@ -14,12 +14,13 @@ for filename,total,run in [
 ]:
  profile=json.loads((ROOT/"profiles"/filename).read_text(encoding="utf-8"))
  assert validate_maximum_score_gate(profile)==[]
+ assert profile.get("raw_rubric_ref") and (REPO/profile["raw_rubric_ref"]).is_file()
  result=compile_rubric(profile)
  assert result["maximum_score_gate"]["target_level"]=="EXCELENTE"
  assert result["maximum_score_gate"]["target_points"]==total
  assert result["maximum_score_gate"]["target_percentage"]==100.0
  assert all(x["minimum_acceptable_points"]==x["maximum_points"] for x in result["obligations"])
- coverage=json.loads((ROOT.parent.parent/"factory-runs"/run/"workspace"/"evidence"/"rubric-coverage.json").read_text(encoding="utf-8"))
+ coverage=json.loads((REPO/"factory-runs"/run/"workspace"/"evidence"/"rubric-coverage.json").read_text(encoding="utf-8"))
  assert validate_rubric_coverage(profile,coverage)["status"]=="PASS"
  bad=copy.deepcopy(profile); bad["rubric"]["maximum_score_gate"]["target_points"]=1
  assert "MAXIMUM_SCORE_TARGET_POINTS_MISMATCH" in validate_maximum_score_gate(bad)

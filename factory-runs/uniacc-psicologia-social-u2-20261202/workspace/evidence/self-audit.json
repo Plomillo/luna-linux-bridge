@@ -1,0 +1,22 @@
+{
+  "certification_authority": false,
+  "first_order_validation": "PASS",
+  "g23_granted": false,
+  "g24_granted": false,
+  "observed_at_utc": "2026-12-02T17:46:51.042175+00:00",
+  "rubric_criteria_requiring_independent_or_human_judgment": [
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07"
+  ],
+  "schema": "DOCUMENT_FACTORY_METACOGNITIVE_SELF_AUDIT/1.0",
+  "status": "PASS_WITH_ESCALATION",
+  "unresolved": [
+    "INDEPENDENT_OR_HUMAN_RUBRIC_JUDGMENT_PENDING",
+    "OFFICIAL_GRADE_PENDING_INSTRUCTOR_AUTHORITY",
+    "SOURCE_CONFLICT_REQUIRES_GOVERNED_RESOLUTION"
+  ]
+}

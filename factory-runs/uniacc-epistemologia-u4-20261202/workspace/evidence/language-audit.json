@@ -1,0 +1,13 @@
+{
+  "schema": "DOCUMENT_FACTORY_LANGUAGE_AUDIT/1.0",
+  "status": "ASSISTANT_EDITORIAL_REVIEW_COMPLETED_HUMAN_SIGNOFF_PENDING",
+  "reviewed_aspects": [
+    "coherencia argumental",
+    "terminología disciplinar",
+    "correspondencia entre pregunta y respuesta",
+    "ortografía y sintaxis en revisión editorial"
+  ],
+  "automated_spellcheck": "NOT_RUN",
+  "final_human_signoff_required": true,
+  "reason": "La rúbrica de lenguaje exige juicio humano; no se certifica ausencia absoluta de errores ni nota oficial."
+}

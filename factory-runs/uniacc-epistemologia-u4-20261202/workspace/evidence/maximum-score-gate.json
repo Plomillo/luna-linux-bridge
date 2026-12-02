@@ -1,0 +1,11 @@
+{
+  "schema": "DOCUMENT_FACTORY_MAXIMUM_SCORE_GATE/1.0",
+  "target_level": "EXCELENTE",
+  "target_points": 49.0,
+  "target_percentage": 100,
+  "criteria_count": 10,
+  "all_criteria_required": true,
+  "below_target_action": "BLOCK_FINAL_SUBMISSION",
+  "official_score_authority": "INSTRUCTOR_ONLY",
+  "current_state": "TARGET_ONLY_NOT_OFFICIAL_GRADE"
+}

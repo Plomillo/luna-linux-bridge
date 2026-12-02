@@ -1,0 +1,16 @@
+{
+  "schema": "DOCUMENT_FACTORY_PROFILE_PROVENANCE/1.0",
+  "profile_id": "UNIACC_EPISTEMOLOGIA_U4_2026",
+  "profile_path": "document-factory/profiles/uniacc-epistemologia-u4-2026.json",
+  "profile_sha256": "a13b200a216b329389bebb4f99a3a7cf5a94411701e7f7c1a8f9f82893edecf2",
+  "raw_instruction_path": "document-factory/profiles/raw/uniacc-epistemologia-u4-2026.md",
+  "raw_instruction_sha256": "273dd7ff13e8e0de8662af2823b61347ca5d817d92d15d7dbf1eabcfca25e8fb",
+  "raw_rubric_path": "document-factory/profiles/raw/uniacc-epistemologia-u4-2026-rubric.json",
+  "raw_rubric_sha256": "61929aa3657d6dbf6dbcbadf2681fe84ed12237a4a2a7aec97a04dc5d3c20ba1",
+  "capture": {
+    "captured_at": "2026-12-02",
+    "method": "Authenticated Moodle page and rubric DOM; exact criterion and level descriptors captured.",
+    "source_url": "https://e-campus.uniacc.cl/mod/assign/view.php?id=580696"
+  },
+  "status": "PASS"
+}

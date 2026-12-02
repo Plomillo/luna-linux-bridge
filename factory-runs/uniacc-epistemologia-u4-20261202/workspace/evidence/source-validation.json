@@ -1,0 +1,22 @@
+{
+  "ledger": {
+    "status": "PASS",
+    "failures": [],
+    "distinct_verified": 9
+  },
+  "citations": {
+    "status": "PASS",
+    "cited_ids": [
+      "BERGER_LUCKMANN_2001",
+      "KEMMIS_MCTAGGART_1988",
+      "MATURANA_VARELA_2009",
+      "REYES_EPIST_U4_PART1",
+      "REYES_EPIST_U4_PART2",
+      "REYES_EPIST_U4_PART3",
+      "UNIACC_EPIST_U4_VIDEO",
+      "WODAK_MEYER_2009"
+    ],
+    "failures": []
+  },
+  "status": "PASS"
+}

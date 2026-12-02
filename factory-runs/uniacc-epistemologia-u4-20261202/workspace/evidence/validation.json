@@ -1,0 +1,61 @@
+{
+  "observed_at_utc": "2026-12-02T17:46:50.749414+00:00",
+  "results": [
+    {
+      "check": "docx",
+      "sha256": "a432ff98b05211a4022bcae721b94b83f216b58035f1f947a2f3a3d4fe6b34ee",
+      "status": "PASS"
+    },
+    {
+      "check": "pptx",
+      "sha256": "33e26c2b9868cb96149fea8357d63600e5edce1cd21194e3d7e7ecff1da5a12b",
+      "status": "PASS"
+    },
+    {
+      "check": "xlsx",
+      "sha256": "e42679de431fd7509de95af515d1c028b5f04cbe25bb65c2c5349a5a3d670af2",
+      "status": "PASS"
+    },
+    {
+      "check": "pdf",
+      "sha256": "2098ca23d943cce3d6e82db2f2bcb92ce1dbdf1d31f8a698b0e2895911cb3e1f",
+      "status": "PASS"
+    },
+    {
+      "check": "word_count",
+      "rule": null,
+      "status": "PASS",
+      "value": 1203
+    },
+    {
+      "check": "source_ledger",
+      "failures": [],
+      "required": 4,
+      "status": "PASS",
+      "verified_distinct_sources": 9
+    },
+    {
+      "check": "citation_trace",
+      "cited_ids": [
+        "BERGER_LUCKMANN_2001",
+        "KEMMIS_MCTAGGART_1988",
+        "MATURANA_VARELA_2009",
+        "REYES_EPIST_U4_PART1",
+        "REYES_EPIST_U4_PART2",
+        "REYES_EPIST_U4_PART3",
+        "UNIACC_EPIST_U4_VIDEO",
+        "WODAK_MEYER_2009"
+      ],
+      "failures": [],
+      "status": "PASS"
+    },
+    {
+      "check": "maximum_score_coverage",
+      "covered_criteria": 10,
+      "failures": [],
+      "status": "PASS"
+    }
+  ],
+  "schema": "DOCUMENT_FACTORY_VALIDATION/1.0",
+  "status": "PASS"
+}

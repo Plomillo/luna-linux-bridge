@@ -1,0 +1,117 @@
+{
+  "schema": "UNIACC_MOODLE_RUBRIC_CAPTURE/1.0",
+  "assignment_id": 621989,
+  "source_url": "https://e-campus.uniacc.cl/mod/assign/view.php?id=621989",
+  "captured_at": "2026-12-02",
+  "capture_method": "Authenticated Moodle DOM extraction of .gradingform_rubric tr.criterion and td.level",
+  "criteria": [
+    {
+      "criterion": "Entrega a tiempo.",
+      "levels": [
+        "Excelente: Envían o entregan su trabajo en el plazo indicado, respetando la extensión solicitada.\n1.75 puntos",
+        "Satisfactorio: Envían o entregan su trabajo en el plazo indicado, pero no respetan la extensión solicitada.\n1.5 puntos",
+        "Regular: Envían o entregan su trabajo con un retraso debidamente justificado. * Solo aplicable en el caso de que el/la tutor/a permita expresamente el envío posterior a la fecha de entrega.\n1 puntos",
+        "Insuficiente: No envían o entregan su trabajo en el plazo indicado.\n0.25 puntos"
+      ],
+      "scores": [
+        "1.75 puntos",
+        "1.5 puntos",
+        "1 puntos",
+        "0.25 puntos"
+      ]
+    },
+    {
+      "criterion": "Formato.",
+      "levels": [
+        "Excelente: Se rigen al formato solicitado APA 7.ª edición, letra Arial 12 para texto plano y 16 para títulos; interlineado 1,5; alineación justificada para párrafos y centrada para imágenes; márgenes superior, inferior, izquierdo y derecho de 2,5 cm.\n1.75 puntos",
+        "Satisfactorio: Respetan la mayoría de las normas de formato solicitadas, presentando errores menores.\n1.5 puntos",
+        "Regular: Respetan algunas de las normas de formato, presentando errores graves.\n1 puntos",
+        "Insuficiente: No cumplen con las normas de formato solicitadas.\n0.25 puntos"
+      ],
+      "scores": [
+        "1.75 puntos",
+        "1.5 puntos",
+        "1 puntos",
+        "0.25 puntos"
+      ]
+    },
+    {
+      "criterion": "Uso del lenguaje (evaluación de los aspectos generales del trabajo).",
+      "levels": [
+        "Excelente: La intención comunicativa se refuerza mediante la expresión de sus ideas con total coherencia, riqueza lingüística y manejo conceptual de la disciplina. Su redacción no presenta errores de sintaxis, gramaticales u ortográficos.\n1.75 puntos",
+        "Satisfactorio: La intención comunicativa se conserva mediante la expresión de sus ideas con suficiente coherencia, riqueza lingüística y manejo conceptual de la disciplina. Su redacción presenta hasta 3 errores de sintaxis, gramaticales u ortográficos.\n1.5 puntos",
+        "Regular: La intención comunicativa se distorsiona a través de ideas con escasa coherencia y un limitado uso del lenguaje y manejo conceptual de la disciplina. Su redacción presenta hasta 5 errores de sintaxis, gramaticales u ortográficos.\n1 puntos",
+        "Insuficiente: La intención comunicativa se pierde a través de ideas con nula coherencia y un inadecuado uso del lenguaje y manejo conceptual de la disciplina. Su redacción presenta más de 5 errores de sintaxis, gramaticales u ortográficos.\n0.25 puntos"
+      ],
+      "scores": [
+        "1.75 puntos",
+        "1.5 puntos",
+        "1 puntos",
+        "0.25 puntos"
+      ]
+    },
+    {
+      "criterion": "Introducción.",
+      "levels": [
+        "Excelente: Presentan una introducción completamente coherente con los conceptos trabajados en la unidad.\n7 puntos",
+        "Satisfactorio: Presentan una introducción coherente con los conceptos trabajados en la unidad, aunque con errores menores.\n6 puntos",
+        "Regular: Presentan una introducción de baja coherencia con los conceptos trabajados en la unidad.\n4 puntos",
+        "Insuficiente: Presentan una introducción incoherente con los conceptos trabajados en la unidad o no presentan introducción.\n1 puntos"
+      ],
+      "scores": [
+        "7 puntos",
+        "6 puntos",
+        "4 puntos",
+        "1 puntos"
+      ]
+    },
+    {
+      "criterion": "Respuesta a preguntas.",
+      "levels": [
+        "Excelente: Responden correctamente las preguntas, a través de los contenidos trabajados en la unidad y el sector poblacional seleccionado para este trabajo.\n7 puntos",
+        "Satisfactorio: Responden con errores menores las preguntas, a través de los contenidos trabajados en la unidad y el sector poblacional seleccionado para este trabajo.\n6 puntos",
+        "Regular: Responden con errores graves las preguntas, a pesar de considerar los contenidos trabajados en la unidad y el sector poblacional seleccionado para este trabajo.\n4 puntos",
+        "Insuficiente: Responden incorrectamente las preguntas, sin considerar los contenidos trabajados en la unidad y/o el sector poblacional seleccionado para este trabajo, o no responden las preguntas.\n1 puntos"
+      ],
+      "scores": [
+        "7 puntos",
+        "6 puntos",
+        "4 puntos",
+        "1 puntos"
+      ]
+    },
+    {
+      "criterion": "Plan de acción.",
+      "levels": [
+        "Excelente: Generan un plan de acción completamente coherente con los conceptos trabajados en la unidad.\n7 puntos",
+        "Satisfactorio: Generan un plan de acción coherente con los conceptos trabajados en la unidad, aunque con errores menores.\n6 puntos",
+        "Regular: Generan un plan de acción de baja coherencia con los conceptos trabajados en la unidad.\n4 puntos",
+        "Insuficiente: Generan un plan de acción incoherente con los conceptos trabajados en la unidad o no presentan un plan de acción.\n1 puntos"
+      ],
+      "scores": [
+        "7 puntos",
+        "6 puntos",
+        "4 puntos",
+        "1 puntos"
+      ]
+    },
+    {
+      "criterion": "Conclusión.",
+      "levels": [
+        "Excelente: Sintetizan correctamente las ideas principales propuestas en el trabajo.\n7 puntos",
+        "Satisfactorio: Sintetizan con errores menores las ideas principales propuestas en el trabajo.\n6 puntos",
+        "Regular: Sintetizan con errores graves las ideas principales propuestas en el trabajo.\n4 puntos",
+        "Insuficiente: No sintetizan las ideas principales propuestas en el trabajo o no presentan una conclusión.\n1 puntos"
+      ],
+      "scores": [
+        "7 puntos",
+        "6 puntos",
+        "4 puntos",
+        "1 puntos"
+      ]
+    }
+  ],
+  "criterion_count": 7,
+  "source_authority": "Moodle assignment rubric",
+  "transcription_status": "VERIFIED_AGAINST_LIVE_DOM"
+}

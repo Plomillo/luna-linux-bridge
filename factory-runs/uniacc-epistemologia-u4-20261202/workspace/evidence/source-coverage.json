@@ -1,0 +1,35 @@
+{
+  "schema": "DOCUMENT_FACTORY_SOURCE_COVERAGE/1.0",
+  "mandatory_readings": [
+    {
+      "citation": "Berger, P. L., & Luckmann, T. (2001). La construcción social de la realidad, introducción, pp. 11–32.",
+      "review_status": "TARGETED_TEXT_REVIEW",
+      "source_id": "BERGER_LUCKMANN_2001"
+    },
+    {
+      "citation": "Maturana, H. R., & Varela, F. J. (2009). El árbol del conocimiento, capítulo Primeras hojas: la necesidad de conocernos.",
+      "review_status": "TARGETED_TEXT_REVIEW",
+      "source_id": "MATURANA_VARELA_2009"
+    },
+    {
+      "citation": "Kemmis, S., & McTaggart, R. (1988). Cómo planificar la investigación-acción, introducción, pp. 9–37.",
+      "review_status": "PARTIAL_VISUAL_REVIEW_PP_9_14",
+      "source_id": "KEMMIS_MCTAGGART_1988"
+    },
+    {
+      "citation": "Wodak, R., & Meyer, M. (2009). Métodos de análisis crítico del discurso, pp. 17–34.",
+      "review_status": "PARTIAL_VISUAL_REVIEW_PP_17_23",
+      "source_id": "WODAK_MEYER_2009"
+    }
+  ],
+  "unresolved": [
+    {
+      "id": "EPIST-SOURCE-001",
+      "resolution": "NOT_SILENTLY_INFERRED",
+      "state": "OPEN",
+      "text": "Los capítulos obligatorios de Kemmis y McTaggart (pp. 15–37) y Wodak y Meyer (pp. 24–34) requieren revisión completa adicional; el borrador cita solo las páginas revisadas."
+    }
+  ],
+  "teacher_name_verified": "Olga Carmelita González Mesa",
+  "student_names": "DEFERRED_BY_USER"
+}

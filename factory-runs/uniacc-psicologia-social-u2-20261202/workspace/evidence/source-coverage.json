@@ -1,0 +1,31 @@
+{
+  "schema": "DOCUMENT_FACTORY_SOURCE_COVERAGE/1.0",
+  "mandatory_readings": [
+    {
+      "citation": "Baron, R. A., & Byrne, D. (2005). Percepción social: Comprender a los demás. En Psicología social (10.ª ed., pp. 39–69). Pearson Educación.",
+      "review_status": "BLOCKED_LIBRARY_LOGIN_REQUIRED",
+      "source_id": "BARON_BYRNE_2005_CHAPTER"
+    },
+    {
+      "citation": "Martín-Baró, I. (2018). Entre el individuo y la sociedad. En Acción e ideología: Psicología social desde Centroamérica (pp. 1–51). UCA Editores.",
+      "review_status": "BLOCKED_LIBRARY_LOGIN_REQUIRED",
+      "source_id": "MARTIN_BARO_2018_CHAPTER"
+    }
+  ],
+  "unresolved": [
+    {
+      "id": "SOCIAL-SOURCE-001",
+      "resolution": "REQUIRES_USER_LIBRARY_LOGIN",
+      "state": "BLOCKED",
+      "text": "La lectura obligatoria de Baron y Byrne (2005), pp. 39–69, redirige a ProQuest y exige autenticación separada de Biblioteca UNIACC."
+    },
+    {
+      "id": "SOCIAL-SOURCE-002",
+      "resolution": "REQUIRES_USER_LIBRARY_LOGIN",
+      "state": "BLOCKED",
+      "text": "La lectura obligatoria de Martín-Baró (2018), pp. 1–51, redirige a DocuManager y exige autenticación separada de Biblioteca UNIACC."
+    }
+  ],
+  "teacher_name_verified": "Natalia Andrea Díaz Alday",
+  "student_names": "DEFERRED_BY_USER"
+}

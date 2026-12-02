@@ -1,0 +1,24 @@
+{
+  "schema": "DOCUMENT_FACTORY_FORMAT_AUDIT/1.0",
+  "status": "PASS",
+  "checks": {
+    "paper_a4": true,
+    "margins_2_5cm": true,
+    "normal_font_Arial": true,
+    "normal_size_12": true,
+    "normal_line_spacing_1_5": true,
+    "heading_font_Arial": true,
+    "heading_size_16": true,
+    "pdf_page_count_exact": true,
+    "pdf_a4": true,
+    "cover_has_no_student_names": true,
+    "teacher_name_verified": true
+  },
+  "failures": [],
+  "pdf_pages": 8,
+  "expected_pdf_pages": 8,
+  "pdf_page_size": "595.304 x 841.89 pts (A4)",
+  "docx_sha256": "03abae45ec4adf1b10697359b0c8c202dfa726a87ee4fc4d6f2e37e9d11af2e0",
+  "pdf_sha256": "0d673f21830a1af8b97ee283910cdfd974184774273dd05875f0e6a13031d15a",
+  "font_substitution_note": "DOCX declares Arial; PDF export uses host font substitution if Arial is unavailable. The DOCX is the required submission artifact."
+}

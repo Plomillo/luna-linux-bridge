@@ -1,0 +1,10 @@
+{
+  "schema": "DOCUMENT_FACTORY_PDF_PAGE_AUDIT/1.0",
+  "status": "PASS",
+  "total_pages": 6,
+  "expected_total_pages": 6,
+  "paper": "A4",
+  "teacher_name": "Olga Carmelita González Mesa",
+  "teacher_name_present": true,
+  "student_names_present": false
+}

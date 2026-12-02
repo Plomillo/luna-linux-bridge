@@ -1,0 +1,116 @@
+{
+  "schema": "DOCUMENT_FACTORY_RUBRIC_COVERAGE/1.0",
+  "target_level": "EXCELENTE",
+  "target_points": 49.0,
+  "criteria": [
+    {
+      "criterion_id": "E01",
+      "target_level": "EXCELENTE",
+      "target_points": 1.75,
+      "evidence_refs": [
+        "evidence/submission-status.json",
+        "evidence/format-audit.json"
+      ],
+      "assessment_state": "TARGET_ONLY_NOT_OFFICIAL_GRADE",
+      "claim_status": "UNASSESSED_BY_INSTRUCTOR"
+    },
+    {
+      "criterion_id": "E02",
+      "target_level": "EXCELENTE",
+      "target_points": 1.75,
+      "evidence_refs": [
+        "evidence/format-audit.json"
+      ],
+      "assessment_state": "TARGET_ONLY_NOT_OFFICIAL_GRADE",
+      "claim_status": "UNASSESSED_BY_INSTRUCTOR"
+    },
+    {
+      "criterion_id": "E03",
+      "target_level": "EXCELENTE",
+      "target_points": 1.75,
+      "evidence_refs": [
+        "evidence/language-audit.json"
+      ],
+      "assessment_state": "TARGET_ONLY_NOT_OFFICIAL_GRADE",
+      "claim_status": "UNASSESSED_BY_INSTRUCTOR"
+    },
+    {
+      "criterion_id": "E04",
+      "target_level": "EXCELENTE",
+      "target_points": 1.75,
+      "evidence_refs": [
+        "evidence/citation-audit.json",
+        "data/source-ledger.json"
+      ],
+      "assessment_state": "TARGET_ONLY_NOT_OFFICIAL_GRADE",
+      "claim_status": "UNASSESSED_BY_INSTRUCTOR"
+    },
+    {
+      "criterion_id": "E05",
+      "target_level": "EXCELENTE",
+      "target_points": 7,
+      "evidence_refs": [
+        "source/report.md#question-1",
+        "evidence/source-review.md"
+      ],
+      "assessment_state": "TARGET_ONLY_NOT_OFFICIAL_GRADE",
+      "claim_status": "UNASSESSED_BY_INSTRUCTOR"
+    },
+    {
+      "criterion_id": "E06",
+      "target_level": "EXCELENTE",
+      "target_points": 7,
+      "evidence_refs": [
+        "source/report.md#question-2",
+        "evidence/source-review.md"
+      ],
+      "assessment_state": "TARGET_ONLY_NOT_OFFICIAL_GRADE",
+      "claim_status": "UNASSESSED_BY_INSTRUCTOR"
+    },
+    {
+      "criterion_id": "E07",
+      "target_level": "EXCELENTE",
+      "target_points": 7,
+      "evidence_refs": [
+        "source/report.md#question-2",
+        "evidence/source-review.md"
+      ],
+      "assessment_state": "TARGET_ONLY_NOT_OFFICIAL_GRADE",
+      "claim_status": "UNASSESSED_BY_INSTRUCTOR"
+    },
+    {
+      "criterion_id": "E08",
+      "target_level": "EXCELENTE",
+      "target_points": 7,
+      "evidence_refs": [
+        "source/report.md#question-3",
+        "evidence/source-review.md"
+      ],
+      "assessment_state": "TARGET_ONLY_NOT_OFFICIAL_GRADE",
+      "claim_status": "UNASSESSED_BY_INSTRUCTOR"
+    },
+    {
+      "criterion_id": "E09",
+      "target_level": "EXCELENTE",
+      "target_points": 7,
+      "evidence_refs": [
+        "source/report.md#question-3",
+        "evidence/source-review.md"
+      ],
+      "assessment_state": "TARGET_ONLY_NOT_OFFICIAL_GRADE",
+      "claim_status": "UNASSESSED_BY_INSTRUCTOR"
+    },
+    {
+      "criterion_id": "E10",
+      "target_level": "EXCELENTE",
+      "target_points": 7,
+      "evidence_refs": [
+        "source/report.md#question-4",
+        "evidence/source-review.md"
+      ],
+      "assessment_state": "TARGET_ONLY_NOT_OFFICIAL_GRADE",
+      "claim_status": "UNASSESSED_BY_INSTRUCTOR"
+    }
+  ],
+  "official_grade_claimed": false
+}

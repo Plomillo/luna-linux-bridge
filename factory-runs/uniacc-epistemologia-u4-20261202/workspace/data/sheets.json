@@ -1,0 +1,242 @@
+{
+  "sheets": [
+    {
+      "name": "Sources",
+      "rows": [
+        [
+          "Source ID",
+          "Title",
+          "Access",
+          "Verified",
+          "Review status",
+          "SHA-256"
+        ],
+        [
+          "REYES_EPIST_U4_PART1",
+          "Bases epistemológicas para la investigación social. Primera parte: enfoques empírico-analítico y fenomenológico",
+          "LOCAL_MOODLE_FILE",
+          true,
+          "FULL_TEXT_REVIEWED",
+          "8f9973000ef5f02380c8f70d6f0d76052f4cb9ddcb63ce1d5c16c04f88550709"
+        ],
+        [
+          "REYES_EPIST_U4_PART2",
+          "Bases epistemológicas para la investigación social. Segunda parte: enfoques constructivista y construccionista",
+          "LOCAL_MOODLE_FILE",
+          true,
+          "FULL_TEXT_REVIEWED",
+          "f77a47ad82b363df687e96e8588db1ff1a7c3c18aeb5377421632b2f5eb5dd2b"
+        ],
+        [
+          "REYES_EPIST_U4_PART3",
+          "Bases epistemológicas para la investigación social. Tercera parte: hermenéutica e IAP",
+          "LOCAL_MOODLE_FILE",
+          true,
+          "FULL_TEXT_REVIEWED",
+          "7fb96148963673abbbc2c46900e0f8c6db12a3a098ebe61113998159bf9dc9c0"
+        ],
+        [
+          "REYES_EPIST_U4_PART4",
+          "Bases epistemológicas para la investigación social. Cuarta parte: reflexiones finales",
+          "LOCAL_MOODLE_FILE",
+          true,
+          "REFERENCE_REVIEWED_NOT_CITED",
+          "a2b68ba89a37f6680aaeed5a8d97dfabf39d697436e4849bcfac0b54554cf6c7"
+        ],
+        [
+          "UNIACC_EPIST_U4_VIDEO",
+          "Videoclase de Epistemología, Unidad 4",
+          "LOCAL_MOODLE_FILE",
+          true,
+          "FULL_TEXT_REVIEWED",
+          "1a8bf7021e8c4e1d87cff9639dbaaf335b91a1a023d373809c0935868f5e8377"
+        ],
+        [
+          "BERGER_LUCKMANN_2001",
+          "La construcción social de la realidad. Introducción: el problema de la sociología del conocimiento, pp. 11–32",
+          "LOCAL_MOODLE_FILE",
+          true,
+          "TARGETED_TEXT_REVIEW",
+          "15d18ca9669b383b3bbb3d5735bff88cadd36e3fb61816afc2207ce44c8cc62c"
+        ],
+        [
+          "MATURANA_VARELA_2009",
+          "El árbol del conocimiento. Primeras hojas: la necesidad de conocernos",
+          "LOCAL_MOODLE_FILE",
+          true,
+          "TARGETED_TEXT_REVIEW",
+          "9915b763776495a2693c3d898649c90b0cc55d0bbf19232e655cabfad1d21be1"
+        ],
+        [
+          "KEMMIS_MCTAGGART_1988",
+          "Cómo planificar la investigación-acción. Introducción, pp. 9–37",
+          "LOCAL_SCANNED_PDF",
+          true,
+          "PARTIAL_VISUAL_REVIEW_PP_9_14",
+          "1abc4f9173c5152a8d7b2beefbd7467023603094b9594e510fd83faf768c0a2c"
+        ],
+        [
+          "WODAK_MEYER_2009",
+          "Métodos de análisis crítico del discurso. De qué se trata el ACD, pp. 17–34",
+          "LOCAL_SCANNED_PDF",
+          true,
+          "PARTIAL_VISUAL_REVIEW_PP_17_23",
+          "d878f1fe7360f5f32d4e7f02be6ea2de1a96a354716106618eb6868d12e7bea5"
+        ]
+      ]
+    },
+    {
+      "name": "Rubric",
+      "rows": [
+        [
+          "Criterion ID",
+          "Points",
+          "Target level",
+          "Validation class",
+          "Requirement"
+        ],
+        [
+          "E01",
+          1.75,
+          "EXCELENTE",
+          "AUTOMATED_PARTIAL_PLUS_PLATFORM_EVIDENCE",
+          "Puntualidad y extensión: Envía su trabajo en el plazo indicado, respetando la extensión solicitada."
+        ],
+        [
+          "E02",
+          1.75,
+          "EXCELENTE",
+          "AUTOMATED_FORMAT_PLUS_G23_HUMAN",
+          "Presentación: Expresa con completa claridad el escrito, mediante una diagramación ordenada y limpia a la vista. Presenta unidad en el texto mediante la homogeneidad en márgenes, estilo y tamaño de la letra."
+        ],
+        [
+          "E03",
+          1.75,
+          "EXCELENTE",
+          "AUTOMATED_LINT_PLUS_G23_HUMAN",
+          "Uso del lenguaje: La intención comunicativa se refuerza mediante la expresión de sus ideas con total coherencia, riqueza lingüística y manejo conceptual de la disciplina."
+        ],
+        [
+          "E04",
+          1.75,
+          "EXCELENTE",
+          "AUTOMATED_CITATION_CHECK_PLUS_G23_HUMAN",
+          "Registro de fuentes: El registro de todas las fuentes de información (primarias y/o secundarias) es correctamente documentado y citado de acuerdo con la normativa APA."
+        ],
+        [
+          "E05",
+          7,
+          "EXCELENTE",
+          "G23_HUMAN_DISCIPLINARY",
+          "Pregunta 1: Identifican correctamente las principales diferencias entre el enfoque constructivista y el construccionista, explicando sus distinciones epistemológicas, a partir de un caso hipotético de investigación psicológica."
+        ],
+        [
+          "E06",
+          7,
+          "EXCELENTE",
+          "G23_HUMAN_DISCIPLINARY",
+          "Pregunta 2: Reconocen correctamente cómo se distingue el enfoque fenomenológico de investigación del empírico-analítico."
+        ],
+        [
+          "E07",
+          7,
+          "EXCELENTE",
+          "G23_HUMAN_DISCIPLINARY",
+          "Pregunta 2: Desarrollan claramente las principales distinciones vinculadas a un proceso hipotético de investigación psicológica, aplicando los conceptos centrales de cada perspectiva."
+        ],
+        [
+          "E08",
+          7,
+          "EXCELENTE",
+          "G23_HUMAN_DISCIPLINARY",
+          "Pregunta 3: Explican correctamente en qué consiste el enfoque hermenéutico de investigación."
+        ],
+        [
+          "E09",
+          7,
+          "EXCELENTE",
+          "G23_HUMAN_DISCIPLINARY",
+          "Pregunta 3: Distinguen con claridad la técnica de Análisis de Contenido (AC) respecto de la de Análisis Crítico del Discurso (ACD), a partir de un par de preguntas de investigación hipotéticas que los diferencien."
+        ],
+        [
+          "E10",
+          7,
+          "EXCELENTE",
+          "G23_HUMAN_DISCIPLINARY",
+          "Pregunta 4: Desarrollan correctamente un ejemplo de investigación acción participativa, utilizando los postulados básicos de esta postura."
+        ]
+      ]
+    },
+    {
+      "name": "Coverage",
+      "rows": [
+        [
+          "Criterion ID",
+          "Target points",
+          "Target level",
+          "Evidence refs"
+        ],
+        [
+          "E01",
+          1.75,
+          "EXCELENTE",
+          "evidence/submission-status.json; evidence/format-audit.json"
+        ],
+        [
+          "E02",
+          1.75,
+          "EXCELENTE",
+          "evidence/format-audit.json"
+        ],
+        [
+          "E03",
+          1.75,
+          "EXCELENTE",
+          "evidence/language-audit.json"
+        ],
+        [
+          "E04",
+          1.75,
+          "EXCELENTE",
+          "evidence/citation-audit.json; data/source-ledger.json"
+        ],
+        [
+          "E05",
+          7,
+          "EXCELENTE",
+          "source/report.md#question-1; evidence/source-review.md"
+        ],
+        [
+          "E06",
+          7,
+          "EXCELENTE",
+          "source/report.md#question-2; evidence/source-review.md"
+        ],
+        [
+          "E07",
+          7,
+          "EXCELENTE",
+          "source/report.md#question-2; evidence/source-review.md"
+        ],
+        [
+          "E08",
+          7,
+          "EXCELENTE",
+          "source/report.md#question-3; evidence/source-review.md"
+        ],
+        [
+          "E09",
+          7,
+          "EXCELENTE",
+          "source/report.md#question-3; evidence/source-review.md"
+        ],
+        [
+          "E10",
+          7,
+          "EXCELENTE",
+          "source/report.md#question-4; evidence/source-review.md"
+        ]
+      ]
+    }
+  ]
+}

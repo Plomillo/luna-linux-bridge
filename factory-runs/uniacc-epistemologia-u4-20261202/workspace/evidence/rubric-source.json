@@ -1,0 +1,142 @@
+{
+  "schema": "UNIACC_MOODLE_RUBRIC_CAPTURE/1.0",
+  "assignment_id": 580696,
+  "source_url": "https://e-campus.uniacc.cl/mod/assign/view.php?id=580696",
+  "captured_at": "2026-12-02",
+  "capture_method": "Authenticated Moodle DOM extraction of .gradingform_rubric tr.criterion and td.level",
+  "criteria": [
+    {
+      "criterion": "Puntualidad y extensión: Envía su trabajo en el plazo indicado, respetando la extensión solicitada.",
+      "levels": [
+        "Excelente: si cumple.\n1.75 puntos",
+        "Regular: cumple medianamente.\n1 puntos",
+        "Insuficiente: no cumple.\n0.25 puntos"
+      ],
+      "scores": [
+        "1.75 puntos",
+        "1 puntos",
+        "0.25 puntos"
+      ]
+    },
+    {
+      "criterion": "Presentación: Expresa con completa claridad el escrito, mediante una diagramación ordenada y limpia a la vista. Presenta unidad en el texto mediante la homogeneidad en márgenes, estilo y tamaño de la letra.",
+      "levels": [
+        "Excelente: si cumple.\n1.75 puntos",
+        "Regular: cumple medianamente.\n1 puntos",
+        "Insuficiente: no cumple.\n0.25 puntos"
+      ],
+      "scores": [
+        "1.75 puntos",
+        "1 puntos",
+        "0.25 puntos"
+      ]
+    },
+    {
+      "criterion": "Uso del lenguaje: La intención comunicativa se refuerza mediante la expresión de sus ideas con total coherencia, riqueza lingüística y manejo conceptual de la disciplina.",
+      "levels": [
+        "Excelente: si cumple.\n1.75 puntos",
+        "Regular: cumple medianamente.\n1 puntos",
+        "Insuficiente: no cumple.\n0.25 puntos"
+      ],
+      "scores": [
+        "1.75 puntos",
+        "1 puntos",
+        "0.25 puntos"
+      ]
+    },
+    {
+      "criterion": "Registro de fuentes: El registro de todas las fuentes de información (primarias y/o secundarias) es correctamente documentado y citado de acuerdo con la normativa APA.",
+      "levels": [
+        "Excelente: si cumple.\n1.75 puntos",
+        "Regular: cumple medianamente.\n1 puntos",
+        "Insuficiente: no cumple.\n0.25 puntos"
+      ],
+      "scores": [
+        "1.75 puntos",
+        "1 puntos",
+        "0.25 puntos"
+      ]
+    },
+    {
+      "criterion": "Pregunta 1: Identifican correctamente las principales diferencias entre el enfoque constructivista y el construccionista, explicando sus distinciones epistemológicas, a partir de un caso hipotético de investigación psicológica.",
+      "levels": [
+        "Excelente: si cumple.\n7 puntos",
+        "Regular: cumple medianamente.\n4 puntos",
+        "Insuficiente: no cumple.\n1 puntos"
+      ],
+      "scores": [
+        "7 puntos",
+        "4 puntos",
+        "1 puntos"
+      ]
+    },
+    {
+      "criterion": "Pregunta 2: Reconocen correctamente cómo se distingue el enfoque fenomenológico de investigación del empírico-analítico.",
+      "levels": [
+        "Excelente: si cumple.\n7 puntos",
+        "Regular: cumple medianamente.\n4 puntos",
+        "Insuficiente: no cumple.\n1 puntos"
+      ],
+      "scores": [
+        "7 puntos",
+        "4 puntos",
+        "1 puntos"
+      ]
+    },
+    {
+      "criterion": "Pregunta 2: Desarrollan claramente las principales distinciones vinculadas a un proceso hipotético de investigación psicológica, aplicando los conceptos centrales de cada perspectiva.",
+      "levels": [
+        "Excelente: si cumple.\n7 puntos",
+        "Regular: cumple medianamente.\n4 puntos",
+        "Insuficiente: no cumple.\n1 puntos"
+      ],
+      "scores": [
+        "7 puntos",
+        "4 puntos",
+        "1 puntos"
+      ]
+    },
+    {
+      "criterion": "Pregunta 3: Explican correctamente en qué consiste el enfoque hermenéutico de investigación.",
+      "levels": [
+        "Excelente: si cumple.\n7 puntos",
+        "Regular: cumple medianamente.\n4 puntos",
+        "Insuficiente: no cumple.\n1 puntos"
+      ],
+      "scores": [
+        "7 puntos",
+        "4 puntos",
+        "1 puntos"
+      ]
+    },
+    {
+      "criterion": "Pregunta 3: Distinguen con claridad la técnica de Análisis de Contenido (AC) respecto de la de Análisis Crítico del Discurso (ACD), a partir de un par de preguntas de investigación hipotéticas que los diferencien.",
+      "levels": [
+        "Excelente: si cumple.\n7 puntos",
+        "Regular: cumple medianamente.\n4 puntos",
+        "Insuficiente: no cumple.\n1 puntos"
+      ],
+      "scores": [
+        "7 puntos",
+        "4 puntos",
+        "1 puntos"
+      ]
+    },
+    {
+      "criterion": "Pregunta 4: Desarrollan correctamente un ejemplo de investigación acción participativa, utilizando los postulados básicos de esta postura.",
+      "levels": [
+        "Excelente: si cumple.\n7 puntos",
+        "Regular: cumple medianamente.\n4 puntos",
+        "Insuficiente: no cumple.\n1 puntos"
+      ],
+      "scores": [
+        "7 puntos",
+        "4 puntos",
+        "1 puntos"
+      ]
+    }
+  ],
+  "criterion_count": 10,
+  "source_authority": "Moodle assignment rubric",
+  "transcription_status": "VERIFIED_AGAINST_LIVE_DOM"
+}

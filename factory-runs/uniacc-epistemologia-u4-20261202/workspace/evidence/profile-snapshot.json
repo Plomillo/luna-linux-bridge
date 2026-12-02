@@ -1,0 +1,482 @@
+{
+  "certification_authority": false,
+  "close_at": "2026-12-14T23:55:00-03:00",
+  "constraints": {
+    "format": {
+      "body_alignment": "JUSTIFIED",
+      "body_font_pt": 12,
+      "font": "Arial",
+      "line_spacing": 1.5,
+      "margins_cm": {
+        "bottom": 2.5,
+        "left": 2.5,
+        "right": 2.5,
+        "top": 2.5
+      },
+      "paper": "A4",
+      "standard": "APA 7",
+      "title_alignment": "CENTER",
+      "title_font_pt": 16
+    },
+    "group_work": {
+      "group_size": "VERIFY_WITH_ONLINE_TEACHER",
+      "required": true,
+      "student_names_deferred_by_user": true,
+      "teacher_name_required": true
+    },
+    "page_contract": {
+      "includes": [
+        "cover",
+        "four_answers",
+        "references"
+      ],
+      "one_page_per_answer": true,
+      "total_pages": 6
+    },
+    "submission": {
+      "assignment_id": 580696,
+      "due": "2026-12-14T23:55:00-03:00",
+      "format": "DOCX",
+      "platform": "UNIACC e-campus"
+    }
+  },
+  "course": {
+    "assignment_id": 580696,
+    "course_id": 55934,
+    "name": "Epistemología",
+    "platform": "UNIACC e-campus",
+    "section": "387"
+  },
+  "cover_policy": {
+    "no_student_names_in_candidate": true,
+    "student_names": "DEFERRED_BY_USER",
+    "teacher_name": "Olga Carmelita González Mesa"
+  },
+  "deliverables": [
+    {
+      "id": "REPORT_DOCX",
+      "kind": "docx",
+      "submission_required": true
+    },
+    {
+      "id": "AUX_PDF",
+      "kind": "pdf",
+      "submission_required": false
+    },
+    {
+      "id": "SOURCE_MARKDOWN",
+      "kind": "markdown",
+      "submission_required": false
+    },
+    {
+      "id": "AUX_PPTX",
+      "kind": "pptx",
+      "submission_required": false
+    },
+    {
+      "id": "EVIDENCE_XLSX",
+      "kind": "xlsx",
+      "submission_required": false
+    },
+    {
+      "id": "SOURCE_LEDGER",
+      "kind": "json",
+      "submission_required": false
+    },
+    {
+      "id": "RUBRIC_OBLIGATIONS",
+      "kind": "json",
+      "submission_required": false
+    }
+  ],
+  "evidence_capture": {
+    "captured_at": "2026-12-02",
+    "method": "Authenticated Moodle page and rubric DOM; exact criterion and level descriptors captured.",
+    "source_url": "https://e-campus.uniacc.cl/mod/assign/view.php?id=580696"
+  },
+  "no_subject_matter_inference": true,
+  "open_at": "2026-11-24T00:00:00-03:00",
+  "profile_id": "UNIACC_EPISTEMOLOGIA_U4_2026",
+  "profile_version": "1.0.0",
+  "raw_instruction_ref": "document-factory/profiles/raw/uniacc-epistemologia-u4-2026.md",
+  "raw_rubric_ref": "document-factory/profiles/raw/uniacc-epistemologia-u4-2026-rubric.json",
+  "required_research": {
+    "mandatory_readings": [
+      {
+        "citation": "Berger, P. L., & Luckmann, T. (2001). La construcción social de la realidad, introducción, pp. 11–32.",
+        "review_status": "TARGETED_TEXT_REVIEW",
+        "source_id": "BERGER_LUCKMANN_2001"
+      },
+      {
+        "citation": "Maturana, H. R., & Varela, F. J. (2009). El árbol del conocimiento, capítulo Primeras hojas: la necesidad de conocernos.",
+        "review_status": "TARGETED_TEXT_REVIEW",
+        "source_id": "MATURANA_VARELA_2009"
+      },
+      {
+        "citation": "Kemmis, S., & McTaggart, R. (1988). Cómo planificar la investigación-acción, introducción, pp. 9–37.",
+        "review_status": "PARTIAL_VISUAL_REVIEW_PP_9_14",
+        "source_id": "KEMMIS_MCTAGGART_1988"
+      },
+      {
+        "citation": "Wodak, R., & Meyer, M. (2009). Métodos de análisis crítico del discurso, pp. 17–34.",
+        "review_status": "PARTIAL_VISUAL_REVIEW_PP_17_23",
+        "source_id": "WODAK_MEYER_2009"
+      }
+    ],
+    "minimum_distinct_sources": 4,
+    "required_topics": [
+      "Constructivist versus constructionist approaches with a hypothetical psychological research case.",
+      "Phenomenological versus empirical-analytical approaches and a research process for each.",
+      "Hermeneutic approach; distinction between Content Analysis (AC) and Critical Discourse Analysis (ACD), with two hypothetical research questions.",
+      "Participatory Action Research (IAP) example grounded in its basic postulates."
+    ],
+    "source_priority": "Use the exact Moodle instructions, course notes and videoclase first; study the required readings; supplement only with identified primary sources. Do not silently replace inaccessible readings."
+  },
+  "rubric": {
+    "criteria": [
+      {
+        "id": "E01",
+        "levels": [
+          {
+            "descriptor": "Excelente: si cumple.",
+            "level": "EXCELENTE",
+            "points": 1.75
+          },
+          {
+            "descriptor": "Regular: cumple medianamente.",
+            "level": "REGULAR",
+            "points": 1.0
+          },
+          {
+            "descriptor": "Insuficiente: no cumple.",
+            "level": "INSUFICIENTE",
+            "points": 0.25
+          }
+        ],
+        "maximum_level": "EXCELENTE",
+        "maximum_level_descriptor": "Excelente: si cumple.",
+        "maximum_points": 1.75,
+        "points": 1.75,
+        "text": "Puntualidad y extensión: Envía su trabajo en el plazo indicado, respetando la extensión solicitada.",
+        "validation": "AUTOMATED_PARTIAL_PLUS_PLATFORM_EVIDENCE"
+      },
+      {
+        "id": "E02",
+        "levels": [
+          {
+            "descriptor": "Excelente: si cumple.",
+            "level": "EXCELENTE",
+            "points": 1.75
+          },
+          {
+            "descriptor": "Regular: cumple medianamente.",
+            "level": "REGULAR",
+            "points": 1.0
+          },
+          {
+            "descriptor": "Insuficiente: no cumple.",
+            "level": "INSUFICIENTE",
+            "points": 0.25
+          }
+        ],
+        "maximum_level": "EXCELENTE",
+        "maximum_level_descriptor": "Excelente: si cumple.",
+        "maximum_points": 1.75,
+        "points": 1.75,
+        "text": "Presentación: Expresa con completa claridad el escrito, mediante una diagramación ordenada y limpia a la vista. Presenta unidad en el texto mediante la homogeneidad en márgenes, estilo y tamaño de la letra.",
+        "validation": "AUTOMATED_FORMAT_PLUS_G23_HUMAN"
+      },
+      {
+        "id": "E03",
+        "levels": [
+          {
+            "descriptor": "Excelente: si cumple.",
+            "level": "EXCELENTE",
+            "points": 1.75
+          },
+          {
+            "descriptor": "Regular: cumple medianamente.",
+            "level": "REGULAR",
+            "points": 1.0
+          },
+          {
+            "descriptor": "Insuficiente: no cumple.",
+            "level": "INSUFICIENTE",
+            "points": 0.25
+          }
+        ],
+        "maximum_level": "EXCELENTE",
+        "maximum_level_descriptor": "Excelente: si cumple.",
+        "maximum_points": 1.75,
+        "points": 1.75,
+        "text": "Uso del lenguaje: La intención comunicativa se refuerza mediante la expresión de sus ideas con total coherencia, riqueza lingüística y manejo conceptual de la disciplina.",
+        "validation": "AUTOMATED_LINT_PLUS_G23_HUMAN"
+      },
+      {
+        "id": "E04",
+        "levels": [
+          {
+            "descriptor": "Excelente: si cumple.",
+            "level": "EXCELENTE",
+            "points": 1.75
+          },
+          {
+            "descriptor": "Regular: cumple medianamente.",
+            "level": "REGULAR",
+            "points": 1.0
+          },
+          {
+            "descriptor": "Insuficiente: no cumple.",
+            "level": "INSUFICIENTE",
+            "points": 0.25
+          }
+        ],
+        "maximum_level": "EXCELENTE",
+        "maximum_level_descriptor": "Excelente: si cumple.",
+        "maximum_points": 1.75,
+        "points": 1.75,
+        "text": "Registro de fuentes: El registro de todas las fuentes de información (primarias y/o secundarias) es correctamente documentado y citado de acuerdo con la normativa APA.",
+        "validation": "AUTOMATED_CITATION_CHECK_PLUS_G23_HUMAN"
+      },
+      {
+        "id": "E05",
+        "levels": [
+          {
+            "descriptor": "Excelente: si cumple.",
+            "level": "EXCELENTE",
+            "points": 7
+          },
+          {
+            "descriptor": "Regular: cumple medianamente.",
+            "level": "REGULAR",
+            "points": 4
+          },
+          {
+            "descriptor": "Insuficiente: no cumple.",
+            "level": "INSUFICIENTE",
+            "points": 1
+          }
+        ],
+        "maximum_level": "EXCELENTE",
+        "maximum_level_descriptor": "Excelente: si cumple.",
+        "maximum_points": 7,
+        "points": 7,
+        "text": "Pregunta 1: Identifican correctamente las principales diferencias entre el enfoque constructivista y el construccionista, explicando sus distinciones epistemológicas, a partir de un caso hipotético de investigación psicológica.",
+        "validation": "G23_HUMAN_DISCIPLINARY"
+      },
+      {
+        "id": "E06",
+        "levels": [
+          {
+            "descriptor": "Excelente: si cumple.",
+            "level": "EXCELENTE",
+            "points": 7
+          },
+          {
+            "descriptor": "Regular: cumple medianamente.",
+            "level": "REGULAR",
+            "points": 4
+          },
+          {
+            "descriptor": "Insuficiente: no cumple.",
+            "level": "INSUFICIENTE",
+            "points": 1
+          }
+        ],
+        "maximum_level": "EXCELENTE",
+        "maximum_level_descriptor": "Excelente: si cumple.",
+        "maximum_points": 7,
+        "points": 7,
+        "text": "Pregunta 2: Reconocen correctamente cómo se distingue el enfoque fenomenológico de investigación del empírico-analítico.",
+        "validation": "G23_HUMAN_DISCIPLINARY"
+      },
+      {
+        "id": "E07",
+        "levels": [
+          {
+            "descriptor": "Excelente: si cumple.",
+            "level": "EXCELENTE",
+            "points": 7
+          },
+          {
+            "descriptor": "Regular: cumple medianamente.",
+            "level": "REGULAR",
+            "points": 4
+          },
+          {
+            "descriptor": "Insuficiente: no cumple.",
+            "level": "INSUFICIENTE",
+            "points": 1
+          }
+        ],
+        "maximum_level": "EXCELENTE",
+        "maximum_level_descriptor": "Excelente: si cumple.",
+        "maximum_points": 7,
+        "points": 7,
+        "text": "Pregunta 2: Desarrollan claramente las principales distinciones vinculadas a un proceso hipotético de investigación psicológica, aplicando los conceptos centrales de cada perspectiva.",
+        "validation": "G23_HUMAN_DISCIPLINARY"
+      },
+      {
+        "id": "E08",
+        "levels": [
+          {
+            "descriptor": "Excelente: si cumple.",
+            "level": "EXCELENTE",
+            "points": 7
+          },
+          {
+            "descriptor": "Regular: cumple medianamente.",
+            "level": "REGULAR",
+            "points": 4
+          },
+          {
+            "descriptor": "Insuficiente: no cumple.",
+            "level": "INSUFICIENTE",
+            "points": 1
+          }
+        ],
+        "maximum_level": "EXCELENTE",
+        "maximum_level_descriptor": "Excelente: si cumple.",
+        "maximum_points": 7,
+        "points": 7,
+        "text": "Pregunta 3: Explican correctamente en qué consiste el enfoque hermenéutico de investigación.",
+        "validation": "G23_HUMAN_DISCIPLINARY"
+      },
+      {
+        "id": "E09",
+        "levels": [
+          {
+            "descriptor": "Excelente: si cumple.",
+            "level": "EXCELENTE",
+            "points": 7
+          },
+          {
+            "descriptor": "Regular: cumple medianamente.",
+            "level": "REGULAR",
+            "points": 4
+          },
+          {
+            "descriptor": "Insuficiente: no cumple.",
+            "level": "INSUFICIENTE",
+            "points": 1
+          }
+        ],
+        "maximum_level": "EXCELENTE",
+        "maximum_level_descriptor": "Excelente: si cumple.",
+        "maximum_points": 7,
+        "points": 7,
+        "text": "Pregunta 3: Distinguen con claridad la técnica de Análisis de Contenido (AC) respecto de la de Análisis Crítico del Discurso (ACD), a partir de un par de preguntas de investigación hipotéticas que los diferencien.",
+        "validation": "G23_HUMAN_DISCIPLINARY"
+      },
+      {
+        "id": "E10",
+        "levels": [
+          {
+            "descriptor": "Excelente: si cumple.",
+            "level": "EXCELENTE",
+            "points": 7
+          },
+          {
+            "descriptor": "Regular: cumple medianamente.",
+            "level": "REGULAR",
+            "points": 4
+          },
+          {
+            "descriptor": "Insuficiente: no cumple.",
+            "level": "INSUFICIENTE",
+            "points": 1
+          }
+        ],
+        "maximum_level": "EXCELENTE",
+        "maximum_level_descriptor": "Excelente: si cumple.",
+        "maximum_points": 7,
+        "points": 7,
+        "text": "Pregunta 4: Desarrollan correctamente un ejemplo de investigación acción participativa, utilizando los postulados básicos de esta postura.",
+        "validation": "G23_HUMAN_DISCIPLINARY"
+      }
+    ],
+    "declared_total_points": 49.0,
+    "maximum_score_gate": {
+      "all_criteria_required": true,
+      "block_if_any_criterion_below_target": true,
+      "enabled": true,
+      "human_grade_confirmation_required": true,
+      "mode": "MAXIMUM_ONLY",
+      "official_grade_is_not_model_claim": true,
+      "target_level": "EXCELENTE",
+      "target_percentage": 100.0,
+      "target_points": 49.0
+    }
+  },
+  "runtime_policy": {
+    "heartbeat_interval_seconds": 1,
+    "stages": {
+      "BUILD_DOCX": {
+        "max_attempts": 1,
+        "timeout_seconds": 180
+      },
+      "BUILD_PDF": {
+        "max_attempts": 1,
+        "timeout_seconds": 300
+      },
+      "BUILD_PPTX": {
+        "max_attempts": 1,
+        "timeout_seconds": 180
+      },
+      "BUILD_XLSX": {
+        "max_attempts": 1,
+        "timeout_seconds": 60
+      },
+      "FREEZE": {
+        "max_attempts": 1,
+        "timeout_seconds": 60
+      },
+      "PROFILE_VALIDATE": {
+        "max_attempts": 1,
+        "timeout_seconds": 30
+      },
+      "ROLLBACK": {
+        "max_attempts": 1,
+        "timeout_seconds": 60
+      },
+      "RUBRIC_COMPILE": {
+        "max_attempts": 1,
+        "timeout_seconds": 30
+      },
+      "SELF_AUDIT": {
+        "max_attempts": 1,
+        "timeout_seconds": 60
+      },
+      "SOURCE_VALIDATE": {
+        "max_attempts": 1,
+        "timeout_seconds": 60
+      },
+      "VERIFY": {
+        "max_attempts": 1,
+        "timeout_seconds": 180
+      },
+      "WRITE": {
+        "max_attempts": 1,
+        "timeout_seconds": 900
+      }
+    }
+  },
+  "schema": "LOUKSNA_ASSIGNMENT_PROFILE/1.1",
+  "status": "CANDIDATE_NOT_CERTIFIED",
+  "teacher_name_evidence": {
+    "captured_at": "2026-12-02",
+    "role": "Docente Uniacc",
+    "source_url": "https://e-campus.uniacc.cl/user/index.php?id=55934",
+    "verification_method": "Authenticated Moodle course participants list",
+    "verified_name": "Olga Carmelita González Mesa"
+  },
+  "title": "Análisis y aplicación de enfoques epistémicos de investigación",
+  "unresolved_source_conflicts": [
+    {
+      "id": "EPIST-SOURCE-001",
+      "resolution": "NOT_SILENTLY_INFERRED",
+      "state": "OPEN",
+      "text": "Los capítulos obligatorios de Kemmis y McTaggart (pp. 15–37) y Wodak y Meyer (pp. 24–34) requieren revisión completa adicional; el borrador cita solo las páginas revisadas."
+    }
+  ]
+}

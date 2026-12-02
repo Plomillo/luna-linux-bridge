@@ -1,0 +1,50 @@
+{
+  "schema": "UNIACC_ASSIGNMENT_PROFILE_MATRIX/1.0",
+  "policy": {
+    "doctrine": "EXTEND_DO_NOT_REPLACE",
+    "maximum_score_mode": "MAXIMUM_ONLY",
+    "required_target_level": "EXCELENTE",
+    "official_grade_authority": "INSTRUCTOR_ONLY",
+    "automatic_certification": false,
+    "g23_required": true,
+    "g24_required": true,
+    "student_names": "DEFERRED_BY_USER",
+    "teacher_name": "VERIFIED_PER_COURSE_FROM_MOODLE_PARTICIPANTS"
+  },
+  "profiles": [
+    {
+      "profile_id": "UNIACC_EPISTEMOLOGIA_U4_2026",
+      "profile_path": "document-factory/profiles/uniacc-epistemologia-u4-2026.json",
+      "course": "Epistemología",
+      "section": "387",
+      "course_id": 55934,
+      "assignment_id": 580696,
+      "rubric_maximum": 49,
+      "workspace": "factory-runs/uniacc-epistemologia-u4-20261202/workspace",
+      "candidate_docx": "factory-runs/uniacc-epistemologia-u4-20261202/workspace/deliverables/Trabajo4_Epistemologia_U4_CANDIDATO.docx",
+      "candidate_pdf": "factory-runs/uniacc-epistemologia-u4-20261202/workspace/deliverables/Trabajo4_Epistemologia_U4_CANDIDATO.pdf",
+      "source_gaps": [
+        "KEMMIS_MCTAGGART_1988_PP_15_37",
+        "WODAK_MEYER_2009_PP_24_34"
+      ],
+      "teacher_name": "Olga Carmelita González Mesa"
+    },
+    {
+      "profile_id": "UNIACC_PSICOLOGIA_SOCIAL_U2_2026",
+      "profile_path": "document-factory/profiles/uniacc-psicologia-social-u2-2026.json",
+      "course": "Psicología Social",
+      "section": "388",
+      "course_id": 55962,
+      "assignment_id": 621989,
+      "rubric_maximum": 33.25,
+      "workspace": "factory-runs/uniacc-psicologia-social-u2-20261202/workspace",
+      "candidate_docx": "factory-runs/uniacc-psicologia-social-u2-20261202/workspace/deliverables/Trabajo2_PsicologiaSocial_U2_CANDIDATO.docx",
+      "candidate_pdf": "factory-runs/uniacc-psicologia-social-u2-20261202/workspace/deliverables/Trabajo2_PsicologiaSocial_U2_CANDIDATO.pdf",
+      "source_gaps": [
+        "BARON_BYRNE_2005_PP_39_69_LIBRARY_LOGIN",
+        "MARTIN_BARO_2018_PP_1_51_LIBRARY_LOGIN"
+      ],
+      "teacher_name": "Natalia Andrea Díaz Alday"
+    }
+  ]
+}

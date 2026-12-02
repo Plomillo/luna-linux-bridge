@@ -1,0 +1,444 @@
+{
+  "certification_authority": false,
+  "close_at": "2026-12-14T23:55:00-03:00",
+  "constraints": {
+    "format": {
+      "body_alignment": "JUSTIFIED",
+      "body_font_pt": 12,
+      "font": "Arial",
+      "line_spacing": 1.5,
+      "margins_cm": {
+        "bottom": 2.5,
+        "left": 2.5,
+        "right": 2.5,
+        "top": 2.5
+      },
+      "paper": "A4",
+      "standard": "APA 7",
+      "title_alignment": "CENTER",
+      "title_font_pt": 16
+    },
+    "group_work": {
+      "group_size": "VERIFY_WITH_ONLINE_TEACHER",
+      "required": true,
+      "student_names_deferred_by_user": true,
+      "teacher_name_required": true
+    },
+    "page_contract": {
+      "body_max_pages": 6,
+      "current_candidate": {
+        "body": 6,
+        "cover": 1,
+        "references": 1,
+        "total": 8
+      },
+      "excludes": [
+        "cover",
+        "bibliography"
+      ]
+    },
+    "submission": {
+      "assignment_id": 621989,
+      "due": "2026-12-14T23:55:00-03:00",
+      "format": "DOCX",
+      "platform": "UNIACC e-campus"
+    }
+  },
+  "course": {
+    "assignment_id": 621989,
+    "course_id": 55962,
+    "name": "Psicología Social",
+    "platform": "UNIACC e-campus",
+    "section": "388"
+  },
+  "cover_policy": {
+    "no_student_names_in_candidate": true,
+    "student_names": "DEFERRED_BY_USER",
+    "teacher_name": "Natalia Andrea Díaz Alday"
+  },
+  "deliverables": [
+    {
+      "id": "REPORT_DOCX",
+      "kind": "docx",
+      "submission_required": true
+    },
+    {
+      "id": "AUX_PDF",
+      "kind": "pdf",
+      "submission_required": false
+    },
+    {
+      "id": "SOURCE_MARKDOWN",
+      "kind": "markdown",
+      "submission_required": false
+    },
+    {
+      "id": "AUX_PPTX",
+      "kind": "pptx",
+      "submission_required": false
+    },
+    {
+      "id": "EVIDENCE_XLSX",
+      "kind": "xlsx",
+      "submission_required": false
+    },
+    {
+      "id": "SOURCE_LEDGER",
+      "kind": "json",
+      "submission_required": false
+    },
+    {
+      "id": "RUBRIC_OBLIGATIONS",
+      "kind": "json",
+      "submission_required": false
+    }
+  ],
+  "evidence_capture": {
+    "captured_at": "2026-12-02",
+    "method": "Authenticated Moodle page and rubric DOM; exact criterion and level descriptors captured.",
+    "source_url": "https://e-campus.uniacc.cl/mod/assign/view.php?id=621989"
+  },
+  "no_subject_matter_inference": true,
+  "open_at": "2026-11-24T00:00:00-03:00",
+  "population_choice": {
+    "reason": "Opción expresamente incluida en la lista sugerida por la consigna; contextualizada con datos demográficos y de percepción.",
+    "selected": "Personas migrantes residentes en Chile"
+  },
+  "profile_id": "UNIACC_PSICOLOGIA_SOCIAL_U2_2026",
+  "profile_version": "1.0.0",
+  "raw_instruction_ref": "document-factory/profiles/raw/uniacc-psicologia-social-u2-2026.md",
+  "raw_rubric_ref": "document-factory/profiles/raw/uniacc-psicologia-social-u2-2026-rubric.json",
+  "required_research": {
+    "mandatory_readings": [
+      {
+        "citation": "Baron, R. A., & Byrne, D. (2005). Percepción social: Comprender a los demás. En Psicología social (10.ª ed., pp. 39–69). Pearson Educación.",
+        "review_status": "BLOCKED_LIBRARY_LOGIN_REQUIRED",
+        "source_id": "BARON_BYRNE_2005_CHAPTER"
+      },
+      {
+        "citation": "Martín-Baró, I. (2018). Entre el individuo y la sociedad. En Acción e ideología: Psicología social desde Centroamérica (pp. 1–51). UCA Editores.",
+        "review_status": "BLOCKED_LIBRARY_LOGIN_REQUIRED",
+        "source_id": "MARTIN_BARO_2018_CHAPTER"
+      }
+    ],
+    "minimum_distinct_sources": 5,
+    "required_topics": [
+      "Identify and argue the prejudices affecting the selected population.",
+      "Explain why the prejudices arise using Unit 2 concepts.",
+      "Discuss ideas/thoughts that could reduce those prejudices.",
+      "Analyze social gains from reducing the prejudices.",
+      "Provide a concrete, argued plan of action and a conclusion."
+    ],
+    "source_priority": "Use the Moodle assignment, Rosas (2022) course note, Unit 2 video/slides and the two mandatory readings; add verified Chilean evidence and peer-reviewed research only as complementary context."
+  },
+  "rubric": {
+    "criteria": [
+      {
+        "id": "S01",
+        "levels": [
+          {
+            "descriptor": "Excelente: Envían o entregan su trabajo en el plazo indicado, respetando la extensión solicitada.",
+            "level": "EXCELENTE",
+            "points": 1.75
+          },
+          {
+            "descriptor": "Satisfactorio: Envían o entregan su trabajo en el plazo indicado, pero no respetan la extensión solicitada.",
+            "level": "SATISFACTORIO",
+            "points": 1.5
+          },
+          {
+            "descriptor": "Regular: Envían o entregan su trabajo con un retraso debidamente justificado. Solo aplicable en el caso de que el/la tutor/a permita expresamente el envío posterior a la fecha de entrega.",
+            "level": "REGULAR",
+            "points": 1
+          },
+          {
+            "descriptor": "Insuficiente: No envían o entregan su trabajo en el plazo indicado.",
+            "level": "INSUFICIENTE",
+            "points": 0.25
+          }
+        ],
+        "maximum_level": "EXCELENTE",
+        "maximum_level_descriptor": "Excelente: Envían o entregan su trabajo en el plazo indicado, respetando la extensión solicitada.",
+        "maximum_points": 1.75,
+        "points": 1.75,
+        "text": "Entrega a tiempo.",
+        "validation": "AUTOMATED_PARTIAL_PLUS_PLATFORM_EVIDENCE"
+      },
+      {
+        "id": "S02",
+        "levels": [
+          {
+            "descriptor": "Excelente: Se rigen al formato solicitado APA 7.ª edición, letra Arial 12 para texto plano y 16 para títulos; interlineado 1,5; alineación justificada para párrafos y centrada para imágenes; márgenes superior, inferior, izquierdo y derecho de 2,5 cm.",
+            "level": "EXCELENTE",
+            "points": 1.75
+          },
+          {
+            "descriptor": "Satisfactorio: Respetan la mayoría de las normas de formato solicitadas, presentando errores menores.",
+            "level": "SATISFACTORIO",
+            "points": 1.5
+          },
+          {
+            "descriptor": "Regular: Respetan algunas de las normas de formato, presentando errores graves.",
+            "level": "REGULAR",
+            "points": 1
+          },
+          {
+            "descriptor": "Insuficiente: No cumplen con las normas de formato solicitadas.",
+            "level": "INSUFICIENTE",
+            "points": 0.25
+          }
+        ],
+        "maximum_level": "EXCELENTE",
+        "maximum_level_descriptor": "Excelente: Se rigen al formato solicitado APA 7.ª edición, letra Arial 12 para texto plano y 16 para títulos; interlineado 1,5; alineación justificada para párrafos y centrada para imágenes; márgenes superior, inferior, izquierdo y derecho de 2,5 cm.",
+        "maximum_points": 1.75,
+        "points": 1.75,
+        "text": "Formato.",
+        "validation": "AUTOMATED_FORMAT_PLUS_G23_HUMAN"
+      },
+      {
+        "id": "S03",
+        "levels": [
+          {
+            "descriptor": "Excelente: La intención comunicativa se refuerza mediante la expresión de sus ideas con total coherencia, riqueza lingüística y manejo conceptual de la disciplina. Su redacción no presenta errores de sintaxis, gramaticales u ortográficos.",
+            "level": "EXCELENTE",
+            "points": 1.75
+          },
+          {
+            "descriptor": "Satisfactorio: La intención comunicativa se conserva mediante la expresión de sus ideas con suficiente coherencia, riqueza lingüística y manejo conceptual de la disciplina. Su redacción presenta hasta 3 errores de sintaxis, gramaticales u ortográficos.",
+            "level": "SATISFACTORIO",
+            "points": 1.5
+          },
+          {
+            "descriptor": "Regular: La intención comunicativa se distorsiona a través de ideas con escasa coherencia y un limitado uso del lenguaje y manejo conceptual de la disciplina. Su redacción presenta hasta 5 errores de sintaxis, gramaticales u ortográficos.",
+            "level": "REGULAR",
+            "points": 1
+          },
+          {
+            "descriptor": "Insuficiente: La intención comunicativa se pierde a través de ideas con nula coherencia y un inadecuado uso del lenguaje y manejo conceptual de la disciplina. Su redacción presenta más de 5 errores de sintaxis, gramaticales u ortográficos.",
+            "level": "INSUFICIENTE",
+            "points": 0.25
+          }
+        ],
+        "maximum_level": "EXCELENTE",
+        "maximum_level_descriptor": "Excelente: La intención comunicativa se refuerza mediante la expresión de sus ideas con total coherencia, riqueza lingüística y manejo conceptual de la disciplina. Su redacción no presenta errores de sintaxis, gramaticales u ortográficos.",
+        "maximum_points": 1.75,
+        "points": 1.75,
+        "text": "Uso del lenguaje (evaluación de los aspectos generales del trabajo).",
+        "validation": "AUTOMATED_LINT_PLUS_G23_HUMAN"
+      },
+      {
+        "id": "S04",
+        "levels": [
+          {
+            "descriptor": "Excelente: Presentan una introducción completamente coherente con los conceptos trabajados en la unidad.",
+            "level": "EXCELENTE",
+            "points": 7
+          },
+          {
+            "descriptor": "Satisfactorio: Presentan una introducción coherente con los conceptos trabajados en la unidad, aunque con errores menores.",
+            "level": "SATISFACTORIO",
+            "points": 6
+          },
+          {
+            "descriptor": "Regular: Presentan una introducción de baja coherencia con los conceptos trabajados en la unidad.",
+            "level": "REGULAR",
+            "points": 4
+          },
+          {
+            "descriptor": "Insuficiente: Presentan una introducción incoherente con los conceptos trabajados en la unidad o no presentan introducción.",
+            "level": "INSUFICIENTE",
+            "points": 1
+          }
+        ],
+        "maximum_level": "EXCELENTE",
+        "maximum_level_descriptor": "Excelente: Presentan una introducción completamente coherente con los conceptos trabajados en la unidad.",
+        "maximum_points": 7,
+        "points": 7,
+        "text": "Introducción.",
+        "validation": "G23_HUMAN_DISCIPLINARY"
+      },
+      {
+        "id": "S05",
+        "levels": [
+          {
+            "descriptor": "Excelente: Responden correctamente las preguntas, a través de los contenidos trabajados en la unidad y el sector poblacional seleccionado para este trabajo.",
+            "level": "EXCELENTE",
+            "points": 7
+          },
+          {
+            "descriptor": "Satisfactorio: Responden con errores menores las preguntas, a través de los contenidos trabajados en la unidad y el sector poblacional seleccionado para este trabajo.",
+            "level": "SATISFACTORIO",
+            "points": 6
+          },
+          {
+            "descriptor": "Regular: Responden con errores graves las preguntas, a pesar de considerar los contenidos trabajados en la unidad y el sector poblacional seleccionado para este trabajo.",
+            "level": "REGULAR",
+            "points": 4
+          },
+          {
+            "descriptor": "Insuficiente: Responden incorrectamente las preguntas, sin considerar los contenidos trabajados en la unidad y/o el sector poblacional seleccionado para este trabajo, o no responden las preguntas.",
+            "level": "INSUFICIENTE",
+            "points": 1
+          }
+        ],
+        "maximum_level": "EXCELENTE",
+        "maximum_level_descriptor": "Excelente: Responden correctamente las preguntas, a través de los contenidos trabajados en la unidad y el sector poblacional seleccionado para este trabajo.",
+        "maximum_points": 7,
+        "points": 7,
+        "text": "Respuesta a preguntas.",
+        "validation": "G23_HUMAN_DISCIPLINARY"
+      },
+      {
+        "id": "S06",
+        "levels": [
+          {
+            "descriptor": "Excelente: Generan un plan de acción completamente coherente con los conceptos trabajados en la unidad.",
+            "level": "EXCELENTE",
+            "points": 7
+          },
+          {
+            "descriptor": "Satisfactorio: Generan un plan de acción coherente con los conceptos trabajados en la unidad, aunque con errores menores.",
+            "level": "SATISFACTORIO",
+            "points": 6
+          },
+          {
+            "descriptor": "Regular: Generan un plan de acción de baja coherencia con los conceptos trabajados en la unidad.",
+            "level": "REGULAR",
+            "points": 4
+          },
+          {
+            "descriptor": "Insuficiente: Generan un plan de acción incoherente con los conceptos trabajados en la unidad o no presentan un plan de acción.",
+            "level": "INSUFICIENTE",
+            "points": 1
+          }
+        ],
+        "maximum_level": "EXCELENTE",
+        "maximum_level_descriptor": "Excelente: Generan un plan de acción completamente coherente con los conceptos trabajados en la unidad.",
+        "maximum_points": 7,
+        "points": 7,
+        "text": "Plan de acción.",
+        "validation": "G23_HUMAN_DISCIPLINARY"
+      },
+      {
+        "id": "S07",
+        "levels": [
+          {
+            "descriptor": "Excelente: Sintetizan correctamente las ideas principales propuestas en el trabajo.",
+            "level": "EXCELENTE",
+            "points": 7
+          },
+          {
+            "descriptor": "Satisfactorio: Sintetizan con errores menores las ideas principales propuestas en el trabajo.",
+            "level": "SATISFACTORIO",
+            "points": 6
+          },
+          {
+            "descriptor": "Regular: Sintetizan con errores graves las ideas principales propuestas en el trabajo.",
+            "level": "REGULAR",
+            "points": 4
+          },
+          {
+            "descriptor": "Insuficiente: No sintetizan las ideas principales propuestas en el trabajo o no presentan una conclusión.",
+            "level": "INSUFICIENTE",
+            "points": 1
+          }
+        ],
+        "maximum_level": "EXCELENTE",
+        "maximum_level_descriptor": "Excelente: Sintetizan correctamente las ideas principales propuestas en el trabajo.",
+        "maximum_points": 7,
+        "points": 7,
+        "text": "Conclusión.",
+        "validation": "G23_HUMAN_DISCIPLINARY"
+      }
+    ],
+    "declared_total_points": 33.25,
+    "maximum_score_gate": {
+      "all_criteria_required": true,
+      "block_if_any_criterion_below_target": true,
+      "enabled": true,
+      "human_grade_confirmation_required": true,
+      "mode": "MAXIMUM_ONLY",
+      "official_grade_is_not_model_claim": true,
+      "target_level": "EXCELENTE",
+      "target_percentage": 100.0,
+      "target_points": 33.25
+    }
+  },
+  "runtime_policy": {
+    "heartbeat_interval_seconds": 1,
+    "stages": {
+      "BUILD_DOCX": {
+        "max_attempts": 1,
+        "timeout_seconds": 180
+      },
+      "BUILD_PDF": {
+        "max_attempts": 1,
+        "timeout_seconds": 300
+      },
+      "BUILD_PPTX": {
+        "max_attempts": 1,
+        "timeout_seconds": 180
+      },
+      "BUILD_XLSX": {
+        "max_attempts": 1,
+        "timeout_seconds": 60
+      },
+      "FREEZE": {
+        "max_attempts": 1,
+        "timeout_seconds": 60
+      },
+      "PROFILE_VALIDATE": {
+        "max_attempts": 1,
+        "timeout_seconds": 30
+      },
+      "ROLLBACK": {
+        "max_attempts": 1,
+        "timeout_seconds": 60
+      },
+      "RUBRIC_COMPILE": {
+        "max_attempts": 1,
+        "timeout_seconds": 30
+      },
+      "SELF_AUDIT": {
+        "max_attempts": 1,
+        "timeout_seconds": 60
+      },
+      "SOURCE_VALIDATE": {
+        "max_attempts": 1,
+        "timeout_seconds": 60
+      },
+      "VERIFY": {
+        "max_attempts": 1,
+        "timeout_seconds": 180
+      },
+      "WRITE": {
+        "max_attempts": 1,
+        "timeout_seconds": 900
+      }
+    }
+  },
+  "schema": "LOUKSNA_ASSIGNMENT_PROFILE/1.1",
+  "status": "CANDIDATE_NOT_CERTIFIED",
+  "teacher_name_evidence": {
+    "captured_at": "2026-12-02",
+    "role": "Docente Uniacc",
+    "source_url": "https://e-campus.uniacc.cl/user/index.php?id=55962",
+    "verification_method": "Authenticated Moodle course participants list",
+    "verified_name": "Natalia Andrea Díaz Alday"
+  },
+  "title": "¿Cómo derribamos prejuicios? Análisis del prejuicio hacia las personas migrantes en Chile",
+  "unresolved_source_conflicts": [
+    {
+      "id": "SOCIAL-SOURCE-001",
+      "resolution": "REQUIRES_USER_LIBRARY_LOGIN",
+      "state": "BLOCKED",
+      "text": "La lectura obligatoria de Baron y Byrne (2005), pp. 39–69, redirige a ProQuest y exige autenticación separada de Biblioteca UNIACC."
+    },
+    {
+      "id": "SOCIAL-SOURCE-002",
+      "resolution": "REQUIRES_USER_LIBRARY_LOGIN",
+      "state": "BLOCKED",
+      "text": "La lectura obligatoria de Martín-Baró (2018), pp. 1–51, redirige a DocuManager y exige autenticación separada de Biblioteca UNIACC."
+    }
+  ]
+}

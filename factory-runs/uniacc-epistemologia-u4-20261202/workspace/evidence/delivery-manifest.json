@@ -1,0 +1,21 @@
+{
+  "schema": "DOCUMENT_FACTORY_DELIVERY_MANIFEST/1.0",
+  "status": "CANDIDATE_NOT_SUBMITTED",
+  "assignment_id": 580696,
+  "deliverables": [
+    {
+      "kind": "DOCX",
+      "path": "deliverables/Trabajo4_Epistemologia_U4_CANDIDATO.docx",
+      "sha256": "a432ff98b05211a4022bcae721b94b83f216b58035f1f947a2f3a3d4fe6b34ee",
+      "size_bytes": 41754
+    },
+    {
+      "kind": "PDF",
+      "path": "deliverables/Trabajo4_Epistemologia_U4_CANDIDATO.pdf",
+      "sha256": "2098ca23d943cce3d6e82db2f2bcb92ce1dbdf1d31f8a698b0e2895911cb3e1f",
+      "size_bytes": 83584
+    }
+  ],
+  "official_grade_claimed": false,
+  "maximum_score_target": 49.0
+}

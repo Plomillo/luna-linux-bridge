@@ -1,0 +1,21 @@
+{
+  "schema": "DOCUMENT_FACTORY_DELIVERY_MANIFEST/1.0",
+  "status": "CANDIDATE_NOT_SUBMITTED",
+  "assignment_id": 621989,
+  "deliverables": [
+    {
+      "kind": "DOCX",
+      "path": "deliverables/Trabajo2_PsicologiaSocial_U2_CANDIDATO.docx",
+      "sha256": "03abae45ec4adf1b10697359b0c8c202dfa726a87ee4fc4d6f2e37e9d11af2e0",
+      "size_bytes": 43163
+    },
+    {
+      "kind": "PDF",
+      "path": "deliverables/Trabajo2_PsicologiaSocial_U2_CANDIDATO.pdf",
+      "sha256": "0d673f21830a1af8b97ee283910cdfd974184774273dd05875f0e6a13031d15a",
+      "size_bytes": 93396
+    }
+  ],
+  "official_grade_claimed": false,
+  "maximum_score_target": 33.25
+}

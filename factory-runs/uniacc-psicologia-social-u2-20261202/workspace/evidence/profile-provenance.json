@@ -1,0 +1,16 @@
+{
+  "schema": "DOCUMENT_FACTORY_PROFILE_PROVENANCE/1.0",
+  "profile_id": "UNIACC_PSICOLOGIA_SOCIAL_U2_2026",
+  "profile_path": "document-factory/profiles/uniacc-psicologia-social-u2-2026.json",
+  "profile_sha256": "f2d0c3864ccad52f941c915872e2edb6ce723e8e31d2b3f6ea28ae18f61297c3",
+  "raw_instruction_path": "document-factory/profiles/raw/uniacc-psicologia-social-u2-2026.md",
+  "raw_instruction_sha256": "b42769e2448b01abc5e5397b85439e51ac67c07f4d7fc96a08659391c7f338aa",
+  "raw_rubric_path": "document-factory/profiles/raw/uniacc-psicologia-social-u2-2026-rubric.json",
+  "raw_rubric_sha256": "dc206b037e6ad7cb53cebce2a5c8a501b15c9f216965192f53157cc6586fc295",
+  "capture": {
+    "captured_at": "2026-12-02",
+    "method": "Authenticated Moodle page and rubric DOM; exact criterion and level descriptors captured.",
+    "source_url": "https://e-campus.uniacc.cl/mod/assign/view.php?id=621989"
+  },
+  "status": "PASS"
+}

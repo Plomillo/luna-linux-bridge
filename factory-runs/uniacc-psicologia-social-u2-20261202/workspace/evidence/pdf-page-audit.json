@@ -1,0 +1,10 @@
+{
+  "schema": "DOCUMENT_FACTORY_PDF_PAGE_AUDIT/1.0",
+  "status": "PASS",
+  "total_pages": 8,
+  "expected_total_pages": 8,
+  "paper": "A4",
+  "teacher_name": "Natalia Andrea Díaz Alday",
+  "teacher_name_present": true,
+  "student_names_present": false
+}

@@ -1,0 +1,28 @@
+{
+  "checkpoint_digest_sha256": "c930b388dae80ac5f8c1dd5fe010d7461d7ce9e7f0ee51739163a2769f71a7dd",
+  "created_at_utc": "2026-12-02T17:40:01.749408+00:00",
+  "files": [
+    {
+      "path": "source/report.md",
+      "sha256": "49262aa4f9a63b89e8095e38f72642d30ca257c41e9ddda65328658e7b756de6",
+      "size_bytes": 13539
+    },
+    {
+      "path": "source/slides.md",
+      "sha256": "1d0524a874724937181e4e975a19afd8b01468252fe89a094f9c5eada9677601",
+      "size_bytes": 1533
+    },
+    {
+      "path": "data/sheets.json",
+      "sha256": "67f073522b4ed8088bf118126db9ddb6b669378f1cc36d85bcf82c038b7c3c40",
+      "size_bytes": 4831
+    },
+    {
+      "path": "data/source-ledger.json",
+      "sha256": "b1b2a6a7ec7f08cba6d957742310315da14c1c62052acca1c1f0bcbb6994a087",
+      "size_bytes": 6544
+    }
+  ],
+  "schema": "DOCUMENT_FACTORY_CHECKPOINT/2.0",
+  "snapshot_path": "runtime/checkpoints/c930b388dae80ac5f8c1dd5fe010d7461d7ce9e7f0ee51739163a2769f71a7dd/snapshot"
+}

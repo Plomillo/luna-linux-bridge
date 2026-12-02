@@ -4,6 +4,7 @@ import argparse,json,pathlib,re,shutil,sys
 sys.path.insert(0,str(pathlib.Path(__file__).parent))
 from runtime import checkpoint,restore_checkpoint,run_stage,sha256_file,sha256_bytes,write_json,write_xlsx,verify_ooxml,append_audit,utc,hold
 from rubric_compiler import validate_maximum_score_gate,validate_rubric_coverage
+from source_pipeline import validate_citations
 
 def load(path):
     return json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
@@ -44,6 +45,11 @@ def validate_profile(path,repo_root=None):
         raw=pathlib.Path(repo_root)/str(data.get("raw_instruction_ref",""))
         if not raw.is_file():
             failures.append("RAW_INSTRUCTION_SOURCE_NOT_FOUND:"+str(raw))
+        raw_rubric_ref=data.get("raw_rubric_ref")
+        if raw_rubric_ref:
+            raw_rubric=pathlib.Path(repo_root)/str(raw_rubric_ref)
+            if not raw_rubric.is_file():
+                failures.append("RAW_RUBRIC_SOURCE_NOT_FOUND:"+str(raw_rubric))
     return data,failures
 
 def body_word_count(markdown_path):
@@ -98,6 +104,16 @@ def validate_workspace(workspace,profile_path,repo_root=None):
     except Exception as exc:
         results.append({"check":"word_count","status":"FAIL","detail":str(exc)})
     results.append(validate_sources(root,profile))
+    ledger_path=root/"data"/"source-ledger.json"
+    report_path=root/"source"/"report.md"
+    if ledger_path.is_file() and report_path.is_file():
+        try:
+            citation_result=validate_citations(report_path.read_text(encoding="utf-8"),load(ledger_path))
+            results.append({"check":"citation_trace",**citation_result})
+        except Exception as exc:
+            results.append({"check":"citation_trace","status":"FAIL","detail":str(exc)})
+    else:
+        results.append({"check":"citation_trace","status":"FAIL","detail":"SOURCE_REPORT_OR_LEDGER_MISSING"})
     score_gate=(profile.get("rubric") or {}).get("maximum_score_gate")
     if score_gate and score_gate.get("enabled") is True:
         coverage_path=root/"evidence"/"rubric-coverage.json"

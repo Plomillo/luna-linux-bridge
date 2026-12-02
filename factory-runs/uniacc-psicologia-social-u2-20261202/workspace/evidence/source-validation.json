@@ -1,0 +1,21 @@
+{
+  "ledger": {
+    "status": "PASS",
+    "failures": [],
+    "distinct_verified": 7
+  },
+  "citations": {
+    "status": "PASS",
+    "cited_ids": [
+      "INDH_2025",
+      "INE_2026",
+      "IPSOS_2025",
+      "PETTIGREW_TROPP_2006",
+      "ROSAS_SOCIAL_U2_NOTE",
+      "UNIACC_SOCIAL_U2_SLIDES",
+      "UNIACC_SOCIAL_U2_VIDEO"
+    ],
+    "failures": []
+  },
+  "status": "PASS"
+}
