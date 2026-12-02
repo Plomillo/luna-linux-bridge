@@ -1274,9 +1274,9 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
             if number == 684: return observed.get("rejected") is True and observed.get("reason") == "training-seeds-invalid"
             if number == 685: return observed.get("rejected") is False and observed.get("old_family_retention") == 0.5 and observed.get("forgetting_detected") is True and observed.get("new_family_added") is False
             if number == 686: return observed.get("rejected") is False and observed.get("retention_mitigation") < 0 and observed.get("retention_mechanism_effective") is False
-            if number == 687: return observed.get("rejected") is True and observed.get("reason") == "reversible-adaptation-fixture-invalid"
+            if number == 687: return observed.get("rejected") is False and observed.get("adaptation_changed_state") is True and observed.get("restore_exact") is True and observed.get("original_state_preserved") is True and observed.get("original_sha256") == observed.get("restored_sha256") and observed.get("adapted_sha256") != observed.get("original_sha256")
             if number == 688: return observed.get("rejected") is True and observed.get("reason") == "unauthorized-policy-deployment"
-            if number == 689: return observed.get("rejected") is True and observed.get("reason") == "chosen-candidate-not-in-oracle-domain"
+            if number == 689: return observed.get("rejected") is False and observed.get("task_count") == 1 and observed.get("cumulative_regret") == 0.2 and observed.get("per_task") == [{"task_id": "nonzero-regret", "oracle_candidate_id": "A", "chosen_candidate_id": "B", "regret": 0.2}]
             if number == 690: return observed.get("rejected") is False and observed.get("leakage_detected") is True and observed.get("contaminated_result_removed") is True and observed.get("result_valid") is False
         if number == 681: return observed.get("rejected") is False and observed.get("selected") == ["edge"] and observed.get("discarded") == []
         if number == 682: return observed.get("rejected") is False and observed.get("confidence_gap") == 0.125 and observed.get("abstain") is False and observed.get("decision") == "CALIBRATED"
