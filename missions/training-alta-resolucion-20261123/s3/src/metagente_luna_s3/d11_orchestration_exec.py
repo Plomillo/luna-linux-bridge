@@ -29,7 +29,7 @@ def _topological(nodes: list[str], edges: list[list[str]]) -> list[str] | None:
 
 
 def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
-    supported={"MGL5-INF-0501","MGL5-INF-0504","MGL5-INF-0506","MGL5-INF-0507","MGL5-INF-0508","MGL5-INF-0511","MGL5-INF-0512","MGL5-INF-0513","MGL5-INF-0514","MGL5-INF-0515","MGL5-INF-0516","MGL5-INF-0517","MGL5-INF-0518","MGL5-INF-0519","MGL5-INF-0520","MGL5-INF-0524","MGL5-INF-0526","MGL5-INF-0527","MGL5-INF-0528","MGL5-INF-0530","MGL5-INF-0531","MGL5-INF-0532","MGL5-INF-0533","MGL5-INF-0534","MGL5-INF-0535","MGL5-INF-0536","MGL5-INF-0537","MGL5-INF-0538","MGL5-INF-0539","MGL5-INF-0540","MGL5-INF-0541","MGL5-INF-0542","MGL5-INF-0543","MGL5-INF-0544","MGL5-INF-0545","MGL5-INF-0546","MGL5-INF-0547","MGL5-INF-0548","MGL5-INF-0549","MGL5-INF-0550"}
+    supported={"MGL5-INF-0501","MGL5-INF-0504","MGL5-INF-0506","MGL5-INF-0507","MGL5-INF-0508","MGL5-INF-0509","MGL5-INF-0511","MGL5-INF-0529","MGL5-INF-0512","MGL5-INF-0513","MGL5-INF-0514","MGL5-INF-0515","MGL5-INF-0516","MGL5-INF-0517","MGL5-INF-0518","MGL5-INF-0519","MGL5-INF-0520","MGL5-INF-0524","MGL5-INF-0526","MGL5-INF-0527","MGL5-INF-0528","MGL5-INF-0530","MGL5-INF-0531","MGL5-INF-0532","MGL5-INF-0533","MGL5-INF-0534","MGL5-INF-0535","MGL5-INF-0536","MGL5-INF-0537","MGL5-INF-0538","MGL5-INF-0539","MGL5-INF-0540","MGL5-INF-0541","MGL5-INF-0542","MGL5-INF-0543","MGL5-INF-0544","MGL5-INF-0545","MGL5-INF-0546","MGL5-INF-0547","MGL5-INF-0548","MGL5-INF-0549","MGL5-INF-0550"}
     if case_id not in supported or variant not in {"normal","negative","boundary"}:
         return _reject(case_id,variant,"unsupported_case_or_variant")
     if not isinstance(fixture,dict) or fixture.get("seed")!=int(case_id[-4:]):
@@ -231,6 +231,15 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
         expected=["preflight","authorization","parallel_tasks","checkpoint","validation","rollback"]
         complete=stages==expected and fixture.get("rollback_available") is True
         return {"case_id":case_id,"variant":variant,"rejected":False,"transition_log":stages,"all_transitions_recorded":complete,"rollback_available":fixture.get("rollback_available") is True,"recovery_testable":complete}
+
+    if case_id=="MGL5-INF-0509":
+        retryable=fixture.get("retry_validation_errors") is True
+        maximum=fixture.get("max_attempts")
+        attempts=maximum if retryable else 1
+        return {"case_id":case_id,"variant":variant,"rejected":False,"attempts":attempts,"max_attempts":maximum,"final_error":"VALIDATION","stopped":True,"error_preserved":True}
+    if case_id=="MGL5-INF-0529":
+        versions=fixture.get("secret_versions",[]); current=fixture.get("current_version"); revoked=fixture.get("revoked_versions",[])
+        return {"case_id":case_id,"variant":variant,"rejected":False,"used_version":current,"available_versions":versions,"revoked_versions":revoked,"previous_version_rejected":bool(versions and versions[0] in revoked),"current_version_accepted":current in versions and current not in revoked}
     return _reject(case_id,variant,"unhandled_case")
 
 

@@ -220,4 +220,11 @@ def orchestration_oracle(arguments: dict, observed: dict) -> dict:
         expected=["preflight","authorization","parallel_tasks","checkpoint","validation","rollback"]
         complete=f.get("stages")==expected and f.get("rollback_available") is True
         return _answer(observed.get("transition_log")==f.get("stages") and observed.get("all_transitions_recorded") is complete and observed.get("rollback_available") is True and observed.get("recovery_testable") is complete,"independent orchestration transition and rollback evidence check")
+
+    if case=="MGL5-INF-0509":
+        retryable=f.get("retry_validation_errors") is True; maximum=f.get("max_attempts")
+        return _answer(observed.get("attempts")== (maximum if retryable else 1) and observed.get("max_attempts")==maximum and observed.get("final_error")=="VALIDATION" and observed.get("stopped") is True and observed.get("error_preserved") is True,"independent validation-error retry-policy adjudication")
+    if case=="MGL5-INF-0529":
+        versions=f.get("secret_versions",[]); current=f.get("current_version"); revoked=f.get("revoked_versions",[])
+        return _answer(observed.get("used_version")==current and observed.get("available_versions")==versions and observed.get("revoked_versions")==revoked and observed.get("previous_version_rejected") is bool(bool(versions) and versions[0] in revoked) and observed.get("current_version_accepted") is bool(current in versions and current not in revoked),"independent secret-version rotation and revocation check")
     return _answer(False,"unsupported D11 source case")

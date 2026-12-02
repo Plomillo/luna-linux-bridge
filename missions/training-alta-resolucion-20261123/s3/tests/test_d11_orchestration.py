@@ -110,3 +110,12 @@ def test_d11_additional_pipeline_and_agent_controls():
             observed=orchestration_probe(**args)
             verdict=orchestration_oracle(args,observed)
             assert verdict["ok"], (case_id,args["variant"],observed,verdict)
+
+
+def test_d11_validation_retry_policy_and_secret_rotation():
+    for case_id in ("MGL5-INF-0509","MGL5-INF-0529"):
+        for control in CONTROLS[case_id].values():
+            args=control["arguments"]
+            observed=orchestration_probe(**args)
+            verdict=orchestration_oracle(args,observed)
+            assert verdict["ok"], (case_id,args["variant"],observed,verdict)

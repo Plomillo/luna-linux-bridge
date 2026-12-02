@@ -754,6 +754,11 @@ def _build() -> None:
     _add("MGL5-INF-0511","negative","d11_orchestration_probe",{"case_id":"MGL5-INF-0511","variant":"negative","fixture":{"seed":511,"timeout_seconds":3.0,"task_duration_seconds":4.0}},"d11-0511-negative")
     _add("MGL5-INF-0511","boundary","d11_orchestration_probe",{"case_id":"MGL5-INF-0511","variant":"boundary","fixture":{"seed":511,"timeout_seconds":3.0,"task_duration_seconds":3.0}},"d11-0511-boundary")
 
+    _add("MGL5-INF-0509","negative","d11_orchestration_probe",{"case_id":"MGL5-INF-0509","variant":"negative","fixture":{"seed":509,"failure_type":"VALIDATION","retry_validation_errors":True,"max_attempts":3}},"d11-0509-negative")
+    _add("MGL5-INF-0509","boundary","d11_orchestration_probe",{"case_id":"MGL5-INF-0509","variant":"boundary","fixture":{"seed":509,"failure_type":"TRANSIENT","retry_validation_errors":True,"max_attempts":1}},"d11-0509-boundary")
+    _add("MGL5-INF-0529","negative","d11_orchestration_probe",{"case_id":"MGL5-INF-0529","variant":"negative","fixture":{"seed":529,"secret_versions":["v1","v2"],"current_version":"v1","revoked_versions":[]}},"d11-0529-negative")
+    _add("MGL5-INF-0529","boundary","d11_orchestration_probe",{"case_id":"MGL5-INF-0529","variant":"boundary","fixture":{"seed":529,"secret_versions":["v2"],"current_version":"v2","revoked_versions":["v1"]}},"d11-0529-boundary")
+
     _add("MGL5-INF-0512","negative","d11_orchestration_probe",{"case_id":"MGL5-INF-0512","variant":"negative","fixture":{"seed":512,"cancel_requested":True,"cooperative":False,"resource_open":True}},"d11-0512-negative")
     _add("MGL5-INF-0512","boundary","d11_orchestration_probe",{"case_id":"MGL5-INF-0512","variant":"boundary","fixture":{"seed":512,"cancel_requested":True,"cooperative":True,"resource_open":False}},"d11-0512-boundary")
     _add("MGL5-INF-0513","negative","d11_orchestration_probe",{"case_id":"MGL5-INF-0513","variant":"negative","fixture":{"seed":513,"worker_id":"W1","other_worker_id":"W2","cooperative":True}},"d11-0513-negative")
@@ -1341,12 +1346,22 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         return observed.get("same_expanded_name") is True and names == ["{urn:x}x"]
     if expect.startswith("d11-"):
         parts = expect.split("-")
-        if len(parts) != 3 or parts[1] not in {"0501","0504","0506","0507","0508","0511","0512","0513","0514","0515","0516","0517","0518","0519","0520","0524","0526","0527","0528","0530","0531","0532","0533","0534","0535","0536","0537","0538","0539","0540","0541","0542","0543","0544","0545","0546","0547","0548","0549","0550"} or parts[2] not in {"negative","boundary"} or not control_completed or not isinstance(observed,dict):
+        if len(parts) != 3 or parts[1] not in {"0501","0504","0506","0507","0508","0509","0511","0512","0513","0514","0515","0516","0517","0518","0519","0520","0524","0526","0527","0528","0529","0530","0531","0532","0533","0534","0535","0536","0537","0538","0539","0540","0541","0542","0543","0544","0545","0546","0547","0548","0549","0550"} or parts[2] not in {"negative","boundary"} or not control_completed or not isinstance(observed,dict):
             return False
         from metagente_luna_s3.d11_orchestration_oracle import orchestration_oracle
         case_id = f"MGL5-INF-{parts[1]}"
         arguments = {"case_id":case_id,"variant":parts[2],"fixture":observed.get("fixture")}
         return observed.get("case_id")==case_id and observed.get("variant")==parts[2] and orchestration_oracle(arguments,observed).get("ok") is True
+    if expect.startswith("d11-"):
+        parts = expect.split("-")
+        if len(parts) != 3 or not control_completed or not isinstance(observed,dict):
+            return False
+        case_id = f"MGL5-INF-{parts[1]}"
+        if observed.get("case_id") != case_id or observed.get("variant") != parts[2]:
+            return False
+        from metagente_luna_s3.d11_orchestration_oracle import orchestration_oracle
+        arguments = {"case_id":case_id,"variant":parts[2],"fixture":observed.get("fixture")}
+        return orchestration_oracle(arguments, observed).get("ok") is True
     if expect.startswith("d09-"):
         parts = expect.split("-")
         if len(parts) != 3 or parts[1] not in {f"{number:04d}" for number in range(401, 451)} or parts[2] not in {"negative", "boundary"} or not control_completed or not isinstance(observed, dict):
