@@ -699,6 +699,67 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             and observed.get("fixture_sha256") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         )
 
+    if expect.startswith("d10-git-045") and expect not in {
+        "d10-git-0451-negative", "d10-git-0451-boundary"
+    }:
+        parts = expect.split("-")
+        if len(parts) != 4 or not completed:
+            return False
+        case_number, variant = parts[2], parts[3]
+        case_id = f"MGL5-INF-{case_number}"
+        if observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        if observed.get("external_network_used") is not False:
+            return False
+        if case_number == "0452":
+            if variant == "negative":
+                command = observed.get("command_results", {}).get("commit", {})
+                return (
+                    command.get("exit_code", 0) != 0
+                    and observed.get("commit_created") is False
+                    and observed.get("head_oid") is None
+                    and observed.get("commit_count") == 0
+                )
+            return (
+                observed.get("commit_created") is True
+                and observed.get("head_oid") == observed.get("commit_oid")
+                and len(observed.get("head_oid", "")) == 40
+                and observed.get("author_line", "").startswith("author ")
+                and observed.get("committer_line", "").startswith("committer ")
+                and bool(observed.get("message_observed"))
+            )
+        if case_number == "0453":
+            if variant == "negative":
+                return (
+                    observed.get("before_oid") == observed.get("after_oid")
+                    and observed.get("worktree_clean") is False
+                    and bool(observed.get("status_porcelain", "").strip())
+                    and observed.get("commit_created") is False
+                )
+            return (
+                observed.get("before_oid") != observed.get("after_oid")
+                and observed.get("worktree_clean") is True
+                and observed.get("status_porcelain") == ""
+                and observed.get("after_blob_hex") == ""
+                and observed.get("commit_created") is True
+            )
+        if case_number == "0454":
+            command = observed.get("command_results", {}).get("switch", {})
+            if variant == "negative":
+                return (
+                    command.get("exit_code", 0) != 0
+                    and observed.get("current_branch") == "main"
+                    and observed.get("feature_exists") is False
+                    and observed.get("branch_oid") is None
+                )
+            return (
+                command.get("exit_code") == 0
+                and observed.get("current_branch") == observed.get("branch_name")
+                and observed.get("feature_exists") is True
+                and observed.get("branch_oid") == observed.get("initial_head_oid")
+            )
+        return False
+
     if expect in {
         "d06-dns-0257-negative",
         "d06-dns-0257-boundary",

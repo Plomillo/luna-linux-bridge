@@ -872,6 +872,36 @@ EXECUTORS["d10_git_repo_init"] = d10_git_exec.git_probe
 ORACLES["d10_git_repo_init_independent"] = d10_git_oracle.git_probe_oracle
 ORACLES["d10_git_repo_init"] = d10_git_oracle.git_probe_oracle
 
+_D10_GIT_OPERATIONS_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-045[2-4]$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "required": ["seed"],
+            "properties": {
+                "seed": {"type": "integer", "enum": [452, 453, 454]},
+                "author_name": {"type": "string", "minLength": 1},
+                "author_email": {"type": "string"},
+                "message": {"type": "string", "minLength": 1},
+                "before_content_hex": {"type": "string", "pattern": "^(?:[0-9a-f]{2})*$"},
+                "after_content_hex": {"type": "string", "pattern": "^(?:[0-9a-f]{2})*$"},
+                "branch_name": {"type": "string", "minLength": 1},
+            },
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d10_git_operations"] = _cap(
+    "d10_git_operations", "d10_git_operations_independent", _D10_GIT_OPERATIONS_SCHEMA
+)
+EXECUTORS["d10_git_operations"] = d10_git_exec.git_operations_probe
+ORACLES["d10_git_operations_independent"] = d10_git_oracle.git_operations_oracle
+ORACLES["d10_git_operations"] = d10_git_oracle.git_operations_oracle
+
 
 _D06_HTTP_SCHEMA = {
     "type": "object",

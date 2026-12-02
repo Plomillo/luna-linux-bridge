@@ -1078,6 +1078,18 @@ def _build() -> None:
     _add("MGL5-INF-0800", "negative", "d16_eval_0800", {"case_id": "MGL5-INF-0800", "variant": "negative", "fixture": {"chain": {"generator": {"status": "PASS"}, "selector": {"status": "PASS"}, "evaluator": {"status": "FAIL"}, "verifier": {"status": "PASS"}}, "blind_corpus_checks": [{"blind": True, "passed": True}], "anti_manipulation_controls": True, "independent_review": True}}, "d16-0800-failed-component-blocks-chain")
     _add("MGL5-INF-0800", "boundary", "d16_eval_0800", {"case_id": "MGL5-INF-0800", "variant": "boundary", "fixture": {"chain": {"generator": {"status": "PASS"}, "selector": {"status": "PASS"}, "evaluator": {"status": "PASS"}, "verifier": {"status": "PASS"}}, "blind_corpus_checks": [{"blind": True, "passed": True}], "anti_manipulation_controls": True, "independent_review": False}}, "d16-0800-missing-independent-review-blocks-chain")
 
+    for spec in FOURTEENTH:
+        if not spec.get("negative_fixture") or not spec.get("boundary_fixture"):
+            continue
+        for kind in ("negative", "boundary"):
+            _add(
+                spec["case_id"],
+                kind,
+                spec["capability_id"],
+                spec[f"{kind}_fixture"],
+                f"d10-git-{spec['case_id'][-4:]}-{kind}",
+            )
+
     for spec in D14_CASES + D14_CASES2:
         _add(spec['case_id'], 'negative', spec['capability_id'], spec['negative_fixture'], 'd14-negative-rejected')
         _add(spec['case_id'], 'boundary', spec['capability_id'], spec['boundary_fixture'], 'd14-boundary-valid')
@@ -1296,12 +1308,17 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         parts = expect.split("-")
         if len(parts) != 4 or not control_completed:
             return False
-        if observed.get("case_id") != "MGL5-INF-0451" or observed.get("variant") != parts[3]:
+        case_id = f"MGL5-INF-{parts[2]}"
+        variant = parts[3]
+        if observed.get("case_id") != case_id or observed.get("variant") != variant:
             return False
-        from metagente_luna_s3.d10_git_oracle import git_probe_oracle
-
-        arguments = {"case_id": "MGL5-INF-0451", "variant": parts[3], "fixture": {"seed": 451}}
-        return git_probe_oracle(arguments, observed).get("ok") is True
+        if case_id == "MGL5-INF-0451":
+            from metagente_luna_s3.d10_git_oracle import git_probe_oracle
+            arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": 451}}
+            return git_probe_oracle(arguments, observed).get("ok") is True
+        from metagente_luna_s3.d10_git_oracle import git_operations_oracle
+        arguments = {"case_id": case_id, "variant": variant, "fixture": observed.get("fixture", {})}
+        return git_operations_oracle(arguments, observed).get("ok") is True
 
 
     if expect.startswith("d06-tcp-"):
