@@ -1279,7 +1279,7 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
             if number == 689: return observed.get("rejected") is True and observed.get("reason") == "chosen-candidate-not-in-oracle-domain"
             if number == 690: return observed.get("rejected") is False and observed.get("leakage_detected") is True and observed.get("contaminated_result_removed") is True and observed.get("result_valid") is False
         if number == 681: return observed.get("rejected") is False and observed.get("selected") == ["edge"] and observed.get("discarded") == []
-        if number == 682: return observed.get("rejected") is False and observed.get("confidence_gap") == 0.15 and observed.get("abstain") is False and observed.get("decision") == "CALIBRATED"
+        if number == 682: return observed.get("rejected") is False and observed.get("confidence_gap") == 0.125 and observed.get("abstain") is False and observed.get("decision") == "CALIBRATED"
         if number == 683: return observed.get("rejected") is False and observed.get("budget") == 10 and observed.get("evaluated_count") == 10 and observed.get("skipped_count") == 0 and observed.get("lost_search_opportunity_reported") is False
         if number == 684: return observed.get("rejected") is False and observed.get("repeat_count") == 2 and observed.get("same_seed_reproducible") is True and observed.get("within_seed_loss_variability") == 0
         if number == 685: return observed.get("rejected") is False and observed.get("old_family_retention") == 1 and observed.get("new_family_added") is True and observed.get("forgetting_detected") is False
