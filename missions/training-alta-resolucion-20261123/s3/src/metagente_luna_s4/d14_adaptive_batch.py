@@ -1,6 +1,8 @@
 """Source-bound normal fixtures for D14 cases INF-0651–0660."""
 from __future__ import annotations
 
+from metagente_luna_s4.d14_adaptive_batch2 import CASES2
+
 _PAIRS = [{"size": n, "time": 100 - n, "target": 55} for n in range(1, 101)]
 _TRAIN = _PAIRS[:80]
 _TEST = _PAIRS[80:]
@@ -79,5 +81,4 @@ CASES = [
 ]
 
 CASES_FIRST = CASES
-from metagente_luna_s4.d14_adaptive_batch2 import CASES2
 CASES = CASES_FIRST + CASES2
