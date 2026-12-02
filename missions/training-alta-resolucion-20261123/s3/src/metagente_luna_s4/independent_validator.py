@@ -699,6 +699,17 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             and observed.get("fixture_sha256") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         )
 
+    if expect.startswith("d11-"):
+        parts = expect.split("-")
+        if len(parts) != 3 or parts[1] not in {"0501","0504","0506","0507","0508","0511","0512","0513","0514","0515","0516","0517","0518","0519","0520","0524","0526","0527","0528"} or parts[2] not in {"negative","boundary"} or not completed:
+            return False
+        case_id = f"MGL5-INF-{parts[1]}"
+        if observed.get("case_id") != case_id or observed.get("variant") != parts[2]:
+            return False
+        from metagente_luna_s3.d11_orchestration_oracle import orchestration_oracle
+        arguments = {"case_id":case_id,"variant":parts[2],"fixture":observed.get("fixture")}
+        return orchestration_oracle(arguments, observed).get("ok") is True
+
     if expect.startswith("d10-git-045") and expect not in {
         "d10-git-0451-negative", "d10-git-0451-boundary"
     }:

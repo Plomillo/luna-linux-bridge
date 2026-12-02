@@ -29,7 +29,7 @@ def _topological(nodes: list[str], edges: list[list[str]]) -> list[str] | None:
 
 
 def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
-    supported={"MGL5-INF-0501","MGL5-INF-0504","MGL5-INF-0506","MGL5-INF-0507","MGL5-INF-0508","MGL5-INF-0511"}
+    supported={"MGL5-INF-0501","MGL5-INF-0504","MGL5-INF-0506","MGL5-INF-0507","MGL5-INF-0508","MGL5-INF-0511","MGL5-INF-0512","MGL5-INF-0513","MGL5-INF-0514","MGL5-INF-0515","MGL5-INF-0516","MGL5-INF-0517","MGL5-INF-0518","MGL5-INF-0519","MGL5-INF-0520","MGL5-INF-0524","MGL5-INF-0526","MGL5-INF-0527","MGL5-INF-0528"}
     if case_id not in supported or variant not in {"normal","negative","boundary"}:
         return _reject(case_id,variant,"unsupported_case_or_variant")
     if not isinstance(fixture,dict) or fixture.get("seed")!=int(case_id[-4:]):
@@ -77,8 +77,9 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
     if case_id=="MGL5-INF-0512":
         cancelled=fixture.get("cancel_requested") is True
         cooperative=fixture.get("cooperative") is True
-        released=bool(cancelled and cooperative and fixture.get("resource_open") is True)
-        return {"case_id":case_id,"variant":variant,"rejected":False,"status":"CANCELLED" if released else "RUNNING","cancel_signal_observed":cancelled,"resources_released":released,"worker_alive":not released}
+        released=bool(cancelled and cooperative)
+        resources_released=bool(released or fixture.get("resource_open") is False)
+        return {"case_id":case_id,"variant":variant,"rejected":False,"status":"CANCELLED" if released else "RUNNING","cancel_signal_observed":cancelled,"resources_released":resources_released,"worker_alive":not released}
     if case_id=="MGL5-INF-0513":
         isolated=fixture.get("cooperative") is False
         return {"case_id":case_id,"variant":variant,"rejected":False,"terminated_worker":fixture.get("worker_id"),"isolated":isolated,"other_worker_id":fixture.get("other_worker_id"),"other_worker_available":True}
