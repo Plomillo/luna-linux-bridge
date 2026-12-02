@@ -43,12 +43,13 @@ from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
 from metagente_luna_s4.d14_adaptive_batch import CASES_FIRST as D14_CASES
 from metagente_luna_s4.d14_adaptive_batch2 import CASES2 as D14_CASES2
 from metagente_luna_s4.d14_meta_evidence_batch import CASES as D14_EVIDENCE_CASES
+from metagente_luna_s4.d14_adaptive_extended_batch import CASES as D14_EXTENDED_CASES
 from metagente_luna_s4.d15_meta_batch import CASES as D15_CASES
 from metagente_luna_s4.d16_eval_batch import CASES as D16_CASES
 from metagente_luna_s4.d16_eval_continuation_batch import CASES as D16_CONTINUATION
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION + D14_CASES + D14_CASES2 + D14_EVIDENCE_CASES
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION + D14_CASES + D14_CASES2 + D14_EVIDENCE_CASES + D14_EXTENDED_CASES
 
 
 CONTROLS: dict[str, dict] = {}
@@ -1090,6 +1091,13 @@ def _build() -> None:
         _add(evidence_spec['case_id'], 'negative', evidence_spec['capability_id'], negative, f'd14-meta-{number:04d}-negative')
         _add(evidence_spec['case_id'], 'boundary', evidence_spec['capability_id'], boundary, f'd14-meta-{number:04d}-boundary')
 
+    for extended_spec in D14_EXTENDED_CASES:
+        extended_number = int(extended_spec['case_id'][-4:])
+        negative = {'case_id': extended_spec['case_id'], 'variant': 'negative', 'fixture': extended_spec['negative_fixture']}
+        boundary = {'case_id': extended_spec['case_id'], 'variant': 'boundary', 'fixture': extended_spec['boundary_fixture']}
+        _add(extended_spec['case_id'], 'negative', extended_spec['capability_id'], negative, f'd14-ext-{extended_number:04d}-negative')
+        _add(extended_spec['case_id'], 'boundary', extended_spec['capability_id'], boundary, f'd14-ext-{extended_number:04d}-boundary')
+
 def _d09_control_accepts(case_id: str, variant: str, observed: dict) -> bool:
     if case_id == "MGL5-INF-0401":
         return observed.get("confusion_matrix") == ({"tp": 50, "fp": 50, "tn": 0, "fn": 0} if variant == "negative" else {"tp": 0, "fp": 0, "tn": 50, "fn": 50})
@@ -1256,6 +1264,58 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "single-expanded-name-boundary":
         names = observed.get("expanded_names")
         return observed.get("same_expanded_name") is True and names == ["{urn:x}x"]
+    if expect.startswith("d14-ext-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or not control_completed or not isinstance(observed, dict):
+            return False
+        try:
+            number = int(parts[2])
+        except ValueError:
+            return False
+        variant = parts[3]
+        if number not in (*range(671, 681), *range(691, 701)) or variant not in {"negative", "boundary"}:
+            return False
+        if variant == "negative":
+            if number == 671: return observed.get("rejected") is True and observed.get("reason") == "test-split-used-for-selection"
+            if number == 672: return observed.get("rejected") is True and observed.get("reason") == "exploration-budget-or-seed-invalid"
+            if number == 673: return observed.get("rejected") is True and observed.get("reason") == "exploitation-candidate-invalid"
+            if number == 674: return observed.get("rejected") is True and observed.get("reason") == "bandit-configuration-invalid"
+            if number == 675: return observed.get("rejected") is False and observed.get("drift_detected") is False and observed.get("detection_index") is None and observed.get("within_preregistered_delay") is False
+            if number == 676: return observed.get("rejected") is True and observed.get("reason") == "train-test-task-overlap"
+            if number == 677: return observed.get("rejected") is True and observed.get("reason") == "selector-attribution-samples-invalid"
+            if number == 678: return observed.get("rejected") is True and observed.get("reason") == "ablation-design-not-randomized-or-empty"
+            if number == 679: return observed.get("rejected") is True and observed.get("reason") == "selector-ablation-task-ids-not-unique"
+            if number == 680: return observed.get("rejected") is True and observed.get("reason") == "adversarial-degradation-detected" and observed.get("enabled") is False
+            if number == 691: return observed.get("rejected") is True and observed.get("reason") == "matrix-method-row-invalid"
+            if number == 692: return observed.get("rejected") is True and observed.get("reason") == "failure-history-test-id-overlap"
+            if number == 693: return observed.get("rejected") is False and observed.get("drift_detected") is False and observed.get("false_alarm_count") == 0 and observed.get("false_alarm_rate") == 0.0
+            if number == 694: return observed.get("rejected") is True and observed.get("reason") == "adaptive-threshold-input-invalid"
+            if number == 695: return observed.get("rejected") is True and observed.get("reason") == "preference-update-invalid"
+            if number == 696: return observed.get("rejected") is True and observed.get("reason") == "memory-cost-model-input-invalid"
+            if number == 697: return observed.get("rejected") is True and observed.get("reason") == "explainability-feature-invalid"
+            if number == 698: return observed.get("rejected") is True and observed.get("reason") == "counterfactual-must-change-one-weighted-feature"
+            if number == 699: return observed.get("rejected") is True and observed.get("reason") == "selector-structure-unchanged"
+            if number == 700: return observed.get("rejected") is False and observed.get("eligible") is False and observed.get("all_critical_metrics_pass") is False and observed.get("failed_metrics") == ["selection"]
+        if number == 671: return observed.get("rejected") is False and observed.get("selected_candidate") == "lr-a" and observed.get("selection_metric") == "validation_loss" and observed.get("test_used_during_selection") is False
+        if number == 672: return observed.get("rejected") is False and observed.get("budget") == 1 and observed.get("random_indices") == [0] and observed.get("directed_indices") == [0] and observed.get("seed_reproducible") is True
+        if number == 673: return observed.get("rejected") is False and observed.get("chosen_candidate") == "B" and observed.get("uncertainty_used") is True and observed.get("regret") == 0.0
+        if number == 674: return observed.get("rejected") is False and observed.get("budget") is None and observed.get("allocation") == {"A": 1, "B": 1, "C": 1} and observed.get("adaptive_allocation_changed") is True
+        if number == 675: return observed.get("rejected") is False and observed.get("drift_detected") is True and observed.get("detection_index") == 3 and observed.get("detection_delay") == 0 and observed.get("within_preregistered_delay") is True
+        if number == 676: return observed.get("rejected") is False and observed.get("selected_learner") == "A" and observed.get("heldout_improvement") > 0 and observed.get("train_test_task_overlap") is False
+        if number == 677: return observed.get("rejected") is False and observed.get("both_baselines_compared") is True and observed.get("learned_vs_baselines", {}).get("random", {}).get("paired_n") == 2 and observed.get("learned_vs_baselines", {}).get("best_fixed", {}).get("paired_n") == 2
+        if number == 678: return observed.get("rejected") is False and observed.get("randomized") is True and observed.get("mean_effect") == 0.0 and observed.get("causal_claim_basis") == "paired_randomized_ablation"
+        if number == 679: return observed.get("rejected") is False and observed.get("selector_contribution") == 0.0 and observed.get("paired_n") == 1
+        if number == 680: return observed.get("rejected") is False and observed.get("degradation_detected") is False and observed.get("enabled") is True and observed.get("mean_degradation") == 0.0
+        if number == 691: return observed.get("rejected") is False and observed.get("decisions") == [{"matrix_id": "tie", "selected_method": "dense", "estimated_cost": 1.0}]
+        if number == 692: return observed.get("rejected") is False and observed.get("predictions") == [{"case_id": "new-id", "predicted_cause": "UNKNOWN", "actual_cause": "UNKNOWN"}] and observed.get("history_case_ids_used_as_features") is False
+        if number == 693: return observed.get("rejected") is False and observed.get("drift_detected") is True and observed.get("detection_index") == 3 and observed.get("detection_delay") == 0 and observed.get("false_alarm_rate") == 0.0
+        if number == 694: return observed.get("rejected") is False and observed.get("threshold") == 0.1 and observed.get("false_alarm_rate") == 0.0 and observed.get("detection_rate") == 1.0
+        if number == 695: return observed.get("rejected") is False and observed.get("selected_candidate") == "A" and observed.get("preference_change_recorded") is True and observed.get("final_ranking") == ["A"]
+        if number == 696: return observed.get("rejected") is False and observed.get("selected_candidate") == "edge" and observed.get("selected_upper_bound_mb") == 100.0
+        if number == 697: return observed.get("rejected") is False and observed.get("selected_candidate") == "B" and observed.get("reason_is_computed_from_used_features") is True and observed.get("selection_score") == 0.5
+        if number == 698: return observed.get("rejected") is False and observed.get("recommendation_changed") is False and observed.get("before_ranking") == ["A"] and observed.get("after_ranking") == ["A"] and observed.get("reproducible") is True
+        if number == 699: return observed.get("rejected") is False and observed.get("structural_change") is True and observed.get("added_components") == ["tie-breaker"] and observed.get("mean_functional_delta") == 0.0
+        if number == 700: return observed.get("rejected") is False and observed.get("eligible") is True and observed.get("all_critical_metrics_pass") is True and observed.get("failed_metrics") == []
     if expect.startswith("d14-meta-"):
         parts = expect.split("-")
         if len(parts) != 4 or not control_completed or not isinstance(observed, dict):
