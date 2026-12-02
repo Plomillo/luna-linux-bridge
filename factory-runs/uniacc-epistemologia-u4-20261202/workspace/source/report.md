@@ -58,7 +58,9 @@ Kemmis, S., & McTaggart, R. (1988). *Cómo planificar la investigación-acción*
 
 Maturana, H. R., & Varela, F. J. (2009). *El árbol del conocimiento: Las bases biológicas del entendimiento humano*. Editorial Universitaria.
 
-Wodak, R. (2001). What CDA is about: A summary of its history, important concepts and its developments. En R. Wodak & M. Meyer (Eds.), *Methods of critical discourse analysis* (pp. 1–13). SAGE Publications.\n\nMeyer, M. (2001). Between theory, method, and politics: Positioning of the approaches to CDA. En R. Wodak & M. Meyer (Eds.), *Methods of critical discourse analysis* (pp. 14–31). SAGE Publications.
+Wodak, R. (2001). What CDA is about: A summary of its history, important concepts and its developments. En R. Wodak & M. Meyer (Eds.), *Methods of critical discourse analysis* (pp. 1–13). SAGE Publications.
+
+Meyer, M. (2001). Between theory, method, and politics: Positioning of the approaches to CDA. En R. Wodak & M. Meyer (Eds.), *Methods of critical discourse analysis* (pp. 14–31). SAGE Publications.
 
 Reyes, C. (2022). *Bases epistemológicas para la investigación social. Primera parte: Los enfoques empírico-analítico y fenomenológico* [Apunte de clase, Unidad 4, Epistemología, Universidad UNIACC].
 
