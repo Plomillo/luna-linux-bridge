@@ -29,7 +29,7 @@ def _topological(nodes: list[str], edges: list[list[str]]) -> list[str] | None:
 
 
 def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
-    supported={"MGL5-INF-0501","MGL5-INF-0504","MGL5-INF-0506","MGL5-INF-0507","MGL5-INF-0508","MGL5-INF-0511","MGL5-INF-0512","MGL5-INF-0513","MGL5-INF-0514","MGL5-INF-0515","MGL5-INF-0516","MGL5-INF-0517","MGL5-INF-0518","MGL5-INF-0519","MGL5-INF-0520","MGL5-INF-0524","MGL5-INF-0526","MGL5-INF-0527","MGL5-INF-0528"}
+    supported={"MGL5-INF-0501","MGL5-INF-0504","MGL5-INF-0506","MGL5-INF-0507","MGL5-INF-0508","MGL5-INF-0511","MGL5-INF-0512","MGL5-INF-0513","MGL5-INF-0514","MGL5-INF-0515","MGL5-INF-0516","MGL5-INF-0517","MGL5-INF-0518","MGL5-INF-0519","MGL5-INF-0520","MGL5-INF-0524","MGL5-INF-0526","MGL5-INF-0527","MGL5-INF-0528","MGL5-INF-0530","MGL5-INF-0531","MGL5-INF-0532","MGL5-INF-0533","MGL5-INF-0534","MGL5-INF-0535","MGL5-INF-0536","MGL5-INF-0537","MGL5-INF-0538","MGL5-INF-0539","MGL5-INF-0540","MGL5-INF-0541","MGL5-INF-0542","MGL5-INF-0543","MGL5-INF-0544","MGL5-INF-0545","MGL5-INF-0546","MGL5-INF-0547","MGL5-INF-0548","MGL5-INF-0549","MGL5-INF-0550"}
     if case_id not in supported or variant not in {"normal","negative","boundary"}:
         return _reject(case_id,variant,"unsupported_case_or_variant")
     if not isinstance(fixture,dict) or fixture.get("seed")!=int(case_id[-4:]):
@@ -165,7 +165,7 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
         return {"case_id":case_id,"variant":variant,"rejected":False,"stage_states":stages,"partial_state_explicit":failed,"compensation_applied":compensated,"final_status":"COMPENSATED" if compensated else "PARTIAL"}
     if case_id=="MGL5-INF-0534":
         failed=fixture.get("notification_succeeded") is False
-        return {"case_id":case_id,"variant":variant,"rejected":False,"notification_failed":failed,"reservation_active":bool(fixture.get("reservation_created") and not failed),"balance_debited":bool(fixture.get("balance_debited") and not failed),"compensation_applied":failed,"reservation_reversed":failed,"balance_reversed":failed}
+        return {"case_id":case_id,"variant":variant,"rejected":False,"notification_failed":failed,"reservation_active":bool(fixture.get("reservation_created") and not failed),"balance_debited":bool(fixture.get("balance_debited") and not failed),"compensation_applied":failed,"reservation_reversed":bool(failed and fixture.get("reservation_created")),"balance_reversed":bool(failed and fixture.get("balance_debited"))}
     if case_id=="MGL5-INF-0535":
         unhealthy=fixture.get("canary_health")!="HEALTHY"
         return {"case_id":case_id,"variant":variant,"rejected":False,"deployed_version":fixture.get("previous_version") if unhealthy else fixture.get("candidate_version"),"rollback_performed":unhealthy,"health_check":"HEALTHY" if unhealthy else fixture.get("canary_health")}

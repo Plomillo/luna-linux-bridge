@@ -164,7 +164,7 @@ def orchestration_oracle(arguments: dict, observed: dict) -> dict:
         return _answer(observed.get("stage_states")==stages and observed.get("partial_state_explicit") is failed and observed.get("compensation_applied") is compensated and observed.get("final_status")==("COMPENSATED" if compensated else "PARTIAL"),"independent partial-pipeline and compensation ledger")
     if case=="MGL5-INF-0534":
         failed=f.get("notification_succeeded") is False
-        return _answer(observed.get("notification_failed") is failed and observed.get("compensation_applied") is failed and observed.get("reservation_reversed") is failed and observed.get("balance_reversed") is failed and observed.get("reservation_active") is (not failed) and observed.get("balance_debited") is (not failed),"independent reservation and balance compensation check")
+        return _answer(observed.get("notification_failed") is failed and observed.get("compensation_applied") is failed and observed.get("reservation_reversed") is (failed and bool(f.get("reservation_created"))) and observed.get("balance_reversed") is (failed and bool(f.get("balance_debited"))) and observed.get("reservation_active") is (not failed) and observed.get("balance_debited") is (not failed),"independent reservation and balance compensation check")
     if case=="MGL5-INF-0535":
         unhealthy=f.get("canary_health")!="HEALTHY"
         return _answer(observed.get("rollback_performed") is unhealthy and observed.get("deployed_version")== (f.get("previous_version") if unhealthy else f.get("candidate_version")) and observed.get("health_check")==("HEALTHY" if unhealthy else f.get("canary_health")),"independent canary rollback and health-check adjudication")
