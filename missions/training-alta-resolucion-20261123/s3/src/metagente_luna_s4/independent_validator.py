@@ -1930,6 +1930,58 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     if expect == "d16-0800-missing-independent-review-blocks-chain": return completed and (observed.get("rejected") is False and observed.get("independent_review") is False and observed.get("chain_certifiable") is False)
     if expect == "d14-negative-rejected": return lifecycle_status in {"EXECUTED", "FAIL"} and observed.get("rejected") is True and observed.get("case_id", "").startswith("MGL5-INF-06")
     if expect == "d14-boundary-valid": return lifecycle_status in {"EXECUTED", "FAIL"} and observed.get("rejected") is False and observed.get("variant") == "boundary"
+    if expect.startswith("d14-ext-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        try:
+            number = int(parts[2])
+        except ValueError:
+            return False
+        variant = parts[3]
+        if number not in (*range(671, 681), *range(691, 701)) or variant not in {"negative", "boundary"}:
+            return False
+        if variant == "negative":
+            if number == 671: return lifecycle_status == "FAIL" and observed.get("reason") == "test-split-used-for-selection"
+            if number == 672: return lifecycle_status == "FAIL" and observed.get("reason") == "exploration-budget-or-seed-invalid"
+            if number == 673: return lifecycle_status == "FAIL" and observed.get("reason") == "exploitation-candidate-invalid"
+            if number == 674: return lifecycle_status == "FAIL" and observed.get("reason") == "bandit-configuration-invalid"
+            if number == 675: return lifecycle_status == "EXECUTED" and observed.get("drift_detected") is False and observed.get("detection_index") is None
+            if number == 676: return lifecycle_status == "FAIL" and observed.get("reason") == "train-test-task-overlap"
+            if number == 677: return lifecycle_status == "FAIL" and observed.get("reason") == "selector-attribution-samples-invalid"
+            if number == 678: return lifecycle_status == "FAIL" and observed.get("reason") == "ablation-design-not-randomized-or-empty"
+            if number == 679: return lifecycle_status == "FAIL" and observed.get("reason") == "selector-ablation-task-ids-not-unique"
+            if number == 680: return lifecycle_status == "FAIL" and observed.get("reason") == "adversarial-degradation-detected" and observed.get("enabled") is False
+            if number == 691: return lifecycle_status == "FAIL" and observed.get("reason") == "matrix-method-row-invalid"
+            if number == 692: return lifecycle_status == "FAIL" and observed.get("reason") == "failure-history-test-id-overlap"
+            if number == 693: return lifecycle_status == "EXECUTED" and observed.get("drift_detected") is False and observed.get("false_alarm_rate") == 0.0
+            if number == 694: return lifecycle_status == "FAIL" and observed.get("reason") == "adaptive-threshold-input-invalid"
+            if number == 695: return lifecycle_status == "FAIL" and observed.get("reason") == "preference-update-invalid"
+            if number == 696: return lifecycle_status == "FAIL" and observed.get("reason") == "memory-cost-model-input-invalid"
+            if number == 697: return lifecycle_status == "FAIL" and observed.get("reason") == "explainability-feature-invalid"
+            if number == 698: return lifecycle_status == "FAIL" and observed.get("reason") == "counterfactual-must-change-one-weighted-feature"
+            if number == 699: return lifecycle_status == "FAIL" and observed.get("reason") == "selector-structure-unchanged"
+            if number == 700: return lifecycle_status == "EXECUTED" and observed.get("eligible") is False and observed.get("failed_metrics") == ["selection"]
+        if number == 671: return lifecycle_status == "EXECUTED" and observed.get("selected_candidate") == "lr-a" and observed.get("selection_metric") == "validation_loss" and observed.get("test_used_during_selection") is False
+        if number == 672: return lifecycle_status == "EXECUTED" and observed.get("random_indices") == [0] and observed.get("directed_indices") == [0] and observed.get("seed_reproducible") is True
+        if number == 673: return lifecycle_status == "EXECUTED" and observed.get("chosen_candidate") == "B" and observed.get("regret") == 0.0 and observed.get("uncertainty_used") is True
+        if number == 674: return lifecycle_status == "EXECUTED" and observed.get("allocation") == {"A": 1, "B": 1, "C": 1} and observed.get("adaptive_allocation_changed") is True
+        if number == 675: return lifecycle_status == "EXECUTED" and observed.get("drift_detected") is True and observed.get("detection_delay") == 0 and observed.get("within_preregistered_delay") is True
+        if number == 676: return lifecycle_status == "EXECUTED" and observed.get("selected_learner") == "A" and observed.get("heldout_improvement", 0) > 0 and observed.get("train_test_task_overlap") is False
+        if number == 677: return lifecycle_status == "EXECUTED" and observed.get("both_baselines_compared") is True and set(observed.get("learned_vs_baselines", {})) == {"random", "best_fixed"}
+        if number == 678: return lifecycle_status == "EXECUTED" and observed.get("randomized") is True and observed.get("mean_effect") == 0.0 and observed.get("ci95") == [0.0, 0.0]
+        if number == 679: return lifecycle_status == "EXECUTED" and observed.get("selector_contribution") == 0.0 and observed.get("paired_n") == 1
+        if number == 680: return lifecycle_status == "EXECUTED" and observed.get("enabled") is True and observed.get("degradation_detected") is False
+        if number == 691: return lifecycle_status == "EXECUTED" and observed.get("decisions", [])[0].get("selected_method") == "dense"
+        if number == 692: return lifecycle_status == "EXECUTED" and observed.get("predictions") == [{"case_id": "new-id", "predicted_cause": "UNKNOWN", "actual_cause": "UNKNOWN"}] and observed.get("history_case_ids_used_as_features") is False
+        if number == 693: return lifecycle_status == "EXECUTED" and observed.get("drift_detected") is True and observed.get("detection_delay") == 0 and observed.get("false_alarm_count") == 0
+        if number == 694: return lifecycle_status == "EXECUTED" and observed.get("threshold") == 0.1 and observed.get("detection_rate") == 1.0 and observed.get("false_alarm_rate") == 0.0
+        if number == 695: return lifecycle_status == "EXECUTED" and observed.get("selected_candidate") == "A" and observed.get("preference_change_recorded") is True
+        if number == 696: return lifecycle_status == "EXECUTED" and observed.get("selected_candidate") == "edge" and observed.get("selected_upper_bound_mb") == 100.0
+        if number == 697: return lifecycle_status == "EXECUTED" and observed.get("selected_candidate") == "B" and observed.get("reason_is_computed_from_used_features") is True
+        if number == 698: return lifecycle_status == "EXECUTED" and observed.get("recommendation_changed") is False and observed.get("reproducible") is True
+        if number == 699: return lifecycle_status == "EXECUTED" and observed.get("structural_change") is True and observed.get("added_components") == ["tie-breaker"] and observed.get("mean_functional_delta") == 0.0
+        if number == 700: return lifecycle_status == "EXECUTED" and observed.get("eligible") is True and observed.get("all_critical_metrics_pass") is True and observed.get("failed_metrics") == []
     if expect.startswith("d14-meta-"):
         parts = expect.split("-")
         if len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
