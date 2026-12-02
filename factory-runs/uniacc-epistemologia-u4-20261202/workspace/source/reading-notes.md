@@ -22,4 +22,4 @@ La revisión visual de las páginas 9–14 permite fundamentar la investigación
 La revisión visual de las páginas 17–23 permite fundamentar el ACD como análisis del lenguaje en cuanto práctica social y su relación con poder, ideología, dominación y discriminación. Las páginas 24–34 permanecen pendientes.
 
 ## Estado de lectura
-Las secciones citadas tienen correspondencia con los pasajes revisados. No se declara revisión íntegra de los segmentos aún pendientes. Los archivos fuente privados no se redistribuyen.
+Las secciones citadas corresponden a los pasajes efectivamente disponibles en los archivos aportados. Se corrigió la edición de Wodak/Meyer a 2001 y se conservan las referencias de Kemmis/McTaggart con cautela: el archivo INVESTIGACION ACCION.pdf es una presentación de 15 diapositivas que reproduce una cita de la p. 24 y resume el ciclo de investigación-acción; no es el libro completo. Los archivos fuente privados no se redistribuyen.
