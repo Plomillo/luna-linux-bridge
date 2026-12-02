@@ -733,7 +733,7 @@ def _build() -> None:
     _add("MGL5-INF-0263", "boundary", "d06_dns_probe", {"case_id":"MGL5-INF-0263","variant":"boundary","fixture":{"timeout_seconds":0.15}}, "d06-dns-0263-boundary")
     _add("MGL5-INF-0451", "negative", "d10_git_repo_init", {"case_id":"MGL5-INF-0451","variant":"negative","fixture":{"seed":451}}, "d10-git-0451-negative")
     _add("MGL5-INF-0451", "boundary", "d10_git_repo_init", {"case_id":"MGL5-INF-0451","variant":"boundary","fixture":{"seed":451}}, "d10-git-0451-boundary")
-    _add("MGL5-INF-0452", "negative", "d10_git_operations", {"case_id":"MGL5-INF-0452","variant":"negative","fixture":{"seed":452,"author_name":"C05 Fixture","author_email":"","message":"MGL5-INF-0452 missing identity"}}, "d10-git-0452-negative")
+    _add("MGL5-INF-0452", "negative", "d10_git_operations", {"case_id":"MGL5-INF-0452","variant":"negative","fixture":{"seed":452,"author_name":"","author_email":"","message":"MGL5-INF-0452 missing identity"}}, "d10-git-0452-negative")
     _add("MGL5-INF-0452", "boundary", "d10_git_operations", {"case_id":"MGL5-INF-0452","variant":"boundary","fixture":{"seed":452,"author_name":"A","author_email":"a@b.invalid","message":"x"}}, "d10-git-0452-boundary")
     _add("MGL5-INF-0453", "negative", "d10_git_operations", {"case_id":"MGL5-INF-0453","variant":"negative","fixture":{"seed":453,"before_content_hex":"6265666f72650a","after_content_hex":"61667465720a"}}, "d10-git-0453-negative")
     _add("MGL5-INF-0453", "boundary", "d10_git_operations", {"case_id":"MGL5-INF-0453","variant":"boundary","fixture":{"seed":453,"before_content_hex":"6265666f72650a","after_content_hex":""}}, "d10-git-0453-boundary")

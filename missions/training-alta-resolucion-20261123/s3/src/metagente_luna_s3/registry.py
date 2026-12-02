@@ -883,7 +883,7 @@ _D10_GIT_OPERATIONS_SCHEMA = {
             "required": ["seed"],
             "properties": {
                 "seed": {"type": "integer", "enum": [452, 453, 454]},
-                "author_name": {"type": "string", "minLength": 1},
+                "author_name": {"type": "string"},
                 "author_email": {"type": "string"},
                 "message": {"type": "string", "minLength": 1},
                 "before_content_hex": {"type": "string", "pattern": "^(?:[0-9a-f]{2})*$"},

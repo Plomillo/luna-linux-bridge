@@ -35,7 +35,7 @@ CASES.extend([
             "variant": "negative",
             "fixture": {
                 "seed": 452,
-                "author_name": "C05 Fixture",
+                "author_name": "",
                 "author_email": "",
                 "message": "MGL5-INF-0452 missing identity",
             },

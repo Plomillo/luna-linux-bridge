@@ -188,22 +188,25 @@ def git_operations_probe(case_id: str, variant: str, fixture: dict) -> dict:
             if not all(isinstance(value, str) for value in (author_name, author_email, message)) or not message:
                 return {"rejected": True, "reason": "identity_fixture_incomplete"}
             run("init", "init", "-q", "-b", "main")
-            run("config_name", "config", "user.name", author_name)
-            run("config_hooks", "config", "core.hooksPath", "/dev/null")
-            if variant != "negative":
+            if variant == "negative":
+                run("config_use_config_only", "config", "user.useConfigOnly", "true")
+            else:
+                run("config_name", "config", "user.name", author_name)
                 run("config_email", "config", "user.email", author_email)
+            run("config_hooks", "config", "core.hooksPath", "/dev/null")
             (repo / "identity.txt").write_text("identity fixture\n", encoding="utf-8")
             run("add", "add", "--", "identity.txt")
             commit_env = dict(env)
-            commit_env.update({
-                "GIT_AUTHOR_NAME": author_name,
-                "GIT_AUTHOR_EMAIL": author_email,
-                "GIT_COMMITTER_NAME": author_name,
-                "GIT_COMMITTER_EMAIL": author_email,
-            })
             if variant == "negative":
-                commit_env["GIT_AUTHOR_EMAIL"] = ""
-                commit_env["GIT_COMMITTER_EMAIL"] = ""
+                for key in ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL"):
+                    commit_env.pop(key, None)
+            else:
+                commit_env.update({
+                    "GIT_AUTHOR_NAME": author_name,
+                    "GIT_AUTHOR_EMAIL": author_email,
+                    "GIT_COMMITTER_NAME": author_name,
+                    "GIT_COMMITTER_EMAIL": author_email,
+                })
             run("commit", "commit", "-q", "-m", message, allow_failure=variant == "negative", env_override=commit_env)
             commit_exit = results["commit"]["exit_code"]
             commit_created = commit_exit == 0
