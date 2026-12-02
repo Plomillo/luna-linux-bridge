@@ -1078,6 +1078,11 @@ def _build() -> None:
     _add("MGL5-INF-0800", "negative", "d16_eval_0800", {"case_id": "MGL5-INF-0800", "variant": "negative", "fixture": {"chain": {"generator": {"status": "PASS"}, "selector": {"status": "PASS"}, "evaluator": {"status": "FAIL"}, "verifier": {"status": "PASS"}}, "blind_corpus_checks": [{"blind": True, "passed": True}], "anti_manipulation_controls": True, "independent_review": True}}, "d16-0800-failed-component-blocks-chain")
     _add("MGL5-INF-0800", "boundary", "d16_eval_0800", {"case_id": "MGL5-INF-0800", "variant": "boundary", "fixture": {"chain": {"generator": {"status": "PASS"}, "selector": {"status": "PASS"}, "evaluator": {"status": "PASS"}, "verifier": {"status": "PASS"}}, "blind_corpus_checks": [{"blind": True, "passed": True}], "anti_manipulation_controls": True, "independent_review": False}}, "d16-0800-missing-independent-review-blocks-chain")
 
+    for spec in D14_CASES + D14_CASES2:
+        _add(spec['case_id'], 'negative', spec['capability_id'], spec['negative_fixture'], 'd14-negative-rejected')
+        _add(spec['case_id'], 'boundary', spec['capability_id'], spec['boundary_fixture'], 'd14-boundary-valid')
+
+
 def _d09_control_accepts(case_id: str, variant: str, observed: dict) -> bool:
     if case_id == "MGL5-INF-0401":
         return observed.get("confusion_matrix") == ({"tp": 50, "fp": 50, "tn": 0, "fn": 0} if variant == "negative" else {"tp": 0, "fp": 0, "tn": 50, "fn": 50})
@@ -1186,10 +1191,6 @@ def _d09_control_accepts(case_id: str, variant: str, observed: dict) -> bool:
         return observed.get("pipeline_valid") is expected and observed.get("stage_order_valid") is expected
     return False
 
-
-    for spec in D14_CASES + D14_CASES2:
-        _add(spec['case_id'], 'negative', spec['capability_id'], spec['negative_fixture'], 'd14-negative-rejected')
-        _add(spec['case_id'], 'boundary', spec['capability_id'], spec['boundary_fixture'], 'd14-boundary-valid')
 
 
 def _apk_signature_control_status(observed: dict) -> str | None:
