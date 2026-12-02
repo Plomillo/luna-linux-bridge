@@ -21,7 +21,7 @@ CASES = [
             "predicted_performance": 0.95, "observed_performance": 0.60, "maximum_confidence_gap": 0.15,
         }},
         "negative_fixture": {"predicted_performance": 1.01, "observed_performance": 0.5, "maximum_confidence_gap": 0.1},
-        "boundary_fixture": {"predicted_performance": 0.75, "observed_performance": 0.60, "maximum_confidence_gap": 0.15},
+        "boundary_fixture": {"predicted_performance": 0.75, "observed_performance": 0.625, "maximum_confidence_gap": 0.125},
         "fixture_provenance": "SYNTHETIC_TYPED_MEASUREMENT; deliberate overconfidence against observed accuracy",
     },
     {
