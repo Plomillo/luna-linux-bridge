@@ -1930,6 +1930,51 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     if expect == "d16-0800-missing-independent-review-blocks-chain": return completed and (observed.get("rejected") is False and observed.get("independent_review") is False and observed.get("chain_certifiable") is False)
     if expect == "d14-negative-rejected": return lifecycle_status in {"EXECUTED", "FAIL"} and observed.get("rejected") is True and observed.get("case_id", "").startswith("MGL5-INF-06")
     if expect == "d14-boundary-valid": return lifecycle_status in {"EXECUTED", "FAIL"} and observed.get("rejected") is False and observed.get("variant") == "boundary"
+    if expect.startswith("d14-meta-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        try:
+            number = int(parts[2])
+        except ValueError:
+            return False
+        variant = parts[3]
+        if number < 681 or number > 690 or variant not in {"negative", "boundary"}:
+            return False
+        if variant == "negative":
+            if number == 681: return observed == {"rejected": True, "reason": "candidate-identity-or-reproducibility-invalid"}
+            if number == 682: return observed == {"rejected": True, "reason": "calibration-metric-out-of-range"}
+            if number == 683: return observed == {"rejected": True, "reason": "evaluation-budget-out-of-range"}
+            if number == 684: return observed == {"rejected": True, "reason": "training-seeds-invalid"}
+            if number == 685:
+                return observed.get("rejected") is False and observed.get("old_examples_total") == 2 and observed.get("old_examples_retained") == 1 and observed.get("new_examples_retained") == 0 and observed.get("forgetting_detected") is True
+            if number == 686:
+                return observed.get("rejected") is False and observed.get("naive_forgetting") < observed.get("replay_forgetting") and observed.get("retention_mitigation") < 0 and observed.get("retention_mechanism_effective") is False
+            if number == 687: return observed == {"rejected": True, "reason": "reversible-adaptation-fixture-invalid"}
+            if number == 688: return observed == {"rejected": True, "reason": "unauthorized-policy-deployment"}
+            if number == 689: return observed == {"rejected": True, "reason": "chosen-candidate-not-in-oracle-domain"}
+            if number == 690:
+                return observed.get("rejected") is False and observed.get("leakage_detected") is True and observed.get("leakage_reasons") == ["train-test-identity-overlap"] and observed.get("contaminated_result_removed") is True and observed.get("result_valid") is False
+        if number == 681:
+            return observed.get("rejected") is False and observed.get("selected") == ["edge"] and observed.get("discarded") == [] and observed.get("selection_basis") == ["reproducible", "complete-source-provenance", "benchmark-score"]
+        if number == 682:
+            return observed.get("rejected") is False and observed.get("calibrated_confidence") == 0.60 and observed.get("confidence_gap") == 0.15 and observed.get("confidence_reduced") is True and observed.get("abstain") is False
+        if number == 683:
+            return observed.get("rejected") is False and observed.get("evaluated_count") == 10 and observed.get("skipped_ids") == [] and observed.get("lost_search_opportunity_reported") is False
+        if number == 684:
+            return observed.get("rejected") is False and len(observed.get("runs", [])) == 2 and observed.get("same_seed_reproducible") is True and observed.get("cross_seed_loss_variability") == 0
+        if number == 685:
+            return observed.get("rejected") is False and observed.get("old_examples_retained") == 2 and observed.get("new_examples_retained") == 2 and observed.get("old_family_retention") == 1 and observed.get("forgetting_detected") is False
+        if number == 686:
+            return observed.get("rejected") is False and observed.get("naive_forgetting") == 0 and observed.get("replay_forgetting") == 0 and observed.get("retention_mitigation") == 0
+        if number == 687:
+            return observed.get("rejected") is False and observed.get("restore_exact") is True and observed.get("original_state_preserved") is True and observed.get("adaptation_changed_state") is False and observed.get("original_sha256") == observed.get("restored_sha256")
+        if number == 688:
+            return observed.get("rejected") is False and observed.get("status") == "PROPOSAL_READY" and observed.get("approval_required") is False and observed.get("policy_applied") is False and observed.get("original_policy_sha256") == observed.get("final_policy_sha256")
+        if number == 689:
+            return observed.get("rejected") is False and observed.get("task_count") == 2 and observed.get("cumulative_regret") == 0 and all(item.get("regret") == 0 for item in observed.get("per_task", []))
+        if number == 690:
+            return observed.get("rejected") is False and observed.get("leakage_detected") is False and observed.get("leakage_reasons") == [] and observed.get("overlapping_ids") == [] and observed.get("contaminated_result_removed") is False and observed.get("result_valid") is True
     return False
 
 
