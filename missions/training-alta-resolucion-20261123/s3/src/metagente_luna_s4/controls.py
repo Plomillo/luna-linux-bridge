@@ -25,8 +25,6 @@ from metagente_luna_s4.batch4 import CASES as FOURTH
 from metagente_luna_s4.batch5 import CASES as FIFTH
 from metagente_luna_s4.batch6 import CASES as SIXTH
 from metagente_luna_s4.d01_batch import CASES as FIRST
-from metagente_luna_s4.d14_adaptive_batch import CASES_FIRST as D14_CASES
-from metagente_luna_s4.d14_adaptive_batch2 import CASES2 as D14_CASES2
 from metagente_luna_s4.d03_batch import CASES as SEVENTH
 from metagente_luna_s4.d03_engineering_batch import CASES as EIGHTH
 from metagente_luna_s4.d04_backend_batch import CASES as TENTH
@@ -42,6 +40,8 @@ from metagente_luna_s4.d08_batch import CASES as D08_SECURITY
 from metagente_luna_s4.d09_ml_batch import CASES as D09_ML
 from metagente_luna_s4.d09_ml_batch import FIXTURES as D09_FIXTURES
 from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
+from metagente_luna_s4.d14_adaptive_batch import CASES_FIRST as D14_CASES
+from metagente_luna_s4.d14_adaptive_batch2 import CASES2 as D14_CASES2
 from metagente_luna_s4.d15_meta_batch import CASES as D15_CASES
 from metagente_luna_s4.d16_eval_batch import CASES as D16_CASES
 from metagente_luna_s4.d16_eval_continuation_batch import CASES as D16_CONTINUATION
