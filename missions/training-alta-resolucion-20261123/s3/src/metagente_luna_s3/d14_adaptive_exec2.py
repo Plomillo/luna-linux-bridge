@@ -87,7 +87,7 @@ def run(case_id: str, variant: str, fixture: dict) -> dict:
             return {"case_id": case_id, "variant": variant, "rejected": False, "objective": objective, "selected": selected["name"], "ranking": [m["name"] for m in sorted(methods, key=lambda m: (m["latency"] if objective == "speed" else m["memory_mb"], m["name"]))]}
         if case_id == "MGL5-INF-0669":
             methods = fixture.get("methods")
-            if not isinstance(methods, list) or not methods or any(not isinstance(m, dict) or not all(isinstance(m.get(k), (int, float)) and math.isfinite(m[k]) for k in ("latency", "memory_mb", "accuracy")) for m in methods):
+            if not isinstance(methods, list) or not methods or any(not isinstance(m, dict) or not all(isinstance(m.get(k), (int, float)) and math.isfinite(m[k]) for k in ("latency", "memory_mb", "accuracy")) or m["latency"] < 0 or m["memory_mb"] < 0 or not 0 <= m["accuracy"] <= 1 for m in methods):
                 return {"case_id": case_id, "variant": variant, "rejected": True, "reason": "pareto-fixture-invalid"}
             frontier = []
             for candidate in methods:
