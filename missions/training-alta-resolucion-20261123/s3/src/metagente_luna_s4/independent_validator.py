@@ -9,7 +9,7 @@ import zipfile
 from pathlib import Path
 
 VALIDATOR_ID = "LUNA_C05_INDEPENDENT_VALIDATOR"
-VALIDATOR_VERSION = "1.2.0"
+VALIDATOR_VERSION = "1.2.1"
 REQUIRED = {
     "fixture", "environment", "procedure", "control_spec", "stdout", "stderr",
     "observed", "oracle", "metrics", "oracle_source", "producer_source", "source_excerpt", "environment_lock", "sha256sums",
@@ -701,24 +701,18 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
 
     if expect.startswith("d11-"):
         parts = expect.split("-")
-        if len(parts) != 3 or parts[1] not in {"0501","0504","0506","0507","0508","0511","0512","0513","0514","0515","0516","0517","0518","0519","0520","0524","0526","0527","0528"} or parts[2] not in {"negative","boundary"} or not completed:
+        if (
+            len(parts) != 3
+            or parts[2] not in {"negative", "boundary"}
+            or not completed
+            or not isinstance(observed, dict)
+        ):
             return False
         case_id = f"MGL5-INF-{parts[1]}"
         if observed.get("case_id") != case_id or observed.get("variant") != parts[2]:
             return False
         from metagente_luna_s3.d11_orchestration_oracle import orchestration_oracle
-        arguments = {"case_id":case_id,"variant":parts[2],"fixture":observed.get("fixture")}
-        return orchestration_oracle(arguments, observed).get("ok") is True
-
-    if expect.startswith("d11-"):
-        parts = expect.split("-")
-        if len(parts) != 3 or not completed:
-            return False
-        case_id = f"MGL5-INF-{parts[1]}"
-        if observed.get("case_id") != case_id or observed.get("variant") != parts[2]:
-            return False
-        from metagente_luna_s3.d11_orchestration_oracle import orchestration_oracle
-        arguments = {"case_id":case_id,"variant":parts[2],"fixture":observed.get("fixture")}
+        arguments = {"case_id": case_id, "variant": parts[2], "fixture": observed.get("fixture")}
         return orchestration_oracle(arguments, observed).get("ok") is True
 
     if expect.startswith("d10-git-045") and expect not in {

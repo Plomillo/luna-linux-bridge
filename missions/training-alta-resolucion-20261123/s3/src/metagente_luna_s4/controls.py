@@ -1346,21 +1346,13 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         return observed.get("same_expanded_name") is True and names == ["{urn:x}x"]
     if expect.startswith("d11-"):
         parts = expect.split("-")
-        if len(parts) != 3 or parts[1] not in {"0501","0504","0506","0507","0508","0509","0511","0512","0513","0514","0515","0516","0517","0518","0519","0520","0524","0526","0527","0528","0529","0530","0531","0532","0533","0534","0535","0536","0537","0538","0539","0540","0541","0542","0543","0544","0545","0546","0547","0548","0549","0550"} or parts[2] not in {"negative","boundary"} or not control_completed or not isinstance(observed,dict):
-            return False
-        from metagente_luna_s3.d11_orchestration_oracle import orchestration_oracle
-        case_id = f"MGL5-INF-{parts[1]}"
-        arguments = {"case_id":case_id,"variant":parts[2],"fixture":observed.get("fixture")}
-        return observed.get("case_id")==case_id and observed.get("variant")==parts[2] and orchestration_oracle(arguments,observed).get("ok") is True
-    if expect.startswith("d11-"):
-        parts = expect.split("-")
-        if len(parts) != 3 or not control_completed or not isinstance(observed,dict):
+        if len(parts) != 3 or parts[2] not in {"negative", "boundary"} or not control_completed or not isinstance(observed, dict):
             return False
         case_id = f"MGL5-INF-{parts[1]}"
         if observed.get("case_id") != case_id or observed.get("variant") != parts[2]:
             return False
         from metagente_luna_s3.d11_orchestration_oracle import orchestration_oracle
-        arguments = {"case_id":case_id,"variant":parts[2],"fixture":observed.get("fixture")}
+        arguments = {"case_id": case_id, "variant": parts[2], "fixture": observed.get("fixture")}
         return orchestration_oracle(arguments, observed).get("ok") is True
     if expect.startswith("d09-"):
         parts = expect.split("-")
