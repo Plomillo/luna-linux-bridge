@@ -10,7 +10,7 @@ from metagente_luna_s4.independent_validator import _independent_control_accepts
 
 def test_d14_first_ten_plans_have_distinct_registered_independent_pairs():
     _build()
-    assert len(CASES) == 20 and len({c["case_id"] for c in CASES}) == 10
+    assert len(CASES) == 20 and len({c["case_id"] for c in CASES}) == 20
     for spec in CASES_FIRST:
         capability = REGISTRY[spec["capability_id"]]
         assert capability.status == "TESTED"
