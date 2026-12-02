@@ -42,12 +42,13 @@ from metagente_luna_s4.d09_ml_batch import FIXTURES as D09_FIXTURES
 from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
 from metagente_luna_s4.d14_adaptive_batch import CASES_FIRST as D14_CASES
 from metagente_luna_s4.d14_adaptive_batch2 import CASES2 as D14_CASES2
+from metagente_luna_s4.d14_meta_evidence_batch import CASES as D14_EVIDENCE_CASES
 from metagente_luna_s4.d15_meta_batch import CASES as D15_CASES
 from metagente_luna_s4.d16_eval_batch import CASES as D16_CASES
 from metagente_luna_s4.d16_eval_continuation_batch import CASES as D16_CONTINUATION
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION + D14_CASES + D14_CASES2
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION + D14_CASES + D14_CASES2 + D14_EVIDENCE_CASES
 
 
 CONTROLS: dict[str, dict] = {}
@@ -1078,6 +1079,16 @@ def _build() -> None:
     _add("MGL5-INF-0800", "negative", "d16_eval_0800", {"case_id": "MGL5-INF-0800", "variant": "negative", "fixture": {"chain": {"generator": {"status": "PASS"}, "selector": {"status": "PASS"}, "evaluator": {"status": "FAIL"}, "verifier": {"status": "PASS"}}, "blind_corpus_checks": [{"blind": True, "passed": True}], "anti_manipulation_controls": True, "independent_review": True}}, "d16-0800-failed-component-blocks-chain")
     _add("MGL5-INF-0800", "boundary", "d16_eval_0800", {"case_id": "MGL5-INF-0800", "variant": "boundary", "fixture": {"chain": {"generator": {"status": "PASS"}, "selector": {"status": "PASS"}, "evaluator": {"status": "PASS"}, "verifier": {"status": "PASS"}}, "blind_corpus_checks": [{"blind": True, "passed": True}], "anti_manipulation_controls": True, "independent_review": False}}, "d16-0800-missing-independent-review-blocks-chain")
 
+    for spec in D14_CASES + D14_CASES2:
+        _add(spec['case_id'], 'negative', spec['capability_id'], spec['negative_fixture'], 'd14-negative-rejected')
+        _add(spec['case_id'], 'boundary', spec['capability_id'], spec['boundary_fixture'], 'd14-boundary-valid')
+    for spec in D14_EVIDENCE_CASES:
+        negative = {'case_id': spec['case_id'], 'variant': 'negative', 'fixture': spec['negative_fixture']}
+        boundary = {'case_id': spec['case_id'], 'variant': 'boundary', 'fixture': spec['boundary_fixture']}
+        number = int(spec['case_id'][-4:])
+        _add(spec['case_id'], 'negative', spec['capability_id'], negative, f'd14-meta-{number:04d}-negative')
+        _add(spec['case_id'], 'boundary', spec['capability_id'], boundary, f'd14-meta-{number:04d}-boundary')
+
 def _d09_control_accepts(case_id: str, variant: str, observed: dict) -> bool:
     if case_id == "MGL5-INF-0401":
         return observed.get("confusion_matrix") == ({"tp": 50, "fp": 50, "tn": 0, "fn": 0} if variant == "negative" else {"tp": 0, "fp": 0, "tn": 50, "fn": 50})
@@ -1187,10 +1198,6 @@ def _d09_control_accepts(case_id: str, variant: str, observed: dict) -> bool:
     return False
 
 
-    for spec in D14_CASES + D14_CASES2:
-        _add(spec['case_id'], 'negative', spec['capability_id'], spec['negative_fixture'], 'd14-negative-rejected')
-        _add(spec['case_id'], 'boundary', spec['capability_id'], spec['boundary_fixture'], 'd14-boundary-valid')
-
 
 def _apk_signature_control_status(observed: dict) -> str | None:
     """Reparse archived bytes; do not trust executor-reported signature fields."""
@@ -1248,6 +1255,38 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "single-expanded-name-boundary":
         names = observed.get("expanded_names")
         return observed.get("same_expanded_name") is True and names == ["{urn:x}x"]
+    if expect.startswith("d14-meta-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or not control_completed or not isinstance(observed, dict):
+            return False
+        try:
+            number = int(parts[2])
+        except ValueError:
+            return False
+        variant = parts[3]
+        if number not in range(681, 691) or variant not in {"negative", "boundary"}:
+            return False
+        if variant == "negative":
+            if number == 681: return observed.get("rejected") is True and observed.get("reason") == "candidate-identity-or-reproducibility-invalid"
+            if number == 682: return observed.get("rejected") is True and observed.get("reason") == "calibration-metric-out-of-range"
+            if number == 683: return observed.get("rejected") is True and observed.get("reason") == "evaluation-budget-out-of-range"
+            if number == 684: return observed.get("rejected") is True and observed.get("reason") == "training-seeds-invalid"
+            if number == 685: return observed.get("rejected") is False and observed.get("old_family_retention") == 0.5 and observed.get("forgetting_detected") is True and observed.get("new_family_added") is False
+            if number == 686: return observed.get("rejected") is False and observed.get("retention_mitigation") < 0 and observed.get("retention_mechanism_effective") is False
+            if number == 687: return observed.get("rejected") is True and observed.get("reason") == "reversible-adaptation-fixture-invalid"
+            if number == 688: return observed.get("rejected") is True and observed.get("reason") == "unauthorized-policy-deployment"
+            if number == 689: return observed.get("rejected") is True and observed.get("reason") == "chosen-candidate-not-in-oracle-domain"
+            if number == 690: return observed.get("rejected") is False and observed.get("leakage_detected") is True and observed.get("contaminated_result_removed") is True and observed.get("result_valid") is False
+        if number == 681: return observed.get("rejected") is False and observed.get("selected") == ["edge"] and observed.get("discarded") == []
+        if number == 682: return observed.get("rejected") is False and observed.get("confidence_gap") == 0.15 and observed.get("abstain") is False and observed.get("decision") == "CALIBRATED"
+        if number == 683: return observed.get("rejected") is False and observed.get("budget") == 10 and observed.get("evaluated_count") == 10 and observed.get("skipped_count") == 0 and observed.get("lost_search_opportunity_reported") is False
+        if number == 684: return observed.get("rejected") is False and observed.get("repeat_count") == 2 and observed.get("same_seed_reproducible") is True and observed.get("within_seed_loss_variability") == 0
+        if number == 685: return observed.get("rejected") is False and observed.get("old_family_retention") == 1 and observed.get("new_family_added") is True and observed.get("forgetting_detected") is False
+        if number == 686: return observed.get("rejected") is False and observed.get("naive_forgetting") == 0 and observed.get("replay_forgetting") == 0 and observed.get("retention_mitigation") == 0
+        if number == 687: return observed.get("rejected") is False and observed.get("restore_exact") is True and observed.get("original_state_preserved") is True and observed.get("adaptation_changed_state") is False
+        if number == 688: return observed.get("rejected") is False and observed.get("obsolete_objective_detected") is True and observed.get("approval_required") is False and observed.get("status") == "PROPOSAL_READY" and observed.get("policy_unchanged") is True and observed.get("policy_applied") is False
+        if number == 689: return observed.get("rejected") is False and observed.get("cumulative_regret") == 0 and all(row.get("regret") == 0 for row in observed.get("per_task", []))
+        if number == 690: return observed.get("rejected") is False and observed.get("leakage_detected") is False and observed.get("overlapping_ids") == [] and observed.get("result_valid") is True
     if expect.startswith("d09-"):
         parts = expect.split("-")
         if len(parts) != 3 or parts[1] not in {f"{number:04d}" for number in range(401, 451)} or parts[2] not in {"negative", "boundary"} or not control_completed or not isinstance(observed, dict):
