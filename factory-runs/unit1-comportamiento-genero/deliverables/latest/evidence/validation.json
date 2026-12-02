@@ -1,24 +1,24 @@
 {
-  "observed_at_utc": "2026-11-23T00:59:57.403640+00:00",
+  "observed_at_utc": "2026-12-02T17:11:37.110724+00:00",
   "results": [
     {
       "check": "docx",
-      "sha256": "4813100916137c7405133df6f0f4a52f02c753c9f3f451b647eba0aa1e9ace22",
+      "sha256": "2b3a13d2478eac6f81c0e210bb25e8ed419f5b82fcc7a7bbcb31d1886024640c",
       "status": "PASS"
     },
     {
       "check": "pptx",
-      "sha256": "f519e52b2cbf31f10cfd7f99f428c5ee73ca4e8271174f08b611a174fc549da3",
+      "sha256": "e1c21cf6890abcd0395308700e52832f10e256838b0514dcd5fd2aabe804103b",
       "status": "PASS"
     },
     {
       "check": "xlsx",
-      "sha256": "a97995f679dbfc476de8f90bb46ccf18993cbf2441b3c583e97dc49de51590e5",
+      "sha256": "e85759ebe2da5825a74b1ae12708d968aa3ff990a2b19ae49915ae0f41364743",
       "status": "PASS"
     },
     {
       "check": "pdf",
-      "sha256": "91f45a8bcf1b4c879cc55647d42813bd99ecfdc2e9389fb6aa89e140aa260d82",
+      "sha256": "fce53b747246716c1c3040e20d58834efb2caac548a8a4a4eafe715ab394288a",
       "status": "PASS"
     },
     {
@@ -29,6 +29,7 @@
     },
     {
       "check": "source_ledger",
+      "failures": [],
       "required": 5,
       "status": "PASS",
       "verified_distinct_sources": 10

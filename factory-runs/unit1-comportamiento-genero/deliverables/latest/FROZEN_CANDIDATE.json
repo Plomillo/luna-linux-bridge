@@ -1,5 +1,5 @@
 {
-  "candidate_digest_sha256": "f30ca07629b19bb13b4331c0c2b9c0c9021026c1cc85af558532552a327e8527",
+  "candidate_digest_sha256": "bec6802c013dafeefb8c018218d9d61e0d68a883e02808d50cc4dda43faa2de1",
   "files": [
     {
       "path": "source/report.md",
@@ -23,12 +23,12 @@
     },
     {
       "path": "build/evidence.xlsx",
-      "sha256": "a97995f679dbfc476de8f90bb46ccf18993cbf2441b3c583e97dc49de51590e5",
+      "sha256": "e85759ebe2da5825a74b1ae12708d968aa3ff990a2b19ae49915ae0f41364743",
       "size_bytes": 1917
     },
     {
       "path": "build/report.docx",
-      "sha256": "4813100916137c7405133df6f0f4a52f02c753c9f3f451b647eba0aa1e9ace22",
+      "sha256": "2b3a13d2478eac6f81c0e210bb25e8ed419f5b82fcc7a7bbcb31d1886024640c",
       "size_bytes": 10819
     },
     {
@@ -38,17 +38,17 @@
     },
     {
       "path": "build/report.pdf",
-      "sha256": "91f45a8bcf1b4c879cc55647d42813bd99ecfdc2e9389fb6aa89e140aa260d82",
+      "sha256": "fce53b747246716c1c3040e20d58834efb2caac548a8a4a4eafe715ab394288a",
       "size_bytes": 66329
     },
     {
       "path": "build/slides.pptx",
-      "sha256": "f519e52b2cbf31f10cfd7f99f428c5ee73ca4e8271174f08b611a174fc549da3",
-      "size_bytes": 28793
+      "sha256": "e1c21cf6890abcd0395308700e52832f10e256838b0514dcd5fd2aabe804103b",
+      "size_bytes": 28792
     },
     {
       "path": "evidence/audit.jsonl",
-      "sha256": "b12952456cb874e2564f085ea93a8dc7344e43952b03395ae1dae0de6ae2f163",
+      "sha256": "3060ee59b6a0d58a39ee71effe0d84423528ab6d220ba69acc34c30b8a3ecceb",
       "size_bytes": 4005
     },
     {
@@ -83,22 +83,22 @@
     },
     {
       "path": "evidence/self-audit.json",
-      "sha256": "df0373bafd30dc229900b5ca4b5a81643ab253aec562cd95ab28d012d791267b",
+      "sha256": "d35c5280f8c09477b516d528bb4dcca541551a98d1765696847964f48f78314c",
       "size_bytes": 346
     },
     {
       "path": "evidence/validation.json",
-      "sha256": "396c12c4d3bccc70a8efeea6635bf313730b96b1da1f8081d551423970c8bf1e",
-      "size_bytes": 951
+      "sha256": "6015651e3ec0a6847f9d0581548f2b3837c6749c024c833b86e32dcd56e3c9a9",
+      "size_bytes": 973
     },
     {
       "path": "runtime/checkpoint.json",
-      "sha256": "019a61a47487e6482242c8c8a5821f1343960a57ae4cbe6eaf5c2c5e58d51a5d",
+      "sha256": "822af94cc49c54097e8382264d654741af2b8825b83771a38c9a807f1b1b151a",
       "size_bytes": 967
     },
     {
       "path": "runtime/checkpoints/5b12d5d5d9ca651bdd17e49a66b286a6d686346b8288b24ef630ff8b061a7103/checkpoint.json",
-      "sha256": "019a61a47487e6482242c8c8a5821f1343960a57ae4cbe6eaf5c2c5e58d51a5d",
+      "sha256": "822af94cc49c54097e8382264d654741af2b8825b83771a38c9a807f1b1b151a",
       "size_bytes": 967
     },
     {
@@ -123,7 +123,7 @@
     },
     {
       "path": "runtime/heartbeat.json",
-      "sha256": "e827eab492d3eda7531852a77e06791ccc421eac12a61232c196e26d15eb95e1",
+      "sha256": "952bdc5c738ea47bd0004d7ef75b5286270afb3c51ac3b4ccd472f09bc2aa174",
       "size_bytes": 107
     }
   ],
