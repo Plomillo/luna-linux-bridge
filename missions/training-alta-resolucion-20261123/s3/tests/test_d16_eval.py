@@ -163,3 +163,22 @@ def test_d16_0800_requires_all_chain_gates_and_independent_review():
     observed = EXECUTORS[spec["capability_id"]](**spec["arguments"])
     assert observed["chain_certifiable"] is True
     assert ORACLES[REGISTRY[spec["capability_id"]].oracle_id](spec["arguments"], observed)["ok"] is True
+
+
+def test_d16_0781_boundary_reports_undefined_kappa_for_single_category_marginals():
+    _build()
+    control = CONTROLS["MGL5-INF-0781"]["boundary"]
+    arguments = control["arguments"]
+    assert arguments["fixture"]["contingency"] == {"A": {"A": 5}}
+
+    observed = EXECUTORS[control["capability_id"]](**arguments)
+    oracle = ORACLES[REGISTRY[control["capability_id"]].oracle_id](arguments, observed)
+
+    assert observed["rejected"] is False
+    assert observed["sample_count"] == 5
+    assert observed["observed_agreement"] == 1.0
+    assert observed["expected_agreement"] == 1.0
+    assert observed["kappa"] is None
+    assert oracle["ok"] is True
+    assert accepts(control["expect"], observed, "EXECUTED") is True
+    assert _independent_control_accepts(control["expect"], observed, "EXECUTED") is True
