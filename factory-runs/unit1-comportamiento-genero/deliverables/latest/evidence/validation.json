@@ -1,24 +1,24 @@
 {
-  "observed_at_utc": "2026-12-02T17:11:37.110724+00:00",
+  "observed_at_utc": "2026-12-02T18:08:59.426940+00:00",
   "results": [
     {
       "check": "docx",
-      "sha256": "2b3a13d2478eac6f81c0e210bb25e8ed419f5b82fcc7a7bbcb31d1886024640c",
+      "sha256": "acc08c2c7b1990f14d1ebfd4ceaa252705ffbab97099a2b64295a538c4e67f58",
       "status": "PASS"
     },
     {
       "check": "pptx",
-      "sha256": "e1c21cf6890abcd0395308700e52832f10e256838b0514dcd5fd2aabe804103b",
+      "sha256": "149c4460ecfa77dbbcbedecaaa12a37e03595d9cc12dc9d3932e2554e16606a0",
       "status": "PASS"
     },
     {
       "check": "xlsx",
-      "sha256": "e85759ebe2da5825a74b1ae12708d968aa3ff990a2b19ae49915ae0f41364743",
+      "sha256": "dbd8b8856fe4b147f0181d8f8108a6bc8dd83871a10aeb4361fc8052ed534d68",
       "status": "PASS"
     },
     {
       "check": "pdf",
-      "sha256": "fce53b747246716c1c3040e20d58834efb2caac548a8a4a4eafe715ab394288a",
+      "sha256": "c5a26c256667938ecc588ec18b3b98c3bdc3412b9a9bf2346b78ac9d1920f066",
       "status": "PASS"
     },
     {
@@ -33,6 +33,22 @@
       "required": 5,
       "status": "PASS",
       "verified_distinct_sources": 10
+    },
+    {
+      "check": "citation_trace",
+      "cited_ids": [
+        "ASCH1956",
+        "BANDURA1977",
+        "BARONBYRNE2005",
+        "BEM1981",
+        "BUENHOGAR1953",
+        "CIALDINIGOLDSTEIN2004",
+        "EAGLYSTEFFEN1984",
+        "MILGRAM1963",
+        "MOSCOVICI1991"
+      ],
+      "failures": [],
+      "status": "PASS"
     }
   ],
   "schema": "DOCUMENT_FACTORY_VALIDATION/1.0",
