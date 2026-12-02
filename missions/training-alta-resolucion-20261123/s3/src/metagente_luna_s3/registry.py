@@ -61,6 +61,8 @@ from metagente_luna_s3 import (
     d14_adaptive_oracle2,
     d14_meta_evidence_exec,
     d14_meta_evidence_oracle,
+    d14_adaptive_extended_exec,
+    d14_adaptive_extended_oracle,
     d15_meta_exec,
     d15_meta_oracle,
     d16_eval_exec,
@@ -1085,3 +1087,22 @@ for _d14_meta_number in range(681, 691):
     REGISTRY[_d14_meta_capability] = _cap(_d14_meta_capability, _d14_meta_oracle, _d14_meta_schema)
     EXECUTORS[_d14_meta_capability] = getattr(d14_meta_evidence_exec, f"d14_{_d14_meta_number:04d}")
     ORACLES[_d14_meta_oracle] = getattr(d14_meta_evidence_oracle, f"d14_{_d14_meta_number:04d}_oracle")
+
+
+# D14 adaptive and meta-learning cases INF-0671–0680 and INF-0691–0700.
+for _d14_extended_number in (*range(671, 681), *range(691, 701)):
+    _d14_extended_capability = f"d14_{_d14_extended_number:04d}"
+    _d14_extended_oracle = f"d14_oracle_{_d14_extended_number:04d}"
+    _d14_extended_schema = {
+        "type": "object",
+        "required": ["case_id", "variant", "fixture"],
+        "properties": {
+            "case_id": {"type": "string", "const": f"MGL5-INF-{_d14_extended_number:04d}"},
+            "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+            "fixture": {"type": "object"},
+        },
+        "additionalProperties": False,
+    }
+    REGISTRY[_d14_extended_capability] = _cap(_d14_extended_capability, _d14_extended_oracle, _d14_extended_schema)
+    EXECUTORS[_d14_extended_capability] = d14_adaptive_extended_exec.EXECUTORS[_d14_extended_capability]
+    ORACLES[_d14_extended_oracle] = d14_adaptive_extended_oracle.ORACLES[_d14_extended_oracle]
