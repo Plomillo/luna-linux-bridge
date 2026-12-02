@@ -61,7 +61,6 @@ def test_git_oracle_rejects_mutated_object_identity_and_external_network_claim()
 
 
 def test_git_operations_0452_to_0454_have_three_normal_runs_and_independent_oracles():
-    from metagente_luna_s3.d10_git_exec import git_operations_probe
     from metagente_luna_s3.d10_git_oracle import git_operations_oracle
     from metagente_luna_s3.registry import EXECUTORS, ORACLES, REGISTRY
 
