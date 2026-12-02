@@ -25,18 +25,30 @@ REPORTS=[
  ("uniacc-psicologia-social-u2-20261202","Trabajo2_PsicologiaSocial_U2_CORREGIDO"),
 ]
 def fmt(s):
+ # Citation keys are internal source-trace markers, never reader-facing APA citations.
+ s=re.sub(r"\[@[A-Za-z0-9_.-]+\]", "", s)
  s=escape(s)
  s=re.sub(r"\*\*(.+?)\*\*",r"<b>\1</b>",s)
  s=re.sub(r"\*(.+?)\*",r"<i>\1</i>",s)
- s=re.sub(r"\[@([A-Za-z0-9_.-]+)\]",r"[<i>\1</i>]",s)
  return s
+def add_inline_runs(paragraph, text):
+ # Preserve APA italics/bold in DOCX and suppress internal citation keys.
+ text=re.sub(r"\[@[A-Za-z0-9_.-]+\]", "", text)
+ for token in re.split(r"(\*\*[^*]+\*\*|\*[^*]+\*)", text):
+  if not token: continue
+  if token.startswith("**") and token.endswith("**"):
+   run=paragraph.add_run(token[2:-2]); run.bold=True
+  elif token.startswith("*") and token.endswith("*"):
+   run=paragraph.add_run(token[1:-1]); run.italic=True
+  else:
+   paragraph.add_run(token)
 def parse(path):
  raw=path.read_text(encoding="utf-8"); lines=raw.splitlines()
  title=next((x[2:].strip() for x in lines if x.startswith("# ")),path.stem)
  blocks=[]; buf=[]; refs=False
  for line in lines:
   s=line.strip()
-  if not s or s in ("<!-- BODY_START -->","<!-- BODY_END -->"):
+  if not s or s in ("<!-- BODY_START -->","<!-- BODY_END -->","<!-- PAGEBREAK -->") or "PAGEBREAK" in s:
    if buf: blocks.append(("p"," ".join(buf))); buf=[]
    continue
   if s.startswith("# "): continue
@@ -78,11 +90,14 @@ def make_docx(title,blocks,out):
   p=d.add_paragraph(); p.paragraph_format.line_spacing=1.5
   if kind=="p":
    p.alignment=WD_ALIGN_PARAGRAPH.JUSTIFY
-   p.paragraph_format.first_line_indent=Cm(0 if refs else 1.27)
+   if refs:
+    p.paragraph_format.left_indent=Cm(1.27); p.paragraph_format.first_line_indent=Cm(-1.27)
+   else:
+    p.paragraph_format.first_line_indent=Cm(1.27)
   elif kind=="ref":
    p.paragraph_format.left_indent=Cm(1.27); p.paragraph_format.first_line_indent=Cm(-1.27)
   else: p.paragraph_format.left_indent=Cm(.63)
-  p.add_run(re.sub(r"\*\*(.+?)\*\*",r"\1",re.sub(r"\*(.+?)\*",r"\1",s)))
+  add_inline_runs(p,s)
  page_number(sec.footer.paragraphs[0])
  d.core_properties.title=title; d.core_properties.author=AUTHOR; d.core_properties.subject="APA 7 formatting"
  d.save(out)
