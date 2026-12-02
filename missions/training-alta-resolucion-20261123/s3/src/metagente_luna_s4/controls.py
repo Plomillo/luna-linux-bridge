@@ -2418,6 +2418,8 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "d16-0799-restored-version-mismatch": return control_completed and (observed.get("rejected") is False and observed.get("previous_version_restored") is False and observed.get("rollback_verified") is False)
     if expect == "d16-0800-failed-component-blocks-chain": return control_completed and (observed.get("rejected") is False and observed.get("chain_certifiable") is False)
     if expect == "d16-0800-missing-independent-review-blocks-chain": return control_completed and (observed.get("rejected") is False and observed.get("independent_review") is False and observed.get("chain_certifiable") is False)
+    if expect == "d14-negative-rejected": return control_completed and observed.get("rejected") is True and observed.get("case_id", "").startswith("MGL5-INF-06")
+    if expect == "d14-boundary-valid": return control_completed and observed.get("rejected") is False and observed.get("variant") == "boundary"
     return False
 
 
