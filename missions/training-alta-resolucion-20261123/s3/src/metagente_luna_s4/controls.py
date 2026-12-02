@@ -43,9 +43,11 @@ from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
 from metagente_luna_s4.d15_meta_batch import CASES as D15_CASES
 from metagente_luna_s4.d16_eval_batch import CASES as D16_CASES
 from metagente_luna_s4.d16_eval_continuation_batch import CASES as D16_CONTINUATION
+from metagente_luna_s4.d14_adaptive_batch import CASES_FIRST as D14_CASES
+from metagente_luna_s4.d14_adaptive_batch2 import CASES2 as D14_CASES2
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION + D14_CASES + D14_CASES2
 
 
 CONTROLS: dict[str, dict] = {}
@@ -913,7 +915,7 @@ def _build() -> None:
     _add("MGL5-INF-0731", "negative", "d15_meta_0731", {"case_id":"MGL5-INF-0731","variant":"negative","fixture":{"training_scores":[0.8,0.81],"unseen_scores":[0.79,0.8],"maximum_generalization_gap":0.1}}, "d15-0731-no-overfit-discarded")
     _add("MGL5-INF-0731", "boundary", "d15_meta_0731", {"case_id":"MGL5-INF-0731","variant":"boundary","fixture":{"training_scores":[0.99,0.99],"unseen_scores":[0.7,0.71],"maximum_generalization_gap":0.1}}, "d15-0731-heldout-overfit-detected")
     _add("MGL5-INF-0732", "negative", "d15_meta_0732", {"case_id":"MGL5-INF-0732","variant":"negative","fixture":{"constraints":[]}}, "d15-0732-empty-constraints-rejected")
-    _add("MGL5-INF-0732", "boundary", "d15_meta_0732", {"case_id":"MGL5-INF-0732","variant":"boundary","fixture":{"constraints":[{"field":"age","op":"max","value":99},{"field":"age","op":"min","value":18}]}}, "d15-0732-order-permutation-equivalent")
+    _add("MGL5-INF-0732", "boundary", "d15_meta_0732", {"case_id":"MGL5-INF-0732","variant":"boundary","fixture":{"constraints":[{"field":"age","op":"max","value":99},{"field":"income","op":"min","value":0},{"field":"age","op":"min","value":18}]}}, "d15-0732-order-permutation-equivalent")
     _add("MGL5-INF-0733", "negative", "d15_meta_0733", {"case_id":"MGL5-INF-0733","variant":"negative","fixture":{"grammar":"age integer"}}, "d15-0733-invalid-grammar-rejected")
     _add("MGL5-INF-0733", "boundary", "d15_meta_0733", {"case_id":"MGL5-INF-0733","variant":"boundary","fixture":{"grammar":"x:<string>"}}, "d15-0733-one-field-grammar-valid")
     _add("MGL5-INF-0734", "negative", "d15_meta_0734", {"case_id":"MGL5-INF-0734","variant":"negative","fixture":{"target_version":1,"artifact":{"fields":{"id":"string","new":"decimal"}},"previous_schema":{"fields":{"id":"string"}}}}, "d15-0734-unsupported-version-field-reported")
@@ -970,7 +972,7 @@ def _build() -> None:
     _add("MGL5-INF-0719", "negative", "d15_meta_0719", {"case_id": "MGL5-INF-0719", "variant": "negative", "fixture": {"clauses": [[{"var": "x", "positive": True}], [{"var": "x", "positive": False}]]}}, "d15-0719-unsat-rejected")
     _add("MGL5-INF-0719", "boundary", "d15_meta_0719", {"case_id": "MGL5-INF-0719", "variant": "boundary", "fixture": {"clauses": [[{"var": "x", "positive": True}]]}}, "d15-0719-single-unit-sat")
     _add("MGL5-INF-0720", "negative", "d15_meta_0720", {"case_id": "MGL5-INF-0720", "variant": "negative", "fixture": {"clauses": [[{"var": "x", "positive": True}]]}}, "d15-0720-sat-rejected")
-    _add("MGL5-INF-0720", "boundary", "d15_meta_0720", {"case_id": "MGL5-INF-0720", "variant": "boundary", "fixture": {"clauses": [[{"var": "x", "positive": True}], [{"var": "x", "positive": False}]]}}, "d15-0720-minimal-contradiction-unsat")
+    _add("MGL5-INF-0720", "boundary", "d15_meta_0720", {"case_id": "MGL5-INF-0720", "variant": "boundary", "fixture": {"clauses": [[{"var": "z", "positive": True}], [{"var": "z", "positive": False}]]}}, "d15-0720-minimal-contradiction-unsat")
     _add("MGL5-INF-0721", "negative", "d15_meta_0721", {"case_id": "MGL5-INF-0721", "variant": "negative", "fixture": {"candidate": {"age": {"type": "integer"}}, "required_types": {"age": "integer"}, "feedback": {}}}, "d15-0721-no-defect-no-fix")
     _add("MGL5-INF-0721", "boundary", "d15_meta_0721", {"case_id": "MGL5-INF-0721", "variant": "boundary", "fixture": {"candidate": {"age": {"type": "string"}}, "required_types": {"age": "integer"}, "feedback": {"failed_rule": "age-integer"}}}, "d15-0721-single-field-repair")
     _add("MGL5-INF-0722", "negative", "d15_meta_0722", {"case_id": "MGL5-INF-0722", "variant": "negative", "fixture": {"candidate": {"age": {"type": "integer"}}, "required_types": {"age": "integer"}, "feedback": {"change_field": "age", "suggested_type": "string"}}}, "d15-0722-contradicted-feedback-ignored")
@@ -1219,6 +1221,11 @@ def _apk_signature_control_status(observed: dict) -> str | None:
     except (zipfile.BadZipFile, OSError, ValueError, KeyError, TypeError, UnicodeError, json.JSONDecodeError):
         return None
 
+
+
+for spec in D14_CASES + D14_CASES2:
+    _add(spec['case_id'], 'negative', spec['capability_id'], spec['negative_fixture'], 'd14-negative-rejected')
+    _add(spec['case_id'], 'boundary', spec['capability_id'], spec['boundary_fixture'], 'd14-boundary-valid')
 
 
 def accepts(expect: str, observed: dict, status: str) -> bool:
@@ -2412,6 +2419,8 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "d16-0799-restored-version-mismatch": return control_completed and (observed.get("rejected") is False and observed.get("previous_version_restored") is False and observed.get("rollback_verified") is False)
     if expect == "d16-0800-failed-component-blocks-chain": return control_completed and (observed.get("rejected") is False and observed.get("chain_certifiable") is False)
     if expect == "d16-0800-missing-independent-review-blocks-chain": return control_completed and (observed.get("rejected") is False and observed.get("independent_review") is False and observed.get("chain_certifiable") is False)
+    if expect == "d14-negative-rejected": return control_completed and observed.get("rejected") is True and observed.get("case_id", "").startswith("MGL5-INF-06")
+    if expect == "d14-boundary-valid": return control_completed and observed.get("rejected") is False and observed.get("variant") == "boundary"
     return False
 
 
