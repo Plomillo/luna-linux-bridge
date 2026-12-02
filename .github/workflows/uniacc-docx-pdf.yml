@@ -41,3 +41,5 @@ jobs:
             factory-runs/uniacc-deliverables-build-20261202.json
           if-no-files-found: error
           retention-days: 30
+
+# Trigger validation build on the committed renderer.
