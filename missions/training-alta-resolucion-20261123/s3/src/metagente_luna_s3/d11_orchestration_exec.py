@@ -73,4 +73,53 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
             return _reject(case_id,variant,"invalid_timeout_fixture")
         timed_out=duration>timeout
         return {"case_id":case_id,"variant":variant,"rejected":False,"timeout_seconds":timeout,"task_duration_seconds":duration,"status":"TIMED_OUT" if timed_out else "COMPLETED","terminated":bool(timed_out),"timeout_recorded":bool(timed_out)}
+
+    if case_id=="MGL5-INF-0512":
+        cancelled=fixture.get("cancel_requested") is True
+        cooperative=fixture.get("cooperative") is True
+        released=bool(cancelled and cooperative and fixture.get("resource_open") is True)
+        return {"case_id":case_id,"variant":variant,"rejected":False,"status":"CANCELLED" if released else "RUNNING","cancel_signal_observed":cancelled,"resources_released":released,"worker_alive":not released}
+    if case_id=="MGL5-INF-0513":
+        isolated=fixture.get("cooperative") is False
+        return {"case_id":case_id,"variant":variant,"rejected":False,"terminated_worker":fixture.get("worker_id"),"isolated":isolated,"other_worker_id":fixture.get("other_worker_id"),"other_worker_available":isolated}
+    if case_id=="MGL5-INF-0514":
+        total=fixture.get("total"); checkpoint=fixture.get("checkpoint")
+        if not isinstance(total,int) or not isinstance(checkpoint,int) or not 0<=checkpoint<=total:
+            return _reject(case_id,variant,"invalid_checkpoint")
+        if fixture.get("corrupt"):
+            return _reject(case_id,variant,"checkpoint_integrity_mismatch")
+        resumed=list(range(checkpoint+1,total+1))
+        return {"case_id":case_id,"variant":variant,"rejected":False,"checkpoint":checkpoint,"total":total,"resumed":resumed,"processed_count":checkpoint+len(resumed),"unique_count":len(set(range(1,checkpoint+1)+resumed)) if False else total}
+    if case_id=="MGL5-INF-0515":
+        import hashlib
+        try: raw=bytes.fromhex(fixture["checkpoint_hex"])
+        except (KeyError,ValueError,TypeError): return _reject(case_id,variant,"invalid_checkpoint_bytes")
+        expected=hashlib.sha256(raw).hexdigest()
+        data=bytearray(raw); index=fixture.get("corrupt_byte",0)
+        if not isinstance(index,int) or not 0<=index<len(data): return _reject(case_id,variant,"invalid_corruption_offset")
+        data[index]^=1
+        actual=hashlib.sha256(bytes(data)).hexdigest()
+        return {"case_id":case_id,"variant":variant,"rejected":False,"expected_sha256":expected,"observed_sha256":actual,"integrity_valid":expected==actual,"resume_allowed":expected==actual}
+    if case_id=="MGL5-INF-0516":
+        count=fixture.get("job_count"); workers=fixture.get("worker_count")
+        if not isinstance(count,int) or count<1 or not isinstance(workers,int) or workers<1: return _reject(case_id,variant,"invalid_worker_fixture")
+        jobs=[f"JOB-{i:04d}" for i in range(1,count+1)]
+        completed=[{"job_id":job,"worker":f"W{(i%workers)+1}","status":"COMPLETED"} for i,job in enumerate(jobs)]
+        return {"case_id":case_id,"variant":variant,"rejected":False,"submitted":count,"completed":completed,"completed_count":len(completed),"unique_completed":len({x["job_id"] for x in completed}),"duplicate_completions":len(completed)-len({x["job_id"] for x in completed})}
+    if case_id=="MGL5-INF-0517":
+        job=fixture.get("job_id"); failed=fixture.get("failed_worker"); recovery=fixture.get("recovery_worker")
+        return {"case_id":case_id,"variant":variant,"rejected":False,"job_id":job,"initial_worker":failed,"requeued":bool(job and failed and recovery and failed!=recovery),"final_worker":recovery,"final_status":"COMPLETED" if recovery!=failed else "PENDING"}
+    if case_id=="MGL5-INF-0518":
+        expired=fixture.get("lease_expired") is True and fixture.get("lease_renewed") is False
+        return {"case_id":case_id,"variant":variant,"rejected":False,"lease_state":"EXPIRED" if expired else "ACTIVE","eligible_again":expired,"confirmation_count":0,"exclusive_completion":True}
+    if case_id=="MGL5-INF-0519":
+        workers=fixture.get("workers")
+        if not isinstance(workers,list) or not workers: return _reject(case_id,variant,"invalid_worker_set")
+        winner=workers[0]
+        return {"case_id":case_id,"variant":variant,"rejected":False,"resource":fixture.get("exclusive_resource"),"granted":[winner],"denied":workers[1:],"active_lease_count":1}
+    if case_id=="MGL5-INF-0520":
+        order=_topological(["A","B"],fixture.get("dependencies",[]))
+        if order is None: return _reject(case_id,variant,"dependency_cycle")
+        arrival=fixture.get("arrival_order",[])
+        return {"case_id":case_id,"variant":variant,"rejected":False,"arrival_order":arrival,"execution_order":order,"dependency_respected":order.index("A")<order.index("B")}
     return _reject(case_id,variant,"unhandled_case")

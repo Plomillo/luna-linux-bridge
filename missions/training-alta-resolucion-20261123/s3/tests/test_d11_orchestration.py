@@ -46,3 +46,19 @@ def test_d11_retry_ledger_and_timeout_boundary():
     assert verdict["ok"] and obs["status"]=="TIMED_OUT"
     obs,verdict=_run("MGL5-INF-0511",{"seed":511,"timeout_seconds":3.0,"task_duration_seconds":3.0},"boundary")
     assert verdict["ok"] and obs["status"]=="COMPLETED"
+
+
+def test_d11_cancellation_isolation_checkpoint_and_leases():
+    for case,fixture in [
+        ("MGL5-INF-0512",{"seed":512,"cancel_requested":True,"cooperative":True,"resource_open":True}),
+        ("MGL5-INF-0513",{"seed":513,"worker_id":"W1","other_worker_id":"W2","cooperative":False}),
+        ("MGL5-INF-0514",{"seed":514,"total":100,"checkpoint":50}),
+        ("MGL5-INF-0515",{"seed":515,"checkpoint_hex":"636865636b706f696e74","corrupt_byte":0}),
+        ("MGL5-INF-0516",{"seed":516,"job_count":100,"worker_count":2}),
+        ("MGL5-INF-0517",{"seed":517,"job_id":"J-0517","failed_worker":"W1","recovery_worker":"W2"}),
+        ("MGL5-INF-0518",{"seed":518,"lease_renewed":False,"lease_expired":True}),
+        ("MGL5-INF-0519",{"seed":519,"workers":["W1","W2"],"exclusive_resource":"R1"}),
+        ("MGL5-INF-0520",{"seed":520,"arrival_order":["B","A"],"dependencies":[["A","B"]]}),
+    ]:
+        obs,verdict=_run(case,fixture)
+        assert verdict["ok"], (case,obs,verdict)

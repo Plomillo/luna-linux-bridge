@@ -86,4 +86,38 @@ def orchestration_oracle(arguments: dict, observed: dict) -> dict:
             and observed.get("terminated") is bool(timed)
             and observed.get("timeout_recorded") is bool(timed))
         return _answer(ok,"independent deadline comparison and timeout-state check")
+
+    if case=="MGL5-INF-0512":
+        released=f.get("cancel_requested") is True and f.get("cooperative") is True and f.get("resource_open") is True
+        return _answer(observed.get("status")==("CANCELLED" if released else "RUNNING") and observed.get("cancel_signal_observed") is (f.get("cancel_requested") is True) and observed.get("resources_released") is released and observed.get("worker_alive") is (not released),"independent cooperative-cancellation lifecycle check")
+    if case=="MGL5-INF-0513":
+        isolated=f.get("cooperative") is False
+        return _answer(observed.get("isolated") is isolated and observed.get("terminated_worker")==f.get("worker_id") and observed.get("other_worker_id")==f.get("other_worker_id") and observed.get("other_worker_available") is isolated,"independent worker-isolation check")
+    if case=="MGL5-INF-0514":
+        total=f.get("total"); checkpoint=f.get("checkpoint")
+        expected=list(range(checkpoint+1,total+1))
+        ok=(observed.get("rejected") is False and observed.get("checkpoint")==checkpoint and observed.get("total")==total and observed.get("resumed")==expected and observed.get("processed_count")==total and observed.get("unique_count")==total)
+        return _answer(ok,"independent checkpoint interval and exactly-once index reconstruction")
+    if case=="MGL5-INF-0515":
+        import hashlib
+        raw=bytes.fromhex(f["checkpoint_hex"]); data=bytearray(raw); data[f.get("corrupt_byte",0)]^=1
+        return _answer(observed.get("expected_sha256")==hashlib.sha256(raw).hexdigest() and observed.get("observed_sha256")==hashlib.sha256(bytes(data)).hexdigest() and observed.get("integrity_valid") is False and observed.get("resume_allowed") is False,"independent checkpoint digest recomputation")
+    if case=="MGL5-INF-0516":
+        count=f.get("job_count"); workers=f.get("worker_count"); rows=observed.get("completed")
+        ids=[x.get("job_id") for x in rows] if isinstance(rows,list) else []
+        expected=[f"JOB-{i:04d}" for i in range(1,count+1)]
+        return _answer(observed.get("submitted")==count and ids==expected and observed.get("completed_count")==count and observed.get("unique_completed")==count and observed.get("duplicate_completions")==0 and all(x.get("worker") in {f"W{i}" for i in range(1,workers+1)} and x.get("status")=="COMPLETED" for x in rows),"independent job identity and completion cardinality")
+    if case=="MGL5-INF-0517":
+        good=bool(f.get("job_id") and f.get("failed_worker") and f.get("recovery_worker") and f.get("failed_worker")!=f.get("recovery_worker"))
+        return _answer(observed.get("job_id")==f.get("job_id") and observed.get("requeued") is good and observed.get("final_worker")==f.get("recovery_worker") and observed.get("final_status")==("COMPLETED" if good else "PENDING"),"independent failed-worker requeue lifecycle")
+    if case=="MGL5-INF-0518":
+        expired=f.get("lease_expired") is True and f.get("lease_renewed") is False
+        return _answer(observed.get("lease_state")==("EXPIRED" if expired else "ACTIVE") and observed.get("eligible_again") is expired and observed.get("confirmation_count")==0 and observed.get("exclusive_completion") is True,"independent lease-expiry and single-confirmation check")
+    if case=="MGL5-INF-0519":
+        workers=f.get("workers",[])
+        return _answer(observed.get("granted")==workers[:1] and observed.get("denied")==workers[1:] and observed.get("active_lease_count")==1 and observed.get("resource")==f.get("exclusive_resource"),"independent exclusive-lease cardinality")
+    if case=="MGL5-INF-0520":
+        order=_dag(["A","B"],f.get("dependencies",[]))
+        ok=order is not None and observed.get("execution_order")==order and observed.get("dependency_respected") is True and observed.get("arrival_order")==f.get("arrival_order")
+        return _answer(ok,"independent dependency order over arrival order")
     return _answer(False,"unsupported D11 source case")

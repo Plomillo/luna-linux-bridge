@@ -1079,7 +1079,7 @@ _D11_ORCHESTRATION_SCHEMA = {
     "type":"object",
     "required":["case_id","variant","fixture"],
     "properties":{
-        "case_id":{"type":"string","enum":["MGL5-INF-0501","MGL5-INF-0504","MGL5-INF-0506","MGL5-INF-0507","MGL5-INF-0508","MGL5-INF-0511"]},
+        "case_id":{"type":"string","enum":["MGL5-INF-0501","MGL5-INF-0504","MGL5-INF-0506","MGL5-INF-0507","MGL5-INF-0508","MGL5-INF-0511","MGL5-INF-0512","MGL5-INF-0513","MGL5-INF-0514","MGL5-INF-0515","MGL5-INF-0516","MGL5-INF-0517","MGL5-INF-0518","MGL5-INF-0519","MGL5-INF-0520"]},
         "variant":{"type":"string","enum":["normal","negative","boundary"]},
         "fixture":{"type":"object","required":["seed"],"properties":{"seed":{"type":"integer"}},"additionalProperties":True},
     },
