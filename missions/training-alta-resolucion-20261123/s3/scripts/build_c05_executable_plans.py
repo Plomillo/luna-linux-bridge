@@ -17,6 +17,7 @@ from metagente_luna_s3.interpret import interpret
 from metagente_luna_s4.controls import CONTROLS, _build as build_controls
 from metagente_luna_s4.d01_batch import CASES as D01
 from metagente_luna_s4.d14_adaptive_batch import CASES as D14
+from metagente_luna_s4.d14_meta_evidence_batch import CASES as D14_META_EVIDENCE
 from metagente_luna_s4.d03_batch import CASES as D03
 from metagente_luna_s4.d03_engineering_batch import CASES as D03_ENGINEERING
 from metagente_luna_s4.d04_backend_batch import CASES as D04_BACKEND
@@ -39,7 +40,7 @@ from metagente_luna_s4.d16_eval_continuation_batch import CASES as D16_CONTINUAT
 ROOT = Path(__file__).resolve().parents[4]
 SOURCE_PATH = ROOT / "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
 CONTROL_PATH = Path(__file__).resolve().parents[1] / "src" / "metagente_luna_s4" / "controls.py"
-CASE_SPECS = D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6 + D03 + D03_ENGINEERING + D04_COMPILER + D04_BACKEND + D04_RUNTIME + D05 + D06_DNS + D10_GIT + D06_HTTP + D06_TCP + D06_TLS + D07_DATABASE + D08_SECURITY + D09_ML + D15 + D16 + D16_CONTINUATION + D14
+CASE_SPECS = D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6 + D03 + D03_ENGINEERING + D04_COMPILER + D04_BACKEND + D04_RUNTIME + D05 + D06_DNS + D10_GIT + D06_HTTP + D06_TCP + D06_TLS + D07_DATABASE + D08_SECURITY + D09_ML + D15 + D16 + D16_CONTINUATION + D14 + D14_META_EVIDENCE
 
 def _source_record(case_id: str, source: bytes, text: str, lines: list[bytes]) -> tuple[dict, str]:
     match = re.search(rf"(?m)^\[{re.escape(case_id)}\].*?(?=^\[MGL5-INF-|\Z)", text, re.S)
@@ -97,6 +98,14 @@ def _find_control_catalog_line(control_lines: list[str], case_id: str, kind: str
     if capability_id == "d09_ml_probe":
         dynamic_pattern = re.compile(
             r'_add\(\s*case_id\s*,\s*kind\s*,\s*"d09_ml_probe"\s*,'
+        )
+        return next(
+            (number for number, line in enumerate(control_lines, start=1) if dynamic_pattern.search(line)),
+            None,
+        )
+    if capability_id and capability_id.startswith("d14_meta_"):
+        dynamic_pattern = re.compile(
+            rf"_add\\(\\s*evidence_spec\\[['\\\"]case_id['\\\"]\\]\\s*,\\s*['\\\"]{re.escape(kind)}['\\\"]\\s*,"
         )
         return next(
             (number for number, line in enumerate(control_lines, start=1) if dynamic_pattern.search(line)),
