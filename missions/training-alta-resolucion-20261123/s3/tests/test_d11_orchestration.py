@@ -93,3 +93,19 @@ def test_d11_all_authored_controls_are_independently_adjudicated():
             lifecycle="EXECUTED" if verdict.get("ok") is True else "FAIL"
             assert verdict.get("ok") is True, (case_id,kind,observed,verdict)
             assert accepts(control["expect"],observed,lifecycle), (case_id,kind,observed)
+
+
+def test_d11_additional_pipeline_and_agent_controls():
+    for case_id in (
+        "MGL5-INF-0530","MGL5-INF-0531","MGL5-INF-0532","MGL5-INF-0533","MGL5-INF-0534",
+        "MGL5-INF-0535","MGL5-INF-0536","MGL5-INF-0537","MGL5-INF-0538","MGL5-INF-0539",
+        "MGL5-INF-0540","MGL5-INF-0541","MGL5-INF-0542","MGL5-INF-0543","MGL5-INF-0544",
+        "MGL5-INF-0545","MGL5-INF-0546","MGL5-INF-0547","MGL5-INF-0548","MGL5-INF-0549",
+        "MGL5-INF-0550",
+    ):
+        control_pair=CONTROLS[case_id]
+        for control in control_pair.values():
+            args=control["arguments"]
+            observed=orchestration_probe(**args)
+            verdict=orchestration_oracle(args,observed)
+            assert verdict["ok"], (case_id,args["variant"],observed,verdict)

@@ -710,6 +710,17 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         arguments = {"case_id":case_id,"variant":parts[2],"fixture":observed.get("fixture")}
         return orchestration_oracle(arguments, observed).get("ok") is True
 
+    if expect.startswith("d11-"):
+        parts = expect.split("-")
+        if len(parts) != 3 or not completed:
+            return False
+        case_id = f"MGL5-INF-{parts[1]}"
+        if observed.get("case_id") != case_id or observed.get("variant") != parts[2]:
+            return False
+        from metagente_luna_s3.d11_orchestration_oracle import orchestration_oracle
+        arguments = {"case_id":case_id,"variant":parts[2],"fixture":observed.get("fixture")}
+        return orchestration_oracle(arguments, observed).get("ok") is True
+
     if expect.startswith("d10-git-045") and expect not in {
         "d10-git-0451-negative", "d10-git-0451-boundary"
     }:

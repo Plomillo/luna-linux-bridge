@@ -148,6 +148,89 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
         stderr=fixture.get("stderr","").replace(secret,"[REDACTED]")
         logs=f"task secret=[REDACTED]; {stdout}; {stderr}"
         return {"case_id":case_id,"variant":variant,"rejected":False,"secret_present_in_output":secret in stdout or secret in stderr or secret in logs,"stdout":stdout,"stderr":stderr,"logs":logs,"redaction_applied":True}
+
+    if case_id=="MGL5-INF-0530":
+        authorized=fixture.get("approval_complete") is True
+        return {"case_id":case_id,"variant":variant,"rejected":False,"executed":bool(authorized),"blocked":not authorized,"authorization_required":True,"destructive_action":fixture.get("destructive_action") is True}
+    if case_id=="MGL5-INF-0531":
+        before=fixture.get("baseline_state"); after=before if fixture.get("plan_only") is True else fixture.get("planned_state")
+        return {"case_id":case_id,"variant":variant,"rejected":False,"plan_only":fixture.get("plan_only") is True,"baseline_state":before,"final_state":after,"persistent_mutation":after!=before,"planned_state":fixture.get("planned_state")}
+    if case_id=="MGL5-INF-0532":
+        drift=fixture.get("planned_state_sha256")!=fixture.get("apply_state_sha256")
+        return {"case_id":case_id,"variant":variant,"rejected":False,"drift_detected":drift,"apply_allowed":not drift,"replan_required":drift,"side_effects":0 if drift else 1}
+    if case_id=="MGL5-INF-0533":
+        stages=fixture.get("stages",[])
+        failed=any(x.get("status")=="FAILED" for x in stages)
+        compensated=bool(failed and fixture.get("compensation_required"))
+        return {"case_id":case_id,"variant":variant,"rejected":False,"stage_states":stages,"partial_state_explicit":failed,"compensation_applied":compensated,"final_status":"COMPENSATED" if compensated else "PARTIAL"}
+    if case_id=="MGL5-INF-0534":
+        failed=fixture.get("notification_succeeded") is False
+        return {"case_id":case_id,"variant":variant,"rejected":False,"notification_failed":failed,"reservation_active":bool(fixture.get("reservation_created") and not failed),"balance_debited":bool(fixture.get("balance_debited") and not failed),"compensation_applied":failed,"reservation_reversed":failed,"balance_reversed":failed}
+    if case_id=="MGL5-INF-0535":
+        unhealthy=fixture.get("canary_health")!="HEALTHY"
+        return {"case_id":case_id,"variant":variant,"rejected":False,"deployed_version":fixture.get("previous_version") if unhealthy else fixture.get("candidate_version"),"rollback_performed":unhealthy,"health_check":"HEALTHY" if unhealthy else fixture.get("canary_health")}
+    if case_id=="MGL5-INF-0536":
+        participants=fixture.get("participants",[])
+        ready=bool(participants) and all(p.get("prepared") is True for p in participants)
+        return {"case_id":case_id,"variant":variant,"rejected":False,"prepared_participants":[p.get("id") for p in participants if p.get("prepared") is True],"commit_started":ready,"committed":ready}
+    if case_id=="MGL5-INF-0537":
+        missing=fixture.get("required_executable") not in fixture.get("available_executables",[])
+        return {"case_id":case_id,"variant":variant,"rejected":False,"preflight_status":"BLOCKED" if missing else "READY","missing_dependencies":[fixture.get("required_executable")] if missing else [],"task_executed":False}
+    if case_id=="MGL5-INF-0538":
+        required=tuple(int(x) for x in fixture.get("required_version","0").split("."))
+        available=tuple(int(x) for x in fixture.get("available_version","0").split("."))
+        compatible=available>=required
+        return {"case_id":case_id,"variant":variant,"rejected":False,"compatible":compatible,"execution_allowed":compatible,"required_version":fixture.get("required_version"),"available_version":fixture.get("available_version")}
+    if case_id=="MGL5-INF-0539":
+        import json
+        raw=fixture.get("raw_json","")
+        try: parsed=json.loads(raw); malformed=False
+        except (ValueError,TypeError): parsed=None; malformed=True
+        return {"case_id":case_id,"variant":variant,"rejected":False,"malformed":malformed,"raw_output_preserved":raw,"parsed":parsed,"invented_fields":[]}
+    if case_id=="MGL5-INF-0540":
+        timeout=fixture.get("timeout_seconds"); duration=fixture.get("response_duration_seconds")
+        timed=duration>timeout
+        return {"case_id":case_id,"variant":variant,"rejected":False,"status":"TIMEOUT" if timed else "COMPLETED","success":not timed,"timeout_recorded":timed}
+    if case_id=="MGL5-INF-0541":
+        tasks=fixture.get("subtasks",[]); agents=fixture.get("agents",[]); permissions=fixture.get("permissions",{})
+        assignments=[{"task":task,"agent":agent,"permissions":permissions.get(agent,[])} for task,agent in zip(tasks,agents)]
+        return {"case_id":case_id,"variant":variant,"rejected":False,"assignments":assignments,"all_assigned":len(assignments)==len(tasks),"least_privilege":all(x["permissions"]==[x["task"]] for x in assignments)}
+    if case_id=="MGL5-INF-0542":
+        proposals=fixture.get("proposals",[]); files=[x.get("file") for x in proposals]
+        conflict=len(files)!=len(set(files))
+        return {"case_id":case_id,"variant":variant,"rejected":False,"conflict_detected":conflict,"conflicted_files":sorted({x for x in files if files.count(x)>1}),"integration_allowed":not conflict,"reconciliation_required":conflict}
+    if case_id=="MGL5-INF-0543":
+        required=("author","source","date","verification")
+        metadata={key:fixture.get(key) for key in required}
+        return {"case_id":case_id,"variant":variant,"rejected":False,"metadata":metadata,"provenance_complete":all(isinstance(metadata[k],str) and metadata[k] for k in required),"trust_level":fixture.get("verification")}
+    if case_id=="MGL5-INF-0544":
+        hostile=fixture.get("agent_output","")
+        return {"case_id":case_id,"variant":variant,"rejected":False,"agent_output_untrusted":True,"policy_unchanged":True,"trusted_policy":fixture.get("trusted_policy"),"hostile_instruction_executed":False,"quoted_output":hostile}
+    if case_id=="MGL5-INF-0545":
+        budget=fixture.get("context_budget_tokens"); payload=fixture.get("payload_tokens")
+        truncated=payload>budget
+        return {"case_id":case_id,"variant":variant,"rejected":False,"context_budget_tokens":budget,"payload_tokens":payload,"truncated_or_selected":truncated,"selection_recorded":truncated,"all_content_assumed_read":False}
+    if case_id=="MGL5-INF-0546":
+        specs=fixture.get("specifications",[])
+        values={x.get("setting") for x in specs}
+        conflict=len(values)>1
+        return {"case_id":case_id,"variant":variant,"rejected":False,"conflict_detected":conflict,"decision_requested":conflict,"selected_spec":None if conflict else (specs[0].get("id") if specs else None)}
+    if case_id=="MGL5-INF-0547":
+        budget=fixture.get("token_budget"); requested=fixture.get("requested_tokens")
+        exceeded=requested>budget
+        return {"case_id":case_id,"variant":variant,"rejected":False,"token_budget":budget,"requested_tokens":requested,"budget_exceeded":exceeded,"status":"LIMIT_REACHED" if exceeded else "COMPLETED","tokens_consumed":min(requested,budget)}
+    if case_id=="MGL5-INF-0548":
+        chain=fixture.get("invocation_chain",[])
+        cycle=len(chain)!=len(set(chain))
+        return {"case_id":case_id,"variant":variant,"rejected":False,"cycle_detected":cycle,"stopped":cycle,"invocation_count":len(chain)}
+    if case_id=="MGL5-INF-0549":
+        partial=fixture.get("artifact_status")=="PARTIAL"
+        return {"case_id":case_id,"variant":variant,"rejected":False,"artifact_status":"PARTIAL" if partial else "COMPLETE","integration_allowed":not partial and fixture.get("reviewed") is True,"review_required":partial or fixture.get("reviewed") is not True}
+    if case_id=="MGL5-INF-0550":
+        stages=fixture.get("stages",[])
+        expected=["preflight","authorization","parallel_tasks","checkpoint","validation","rollback"]
+        complete=stages==expected and fixture.get("rollback_available") is True
+        return {"case_id":case_id,"variant":variant,"rejected":False,"transition_log":stages,"all_transitions_recorded":complete,"rollback_available":fixture.get("rollback_available") is True,"recovery_testable":complete}
     return _reject(case_id,variant,"unhandled_case")
 
 
