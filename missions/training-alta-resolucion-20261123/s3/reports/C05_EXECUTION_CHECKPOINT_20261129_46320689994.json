@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "mission": "C05",
+  "recorded_at": "2026-11-29T23:18:34Z",
+  "repository": "Plomillo/luna-linux-bridge",
+  "pull_request": 205,
+  "branch": "work/c05-animal-inf0065-apk-inventory-20261128",
+  "evaluated_commit": "1567b96504be25106a5427210b23323db548da0a",
+  "execution": {
+    "workflow_run_id": 46320689994,
+    "workflow": "C05 hosted restricted-container seed execution",
+    "conclusion": "success",
+    "job_id": 141531103232,
+    "job_conclusion": "success",
+    "seed": "0254",
+    "compiled_executable_plans": 327,
+    "authentic_executions": 327,
+    "pass": 327,
+    "fail": 0,
+    "not_run": 673,
+    "c05_status": "NOT_PASSED",
+    "certification": "NOT_PASSED",
+    "artifact_id": 15335105240,
+    "artifact_name": "c05-seed-0254-container-241ad1419cb3ab5f3688d071821a89fc4e7462a2",
+    "artifact_size_bytes": 29490930,
+    "artifact_zip_sha256": "8b778c091b580900fdaf24dc7d6dc6cce1f28482782df921610be1e60f9d1854"
+  },
+  "independent_validation": {
+    "workflow_run_id": 46320690180,
+    "conclusion": "success",
+    "exact_commit": "1567b96504be25106a5427210b23323db548da0a",
+    "summary": "Ruff passed; 210 tests passed; 9 warnings"
+  },
+  "remaining": {
+    "source_inventory": 1000,
+    "compiled_plan_gap": 673,
+    "cases_without_normal_executable_plan": "MGL5-INF-0328 onward, as reported by the exact-head population output; reconcile against artifact ledger before selecting next tranche",
+    "rule": "Do not treat workflow success as C05 completion; NOT_RUN cases remain unimplemented and uncertified."
+  },
+  "provenance": {
+    "restricted_job_log": "https://github.com/Plomillo/luna-linux-bridge/actions/runs/46320689994",
+    "validation_run": "https://github.com/Plomillo/luna-linux-bridge/actions/runs/46320690180",
+    "artifact": "https://github.com/Plomillo/luna-linux-bridge/actions/runs/46320689994/artifacts/15335105240"
+  },
+  "status": "CHECKPOINT_PERSISTED_EXECUTION_EVIDENCE_ONLY_NOT_CERTIFICATION"
+}
