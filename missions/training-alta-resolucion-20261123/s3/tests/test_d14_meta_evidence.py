@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from metagente_luna_s3.registry import EXECUTORS, ORACLES, REGISTRY
+from metagente_luna_s4.runner import execute
 from metagente_luna_s4.controls import CONTROLS, _build, accepts
 from metagente_luna_s4.d14_meta_evidence_batch import CASES
 from metagente_luna_s4.independent_validator import _independent_control_accepts
@@ -38,8 +39,22 @@ def test_d14_meta_evidence_negative_and_boundary_controls_are_independently_adju
 
         for kind in ("negative", "boundary"):
             control = controls[kind]
-            observed = EXECUTORS[control["capability_id"]](**control["arguments"])
-            status = "FAIL" if observed.get("rejected") is True else "EXECUTED"
+            control_result = execute(
+                control["capability_id"],
+                control["arguments"],
+                case_id,
+                run_kind=kind.upper(),
+                control_metadata={
+                    "definition": f"{kind} D14 evidence control",
+                    "expected_behavior": control["expect"],
+                    "source": f"test_d14_meta_evidence:{case_id}:{kind}",
+                },
+            )
+            observed = control_result["observed"]
+            status = control_result["lifecycle_status"]
+            assert status in {"EXECUTED", "FAIL"}, (
+                case_id, kind, control_result
+            )
 
             assert accepts(control["expect"], observed, status), (
                 case_id, kind, observed, control["expect"]
@@ -49,8 +64,9 @@ def test_d14_meta_evidence_negative_and_boundary_controls_are_independently_adju
             ), (case_id, kind, observed, control["expect"])
 
             if kind == "boundary":
-                verdict = oracle(control["arguments"], observed)
-                assert verdict["ok"] is True, (case_id, kind, observed, verdict)
+                assert control_result["oracle_result"]["ok"] is True, (
+                    case_id, kind, observed, control_result["oracle_result"]
+                )
 
 
 def test_d14_meta_evidence_controls_do_not_short_circuit_existing_control_families():
