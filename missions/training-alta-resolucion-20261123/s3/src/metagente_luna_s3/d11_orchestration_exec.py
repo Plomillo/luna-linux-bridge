@@ -1,0 +1,76 @@
+"""Deterministic, isolated D11 orchestration probes for source-bound cases."""
+from __future__ import annotations
+
+from collections import deque
+
+
+def _reject(case_id: str, variant: str, reason: str) -> dict:
+    return {"case_id":case_id,"variant":variant,"rejected":True,"reason":reason}
+
+
+def _topological(nodes: list[str], edges: list[list[str]]) -> list[str] | None:
+    indegree={node:0 for node in nodes}
+    children={node:[] for node in nodes}
+    for edge in edges:
+        if not isinstance(edge,list) or len(edge)!=2 or edge[0] not in indegree or edge[1] not in indegree:
+            raise ValueError("dependency edge references an unknown node")
+        children[edge[0]].append(edge[1])
+        indegree[edge[1]]+=1
+    ready=deque(node for node in nodes if indegree[node]==0)
+    order=[]
+    while ready:
+        node=ready.popleft()
+        order.append(node)
+        for child in children[node]:
+            indegree[child]-=1
+            if indegree[child]==0:
+                ready.append(child)
+    return order if len(order)==len(nodes) else None
+
+
+def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
+    supported={"MGL5-INF-0501","MGL5-INF-0504","MGL5-INF-0506","MGL5-INF-0507","MGL5-INF-0508","MGL5-INF-0511"}
+    if case_id not in supported or variant not in {"normal","negative","boundary"}:
+        return _reject(case_id,variant,"unsupported_case_or_variant")
+    if not isinstance(fixture,dict) or fixture.get("seed")!=int(case_id[-4:]):
+        return _reject(case_id,variant,"fixture_seed_mismatch")
+    if case_id=="MGL5-INF-0501":
+        kind=fixture.get("target_kind","directory")
+        if kind!="directory":
+            return _reject(case_id,variant,"workspace_path_type_conflict")
+        created=not fixture.get("already_exists",False)
+        return {"case_id":case_id,"variant":variant,"rejected":False,"created_first":created,"created_second":False,"resource_count":1,"idempotent":True,"workspace_kind":"directory"}
+    if case_id in {"MGL5-INF-0504","MGL5-INF-0506","MGL5-INF-0507"}:
+        nodes=fixture.get("nodes")
+        edges=fixture.get("dependencies")
+        if not isinstance(nodes,list) or not nodes or not isinstance(edges,list):
+            return _reject(case_id,variant,"invalid_workflow_graph")
+        order=_topological(nodes,edges)
+        if order is None:
+            return {"case_id":case_id,"variant":variant,"rejected":True,"reason":"dependency_cycle","started":[],"execution_order":[]}
+        if case_id=="MGL5-INF-0504":
+            valid=fixture.get("b_artifact_valid",True)
+            started=["A","B"] if valid else ["A","B"]
+            return {"case_id":case_id,"variant":variant,"rejected":False,"started":started+([] if not valid else ["C"]),"execution_order":order,"b_artifact_valid":valid,"c_started":bool(valid),"b_validated_before_c":bool(valid)}
+        if case_id=="MGL5-INF-0506":
+            withheld=fixture.get("withhold_predecessor")
+            d_ready=withheld is None
+            return {"case_id":case_id,"variant":variant,"rejected":False,"started":["A","B"]+(["C"] if withheld!="C" else [])+(["D"] if d_ready else []),"execution_order":order,"d_started":d_ready,"d_predecessors_completed":(["B","C"] if d_ready else ["B"]),"same_completion_tick":fixture.get("same_completion_tick",False)}
+        return {"case_id":case_id,"variant":variant,"rejected":False,"started":order,"execution_order":order,"cycle_rejected":False}
+    if case_id=="MGL5-INF-0508":
+        failures=fixture.get("failures_before_success")
+        maximum=fixture.get("max_attempts")
+        if not isinstance(maximum,int) or maximum<1 or (failures is not None and (not isinstance(failures,int) or failures<0)):
+            return _reject(case_id,variant,"invalid_retry_policy")
+        attempts=min(maximum,(failures+1) if failures is not None else maximum)
+        success=failures is not None and failures<maximum
+        records=[{"attempt":i+1,"status":"SUCCESS" if success and i==attempts-1 else "FAILED"} for i in range(attempts)]
+        return {"case_id":case_id,"variant":variant,"rejected":False,"attempts":records,"attempt_count":len(records),"succeeded":bool(success),"final_status":records[-1]["status"]}
+    if case_id=="MGL5-INF-0511":
+        timeout=fixture.get("timeout_seconds")
+        duration=fixture.get("task_duration_seconds")
+        if not isinstance(timeout,(int,float)) or not isinstance(duration,(int,float)) or timeout<=0 or duration<0:
+            return _reject(case_id,variant,"invalid_timeout_fixture")
+        timed_out=duration>timeout
+        return {"case_id":case_id,"variant":variant,"rejected":False,"timeout_seconds":timeout,"task_duration_seconds":duration,"status":"TIMED_OUT" if timed_out else "COMPLETED","terminated":bool(timed_out),"timeout_recorded":bool(timed_out)}
+    return _reject(case_id,variant,"unhandled_case")

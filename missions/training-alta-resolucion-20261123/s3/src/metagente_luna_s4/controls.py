@@ -40,6 +40,7 @@ from metagente_luna_s4.d08_batch import CASES as D08_SECURITY
 from metagente_luna_s4.d09_ml_batch import CASES as D09_ML
 from metagente_luna_s4.d09_ml_batch import FIXTURES as D09_FIXTURES
 from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
+from metagente_luna_s4.d11_orchestration_batch import CASES as D11_CASES
 from metagente_luna_s4.d14_adaptive_batch import CASES_FIRST as D14_CASES
 from metagente_luna_s4.d14_adaptive_batch2 import CASES2 as D14_CASES2
 from metagente_luna_s4.d15_meta_batch import CASES as D15_CASES
@@ -47,7 +48,7 @@ from metagente_luna_s4.d16_eval_batch import CASES as D16_CASES
 from metagente_luna_s4.d16_eval_continuation_batch import CASES as D16_CONTINUATION
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION + D14_CASES + D14_CASES2
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + D11_CASES + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION + D14_CASES + D14_CASES2
 
 
 CONTROLS: dict[str, dict] = {}
@@ -739,6 +740,19 @@ def _build() -> None:
     _add("MGL5-INF-0453", "boundary", "d10_git_operations", {"case_id":"MGL5-INF-0453","variant":"boundary","fixture":{"seed":453,"before_content_hex":"6265666f72650a","after_content_hex":""}}, "d10-git-0453-boundary")
     _add("MGL5-INF-0454", "negative", "d10_git_operations", {"case_id":"MGL5-INF-0454","variant":"negative","fixture":{"seed":454,"branch_name":"missing"}}, "d10-git-0454-negative")
     _add("MGL5-INF-0454", "boundary", "d10_git_operations", {"case_id":"MGL5-INF-0454","variant":"boundary","fixture":{"seed":454,"branch_name":"feature"}}, "d10-git-0454-boundary")
+
+    _add("MGL5-INF-0501","negative","d11_orchestration_probe",{"case_id":"MGL5-INF-0501","variant":"negative","fixture":{"seed":501,"target_kind":"file"}},"d11-0501-negative")
+    _add("MGL5-INF-0501","boundary","d11_orchestration_probe",{"case_id":"MGL5-INF-0501","variant":"boundary","fixture":{"seed":501,"already_exists":True}},"d11-0501-boundary")
+    _add("MGL5-INF-0504","negative","d11_orchestration_probe",{"case_id":"MGL5-INF-0504","variant":"negative","fixture":{"seed":504,"nodes":["A","B","C"],"dependencies":[["A","B"],["B","C"]],"b_artifact_valid":False}},"d11-0504-negative")
+    _add("MGL5-INF-0504","boundary","d11_orchestration_probe",{"case_id":"MGL5-INF-0504","variant":"boundary","fixture":{"seed":504,"nodes":["A","B","C"],"dependencies":[["A","B"],["B","C"]],"b_artifact_valid":True,"empty_artifact":True}},"d11-0504-boundary")
+    _add("MGL5-INF-0506","negative","d11_orchestration_probe",{"case_id":"MGL5-INF-0506","variant":"negative","fixture":{"seed":506,"nodes":["A","B","C","D"],"dependencies":[["A","B"],["A","C"],["B","D"],["C","D"]],"withhold_predecessor":"C"}},"d11-0506-negative")
+    _add("MGL5-INF-0506","boundary","d11_orchestration_probe",{"case_id":"MGL5-INF-0506","variant":"boundary","fixture":{"seed":506,"nodes":["A","B","C","D"],"dependencies":[["A","B"],["A","C"],["B","D"],["C","D"]],"same_completion_tick":True}},"d11-0506-boundary")
+    _add("MGL5-INF-0507","negative","d11_orchestration_probe",{"case_id":"MGL5-INF-0507","variant":"negative","fixture":{"seed":507,"nodes":["A","B"],"dependencies":[["A","B"],["B","A"]]}},"d11-0507-negative")
+    _add("MGL5-INF-0507","boundary","d11_orchestration_probe",{"case_id":"MGL5-INF-0507","variant":"boundary","fixture":{"seed":507,"nodes":["A","B","C"],"dependencies":[["A","B"],["B","C"]]}},"d11-0507-boundary")
+    _add("MGL5-INF-0508","negative","d11_orchestration_probe",{"case_id":"MGL5-INF-0508","variant":"negative","fixture":{"seed":508,"failures_before_success":3,"max_attempts":3}},"d11-0508-negative")
+    _add("MGL5-INF-0508","boundary","d11_orchestration_probe",{"case_id":"MGL5-INF-0508","variant":"boundary","fixture":{"seed":508,"failures_before_success":0,"max_attempts":3}},"d11-0508-boundary")
+    _add("MGL5-INF-0511","negative","d11_orchestration_probe",{"case_id":"MGL5-INF-0511","variant":"negative","fixture":{"seed":511,"timeout_seconds":3.0,"task_duration_seconds":3.5}},"d11-0511-negative")
+    _add("MGL5-INF-0511","boundary","d11_orchestration_probe",{"case_id":"MGL5-INF-0511","variant":"boundary","fixture":{"seed":511,"timeout_seconds":3.0,"task_duration_seconds":3.0}},"d11-0511-boundary")
     _add("MGL5-INF-0272", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0272","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0272-negative")
     _add("MGL5-INF-0272", "boundary", "d06_http_probe", {"case_id":"MGL5-INF-0272","variant":"boundary","fixture":{"timeout_seconds":2.0}}, "d06-http-0272-boundary")
     _add("MGL5-INF-0273", "negative", "d06_http_probe", {"case_id":"MGL5-INF-0273","variant":"negative","fixture":{"timeout_seconds":2.0}}, "d06-http-0273-negative")
@@ -1255,6 +1269,14 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "single-expanded-name-boundary":
         names = observed.get("expanded_names")
         return observed.get("same_expanded_name") is True and names == ["{urn:x}x"]
+    if expect.startswith("d11-"):
+        parts = expect.split("-")
+        if len(parts) != 3 or parts[1] not in {"0501","0504","0506","0507","0508","0511"} or parts[2] not in {"negative","boundary"} or not control_completed or not isinstance(observed,dict):
+            return False
+        from metagente_luna_s3.d11_orchestration_oracle import orchestration_oracle
+        case_id = f"MGL5-INF-{parts[1]}"
+        arguments = {"case_id":case_id,"variant":parts[2],"fixture":observed.get("fixture")}
+        return observed.get("case_id")==case_id and observed.get("variant")==parts[2] and orchestration_oracle(arguments,observed).get("ok") is True
     if expect.startswith("d09-"):
         parts = expect.split("-")
         if len(parts) != 3 or parts[1] not in {f"{number:04d}" for number in range(401, 451)} or parts[2] not in {"negative", "boundary"} or not control_completed or not isinstance(observed, dict):

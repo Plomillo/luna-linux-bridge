@@ -55,6 +55,8 @@ from metagente_luna_s3 import (
     d09_ml_oracle,
     d10_git_exec,
     d10_git_oracle,
+    d11_orchestration_exec,
+    d11_orchestration_oracle,
     d14_adaptive_exec,
     d14_adaptive_exec2,
     d14_adaptive_oracle,
@@ -1072,6 +1074,20 @@ for _number in _D16_V4_PENDING:
     REGISTRY[_capability_id] = _cap(_capability_id, _oracle_id, _schema)
     EXECUTORS[_capability_id] = getattr(d16_eval_exec, f"d16_{_number:04d}")
     ORACLES[_oracle_id] = getattr(d16_eval_oracle, f"d16_{_number:04d}_oracle")
+
+_D11_ORCHESTRATION_SCHEMA = {
+    "type":"object",
+    "required":["case_id","variant","fixture"],
+    "properties":{
+        "case_id":{"type":"string","enum":["MGL5-INF-0501","MGL5-INF-0504","MGL5-INF-0506","MGL5-INF-0507","MGL5-INF-0508","MGL5-INF-0511"]},
+        "variant":{"type":"string","enum":["normal","negative","boundary"]},
+        "fixture":{"type":"object","required":["seed"],"properties":{"seed":{"type":"integer"}},"additionalProperties":True},
+    },
+    "additionalProperties":False,
+}
+REGISTRY["d11_orchestration_probe"] = _cap("d11_orchestration_probe","d11_orchestration_probe_independent",_D11_ORCHESTRATION_SCHEMA)
+EXECUTORS["d11_orchestration_probe"] = d11_orchestration_exec.orchestration_probe
+ORACLES["d11_orchestration_probe_independent"] = d11_orchestration_oracle.orchestration_oracle
 
 # D14 adaptive-selector cases INF-0651–0670.
 _D14_SCHEMA = {"type": "object", "required": ["case_id", "variant", "fixture"], "properties": {"case_id": {"type": "string", "enum": [f"MGL5-INF-{n:04d}" for n in range(651, 671)]}, "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]}, "fixture": {"type": "object"}}, "additionalProperties": False}
