@@ -105,7 +105,7 @@ def _find_control_catalog_line(control_lines: list[str], case_id: str, kind: str
         )
     if capability_id and capability_id.startswith("d14_meta_"):
         dynamic_pattern = re.compile(
-            rf"_add\\(\\s*evidence_spec\\[['\\\"]case_id['\\\"]\\]\\s*,\\s*['\\\"]{re.escape(kind)}['\\\"]\\s*,"
+            rf"_add\(\s*evidence_spec\[['\"]case_id['\"]\]\s*,\s*['\"]{re.escape(kind)}['\"]\s*,"
         )
         return next(
             (number for number, line in enumerate(control_lines, start=1) if dynamic_pattern.search(line)),
