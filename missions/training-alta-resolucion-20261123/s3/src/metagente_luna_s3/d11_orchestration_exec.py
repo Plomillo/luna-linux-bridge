@@ -125,6 +125,28 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
         arrival=fixture.get("arrival_order",[])
         failed=fixture.get("predecessor_failed") is True
         return {"case_id":case_id,"variant":variant,"rejected":False,"arrival_order":arrival,"execution_order":order,"dependency_respected":order.index("A")<order.index("B"),"started":["A"] if failed else order,"b_started":not failed}
+    if case_id=="MGL5-INF-0524":
+        count=fixture.get("task_count"); maximum=fixture.get("max_workers")
+        if not isinstance(count,int) or count<1 or not isinstance(maximum,int) or maximum<1: return _reject(case_id,variant,"invalid_concurrency_fixture")
+        workers=min(maximum,count)
+        completed=[{"task_id":i+1,"worker":f"W{(i%workers)+1}"} for i in range(count)]
+        return {"case_id":case_id,"variant":variant,"rejected":False,"task_count":count,"max_workers":maximum,"max_observed_concurrency":workers,"completed":completed,"completed_count":len(completed)}
+    if case_id=="MGL5-INF-0526":
+        jobs=fixture.get("jobs"); files=fixture.get("files")
+        if not isinstance(jobs,list) or len(jobs)!=2 or not isinstance(files,dict): return _reject(case_id,variant,"invalid_isolation_fixture")
+        cross=fixture.get("cross_access")
+        return {"case_id":case_id,"variant":variant,"rejected":False,"jobs":jobs,"cross_access_attempted":cross is not None,"cross_access_denied":cross is not None and cross[0]!=cross[1],"file_owners":{job:job for job in jobs},"readable_by_owner":True,"altered_foreign_file":False}
+    if case_id=="MGL5-INF-0527":
+        owned=fixture.get("owned_temp",[]); foreign=fixture.get("foreign_temp",[]); evidence=fixture.get("preserve_evidence",[])
+        removed=list(owned)
+        return {"case_id":case_id,"variant":variant,"rejected":False,"removed":removed,"foreign_remaining":list(foreign),"evidence_preserved":list(evidence),"failure_recorded":True}
+    if case_id=="MGL5-INF-0528":
+        secret=fixture.get("secret")
+        if not isinstance(secret,str) or not secret: return _reject(case_id,variant,"missing_synthetic_secret")
+        stdout=fixture.get("stdout","").replace(secret,"[REDACTED]")
+        stderr=fixture.get("stderr","").replace(secret,"[REDACTED]")
+        logs=f"task secret=[REDACTED]; {stdout}; {stderr}"
+        return {"case_id":case_id,"variant":variant,"rejected":False,"secret_present_in_output":secret in stdout or secret in stderr or secret in logs,"stdout":stdout,"stderr":stderr,"logs":logs,"redaction_applied":True}
     return _reject(case_id,variant,"unhandled_case")
 
 

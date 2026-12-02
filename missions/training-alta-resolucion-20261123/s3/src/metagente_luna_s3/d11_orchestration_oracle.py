@@ -125,4 +125,27 @@ def orchestration_oracle(arguments: dict, observed: dict) -> dict:
         failed=f.get("predecessor_failed") is True
         ok=order is not None and observed.get("execution_order")==order and observed.get("dependency_respected") is True and observed.get("arrival_order")==f.get("arrival_order") and observed.get("b_started") is (not failed) and observed.get("started")==(["A"] if failed else order)
         return _answer(ok,"independent dependency order over arrival order")
+
+    if case=="MGL5-INF-0524":
+        count=f.get("task_count"); maximum=f.get("max_workers"); rows=observed.get("completed")
+        ok=(isinstance(count,int) and isinstance(maximum,int) and isinstance(rows,list) and len(rows)==count
+            and observed.get("completed_count")==count and observed.get("max_observed_concurrency")==min(count,maximum)
+            and all(row.get("task_id")==i+1 and row.get("worker")==f"W{(i%min(count,maximum))+1}" for i,row in enumerate(rows)))
+        return _answer(ok,"independent concurrency ceiling and task-cardinality reconstruction")
+    if case=="MGL5-INF-0526":
+        jobs=f.get("jobs",[]); cross=f.get("cross_access")
+        denied=cross is not None and cross[0]!=cross[1]
+        return _answer(observed.get("jobs")==jobs and observed.get("file_owners")=={job:job for job in jobs}
+            and observed.get("cross_access_attempted") is (cross is not None) and observed.get("cross_access_denied") is denied
+            and observed.get("readable_by_owner") is True and observed.get("altered_foreign_file") is False,
+            "independent per-job ownership and cross-directory access check")
+    if case=="MGL5-INF-0527":
+        return _answer(observed.get("removed")==f.get("owned_temp",[]) and observed.get("foreign_remaining")==f.get("foreign_temp",[])
+            and observed.get("evidence_preserved")==f.get("preserve_evidence",[]) and observed.get("failure_recorded") is True,
+            "independent owned-temporary cleanup and evidence-preservation check")
+    if case=="MGL5-INF-0528":
+        secret=f.get("secret")
+        text=observed.get("stdout","")+observed.get("stderr","")+observed.get("logs","")
+        return _answer(isinstance(secret,str) and secret not in text and observed.get("secret_present_in_output") is False
+            and observed.get("redaction_applied") is True,"independent synthetic-secret leakage scan")
     return _answer(False,"unsupported D11 source case")

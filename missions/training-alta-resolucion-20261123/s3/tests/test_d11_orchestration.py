@@ -62,3 +62,15 @@ def test_d11_cancellation_isolation_checkpoint_and_leases():
     ]:
         obs,verdict=_run(case,fixture)
         assert verdict["ok"], (case,obs,verdict)
+
+
+def test_d11_concurrency_isolation_cleanup_and_secret_redaction():
+    cases=[
+        ("MGL5-INF-0524",{"seed":524,"task_count":100,"max_workers":5}),
+        ("MGL5-INF-0526",{"seed":526,"jobs":["J1","J2"],"files":{"J1":"alpha","J2":"beta"}}),
+        ("MGL5-INF-0527",{"seed":527,"owned_temp":["tmp/J1/a","tmp/J1/b"],"foreign_temp":["tmp/J2/c"],"preserve_evidence":["evidence/J1.json"]}),
+        ("MGL5-INF-0528",{"seed":528,"secret":"C05_SYNTHETIC_SECRET_528","stdout":"operation complete","stderr":"diagnostic"}),
+    ]
+    for case,fixture in cases:
+        obs,verdict=_run(case,fixture)
+        assert verdict["ok"], (case,obs,verdict)
