@@ -331,6 +331,41 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             return observed.get("connected") is True and observed.get("connect_error") is None
         return observed.get("connected") is False and observed.get("connect_error") == "ECONNREFUSED" and observed.get("loopback_only") is True
 
+    if expect.startswith("d06-ip-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False:
+            return False
+        if number == "0251" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "octet_out_of_range" and observed.get("accepted") is False
+        if number == "0251" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("first") == "192.0.2.0" and observed.get("second") == "192.0.2.255" and observed.get("first_accepted") is True and observed.get("second_accepted") is True
+        if number == "0252" and kind == "negative":
+            return observed.get("rejected") is False and observed.get("same_binary") is False and observed.get("expanded") == "2001:db8::2"
+        if number == "0252" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("same_binary") is True and observed.get("case_folded") is True
+        if number == "0253" and kind == "negative":
+            return observed.get("rejected") is False and observed.get("accepted") is True and observed.get("address") == "2001:db8::1" and observed.get("unspecified") is False
+        if number == "0253" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("accepted") is True and observed.get("address") == "::" and observed.get("unspecified") is True
+        if number == "0254" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "prefix_out_of_range"
+        if number == "0254" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("network") == "192.0.2.130" and observed.get("broadcast") == "192.0.2.130" and observed.get("prefix_length") == 32
+        if number == "0255" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "prefix_out_of_range"
+        if number == "0255" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("prefix") == "2001:db8:abcd:12::5/128" and observed.get("prefix_length") == 128
+        if number == "0256" and kind == "negative":
+            return observed.get("rejected") is False and observed.get("mask") == "255.255.255.0" and observed.get("prefix_length") == 24
+        if number == "0256" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("mask") == "0.0.0.0" and observed.get("prefix_length") == 0
+        return False
+
     d08_expectations = {
             "d08-0351-negative",
             "d08-0351-boundary",

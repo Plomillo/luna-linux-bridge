@@ -33,6 +33,7 @@ from metagente_luna_s4.d04_runtime_batch import CASES as ELEVENTH
 from metagente_luna_s4.d05_batch import CASES as TWELFTH
 from metagente_luna_s4.d06_dns_batch import CASES as THIRTEENTH
 from metagente_luna_s4.d06_http_batch import CASES as FIFTEENTH
+from metagente_luna_s4.d06_ip_batch import CASES as D06_IP
 from metagente_luna_s4.d06_tcp_batch import CASES as SIXTEENTH
 from metagente_luna_s4.d06_tls_batch import CASES as D06_TLS
 from metagente_luna_s4.d07_database_batch import CASES as SEVENTEENTH
@@ -48,7 +49,7 @@ from metagente_luna_s4.d16_eval_batch import CASES as D16_CASES
 from metagente_luna_s4.d16_eval_continuation_batch import CASES as D16_CONTINUATION
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + D11_CASES + FIFTEENTH + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION + D14_CASES + D14_CASES2
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + D11_CASES + FIFTEENTH + D06_IP + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION + D14_CASES + D14_CASES2
 
 
 CONTROLS: dict[str, dict] = {}
@@ -732,6 +733,18 @@ def _build() -> None:
     _add("MGL5-INF-0320", "boundary", "d07_advanced_probe", {"case_id":"MGL5-INF-0320","variant":"boundary","fixture":{"seed":320}}, "d07-adv-0320-boundary")
     _add("MGL5-INF-0321", "negative", "d07_advanced_probe", {"case_id":"MGL5-INF-0321","variant":"negative","fixture":{"seed":321}}, "d07-adv-0321-negative")
     _add("MGL5-INF-0321", "boundary", "d07_advanced_probe", {"case_id":"MGL5-INF-0321","variant":"boundary","fixture":{"seed":321}}, "d07-adv-0321-boundary")
+    _add("MGL5-INF-0251", "negative", "d06_ip_probe", {"case_id":"MGL5-INF-0251","variant":"negative","fixture":{"seed":251,"address":"192.0.2.256"}}, "d06-ip-0251-negative")
+    _add("MGL5-INF-0251", "boundary", "d06_ip_probe", {"case_id":"MGL5-INF-0251","variant":"boundary","fixture":{"seed":251,"first":"192.0.2.0","second":"192.0.2.255"}}, "d06-ip-0251-boundary")
+    _add("MGL5-INF-0252", "negative", "d06_ip_probe", {"case_id":"MGL5-INF-0252","variant":"negative","fixture":{"seed":252,"compressed":"2001:db8::1","expanded":"2001:db8::2"}}, "d06-ip-0252-negative")
+    _add("MGL5-INF-0252", "boundary", "d06_ip_probe", {"case_id":"MGL5-INF-0252","variant":"boundary","fixture":{"seed":252,"compressed":"2001:DB8::1","expanded":"2001:0db8:0000:0000:0000:0000:0000:0001"}}, "d06-ip-0252-boundary")
+    _add("MGL5-INF-0253", "negative", "d06_ip_probe", {"case_id":"MGL5-INF-0253","variant":"negative","fixture":{"seed":253,"address":"2001:db8::1"}}, "d06-ip-0253-negative")
+    _add("MGL5-INF-0253", "boundary", "d06_ip_probe", {"case_id":"MGL5-INF-0253","variant":"boundary","fixture":{"seed":253,"address":"::"}}, "d06-ip-0253-boundary")
+    _add("MGL5-INF-0254", "negative", "d06_ip_probe", {"case_id":"MGL5-INF-0254","variant":"negative","fixture":{"seed":254,"cidr":"192.0.2.130/33"}}, "d06-ip-0254-negative")
+    _add("MGL5-INF-0254", "boundary", "d06_ip_probe", {"case_id":"MGL5-INF-0254","variant":"boundary","fixture":{"seed":254,"cidr":"192.0.2.130/32"}}, "d06-ip-0254-boundary")
+    _add("MGL5-INF-0255", "negative", "d06_ip_probe", {"case_id":"MGL5-INF-0255","variant":"negative","fixture":{"seed":255,"cidr":"2001:db8:abcd:12::5/129"}}, "d06-ip-0255-negative")
+    _add("MGL5-INF-0255", "boundary", "d06_ip_probe", {"case_id":"MGL5-INF-0255","variant":"boundary","fixture":{"seed":255,"cidr":"2001:db8:abcd:12::5/128"}}, "d06-ip-0255-boundary")
+    _add("MGL5-INF-0256", "negative", "d06_ip_probe", {"case_id":"MGL5-INF-0256","variant":"negative","fixture":{"seed":256,"mask":"255.255.255.0"}}, "d06-ip-0256-negative")
+    _add("MGL5-INF-0256", "boundary", "d06_ip_probe", {"case_id":"MGL5-INF-0256","variant":"boundary","fixture":{"seed":256,"mask":"0.0.0.0"}}, "d06-ip-0256-boundary")
     _add("MGL5-INF-0265", "negative", "d06_tcp_refused", {"case_id":"MGL5-INF-0265","variant":"negative","fixture":{"timeout_seconds":0.2}}, "d06-tcp-0265-negative")
     _add("MGL5-INF-0265", "boundary", "d06_tcp_refused", {"case_id":"MGL5-INF-0265","variant":"boundary","fixture":{"timeout_seconds":0.2}}, "d06-tcp-0265-boundary")
     _add("MGL5-INF-0257", "negative", "d06_dns_probe", {"case_id":"MGL5-INF-0257","variant":"negative","fixture":{"timeout_seconds":0.15}}, "d06-dns-0257-negative")
@@ -1455,6 +1468,41 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         from metagente_luna_s3.d06_tcp_oracle import tcp_refused_oracle
         arguments = {"case_id": "MGL5-INF-0265", "variant": variant, "fixture": {"timeout_seconds": 0.2}}
         return tcp_refused_oracle(arguments, observed).get("ok") is True
+
+    if expect.startswith("d06-ip-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or not control_completed or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False:
+            return False
+        if number == "0251" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "octet_out_of_range" and observed.get("accepted") is False
+        if number == "0251" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("first") == "192.0.2.0" and observed.get("second") == "192.0.2.255" and observed.get("first_accepted") is True and observed.get("second_accepted") is True
+        if number == "0252" and kind == "negative":
+            return observed.get("rejected") is False and observed.get("same_binary") is False and observed.get("expanded") == "2001:db8::2"
+        if number == "0252" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("same_binary") is True and observed.get("case_folded") is True
+        if number == "0253" and kind == "negative":
+            return observed.get("rejected") is False and observed.get("accepted") is True and observed.get("address") == "2001:db8::1" and observed.get("unspecified") is False
+        if number == "0253" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("accepted") is True and observed.get("address") == "::" and observed.get("unspecified") is True
+        if number == "0254" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "prefix_out_of_range"
+        if number == "0254" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("network") == "192.0.2.130" and observed.get("broadcast") == "192.0.2.130" and observed.get("prefix_length") == 32
+        if number == "0255" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "prefix_out_of_range"
+        if number == "0255" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("prefix") == "2001:db8:abcd:12::5/128" and observed.get("prefix_length") == 128
+        if number == "0256" and kind == "negative":
+            return observed.get("rejected") is False and observed.get("mask") == "255.255.255.0" and observed.get("prefix_length") == 24
+        if number == "0256" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("mask") == "0.0.0.0" and observed.get("prefix_length") == 0
+        return False
 
     if expect.startswith("d06-http-"):
         parts = expect.split("-")
