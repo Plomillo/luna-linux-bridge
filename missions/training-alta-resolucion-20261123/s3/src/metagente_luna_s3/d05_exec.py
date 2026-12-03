@@ -840,7 +840,7 @@ def _daily_calendar_occurrences(anchor: object, count: object) -> list[str] | No
     if count < 1 or count > 7 or not anchor.endswith("Z"):
         return None
     try:
-        parsed = datetime.fromisoformat(anchor[:-1] + "+00:00")
+        parsed = datetime.fromisoformat(anchor)
     except ValueError:
         return None
     if parsed.utcoffset() != timedelta(0) or (parsed.hour, parsed.minute, parsed.second, parsed.microsecond) != (0, 0, 0, 0):

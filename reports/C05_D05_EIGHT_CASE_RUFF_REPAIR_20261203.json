@@ -1,0 +1,55 @@
+{
+  "record_type": "C05_D05_EIGHT_CASE_RUFF_REPAIR",
+  "authored_at": "2026-12-03T09:20:00Z",
+  "parent_commit": "197a6048f988217dbc99c71ab9bfc3567f5b3e69",
+  "status": "RUFF_REPAIR_AWAITING_RESTRICTED_ACTIONS_RUN",
+  "c05_status": "NOT_PASSED",
+  "certification": "NOT_PASSED",
+  "failed_validation": {
+    "run_id": 47073519932,
+    "job_id": 144138696436,
+    "job_name": "unit-and-adversarial",
+    "head_sha": "197a6048f988217dbc99c71ab9bfc3567f5b3e69",
+    "conclusion": "failure",
+    "failed_step": "Ruff",
+    "pytest_ran": false,
+    "ruff_errors": [
+      "FURB162 src/metagente_luna_s3/d05_exec.py:843",
+      "I001 src/metagente_luna_s3/d05_oracle.py:2",
+      "FURB162 src/metagente_luna_s3/d05_oracle.py:17"
+    ]
+  },
+  "population_left_running": {
+    "run_id": 47073519921,
+    "head_sha": "197a6048f988217dbc99c71ab9bfc3567f5b3e69",
+    "status_at_repair": "in_progress",
+    "execute_step_started_at": "2026-12-03T09:12:15Z",
+    "cancelled": false
+  },
+  "repair": "Both calendar readers already reject anchors that do not end in Z. They now parse that anchor with datetime.fromisoformat. One extra blank line was removed from d05_oracle.py. The accepted daily occurrences are unchanged on Python 3.12.",
+  "cases_authored": [
+    "MGL5-INF-0210",
+    "MGL5-INF-0224",
+    "MGL5-INF-0225",
+    "MGL5-INF-0232",
+    "MGL5-INF-0240",
+    "MGL5-INF-0241",
+    "MGL5-INF-0242",
+    "MGL5-INF-0245"
+  ],
+  "case_left_not_run": "MGL5-INF-0239",
+  "authored_census": {
+    "ready_for_execution": 581,
+    "not_run": 419,
+    "meaning": "PLAN_COVERAGE_NOT_CERTIFICATION"
+  },
+  "unchanged": [
+    "reports/C05_D05_EIGHT_CASE_TRANCHE_20261203.json",
+    "reports/C05_D11_SEVEN_CASE_TRANCHE_20261203.json",
+    "reports/C05_D11_SEVEN_CASE_REPAIR_20261203.json",
+    "reports/C05_D11_SEVEN_CASE_RUFF_REPAIR_20261203.json",
+    "historical D11 validator_version 1.2.1 report",
+    "TEO rematerialization denial",
+    "VALIDATOR_VERSION 1.3.0"
+  ]
+}
