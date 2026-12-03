@@ -1,8 +1,235 @@
 """Independent D05 oracle for operating-system probe observations."""
 from __future__ import annotations
 
+import hashlib
 import platform
 from pathlib import Path
+
+
+
+def _daily_calendar_occurrences(anchor: object, count: object) -> list[str] | None:
+    from datetime import UTC, datetime, timedelta
+    if not isinstance(anchor, str) or not isinstance(count, int) or isinstance(count, bool):
+        return None
+    if count < 1 or count > 7 or not anchor.endswith("Z"):
+        return None
+    try:
+        parsed = datetime.fromisoformat(anchor[:-1] + "+00:00")
+    except ValueError:
+        return None
+    if parsed.utcoffset() != timedelta(0) or (parsed.hour, parsed.minute, parsed.second, parsed.microsecond) != (0, 0, 0, 0):
+        return None
+    cursor = parsed
+    found = []
+    for _ in range(count):
+        cursor = cursor + timedelta(days=1)
+        found.append(cursor.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    return found
+
+
+def _cgroup_memory_candidates() -> list[tuple[Path, Path, str]]:
+    candidates: list[tuple[Path, Path, str]] = []
+    root = Path("/sys/fs/cgroup")
+    try:
+        lines = Path("/proc/self/cgroup").read_text(encoding="ascii").splitlines()
+    except OSError:
+        lines = []
+    for line in lines:
+        parts = line.split(":", 2)
+        if len(parts) != 3:
+            continue
+        hierarchy, controllers, relative = parts
+        if not relative.startswith("/"):
+            continue
+        relative_path = Path(relative.lstrip("/"))
+        if hierarchy == "0":
+            current = root / relative_path
+            while True:
+                candidates.append((current / "memory.current", current / "memory.max", "cgroup-v2"))
+                if current == root:
+                    break
+                parent = current.parent
+                if parent == current:
+                    break
+                current = parent
+        if "memory" in controllers.split(","):
+            base = root / "memory" / relative_path
+            candidates.append((base / "memory.usage_in_bytes", base / "memory.limit_in_bytes", "cgroup-v1"))
+    candidates.append((root / "memory.current", root / "memory.max", "cgroup-v2"))
+    candidates.append((root / "memory" / "memory.usage_in_bytes", root / "memory" / "memory.limit_in_bytes", "cgroup-v1"))
+    return candidates
+
+
+def _read_cgroup_memory_limit() -> dict:
+    for current_path, limit_path, backend in _cgroup_memory_candidates():
+        try:
+            current_text = current_path.read_text(encoding="ascii").strip()
+            limit_text = limit_path.read_text(encoding="ascii").strip()
+        except OSError:
+            continue
+        if not current_text.isdigit() or (limit_text != "max" and not limit_text.isdigit()):
+            continue
+        return {
+            "source_readable": True,
+            "limit_recorded": True,
+            "consumption_recorded": True,
+            "limit_raw": limit_text,
+            "limit_unlimited": limit_text == "max",
+            "backend": backend,
+            "limit_path": str(limit_path),
+            "host_cgroup_mutated": False,
+        }
+    return {
+        "source_readable": False,
+        "limit_recorded": False,
+        "consumption_recorded": False,
+        "limit_raw": None,
+        "limit_unlimited": False,
+        "backend": None,
+        "limit_path": None,
+        "host_cgroup_mutated": False,
+    }
+
+
+def _d05_remainder_oracle(case_id: object, variant: object, arguments: dict, observed: dict) -> dict | None:
+    fixture = arguments.get("fixture") if isinstance(arguments.get("fixture"), dict) else {}
+    if case_id == "MGL5-INF-0210":
+        acl = fixture.get("acl")
+        allows = {}
+        if isinstance(acl, list):
+            for entry in acl:
+                if isinstance(entry, dict) and isinstance(entry.get("principal"), str):
+                    allows[entry["principal"]] = entry.get("allow")
+        ok = (
+            allows == {"reader": ["read"], "other": []}
+            and observed.get("rejected") is False
+            and observed.get("setfacl_invoked") is False
+            and observed.get("host_acl_mutated") is False
+            and observed.get("authorized_read") is True
+            and observed.get("unauthorized_denied") is True
+            and observed.get("decisions_match") is True
+            and observed.get("empty_file") is (variant == "boundary")
+            and observed.get("acl_backend") == "named-principal-fixture"
+        )
+        return {"ok": ok, "method": "named-principal ACL fixture with no host ACL mutation"}
+    if case_id == "MGL5-INF-0224":
+        limit = fixture.get("limit_seconds")
+        ok = (
+            limit == 1
+            and observed.get("rejected") is False
+            and observed.get("process_spawned") is True
+            and observed.get("quota_applied") is True
+            and observed.get("return_code") == 0
+            and observed.get("soft") == limit
+            and observed.get("hard") == limit
+            and observed.get("exceeded") is False
+            and observed.get("usage_recorded") is True
+            and observed.get("immediate_exit") is (variant == "boundary")
+            and observed.get("cgroup_mutated") is False
+            and observed.get("quota_backend") == "RLIMIT_CPU"
+        )
+        return {"ok": ok, "method": "child RLIMIT_CPU readback without a cgroup write"}
+    if case_id == "MGL5-INF-0225":
+        fresh = _read_cgroup_memory_limit()
+        ok = (
+            fresh.get("source_readable") is True
+            and fresh.get("limit_recorded") is True
+            and fresh.get("consumption_recorded") is True
+            and fresh.get("limit_raw") == observed.get("limit_raw")
+            and fresh.get("backend") == observed.get("backend")
+            and fresh.get("limit_path") == observed.get("limit_path")
+            and isinstance(fresh.get("limit_raw"), str)
+            and observed.get("rejected") is False
+            and observed.get("host_cgroup_mutated") is False
+            and observed.get("boundary_marker") is (variant == "boundary")
+            and observed.get("memory_backend") == "cgroup-read-only"
+        )
+        return {"ok": ok, "method": "independent read-only cgroup memory limit and consumption record"}
+    if case_id == "MGL5-INF-0232":
+        found = _daily_calendar_occurrences(fixture.get("anchor"), fixture.get("count"))
+        ok = (
+            found is not None
+            and observed.get("rejected") is False
+            and observed.get("systemd_mutated") is False
+            and observed.get("occurrences") == found
+            and observed.get("occurrence_count") == len(found)
+            and observed.get("calendar_backend") == "typed-daily-calendar"
+        )
+        return {"ok": ok, "method": "independent daily calendar occurrence calculation"}
+    if case_id == "MGL5-INF-0240":
+        layer_hex = fixture.get("layer_hex")
+        payload = None
+        if isinstance(layer_hex, str):
+            try:
+                payload = bytes.fromhex(layer_hex)
+            except ValueError:
+                payload = None
+        digest = hashlib.sha256(payload).hexdigest() if isinstance(payload, bytes) else None
+        tag = fixture.get("tag")
+        ok = (
+            digest is not None
+            and isinstance(tag, str)
+            and tag not in {digest, "sha256:" + digest}
+            and observed.get("digest") == digest
+            and observed.get("tag") == tag
+            and observed.get("readback_matches") is True
+            and observed.get("registry_contacted") is False
+            and observed.get("network_used") is False
+            and observed.get("tag_is_mutable") is True
+            and observed.get("tag_distinct_from_digest") is True
+            and observed.get("layer_empty") is (payload == b"")
+            and observed.get("rejected") is False
+            and observed.get("image_backend") == "fixture-layer-bytes"
+        )
+        return {"ok": ok, "method": "independent SHA-256 of fixture layer bytes; tag is not the digest"}
+    if case_id == "MGL5-INF-0241":
+        payload = fixture.get("payload")
+        digest = hashlib.sha256(payload.encode("utf-8")).hexdigest() if isinstance(payload, str) else None
+        ok = (
+            digest is not None
+            and observed.get("content_sha256") == digest
+            and observed.get("volume_survived") is True
+            and observed.get("ephemeral_present") is False
+            and observed.get("ephemeral_presented_as_persistent") is False
+            and observed.get("container_runtime_used") is False
+            and observed.get("payload_empty") is (payload == "")
+            and observed.get("rejected") is False
+            and observed.get("volume_backend") == "directory-volume"
+        )
+        return {"ok": ok, "method": "directory volume survives restart; ephemeral data is absent"}
+    if case_id == "MGL5-INF-0242":
+        lower = fixture.get("lower")
+        upper = fixture.get("upper")
+        ok = (
+            isinstance(lower, str)
+            and isinstance(upper, str)
+            and lower != ""
+            and lower != upper
+            and observed.get("lower_unchanged") is True
+            and observed.get("upper_content") == upper
+            and observed.get("layers_distinct") is True
+            and observed.get("upper_empty") is (upper == "")
+            and observed.get("kernel_overlay_mounted") is False
+            and observed.get("rejected") is False
+            and observed.get("overlay_backend") == "userspace-copy-up"
+        )
+        return {"ok": ok, "method": "userspace copy-up keeps lower content distinct from the upper write"}
+    if case_id == "MGL5-INF-0245":
+        payload = fixture.get("payload")
+        digest = hashlib.sha256(payload.encode("utf-8")).hexdigest() if isinstance(payload, str) else None
+        ok = (
+            digest is not None
+            and observed.get("snapshot_id") == digest
+            and observed.get("snapshot_created") is True
+            and observed.get("snapshot_matches_payload") is True
+            and observed.get("source_diverged") is True
+            and observed.get("lvm_used") is False
+            and observed.get("payload_empty") is (payload == "")
+            and observed.get("rejected") is False
+            and observed.get("snapshot_backend") == "directory-snapshot"
+        )
+        return {"ok": ok, "method": "directory snapshot identifier is the payload SHA-256 and ignores later source mutation"}
+    return None
 
 
 def os_probe_oracle(arguments: dict, observed: dict) -> dict:
@@ -510,4 +737,7 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
         if variant == "boundary":
             ok = ok and observed.get("components") == ["service"]
         return {"ok": ok, "method": "independent issue count and non-destructive diagnostic ordering"}
+    remainder = _d05_remainder_oracle(case_id, variant, arguments, observed)
+    if remainder is not None:
+        return remainder
     return {"ok": False, "method": "case is not implemented by D05 oracle"}

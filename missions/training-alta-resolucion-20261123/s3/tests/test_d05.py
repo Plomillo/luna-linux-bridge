@@ -7,7 +7,7 @@ from metagente_luna_s4.runner import execute
 
 
 def test_d05_operating_system_cases_have_three_identical_normal_runs_and_independent_oracles():
-    assert len(CASES) == 37
+    assert len(CASES) == 45
     for spec in CASES:
         case_id = spec["case_id"]
         if case_id == "MGL5-INF-0218":
@@ -219,3 +219,11 @@ def test_mount_namespace_probe_compares_host_and_worker_namespace_identities():
                      "fixture": {"seed": 220, "host_namespace_override": current}}
     boundary = os_probe(**boundary_args)
     assert os_probe_oracle(boundary_args, boundary)["ok"] is True
+
+
+def test_d05_eight_remainder_cases_are_present_and_0239_stays_unauthored():
+    ids = {item["case_id"] for item in CASES}
+    assert len(CASES) == 45
+    for number in (210, 224, 225, 232, 240, 241, 242, 245):
+        assert f"MGL5-INF-{number:04d}" in ids
+    assert "MGL5-INF-0239" not in ids
