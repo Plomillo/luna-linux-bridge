@@ -28,8 +28,97 @@ def _topological(nodes: list[str], edges: list[list[str]]) -> list[str] | None:
     return order if len(order)==len(nodes) else None
 
 
+
+def _parameter_outputs(arguments, invalid):
+    if (not isinstance(arguments, list) or len(arguments) != 3
+            or any(not isinstance(item, str) or item == "" for item in arguments)
+            or len(set(arguments)) != 3 or not isinstance(invalid, str)):
+        return None
+    invalid_rejected = invalid == "" or any(ch.isspace() for ch in invalid) or not invalid.isalnum()
+    return [f"{item}:ok" for item in arguments], invalid_rejected
+
+
+def _parallel_record(tasks, limit):
+    if (not isinstance(tasks, list) or not tasks
+            or any(not isinstance(task, str) or task == "" for task in tasks)
+            or isinstance(limit, bool) or not isinstance(limit, int) or limit < 1):
+        return "invalid"
+    if len(tasks) != len(set(tasks)):
+        return "duplicate"
+    observed = min(len(tasks), limit)
+    return {"recorded": list(tasks), "max_observed_concurrency": observed, "within_limit": True,
+            "individually_recorded": True, "concurrent": observed > 1}
+
+
+def _backoff_delays(base, factor, attempts, maximum):
+    values = (base, factor, attempts, maximum)
+    if any(isinstance(value, bool) or not isinstance(value, int) for value in values):
+        return None
+    if base <= 0 or factor <= 0 or attempts < 1 or maximum <= 0:
+        return None
+    raw = [base * (factor ** index) for index in range(attempts)]
+    capped = [min(value, maximum) for value in raw]
+    return capped, any(left != right for left, right in zip(capped, raw))
+
+
+def _daily_utc_occurrences(anchor, count):
+    from datetime import datetime, timedelta, timezone
+    if not isinstance(anchor, str) or isinstance(count, bool) or not isinstance(count, int) or count < 1:
+        return None
+    try:
+        instant = datetime.strptime(anchor, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+    first = instant.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+    return [(first + timedelta(days=offset)).strftime("%Y-%m-%dT%H:%M:%SZ") for offset in range(count)]
+
+
+def _dst_decision(transition, requested_minute, policy, occurrence):
+    if policy not in {"explicit-reject", "explicit-fold"}:
+        return "reject", "undeclared_dst_policy"
+    if isinstance(requested_minute, bool) or not isinstance(requested_minute, int):
+        return "reject", "invalid_dst_fixture"
+    if transition == "gap" and 120 <= requested_minute < 180 and policy == "explicit-reject":
+        return "ok", {"hour_status": "NONEXISTENT", "policy_explicit": True, "scheduled": False, "policy": policy}
+    if (transition == "fold" and 60 <= requested_minute < 120 and policy == "explicit-fold"
+            and occurrence in {"first", "second"}):
+        return "ok", {"hour_status": "DUPLICATED", "policy_explicit": True, "scheduled": True,
+                      "occurrence": occurrence, "policy": policy}
+    return "reject", "invalid_dst_fixture"
+
+
+def _reentry_decision(policy, active):
+    if policy not in {"allow", "queue", "reject"} or not isinstance(active, bool):
+        return None
+    if active and policy == "reject":
+        return "REJECTED", False, 0
+    if active and policy == "queue":
+        return "QUEUED", False, 1
+    if active and policy == "allow":
+        return "ALLOWED", True, 0
+    return "ALLOWED", True, 0
+
+
+def _budget_partition(limit_ram, limit_cpu, tasks):
+    if (isinstance(limit_ram, bool) or isinstance(limit_cpu, bool)
+            or not isinstance(limit_ram, int) or not isinstance(limit_cpu, int)
+            or limit_ram <= 0 or limit_cpu <= 0 or not isinstance(tasks, list) or not tasks):
+        return None
+    admitted, blocked = [], []
+    for task in tasks:
+        if not isinstance(task, dict):
+            return None
+        ram, cpu, task_id = task.get("ram_mb"), task.get("cpu"), task.get("id")
+        if (isinstance(ram, bool) or isinstance(cpu, bool) or not isinstance(ram, int)
+                or not isinstance(cpu, int) or ram < 0 or cpu < 0
+                or not isinstance(task_id, str) or task_id == ""):
+            return None
+        (admitted if ram <= limit_ram and cpu <= limit_cpu else blocked).append(task_id)
+    return admitted, blocked
+
+
 def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
-    supported={"MGL5-INF-0501","MGL5-INF-0504","MGL5-INF-0506","MGL5-INF-0507","MGL5-INF-0508","MGL5-INF-0509","MGL5-INF-0511","MGL5-INF-0529","MGL5-INF-0512","MGL5-INF-0513","MGL5-INF-0514","MGL5-INF-0515","MGL5-INF-0516","MGL5-INF-0517","MGL5-INF-0518","MGL5-INF-0519","MGL5-INF-0520","MGL5-INF-0524","MGL5-INF-0526","MGL5-INF-0527","MGL5-INF-0528","MGL5-INF-0530","MGL5-INF-0531","MGL5-INF-0532","MGL5-INF-0533","MGL5-INF-0534","MGL5-INF-0535","MGL5-INF-0536","MGL5-INF-0537","MGL5-INF-0538","MGL5-INF-0539","MGL5-INF-0540","MGL5-INF-0541","MGL5-INF-0542","MGL5-INF-0543","MGL5-INF-0544","MGL5-INF-0545","MGL5-INF-0546","MGL5-INF-0547","MGL5-INF-0548","MGL5-INF-0549","MGL5-INF-0550"}
+    supported={"MGL5-INF-0501","MGL5-INF-0504","MGL5-INF-0506","MGL5-INF-0507","MGL5-INF-0508","MGL5-INF-0509","MGL5-INF-0511","MGL5-INF-0529","MGL5-INF-0512","MGL5-INF-0513","MGL5-INF-0514","MGL5-INF-0515","MGL5-INF-0516","MGL5-INF-0517","MGL5-INF-0518","MGL5-INF-0519","MGL5-INF-0520","MGL5-INF-0524","MGL5-INF-0526","MGL5-INF-0527","MGL5-INF-0528","MGL5-INF-0530","MGL5-INF-0531","MGL5-INF-0532","MGL5-INF-0533","MGL5-INF-0534","MGL5-INF-0535","MGL5-INF-0536","MGL5-INF-0537","MGL5-INF-0538","MGL5-INF-0539","MGL5-INF-0540","MGL5-INF-0541","MGL5-INF-0542","MGL5-INF-0543","MGL5-INF-0544","MGL5-INF-0545","MGL5-INF-0546","MGL5-INF-0547","MGL5-INF-0548","MGL5-INF-0549","MGL5-INF-0550","MGL5-INF-0502","MGL5-INF-0505","MGL5-INF-0510","MGL5-INF-0521","MGL5-INF-0522","MGL5-INF-0523","MGL5-INF-0525"}
     if case_id not in supported or variant not in {"normal","negative","boundary"}:
         return _reject(case_id,variant,"unsupported_case_or_variant")
     if not isinstance(fixture,dict) or fixture.get("seed")!=int(case_id[-4:]):
@@ -240,6 +329,50 @@ def orchestration_probe(case_id: str, variant: str, fixture: dict) -> dict:
     if case_id=="MGL5-INF-0529":
         versions=fixture.get("secret_versions",[]); current=fixture.get("current_version"); revoked=fixture.get("revoked_versions",[])
         return {"case_id":case_id,"variant":variant,"rejected":False,"used_version":current,"available_versions":versions,"revoked_versions":revoked,"previous_version_rejected":bool(versions and versions[0] in revoked),"current_version_accepted":current in versions and current not in revoked}
+
+    if case_id=="MGL5-INF-0502":
+        parsed=_parameter_outputs(fixture.get("arguments"), fixture.get("invalid_argument"))
+        if parsed is None:
+            return _reject(case_id,variant,"invalid_parameters")
+        outputs, invalid_rejected=parsed
+        return {"case_id":case_id,"variant":variant,"rejected":False,"validated":True,"outputs":outputs,"output_count":len(outputs),"differentiated":len(set(outputs))==3,"invalid_argument":fixture.get("invalid_argument"),"invalid_rejected":invalid_rejected}
+    if case_id=="MGL5-INF-0505":
+        parsed=_parallel_record(fixture.get("tasks"), fixture.get("max_concurrency"))
+        if parsed=="invalid":
+            return _reject(case_id,variant,"invalid_parallel_fixture")
+        if parsed=="duplicate":
+            return _reject(case_id,variant,"duplicate_task_id")
+        return {"case_id":case_id,"variant":variant,"rejected":False,**parsed}
+    if case_id=="MGL5-INF-0510":
+        parsed=_backoff_delays(fixture.get("base_seconds"), fixture.get("factor"), fixture.get("attempts"), fixture.get("max_delay_seconds"))
+        if parsed is None:
+            return _reject(case_id,variant,"invalid_backoff")
+        delays, cap_applied=parsed
+        return {"case_id":case_id,"variant":variant,"rejected":False,"delays":delays,"attempt_count":len(delays),"cap_applied":cap_applied,"base_seconds":fixture.get("base_seconds"),"factor":fixture.get("factor"),"max_delay_seconds":fixture.get("max_delay_seconds")}
+    if case_id=="MGL5-INF-0521":
+        if fixture.get("cron")!="0 0 * * *" or fixture.get("timezone")!="UTC":
+            return _reject(case_id,variant,"invalid_cron")
+        occurrences=_daily_utc_occurrences(fixture.get("anchor"), fixture.get("count"))
+        if occurrences is None:
+            return _reject(case_id,variant,"invalid_cron")
+        return {"case_id":case_id,"variant":variant,"rejected":False,"cron":"0 0 * * *","timezone":"UTC","occurrences":occurrences,"occurrence_count":len(occurrences)}
+    if case_id=="MGL5-INF-0522":
+        status, payload=_dst_decision(fixture.get("transition"), fixture.get("requested_minute"), fixture.get("policy"), fixture.get("occurrence"))
+        if status=="reject":
+            return _reject(case_id,variant,payload)
+        return {"case_id":case_id,"variant":variant,"rejected":False,**payload}
+    if case_id=="MGL5-INF-0523":
+        parsed=_reentry_decision(fixture.get("policy"), fixture.get("active"))
+        if parsed is None:
+            return _reject(case_id,variant,"undeclared_concurrency_policy")
+        decision, second_started, queue_depth=parsed
+        return {"case_id":case_id,"variant":variant,"rejected":False,"policy":fixture.get("policy"),"decision":decision,"second_started":second_started,"queue_depth":queue_depth,"policy_applied":True}
+    if case_id=="MGL5-INF-0525":
+        parsed=_budget_partition(fixture.get("limit_ram_mb"), fixture.get("limit_cpu"), fixture.get("tasks"))
+        if parsed is None:
+            return _reject(case_id,variant,"invalid_budget")
+        admitted, blocked=parsed
+        return {"case_id":case_id,"variant":variant,"rejected":False,"limit_ram_mb":fixture.get("limit_ram_mb"),"limit_cpu":fixture.get("limit_cpu"),"admitted":admitted,"blocked":blocked,"recorded":admitted+blocked,"excess_recorded":bool(blocked)}
     return _reject(case_id,variant,"unhandled_case")
 
 

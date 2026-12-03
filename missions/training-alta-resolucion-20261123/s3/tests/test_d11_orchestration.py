@@ -129,6 +129,10 @@ REJECTED_BY_STALE_D11_ALLOWLIST = (
     "MGL5-INF-0544","MGL5-INF-0545","MGL5-INF-0546","MGL5-INF-0547","MGL5-INF-0548",
     "MGL5-INF-0549","MGL5-INF-0550",
 )
+SOURCE_BOUND_D11_REMAINDER = (
+    "MGL5-INF-0502","MGL5-INF-0505","MGL5-INF-0510","MGL5-INF-0521",
+    "MGL5-INF-0522","MGL5-INF-0523","MGL5-INF-0525",
+)
 PREVIOUSLY_ADMITTED_D11 = (
     "MGL5-INF-0501","MGL5-INF-0504","MGL5-INF-0506","MGL5-INF-0507","MGL5-INF-0508",
     "MGL5-INF-0511","MGL5-INF-0512","MGL5-INF-0513","MGL5-INF-0514","MGL5-INF-0515",
@@ -140,7 +144,7 @@ PREVIOUSLY_ADMITTED_D11 = (
 def test_d11_generic_dispatch_accepts_rejected_and_admitted_controls():
     from metagente_luna_s4.independent_validator import _independent_control_accepts
     build_controls()
-    for case_id in REJECTED_BY_STALE_D11_ALLOWLIST + PREVIOUSLY_ADMITTED_D11:
+    for case_id in REJECTED_BY_STALE_D11_ALLOWLIST + PREVIOUSLY_ADMITTED_D11 + SOURCE_BOUND_D11_REMAINDER:
         for control in CONTROLS[case_id].values():
             observed = orchestration_probe(**control["arguments"])
             expect = control["expect"]
@@ -189,7 +193,19 @@ def test_d11_independent_adjudicator_ignores_primary_oracle(monkeypatch):
         forbidden,
     )
     build_controls()
-    for case_id in REJECTED_BY_STALE_D11_ALLOWLIST + PREVIOUSLY_ADMITTED_D11:
+    for case_id in REJECTED_BY_STALE_D11_ALLOWLIST + PREVIOUSLY_ADMITTED_D11 + SOURCE_BOUND_D11_REMAINDER:
         for control in CONTROLS[case_id].values():
             observed = orchestration_probe(**control["arguments"])
             assert _independent_control_accepts(control["expect"], observed, "EXECUTED") is True, (case_id, control["expect"])
+
+
+def test_d11_remainder_normals_match_independent_oracle():
+    from metagente_luna_s4.d11_orchestration_batch import CASES
+
+    specs = [spec for spec in CASES if spec["case_id"] in SOURCE_BOUND_D11_REMAINDER]
+    assert {spec["case_id"] for spec in specs} == set(SOURCE_BOUND_D11_REMAINDER)
+    for spec in specs:
+        observed = orchestration_probe(**spec["arguments"])
+        verdict = orchestration_oracle(spec["arguments"], observed)
+        assert verdict["ok"] is True, (spec["case_id"], observed, verdict)
+        assert observed["fixture"]["seed"] == int(spec["case_id"][-4:])

@@ -1,0 +1,50 @@
+{
+  "branch": "work/c05-v4-d15-control-repair-20261202",
+  "c05_status": "NOT_PASSED",
+  "capability_id": "d11_orchestration_probe",
+  "case_ids": [
+    "MGL5-INF-0502",
+    "MGL5-INF-0505",
+    "MGL5-INF-0510",
+    "MGL5-INF-0521",
+    "MGL5-INF-0522",
+    "MGL5-INF-0523",
+    "MGL5-INF-0525"
+  ],
+  "certification": "NOT_PASSED",
+  "expected_plan_census_after_authoring": {
+    "not_run": 427,
+    "ready_for_execution": 573
+  },
+  "operations_per_case": [
+    "NORMAL",
+    "NORMAL",
+    "NORMAL",
+    "NEGATIVE",
+    "BOUNDARY"
+  ],
+  "parent_commit": "8890d738544a63e1c9da26584c66348e32e39087",
+  "prior_reconciliation": {
+    "execution_commit": "8890d738544a63e1c9da26584c66348e32e39087",
+    "not_run_count": 434,
+    "pass_count": 566,
+    "plan_coverage_521_ready_479_pending_commit": "6b6e5f6e",
+    "population_artifact_id": 15572170580,
+    "population_artifact_sha256": "bc56c182e79e8ad0d1cdef8b1699f63c53b349624e4d196795e3dec579a3d2bf",
+    "relation": "521 plus 45 plans authored after that coverage snapshot equal the 566 executions at the parent SHA. 479 minus 45 equals the 434 NOT_RUN cases. This tranche authors 7 of those 434.",
+    "restricted_run_id": 46809874457,
+    "validation_run_id": 46809874456
+  },
+  "record_type": "C05_TRANCHE_CHECKPOINT",
+  "status": "AUTHORED_AWAITING_RESTRICTED_ACTIONS_RUN",
+  "teo": "UNTOUCHED",
+  "tranche_id": "C05-D11-SEVEN-20261203",
+  "v4_candidate_index": "UNCHANGED_634",
+  "validator_provenance": {
+    "code_VALIDATOR_VERSION_at_parent_and_this_commit": "1.3.0",
+    "historical_report": "missions/training-alta-resolucion-20261123/s3/reports/C05_D11_INDEPENDENT_DISPATCH_REPAIR_20261202.json",
+    "historical_report_preserved": true,
+    "historical_validator_version": "1.2.1",
+    "source": "missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s4/independent_validator.py"
+  }
+}

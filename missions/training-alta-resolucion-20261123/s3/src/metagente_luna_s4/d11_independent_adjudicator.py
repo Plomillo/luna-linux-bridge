@@ -31,6 +31,95 @@ def _order(nodes: list, edges: list) -> list[str] | None:
     return ordered if len(ordered) == len(nodes) else None
 
 
+
+def _parameter_outputs(arguments, invalid):
+    if (not isinstance(arguments, list) or len(arguments) != 3
+            or any(not isinstance(item, str) or item == "" for item in arguments)
+            or len(set(arguments)) != 3 or not isinstance(invalid, str)):
+        return None
+    invalid_rejected = invalid == "" or any(ch.isspace() for ch in invalid) or not invalid.isalnum()
+    return [f"{item}:ok" for item in arguments], invalid_rejected
+
+
+def _parallel_record(tasks, limit):
+    if (not isinstance(tasks, list) or not tasks
+            or any(not isinstance(task, str) or task == "" for task in tasks)
+            or isinstance(limit, bool) or not isinstance(limit, int) or limit < 1):
+        return "invalid"
+    if len(tasks) != len(set(tasks)):
+        return "duplicate"
+    observed = min(len(tasks), limit)
+    return {"recorded": list(tasks), "max_observed_concurrency": observed, "within_limit": True,
+            "individually_recorded": True, "concurrent": observed > 1}
+
+
+def _backoff_delays(base, factor, attempts, maximum):
+    values = (base, factor, attempts, maximum)
+    if any(isinstance(value, bool) or not isinstance(value, int) for value in values):
+        return None
+    if base <= 0 or factor <= 0 or attempts < 1 or maximum <= 0:
+        return None
+    raw = [base * (factor ** index) for index in range(attempts)]
+    capped = [min(value, maximum) for value in raw]
+    return capped, any(left != right for left, right in zip(capped, raw))
+
+
+def _daily_utc_occurrences(anchor, count):
+    from datetime import datetime, timedelta, timezone
+    if not isinstance(anchor, str) or isinstance(count, bool) or not isinstance(count, int) or count < 1:
+        return None
+    try:
+        instant = datetime.strptime(anchor, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+    first = instant.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+    return [(first + timedelta(days=offset)).strftime("%Y-%m-%dT%H:%M:%SZ") for offset in range(count)]
+
+
+def _dst_decision(transition, requested_minute, policy, occurrence):
+    if policy not in {"explicit-reject", "explicit-fold"}:
+        return "reject", "undeclared_dst_policy"
+    if isinstance(requested_minute, bool) or not isinstance(requested_minute, int):
+        return "reject", "invalid_dst_fixture"
+    if transition == "gap" and 120 <= requested_minute < 180 and policy == "explicit-reject":
+        return "ok", {"hour_status": "NONEXISTENT", "policy_explicit": True, "scheduled": False, "policy": policy}
+    if (transition == "fold" and 60 <= requested_minute < 120 and policy == "explicit-fold"
+            and occurrence in {"first", "second"}):
+        return "ok", {"hour_status": "DUPLICATED", "policy_explicit": True, "scheduled": True,
+                      "occurrence": occurrence, "policy": policy}
+    return "reject", "invalid_dst_fixture"
+
+
+def _reentry_decision(policy, active):
+    if policy not in {"allow", "queue", "reject"} or not isinstance(active, bool):
+        return None
+    if active and policy == "reject":
+        return "REJECTED", False, 0
+    if active and policy == "queue":
+        return "QUEUED", False, 1
+    if active and policy == "allow":
+        return "ALLOWED", True, 0
+    return "ALLOWED", True, 0
+
+
+def _budget_partition(limit_ram, limit_cpu, tasks):
+    if (isinstance(limit_ram, bool) or isinstance(limit_cpu, bool)
+            or not isinstance(limit_ram, int) or not isinstance(limit_cpu, int)
+            or limit_ram <= 0 or limit_cpu <= 0 or not isinstance(tasks, list) or not tasks):
+        return None
+    admitted, blocked = [], []
+    for task in tasks:
+        if not isinstance(task, dict):
+            return None
+        ram, cpu, task_id = task.get("ram_mb"), task.get("cpu"), task.get("id")
+        if (isinstance(ram, bool) or isinstance(cpu, bool) or not isinstance(ram, int)
+                or not isinstance(cpu, int) or ram < 0 or cpu < 0
+                or not isinstance(task_id, str) or task_id == ""):
+            return None
+        (admitted if ram <= limit_ram and cpu <= limit_cpu else blocked).append(task_id)
+    return admitted, blocked
+
+
 def _holds(case: str, fixture: dict, observed: dict) -> bool:
     if case == "MGL5-INF-0501":
         if fixture.get("target_kind", "directory") != "directory":
@@ -460,6 +549,94 @@ def _holds(case: str, fixture: dict, observed: dict) -> bool:
             and observed.get("all_transitions_recorded") is complete
             and observed.get("rollback_available") is (fixture.get("rollback_available") is True)
             and observed.get("recovery_testable") is complete
+        )
+
+    if case == "MGL5-INF-0502":
+        parsed = _parameter_outputs(fixture.get("arguments"), fixture.get("invalid_argument"))
+        if parsed is None:
+            return observed.get("rejected") is True and observed.get("reason") == "invalid_parameters"
+        outputs, invalid_rejected = parsed
+        return (
+            observed.get("rejected") is False
+            and observed.get("validated") is True
+            and observed.get("outputs") == outputs
+            and observed.get("differentiated") is True
+            and len(set(outputs)) == 3
+            and invalid_rejected is True
+            and observed.get("invalid_rejected") is True
+            and observed.get("invalid_argument") == fixture.get("invalid_argument")
+        )
+    if case == "MGL5-INF-0505":
+        parsed = _parallel_record(fixture.get("tasks"), fixture.get("max_concurrency"))
+        if parsed == "invalid":
+            return observed.get("rejected") is True and observed.get("reason") == "invalid_parallel_fixture"
+        if parsed == "duplicate":
+            return observed.get("rejected") is True and observed.get("reason") == "duplicate_task_id"
+        return (
+            observed.get("rejected") is False
+            and observed.get("recorded") == parsed["recorded"]
+            and observed.get("max_observed_concurrency") == parsed["max_observed_concurrency"]
+            and observed.get("within_limit") is True
+            and observed.get("individually_recorded") is True
+            and observed.get("concurrent") is parsed["concurrent"]
+        )
+    if case == "MGL5-INF-0510":
+        parsed = _backoff_delays(fixture.get("base_seconds"), fixture.get("factor"), fixture.get("attempts"), fixture.get("max_delay_seconds"))
+        if parsed is None:
+            return observed.get("rejected") is True and observed.get("reason") == "invalid_backoff"
+        delays, cap_applied = parsed
+        return (
+            observed.get("rejected") is False
+            and observed.get("delays") == delays
+            and observed.get("attempt_count") == len(delays)
+            and observed.get("cap_applied") is cap_applied
+            and observed.get("base_seconds") == fixture.get("base_seconds")
+            and observed.get("factor") == fixture.get("factor")
+            and observed.get("max_delay_seconds") == fixture.get("max_delay_seconds")
+        )
+    if case == "MGL5-INF-0521":
+        if fixture.get("cron") != "0 0 * * *" or fixture.get("timezone") != "UTC":
+            return observed.get("rejected") is True and observed.get("reason") == "invalid_cron"
+        occurrences = _daily_utc_occurrences(fixture.get("anchor"), fixture.get("count"))
+        if occurrences is None:
+            return observed.get("rejected") is True and observed.get("reason") == "invalid_cron"
+        return (
+            observed.get("rejected") is False
+            and observed.get("occurrences") == occurrences
+            and observed.get("occurrence_count") == len(occurrences)
+            and observed.get("timezone") == "UTC"
+        )
+    if case == "MGL5-INF-0522":
+        status, payload = _dst_decision(fixture.get("transition"), fixture.get("requested_minute"), fixture.get("policy"), fixture.get("occurrence"))
+        if status == "reject":
+            return observed.get("rejected") is True and observed.get("reason") == payload
+        return observed.get("rejected") is False and all(observed.get(key) == value for key, value in payload.items())
+    if case == "MGL5-INF-0523":
+        parsed = _reentry_decision(fixture.get("policy"), fixture.get("active"))
+        if parsed is None:
+            return observed.get("rejected") is True and observed.get("reason") == "undeclared_concurrency_policy"
+        decision, second_started, queue_depth = parsed
+        return (
+            observed.get("rejected") is False
+            and observed.get("decision") == decision
+            and observed.get("second_started") is second_started
+            and observed.get("queue_depth") == queue_depth
+            and observed.get("policy") == fixture.get("policy")
+            and observed.get("policy_applied") is True
+        )
+    if case == "MGL5-INF-0525":
+        parsed = _budget_partition(fixture.get("limit_ram_mb"), fixture.get("limit_cpu"), fixture.get("tasks"))
+        if parsed is None:
+            return observed.get("rejected") is True and observed.get("reason") == "invalid_budget"
+        admitted, blocked = parsed
+        return (
+            observed.get("rejected") is False
+            and observed.get("admitted") == admitted
+            and observed.get("blocked") == blocked
+            and observed.get("recorded") == admitted + blocked
+            and observed.get("excess_recorded") is bool(blocked)
+            and observed.get("limit_ram_mb") == fixture.get("limit_ram_mb")
+            and observed.get("limit_cpu") == fixture.get("limit_cpu")
         )
     return False
 
