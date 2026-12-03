@@ -1,0 +1,69 @@
+{
+  "record_type": "C05_D06_IP_DUPLICATE_PLAN_REPAIR",
+  "authored_at": "2026-12-03T10:06:59Z",
+  "parent_commit": "9b1c8b80ccb31ebe5dde147593a76b7e51bc1720",
+  "status": "AWAITING_RESTRICTED_ACTIONS_RUN",
+  "c05_status": "NOT_PASSED",
+  "certification": "NOT_PASSED",
+  "does_not_rewrite": [
+    "reports/C05_D06_IP_SIX_CASE_TRANCHE_20261203.json",
+    "reports/C05_D05_EIGHT_CASE_RUFF_REPAIR_20261203.json",
+    "reports/C05_D05_EIGHT_CASE_TRANCHE_20261203.json",
+    "reports/C05_D11_SEVEN_CASE_TRANCHE_20261203.json",
+    "reports/C05_D11_SEVEN_CASE_REPAIR_20261203.json",
+    "reports/C05_D11_SEVEN_CASE_RUFF_REPAIR_20261203.json",
+    "historical D11 validator_version 1.2.1 report",
+    "TEO rematerialization denial",
+    "VALIDATOR_VERSION 1.3.0"
+  ],
+  "failed_validation": {
+    "run_id": 47079276011,
+    "job_id": 144158601311,
+    "head_sha": "9b1c8b80ccb31ebe5dde147593a76b7e51bc1720",
+    "conclusion": "failure",
+    "pytest": "12 failed, 264 passed",
+    "ruff": "success",
+    "preserved": true
+  },
+  "failed_population_left_as_failure": {
+    "run_id": 47079276348,
+    "job_id": 144160537882,
+    "head_sha": "9b1c8b80ccb31ebe5dde147593a76b7e51bc1720",
+    "conclusion": "failure",
+    "failed_step": "Compile only existing authored plans with both controls",
+    "cancelled": false,
+    "preserved": true
+  },
+  "root_causes": [
+    "D06_IP normal specs for MGL5-INF-0251 through MGL5-INF-0256 duplicated stub specs already present in batch2, batch3, and batch5. compile_plans raised ValueError duplicate normal plan MGL5-INF-0251. Coverage marked DUPLICATE_NORMAL_SPEC, so those six cases were not ready.",
+    "The independent adjudicator covers d06-ip- expectations with a prefix dispatcher. The source scan required the twelve literal expectation strings and did not exempt the prefix.",
+    "Unique normal-spec count on 9b1c8b80 was 581, not 587. The six identifiers already had stub plans. The 587/413 expectation in that commit miscounted existing identifiers as new cases."
+  ],
+  "repair": [
+    "Removed only the six stub normal specs: batch2 ipv4_check 0251, batch5 expand_v6 0252 and mask_bits 0256, batch3 ipv6_reject 0253, cidr_bounds 0254, and ipv6_prefix 0255.",
+    "Removed only the twelve earlier _add lines for those identifiers so the source-bound d06_ip_probe controls are the first catalog match.",
+    "Exempted expectations that start with d06-ip- in the adjudicator source scan.",
+    "Restored plan-coverage expectations to 581 ready and 419 not_run.",
+    "Left cidr_bounds registered, left test_s4 historical evidence unchanged, and did not include the queue family."
+  ],
+  "prior_ruff_repair_population": {
+    "run_id": 47075062541,
+    "job_id": 144148673127,
+    "head_sha": "18067ba251ab07bce7e9e55bf2a2af86664dc833",
+    "workflow_conclusion": "success",
+    "artifact_id": 15705533331,
+    "uploaded_zip_sha256": "de931c55211f2fff79ccf77aecd0742a5dce199baae6da5b6fc4f172c97807e3",
+    "uploaded_zip_bytes": 62181659,
+    "execution_outcomes": {"PASS": 581, "NOT_RUN": 419},
+    "execution_failures": [],
+    "c05_status": "NOT_PASSED",
+    "c05_certification": "NOT_PASSED",
+    "meaning": "Ledger execution_status only. Per-case contract_status was not read. MGL5-INF-0251 through MGL5-INF-0256 were inside the 581 via the older stub plans. C05 is not certified."
+  },
+  "authored_census_after_repair": {
+    "ready_for_execution": 581,
+    "not_run": 419,
+    "meaning": "PLAN_COVERAGE_NOT_CERTIFICATION. The six D06 address cases remain inside the existing 581 and now have one source-bound normal plan each."
+  },
+  "queue_family": "NOT_INCLUDED"
+}
