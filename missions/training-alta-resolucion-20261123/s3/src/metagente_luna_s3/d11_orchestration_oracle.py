@@ -57,11 +57,11 @@ def _backoff_delays(base, factor, attempts, maximum):
 
 
 def _daily_utc_occurrences(anchor, count):
-    from datetime import datetime, timedelta, timezone
+    from datetime import UTC, datetime, timedelta
     if not isinstance(anchor, str) or isinstance(count, bool) or not isinstance(count, int) or count < 1:
         return None
     try:
-        instant = datetime.strptime(anchor, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        instant = datetime.strptime(anchor, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
     except ValueError:
         return None
     first = instant.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
