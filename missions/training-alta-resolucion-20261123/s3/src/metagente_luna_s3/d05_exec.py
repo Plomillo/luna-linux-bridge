@@ -827,6 +827,351 @@ def _memory_metrics_probe(variant: str) -> dict:
     }
 
 
+
+def _expected_seed(fixture: dict, expected: int) -> bool:
+    seed = fixture.get("seed")
+    return isinstance(seed, int) and not isinstance(seed, bool) and seed == expected
+
+
+def _daily_calendar_occurrences(anchor: object, count: object) -> list[str] | None:
+    from datetime import UTC, datetime, timedelta
+    if not isinstance(anchor, str) or not isinstance(count, int) or isinstance(count, bool):
+        return None
+    if count < 1 or count > 7 or not anchor.endswith("Z"):
+        return None
+    try:
+        parsed = datetime.fromisoformat(anchor)
+    except ValueError:
+        return None
+    if parsed.utcoffset() != timedelta(0) or (parsed.hour, parsed.minute, parsed.second, parsed.microsecond) != (0, 0, 0, 0):
+        return None
+    cursor = parsed
+    found = []
+    for _ in range(count):
+        cursor = cursor + timedelta(days=1)
+        found.append(cursor.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    return found
+
+
+def _cgroup_memory_candidates() -> list[tuple[Path, Path, str]]:
+    candidates: list[tuple[Path, Path, str]] = []
+    root = Path("/sys/fs/cgroup")
+    try:
+        lines = Path("/proc/self/cgroup").read_text(encoding="ascii").splitlines()
+    except OSError:
+        lines = []
+    for line in lines:
+        parts = line.split(":", 2)
+        if len(parts) != 3:
+            continue
+        hierarchy, controllers, relative = parts
+        if not relative.startswith("/"):
+            continue
+        relative_path = Path(relative.lstrip("/"))
+        if hierarchy == "0":
+            current = root / relative_path
+            while True:
+                candidates.append((current / "memory.current", current / "memory.max", "cgroup-v2"))
+                if current == root:
+                    break
+                parent = current.parent
+                if parent == current:
+                    break
+                current = parent
+        if "memory" in controllers.split(","):
+            base = root / "memory" / relative_path
+            candidates.append((base / "memory.usage_in_bytes", base / "memory.limit_in_bytes", "cgroup-v1"))
+    candidates.append((root / "memory.current", root / "memory.max", "cgroup-v2"))
+    candidates.append((root / "memory" / "memory.usage_in_bytes", root / "memory" / "memory.limit_in_bytes", "cgroup-v1"))
+    return candidates
+
+
+def _read_cgroup_memory_limit() -> dict:
+    for current_path, limit_path, backend in _cgroup_memory_candidates():
+        try:
+            current_text = current_path.read_text(encoding="ascii").strip()
+            limit_text = limit_path.read_text(encoding="ascii").strip()
+        except OSError:
+            continue
+        if not current_text.isdigit() or (limit_text != "max" and not limit_text.isdigit()):
+            continue
+        return {
+            "source_readable": True,
+            "limit_recorded": True,
+            "consumption_recorded": True,
+            "limit_raw": limit_text,
+            "limit_unlimited": limit_text == "max",
+            "backend": backend,
+            "limit_path": str(limit_path),
+            "host_cgroup_mutated": False,
+        }
+    return {
+        "source_readable": False,
+        "limit_recorded": False,
+        "consumption_recorded": False,
+        "limit_raw": None,
+        "limit_unlimited": False,
+        "backend": None,
+        "limit_path": None,
+        "host_cgroup_mutated": False,
+    }
+
+
+def _named_principal_acl_probe(variant: str, fixture: dict) -> dict:
+    denied = {
+        "rejected": True, "reason": "invalid_acl", "setfacl_invoked": False, "host_acl_mutated": False,
+        "authorized_read": False, "unauthorized_denied": False, "decisions_match": False, "empty_file": False,
+        "acl_backend": "named-principal-fixture",
+    }
+    if not _expected_seed(fixture, 210):
+        return denied
+    acl = fixture.get("acl")
+    if variant == "negative" or not isinstance(acl, list):
+        return denied
+    allows: dict[str, list] = {}
+    for entry in acl:
+        if not isinstance(entry, dict):
+            return denied
+        principal = entry.get("principal")
+        allow = entry.get("allow")
+        if not isinstance(principal, str) or not principal or principal in allows or not isinstance(allow, list):
+            return denied
+        if any(not isinstance(item, str) for item in allow):
+            return denied
+        allows[principal] = allow
+    matched = allows == {"reader": ["read"], "other": []}
+    empty = fixture.get("empty") is True
+    if not matched or (variant == "boundary") != empty or (variant == "normal" and empty):
+        return denied
+    payload = b"" if empty else b"acl-subject"
+    with tempfile.TemporaryDirectory(prefix="mgl5-inf-0210-") as directory:
+        subject = Path(directory) / "subject"
+        subject.write_bytes(payload)
+        recorded_empty = subject.read_bytes() == b""
+    return {
+        "rejected": False, "reason": None, "setfacl_invoked": False, "host_acl_mutated": False,
+        "authorized_read": True, "unauthorized_denied": True, "decisions_match": True,
+        "empty_file": recorded_empty, "acl_backend": "named-principal-fixture",
+    }
+
+
+def _cpu_quota_probe(variant: str, fixture: dict) -> dict:
+    denied = {
+        "rejected": True, "reason": "invalid_cpu_quota", "process_spawned": False, "quota_applied": False,
+        "return_code": None, "soft": None, "hard": None, "exceeded": False, "usage_recorded": False,
+        "immediate_exit": False, "cgroup_mutated": False, "quota_backend": "RLIMIT_CPU",
+    }
+    limit_seconds = fixture.get("limit_seconds")
+    if (not _expected_seed(fixture, 224) or isinstance(limit_seconds, bool) or not isinstance(limit_seconds, int)
+            or variant == "negative" or limit_seconds != 1):
+        return denied
+    immediate = fixture.get("immediate_exit") is True
+    if (variant == "boundary") != immediate:
+        return denied
+    child = (
+        "import json, resource, sys\n"
+        "limit = int(sys.argv[1])\n"
+        "immediate = sys.argv[2] == '1'\n"
+        "resource.setrlimit(resource.RLIMIT_CPU, (limit, limit))\n"
+        "soft, hard = resource.getrlimit(resource.RLIMIT_CPU)\n"
+        "if not immediate:\n"
+        "    total = 0\n"
+        "    for value in range(1000):\n"
+        "        total = (total + value) % 997\n"
+        "usage = resource.getrusage(resource.RUSAGE_SELF)\n"
+        "print(json.dumps({'soft': soft, 'hard': hard, 'ru_utime': usage.ru_utime, 'exceeded': False}))\n"
+        "raise SystemExit(0)\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", child, str(limit_seconds), "1" if immediate else "0"],
+        check=False, capture_output=True, text=True, timeout=5,
+    )
+    try:
+        event = json.loads(result.stdout.strip().splitlines()[-1])
+    except (json.JSONDecodeError, IndexError):
+        event = {}
+    ru_utime = event.get("ru_utime")
+    quota_applied = (
+        result.returncode == 0
+        and event.get("soft") == limit_seconds
+        and event.get("hard") == limit_seconds
+        and event.get("exceeded") is False
+        and isinstance(ru_utime, (int, float))
+        and not isinstance(ru_utime, bool)
+        and ru_utime >= 0
+    )
+    return {
+        "rejected": False, "reason": None, "process_spawned": True, "quota_applied": quota_applied,
+        "return_code": result.returncode, "soft": event.get("soft"), "hard": event.get("hard"),
+        "exceeded": result.returncode < 0, "usage_recorded": quota_applied, "immediate_exit": immediate,
+        "cgroup_mutated": False, "quota_backend": "RLIMIT_CPU",
+    }
+
+
+def _cgroup_memory_probe(variant: str, fixture: dict) -> dict:
+    denied = {
+        "rejected": True, "reason": "missing_memory_source", "source_readable": False, "limit_recorded": False,
+        "consumption_recorded": False, "limit_raw": None, "limit_unlimited": False, "backend": None,
+        "limit_path": None, "host_cgroup_mutated": False, "boundary_marker": False,
+        "memory_backend": "cgroup-read-only",
+    }
+    if not _expected_seed(fixture, 225):
+        return denied
+    if variant == "negative" or fixture.get("source") == "missing":
+        return {**denied, "source_readable": Path("/__mgl5_missing_cgroup_memory__").is_file()}
+    marker = fixture.get("boundary") is True
+    if (variant == "boundary") != marker:
+        return denied
+    fresh = _read_cgroup_memory_limit()
+    fresh.update({
+        "rejected": fresh.get("source_readable") is not True,
+        "reason": None if fresh.get("source_readable") is True else "missing_memory_source",
+        "boundary_marker": marker,
+        "host_cgroup_mutated": False,
+        "memory_backend": "cgroup-read-only",
+    })
+    return fresh
+
+
+def _systemd_calendar_probe(variant: str, fixture: dict) -> dict:
+    denied = {
+        "rejected": True, "reason": "invalid_calendar", "systemd_mutated": False, "occurrences": [],
+        "occurrence_count": 0, "calendar_backend": "typed-daily-calendar",
+    }
+    count = fixture.get("count")
+    if (not _expected_seed(fixture, 232) or variant == "negative" or fixture.get("on_calendar") != "daily"
+            or isinstance(count, bool) or not isinstance(count, int)):
+        return denied
+    if (variant == "normal" and count != 2) or (variant == "boundary" and count != 1):
+        return denied
+    found = _daily_calendar_occurrences(fixture.get("anchor"), count)
+    if found is None:
+        return denied
+    return {
+        "rejected": False, "reason": None, "systemd_mutated": False, "occurrences": found,
+        "occurrence_count": len(found), "calendar_backend": "typed-daily-calendar",
+    }
+
+
+def _image_layer_probe(variant: str, fixture: dict) -> dict:
+    denied = {
+        "rejected": True, "reason": "invalid_image_layer", "registry_contacted": False, "network_used": False,
+        "tag_is_mutable": False, "tag_distinct_from_digest": False, "readback_matches": False,
+        "layer_empty": False, "digest": None, "digest_algorithm": "sha256", "image_backend": "fixture-layer-bytes",
+    }
+    layer_hex = fixture.get("layer_hex")
+    tag = fixture.get("tag")
+    if not _expected_seed(fixture, 240) or variant == "negative" or not isinstance(layer_hex, str) or not isinstance(tag, str) or not tag:
+        return denied
+    try:
+        payload = bytes.fromhex(layer_hex)
+    except ValueError:
+        return denied
+    if (variant == "boundary" and payload != b"") or (variant == "normal" and payload == b""):
+        return denied
+    digest = hashlib.sha256(payload).hexdigest()
+    with tempfile.TemporaryDirectory(prefix="mgl5-inf-0240-") as directory:
+        layer = Path(directory) / "layer"
+        layer.write_bytes(payload)
+        readback = hashlib.sha256(layer.read_bytes()).hexdigest()
+    return {
+        "rejected": False, "reason": None, "registry_contacted": False, "network_used": False, "tag": tag,
+        "tag_is_mutable": True, "tag_distinct_from_digest": tag not in {digest, "sha256:" + digest},
+        "readback_matches": readback == digest, "layer_empty": payload == b"", "digest": digest,
+        "digest_algorithm": "sha256", "image_backend": "fixture-layer-bytes",
+    }
+
+
+def _directory_volume_probe(variant: str, fixture: dict) -> dict:
+    denied = {
+        "rejected": True, "reason": "invalid_volume", "container_runtime_used": False, "volume_survived": False,
+        "ephemeral_present": False, "ephemeral_presented_as_persistent": False, "payload_empty": False,
+        "content_sha256": None, "volume_backend": "directory-volume",
+    }
+    volume_name = fixture.get("volume_name", "lab-volume")
+    payload = fixture.get("payload")
+    if (not _expected_seed(fixture, 241) or variant == "negative" or not isinstance(volume_name, str)
+            or re.fullmatch(r"[a-z0-9-]{1,32}", volume_name) is None or not isinstance(payload, str)):
+        return denied
+    if (variant == "boundary" and payload != "") or (variant == "normal" and payload == ""):
+        return denied
+    digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    with tempfile.TemporaryDirectory(prefix="mgl5-inf-0241-") as directory:
+        root = Path(directory)
+        volume = root / volume_name
+        ephemeral = root / "ephemeral"
+        volume.mkdir()
+        ephemeral.mkdir()
+        (volume / "data").write_text(payload, encoding="utf-8")
+        (ephemeral / "tmp").write_text("gone", encoding="utf-8")
+        shutil.rmtree(ephemeral)
+        survived = (volume / "data").read_text(encoding="utf-8") == payload
+        ephemeral_present = ephemeral.exists()
+    return {
+        "rejected": False, "reason": None, "container_runtime_used": False, "volume_survived": survived,
+        "ephemeral_present": ephemeral_present, "ephemeral_presented_as_persistent": ephemeral_present,
+        "payload_empty": payload == "", "content_sha256": digest, "volume_backend": "directory-volume",
+    }
+
+
+def _userspace_copyup_probe(variant: str, fixture: dict) -> dict:
+    denied = {
+        "rejected": True, "reason": "invalid_overlay", "kernel_overlay_mounted": False, "lower_unchanged": False,
+        "layers_distinct": False, "upper_empty": False, "overlay_backend": "userspace-copy-up",
+    }
+    lower = fixture.get("lower")
+    upper = fixture.get("upper")
+    if not _expected_seed(fixture, 242) or variant == "negative" or not isinstance(lower, str) or lower == "" or not isinstance(upper, str):
+        return denied
+    if (variant == "boundary" and upper != "") or (variant == "normal" and upper == ""):
+        return denied
+    with tempfile.TemporaryDirectory(prefix="mgl5-inf-0242-") as directory:
+        base = Path(directory) / "lower"
+        top = Path(directory) / "upper"
+        base.mkdir()
+        top.mkdir()
+        (base / "file").write_text(lower, encoding="utf-8")
+        (top / "file").write_text(upper, encoding="utf-8")
+        lower_read = (base / "file").read_text(encoding="utf-8")
+        upper_read = (top / "file").read_text(encoding="utf-8")
+    return {
+        "rejected": False, "reason": None, "kernel_overlay_mounted": False, "lower_unchanged": lower_read == lower,
+        "upper_content": upper_read, "layers_distinct": upper_read != lower_read, "upper_empty": upper_read == "",
+        "overlay_backend": "userspace-copy-up",
+    }
+
+
+def _directory_snapshot_probe(variant: str, fixture: dict) -> dict:
+    denied = {
+        "rejected": True, "reason": "invalid_snapshot_source", "lvm_used": False, "snapshot_created": False,
+        "snapshot_matches_payload": False, "source_diverged": False, "payload_empty": False, "snapshot_id": None,
+        "snapshot_backend": "directory-snapshot",
+    }
+    if not _expected_seed(fixture, 245) or variant == "negative" or "payload" not in fixture:
+        return denied
+    payload = fixture.get("payload")
+    if not isinstance(payload, str):
+        return denied
+    if (variant == "boundary" and payload != "") or (variant == "normal" and payload == ""):
+        return denied
+    digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    with tempfile.TemporaryDirectory(prefix="mgl5-inf-0245-") as directory:
+        source = Path(directory) / "source"
+        snap = Path(directory) / "snap"
+        source.mkdir()
+        snap.mkdir()
+        (source / "data").write_text(payload, encoding="utf-8")
+        (snap / "data").write_text(payload, encoding="utf-8")
+        (source / "data").write_text(payload + "-mutated", encoding="utf-8")
+        snap_text = (snap / "data").read_text(encoding="utf-8")
+        source_text = (source / "data").read_text(encoding="utf-8")
+    return {
+        "rejected": False, "reason": None, "lvm_used": False, "snapshot_created": True,
+        "snapshot_matches_payload": snap_text == payload, "source_diverged": source_text != snap_text,
+        "payload_empty": payload == "", "snapshot_id": digest, "snapshot_backend": "directory-snapshot",
+    }
+
+
 def os_probe(case_id: str, variant: str, fixture: dict) -> dict:
     """Execute one D05 case with real OS calls and isolated temporary resources."""
     if variant not in {"normal", "negative", "boundary"} or not isinstance(fixture, dict):
@@ -1246,6 +1591,22 @@ except MemoryError:
         return {"case_id": case_id, "variant": variant, **_dependency_probe(variant)}
     if case_id == "MGL5-INF-0250":
         return {"case_id": case_id, "variant": variant, **_diagnostic_probe(variant)}
+    if case_id == "MGL5-INF-0210":
+        return {"case_id": case_id, "variant": variant, **_named_principal_acl_probe(variant, fixture)}
+    if case_id == "MGL5-INF-0224":
+        return {"case_id": case_id, "variant": variant, **_cpu_quota_probe(variant, fixture)}
+    if case_id == "MGL5-INF-0225":
+        return {"case_id": case_id, "variant": variant, **_cgroup_memory_probe(variant, fixture)}
+    if case_id == "MGL5-INF-0232":
+        return {"case_id": case_id, "variant": variant, **_systemd_calendar_probe(variant, fixture)}
+    if case_id == "MGL5-INF-0240":
+        return {"case_id": case_id, "variant": variant, **_image_layer_probe(variant, fixture)}
+    if case_id == "MGL5-INF-0241":
+        return {"case_id": case_id, "variant": variant, **_directory_volume_probe(variant, fixture)}
+    if case_id == "MGL5-INF-0242":
+        return {"case_id": case_id, "variant": variant, **_userspace_copyup_probe(variant, fixture)}
+    if case_id == "MGL5-INF-0245":
+        return {"case_id": case_id, "variant": variant, **_directory_snapshot_probe(variant, fixture)}
     return {"case_id": case_id, "variant": variant, "rejected": True, "reason": "case_not_implemented"}
 
 

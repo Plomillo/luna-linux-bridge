@@ -1,0 +1,62 @@
+{
+  "record_type": "C05_D06_IP_SIX_CASE_TRANCHE",
+  "authored_at": "2026-12-03T09:45:00Z",
+  "parent_commit": "18067ba251ab07bce7e9e55bf2a2af86664dc833",
+  "status": "AWAITING_RESTRICTED_ACTIONS_RUN",
+  "c05_status": "NOT_PASSED",
+  "certification": "NOT_PASSED",
+  "capability_id": "d06_ip_probe",
+  "oracle_id": "d06_ip_probe_independent",
+  "network_used": false,
+  "controls": "observed-only; the adjudicator does not import the oracle",
+  "cases_authored": [
+    "MGL5-INF-0251",
+    "MGL5-INF-0252",
+    "MGL5-INF-0253",
+    "MGL5-INF-0254",
+    "MGL5-INF-0255",
+    "MGL5-INF-0256"
+  ],
+  "case_left_not_run": "MGL5-INF-0239",
+  "prior_population_evidence": {
+    "run_id": 47073519921,
+    "head_sha": "197a6048f988217dbc99c71ab9bfc3567f5b3e69",
+    "conclusion": "success",
+    "artifact_id": 15704650691,
+    "artifact_digest": "sha256:98d6ca5cd0250fb3704e6970ed19786954c7e7afa2aa8f88143417d2a30b35fb",
+    "execution_outcomes": {"PASS": 581, "NOT_RUN": 419},
+    "execution_failures": [],
+    "meaning": "Ledger execution_status only. Per-case contract_status was not read. C05 is not certified.",
+    "eight_d05_case_ids_absent_from_rejection_text": [
+      "MGL5-INF-0210",
+      "MGL5-INF-0224",
+      "MGL5-INF-0225",
+      "MGL5-INF-0232",
+      "MGL5-INF-0240",
+      "MGL5-INF-0241",
+      "MGL5-INF-0242",
+      "MGL5-INF-0245"
+    ],
+    "first_rejected_case_not_executed": "MGL5-INF-0239"
+  },
+  "repair_population_still_separate": {
+    "run_id": 47075062541,
+    "head_sha": "18067ba251ab07bce7e9e55bf2a2af86664dc833",
+    "note": "Ruff-only repair population was still the in-progress run on this ref when this tranche was authored. Its outcome is not claimed here."
+  },
+  "authored_census": {
+    "ready_for_execution": 587,
+    "not_run": 413,
+    "meaning": "PLAN_COVERAGE_NOT_CERTIFICATION"
+  },
+  "unchanged": [
+    "reports/C05_D05_EIGHT_CASE_RUFF_REPAIR_20261203.json",
+    "reports/C05_D05_EIGHT_CASE_TRANCHE_20261203.json",
+    "reports/C05_D11_SEVEN_CASE_TRANCHE_20261203.json",
+    "reports/C05_D11_SEVEN_CASE_REPAIR_20261203.json",
+    "reports/C05_D11_SEVEN_CASE_RUFF_REPAIR_20261203.json",
+    "historical D11 validator_version 1.2.1 report",
+    "TEO rematerialization denial",
+    "VALIDATOR_VERSION 1.3.0"
+  ]
+}

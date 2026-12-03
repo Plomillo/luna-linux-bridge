@@ -2,6 +2,9 @@
 
 Cases 0202, 0208 and 0209 retain their existing BATCH3/BATCH5 implementations;
 source records with incomplete criteria and unavailable privileged operations stay blocked.
+The 2026-12-03 remainder adds 0210, 0224, 0225, 0232, 0240, 0241, 0242, and 0245 as owned temporary fixtures.
+Those probes do not mutate host ACLs, cgroups, systemd, container runtimes, kernel overlays, or LVM.
+MGL5-INF-0239 stays blocked.
 """
 from __future__ import annotations
 
@@ -46,3 +49,12 @@ CASES = [
 
 
 CASES.append({"case_id":"MGL5-INF-0220","capability_id":"d05_os_probe","arguments":{"case_id":"MGL5-INF-0220","variant":"normal","fixture":{"seed":220,"attempt_unshare":True}},"fixture_provenance":"Source-backed namespace identity and owned-child unshare attempt; no host namespace mutation."})
+
+CASES.append({"case_id":"MGL5-INF-0210","capability_id":"d05_os_probe","arguments":{"case_id":"MGL5-INF-0210","variant":"normal","fixture":{"seed":210,"acl":[{"principal":"reader","allow":["read"]},{"principal":"other","allow":[]}]}},"fixture_provenance":"Named-principal ACL decisions over one temporary file. The probe does not invoke an ACL command and does not change host ACLs."})
+CASES.append({"case_id":"MGL5-INF-0224","capability_id":"d05_os_probe","arguments":{"case_id":"MGL5-INF-0224","variant":"normal","fixture":{"seed":224,"limit_seconds":1}},"fixture_provenance":"Child-only RLIMIT_CPU readback of a one-second soft and hard limit. The probe does not write a cgroup and does not spin until the limit signal."})
+CASES.append({"case_id":"MGL5-INF-0225","capability_id":"d05_os_probe","arguments":{"case_id":"MGL5-INF-0225","variant":"normal","fixture":{"seed":225}},"fixture_provenance":"Read-only record of cgroup memory.current and memory.max, or the v1 usage and limit files. The probe does not write a cgroup. A missing source fails closed."})
+CASES.append({"case_id":"MGL5-INF-0232","capability_id":"d05_os_probe","arguments":{"case_id":"MGL5-INF-0232","variant":"normal","fixture":{"seed":232,"anchor":"2026-01-01T00:00:00Z","on_calendar":"daily","count":2}},"fixture_provenance":"Next daily occurrences calculated from a typed calendar anchor. The probe does not mutate systemd."})
+CASES.append({"case_id":"MGL5-INF-0240","capability_id":"d05_os_probe","arguments":{"case_id":"MGL5-INF-0240","variant":"normal","fixture":{"seed":240,"layer_hex":"616263","tag":"lab:local"}},"fixture_provenance":"SHA-256 of fixture layer bytes written to a temporary file. The mutable tag is distinct from the digest. No registry and no network."})
+CASES.append({"case_id":"MGL5-INF-0241","capability_id":"d05_os_probe","arguments":{"case_id":"MGL5-INF-0241","variant":"normal","fixture":{"seed":241,"volume_name":"lab-volume","payload":"keep"}},"fixture_provenance":"Directory volume checked across a process-local restart. Ephemeral data is removed. This is not a container runtime."})
+CASES.append({"case_id":"MGL5-INF-0242","capability_id":"d05_os_probe","arguments":{"case_id":"MGL5-INF-0242","variant":"normal","fixture":{"seed":242,"lower":"base","upper":"overlay"}},"fixture_provenance":"Userspace copy-up that keeps the lower file distinct from the upper write. This is not a kernel overlay mount."})
+CASES.append({"case_id":"MGL5-INF-0245","capability_id":"d05_os_probe","arguments":{"case_id":"MGL5-INF-0245","variant":"normal","fixture":{"seed":245,"payload":"snap"}},"fixture_provenance":"Directory snapshot whose identifier is the payload SHA-256. Later source mutation does not change the snapshot. This is not LVM."})
