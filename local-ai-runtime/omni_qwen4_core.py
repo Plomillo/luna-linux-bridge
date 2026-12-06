@@ -17,6 +17,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+from threading import Thread
 from pathlib import Path
 from typing import Any
 
@@ -207,6 +208,46 @@ def _chat(endpoint: str, system: str, user: str, json_mode: bool = True) -> str:
     if not isinstance(content, str) or not content.strip():
         raise CoreError("LOCAL_MODEL_RETURNED_EMPTY_CONTENT")
     return content.strip()
+
+
+def _chat_observed(endpoint: str, system: str, user: str, model_filename: str) -> tuple[str, dict[str, Any]]:
+    """Run one inference while sampling the shared cgroup's aggregate memory use."""
+    samples: list[dict[str, Any]] = []
+    output: dict[str, str] = {}
+    errors: list[BaseException] = []
+    started = time.monotonic()
+
+    def invoke() -> None:
+        try:
+            output["content"] = _chat(endpoint, system, user)
+        except BaseException as exc:
+            errors.append(exc)
+
+    initial = _verify_model_memory(model_filename)
+    samples.append(initial)
+    worker = Thread(target=invoke, name="louksna-local-inference", daemon=True)
+    worker.start()
+    while worker.is_alive():
+        time.sleep(0.25)
+        if worker.is_alive():
+            samples.append(_verify_model_memory(model_filename))
+    worker.join()
+    final = _verify_model_memory(model_filename)
+    samples.append(final)
+    if errors:
+        raise errors[0]
+    peak = max(item["current_bytes"] for item in samples)
+    return output["content"], {
+        "model": model_filename,
+        "sample_count": len(samples),
+        "memory_current_peak_bytes": peak,
+        "memory_limit_bytes": final["limit_bytes"],
+        "shared_cgroup_path": final["path"],
+        "within_2_gib": peak <= MAX_MEMORY,
+        "elapsed_seconds": round(time.monotonic() - started, 3),
+        "samples": [{"current_bytes": item["current_bytes"], "path": item["path"]}
+                    for item in samples],
+    }
 
 
 def _json_object(raw: str, label: str) -> dict[str, Any]:
