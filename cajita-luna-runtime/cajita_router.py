@@ -468,11 +468,6 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("routes")
     sub.add_parser("selftest")
-    sub.add_parser("local-ai-discover")
-    local_preflight_parser = sub.add_parser("local-ai-preflight")
-    local_run_parser = sub.add_parser("local-ai-run")
-    local_run_parser.add_argument("--request-json", required=True)
-    local_run_parser.add_argument("--output-wav", required=True)
     plan_parser = sub.add_parser("plan")
     plan_parser.add_argument("--request", required=True)
     plan_parser.add_argument("--route-command")
@@ -485,57 +480,6 @@ def main(argv: list[str] | None = None) -> int:
         result = route_table_selftest()
         print(json.dumps(result, indent=2, ensure_ascii=False))
         return 0 if result["status"] == "PASS" else 2
-    if args.command in {"local-ai-discover", "local-ai-preflight", "local-ai-run"}:
-        try:
-            from louksna_local_ai_runtime import LocalModelRuntime, discover_local_assets, load_config
-            if args.command == "local-ai-discover":
-                print(json.dumps(discover_local_assets(), indent=2, ensure_ascii=False))
-                return 0
-            config = load_config()
-            if args.command == "local-ai-preflight":
-                result = {
-                    "schema": "LOUKSNA_LOCAL_AI_PREFLIGHT/1.0",
-                    "status": "CONFIGURATION_VALIDATED_NOT_EXECUTED",
-                    "omni": {"model": str(config.omni.model), "binary": str(config.omni.executable), "endpoint": f"http://{config.omni.host}:{config.omni.port}"},
-                    "qwen4": {"model": str(config.qwen4.model), "binary": str(config.qwen4.executable), "endpoint": f"http://{config.qwen4.host}:{config.qwen4.port}"},
-                    "piper": {"binary": str(config.piper), "model": str(config.piper_model), "language": "Spanish", "gender": "female"},
-                    "resource_target": {"memory_bytes": config.memory_limit_bytes, "threads": config.threads},
-                    "certification": "NOT_GRANTED",
-                }
-                print(json.dumps(result, indent=2, ensure_ascii=False))
-                return 0
-            request_path = Path(args.request_json).expanduser()
-            if not request_path.is_absolute() or request_path.is_symlink() or not request_path.is_file():
-                raise RuntimeError("REQUEST_JSON_MUST_BE_ABSOLUTE_REGULAR_FILE")
-            request = json.loads(request_path.read_text(encoding="utf-8"))
-            if not isinstance(request, dict) or set(request) != {"messages", "task"}:
-                raise RuntimeError("REQUEST_JSON_REQUIRES_EXACTLY_MESSAGES_AND_TASK")
-            output_path = Path(args.output_wav).expanduser()
-            if not output_path.is_absolute():
-                raise RuntimeError("OUTPUT_WAV_PATH_MUST_BE_ABSOLUTE")
-            runtime = LocalModelRuntime(config)
-            try:
-                answer = runtime.converse_and_handoff(request["messages"], qwen4_task=request["task"])
-                runtime.speak_spanish_female(answer, output_path)
-            finally:
-                runtime.close()
-            digest = hashlib.sha256(output_path.read_bytes()).hexdigest()
-            print(json.dumps({
-                "schema": "LOUKSNA_LOCAL_AI_EXECUTION_RECEIPT/1.0",
-                "status": "LOCAL_INFERENCE_AND_PIPER_SYNTHESIS_EXECUTED",
-                "omni": "Qwen3-Omni",
-                "qwen4": "Qwen4-35B-A3B",
-                "piper_voice": "Spanish-female",
-                "handoff": "OMNI_CONTEXT_RECEIVED_BY_QWEN4",
-                "output_wav": str(output_path),
-                "output_wav_sha256": digest,
-                "output_bytes": output_path.stat().st_size,
-                "certification": "NOT_GRANTED",
-            }, indent=2, ensure_ascii=False))
-            return 0
-        except Exception as exc:
-            print(json.dumps({"schema": "LOUKSNA_LOCAL_AI_EXECUTION_RECEIPT/1.0", "status": "FAIL_CLOSED", "reason": type(exc).__name__ + ":" + str(exc)[:240], "certification": "NOT_GRANTED"}, ensure_ascii=False), file=sys.stderr)
-            return 2
     plan = build_plan(args.request, args.route_command)
     try:
         plan["anti_paralysis"] = PersistentAntiParalysis.default().observe_plan(
