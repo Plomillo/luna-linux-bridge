@@ -1,0 +1,94 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from omni_qwen4_core import CoreError, TaskStore, execute_handoff, recover
+
+
+class CorePersistenceTests(unittest.TestCase):
+    def test_queue_and_checkpoint_survive_store_reopen(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "queue.sqlite3"
+            first = TaskStore(db)
+            first.create("task-1", "add a feature")
+            first.transition("task-1", "PACKET_PERSISTED", "packet_json",
+                             {"objective": "add feature", "acceptance_criteria": ["test"]})
+            second = TaskStore(db)
+            recovered = recover("task-1", second)
+            self.assertEqual(recovered["state"], "PACKET_PERSISTED")
+            self.assertEqual(recovered["packet"]["objective"], "add feature")
+            self.assertEqual([e["state"] for e in recovered["events"]],
+                             ["RECEIVED", "PACKET_PERSISTED"])
+
+    def test_handoff_requires_real_ack_and_persists_patch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workspace = root / "workspace"
+            workspace.mkdir()
+            import subprocess
+            subprocess.run(["git", "init", "-q"], cwd=workspace, check=True)
+            (workspace / "README.md").write_text("before\n")
+            subprocess.run(["git", "add", "README.md"], cwd=workspace, check=True)
+            subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.com",
+                            "commit", "-qm", "initial"], cwd=workspace, check=True)
+            store = TaskStore(root / "queue.sqlite3")
+            packet = {"objective": "append a line", "instructions": ["edit README"],
+                      "context": "repo", "requirements": ["preserve first line"],
+                      "acceptance_criteria": ["second line exists"], "task_id": "ignored"}
+            ack = {"received": True, "understood": True, "task_id": "task-x",
+                   "objective": "append a line", "requirements_count": 1,
+                   "acceptance_criteria_count": 1, "blockers": []}
+            patch_text = ("diff --git a/README.md b/README.md\n"
+                          "--- a/README.md\n+++ b/README.md\n"
+                          "@@ -1 +1,2 @@\n before\n+after\n")
+            responses = [json.dumps(packet), json.dumps(ack),
+                         json.dumps({"status": "PATCH_READY", "summary": "added line",
+                                     "unified_diff": patch_text, "verification_plan": ["cat README.md"],
+                                     "risks": []})]
+            def fake_chat(*args, **kwargs):
+                return responses.pop(0)
+            with patch("omni_qwen4_core._run_launcher", return_value="ok"), \
+                 patch("omni_qwen4_core._wait_endpoint", side_effect=["http://127.0.0.1:8081",
+                                                                     "http://127.0.0.1:8082"]), \
+                 patch("omni_qwen4_core._verify_model_memory", return_value={
+                     "path": "/sys/fs/cgroup/luna-model-2g", "limit_bytes": 2147483648,
+                     "current_bytes": 1024, "within_2_gib": True, "model_pids": [123]}), \
+                 patch("omni_qwen4_core._chat", side_effect=fake_chat), \
+                 patch("omni_qwen4_core._model_processes", return_value=[]), \
+                 patch("omni_qwen4_core.EVIDENCE", root / "evidence"):
+                result = execute_handoff("Implement append line", workspace, store)
+            self.assertEqual(result["status"], "PASS")
+            self.assertEqual((workspace / "README.md").read_text(), "before\nafter\n")
+            self.assertEqual(store.get(result["task_id"])["state"], "COMPLETED")
+            self.assertTrue((root / "evidence" / f"{result['task_id']}.packet.json").is_file())
+            self.assertTrue((root / "evidence" / f"{result['task_id']}.ack.json").is_file())
+            self.assertTrue((root / "evidence" / f"{result['task_id']}.result.json").is_file())
+
+    def test_handoff_fails_closed_when_qwen4_does_not_acknowledge(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workspace = root / "workspace"
+            workspace.mkdir()
+            store = TaskStore(root / "queue.sqlite3")
+            responses = [json.dumps({"objective": "x", "instructions": ["x"], "context": "x",
+                                     "requirements": ["x"], "acceptance_criteria": ["x"]}),
+                         json.dumps({"received": False, "understood": False, "task_id": "wrong"})]
+            with patch("omni_qwen4_core._run_launcher", return_value="ok"), \
+                 patch("omni_qwen4_core._wait_endpoint", side_effect=["http://127.0.0.1:8081",
+                                                                     "http://127.0.0.1:8082"]), \
+                 patch("omni_qwen4_core._verify_model_memory", return_value={
+                     "path": "/sys/fs/cgroup/luna-model-2g", "limit_bytes": 2147483648,
+                     "current_bytes": 1024, "within_2_gib": True, "model_pids": [123]}), \
+                 patch("omni_qwen4_core._chat", side_effect=responses), \
+                 patch("omni_qwen4_core._model_processes", return_value=[]), \
+                 patch("omni_qwen4_core.EVIDENCE", root / "evidence"):
+                result = execute_handoff("Do task", workspace, store)
+            self.assertEqual(result["status"], "FAIL_CLOSED")
+            self.assertIn("RECEIPT_OR_UNDERSTANDING", result["error"])
+            self.assertEqual(store.get(result["task_id"])["state"], "FAILED")
+
+
+if __name__ == "__main__":
+    unittest.main()
