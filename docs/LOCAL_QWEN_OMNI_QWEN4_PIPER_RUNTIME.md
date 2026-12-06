@@ -32,3 +32,12 @@ runtime process group before claiming the RAM budget is enforced.
 
 A successful request proves process and endpoint availability only. It does not certify
 model quality, all multimodal input types, physical audio playback, or independent validation.
+
+## Cajita router entrypoints
+
+The adapter is wired into `cajita_router.py` as two explicit commands:
+
+- `python cajita_router.py local-ai-preflight` validates local executable/model paths and Piper Spanish voice metadata without starting model processes.
+- `python cajita_router.py local-ai-run --request-json /absolute/request.json --output-wav /absolute/response.wav` performs the sequential local Omni → Qwen4 handoff and Piper synthesis. The request JSON has exactly `messages` and `task` fields. Multimodal message payloads are passed through to the local Qwen3-Omni endpoint.
+
+The command emits a SHA-256 receipt for the generated WAV. It does not store the input request, transcript, or model response in the receipt.
