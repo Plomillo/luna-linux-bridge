@@ -266,6 +266,10 @@ class TaskRuntimeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "boolean"):
             rt.list_target(self.workspace, ".github/workflows", recursive="yes")
 
+    def test_action_parser_accepts_list_files(self):
+        action=rt.parse_action('{"action":"list_files","path":".github/workflows","limit":3}')
+        self.assertEqual(action,{"action":"list_files","path":".github/workflows","limit":3})
+
     def test_action_parser_accepts_fenced_arrays_and_nested_params(self):
         raw = chr(96) * 3 + "json\\n" + json.dumps([
             {"action":"read_file","params":{"path":"README.md"}},
