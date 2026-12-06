@@ -13,7 +13,7 @@ Only this sequence is in scope:
 7. Persist the acknowledgement before execution.
 8. Ask Qwen4 for a minimal unified diff, validate it with `git apply --check`, and apply it to the supplied workspace.
 9. Persist the execution result, patch hash, workspace diff hash, and state transitions.
-10. Stop the model service and verify no model process remains.
+10. Stop the model service, verify no target model process remains, and confirm cgroup memory is released (or the empty transient cgroup is removed).
 
 No Piper, Cajita, progress polling, long-running autonomy, other domains, model downloads,
 package installation, cloud inference, cloud fallback, GGUF copy, GGUF rewrite, or GGUF relocation.
