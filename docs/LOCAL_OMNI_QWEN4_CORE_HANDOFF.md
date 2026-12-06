@@ -58,6 +58,15 @@ Inspect a task after process restart without loading either model:
 PYTHONPATH=local-ai-runtime python3 local-ai-runtime/omni_qwen4_core.py recover --task-id TASK_UUID
 ```
 
+Resume from a persisted Omni packet or Qwen4 acknowledgement/patch checkpoint. This skips Omni
+and continues Qwen4 execution; patch application is idempotent if the process stopped after
+applying the patch but before recording the final checkpoint:
+
+```bash
+PYTHONPATH=local-ai-runtime python3 local-ai-runtime/omni_qwen4_core.py resume \\
+  --task-id TASK_UUID --workspace /absolute/path/to/existing/git/worktree
+```
+
 Execute:
 
 ```bash
