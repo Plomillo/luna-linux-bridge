@@ -84,6 +84,7 @@ class CorePersistenceTests(unittest.TestCase):
                      "current_bytes": 1024, "within_2_gib": True, "model_pids": [123]}), \
                  patch("omni_qwen4_core._chat", side_effect=responses), \
                  patch("omni_qwen4_core._model_processes", return_value=[]), \
+                 patch("omni_qwen4_core._verify_models_unloaded", return_value={"memory_released": True}), \
                  patch("omni_qwen4_core.EVIDENCE", root / "evidence"):
                 result = execute_handoff("Do task", workspace, store)
             self.assertEqual(result["status"], "FAIL_CLOSED")
