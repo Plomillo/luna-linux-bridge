@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import sqlite3
 import subprocess
 import time
@@ -292,6 +293,43 @@ def _verify_models_unloaded(cgroup_path: str | None = None) -> dict[str, Any]:
             "memory_released": True}
 
 
+def _run_verification(workspace: Path, commands: Any) -> list[dict[str, Any]]:
+    if commands is None or commands == []:
+        commands = ["git diff --check"]
+    if not isinstance(commands, list) or len(commands) > 10:
+        raise CoreError("VERIFICATION_COMMAND_LIST_INVALID")
+    allowed = (
+        ("git", "diff", "--check"),
+        ("python", "-m", "unittest"),
+        ("python3", "-m", "unittest"),
+        ("python", "-m", "pytest"),
+        ("python3", "-m", "pytest"),
+        ("pytest",),
+        ("python", "-m", "compileall"),
+        ("python3", "-m", "compileall"),
+    )
+    receipts = []
+    for raw in commands:
+        if not isinstance(raw, str) or not raw.strip() or len(raw) > 500:
+            raise CoreError("VERIFICATION_COMMAND_INVALID")
+        argv = shlex.split(raw)
+        if not argv or any(token in (";", "&&", "||", "|", ">", "<", "`", "$(") for token in argv):
+            raise CoreError("VERIFICATION_COMMAND_UNSAFE")
+        if not any(tuple(argv[:len(prefix)]) == prefix for prefix in allowed):
+            raise CoreError("VERIFICATION_COMMAND_NOT_ALLOWLISTED:" + raw)
+        try:
+            proc = subprocess.run(argv, cwd=workspace, text=True, capture_output=True,
+                                  timeout=300, check=False, close_fds=True)
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise CoreError("VERIFICATION_EXECUTION_FAILED:" + type(exc).__name__) from exc
+        item = {"argv": argv, "returncode": proc.returncode,
+                "stdout": proc.stdout[-6000:], "stderr": proc.stderr[-6000:]}
+        receipts.append(item)
+        if proc.returncode != 0:
+            raise CoreError("VERIFICATION_FAILED:" + raw + ":" + (proc.stderr or proc.stdout)[-1500:])
+    return receipts
+
+
 def _safe_patch(workspace: Path, patch: str) -> dict[str, Any]:
     if not workspace.is_absolute() or not workspace.is_dir() or workspace.is_symlink():
         raise CoreError("WORKSPACE_MUST_BE_EXISTING_ABSOLUTE_DIRECTORY")
@@ -396,7 +434,8 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
         if execution.get("status") not in ("PATCH_READY", "COMPLETED") or not execution.get("unified_diff"):
             raise CoreError("QWEN4_EXECUTION_DID_NOT_PRODUCE_PATCH")
         patch_result = _safe_patch(workspace, execution["unified_diff"])
-        result = {"execution": execution, "patch": patch_result,
+        verification = _run_verification(workspace, packet.get("verification_commands"))
+        result = {"execution": execution, "patch": patch_result, "verification": verification,
                   "model": QWEN4_GGUF, "task_id": task_id}
         _atomic_json(EVIDENCE / f"{task_id}.result.json", result)
         store.transition(task_id, "PATCH_APPLIED", "result_json", result)
