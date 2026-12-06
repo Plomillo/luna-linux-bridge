@@ -114,8 +114,16 @@ class TaskStore:
             current = row["state"]
             if state not in allowed.get(current, set()):
                 raise CoreError(f"INVALID_STATE_TRANSITION:{current}->{state}")
-            if field and row[field] is not None and row[field] != encoded:
-                raise CoreError("IMMUTABLE_CHECKPOINT_CONFLICT:" + field)
+            if field and row[field] is not None:
+                previous_checkpoint = json.loads(row[field])
+                next_checkpoint = json.loads(encoded)
+                if field == "result_json" and isinstance(previous_checkpoint, dict) and isinstance(next_checkpoint, dict):
+                    # PATCH_READY -> PATCH_APPLIED enriches the same execution checkpoint.
+                    # Existing keys are immutable; only additive evidence is accepted.
+                    if any(next_checkpoint.get(key) != value for key, value in previous_checkpoint.items()):
+                        raise CoreError("IMMUTABLE_CHECKPOINT_CONFLICT:" + field)
+                elif row[field] != encoded:
+                    raise CoreError("IMMUTABLE_CHECKPOINT_CONFLICT:" + field)
             if field:
                 db.execute(f"UPDATE tasks SET state=?,{field}=?,updated_at=? WHERE task_id=?",
                            (state, encoded, now, task_id))
