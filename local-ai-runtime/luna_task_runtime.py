@@ -750,6 +750,28 @@ TOOLS = [
  {"type":"function","function":{"name":"restore_file","description":"Restaura un archivo desde un backup emitido por write_file para esta tarea.","parameters":{"type":"object","properties":{"path":{"type":"string"},"backup":{"type":"string"}},"required":["path","backup"],"additionalProperties":False}}}
 ]
 
+READ_ONLY_ACTIONS = {
+    "read_file", "list_files", "git_status", "git_diff", "git_log",
+    "github_actions_runs", "github_actions_view", "recall_memory",
+    "search_knowledge", "query_graph", "done",
+}
+
+
+def task_is_read_only(task):
+    objective = str(task.get("objective", "")).casefold()
+    markers = (
+        "solo lectura", "read-only", "strictly read-only",
+        "no escribas archivos", "no escribas ni modifiques archivos",
+        "no modifiques archivos", "no escribas ni hagas cambios",
+        "no hagas staging", "no hagas git_add", "no commit", "no push",
+    )
+    return any(marker in objective for marker in markers)
+
+
+def action_allowed_for_task(task, action):
+    return not task_is_read_only(task) or action in READ_ONLY_ACTIONS
+
+
 def parse_actions(raw):
     """Parse registered actions from JSON arrays, Markdown fences or tool-call envelopes."""
     allowed = {"read_file", "list_files", "write_file", "run_checks", "git_status", "git_diff", "git_log",
@@ -1003,12 +1025,22 @@ def _worker_locked(task_id):
             for action in actions:
                 name=action["action"]
                 if name == "done":
+                    if task_is_read_only(task) and any(
+                        item.get("result", {}).get("error") == "READ_ONLY_TASK_POLICY_DENIED"
+                        for item in tool_results if isinstance(item.get("result"), dict)
+                    ):
+                        raise RuntimeError("read-only task attempted a forbidden write-capable action")
                     answer=action.get("result", "")
                     if not isinstance(answer, str) or not answer.strip(): raise ValueError("done action requires a non-empty result")
                     task.update(state="COMPLETED", result=answer, checkpoint={"rounds":n+1,"at":time.time()})
                     save_task(task); event("TASK_COMPLETED", {"task_id":task_id,"rounds":n+1,"answer_sha256":digest(answer)})
                     return task
                 args={k:v for k,v in action.items() if k != "action"}
+                if not action_allowed_for_task(task,name):
+                    result={"error":"READ_ONLY_TASK_POLICY_DENIED"}
+                    event("TOOL_DENIED", {"task_id":task_id,"tool":name,"policy":"READ_ONLY_TASK"})
+                    tool_results.append({"action":name,"result":result})
+                    continue
                 try:
                     result=invoke_tool(name,args,root)
                     event("TOOL_SUCCEEDED", {"task_id":task_id,"tool":name,"args_sha256":digest(args),"result_sha256":digest(result)})
