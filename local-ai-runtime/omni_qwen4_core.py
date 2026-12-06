@@ -251,20 +251,59 @@ def _chat_observed(endpoint: str, system: str, user: str, model_filename: str) -
 
 
 def _json_object(raw: str, label: str) -> dict[str, Any]:
+    """Parse one unambiguous JSON object, allowing one Markdown JSON fence.
+
+    A greedy brace regex can merge nested objects or accept unrelated output.
+    """
+    if not isinstance(raw, str) or not raw.strip():
+        raise CoreError(label + "_NOT_JSON")
+    text = raw.strip()
+    fenced = re.fullmatch(
+        r"\x60\x60\x60(?:json)?[ \t]*\r?\n(.*?)\r?\n\x60\x60\x60",
+        text,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    if fenced:
+        text = fenced.group(1).strip()
     try:
-        value = json.loads(raw)
+        value = json.loads(text)
     except json.JSONDecodeError:
-        match = re.search(r"\{.*\}", raw, re.S)
-        if not match:
-            raise CoreError(label + "_NOT_JSON")
+        spans: list[tuple[int, int]] = []
+        depth = 0
+        start: int | None = None
+        in_string = False
+        escaped = False
+        for index, char in enumerate(text):
+            if in_string:
+                if escaped:
+                    escaped = False
+                elif char == "\\":
+                    escaped = True
+                elif char == '"':
+                    in_string = False
+                continue
+            if char == '"':
+                in_string = True
+            elif char == "{":
+                if depth == 0:
+                    start = index
+                depth += 1
+            elif char == "}":
+                if depth == 0:
+                    raise CoreError(label + "_NOT_JSON")
+                depth -= 1
+                if depth == 0 and start is not None:
+                    spans.append((start, index + 1))
+                    start = None
+        if depth != 0 or in_string or len(spans) != 1:
+            raise CoreError(label + ("_AMBIGUOUS_JSON" if len(spans) > 1 else "_NOT_JSON"))
         try:
-            value = json.loads(match.group(0))
+            value = json.loads(text[spans[0][0]:spans[0][1]])
         except json.JSONDecodeError as exc:
             raise CoreError(label + "_NOT_JSON") from exc
     if not isinstance(value, dict):
         raise CoreError(label + "_NOT_OBJECT")
     return value
-
 
 def _cgroup_observation(pids: list[int]) -> dict[str, Any]:
     observations = []
