@@ -1,0 +1,24 @@
+import os, tempfile, unittest
+from pathlib import Path
+from unittest.mock import patch
+from louksna_local_ai_runtime import Engine, LocalModelRuntime, LocalRuntimeError, RuntimeConfig, _assistant_text, _engine
+
+class LocalRuntimeContractTests(unittest.TestCase):
+    def test_engine_rejects_non_loopback_bind(self):
+        with patch.dict(os.environ, {"LOUKSNA_OMNI_BIN":"/bin/true","LOUKSNA_OMNI_MODEL":"/etc/hosts","LOUKSNA_OMNI_HOST":"0.0.0.0"}, clear=False):
+            with self.assertRaisesRegex(LocalRuntimeError, "NON_LOCAL_BIND_FORBIDDEN"): _engine("OMNI", "Qwen3-Omni")
+    def test_engine_requires_absolute_paths(self):
+        with patch.dict(os.environ, {"LOUKSNA_OMNI_BIN":"python","LOUKSNA_OMNI_MODEL":"/etc/hosts"}, clear=False):
+            with self.assertRaisesRegex(LocalRuntimeError, "PATH_MUST_BE_ABSOLUTE"): _engine("OMNI", "Qwen3-Omni")
+    def test_response_requires_content(self):
+        with self.assertRaisesRegex(LocalRuntimeError, "MISSING_CONTENT"): _assistant_text({"choices":[]})
+    def test_response_extracts_content(self):
+        self.assertEqual(_assistant_text({"choices":[{"message":{"content":" recibido "}}]}), "recibido")
+    def test_close_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); a=Engine("Qwen3-Omni",Path("/bin/true"),Path("/etc/hosts"),"127.0.0.1",8001,())
+            b=Engine("Qwen4-35B-A3B",Path("/bin/true"),Path("/etc/hosts"),"127.0.0.1",8002,())
+            runtime=LocalModelRuntime(RuntimeConfig(a,b,Path("/bin/true"),Path("/etc/hosts"),root/"piper.json","female"))
+            runtime.close(); runtime.close()
+
+if __name__ == "__main__": unittest.main()
