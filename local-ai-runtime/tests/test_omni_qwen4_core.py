@@ -183,6 +183,23 @@ class CorePersistenceTests(unittest.TestCase):
                                  {"objective": "rewritten", "requirements": ["one"]})
             self.assertEqual(store.get("task-checkpoint")["packet"], packet)
 
+
+    def test_result_checkpoint_allows_only_monotonic_evidence_enrichment(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = TaskStore(Path(tmp) / "queue.sqlite3")
+            store.create("task-result", "request")
+            store.transition("task-result", "OMNI_ACTIVE")
+            store.transition("task-result", "PACKET_PERSISTED", "packet_json", {"objective": "x"})
+            store.transition("task-result", "QWEN4_ACTIVE")
+            execution = {"execution": {"patch": "diff"}, "model": "qwen4"}
+            store.transition("task-result", "PATCH_READY", "result_json", execution)
+            enriched = {**execution, "verification": [{"returncode": 0}]}
+            store.transition("task-result", "PATCH_APPLIED", "result_json", enriched)
+            self.assertEqual(store.get("task-result")["result"], enriched)
+            with self.assertRaisesRegex(CoreError, "IMMUTABLE_CHECKPOINT_CONFLICT"):
+                store.transition("task-result", "COMPLETED", "result_json",
+                                 {**enriched, "execution": {"patch": "changed"}})
+
     def test_completed_task_is_terminal(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = TaskStore(Path(tmp) / "queue.sqlite3")
