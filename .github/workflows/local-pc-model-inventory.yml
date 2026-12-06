@@ -2,8 +2,8 @@ name: Local PC model inventory (read-only)
 on:
   pull_request:
     paths:
-      - "cajita-luna-runtime/louksna_local_ai_runtime.py"
-      - "cajita-luna-runtime/cajita_router.py"
+      - "local-ai-runtime/louksna_local_ai_runtime.py"
+      - "local-ai-runtime/cli.py"
       - ".github/workflows/local-pc-model-inventory.yml"
   workflow_dispatch:
     inputs:
@@ -33,7 +33,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           mkdir -p evidence/local-model-inventory
-          PYTHONPATH=cajita-luna-runtime python3 cajita-luna-runtime/cajita_router.py local-ai-discover \
+          PYTHONPATH=cajita-luna-runtime python3 local-ai-runtime/cli.py local-ai-discover \
             > evidence/local-model-inventory/inventory.json
           python3 - <<'PY'
           import hashlib,json,pathlib
