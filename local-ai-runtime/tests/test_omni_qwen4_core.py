@@ -21,7 +21,7 @@ class CorePersistenceTests(unittest.TestCase):
             self.assertEqual(recovered["state"], "PACKET_PERSISTED")
             self.assertEqual(recovered["packet"]["objective"], "add feature")
             self.assertEqual([e["state"] for e in recovered["events"]],
-                             ["RECEIVED", "PACKET_PERSISTED"])
+                             ["RECEIVED", "OMNI_ACTIVE", "PACKET_PERSISTED"])
 
     def test_handoff_requires_real_ack_and_persists_patch(self):
         with tempfile.TemporaryDirectory() as tmp:
