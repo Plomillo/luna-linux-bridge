@@ -160,3 +160,85 @@ class LocalModelRuntime:
 
     def close(self) -> None:
         self._stop(self.config.omni); self._stop(self.config.qwen4)
+
+
+def discover_local_assets(search_roots: Sequence[Path] | None = None) -> dict[str, Any]:
+    """Read-only inventory of existing local model executables and model folders."""
+    import hashlib
+    import os
+    import shutil
+
+    binary_names = ("vllm", "vllm-omni", "llama-server", "llama-cli", "ollama", "sglang", "piper", "whisper-cli")
+    binaries = []
+    for name in binary_names:
+        found = shutil.which(name)
+        if found:
+            path = Path(found).resolve(strict=True)
+            digest = hashlib.sha256(path.read_bytes()).hexdigest() if path.stat().st_size <= 256 * 1024 * 1024 else None
+            binaries.append({"name": name, "path": str(path), "bytes": path.stat().st_size, "sha256": digest})
+
+    if search_roots is None:
+        home = Path.home()
+        raw_roots = os.environ.get("LOUKSNA_MODEL_SEARCH_ROOTS", "")
+        roots = [Path(item).expanduser() for item in raw_roots.split(os.pathsep) if item.strip()]
+        if not roots:
+            roots = [home / ".cache/huggingface/hub", home / ".local/share", home / "models",
+                     Path("/opt/models"), Path("/usr/local/share/models")]
+    else:
+        roots = [Path(item).expanduser() for item in search_roots]
+
+    omni_models, qwen4_models, piper_voices = [], [], []
+    visited = 0
+    max_directories = 20_000
+    for root in roots:
+        if not root.is_dir() or root.is_symlink():
+            continue
+        for current, dirs, files in os.walk(root, followlinks=False):
+            base = Path(current)
+            dirs[:] = [name for name in dirs if not (base / name).is_symlink()]
+            visited += 1
+            if visited > max_directories:
+                break
+            lower = str(base).lower()
+            config_path = base / "config.json"
+            config = {}
+            if config_path.is_file() and not config_path.is_symlink() and config_path.stat().st_size <= 2_000_000:
+                try:
+                    config = json.loads(config_path.read_text(encoding="utf-8"))
+                except (OSError, UnicodeError, json.JSONDecodeError):
+                    config = {}
+            model_type = str(config.get("model_type", "")).lower()
+            identity = lower + " " + model_type
+            weight_files = [name for name in files if name.endswith((".safetensors", ".gguf", ".bin", ".pt"))]
+            if ("qwen3-omni" in identity or "qwen3_omni" in identity) and weight_files:
+                omni_models.append({"path": str(base.resolve()), "model_type": model_type,
+                    "weight_files": [{"name": n, "bytes": (base/n).stat().st_size} for n in weight_files[:32]]})
+            if ("qwen4-35b-a3b" in identity or "qwen4_35b_a3b" in identity or model_type == "qwen4") and weight_files:
+                qwen4_models.append({"path": str(base.resolve()), "model_type": model_type,
+                    "weight_files": [{"name": n, "bytes": (base/n).stat().st_size} for n in weight_files[:64]]})
+            for name in weight_files:
+                if name.lower().endswith(".onnx") and ("es_" in name.lower() or "spanish" in name.lower()):
+                    config_file = base / (name + ".json")
+                    voice_meta = {}
+                    if config_file.is_file() and not config_file.is_symlink():
+                        try: voice_meta = json.loads(config_file.read_text(encoding="utf-8"))
+                        except (OSError, UnicodeError, json.JSONDecodeError): pass
+                    piper_voices.append({"model": str((base/name).resolve()),
+                        "config": str(config_file.resolve()) if config_file.is_file() else None,
+                        "language": voice_meta.get("language", {})})
+        if visited > max_directories:
+            break
+
+    return {
+        "schema": "LOUKSNA_LOCAL_MODEL_INVENTORY/1.0",
+        "status": "INVENTORY_ONLY_NOT_EXECUTED",
+        "inference_network_policy": "LOOPBACK_ONLY_NO_CLOUD_FALLBACK",
+        "search_roots": [str(p.expanduser()) for p in roots],
+        "directories_scanned": min(visited, max_directories),
+        "scan_truncated": visited > max_directories,
+        "binaries": binaries,
+        "qwen3_omni_models": omni_models,
+        "qwen4_35b_a3b_models": qwen4_models,
+        "piper_spanish_voices": piper_voices,
+        "certification": "NOT_GRANTED",
+    }
