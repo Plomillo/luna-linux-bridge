@@ -3,6 +3,7 @@ name: Qwen4 remote GitHub preflight
 on:
   push:
     branches:
+      - main
       - luna/qwen4/20261206T032755-4c55f241
     paths:
       - .github/workflows/qwen4-remote-preflight.yml
