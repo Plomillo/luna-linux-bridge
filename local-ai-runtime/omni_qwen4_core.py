@@ -457,8 +457,12 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
         receipt["events"].append({"state": "PACKET_PERSISTED", "packet_sha256": packet["packet_sha256"],
                                   "omni_memory": omni_memory, "omni_inference": omni_inference})
         _run_launcher("stop")
-        receipt["events"].append({"state": "OMNI_UNLOADED"})
+        omni_unload = _verify_models_unloaded(omni_memory["path"])
+        receipt["events"].append({"state": "OMNI_UNLOADED", **omni_unload})
         _run_launcher("start", "qwen4")
+        if any(OMNI_GGUF in " ".join(args) or MM_PROJ in " ".join(args)
+               for _pid, args in _model_processes()):
+            raise CoreError("OMNI_PROCESS_STILL_ACTIVE_WHEN_QWEN4_STARTS")
         qwen_endpoint = _wait_endpoint(QWEN4_GGUF)
         qwen_memory = _verify_model_memory(QWEN4_GGUF)
         if (omni_memory["path"] != qwen_memory["path"] or
@@ -544,7 +548,12 @@ def resume_task(task_id: str, workspace: Path, store: TaskStore | None = None) -
         if not workspace.is_absolute() or not workspace.is_dir() or workspace.is_symlink():
             raise CoreError("WORKSPACE_MUST_BE_EXISTING_ABSOLUTE_DIRECTORY")
         _run_launcher("stop")
+        omni_unload = _verify_models_unloaded(omni_memory["path"])
+        receipt["events"].append({"state": "OMNI_UNLOADED_DURING_RECOVERY", **omni_unload})
         _run_launcher("start", "qwen4")
+        if any(OMNI_GGUF in " ".join(args) or MM_PROJ in " ".join(args)
+               for _pid, args in _model_processes()):
+            raise CoreError("OMNI_PROCESS_STILL_ACTIVE_WHEN_QWEN4_RESUMES")
         endpoint = _wait_endpoint(QWEN4_GGUF)
         qwen_memory = _verify_model_memory(QWEN4_GGUF)
         if (omni_memory["path"] != qwen_memory["path"] or
