@@ -727,7 +727,7 @@ def parse_actions(raw):
     fence_marker = chr(96) * 3
     if text.startswith(fence_marker) and text.endswith(fence_marker):
         inner = text[len(fence_marker):-len(fence_marker)]
-        header, separator, body = inner.partition("\\n")
+        header, separator, body = inner.partition("\n")
         if separator and header.strip().lower() in ("", "json"):
             text = body.strip()
     try:
@@ -982,5 +982,3 @@ def main():
         print(f"luna-task: {type(exc).__name__}: {exc}",file=sys.stderr); return 1
 
 if __name__=="__main__": raise SystemExit(main())
-
-[executed on device: LOUKSNA (98c2b7f6-ee30-4f31-9444-06f7ba58f353)]
