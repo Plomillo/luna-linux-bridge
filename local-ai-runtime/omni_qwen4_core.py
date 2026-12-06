@@ -337,6 +337,13 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
         required = ("objective", "instructions", "context", "requirements", "acceptance_criteria")
         if any(not packet.get(key) for key in required):
             raise CoreError("OMNI_TASK_PACKET_MISSING_REQUIRED_FIELDS")
+        if (not isinstance(packet["instructions"], list) or
+                not isinstance(packet["requirements"], list) or
+                not isinstance(packet["acceptance_criteria"], list) or
+                not isinstance(packet["context"], (str, list, dict))):
+            raise CoreError("OMNI_TASK_PACKET_TYPE_CONTRACT_INVALID")
+        if not packet["requirements"] or not packet["acceptance_criteria"]:
+            raise CoreError("OMNI_TASK_PACKET_REQUIREMENTS_OR_ACCEPTANCE_EMPTY")
         packet["task_id"] = task_id
         packet["source_model"] = OMNI_GGUF
         packet["packet_sha256"] = _sha(json.dumps(packet, ensure_ascii=False, sort_keys=True).encode())
@@ -361,6 +368,12 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
             raise CoreError("QWEN4_RECEIPT_OR_UNDERSTANDING_NOT_CONFIRMED")
         if ack.get("task_id") != task_id:
             raise CoreError("QWEN4_ACK_TASK_ID_MISMATCH")
+        if ack.get("objective") != packet["objective"]:
+            raise CoreError("QWEN4_ACK_OBJECTIVE_MISMATCH")
+        if ack.get("requirements_count") != len(packet["requirements"]):
+            raise CoreError("QWEN4_ACK_REQUIREMENTS_COUNT_MISMATCH")
+        if ack.get("acceptance_criteria_count") != len(packet["acceptance_criteria"]):
+            raise CoreError("QWEN4_ACK_ACCEPTANCE_COUNT_MISMATCH")
         _atomic_json(EVIDENCE / f"{task_id}.ack.json", ack)
         store.transition(task_id, "QWEN4_ACK_PERSISTED", "ack_json", ack)
         receipt["events"].append({"state": "QWEN4_ACK_PERSISTED", "ack_sha256": _sha(
