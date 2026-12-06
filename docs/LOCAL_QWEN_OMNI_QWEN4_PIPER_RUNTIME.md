@@ -1,19 +1,16 @@
 # Local Qwen3-Omni / Qwen4-35B-A3B / Piper runtime
 
-The adapter is local-only. It has no QwenCloud endpoint, API-key fallback, hosted inference,
-model download, package installation, or model-weight copy.
+This is a standalone local runtime. It has no dependency on Cajita or any application router.
+It has no QwenCloud endpoint, API-key fallback, hosted inference, model download,
+package installation, or model-weight copy.
 
 ## Lifecycle
-1. Start Qwen3-Omni on loopback for the multimodal conversation.
-2. Serialize the Omni result into an explicit handoff payload.
+1. Start the preinstalled Qwen3-Omni engine on loopback.
+2. Submit the conversation payload and capture its response.
 3. Stop Omni before starting Qwen4-35B-A3B.
 4. Deliver the task and Omni context to Qwen4.
-5. Synthesize Qwen4's response locally with Piper using a Spanish female voice.
-6. Park both engines with `close()`.
-
-The model servers must expose an OpenAI-compatible `/v1/chat/completions` endpoint.
-Existing local executables and model files are selected by absolute paths; server argv
-is configurable as JSON arrays with {model}, {host}, and {port} placeholders.
+5. Synthesize Qwen4's response locally with Piper.
+6. Stop both model processes.
 
 ## Configuration
 - `LOUKSNA_OMNI_BIN`, `LOUKSNA_OMNI_MODEL`, optional `LOUKSNA_OMNI_ARGS_JSON`
@@ -21,25 +18,29 @@ is configurable as JSON arrays with {model}, {host}, and {port} placeholders.
 - `LOUKSNA_PIPER_BIN`, `LOUKSNA_PIPER_MODEL`, optional `LOUKSNA_PIPER_CONFIG`
 - `LOUKSNA_PIPER_VOICE_GENDER=female`
 
-Both inference servers are restricted to 127.0.0.1, localhost or ::1. Piper's voice
-metadata must declare a Spanish language code. Female selection is explicit and fail-closed.
+The model servers must expose OpenAI-compatible `/v1/chat/completions` endpoints and bind
+only to loopback. The current adapter does not yet establish compatibility with every
+multimodal payload or serving backend. It must not be represented as full audio/video/image
+coverage until tested against the actual installed backend.
 
-## Resource and evidence boundary
-The adapter sets OMP, MKL and OpenBLAS thread-pool limits to two for model processes and
-Piper. This does not prove a strict combined 2 GiB resident-memory ceiling. Deployment
-must additionally enforce and evidence a 2 GiB cgroup/systemd memory.max around the whole
-runtime process group before claiming the RAM budget is enforced.
+Piper language metadata must declare Spanish. A gender environment flag is not proof of
+voice gender: the inventory reports `VERIFIED` only if the voice metadata itself explicitly
+declares female; otherwise it reports `UNVERIFIED` and the voice must not be certified female.
 
-A successful request proves process and endpoint availability only. It does not certify
-model quality, all multimodal input types, physical audio playback, or independent validation.
+## Commands
+Run from the repository root:
+- `PYTHONPATH=local-ai-runtime python3 local-ai-runtime/cli.py discover`
+- `PYTHONPATH=local-ai-runtime python3 local-ai-runtime/cli.py preflight`
+- `PYTHONPATH=local-ai-runtime python3 local-ai-runtime/cli.py run --request-json /absolute/request.json --output-wav /absolute/response.wav`
 
-## Cajita router entrypoints
+The request JSON contains exactly `messages` and `task`. The runtime records the output
+WAV hash. It does not upload model weights, audio, prompts, or inference to a cloud service.
 
-- `python cajita_router.py local-ai-discover` performs a read-only inventory of preinstalled inference executables, Qwen3-Omni/Qwen4 model folders and Spanish Piper voices. It records discovered paths and file sizes; it does not start, modify, install, or download anything.
+## Resource boundary
+Thread-pool environment variables are set to two. This does not establish a strict combined
+2 GiB memory ceiling. The inventory observes host RAM and cgroup v2 values without changing
+them. Strict enforcement requires a measured cgroup/systemd limit around the whole runtime
+process group. No enforcement is claimed here.
 
-The adapter is wired into `cajita_router.py` as two explicit commands:
-
-- `python cajita_router.py local-ai-preflight` validates local executable/model paths and Piper Spanish voice metadata without starting model processes.
-- `python cajita_router.py local-ai-run --request-json /absolute/request.json --output-wav /absolute/response.wav` performs the sequential local Omni → Qwen4 handoff and Piper synthesis. The request JSON has exactly `messages` and `task` fields. Multimodal message payloads are passed through to the local Qwen3-Omni endpoint.
-
-The command emits a SHA-256 receipt for the generated WAV. It does not store the input request, transcript, or model response in the receipt.
+A successful smoke run proves only the tested process/backend path. It does not certify
+transcription quality, voice gender, all multimodal inputs, or independent validation.
