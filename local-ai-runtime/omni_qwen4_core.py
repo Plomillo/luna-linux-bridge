@@ -362,6 +362,9 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
         _run_launcher("start", "qwen4")
         qwen_endpoint = _wait_endpoint(QWEN4_GGUF)
         qwen_memory = _verify_model_memory(QWEN4_GGUF)
+        if (omni_memory["path"] != qwen_memory["path"] or
+                omni_memory["limit_bytes"] != qwen_memory["limit_bytes"]):
+            raise CoreError("OMNI_AND_QWEN4_NOT_IN_THE_SAME_SHARED_CGROUP")
         store.transition(task_id, "QWEN4_ACTIVE", payload={"endpoint": qwen_endpoint, "memory": qwen_memory})
         ack_raw = _chat(qwen_endpoint,
             "You are Qwen4, the persistent execution model. Read the task packet and confirm receipt. "
