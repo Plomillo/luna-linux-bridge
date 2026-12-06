@@ -4,6 +4,7 @@ on:
     paths:
       - "cajita-luna-runtime/louksna_local_ai_runtime.py"
       - "cajita-luna-runtime/tests/test_louksna_local_ai_runtime.py"
+      - "cajita-luna-runtime/cajita_router.py"
       - "docs/LOCAL_QWEN_OMNI_QWEN4_PIPER_RUNTIME.md"
       - ".github/workflows/local-qwen-runtime-contract.yml"
   push:
@@ -11,6 +12,7 @@ on:
     paths:
       - "cajita-luna-runtime/louksna_local_ai_runtime.py"
       - "cajita-luna-runtime/tests/test_louksna_local_ai_runtime.py"
+      - "cajita-luna-runtime/cajita_router.py"
       - "docs/LOCAL_QWEN_OMNI_QWEN4_PIPER_RUNTIME.md"
       - ".github/workflows/local-qwen-runtime-contract.yml"
 permissions:
