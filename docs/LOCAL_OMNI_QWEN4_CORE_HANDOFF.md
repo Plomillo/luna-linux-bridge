@@ -38,7 +38,8 @@ The Core does not change those settings or the original GGUFs.
 ## Shared memory enforcement
 
 While each model is active, the Core reads the model process cgroup from
-`/proc/<pid>/cgroup` and records `memory.max` and `memory.current`. It fails closed if
+`/proc/<pid>/cgroup` and samples `memory.current` during each inference (250 ms interval), recording
+peak aggregate usage, configured limit, sample count, and inference duration. It fails closed if
 the model process cannot be located, if the cgroup limit is absent or exceeds 2 GiB, if
 usage exceeds 2 GiB, or if model processes are not in one shared cgroup.
 
@@ -80,5 +81,5 @@ PYTHONPATH=local-ai-runtime python3 local-ai-runtime/omni_qwen4_core.py run \
 Hosted tests verify queue durability, checkpoint recovery, acknowledgement rejection,
 patch validation/application, and fail-closed transitions. They do not simulate model
 inference as proof of physical inference. A real host run must still produce a PASS receipt
-with both model identities, both cgroup measurements, the Qwen4 acknowledgement, patch
+with both model identities, both shared-cgroup peak-memory measurements and timings, the Qwen4 acknowledgement, patch
 hashes, and confirmed unload. Certification remains NOT_GRANTED until that evidence exists.
