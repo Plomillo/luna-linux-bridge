@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 from pathlib import Path
 
-SRC = Path(__file__).with_name("luna_task_runtime.py")
+SRC = Path(__file__).resolve().parents[1] / "luna_task_runtime.py"
 spec = importlib.util.spec_from_file_location("luna_task_runtime", SRC)
 rt = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(rt)
