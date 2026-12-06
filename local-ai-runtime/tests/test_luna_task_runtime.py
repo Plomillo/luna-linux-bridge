@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 from pathlib import Path
 
-SRC = Path(__file__).resolve().parents[1] / "luna_task_runtime.py"
+SRC = Path(__file__).with_name("luna_task_runtime.py")
 spec = importlib.util.spec_from_file_location("luna_task_runtime", SRC)
 rt = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(rt)
@@ -207,6 +207,48 @@ class TaskRuntimeTests(unittest.TestCase):
     def test_qwen_action_parser_accepts_knowledge_actions(self):
         self.assertEqual(rt.parse_action('{"action":"search_knowledge","query":"test"}')["action"], "search_knowledge")
         self.assertEqual(rt.parse_action('{"action":"link_entities","subject":"A","predicate":"uses","object":"B"}')["action"], "link_entities")
+
+    def test_github_actions_runs_uses_public_api_without_gh_cli(self):
+        payload = {"workflow_runs":[{"id":77,"name":"contract","status":"completed",
+            "conclusion":"success","head_branch":"luna/qwen4/test","created_at":"2026-12-06T00:00:00Z",
+            "html_url":"https://github.com/Plomillo/luna-linux-bridge/actions/runs/77"}]}
+        with patch.object(rt,"require_qwen_branch",return_value=("Plomillo/luna-linux-bridge","luna/qwen4/test")):
+            with patch.object(rt,"github_api_get",return_value=payload) as api:
+                with patch.object(rt,"github_command",side_effect=AssertionError("gh CLI must not be used")):
+                    result=rt.invoke_tool("github_actions_runs",{"limit":5},self.workspace)
+        self.assertEqual(result["runs"][0]["databaseId"],77)
+        self.assertEqual(result["runs"][0]["conclusion"],"success")
+        api.assert_called_once_with("Plomillo/luna-linux-bridge","actions/runs",
+                                    {"branch":"luna/qwen4/test","per_page":5})
+
+    def test_github_actions_view_checks_branch_and_returns_job_steps(self):
+        run={"id":88,"name":"contract","status":"completed","conclusion":"success",
+             "head_branch":"luna/qwen4/test","created_at":"2026-12-06T00:00:00Z",
+             "html_url":"https://github.com/Plomillo/luna-linux-bridge/actions/runs/88"}
+        jobs={"jobs":[{"id":9,"name":"tests","conclusion":"success",
+                       "steps":[{"name":"unit","conclusion":"success"}]}]}
+        with patch.object(rt,"require_qwen_branch",return_value=("Plomillo/luna-linux-bridge","luna/qwen4/test")):
+            with patch.object(rt,"github_api_get",side_effect=[run,jobs]) as api:
+                with patch.object(rt,"github_command",side_effect=AssertionError("gh CLI must not be used")):
+                    result=rt.invoke_tool("github_actions_view",{"run_id":88},self.workspace)
+        self.assertEqual(result["jobs"][0]["steps"][0]["name"],"unit")
+        self.assertEqual(api.call_count,2)
+
+    def test_github_actions_view_rejects_run_from_another_branch(self):
+        run={"id":89,"head_branch":"main"}
+        with patch.object(rt,"require_qwen_branch",return_value=("Plomillo/luna-linux-bridge","luna/qwen4/test")):
+            with patch.object(rt,"github_api_get",return_value=run):
+                with self.assertRaisesRegex(RuntimeError,"does not belong to the current Qwen4 branch"):
+                    rt.invoke_tool("github_actions_view",{"run_id":89},self.workspace)
+
+    def test_github_api_rejects_endpoint_traversal(self):
+        with self.assertRaisesRegex(ValueError,"invalid GitHub API endpoint"):
+            rt.github_api_get("Plomillo/luna-linux-bridge","actions/../issues")
+
+    def test_github_actions_runs_rejects_invalid_limit(self):
+        with patch.object(rt,"require_qwen_branch",return_value=("Plomillo/luna-linux-bridge","luna/qwen4/test")):
+            with self.assertRaisesRegex(ValueError,"limit must be 1..20"):
+                rt.invoke_tool("github_actions_runs",{"limit":0},self.workspace)
 
     def test_list_files_enumerates_workflows_without_exposing_symlinks_or_secrets(self):
         folder = self.workspace / ".github" / "workflows"
