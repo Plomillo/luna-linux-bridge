@@ -552,13 +552,15 @@ def resume_task(task_id: str, workspace: Path, store: TaskStore | None = None) -
             raise CoreError("RECOVERED_QWEN4_NOT_IN_OMNI_SHARED_CGROUP")
         store.transition(task_id, "QWEN4_ACTIVE", payload={"endpoint": endpoint, "memory": qwen_memory})
         ack = task.get("ack")
+        qwen4_ack_inference = None
+        qwen4_execution_inference = None
         if not ack:
-            ack_raw = _chat(endpoint,
+            ack_raw, qwen4_ack_inference = _chat_observed(endpoint,
                 "You are Qwen4, the persistent execution model. Read the task packet and confirm receipt. "
                 "Return JSON only: {received:boolean, understood:boolean, task_id:string, objective:string, "
                 "requirements_count:integer, acceptance_criteria_count:integer, blockers:array}. "
                 "Do not claim execution yet.",
-                json.dumps(packet, ensure_ascii=False, sort_keys=True))
+                json.dumps(packet, ensure_ascii=False, sort_keys=True), QWEN4_GGUF)
             ack = _json_object(ack_raw, "QWEN4_ACK")
             _validate_ack(task_id, packet, ack)
             _atomic_json(EVIDENCE / f"{task_id}.ack.json", ack)
@@ -567,11 +569,11 @@ def resume_task(task_id: str, workspace: Path, store: TaskStore | None = None) -
             _validate_ack(task_id, packet, ack)
         execution = (task.get("result") or {}).get("execution")
         if not execution:
-            execution_raw = _chat(endpoint,
+            execution_raw, qwen4_execution_inference = _chat_observed(endpoint,
                 "Execute the programming task described in this packet. Return JSON only with "
                 "status, summary, unified_diff, verification_plan, and risks. Produce a minimal git unified diff. "
                 "Do not say completed unless the diff is included.",
-                json.dumps(packet, ensure_ascii=False, sort_keys=True))
+                json.dumps(packet, ensure_ascii=False, sort_keys=True), QWEN4_GGUF)
             execution = _json_object(execution_raw, "QWEN4_EXECUTION")
             if execution.get("status") not in ("PATCH_READY", "COMPLETED") or not execution.get("unified_diff"):
                 raise CoreError("QWEN4_EXECUTION_DID_NOT_PRODUCE_PATCH")
@@ -588,8 +590,10 @@ def resume_task(task_id: str, workspace: Path, store: TaskStore | None = None) -
         store.transition(task_id, "COMPLETED", payload={"models_unloaded": True, "unload": unload})
         receipt.update({"status": "PASS", "certification": "NOT_GRANTED",
                         "models_unloaded": True, "unload": unload,
-                        "qwen4_memory": qwen_memory, "patch": patch_result,
-                        "verification": verification, "task_state": store.get(task_id)["state"]})
+                        "qwen4_memory": qwen_memory, "qwen4_ack_inference": qwen4_ack_inference,
+                        "qwen4_execution_inference": qwen4_execution_inference,
+                        "patch": patch_result, "verification": verification,
+                        "task_state": store.get(task_id)["state"]})
     except Exception as exc:
         try:
             _run_launcher("stop")
