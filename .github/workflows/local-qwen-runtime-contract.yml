@@ -2,17 +2,17 @@ name: Local Qwen and Piper runtime contract
 on:
   pull_request:
     paths:
-      - "cajita-luna-runtime/louksna_local_ai_runtime.py"
-      - "cajita-luna-runtime/tests/test_louksna_local_ai_runtime.py"
-      - "cajita-luna-runtime/cajita_router.py"
+      - "local-ai-runtime/louksna_local_ai_runtime.py"
+      - "local-ai-runtime/tests/test_louksna_local_ai_runtime.py"
+      - "local-ai-runtime/cli.py"
       - "docs/LOCAL_QWEN_OMNI_QWEN4_PIPER_RUNTIME.md"
       - ".github/workflows/local-qwen-runtime-contract.yml"
   push:
     branches: [main]
     paths:
-      - "cajita-luna-runtime/louksna_local_ai_runtime.py"
-      - "cajita-luna-runtime/tests/test_louksna_local_ai_runtime.py"
-      - "cajita-luna-runtime/cajita_router.py"
+      - "local-ai-runtime/louksna_local_ai_runtime.py"
+      - "local-ai-runtime/tests/test_louksna_local_ai_runtime.py"
+      - "local-ai-runtime/cli.py"
       - "docs/LOCAL_QWEN_OMNI_QWEN4_PIPER_RUNTIME.md"
       - ".github/workflows/local-qwen-runtime-contract.yml"
 permissions:
@@ -28,5 +28,5 @@ jobs:
           python-version: "3.12"
       - name: Run local-only runtime contract tests
         env:
-          PYTHONPATH: cajita-luna-runtime
-        run: python -m unittest discover -s cajita-luna-runtime/tests -p 'test_louksna_local_ai_runtime.py' -v
+          PYTHONPATH: local-ai-runtime
+        run: python -m unittest discover -s local-ai-runtime/tests -p 'test_louksna_local_ai_runtime.py' -v
