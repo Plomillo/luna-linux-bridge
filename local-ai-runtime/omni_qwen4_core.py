@@ -274,14 +274,20 @@ def _verify_models_unloaded(cgroup_path: str | None = None) -> dict[str, Any]:
         raise CoreError("TARGET_MODEL_PROCESSES_REMAIN_AFTER_STOP")
     if not cgroup_path:
         raise CoreError("FINAL_SHARED_CGROUP_PATH_MISSING")
+    group = Path(cgroup_path)
+    if not group.exists():
+        # systemd may remove an empty transient cgroup after the final process exits.
+        return {"target_model_processes_remaining": 0, "cgroup_path": cgroup_path,
+                "cgroup_removed_after_unload": True, "memory_current_after_unload_bytes": 0,
+                "residual_memory_threshold_bytes": 64 * 1024**2, "memory_released": True}
     try:
-        current = int((Path(cgroup_path) / "memory.current").read_text().strip())
+        current = int((group / "memory.current").read_text().strip())
     except (OSError, ValueError) as exc:
         raise CoreError("FINAL_CGROUP_MEMORY_TELEMETRY_UNAVAILABLE") from exc
     if current > 64 * 1024**2:
         raise CoreError("MODEL_MEMORY_NOT_RELEASED_AFTER_STOP:" + str(current))
     return {"target_model_processes_remaining": 0, "cgroup_path": cgroup_path,
-            "memory_current_after_unload_bytes": current,
+            "cgroup_removed_after_unload": False, "memory_current_after_unload_bytes": current,
             "residual_memory_threshold_bytes": 64 * 1024**2,
             "memory_released": True}
 
