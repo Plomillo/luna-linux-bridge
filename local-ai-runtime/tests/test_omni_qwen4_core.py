@@ -123,7 +123,7 @@ class CorePersistenceTests(unittest.TestCase):
             workspace.mkdir()
             import subprocess
             subprocess.run(["git", "init", "-q"], cwd=workspace, check=True)
-            (workspace / "README.md").write_text("before\\n")
+            (workspace / "README.md").write_text("before\n")
             subprocess.run(["git", "add", "README.md"], cwd=workspace, check=True)
             subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.com",
                             "commit", "-qm", "initial"], cwd=workspace, check=True)
@@ -141,22 +141,22 @@ class CorePersistenceTests(unittest.TestCase):
             ack = {"received": True, "understood": True, "task_id": task_id,
                    "objective": "append a line", "requirements_count": 1,
                    "acceptance_criteria_count": 1, "blockers": []}
-            patch_text = ("diff --git a/README.md b/README.md\\n"
-                          "--- a/README.md\\n+++ b/README.md\\n"
-                          "@@ -1 +1,2 @@\\n before\\n+after\\n")
+            patch_text = ("diff --git a/README.md b/README.md\n"
+                          "--- a/README.md\n+++ b/README.md\n"
+                          "@@ -1 +1,2 @@\n before\n+after\n")
             execution = {"status": "PATCH_READY", "summary": "added line",
                          "unified_diff": patch_text, "verification_plan": ["git diff --check"],
                          "risks": []}
-            with patch("omni_qwen4_core._run_launcher", return_value="ok"), \\
-                 patch("omni_qwen4_core._wait_endpoint", return_value="http://127.0.0.1:8082"), \\
-                 patch("omni_qwen4_core._verify_model_memory", return_value=memory), \\
-                 patch("omni_qwen4_core._chat", side_effect=[json.dumps(ack), json.dumps(execution)]), \\
-                 patch("omni_qwen4_core._verify_models_unloaded", return_value={"memory_released": True}), \\
+            with patch("omni_qwen4_core._run_launcher", return_value="ok"), \
+                 patch("omni_qwen4_core._wait_endpoint", return_value="http://127.0.0.1:8082"), \
+                 patch("omni_qwen4_core._verify_model_memory", return_value=memory), \
+                 patch("omni_qwen4_core._chat", side_effect=[json.dumps(ack), json.dumps(execution)]), \
+                 patch("omni_qwen4_core._verify_models_unloaded", return_value={"memory_released": True}), \
                  patch("omni_qwen4_core.EVIDENCE", root / "evidence"):
                 from omni_qwen4_core import resume_task
                 result = resume_task(task_id, workspace, store)
             self.assertEqual(result["status"], "PASS")
-            self.assertEqual((workspace / "README.md").read_text(), "before\\nafter\\n")
+            self.assertEqual((workspace / "README.md").read_text(), "before\nafter\n")
             self.assertEqual(store.get(task_id)["state"], "COMPLETED")
             self.assertTrue((root / "evidence" / f"{task_id}.recovery.json").is_file())
 
