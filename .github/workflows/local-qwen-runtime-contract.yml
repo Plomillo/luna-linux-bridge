@@ -5,14 +5,14 @@ on:
       - "local-ai-runtime/omni_qwen4_core.py"
       - "local-ai-runtime/tests/test_omni_qwen4_core.py"
       - ".github/workflows/local-qwen-runtime-contract.yml"
-      - "docs/LOCAL_QWEN_OMNI_QWEN4_PIPER_RUNTIME.md"
+      - "docs/LOCAL_OMNI_QWEN4_CORE_HANDOFF.md"
   push:
     branches: [main]
     paths:
       - "local-ai-runtime/omni_qwen4_core.py"
       - "local-ai-runtime/tests/test_omni_qwen4_core.py"
       - ".github/workflows/local-qwen-runtime-contract.yml"
-      - "docs/LOCAL_QWEN_OMNI_QWEN4_PIPER_RUNTIME.md"
+      - "docs/LOCAL_OMNI_QWEN4_CORE_HANDOFF.md"
 permissions:
   contents: read
 jobs:
