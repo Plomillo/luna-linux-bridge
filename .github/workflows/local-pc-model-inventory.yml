@@ -56,6 +56,14 @@ jobs:
           pathlib.Path("evidence/local-model-inventory/receipt.json").write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
           print(json.dumps(summary,indent=2,sort_keys=True))
           PY
+      - name: Validate existing launcher and Piper profile without starting models
+        id: preflight
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          PYTHONPATH=local-ai-runtime python3 local-ai-runtime/cli.py preflight \
+            > evidence/local-model-inventory/preflight.json
       - name: Upload local PC inventory evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -63,3 +71,6 @@ jobs:
           path: evidence/local-model-inventory/
           if-no-files-found: error
           retention-days: 30
+      - name: Fail closed if local preflight failed
+        if: always() && steps.preflight.outcome != 'success'
+        run: exit 1
