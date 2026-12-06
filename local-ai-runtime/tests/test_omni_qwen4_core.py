@@ -107,7 +107,7 @@ class CorePersistenceTests(unittest.TestCase):
             with patch("omni_qwen4_core._run_launcher", return_value="ok"), \
                  patch("omni_qwen4_core._wait_endpoint", side_effect=["http://127.0.0.1:8081",
                                                                      "http://127.0.0.1:8082"]), \
-                 patch("omni_qwen4_core._verify_model_memory", side_effect=[memory_omni, memory_qwen4]), \
+                 patch("omni_qwen4_core._verify_model_memory", side_effect=[memory_omni, memory_omni, memory_omni, memory_qwen4]), \
                  patch("omni_qwen4_core._chat", return_value=json.dumps(packet)), \
                  patch("omni_qwen4_core._model_processes", return_value=[]), \
                  patch("omni_qwen4_core.EVIDENCE", root / "evidence"):
