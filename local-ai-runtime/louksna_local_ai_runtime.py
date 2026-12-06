@@ -57,22 +57,53 @@ def _parse_env(path: Path) -> dict[str, str]:
             values[key] = value
     return values
 
+def _resolve_voice_asset(value: str, expected_name: str) -> Path:
+    candidate = Path(value).expanduser()
+    if candidate.is_absolute() and candidate.is_file() and not candidate.is_symlink():
+        return candidate.resolve(strict=True)
+    if Path(value).name != expected_name:
+        raise LocalRuntimeError("PIPER_ASSET_NAME_MISMATCH:" + expected_name)
+    home = Path.home()
+    roots = [home / ".local/share", home / ".config/luna", home / "models",
+             home / "Proyectos", home / "Downloads", home / "Descargas"]
+    raw_roots = os.environ.get("LOUKSNA_MODEL_SEARCH_ROOTS", "")
+    roots.extend(Path(item).expanduser() for item in raw_roots.split(os.pathsep) if item.strip())
+    for root in roots:
+        if not root.is_dir() or root.is_symlink():
+            continue
+        for current, dirs, files in os.walk(root, followlinks=False):
+            base = Path(current)
+            dirs[:] = [name for name in dirs if not (base / name).is_symlink()]
+            if expected_name in files:
+                found = base / expected_name
+                if found.is_file() and not found.is_symlink():
+                    return found.resolve(strict=True)
+    raise LocalRuntimeError("PIPER_ASSET_NOT_FOUND:" + expected_name)
+
 def _voice_contract(config: RuntimeConfig) -> dict[str, Any]:
     values = _parse_env(config.voice_env)
-    model = values.get("PIPER_VOICE_MODEL", "")
-    voice_config = values.get("PIPER_VOICE_CONFIG", "")
+    model_value = values.get("PIPER_VOICE_MODEL", "")
+    config_value = values.get("PIPER_VOICE_CONFIG", "")
     locale = values.get("PIPER_LOCALE", "")
     speaker = values.get("PIPER_SPEAKER_ID", "")
-    if "es_ES-sharvard-medium.onnx" not in model:
-        raise LocalRuntimeError("PIPER_SPANISH_SHARVARD_MODEL_NOT_CONFIGURED")
-    if "es_ES-sharvard-medium.onnx.json" not in voice_config:
-        raise LocalRuntimeError("PIPER_VOICE_CONFIG_NOT_CONFIGURED")
+    model = _resolve_voice_asset(model_value, "es_ES-sharvard-medium.onnx")
+    voice_config = _resolve_voice_asset(config_value, "es_ES-sharvard-medium.onnx.json")
     if locale != "es_ES":
         raise LocalRuntimeError("PIPER_LOCALE_MUST_BE_es_ES")
     if speaker != "1":
         raise LocalRuntimeError("PIPER_SPEAKER_ID_MUST_BE_FEMALE_1")
-    return {"model": model, "config": voice_config, "locale": locale, "speaker_id": 1,
-            "speaker_label": "F", "voice_gender": "female"}
+    try:
+        metadata = json.loads(voice_config.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise LocalRuntimeError("PIPER_VOICE_METADATA_INVALID") from exc
+    language = metadata.get("language", {})
+    language_code = language.get("code", "") if isinstance(language, dict) else ""
+    speaker_map = metadata.get("speaker_id_map", {})
+    if language_code != "es_ES" or speaker_map.get("F") != 1:
+        raise LocalRuntimeError("PIPER_FEMALE_SPANISH_SPEAKER_METADATA_MISMATCH")
+    return {"model": str(model), "config": str(voice_config), "locale": locale,
+            "speaker_id": 1, "speaker_label": "F", "voice_gender": "female",
+            "sample_rate": metadata.get("audio", {}).get("sample_rate")}
 
 def _run_status(config: RuntimeConfig) -> dict[str, Any]:
     try:
