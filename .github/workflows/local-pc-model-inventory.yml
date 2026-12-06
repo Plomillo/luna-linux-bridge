@@ -33,7 +33,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           mkdir -p evidence/local-model-inventory
-          PYTHONPATH=cajita-luna-runtime python3 local-ai-runtime/cli.py local-ai-discover \
+          PYTHONPATH=local-ai-runtime python3 local-ai-runtime/cli.py discover \
             > evidence/local-model-inventory/inventory.json
           python3 - <<'PY'
           import hashlib,json,pathlib
