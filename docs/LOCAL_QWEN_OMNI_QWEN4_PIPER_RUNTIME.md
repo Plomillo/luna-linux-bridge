@@ -35,6 +35,8 @@ model quality, all multimodal input types, physical audio playback, or independe
 
 ## Cajita router entrypoints
 
+- `python cajita_router.py local-ai-discover` performs a read-only inventory of preinstalled inference executables, Qwen3-Omni/Qwen4 model folders and Spanish Piper voices. It records discovered paths and file sizes; it does not start, modify, install, or download anything.
+
 The adapter is wired into `cajita_router.py` as two explicit commands:
 
 - `python cajita_router.py local-ai-preflight` validates local executable/model paths and Piper Spanish voice metadata without starting model processes.
