@@ -266,6 +266,26 @@ def _verify_model_memory(model_filename: str) -> dict[str, Any]:
     return _cgroup_observation([pid for pid, _ in selected])
 
 
+def _verify_models_unloaded(cgroup_path: str | None = None) -> dict[str, Any]:
+    targets = (OMNI_GGUF, QWEN4_GGUF, MM_PROJ)
+    remaining = [(pid, args) for pid, args in _model_processes()
+                 if any(name in " ".join(args) for name in targets)]
+    if remaining:
+        raise CoreError("TARGET_MODEL_PROCESSES_REMAIN_AFTER_STOP")
+    if not cgroup_path:
+        raise CoreError("FINAL_SHARED_CGROUP_PATH_MISSING")
+    try:
+        current = int((Path(cgroup_path) / "memory.current").read_text().strip())
+    except (OSError, ValueError) as exc:
+        raise CoreError("FINAL_CGROUP_MEMORY_TELEMETRY_UNAVAILABLE") from exc
+    if current > 64 * 1024**2:
+        raise CoreError("MODEL_MEMORY_NOT_RELEASED_AFTER_STOP:" + str(current))
+    return {"target_model_processes_remaining": 0, "cgroup_path": cgroup_path,
+            "memory_current_after_unload_bytes": current,
+            "residual_memory_threshold_bytes": 64 * 1024**2,
+            "memory_released": True}
+
+
 def _safe_patch(workspace: Path, patch: str) -> dict[str, Any]:
     if not workspace.is_absolute() or not workspace.is_dir() or workspace.is_symlink():
         raise CoreError("WORKSPACE_MUST_BE_EXISTING_ABSOLUTE_DIRECTORY")
@@ -299,6 +319,10 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
         "shared_memory_limit_bytes": MAX_MEMORY, "events": []}
     try:
         _run_launcher("stop")
+        initial_residue = [(pid, args) for pid, args in _model_processes()
+                           if any(name in " ".join(args) for name in (OMNI_GGUF, QWEN4_GGUF, MM_PROJ))]
+        if initial_residue:
+            raise CoreError("PREEXISTING_TARGET_MODEL_PROCESSES_REMAIN")
         receipt["events"].append({"state": "INITIAL_UNLOADED", "launcher_status": "stop"})
         _run_launcher("start", "omni")
         omni_endpoint = _wait_endpoint(OMNI_GGUF)
@@ -356,14 +380,12 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
         store.transition(task_id, "PATCH_APPLIED", "result_json", result)
         receipt["events"].append({"state": "PATCH_APPLIED", **patch_result})
         _run_launcher("stop")
-        receipt["events"].append({"state": "MODELS_UNLOADED"})
-        # Require no model process remains and preserve the final queue receipt.
-        remaining = _model_processes()
-        if remaining:
-            raise CoreError("MODEL_PROCESSES_REMAIN_AFTER_STOP")
-        store.transition(task_id, "COMPLETED", payload={"models_unloaded": True})
+        unload = _verify_models_unloaded(qwen_memory["path"])
+        receipt["events"].append({"state": "MODELS_UNLOADED", **unload})
+        store.transition(task_id, "COMPLETED", payload={"models_unloaded": True, "unload": unload})
         receipt.update({"status": "PASS", "certification": "NOT_GRANTED",
-                        "models_unloaded": True, "task_state": store.get(task_id)["state"]})
+                        "models_unloaded": True, "unload": unload,
+                        "task_state": store.get(task_id)["state"]})
     except Exception as exc:
         try:
             _run_launcher("stop")
