@@ -1,46 +1,49 @@
 # Local Qwen3-Omni / Qwen4-35B-A3B / Piper runtime
 
-This is a standalone local runtime, independent of the application's existing routing and orchestration components.
-It has no QwenCloud endpoint, API-key fallback, hosted inference, model download,
-package installation, or model-weight copy.
+This standalone integration reuses the already-installed Louksna local launchers and voice
+bridge. It does not install, download, copy, relocate, replace, or cloud-host model assets.
 
-## Lifecycle
-1. Start the preinstalled Qwen3-Omni engine on loopback.
-2. Submit the conversation payload and capture its response.
-3. Stop Omni before starting Qwen4-35B-A3B.
-4. Deliver the task and Omni context to Qwen4.
-5. Synthesize Qwen4's response locally with Piper.
-6. Stop both model processes.
+## Existing local components
 
-## Configuration
-- `LOUKSNA_OMNI_BIN`, `LOUKSNA_OMNI_MODEL`, optional `LOUKSNA_OMNI_ARGS_JSON`
-- `LOUKSNA_QWEN4_BIN`, `LOUKSNA_QWEN4_MODEL`, optional `LOUKSNA_QWEN4_ARGS_JSON`
-- `LOUKSNA_PIPER_BIN`, `LOUKSNA_PIPER_MODEL`, optional `LOUKSNA_PIPER_CONFIG`
-- `LOUKSNA_PIPER_VOICE_GENDER=female`
+- \`~/.local/bin/luna-model-2g\`: existing Qwen4/Omni service lifecycle and shared resource group.
+- \`~/.local/bin/luna-omni-voice\`: existing audio-to-voice bridge.
+- \`~/.local/bin/luna-speak\`: existing Piper speech wrapper.
+- \`~/.config/luna/voice.env\`: existing Spanish voice profile.
+- Qwen4 model: \`Qwen4-35B-A3B-AD-IQ2-Quality.gguf\`.
+- Omni model: \`Qwen3-Omni-30B-A3B-Instruct-Q4_K_M.gguf\`.
+- Omni projector: \`mmproj-Qwen3-Omni-30B-A3B-Instruct-Q8_0.gguf\`.
+- Piper voice: \`es_ES-sharvard-medium.onnx\`, female speaker ID \`1\`.
 
-The model servers must expose OpenAI-compatible `/v1/chat/completions` endpoints and bind
-only to loopback. The current adapter does not yet establish compatibility with every
-multimodal payload or serving backend. It must not be represented as full audio/video/image
-coverage until tested against the actual installed backend.
+## Execution
 
-Piper language metadata must declare Spanish. A gender environment flag is not proof of
-voice gender: the inventory reports `VERIFIED` only if the voice metadata itself explicitly
-declares female; otherwise it reports `UNVERIFIED` and the voice must not be certified female.
+The bridge must receive both handoff flags. The previous invocation omitted them, so the audio
+request did not reach the Qwen4 task executor.
+
+\`\`\`bash
+~/.local/bin/luna-omni-voice \\
+  --audio /absolute/path/input.wav \\
+  --prompt "Responde en español a mi consulta oral." \\
+  --execute-task \\
+  --workspace /absolute/path/workspace
+\`\`\`
+
+The standalone CLI invokes that exact local bridge command, checks the model launcher's
+read-only status before and after, and fails closed on an empty transcript/response.
+Piper remains behind the installed voice wrapper; it is not launched as a competing model
+server.
 
 ## Commands
-Run from the repository root:
-- `PYTHONPATH=local-ai-runtime python3 local-ai-runtime/cli.py discover`
-- `PYTHONPATH=local-ai-runtime python3 local-ai-runtime/cli.py preflight`
-- `PYTHONPATH=local-ai-runtime python3 local-ai-runtime/cli.py run --request-json /absolute/request.json --output-wav /absolute/response.wav`
 
-The request JSON contains exactly `messages` and `task`. The runtime records the output
-WAV hash. It does not upload model weights, audio, prompts, or inference to a cloud service.
+- \`PYTHONPATH=local-ai-runtime python3 local-ai-runtime/cli.py discover\`
+- \`PYTHONPATH=local-ai-runtime python3 local-ai-runtime/cli.py preflight\`
+- \`PYTHONPATH=local-ai-runtime python3 local-ai-runtime/cli.py voice --audio /absolute/input.wav --workspace /absolute/workspace\`
+
+The inventory inspects the installed launchers, exact GGUF filenames, Piper voice profile,
+speaker map, cgroup telemetry, and launcher status. It does not start or stop model services.
 
 ## Resource boundary
-Thread-pool environment variables are set to two. This does not establish a strict combined
-2 GiB memory ceiling. The inventory observes host RAM and cgroup v2 values without changing
-them. Strict enforcement requires a measured cgroup/systemd limit around the whole runtime
-process group. No enforcement is claimed here.
 
-A successful smoke run proves only the tested process/backend path. It does not certify
-transcription quality, voice gender, all multimodal inputs, or independent validation.
+The existing launcher owns the shared 2-GiB cgroup and its configured 8-thread model settings.
+This integration deliberately does not override those settings or create a second resource
+group. The inventory records observed cgroup telemetry; runtime certification still requires
+evidence from the actual local host and a real end-to-end audio request.
