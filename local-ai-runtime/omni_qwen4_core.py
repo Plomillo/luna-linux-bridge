@@ -433,11 +433,11 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
         omni_endpoint = _wait_endpoint(OMNI_GGUF)
         omni_memory = _verify_model_memory(OMNI_GGUF)
         store.transition(task_id, "OMNI_ACTIVE", payload={"endpoint": omni_endpoint, "memory": omni_memory})
-        packet_raw = _chat(omni_endpoint,
+        packet_raw, omni_inference = _chat_observed(omni_endpoint,
             "You are Qwen3-Omni. Convert the user's request into a precise executable programming task packet. "
             "Return JSON only with task_id, objective, instructions, context, requirements, acceptance_criteria, "
             "verification_commands, and constraints. Do not claim work has been executed.",
-            request_text)
+            request_text, OMNI_GGUF)
         packet = _json_object(packet_raw, "OMNI_TASK_PACKET")
         required = ("objective", "instructions", "context", "requirements", "acceptance_criteria")
         if any(not packet.get(key) for key in required):
@@ -455,7 +455,7 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
         _atomic_json(EVIDENCE / f"{task_id}.packet.json", packet)
         store.transition(task_id, "PACKET_PERSISTED", "packet_json", packet)
         receipt["events"].append({"state": "PACKET_PERSISTED", "packet_sha256": packet["packet_sha256"],
-                                  "omni_memory": omni_memory})
+                                  "omni_memory": omni_memory, "omni_inference": omni_inference})
         _run_launcher("stop")
         receipt["events"].append({"state": "OMNI_UNLOADED"})
         _run_launcher("start", "qwen4")
@@ -465,23 +465,23 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
                 omni_memory["limit_bytes"] != qwen_memory["limit_bytes"]):
             raise CoreError("OMNI_AND_QWEN4_NOT_IN_THE_SAME_SHARED_CGROUP")
         store.transition(task_id, "QWEN4_ACTIVE", payload={"endpoint": qwen_endpoint, "memory": qwen_memory})
-        ack_raw = _chat(qwen_endpoint,
+        ack_raw, qwen4_ack_inference = _chat_observed(qwen_endpoint,
             "You are Qwen4, the persistent execution model. Read the task packet and confirm receipt. "
             "Return JSON only: {received:boolean, understood:boolean, task_id:string, objective:string, "
             "requirements_count:integer, acceptance_criteria_count:integer, blockers:array}. "
             "Do not claim execution yet.",
-            json.dumps(packet, ensure_ascii=False, sort_keys=True))
+            json.dumps(packet, ensure_ascii=False, sort_keys=True), QWEN4_GGUF)
         ack = _json_object(ack_raw, "QWEN4_ACK")
         _validate_ack(task_id, packet, ack)
         _atomic_json(EVIDENCE / f"{task_id}.ack.json", ack)
         store.transition(task_id, "QWEN4_ACK_PERSISTED", "ack_json", ack)
         receipt["events"].append({"state": "QWEN4_ACK_PERSISTED", "ack_sha256": _sha(
             json.dumps(ack, sort_keys=True).encode()), "qwen4_memory": qwen_memory})
-        execution_raw = _chat(qwen_endpoint,
+        execution_raw, qwen4_execution_inference = _chat_observed(qwen_endpoint,
             "Execute the programming task described in this packet. Return JSON only with "
             "status, summary, unified_diff, verification_plan, and risks. Produce a minimal git unified diff. "
             "Do not say completed unless the diff is included.",
-            json.dumps(packet, ensure_ascii=False, sort_keys=True))
+            json.dumps(packet, ensure_ascii=False, sort_keys=True), QWEN4_GGUF)
         execution = _json_object(execution_raw, "QWEN4_EXECUTION")
         if execution.get("status") not in ("PATCH_READY", "COMPLETED") or not execution.get("unified_diff"):
             raise CoreError("QWEN4_EXECUTION_DID_NOT_PRODUCE_PATCH")
@@ -500,6 +500,9 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
         store.transition(task_id, "COMPLETED", payload={"models_unloaded": True, "unload": unload})
         receipt.update({"status": "PASS", "certification": "NOT_GRANTED",
                         "models_unloaded": True, "unload": unload,
+                        "omni_inference": omni_inference,
+                        "qwen4_ack_inference": qwen4_ack_inference,
+                        "qwen4_execution_inference": qwen4_execution_inference,
                         "task_state": store.get(task_id)["state"]})
     except Exception as exc:
         try:
