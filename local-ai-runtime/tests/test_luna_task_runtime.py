@@ -266,6 +266,48 @@ class TaskRuntimeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "boolean"):
             rt.list_target(self.workspace, ".github/workflows", recursive="yes")
 
+    def test_read_only_task_policy_denies_write_capable_actions(self):
+        task={"objective":"PRUEBA SOLO LECTURA. No escribas ni modifiques archivos."}
+        self.assertTrue(rt.task_is_read_only(task))
+        self.assertTrue(rt.action_allowed_for_task(task,"read_file"))
+        self.assertTrue(rt.action_allowed_for_task(task,"github_actions_runs"))
+        self.assertFalse(rt.action_allowed_for_task(task,"write_file"))
+        self.assertFalse(rt.action_allowed_for_task(task,"git_commit"))
+        self.assertFalse(rt.action_allowed_for_task(task,"remember"))
+
+    def test_worker_fails_closed_when_read_only_task_attempts_write(self):
+        task=rt.submit(str(self.workspace),"SOLO LECTURA. No escribas archivos ni modifiques nada.")
+        task["state"]="RUNNING"
+        rt.save_task(task)
+        response={"choices":[{"finish_reason":"stop","message":{"content":json.dumps([
+            {"action":"write_file","params":{"path":"blocked.txt","content":"must not be written"}},
+            {"action":"done","result":"pretend success"}
+        ])}}]}
+        class FakeResponse:
+            status=200
+            def __init__(self,payload): self.payload=payload
+            def __enter__(self): return self
+            def __exit__(self,*args): return False
+            def read(self,limit=-1): return json.dumps(self.payload).encode()
+        reads={"slots":0}
+        def fake_urlopen(req,timeout=0):
+            if req.full_url.endswith("/slots"):
+                reads["slots"]+=1
+                if reads["slots"]%2:
+                    return FakeResponse([{"id":0,"is_processing":False,"id_task":-1,"n_ctx":512}])
+                return FakeResponse([{"id":0,"is_processing":True,"id_task":7003,"n_ctx":512}])
+            return FakeResponse(response)
+        with patch.object(rt.urllib.request,"urlopen",side_effect=fake_urlopen):
+            with patch.object(rt,"invoke_tool",side_effect=AssertionError("write tool must never execute")):
+                with self.assertRaisesRegex(RuntimeError,"read-only task attempted"):
+                    rt.worker(task["task_id"])
+        self.assertFalse((self.workspace/"blocked.txt").exists())
+        failed=rt.load_task(task["task_id"])
+        self.assertEqual(failed["state"],"FAILED")
+        self.assertIn("read-only task attempted",failed["error"])
+        kinds=[json.loads(line)["kind"] for line in rt.LEDGER.read_text().splitlines()]
+        self.assertIn("TOOL_DENIED",kinds)
+
     def test_action_parser_accepts_list_files(self):
         action=rt.parse_action('{"action":"list_files","path":".github/workflows","limit":3}')
         self.assertEqual(action,{"action":"list_files","path":".github/workflows","limit":3})
