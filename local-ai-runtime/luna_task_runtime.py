@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Luna local task runtime: durable queue, Qwen4 receipt, bounded tools and audit ledger."""
 from __future__ import annotations
-import argparse, hashlib, importlib.util, json, os, re, shutil, subprocess, sys, tempfile, threading, time, urllib.request
+import argparse, hashlib, importlib.util, json, os, re, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
 try:
     import fcntl
 except ImportError:
     fcntl = None
 from pathlib import Path
+from urllib.parse import urlencode
 
 HOME = Path.home().resolve()
 ROOT = Path(__file__).resolve().parent
@@ -531,6 +532,37 @@ def retry(task_id):
     event("TASK_RETRY_AUTHORIZED", {"task_id":task_id, "resume_round":saved.get("round",0) if saved else 0})
     return task
 
+
+MAX_GITHUB_BODY = 2_000_000
+
+
+def github_api_get(repository, endpoint, query=None):
+    if repository != "Plomillo/luna-linux-bridge":
+        raise ValueError("GitHub repository outside allowlist")
+    if (not isinstance(endpoint, str) or not endpoint or endpoint.startswith("/")
+            or ".." in Path(endpoint).parts or not re.fullmatch(r"[A-Za-z0-9_./-]+", endpoint)):
+        raise ValueError("invalid GitHub API endpoint")
+    url = f"https://api.github.com/repos/{repository}/{endpoint}"
+    if query:
+        url += "?" + urlencode(query, doseq=True)
+    request = urllib.request.Request(url, headers={
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "Luna-Qwen4-ReadOnly-GitHub",
+    })
+    try:
+        with urllib.request.urlopen(request, timeout=45) as response:
+            raw = response.read(MAX_GITHUB_BODY + 1)
+    except urllib.error.HTTPError as exc:
+        detail = exc.read(2000).decode("utf-8", "replace")
+        raise RuntimeError(f"GitHub API HTTP {exc.code}: {detail[:1000]}") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"GitHub API connection failed: {exc.reason}") from exc
+    if len(raw) > MAX_GITHUB_BODY:
+        raise RuntimeError("GitHub API response exceeds size limit")
+    return json.loads(raw)
+
+
 task_context = {"task_id":"unbound"}
 
 def invoke_tool(name, args, root):
@@ -598,18 +630,26 @@ def invoke_tool(name, args, root):
         repository,branch=require_qwen_branch(root)
         limit=args.get("limit",10)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=20: raise ValueError("limit must be 1..20")
-        raw=github_command(root,["run","list","--repo",repository,"--branch",branch,"--limit",str(limit),
-            "--json","databaseId,workflowName,status,conclusion,headBranch,createdAt,url"],timeout=45)
-        return {"repository":repository,"branch":branch,"runs":json.loads(raw) if raw else []}
+        data=github_api_get(repository,"actions/runs",{"branch":branch,"per_page":limit})
+        runs=[{"databaseId":x.get("id"),"workflowName":x.get("name"),"status":x.get("status"),
+            "conclusion":x.get("conclusion"),"headBranch":x.get("head_branch"),
+            "createdAt":x.get("created_at"),"url":x.get("html_url")}
+            for x in data.get("workflow_runs",[]) if isinstance(x,dict)]
+        return {"repository":repository,"branch":branch,"runs":runs}
     if name == "github_actions_view":
         repository,branch=require_qwen_branch(root)
         run_id=args.get("run_id")
         if isinstance(run_id,bool) or not isinstance(run_id,int) or run_id<=0: raise ValueError("run_id must be a positive integer")
-        raw=github_command(root,["run","view",str(run_id),"--repo",repository,
-            "--json","databaseId,workflowName,status,conclusion,headBranch,createdAt,url,jobs"],timeout=60)
-        result=json.loads(raw)
-        if result.get("headBranch")!=branch: raise RuntimeError("Actions run does not belong to the current Qwen4 branch")
-        return result
+        run=github_api_get(repository,f"actions/runs/{run_id}")
+        if run.get("head_branch")!=branch: raise RuntimeError("Actions run does not belong to the current Qwen4 branch")
+        jobs_data=github_api_get(repository,f"actions/runs/{run_id}/jobs",{"per_page":50})
+        jobs=[{"id":job.get("id"),"name":job.get("name"),"conclusion":job.get("conclusion"),
+            "steps":[{"name":step.get("name"),"conclusion":step.get("conclusion")}
+                     for step in job.get("steps",[]) if isinstance(step,dict)]}
+            for job in jobs_data.get("jobs",[]) if isinstance(job,dict)]
+        return {"databaseId":run.get("id"),"workflowName":run.get("name"),"status":run.get("status"),
+            "conclusion":run.get("conclusion"),"headBranch":run.get("head_branch"),
+            "createdAt":run.get("created_at"),"url":run.get("html_url"),"jobs":jobs}
     if name == "github_actions_dispatch":
         repository,branch=require_qwen_branch(root)
         workflow=args.get("workflow_file")
