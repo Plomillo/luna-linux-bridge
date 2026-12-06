@@ -49,7 +49,8 @@ class CorePersistenceTests(unittest.TestCase):
                                      "risks": []})]
             def fake_chat(*args, **kwargs):
                 return responses.pop(0)
-            with patch("omni_qwen4_core._run_launcher", return_value="ok"), \
+            with patch("omni_qwen4_core.uuid.uuid4", return_value="task-x"), \
+                 patch("omni_qwen4_core._run_launcher", return_value="ok"), \
                  patch("omni_qwen4_core._wait_endpoint", side_effect=["http://127.0.0.1:8081",
                                                                      "http://127.0.0.1:8082"]), \
                  patch("omni_qwen4_core._verify_model_memory", return_value={
