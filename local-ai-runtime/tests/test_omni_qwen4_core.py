@@ -92,6 +92,30 @@ class CorePersistenceTests(unittest.TestCase):
             self.assertIn("RECEIPT_OR_UNDERSTANDING", result["error"])
             self.assertEqual(store.get(result["task_id"])["state"], "FAILED")
 
+    def test_handoff_rejects_independent_model_cgroups(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workspace = root / "workspace"
+            workspace.mkdir()
+            store = TaskStore(root / "queue.sqlite3")
+            packet = {"objective": "x", "instructions": ["x"], "context": "x",
+                      "requirements": ["x"], "acceptance_criteria": ["x"]}
+            memory_omni = {"path": "/sys/fs/cgroup/omni", "limit_bytes": 2147483648,
+                           "current_bytes": 1024, "within_2_gib": True, "model_pids": [123]}
+            memory_qwen4 = {"path": "/sys/fs/cgroup/qwen4", "limit_bytes": 2147483648,
+                            "current_bytes": 1024, "within_2_gib": True, "model_pids": [456]}
+            with patch("omni_qwen4_core._run_launcher", return_value="ok"), \
+                 patch("omni_qwen4_core._wait_endpoint", side_effect=["http://127.0.0.1:8081",
+                                                                     "http://127.0.0.1:8082"]), \
+                 patch("omni_qwen4_core._verify_model_memory", side_effect=[memory_omni, memory_qwen4]), \
+                 patch("omni_qwen4_core._chat", return_value=json.dumps(packet)), \
+                 patch("omni_qwen4_core._model_processes", return_value=[]), \
+                 patch("omni_qwen4_core.EVIDENCE", root / "evidence"):
+                result = execute_handoff("Do task", workspace, store)
+            self.assertEqual(result["status"], "FAIL_CLOSED")
+            self.assertIn("SAME_SHARED_CGROUP", result["error"])
+            self.assertEqual(store.get(result["task_id"])["state"], "FAILED")
+
 
 if __name__ == "__main__":
     unittest.main()
