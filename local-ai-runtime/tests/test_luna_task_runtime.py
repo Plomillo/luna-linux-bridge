@@ -279,24 +279,26 @@ class TaskRuntimeTests(unittest.TestCase):
         task=rt.submit(str(self.workspace),"SOLO LECTURA. No escribas archivos ni modifiques nada.")
         task["state"]="RUNNING"
         rt.save_task(task)
-        response={"choices":[{"finish_reason":"stop","message":{"content":json.dumps([
-            {"action":"write_file","params":{"path":"blocked.txt","content":"must not be written"}},
-            {"action":"done","result":"pretend success"}
-        ])}}]}
+        responses=[
+            {"choices":[{"finish_reason":"stop","message":{"content":json.dumps([
+                {"action":"write_file","params":{"path":"blocked.txt","content":"must not be written"}}
+            ])}}]},
+            {"choices":[{"finish_reason":"stop","message":{"content":json.dumps(
+                {"action":"done","result":"pretend success"}
+            )}}]},
+        ]
         class FakeResponse:
             status=200
             def __init__(self,payload): self.payload=payload
             def __enter__(self): return self
             def __exit__(self,*args): return False
             def read(self,limit=-1): return json.dumps(self.payload).encode()
-        reads={"slots":0}
+        reads={"requests":0}
         def fake_urlopen(req,timeout=0):
             if req.full_url.endswith("/slots"):
-                reads["slots"]+=1
-                if reads["slots"]%2:
-                    return FakeResponse([{"id":0,"is_processing":False,"id_task":-1,"n_ctx":512}])
-                return FakeResponse([{"id":0,"is_processing":True,"id_task":7003,"n_ctx":512}])
-            return FakeResponse(response)
+                return FakeResponse([{"id":0,"is_processing":False,"id_task":-1,"n_ctx":512}])
+            reads["requests"]+=1
+            return FakeResponse(responses.pop(0))
         with patch.object(rt.urllib.request,"urlopen",side_effect=fake_urlopen):
             with patch.object(rt,"invoke_tool",side_effect=AssertionError("write tool must never execute")):
                 with self.assertRaisesRegex(RuntimeError,"read-only task attempted"):
@@ -305,8 +307,33 @@ class TaskRuntimeTests(unittest.TestCase):
         failed=rt.load_task(task["task_id"])
         self.assertEqual(failed["state"],"FAILED")
         self.assertIn("read-only task attempted",failed["error"])
+        self.assertEqual(failed["denied_actions"][0]["action"],"write_file")
         kinds=[json.loads(line)["kind"] for line in rt.LEDGER.read_text().splitlines()]
         self.assertIn("TOOL_DENIED",kinds)
+
+    def test_qwen4_generation_budget_adapts_to_512_token_context(self):
+        messages=[{"role":"system","content":"x"*900}]
+        tokens,budget=rt.qwen4_generation_budget(messages,requested_tokens=192,context_window=512)
+        self.assertEqual(tokens,136)
+        self.assertEqual(budget["context_window"],512)
+        self.assertLessEqual(budget["estimated_prompt_tokens"]+tokens+16,512)
+
+    def test_qwen4_generation_budget_fails_closed_before_context_overflow(self):
+        with self.assertRaisesRegex(RuntimeError,"PROMPT_CONTEXT_BUDGET_EXCEEDED"):
+            rt.qwen4_generation_budget([{"role":"system","content":"x"*1400}],
+                                       requested_tokens=96,context_window=512)
+
+    def test_worker_fails_before_http_when_task_context_exceeds_model_window(self):
+        task=rt.submit(str(self.workspace),"x"*3000)
+        task["state"]="RUNNING"
+        rt.save_task(task)
+        with patch.object(rt,"post_qwen_with_receipt",side_effect=AssertionError("HTTP must not be called")) as post:
+            with self.assertRaisesRegex(RuntimeError,"PROMPT_CONTEXT_BUDGET_EXCEEDED"):
+                rt.worker(task["task_id"])
+        post.assert_not_called()
+        failed=rt.load_task(task["task_id"])
+        self.assertEqual(failed["state"],"FAILED")
+        self.assertIn("PROMPT_CONTEXT_BUDGET_EXCEEDED",failed["error"])
 
     def test_action_parser_accepts_list_files(self):
         action=rt.parse_action('{"action":"list_files","path":".github/workflows","limit":3}')
@@ -327,41 +354,45 @@ class TaskRuntimeTests(unittest.TestCase):
         actions = rt.parse_actions(message)
         self.assertEqual(actions, [{"action":"read_file","path":"README.md"}])
 
-    def test_action_parser_rejects_done_before_remaining_actions(self):
-        raw = json.dumps([
-            {"action":"done","result":"finished"},
-            {"action":"git_status"}
-        ])
-        with self.assertRaisesRegex(ValueError,"done must be the final action"):
-            rt.parse_actions(raw)
+    def test_action_parser_requires_done_to_be_standalone(self):
+        for actions in (
+            [{"action":"done","result":"finished"},{"action":"git_status"}],
+            [{"action":"read_file","path":"README.md"},{"action":"done","result":"finished"}],
+        ):
+            with self.subTest(actions=actions):
+                with self.assertRaisesRegex(ValueError,"done must be a standalone action"):
+                    rt.parse_actions(json.dumps(actions))
+        self.assertEqual(rt.parse_actions(json.dumps({"action":"done","result":"finished"})),
+                         [{"action":"done","result":"finished"}])
 
-    def test_worker_executes_multiple_actions_from_one_json_array(self):
+    def test_worker_executes_multiple_actions_from_one_json_array_then_done(self):
         (self.workspace / "input.txt").write_text("batch action result\\n")
         task = rt.submit(str(self.workspace), "Lee input.txt y termina con el resultado")
-        response = {"choices":[{"finish_reason":"stop","message":{"content":json.dumps([
-            {"action":"read_file","params":{"path":"input.txt"}},
-            {"action":"done","result":"batch action result"}
-        ])}}]}
+        responses = [
+            {"choices":[{"finish_reason":"stop","message":{"content":json.dumps([
+                {"action":"read_file","params":{"path":"input.txt"}}
+            ])}}]},
+            {"choices":[{"finish_reason":"stop","message":{"content":json.dumps(
+                {"action":"done","result":"batch action result"}
+            )}}]},
+        ]
         class FakeResponse:
             status=200
             def __init__(self,payload): self.payload=payload
             def __enter__(self): return self
             def __exit__(self,*args): return False
             def read(self,limit=-1): return json.dumps(self.payload).encode()
-        reads={"slots":0,"requests":0}
+        reads={"requests":0}
         def fake_urlopen(req,timeout=0):
             if req.full_url.endswith("/slots"):
-                reads["slots"]+=1
-                if reads["slots"]%2:
-                    return FakeResponse([{"id":0,"is_processing":False,"id_task":-1,"n_prompt_tokens":0,"n_ctx":512}])
-                return FakeResponse([{"id":0,"is_processing":True,"id_task":7002,"n_prompt_tokens":1,"n_ctx":512}])
+                return FakeResponse([{"id":0,"is_processing":False,"id_task":-1,"n_prompt_tokens":0,"n_ctx":512}])
             reads["requests"]+=1
-            return FakeResponse(response)
+            return FakeResponse(responses.pop(0))
         with patch.object(rt.urllib.request,"urlopen",side_effect=fake_urlopen):
             done=rt.worker(task["task_id"])
         self.assertEqual(done["state"],"COMPLETED")
         self.assertEqual(done["result"],"batch action result")
-        self.assertEqual(reads["requests"],1)
+        self.assertEqual(reads["requests"],2)
         kinds=[json.loads(line)["kind"] for line in rt.LEDGER.read_text().splitlines()]
         self.assertIn("TOOL_SUCCEEDED",kinds)
         self.assertIn("TASK_COMPLETED",kinds)
