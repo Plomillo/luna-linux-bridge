@@ -302,6 +302,41 @@ def read_target_range(root, rel, *, start_line=None, end_line=None, offset=0, li
             "next_offset": next_offset, "truncated": truncated}
 
 
+
+def list_target(root, rel, limit=100, recursive=False):
+    if not isinstance(rel, str) or not rel.strip():
+        raise ValueError("directory path required")
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
+        raise ValueError("limit must be between 1 and 200")
+    if not isinstance(recursive, bool):
+        raise ValueError("recursive must be a boolean")
+    base = root if rel in (".", "./") else checked_path(root, rel, must_exist=True)
+    if not base.is_dir():
+        raise ValueError("list_files path must be a directory")
+    iterator = base.rglob("*") if recursive else base.iterdir()
+    entries = []
+    for item in sorted(iterator, key=lambda value: value.as_posix()):
+        if item.is_symlink():
+            continue
+        relative = item.relative_to(root).as_posix()
+        parts = Path(relative).parts
+        if any(part in BLOCKED_PARTS for part in parts):
+            continue
+        if item.name in BLOCKED or item.name in SENSITIVE_NAMES or item.suffix.lower() in SENSITIVE_EXTENSIONS:
+            continue
+        if item.is_dir():
+            entry = {"path": relative, "type": "directory"}
+        elif item.is_file():
+            entry = {"path": relative, "type": "file", "bytes": item.stat().st_size}
+        else:
+            continue
+        entries.append(entry)
+        if len(entries) > limit:
+            break
+    truncated = len(entries) > limit
+    return {"directory": rel, "entries": entries[:limit], "count": min(len(entries), limit), "truncated": truncated}
+
+
 def verify_event_ledger(task_id=None):
     """Read-only, fail-closed verification of the complete append-only event chain."""
     if STATE.is_symlink() or QUEUE.is_symlink() or LEDGER.is_symlink() or not STATE.is_dir() or not QUEUE.is_dir() or not LEDGER.is_file():
@@ -613,6 +648,8 @@ def invoke_tool(name, args, root):
         raw=github_command(root,["pr","create","--repo",repository,"--base","main","--head",branch,"--title",title.strip(),"--body",body],timeout=90)
         event("GITHUB_PULL_REQUEST_CREATED",{"task_id":task_context["task_id"],"repository":repository,"branch":branch,"url":raw})
         return {"repository":repository,"branch":branch,"pull_request":raw}
+    if name == "list_files":
+        return list_target(root, args.get("path", "."), args.get("limit", 100), args.get("recursive", False))
     if name == "read_file":
         rel = args.get("path")
         if not isinstance(rel, str): raise ValueError("path required")
@@ -651,6 +688,7 @@ def invoke_tool(name, args, root):
 
 TOOLS = [
  {"type":"function","function":{"name":"read_file","description":"Lee una ventana acotada de un archivo. Usa start_line/end_line para rangos por líneas o offset/limit para rangos por bytes; máximo 12000 bytes por llamada.","parameters":{"type":"object","properties":{"path":{"type":"string"},"start_line":{"type":"integer","minimum":1},"end_line":{"type":"integer","minimum":1},"offset":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":12000}},"required":["path"],"additionalProperties":False}}},
+ {"type":"function","function":{"name":"list_files","description":"Enumera archivos y directorios de una carpeta del workspace, sin seguir symlinks ni mostrar rutas protegidas. Máximo 200 entradas.","parameters":{"type":"object","properties":{"path":{"type":"string"},"limit":{"type":"integer","minimum":1,"maximum":200},"recursive":{"type":"boolean"}},"required":["path"],"additionalProperties":False}}},
  {"type":"function","function":{"name":"write_file","description":"Escribe archivo permitido; crea backup. Sin borrado.","parameters":{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"],"additionalProperties":False}}},
  {"type":"function","function":{"name":"run_checks","description":"Ejecuta perfil de validación permitido.","parameters":{"type":"object","properties":{"profile":{"type":"string","enum":["git-diff-check","git-status","python-compile","unittest","unittest-discover","pytest","bash-syntax"]},"paths":{"type":"array","items":{"type":"string"}}},"required":["profile"],"additionalProperties":False}}},
  {"type":"function","function":{"name":"git_status","description":"Inspecciona estado Git y rama actual; solo lectura.","parameters":{"type":"object","properties":{},"additionalProperties":False}}},
@@ -674,7 +712,7 @@ TOOLS = [
 
 def parse_actions(raw):
     """Parse registered actions from JSON arrays, Markdown fences or tool-call envelopes."""
-    allowed = {"read_file", "write_file", "run_checks", "git_status", "git_diff", "git_log",
+    allowed = {"read_file", "list_files", "write_file", "run_checks", "git_status", "git_diff", "git_log",
         "git_add", "git_commit", "git_push", "github_actions_runs", "github_actions_view",
         "github_actions_dispatch", "github_pr_create", "remember", "recall_memory",
         "ingest_document", "search_knowledge", "link_entities", "query_graph", "restore_file", "done"}
