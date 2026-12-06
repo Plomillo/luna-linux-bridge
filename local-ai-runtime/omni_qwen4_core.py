@@ -91,17 +91,37 @@ class TaskStore:
                    payload: dict[str, Any] | None = None) -> None:
         now = time.time()
         encoded = json.dumps(payload or {}, ensure_ascii=False, sort_keys=True)
+        if field not in (None, "packet_json", "ack_json", "result_json"):
+            raise CoreError("INVALID_STORE_FIELD")
+        allowed = {
+            "RECEIVED": {"OMNI_ACTIVE", "FAILED"},
+            "OMNI_ACTIVE": {"PACKET_PERSISTED", "FAILED"},
+            "PACKET_PERSISTED": {"QWEN4_ACTIVE", "FAILED"},
+            "QWEN4_ACTIVE": {"QWEN4_ACTIVE", "QWEN4_ACK_PERSISTED", "PATCH_READY", "FAILED"},
+            "QWEN4_ACK_PERSISTED": {"QWEN4_ACTIVE", "PATCH_READY", "FAILED"},
+            "PATCH_READY": {"QWEN4_ACTIVE", "PATCH_APPLIED", "FAILED"},
+            "PATCH_APPLIED": {"QWEN4_ACTIVE", "COMPLETED", "FAILED"},
+            "FAILED": {"QWEN4_ACTIVE", "FAILED"},
+            "COMPLETED": set(),
+        }
         with self.connect() as db:
-            if field not in (None, "packet_json", "ack_json", "result_json"):
-                raise CoreError("INVALID_STORE_FIELD")
+            row = db.execute(
+                "SELECT state,packet_json,ack_json,result_json FROM tasks WHERE task_id=?",
+                (task_id,),
+            ).fetchone()
+            if row is None:
+                raise CoreError("TASK_NOT_FOUND")
+            current = row["state"]
+            if state not in allowed.get(current, set()):
+                raise CoreError(f"INVALID_STATE_TRANSITION:{current}->{state}")
+            if field and row[field] is not None and row[field] != encoded:
+                raise CoreError("IMMUTABLE_CHECKPOINT_CONFLICT:" + field)
             if field:
                 db.execute(f"UPDATE tasks SET state=?,{field}=?,updated_at=? WHERE task_id=?",
                            (state, encoded, now, task_id))
             else:
                 db.execute("UPDATE tasks SET state=?,updated_at=? WHERE task_id=?",
                            (state, now, task_id))
-            if db.total_changes == 0:
-                raise CoreError("TASK_NOT_FOUND")
             db.execute("INSERT INTO events(task_id,state,payload_json,at) VALUES(?,?,?,?)",
                        (task_id, state, encoded, now))
 
