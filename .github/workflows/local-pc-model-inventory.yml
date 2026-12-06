@@ -40,16 +40,17 @@ jobs:
           p=pathlib.Path("evidence/local-model-inventory/inventory.json")
           obj=json.loads(p.read_text(encoding="utf-8"))
           summary={
-            "schema":"LOUKSNA_LOCAL_PC_INVENTORY_RECEIPT/1.0",
+            "schema":"LOUKSNA_LOCAL_PC_INVENTORY_RECEIPT/2.0",
             "status":obj["status"],
             "directories_scanned":obj["directories_scanned"],
-            "binary_count":len(obj["binaries"]),
-            "qwen3_omni_model_count":len(obj["qwen3_omni_models"]),
-            "qwen4_35b_a3b_model_count":len(obj["qwen4_35b_a3b_models"]),
-            "piper_spanish_voice_count":len(obj["piper_spanish_voices"]),
+            "installed_launchers":obj["installed_launchers"],
+            "installed_model_files":obj["installed_model_files"],
+            "piper_voice_files":obj["piper_voice_files"],
+            "piper_voice_contract":obj["piper_voice_contract"],
+            "model_launcher_status":obj["model_launcher_status"],
             "hardware_observation":obj["hardware_observation"],
             "inventory_sha256":hashlib.sha256(p.read_bytes()).hexdigest(),
-            "no_install_or_download":True,
+            "no_install_download_copy_or_relocation":True,
             "inference_executed":False
           }
           pathlib.Path("evidence/local-model-inventory/receipt.json").write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
