@@ -31,7 +31,8 @@ Exact model identities:
 - Omni projector: `mmproj-Qwen3-Omni-30B-A3B-Instruct-Q8_0.gguf`
 
 The existing launcher remains responsible for model paths, lazy tensor loading, context/batch
-settings, and the shared CPU resource group. The Core does not change the original GGUFs.
+settings, and the shared CPU resource group, including the existing two-CPU-thread configuration.
+The Core does not change those settings or the original GGUFs.
 
 ## Shared memory enforcement
 
