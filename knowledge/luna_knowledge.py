@@ -327,5 +327,3 @@ def main():
         c=db_connect(); result={'documents':c.execute('SELECT count(*) FROM documents').fetchone()[0],'chunks':c.execute('SELECT count(*) FROM chunks').fetchone()[0],'active_memories':c.execute('SELECT count(*) FROM memories WHERE active=1').fetchone()[0],'entities':c.execute('SELECT count(*) FROM entities').fetchone()[0],'relations':c.execute('SELECT count(*) FROM relations').fetchone()[0],'database':str(DB)}; c.close()
     print(json.dumps(result,ensure_ascii=False,indent=2)); return 0
 if __name__=='__main__': raise SystemExit(main())
-
-[executed on device: LOUKSNA (98c2b7f6-ee30-4f31-9444-06f7ba58f353)]
