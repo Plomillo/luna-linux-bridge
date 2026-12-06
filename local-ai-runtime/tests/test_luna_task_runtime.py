@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 from pathlib import Path
 
-SRC = Path(__file__).resolve().parents[1] / "luna_task_runtime.py"
+SRC = Path(__file__).with_name("luna_task_runtime.py")
 spec = importlib.util.spec_from_file_location("luna_task_runtime", SRC)
 rt = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(rt)
@@ -207,6 +207,22 @@ class TaskRuntimeTests(unittest.TestCase):
     def test_qwen_action_parser_accepts_knowledge_actions(self):
         self.assertEqual(rt.parse_action('{"action":"search_knowledge","query":"test"}')["action"], "search_knowledge")
         self.assertEqual(rt.parse_action('{"action":"link_entities","subject":"A","predicate":"uses","object":"B"}')["action"], "link_entities")
+
+    def test_list_files_enumerates_workflows_without_exposing_symlinks_or_secrets(self):
+        folder = self.workspace / ".github" / "workflows"
+        folder.mkdir(parents=True)
+        (folder / "ci.yml").write_text("name: ci\\n")
+        (folder / "release.yaml").write_text("name: release\\n")
+        (folder / ".env").write_text("TOKEN=secret\\n")
+        outside = self.base / "outside.yml"
+        outside.write_text("secret workflow")
+        (folder / "linked.yml").symlink_to(outside)
+        result = rt.list_target(self.workspace, ".github/workflows", limit=10)
+        self.assertEqual([entry["path"] for entry in result["entries"]],
+                         [".github/workflows/ci.yml", ".github/workflows/release.yaml"])
+        self.assertFalse(result["truncated"])
+        with self.assertRaisesRegex(ValueError, "boolean"):
+            rt.list_target(self.workspace, ".github/workflows", recursive="yes")
 
     def test_action_parser_accepts_fenced_arrays_and_nested_params(self):
         raw = chr(96) * 3 + "json\\n" + json.dumps([
