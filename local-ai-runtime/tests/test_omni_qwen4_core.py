@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from omni_qwen4_core import CoreError, TaskStore, execute_handoff, recover
+from omni_qwen4_core import CoreError, TaskStore, _json_object, execute_handoff, recover
 
 
 class CorePersistenceTests(unittest.TestCase):
@@ -160,6 +160,36 @@ class CorePersistenceTests(unittest.TestCase):
             self.assertEqual(store.get(task_id)["state"], "COMPLETED")
             self.assertTrue((root / "evidence" / f"{task_id}.recovery.json").is_file())
 
+
+
+class JsonResponseContractTests(unittest.TestCase):
+    def test_accepts_markdown_json_fence_and_nested_objects(self):
+        fence = chr(96) * 3
+        raw = fence + 'json\n{"task":{"id":"x","meta":{"note":"brace } inside string"}}}\n' + fence
+        parsed = _json_object(raw, "TEST")
+        self.assertEqual(parsed["task"]["meta"]["note"], "brace } inside string")
+
+    def test_accepts_one_object_surrounded_by_prose(self):
+        parsed = _json_object('Result follows:\n{"ok":true,"items":[{"n":1}]}\nFinished.', "TEST")
+        self.assertEqual(parsed, {"ok": True, "items": [{"n": 1}]})
+
+    def test_rejects_two_top_level_objects_as_ambiguous(self):
+        with self.assertRaisesRegex(CoreError, "AMBIGUOUS_JSON"):
+            _json_object('{"ok":true} and {"ok":false}', "TEST")
+
+    def test_rejects_malformed_nested_json(self):
+        with self.assertRaisesRegex(CoreError, "NOT_JSON"):
+            _json_object('prefix {"outer":{"inner":}} suffix', "TEST")
+
+    def test_rejects_array_even_when_valid_json(self):
+        with self.assertRaisesRegex(CoreError, "NOT_OBJECT"):
+            _json_object('[{"ok":true}]', "TEST")
+
+    def test_rejects_empty_and_non_string_payloads(self):
+        for raw in ("", "   ", None):
+            with self.subTest(raw=raw):
+                with self.assertRaisesRegex(CoreError, "NOT_JSON"):
+                    _json_object(raw, "TEST")
 
 
 if __name__ == "__main__":
