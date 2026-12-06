@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - "local-ai-runtime/omni_qwen4_core.py"
+      - "local-ai-runtime/luna_task_runtime.py"
+      - "local-ai-runtime/tests/test_luna_task_runtime.py"
+      - "knowledge/luna_knowledge.py"
       - "local-ai-runtime/tests/test_omni_qwen4_core.py"
       - ".github/workflows/local-qwen-runtime-contract.yml"
       - "docs/LOCAL_OMNI_QWEN4_CORE_HANDOFF.md"
@@ -27,4 +30,4 @@ jobs:
       - name: Run Core queue, checkpoint, handoff and fail-closed tests
         env:
           PYTHONPATH: local-ai-runtime
-        run: python -m unittest discover -s local-ai-runtime/tests -p 'test_omni_qwen4_core.py' -v
+        run: python -m unittest discover -s local-ai-runtime/tests -p 'test_*.py' -v
