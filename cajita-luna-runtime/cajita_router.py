@@ -468,6 +468,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("routes")
     sub.add_parser("selftest")
+    sub.add_parser("local-ai-discover")
     local_preflight_parser = sub.add_parser("local-ai-preflight")
     local_run_parser = sub.add_parser("local-ai-run")
     local_run_parser.add_argument("--request-json", required=True)
@@ -484,9 +485,12 @@ def main(argv: list[str] | None = None) -> int:
         result = route_table_selftest()
         print(json.dumps(result, indent=2, ensure_ascii=False))
         return 0 if result["status"] == "PASS" else 2
-    if args.command in {"local-ai-preflight", "local-ai-run"}:
+    if args.command in {"local-ai-discover", "local-ai-preflight", "local-ai-run"}:
         try:
-            from louksna_local_ai_runtime import LocalModelRuntime, load_config
+            from louksna_local_ai_runtime import LocalModelRuntime, discover_local_assets, load_config
+            if args.command == "local-ai-discover":
+                print(json.dumps(discover_local_assets(), indent=2, ensure_ascii=False))
+                return 0
             config = load_config()
             if args.command == "local-ai-preflight":
                 result = {
