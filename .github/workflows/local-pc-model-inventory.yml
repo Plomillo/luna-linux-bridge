@@ -1,0 +1,56 @@
+name: Local PC model inventory (read-only)
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: "Exact PR/commit SHA to inspect on the registered local Linux runner"
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inventory:
+    if: github.actor == 'Plomillo'
+    runs-on: [self-hosted, linux, x64, louksna-voice-hw]
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.candidate_sha }}
+          persist-credentials: false
+      - name: Discover existing local model and voice assets without modifying the PC
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p evidence/local-model-inventory
+          PYTHONPATH=cajita-luna-runtime python3 cajita-luna-runtime/cajita_router.py local-ai-discover \
+            > evidence/local-model-inventory/inventory.json
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          p=pathlib.Path("evidence/local-model-inventory/inventory.json")
+          obj=json.loads(p.read_text(encoding="utf-8"))
+          summary={
+            "schema":"LOUKSNA_LOCAL_PC_INVENTORY_RECEIPT/1.0",
+            "status":obj["status"],
+            "directories_scanned":obj["directories_scanned"],
+            "binary_count":len(obj["binaries"]),
+            "qwen3_omni_model_count":len(obj["qwen3_omni_models"]),
+            "qwen4_35b_a3b_model_count":len(obj["qwen4_35b_a3b_models"]),
+            "piper_spanish_voice_count":len(obj["piper_spanish_voices"]),
+            "hardware_observation":obj["hardware_observation"],
+            "inventory_sha256":hashlib.sha256(p.read_bytes()).hexdigest(),
+            "no_install_or_download":True,
+            "inference_executed":False
+          }
+          pathlib.Path("evidence/local-model-inventory/receipt.json").write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
+          print(json.dumps(summary,indent=2,sort_keys=True))
+          PY
+      - name: Upload local PC inventory evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: louksna-local-pc-model-inventory
+          path: evidence/local-model-inventory/
+          if-no-files-found: error
+          retention-days: 30
