@@ -357,6 +357,19 @@ def _safe_patch(workspace: Path, patch: str) -> dict[str, Any]:
                 text=True, capture_output=True, check=True).stdout.splitlines()}
 
 
+def _validate_ack(task_id: str, packet: dict[str, Any], ack: dict[str, Any]) -> None:
+    if ack.get("received") is not True or ack.get("understood") is not True:
+        raise CoreError("QWEN4_RECEIPT_OR_UNDERSTANDING_NOT_CONFIRMED")
+    if ack.get("task_id") != task_id:
+        raise CoreError("QWEN4_ACK_TASK_ID_MISMATCH")
+    if ack.get("objective") != packet["objective"]:
+        raise CoreError("QWEN4_ACK_OBJECTIVE_MISMATCH")
+    if ack.get("requirements_count") != len(packet["requirements"]):
+        raise CoreError("QWEN4_ACK_REQUIREMENTS_COUNT_MISMATCH")
+    if ack.get("acceptance_criteria_count") != len(packet["acceptance_criteria"]):
+        raise CoreError("QWEN4_ACK_ACCEPTANCE_COUNT_MISMATCH")
+
+
 def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None = None) -> dict[str, Any]:
     """Run the single shared-budget Omni -> Core -> Qwen4 sequence."""
     if not request_text.strip():
@@ -418,16 +431,7 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
             "Do not claim execution yet.",
             json.dumps(packet, ensure_ascii=False, sort_keys=True))
         ack = _json_object(ack_raw, "QWEN4_ACK")
-        if ack.get("received") is not True or ack.get("understood") is not True:
-            raise CoreError("QWEN4_RECEIPT_OR_UNDERSTANDING_NOT_CONFIRMED")
-        if ack.get("task_id") != task_id:
-            raise CoreError("QWEN4_ACK_TASK_ID_MISMATCH")
-        if ack.get("objective") != packet["objective"]:
-            raise CoreError("QWEN4_ACK_OBJECTIVE_MISMATCH")
-        if ack.get("requirements_count") != len(packet["requirements"]):
-            raise CoreError("QWEN4_ACK_REQUIREMENTS_COUNT_MISMATCH")
-        if ack.get("acceptance_criteria_count") != len(packet["acceptance_criteria"]):
-            raise CoreError("QWEN4_ACK_ACCEPTANCE_COUNT_MISMATCH")
+        _validate_ack(task_id, packet, ack)
         _atomic_json(EVIDENCE / f"{task_id}.ack.json", ack)
         store.transition(task_id, "QWEN4_ACK_PERSISTED", "ack_json", ack)
         receipt["events"].append({"state": "QWEN4_ACK_PERSISTED", "ack_sha256": _sha(
@@ -473,6 +477,91 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
     return receipt
 
 
+def resume_task(task_id: str, workspace: Path, store: TaskStore | None = None) -> dict[str, Any]:
+    """Resume from a durable Omni packet/ack/patch checkpoint without rerunning Omni."""
+    store = store or TaskStore()
+    task = store.get(task_id)
+    if task["state"] == "COMPLETED":
+        return {"status": "ALREADY_COMPLETED", "task": task, "certification": "NOT_GRANTED"}
+    packet = task.get("packet")
+    if not packet:
+        raise CoreError("RECOVERY_CHECKPOINT_HAS_NO_OMNI_PACKET")
+    omni_event = next((event for event in task["events"]
+                       if event["state"] == "OMNI_ACTIVE" and event["payload"].get("memory")), None)
+    if not omni_event:
+        raise CoreError("RECOVERY_CHECKPOINT_HAS_NO_OMNI_CGROUP_EVIDENCE")
+    omni_memory = omni_event["payload"]["memory"]
+    EVIDENCE.mkdir(parents=True, exist_ok=True)
+    receipt: dict[str, Any] = {"schema": "LOUKSNA_OMNI_QWEN4_RECOVERY/1.0",
+        "task_id": task_id, "resumed_from_state": task["state"],
+        "models": {"omni": OMNI_GGUF, "qwen4": QWEN4_GGUF},
+        "shared_memory_limit_bytes": MAX_MEMORY, "events": []}
+    try:
+        if not workspace.is_absolute() or not workspace.is_dir() or workspace.is_symlink():
+            raise CoreError("WORKSPACE_MUST_BE_EXISTING_ABSOLUTE_DIRECTORY")
+        _run_launcher("stop")
+        _run_launcher("start", "qwen4")
+        endpoint = _wait_endpoint(QWEN4_GGUF)
+        qwen_memory = _verify_model_memory(QWEN4_GGUF)
+        if (omni_memory["path"] != qwen_memory["path"] or
+                omni_memory["limit_bytes"] != qwen_memory["limit_bytes"]):
+            raise CoreError("RECOVERED_QWEN4_NOT_IN_OMNI_SHARED_CGROUP")
+        store.transition(task_id, "QWEN4_ACTIVE", payload={"endpoint": endpoint, "memory": qwen_memory})
+        ack = task.get("ack")
+        if not ack:
+            ack_raw = _chat(endpoint,
+                "You are Qwen4, the persistent execution model. Read the task packet and confirm receipt. "
+                "Return JSON only: {received:boolean, understood:boolean, task_id:string, objective:string, "
+                "requirements_count:integer, acceptance_criteria_count:integer, blockers:array}. "
+                "Do not claim execution yet.",
+                json.dumps(packet, ensure_ascii=False, sort_keys=True))
+            ack = _json_object(ack_raw, "QWEN4_ACK")
+            _validate_ack(task_id, packet, ack)
+            _atomic_json(EVIDENCE / f"{task_id}.ack.json", ack)
+            store.transition(task_id, "QWEN4_ACK_PERSISTED", "ack_json", ack)
+        else:
+            _validate_ack(task_id, packet, ack)
+        execution = (task.get("result") or {}).get("execution")
+        if not execution:
+            execution_raw = _chat(endpoint,
+                "Execute the programming task described in this packet. Return JSON only with "
+                "status, summary, unified_diff, verification_plan, and risks. Produce a minimal git unified diff. "
+                "Do not say completed unless the diff is included.",
+                json.dumps(packet, ensure_ascii=False, sort_keys=True))
+            execution = _json_object(execution_raw, "QWEN4_EXECUTION")
+            if execution.get("status") not in ("PATCH_READY", "COMPLETED") or not execution.get("unified_diff"):
+                raise CoreError("QWEN4_EXECUTION_DID_NOT_PRODUCE_PATCH")
+            store.transition(task_id, "PATCH_READY", "result_json",
+                             {"execution": execution, "model": QWEN4_GGUF, "task_id": task_id})
+        patch_result = _safe_patch(workspace, execution["unified_diff"])
+        verification = _run_verification(workspace, packet.get("verification_commands"))
+        result = {"execution": execution, "patch": patch_result, "verification": verification,
+                  "model": QWEN4_GGUF, "task_id": task_id}
+        _atomic_json(EVIDENCE / f"{task_id}.result.json", result)
+        store.transition(task_id, "PATCH_APPLIED", "result_json", result)
+        _run_launcher("stop")
+        unload = _verify_models_unloaded(qwen_memory["path"])
+        store.transition(task_id, "COMPLETED", payload={"models_unloaded": True, "unload": unload})
+        receipt.update({"status": "PASS", "certification": "NOT_GRANTED",
+                        "models_unloaded": True, "unload": unload,
+                        "qwen4_memory": qwen_memory, "patch": patch_result,
+                        "verification": verification, "task_state": store.get(task_id)["state"]})
+    except Exception as exc:
+        try:
+            _run_launcher("stop")
+        except Exception:
+            pass
+        try:
+            store.transition(task_id, "FAILED", payload={"recovery_error": str(exc)})
+        except Exception:
+            pass
+        receipt.update({"status": "FAIL_CLOSED", "certification": "NOT_GRANTED",
+                        "error": str(exc), "task_state": store.get(task_id)["state"]})
+    receipt["receipt_sha256"] = _sha(json.dumps(receipt, ensure_ascii=False, sort_keys=True).encode())
+    _atomic_json(EVIDENCE / f"{task_id}.recovery.json", receipt)
+    return receipt
+
+
 def recover(task_id: str, store: TaskStore | None = None) -> dict[str, Any]:
     """Read durable task/checkpoint state without waking either model."""
     return (store or TaskStore()).get(task_id)
@@ -486,11 +575,18 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--workspace", required=True)
     get = sub.add_parser("recover")
     get.add_argument("--task-id", required=True)
+    resume = sub.add_parser("resume")
+    resume.add_argument("--task-id", required=True)
+    resume.add_argument("--workspace", required=True)
     args = parser.parse_args(argv)
     try:
         if args.command == "recover":
             print(json.dumps(recover(args.task_id), ensure_ascii=False, indent=2))
             return 0
+        if args.command == "resume":
+            receipt = resume_task(args.task_id, Path(args.workspace).expanduser().resolve())
+            print(json.dumps(receipt, ensure_ascii=False, indent=2))
+            return 0 if receipt["status"] in ("PASS", "ALREADY_COMPLETED") else 2
         receipt = execute_handoff(args.request, Path(args.workspace).expanduser().resolve())
         print(json.dumps(receipt, ensure_ascii=False, indent=2))
         return 0 if receipt["status"] == "PASS" else 2
