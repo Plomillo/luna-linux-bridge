@@ -1,6 +1,6 @@
 # Local Qwen3-Omni / Qwen4-35B-A3B / Piper runtime
 
-This is a standalone local runtime. It has no dependency on Cajita or any application router.
+This is a standalone local runtime, independent of the application's existing routing and orchestration components.
 It has no QwenCloud endpoint, API-key fallback, hosted inference, model download,
 package installation, or model-weight copy.
 
