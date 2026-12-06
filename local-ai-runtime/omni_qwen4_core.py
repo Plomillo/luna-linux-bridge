@@ -337,15 +337,22 @@ def _safe_patch(workspace: Path, patch: str) -> dict[str, Any]:
         raise CoreError("QWEN4_DID_NOT_RETURN_UNIFIED_DIFF")
     check = subprocess.run(["git", "apply", "--check", "--whitespace=error", "-"],
                            cwd=workspace, input=patch, text=True, capture_output=True)
+    already_applied = False
     if check.returncode:
-        raise CoreError("PATCH_REJECTED:" + (check.stderr or check.stdout)[-2000:])
-    applied = subprocess.run(["git", "apply", "--whitespace=error", "-"],
-                             cwd=workspace, input=patch, text=True, capture_output=True)
-    if applied.returncode:
-        raise CoreError("PATCH_APPLY_FAILED:" + (applied.stderr or applied.stdout)[-2000:])
+        reverse = subprocess.run(["git", "apply", "--reverse", "--check", "--whitespace=error", "-"],
+                                 cwd=workspace, input=patch, text=True, capture_output=True)
+        if reverse.returncode:
+            raise CoreError("PATCH_REJECTED:" + (check.stderr or check.stdout)[-2000:])
+        already_applied = True
+    if not already_applied:
+        applied = subprocess.run(["git", "apply", "--whitespace=error", "-"],
+                                 cwd=workspace, input=patch, text=True, capture_output=True)
+        if applied.returncode:
+            raise CoreError("PATCH_APPLY_FAILED:" + (applied.stderr or applied.stdout)[-2000:])
     diff = subprocess.run(["git", "diff", "--binary"], cwd=workspace,
                           text=False, capture_output=True, check=True).stdout
     return {"patch_sha256": _sha(patch.encode()), "workspace_diff_sha256": _sha(diff),
+            "already_applied_on_recovery": already_applied,
             "changed_files": subprocess.run(["git", "diff", "--name-only"], cwd=workspace,
                 text=True, capture_output=True, check=True).stdout.splitlines()}
 
@@ -433,6 +440,8 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
         execution = _json_object(execution_raw, "QWEN4_EXECUTION")
         if execution.get("status") not in ("PATCH_READY", "COMPLETED") or not execution.get("unified_diff"):
             raise CoreError("QWEN4_EXECUTION_DID_NOT_PRODUCE_PATCH")
+        store.transition(task_id, "PATCH_READY", "result_json",
+                         {"execution": execution, "model": QWEN4_GGUF, "task_id": task_id})
         patch_result = _safe_patch(workspace, execution["unified_diff"])
         verification = _run_verification(workspace, packet.get("verification_commands"))
         result = {"execution": execution, "patch": patch_result, "verification": verification,
