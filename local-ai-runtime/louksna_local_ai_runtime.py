@@ -64,8 +64,8 @@ def _resolve_voice_asset(value: str, expected_name: str) -> Path:
     if Path(value).name != expected_name:
         raise LocalRuntimeError("PIPER_ASSET_NAME_MISMATCH:" + expected_name)
     home = Path.home()
-    roots = [home / ".local/share", home / ".config/luna", home / "models",
-             home / "Proyectos", home / "Downloads", home / "Descargas"]
+    roots = [home / ".local", home / ".cache", home / ".config/luna", home / "models",
+             home / "Modelos", home / "Proyectos", home / "Downloads", home / "Descargas"]
     raw_roots = os.environ.get("LOUKSNA_MODEL_SEARCH_ROOTS", "")
     roots.extend(Path(item).expanduser() for item in raw_roots.split(os.pathsep) if item.strip())
     for root in roots:
@@ -197,9 +197,9 @@ def discover_local_assets(search_roots: Sequence[Path] | None = None) -> dict[st
         raw_roots = os.environ.get("LOUKSNA_MODEL_SEARCH_ROOTS", "")
         roots = [Path(item).expanduser() for item in raw_roots.split(os.pathsep) if item.strip()]
         if not roots:
-            roots = [home / ".cache/huggingface/hub", home / ".local/share", home / "models",
-                     home / "Proyectos", home / "Descargas", home / "Downloads", home / "bin",
-                     home / ".local/state", Path("/opt/models"), Path("/usr/local/share/models")]
+            roots = [home / ".cache", home / ".local", home / "models", home / "Modelos",
+                     home / "Proyectos", home / "Descargas", home / "Downloads",
+                     Path("/opt/models"), Path("/usr/local/share/models")]
     else:
         roots = [Path(item).expanduser() for item in search_roots]
     exact_models = {"Qwen4-35B-A3B-AD-IQ2-Quality.gguf": "qwen4_35b_a3b",
