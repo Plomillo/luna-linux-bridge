@@ -54,6 +54,8 @@ def _engine(prefix: str, name: str) -> Engine:
     except json.JSONDecodeError as exc: raise LocalRuntimeError(f"INVALID_ARGS_JSON:{prefix}") from exc
     if not isinstance(args, list) or any(not isinstance(v, str) for v in args):
         raise LocalRuntimeError(f"INVALID_ARGS_JSON:{prefix}")
+    if not args:
+        raise LocalRuntimeError(f"SERVER_ARGS_REQUIRED:{prefix}")
     return Engine(name, executable, model, host, port, tuple(args))
 
 def load_config() -> RuntimeConfig:
@@ -188,6 +190,7 @@ def discover_local_assets(search_roots: Sequence[Path] | None = None) -> dict[st
         roots = [Path(item).expanduser() for item in raw_roots.split(os.pathsep) if item.strip()]
         if not roots:
             roots = [home / ".cache/huggingface/hub", home / ".local/share", home / "models",
+                     home / "Proyectos", home / "Descargas", home / "Downloads", home / "bin",
                      Path("/opt/models"), Path("/usr/local/share/models")]
     else:
         roots = [Path(item).expanduser() for item in search_roots]
