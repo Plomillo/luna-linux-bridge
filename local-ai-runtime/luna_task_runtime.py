@@ -791,6 +791,11 @@ def parse_actions(raw):
             raise ValueError("tool arguments must be a JSON object")
         return value
 
+    def validate_actions(actions):
+        if any(action["action"] == "done" for action in actions) and len(actions) != 1:
+            raise ValueError("done must be a standalone action after tool results")
+        return actions
+
     def normalize(item):
         if not isinstance(item, dict):
             raise ValueError("each action must be a JSON object")
@@ -815,9 +820,9 @@ def parse_actions(raw):
             actions = [normalize(call) for call in calls]
             if len(actions) > 5:
                 raise ValueError("too many actions in one response")
-            return actions
+            return validate_actions(actions)
         elif isinstance(raw.get("function_call"), dict):
-            return [normalize(raw["function_call"])]
+            return validate_actions([normalize(raw["function_call"])])
         else:
             raw = json.dumps(raw, ensure_ascii=False)
     if not isinstance(raw, str) or not raw.strip():
@@ -865,15 +870,36 @@ def parse_actions(raw):
     if not items or len(items) > 5:
         raise ValueError("action array must contain between 1 and 5 actions")
     actions = [normalize(item) for item in items]
-    done_positions = [i for i, action in enumerate(actions) if action["action"] == "done"]
-    if done_positions and done_positions != [len(actions) - 1]:
-        raise ValueError("done must be the final action in an action array")
-    return actions
+    return validate_actions(actions)
 
 
 def parse_action(raw):
     """Backward-compatible single-action parser."""
     return parse_actions(raw)[0]
+
+
+def qwen4_generation_budget(messages, requested_tokens=None, context_window=512):
+    if requested_tokens is None:
+        requested_tokens = int(os.environ.get("LUNA_QWEN4_MAX_TOKENS", "96"))
+    if isinstance(requested_tokens, bool) or not isinstance(requested_tokens, int) or not 32 <= requested_tokens <= 256:
+        raise ValueError("LUNA_QWEN4_MAX_TOKENS must be between 32 and 256")
+    if isinstance(context_window, bool) or not isinstance(context_window, int) or context_window < 128:
+        raise ValueError("invalid Qwen4 context window")
+    context_window = min(context_window, 512)
+    prompt_chars = sum(len(str(message.get("content", ""))) for message in messages if isinstance(message, dict))
+    estimated_prompt_tokens = (prompt_chars * 2 + 4) // 5
+    available = context_window - estimated_prompt_tokens - 16
+    if available < 32:
+        raise RuntimeError(
+            f"PROMPT_CONTEXT_BUDGET_EXCEEDED: estimated_prompt_tokens={estimated_prompt_tokens}, "
+            f"context_window={context_window}, prompt_chars={prompt_chars}"
+        )
+    return min(requested_tokens, available), {
+        "prompt_chars": prompt_chars,
+        "estimated_prompt_tokens": estimated_prompt_tokens,
+        "context_window": context_window,
+        "reserved_tokens": 16,
+    }
 
 
 def compact_messages(messages, keep_recent=2, tool_result_chars=700):
@@ -976,26 +1002,27 @@ def _worker_locked(task_id):
         task["state"]="DISPATCHING"
         save_task(task); event("TASK_DISPATCHING", {"task_id":task_id, "owner":"QWEN4"})
     system = (
-        'Devuelve un objeto JSON con clave "action" o un array JSON de hasta cinco acciones; sin Markdown ni texto externo. '
-        'Ejemplos: {"action":"git_status"}; {"action":"read_file","path":"README.md"}; '
-        '[{"action":"read_file","params":{"path":"README.md"}},{"action":"done","result":"resumen"}]. '
-        'Los argumentos pueden ir directamente junto a action o dentro de params como objeto JSON. '
-        'Para list_files usa path y limit para enumerar directorios del repositorio. '
-        'Para read_file usa path, start_line/end_line u offset/limit. Para run_checks usa profile y paths; nunca command ni shell. '
-        'Acciones: read_file, list_files, write_file, run_checks, git_status, git_diff, git_log, git_add, git_commit, git_push, '
+        'JSON only: one action object or an array of up to five actions. Args may be direct or inside params. '
+        'Actions: read_file, list_files, write_file, run_checks, git_status, git_diff, git_log, git_add, git_commit, git_push, '
         'github_actions_runs, github_actions_view, github_actions_dispatch, github_pr_create, remember, recall_memory, '
         'ingest_document, search_knowledge, link_entities, query_graph, restore_file, done. '
-        'Si incluyes done, debe ser la última acción. Prohibido shell, comandos arbitrarios, borrado, secretos, force-push y escrituras a main. '
-        'GitHub solo en luna/qwen4/*: stage archivos explícitos, valida, commit, push sin force, revisa Actions y crea PR a main. '
-        'Si hay bloqueo, usa done y explica la causa. WORKSPACE=' + str(root) + ' GOAL=' + task["objective"])
+        'list_files(path,limit); run_checks(profile,paths), never command or shell. '
+        'done must be a standalone response after tool results. No shell, deletion, secrets or force-push. '
+        'GitHub writes only on luna/qwen4/* and explicit paths. WORKSPACE=' + str(root) + ' GOAL=' + task["objective"])
+
     saved = load_checkpoint(task)
     messages = compact_messages(saved["messages"]) if saved else [{"role":"system","content":system}]
     start_round = int(saved.get("round", 0)) if saved else 0
     if not saved: persist_checkpoint(task, messages, 0)
     try:
         for n in range(start_round, MAX_ROUNDS):
+            generation_tokens, budget=qwen4_generation_budget(messages)
+            event("QWEN4_CONTEXT_BUDGET", {"task_id":task_id,"round":n+1,
+                "estimated_prompt_tokens":budget["estimated_prompt_tokens"],
+                "context_window":budget["context_window"],"max_tokens":generation_tokens,
+                "prompt_chars":budget["prompt_chars"]})
             body=canonical({"model":"local-model","messages":messages,"temperature":0.1,"cache_prompt":True,
-                "response_format":{"type":"json_object"},"max_tokens":int(os.environ.get("LUNA_QWEN4_MAX_TOKENS", "192"))})
+                "response_format":{"type":"json_object"},"max_tokens":generation_tokens})
             req=urllib.request.Request(MODEL+"/v1/chat/completions",data=body,headers={"Content-Type":"application/json"})
             task["state"]="REQUEST_SENT"
             context_sha256=digest(messages)
@@ -1025,10 +1052,7 @@ def _worker_locked(task_id):
             for action in actions:
                 name=action["action"]
                 if name == "done":
-                    if task_is_read_only(task) and any(
-                        item.get("result", {}).get("error") == "READ_ONLY_TASK_POLICY_DENIED"
-                        for item in tool_results if isinstance(item.get("result"), dict)
-                    ):
+                    if task_is_read_only(task) and task.get("denied_actions"):
                         raise RuntimeError("read-only task attempted a forbidden write-capable action")
                     answer=action.get("result", "")
                     if not isinstance(answer, str) or not answer.strip(): raise ValueError("done action requires a non-empty result")
@@ -1038,6 +1062,8 @@ def _worker_locked(task_id):
                 args={k:v for k,v in action.items() if k != "action"}
                 if not action_allowed_for_task(task,name):
                     result={"error":"READ_ONLY_TASK_POLICY_DENIED"}
+                    task.setdefault("denied_actions",[]).append({"action":name,"at":time.time()})
+                    save_task(task)
                     event("TOOL_DENIED", {"task_id":task_id,"tool":name,"policy":"READ_ONLY_TASK"})
                     tool_results.append({"action":name,"result":result})
                     continue
