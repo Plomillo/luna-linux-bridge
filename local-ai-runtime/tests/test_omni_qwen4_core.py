@@ -13,6 +13,7 @@ class CorePersistenceTests(unittest.TestCase):
             db = Path(tmp) / "queue.sqlite3"
             first = TaskStore(db)
             first.create("task-1", "add a feature")
+            first.transition("task-1", "OMNI_ACTIVE", payload={"model": "omni"})
             first.transition("task-1", "PACKET_PERSISTED", "packet_json",
                              {"objective": "add feature", "acceptance_criteria": ["test"]})
             second = TaskStore(db)
@@ -160,6 +161,42 @@ class CorePersistenceTests(unittest.TestCase):
             self.assertEqual(store.get(task_id)["state"], "COMPLETED")
             self.assertTrue((root / "evidence" / f"{task_id}.recovery.json").is_file())
 
+
+
+    def test_rejects_skipped_state_transitions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = TaskStore(Path(tmp) / "queue.sqlite3")
+            store.create("task-state", "request")
+            with self.assertRaisesRegex(CoreError, "INVALID_STATE_TRANSITION"):
+                store.transition("task-state", "COMPLETED")
+            self.assertEqual(store.get("task-state")["state"], "RECEIVED")
+
+    def test_checkpoint_payload_is_immutable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = TaskStore(Path(tmp) / "queue.sqlite3")
+            store.create("task-checkpoint", "request")
+            store.transition("task-checkpoint", "OMNI_ACTIVE")
+            packet = {"objective": "original", "requirements": ["one"]}
+            store.transition("task-checkpoint", "PACKET_PERSISTED", "packet_json", packet)
+            with self.assertRaisesRegex(CoreError, "IMMUTABLE_CHECKPOINT_CONFLICT"):
+                store.transition("task-checkpoint", "QWEN4_ACTIVE", "packet_json",
+                                 {"objective": "rewritten", "requirements": ["one"]})
+            self.assertEqual(store.get("task-checkpoint")["packet"], packet)
+
+    def test_completed_task_is_terminal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = TaskStore(Path(tmp) / "queue.sqlite3")
+            store.create("task-terminal", "request")
+            store.transition("task-terminal", "OMNI_ACTIVE")
+            store.transition("task-terminal", "PACKET_PERSISTED", "packet_json",
+                             {"objective": "x"})
+            store.transition("task-terminal", "QWEN4_ACTIVE")
+            store.transition("task-terminal", "PATCH_READY", "result_json", {"patch": "x"})
+            store.transition("task-terminal", "PATCH_APPLIED")
+            store.transition("task-terminal", "COMPLETED")
+            with self.assertRaisesRegex(CoreError, "INVALID_STATE_TRANSITION"):
+                store.transition("task-terminal", "FAILED")
+            self.assertEqual(store.get("task-terminal")["state"], "COMPLETED")
 
 
 class JsonResponseContractTests(unittest.TestCase):
