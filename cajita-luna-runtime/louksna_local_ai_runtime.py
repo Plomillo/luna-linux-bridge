@@ -217,7 +217,7 @@ def discover_local_assets(search_roots: Sequence[Path] | None = None) -> dict[st
                 qwen4_models.append({"path": str(base.resolve()), "model_type": model_type,
                     "weight_files": [{"name": n, "bytes": (base/n).stat().st_size} for n in weight_files[:64]]})
             for name in weight_files:
-                if name.lower().endswith(".onnx") and ("es_" in name.lower() or "spanish" in name.lower()):
+                if name.lower().endswith(".onnx") and ("es_" in name.lower() or "spanish" in name.lower() or "es_" in lower or "spanish" in lower):
                     config_file = base / (name + ".json")
                     voice_meta = {}
                     if config_file.is_file() and not config_file.is_symlink():
