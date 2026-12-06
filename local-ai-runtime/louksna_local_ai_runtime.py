@@ -175,7 +175,7 @@ def discover_local_assets(search_roots: Sequence[Path] | None = None) -> dict[st
         if found:
             path = Path(found).resolve(strict=True)
             digest = hashlib.sha256(path.read_bytes()).hexdigest() if path.stat().st_size <= 256 * 1024 * 1024 else None
-            binaries.append({"name": name, "path": str(path), "bytes": path.stat().st_size, "sha256": digest})
+            binaries.append({"name": name, "path": str(path), "bytes": path.stat().st_size, "sha256": digest})\n            seen_binary_paths.add(str(path))
 
     if search_roots is None:
         home = Path.home()
