@@ -1,7 +1,7 @@
 import os, tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
-from louksna_local_ai_runtime import Engine, LocalModelRuntime, LocalRuntimeError, RuntimeConfig, _assistant_text, _engine
+from louksna_local_ai_runtime import Engine, LocalModelRuntime, LocalRuntimeError, RuntimeConfig, _assistant_text, _engine, discover_local_assets
 
 class LocalRuntimeContractTests(unittest.TestCase):
     def test_engine_rejects_non_loopback_bind(self):
@@ -14,6 +14,13 @@ class LocalRuntimeContractTests(unittest.TestCase):
         with self.assertRaisesRegex(LocalRuntimeError, "MISSING_CONTENT"): _assistant_text({"choices":[]})
     def test_response_extracts_content(self):
         self.assertEqual(_assistant_text({"choices":[{"message":{"content":" recibido "}}]}), "recibido")
+    def test_local_asset_inventory_is_read_only_and_explicit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = discover_local_assets([Path(tmp)])
+            self.assertEqual(result["status"], "INVENTORY_ONLY_NOT_EXECUTED")
+            self.assertEqual(result["qwen3_omni_models"], [])
+            self.assertEqual(result["qwen4_35b_a3b_models"], [])
+            self.assertEqual(result["piper_spanish_voices"], [])
     def test_close_is_idempotent(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); a=Engine("Qwen3-Omni",Path("/bin/true"),Path("/etc/hosts"),"127.0.0.1",8001,())
