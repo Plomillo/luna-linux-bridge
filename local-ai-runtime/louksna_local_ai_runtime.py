@@ -71,6 +71,9 @@ def load_config() -> RuntimeConfig:
     language_code = language.get("code", "") if isinstance(language, dict) else str(language)
     if not language_code.lower().startswith("es"):
         raise LocalRuntimeError("PIPER_VOICE_LANGUAGE_MUST_BE_SPANISH")
+    gender = str(metadata.get("gender") or metadata.get("speaker_gender") or "").strip().lower()
+    if gender != "female":
+        raise LocalRuntimeError("PIPER_VOICE_GENDER_NOT_VERIFIED_FEMALE")
     return RuntimeConfig(omni, qwen4, piper, piper_model, config_path, "female")
 
 def _url(engine: Engine) -> str:
@@ -170,12 +173,14 @@ def discover_local_assets(search_roots: Sequence[Path] | None = None) -> dict[st
 
     binary_names = ("vllm", "vllm-omni", "llama-server", "llama-cli", "ollama", "sglang", "piper", "whisper-cli")
     binaries = []
+    seen_binary_paths = set()
     for name in binary_names:
         found = shutil.which(name)
         if found:
             path = Path(found).resolve(strict=True)
             digest = hashlib.sha256(path.read_bytes()).hexdigest() if path.stat().st_size <= 256 * 1024 * 1024 else None
-            binaries.append({"name": name, "path": str(path), "bytes": path.stat().st_size, "sha256": digest})\n            seen_binary_paths.add(str(path))
+            binaries.append({"name": name, "path": str(path), "bytes": path.stat().st_size, "sha256": digest})
+            seen_binary_paths.add(str(path))
 
     if search_roots is None:
         home = Path.home()
@@ -209,15 +214,16 @@ def discover_local_assets(search_roots: Sequence[Path] | None = None) -> dict[st
                     config = {}
             model_type = str(config.get("model_type", "")).lower()
             identity = lower + " " + model_type
-            weight_files = [name for name in files if name.lower().endswith((".safetensors", ".gguf", ".bin", ".pt"))]\n            onnx_files = [name for name in files if name.lower().endswith(".onnx")]
+            weight_files = [name for name in files if name.lower().endswith((".safetensors", ".gguf", ".bin", ".pt"))]
+            onnx_files = [name for name in files if name.lower().endswith(".onnx")]
             if ("qwen3-omni" in identity or "qwen3_omni" in identity) and weight_files:
                 omni_models.append({"path": str(base.resolve()), "model_type": model_type,
                     "weight_files": [{"name": n, "bytes": (base/n).stat().st_size} for n in weight_files[:32]]})
             if ("qwen4-35b-a3b" in identity or "qwen4_35b_a3b" in identity or model_type == "qwen4") and weight_files:
                 qwen4_models.append({"path": str(base.resolve()), "model_type": model_type,
                     "weight_files": [{"name": n, "bytes": (base/n).stat().st_size} for n in weight_files[:64]]})
-            for name in weight_files:
-                if name.lower().endswith(".onnx") and ("es_" in name.lower() or "spanish" in name.lower() or "es_" in lower or "spanish" in lower):
+            for name in onnx_files:
+                if "es_" in name.lower() or "spanish" in name.lower() or "es_" in lower or "spanish" in lower:
                     config_file = base / (name + ".json")
                     voice_meta = {}
                     if config_file.is_file() and not config_file.is_symlink():
@@ -226,6 +232,15 @@ def discover_local_assets(search_roots: Sequence[Path] | None = None) -> dict[st
                     piper_voices.append({"model": str((base/name).resolve()),
                         "config": str(config_file.resolve()) if config_file.is_file() else None,
                         "language": voice_meta.get("language", {}), "gender": voice_meta.get("gender") or voice_meta.get("speaker_gender"), "gender_status": "VERIFIED" if str(voice_meta.get("gender") or voice_meta.get("speaker_gender") or "").lower() == "female" else "UNVERIFIED"})
+            for name in files:
+                candidate = base / name
+                if name in binary_names and candidate.is_file() and os.access(candidate, os.X_OK):
+                    resolved = str(candidate.resolve())
+                    if resolved not in seen_binary_paths:
+                        stat = candidate.stat()
+                        digest = hashlib.sha256(candidate.read_bytes()).hexdigest() if stat.st_size <= 256 * 1024 * 1024 else None
+                        binaries.append({"name": name, "path": resolved, "bytes": stat.st_size, "sha256": digest})
+                        seen_binary_paths.add(resolved)
         if visited > max_directories:
             break
 
@@ -240,6 +255,7 @@ def discover_local_assets(search_roots: Sequence[Path] | None = None) -> dict[st
         "qwen3_omni_models": omni_models,
         "qwen4_35b_a3b_models": qwen4_models,
         "piper_spanish_voices": piper_voices,
+        "hardware_observation": _hardware_observation(),
         "certification": "NOT_GRANTED",
     }
 
