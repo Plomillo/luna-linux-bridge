@@ -8,7 +8,10 @@ class LocalVoiceBridgeTests(unittest.TestCase):
         launcher=root/"luna-model-2g"; omni=root/"luna-omni-voice"; speak=root/"luna-speak"; env=root/"voice.env"
         for path in (launcher,omni,speak):
             path.write_text("#!/bin/sh\nexit 0\n"); path.chmod(0o755)
-        env.write_text("PIPER_VOICE_MODEL=es_ES-sharvard-medium.onnx\nPIPER_VOICE_CONFIG=es_ES-sharvard-medium.onnx.json\nPIPER_SPEAKER_ID=1\nPIPER_LOCALE=es_ES\n")
+        model=root/"es_ES-sharvard-medium.onnx"; model.write_bytes(b"onnx")
+        voice_config=root/"es_ES-sharvard-medium.onnx.json"
+        voice_config.write_text(json.dumps({"language":{"code":"es_ES"},"speaker_id_map":{"M":0,"F":1},"audio":{"sample_rate":22050}}))
+        env.write_text(f"PIPER_VOICE_MODEL={model}\nPIPER_VOICE_CONFIG={voice_config}\nPIPER_SPEAKER_ID=1\nPIPER_LOCALE=es_ES\n")
         return RuntimeConfig(launcher,omni,speak,env)
 
     def test_female_voice_contract_uses_sharvard_speaker_one(self):
