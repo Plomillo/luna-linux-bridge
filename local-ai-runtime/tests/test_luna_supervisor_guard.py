@@ -142,6 +142,27 @@ class ObserverIdentityTests(unittest.TestCase):
             self.assertEqual(service_state(1000, "x", runner=lambda *a, **k: Result(3, "inactive\n")), "INACTIVE")
             self.assertEqual(service_state(1000, "x", runner=lambda *a, **k: Result(1, "access denied\n")), "UNKNOWN")
 
+    def test_read_only_progress_snapshot_reports_busy_without_mutating_queue(self):
+        task_path = self.queue / "task-1.json"
+        original = json.dumps({"task_id": "task-1", "state": "RUNNING",
+                               "created_at": 100.0, "checkpoint": {"round": 4}})
+        task_path.write_text(original)
+        before = task_path.read_bytes()
+        snapshot = read_only_snapshot(
+            self.queue, 1000,
+            systemctl_reader=lambda uid, unit: "ACTIVE",
+            model_reader=lambda endpoint: {
+                "healthy": True, "busy": True,
+                "slots": [{"is_processing": True, "id_task": 91, "n_decoded": 12}],
+            },
+            now=123.0,
+        )
+        self.assertEqual(snapshot["observation_mode"], "READ_ONLY")
+        self.assertEqual(snapshot["overall_state"], "ACTIVE")
+        self.assertEqual(snapshot["inference"]["state"], "PROCESSING")
+        self.assertTrue(snapshot["inference"]["busy"])
+        self.assertEqual(task_path.read_bytes(), before)
+
     def test_unknown_busy_counter_does_not_become_idle(self):
         with tempfile.TemporaryDirectory() as tmp:
             queue = Path(tmp) / "queue"
