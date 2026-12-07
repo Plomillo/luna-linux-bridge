@@ -36,7 +36,7 @@ class AuthenticatedGitHubApiTests(unittest.TestCase):
         token = "ghp_test_token_not_for_logging"
         body = json.dumps({"full_name": agent.REPO, "private": False}).encode()
         auth_result = __import__("subprocess").CompletedProcess(
-            ["gh", "auth", "token"], 0, token + "\\n", ""
+            ["gh", "auth", "token"], 0, token + chr(10), ""
         )
         with patch.object(agent.subprocess, "run", return_value=auth_result) as auth, \\
              patch.object(agent.urllib.request, "urlopen", return_value=self.Response(body)) as opened:
