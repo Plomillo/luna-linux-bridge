@@ -642,3 +642,48 @@ class CompletionGuardTests(unittest.TestCase):
         }}
         task["unresolved_tool_failures"].pop("abc")
         self.assertEqual(rt.completion_blockers(task), [])
+
+
+class RuntimeRecoveryRegressionTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(dir=Path.home())
+        self.root = Path(self.tmp.name)
+        self.state = self.root / "state"
+        rt.STATE = self.state
+        rt.QUEUE = self.state / "queue"
+        rt.LEDGER = self.state / "events.jsonl"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_read_file_strips_spanish_imperative_only_when_clean_path_exists(self):
+        target = self.root / "probe.txt"
+        target.write_text("QWEN4_PROFILE_V2_LIVE_RECEIPT_OK", encoding="utf-8")
+        normalized = rt.normalize_read_file_args(self.root, {"path": "Lee probe.txt"})
+        self.assertEqual(normalized["path"], "probe.txt")
+        self.assertEqual(rt.read_target(self.root, normalized["path"]), "QWEN4_PROFILE_V2_LIVE_RECEIPT_OK")
+
+    def test_read_file_preserves_a_real_filename_starting_with_lee(self):
+        target = self.root / "Lee probe.txt"
+        target.write_text("literal filename", encoding="utf-8")
+        normalized = rt.normalize_read_file_args(self.root, {"path": "Lee probe.txt"})
+        self.assertEqual(normalized["path"], "Lee probe.txt")
+
+    def test_third_identical_tool_call_is_denied(self):
+        task = {}
+        args = {"path": "README.md"}
+        self.assertTrue(rt.register_tool_call(task, "read_file", args))
+        self.assertTrue(rt.register_tool_call(task, "read_file", args))
+        self.assertFalse(rt.register_tool_call(task, "read_file", args))
+
+    def test_compact_contract_preserves_objective_and_explains_filename_rule(self):
+        objective = "Lee probe.txt y devuelve su contenido exacto. " + ("Requisito. " * 12)
+        contract = rt.build_system_contract({"objective": objective}, self.root)
+        self.assertIn(objective, contract)
+        self.assertIn("Spanish imperatives", contract)
+        self.assertLess(len(contract), 1200)
+
+    def test_default_generation_budget_allows_longer_json_tool_payloads(self):
+        tokens, budget = rt.qwen4_generation_budget([{"role": "system", "content": "compact contract"}], context_window=512)
+        self.assertEqual(tokens, 192)
+        self.assertLessEqual(budget["estimated_prompt_tokens"] + tokens + 16, 512)
