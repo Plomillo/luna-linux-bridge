@@ -512,7 +512,7 @@ class CheckpointRecoveryContractTests(unittest.TestCase):
     def test_resumed_checkpoint_gets_current_system_contract_without_losing_tail(self):
         original = [
             {"role": "system", "content": "legacy contract"},
-            {"role": "assistant", "content": "{\\"tool\\":\\"read_file\\",\\"params\\":{\\"path\\":\\"README.md\\"}}"},
+            {"role": "assistant", "content": '{"tool":"read_file","params":{"path":"README.md"}}'},
             {"role": "user", "content": "Previous tool result: path required. Continue."},
         ]
         snapshot = json.loads(json.dumps(original))
