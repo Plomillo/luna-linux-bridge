@@ -19,7 +19,7 @@ KNOWLEDGE_SOURCE = Path(__file__).resolve().parents[1] / "knowledge" / "luna_kno
 _knowledge_spec = importlib.util.spec_from_file_location("luna_knowledge_runtime", KNOWLEDGE_SOURCE)
 knowledge = importlib.util.module_from_spec(_knowledge_spec)
 _knowledge_spec.loader.exec_module(knowledge)
-MAX_ROUNDS = int(os.environ.get("LUNA_QWEN4_MAX_ROUNDS", "36"))
+MAX_ROUNDS = int(os.environ.get("LUNA_QWEN4_MAX_ROUNDS", "48"))
 if not 1 <= MAX_ROUNDS <= 100:
     raise RuntimeError("LUNA_QWEN4_MAX_ROUNDS must be between 1 and 100")
 MAX_FILE = 256_000
@@ -586,6 +586,42 @@ def github_api_get(repository, endpoint, query=None):
 
 
 task_context = {"task_id":"unbound"}
+ 
+def normalize_read_file_args(root, args):
+    """Strip a Spanish imperative accidentally folded into a filename, only when the clean path exists."""
+    rel = args.get("path")
+    if not isinstance(rel, str):
+        return args
+    match = re.match(r"(?i)^(?:lee|abre|busca|muestra)\\s+(?:el\\s+archivo\\s+)?(.+)$", rel.strip())
+    if not match:
+        return args
+    candidate = match.group(1).strip().strip(chr(34)).strip(chr(39))
+    try:
+        checked_path(root, rel)
+        return args
+    except (FileNotFoundError, ValueError):
+        pass
+    try:
+        checked_path(root, candidate)
+    except (FileNotFoundError, ValueError):
+        return args
+    normalized = dict(args)
+    normalized["path"] = candidate
+    return normalized
+
+
+def register_tool_call(task, name, args, max_identical_calls=2):
+    """Persist a bounded call history and deny a third identical tool invocation."""
+    signature = digest({"tool": name, "args": args})
+    history = task.setdefault("tool_call_history", [])
+    if not isinstance(history, list):
+        raise RuntimeError("invalid tool call history")
+    repeats = sum(1 for item in history if isinstance(item, dict) and item.get("signature") == signature)
+    if repeats >= max_identical_calls:
+        return False
+    history.append({"signature": signature, "tool": name, "at": time.time()})
+    task["tool_call_history"] = history[-64:]
+    return True
 
 def invoke_tool(name, args, root):
     if name == "git_status":
@@ -814,9 +850,10 @@ def build_system_contract(task, root):
     # Preserve the complete objective. The context-budget gate must reject
     # oversized tasks rather than silently remove acceptance criteria.
     return (
-        "JSON actions only; one object/array (max 5), args direct or params. "
-        "Actions:" + actions + ". " + policy + " done alone only after acceptance criteria pass. "
-        "Task:" + objective
+        "JSON only; one action object/array (max 5); args direct or params. "
+        "Actions:" + actions + ". " + policy + " No identical tool call more than twice. "
+        "For read_file, path is the exact filename; Spanish imperatives (Lee, Abre, Busca) are not filename text. "
+        "done alone only after all criteria pass; result <=240 chars, plain text, no Markdown. Task:" + objective
     )
 
 
@@ -963,7 +1000,7 @@ def refresh_system_contract(messages, system):
 
 def qwen4_generation_budget(messages, requested_tokens=None, context_window=512):
     if requested_tokens is None:
-        requested_tokens = int(os.environ.get("LUNA_QWEN4_MAX_TOKENS", "96"))
+        requested_tokens = int(os.environ.get("LUNA_QWEN4_MAX_TOKENS", "192"))
     if isinstance(requested_tokens, bool) or not isinstance(requested_tokens, int) or not 32 <= requested_tokens <= 256:
         raise ValueError("LUNA_QWEN4_MAX_TOKENS must be between 32 and 256")
     if isinstance(context_window, bool) or not isinstance(context_window, int) or context_window < 128:
@@ -1155,6 +1192,14 @@ def _worker_locked(task_id):
                     event("TOOL_DENIED", {"task_id":task_id,"tool":name,"policy":"READ_ONLY_TASK"})
                     tool_results.append({"action":name,"result":result})
                     continue
+                if name == "read_file":
+                    args = normalize_read_file_args(root, args)
+                if not register_tool_call(task, name, args):
+                    result={"error":"DUPLICATE_TOOL_CALL_DENIED: use the previous result and choose the next unmet acceptance criterion"}
+                    event("TOOL_REPEAT_BLOCKED", {"task_id":task_id,"tool":name,"args_sha256":digest(args)})
+                    tool_results.append({"action":name,"result":result})
+                    continue
+                save_task(task)
                 failure_key=digest({"tool":name,"args":args})
                 try:
                     result=invoke_tool(name,args,root)
