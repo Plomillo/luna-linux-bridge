@@ -67,7 +67,7 @@ def github_auth_token() -> str:
     except (OSError,subprocess.TimeoutExpired) as exc:
         raise RuntimeError(f"gh auth credential lookup failed: {type(exc).__name__}") from exc
     token=result.stdout.strip()
-    if result.returncode or not token or "\\n" in token or "\\r" in token:
+    if result.returncode or not token or chr(10) in token or chr(13) in token:
         raise RuntimeError("GitHub authentication unavailable: configure the existing gh auth session")
     _AUTH_TOKEN=token
     return token
