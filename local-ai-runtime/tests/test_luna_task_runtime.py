@@ -348,7 +348,7 @@ class TaskRuntimeTests(unittest.TestCase):
         raw="RESULTADO DE HERRAMIENTAS: "+json.dumps({"status":"x"*1000})
         messages=[
             {"role":"system","content":"system"},
-            {"role":"assistant","content":"{\\"tool\\":\\"git_status\\"}"},
+            {"role":"assistant","content":json.dumps({"tool":"git_status"})},
             {"role":"user","content":raw},
         ]
         compacted=rt.compact_messages(messages,tool_result_chars=240)
@@ -365,7 +365,7 @@ class TaskRuntimeTests(unittest.TestCase):
         self.assertNotIn("write_file",contract)
         messages=[
             {"role":"system","content":contract},
-            {"role":"assistant","content":"{\\"tool\\":\\"git_status\\"}"},
+            {"role":"assistant","content":json.dumps({"tool":"git_status"})},
             {"role":"user","content":"RESULTADO DE HERRAMIENTAS: "+("x"*900)},
         ]
         compacted=rt.compact_messages(messages)
