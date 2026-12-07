@@ -351,7 +351,7 @@ class TaskRuntimeTests(unittest.TestCase):
             {"role":"assistant","content":"{\\"tool\\":\\"git_status\\"}"},
             {"role":"user","content":raw},
         ]
-        compacted=rt.compact_messages(messages,tool_result_chars=320)
+        compacted=rt.compact_messages(messages,tool_result_chars=240)
         self.assertTrue(compacted[-1]["content"].startswith("RESULTADO DE HERRAMIENTAS: "))
         self.assertLess(len(compacted[-1]["content"]),len(raw))
         self.assertIn("caracteres omitidos=",compacted[-1]["content"])
