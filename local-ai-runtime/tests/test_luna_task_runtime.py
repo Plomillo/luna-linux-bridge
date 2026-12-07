@@ -232,14 +232,37 @@ class TaskRuntimeTests(unittest.TestCase):
         self.assertEqual(rt.parse_action('{"action":"search_knowledge","query":"test"}')["action"], "search_knowledge")
         self.assertEqual(rt.parse_action('{"action":"link_entities","subject":"A","predicate":"uses","object":"B"}')["action"], "link_entities")
 
-    def test_github_actions_runs_uses_public_api_without_gh_cli(self):
+    def test_github_api_uses_existing_user_or_root_gh_auth_without_persisting_token(self):
+        import io
+        token = "ghp_" + ("a" * 36)
+        failed = rt.subprocess.CompletedProcess([], 1, stdout="", stderr="not authenticated")
+        authenticated = rt.subprocess.CompletedProcess([], 0, stdout=token + "\\n", stderr="")
+        with patch.object(rt.subprocess, "run", side_effect=[failed, authenticated]) as auth:
+            with patch.object(rt.urllib.request, "urlopen", return_value=io.BytesIO(b'{"ok":true}')) as api:
+                result = rt.github_api_get("Plomillo/luna-linux-bridge", "actions/runs")
+        self.assertEqual(result, {"ok": True})
+        self.assertEqual(auth.call_count, 2)
+        self.assertEqual(auth.call_args_list[0].args[0],
+                         ["gh", "auth", "token", "--hostname", "github.com"])
+        self.assertEqual(auth.call_args_list[1].args[0],
+                         ["sudo", "-n", "-H", "gh", "auth", "token", "--hostname", "github.com"])
+        request = api.call_args.args[0]
+        self.assertEqual(request.get_header("Authorization"), "Bearer " + token)
+
+    def test_github_api_fails_closed_when_existing_gh_auth_is_unavailable(self):
+        failed = rt.subprocess.CompletedProcess([], 1, stdout="", stderr="not authenticated")
+        with patch.object(rt.subprocess, "run", return_value=failed):
+            with patch.object(rt.urllib.request, "urlopen", side_effect=AssertionError("unauthenticated request")):
+                with self.assertRaisesRegex(RuntimeError, "existing gh auth session required"):
+                    rt.github_api_get("Plomillo/luna-linux-bridge", "actions/runs")
+
+    def test_github_actions_runs_uses_authenticated_api_client(self):
         payload = {"workflow_runs":[{"id":77,"name":"contract","status":"completed",
             "conclusion":"success","head_branch":"luna/qwen4/test","created_at":"2026-12-06T00:00:00Z",
             "html_url":"https://github.com/Plomillo/luna-linux-bridge/actions/runs/77"}]}
         with patch.object(rt,"require_qwen_branch",return_value=("Plomillo/luna-linux-bridge","luna/qwen4/test")):
             with patch.object(rt,"github_api_get",return_value=payload) as api:
-                with patch.object(rt,"github_command",side_effect=AssertionError("gh CLI must not be used")):
-                    result=rt.invoke_tool("github_actions_runs",{"limit":5},self.workspace)
+                result=rt.invoke_tool("github_actions_runs",{"limit":5},self.workspace)
         self.assertEqual(result["runs"][0]["databaseId"],77)
         self.assertEqual(result["runs"][0]["conclusion"],"success")
         api.assert_called_once_with("Plomillo/luna-linux-bridge","actions/runs",
