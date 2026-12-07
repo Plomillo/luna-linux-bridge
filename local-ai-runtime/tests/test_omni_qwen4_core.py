@@ -105,6 +105,7 @@ class CorePersistenceTests(unittest.TestCase):
                  patch("omni_qwen4_core._chat", side_effect=fake_chat), \
                  patch("omni_qwen4_core._model_processes", return_value=[]), \
                  patch("omni_qwen4_core._verify_models_unloaded", return_value={"memory_released": True}), \
+                 patch("omni_qwen4_core._model_processes", return_value=[]), \
                  patch("omni_qwen4_core.EVIDENCE", root / "evidence"):
                 result = execute_handoff("Implement append line", workspace, store)
             self.assertEqual(result["status"], "PASS")
