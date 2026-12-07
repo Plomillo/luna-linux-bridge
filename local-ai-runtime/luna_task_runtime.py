@@ -800,13 +800,13 @@ def parse_actions(raw):
         if not isinstance(item, dict):
             raise ValueError("each action must be a JSON object")
         function = item.get("function") if isinstance(item.get("function"), dict) else {}
-        name = item.get("action") or item.get("name") or function.get("name")
+        name = item.get("action") or item.get("tool") or item.get("name") or function.get("name")
         if name not in allowed:
             raise ValueError("unregistered or missing action name")
         nested = item.get("params", item.get("arguments", item.get("parameters", function.get("arguments"))))
         args = decode_arguments(nested)
         direct = {k: v for k, v in item.items()
-                  if k not in {"action", "name", "function", "params", "arguments", "parameters", "type", "id", "index"}}
+                  if k not in {"action", "tool", "name", "function", "params", "arguments", "parameters", "type", "id", "index"}}
         direct.update(args)
         return {"action": name, **direct}
 
@@ -876,6 +876,25 @@ def parse_actions(raw):
 def parse_action(raw):
     """Backward-compatible single-action parser."""
     return parse_actions(raw)[0]
+
+
+
+def refresh_system_contract(messages, system):
+    """Refresh a resumed checkpoint's system contract without discarding its conversation tail."""
+    if not isinstance(system, str) or not system.strip():
+        raise ValueError("system contract must be a non-empty string")
+    compacted = compact_messages(messages)
+    system_index = next(
+        (i for i, message in enumerate(compacted)
+         if isinstance(message, dict) and message.get("role") == "system"),
+        None,
+    )
+    replacement = {"role": "system", "content": system}
+    if system_index is None:
+        compacted.insert(0, replacement)
+    else:
+        compacted[system_index] = replacement
+    return compacted
 
 
 def qwen4_generation_budget(messages, requested_tokens=None, context_window=512):
@@ -1011,7 +1030,7 @@ def _worker_locked(task_id):
         'GitHub writes only on luna/qwen4/* and explicit paths. WORKSPACE=' + str(root) + ' GOAL=' + task["objective"])
 
     saved = load_checkpoint(task)
-    messages = compact_messages(saved["messages"]) if saved else [{"role":"system","content":system}]
+    if saved:\n        messages = refresh_system_contract(saved["messages"], system)\n        event("CHECKPOINT_SYSTEM_CONTRACT_REFRESHED", {"task_id":task_id,"round":int(saved.get("round",0)),"system_sha256":digest(system)})\n    else:\n        messages = [{"role":"system","content":system}]
     start_round = int(saved.get("round", 0)) if saved else 0
     if not saved: persist_checkpoint(task, messages, 0)
     try:
