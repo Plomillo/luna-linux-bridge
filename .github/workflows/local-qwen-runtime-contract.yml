@@ -4,6 +4,10 @@ on:
     paths:
       - "local-ai-runtime/omni_qwen4_core.py"
       - "local-ai-runtime/luna_task_runtime.py"
+      - "local-ai-runtime/tests/test_luna_supervisor.py"
+      - "local-ai-runtime/luna_progress_snapshot.py"
+      - "local-ai-runtime/luna_supervisor.py"
+      - "local-ai-runtime/luna_platform.py"
       - "local-ai-runtime/luna_supervisor_guard.py"
       - "local-ai-runtime/tests/test_luna_supervisor_guard.py"
       - "local-ai-runtime/tests/test_luna_task_runtime.py"
@@ -18,6 +22,10 @@ on:
     paths:
       - "local-ai-runtime/omni_qwen4_core.py"
       - "local-ai-runtime/luna_task_runtime.py"
+      - "local-ai-runtime/tests/test_luna_supervisor.py"
+      - "local-ai-runtime/luna_progress_snapshot.py"
+      - "local-ai-runtime/luna_supervisor.py"
+      - "local-ai-runtime/luna_platform.py"
       - "local-ai-runtime/tests/test_luna_task_runtime.py"
       - "knowledge/luna_knowledge.py"
       - "local-ai-runtime/luna_github_agent.py"

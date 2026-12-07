@@ -1,0 +1,81 @@
+import unittest
+from contextlib import nullcontext
+from unittest.mock import patch
+
+import luna_supervisor as supervisor
+from omni_qwen4_core import CoreError
+
+
+class SupervisorIntegrationTests(unittest.TestCase):
+    def test_worker_does_not_start_without_task_lease(self):
+        task = {"task_id": "lease-denied"}
+        with patch.object(supervisor, "task_lease", return_value=nullcontext(False)), \
+             patch.object(supervisor, "_process_task_under_lease") as worker:
+            self.assertFalse(supervisor.process_task(task))
+        worker.assert_not_called()
+
+    def test_worker_does_not_start_when_shared_model_lock_is_busy(self):
+        task = {"task_id": "model-lock-busy"}
+        with patch.object(supervisor, "task_lease", return_value=nullcontext(True)), \
+             patch.object(supervisor, "_acquire_model_operation_lock",
+                          side_effect=CoreError("MODEL_OPERATION_ALREADY_ACTIVE")), \
+             patch.object(supervisor, "_process_task_under_lease") as worker:
+            self.assertFalse(supervisor.process_task(task))
+        worker.assert_not_called()
+
+    def test_worker_releases_shared_model_lock_after_task(self):
+        task = {"task_id": "model-lock-release"}
+        with patch.object(supervisor, "task_lease", return_value=nullcontext(True)), \
+             patch.object(supervisor, "_acquire_model_operation_lock", return_value=42), \
+             patch.object(supervisor, "_release_model_operation_lock") as release, \
+             patch.object(supervisor, "_process_task_under_lease", return_value=True) as worker:
+            self.assertTrue(supervisor.process_task(task))
+        worker.assert_called_once_with(task)
+        release.assert_called_once_with(42)
+
+    def test_stale_dispatch_does_not_wake_qwen4(self):
+        task = {"task_id": "already-completed", "retry_after": None}
+        with patch.object(supervisor, "competing_model_active", return_value=False), \
+             patch.object(supervisor.rt, "load_task", return_value={"state": "COMPLETED"}), \
+             patch.object(supervisor, "unit_active") as active, \
+             patch.object(supervisor, "systemctl") as systemctl:
+            self.assertFalse(supervisor._process_task_under_lease(task))
+        active.assert_not_called()
+        systemctl.assert_not_called()
+
+    def test_supervisor_releases_an_already_active_idle_qwen4_after_task(self):
+        task = {"task_id": "adopted-model", "retry_after": None}
+        with patch.object(supervisor, "competing_model_active", return_value=False), \
+             patch.object(supervisor, "unit_active", return_value=True), \
+             patch.object(supervisor, "healthy", return_value=True), \
+             patch.object(supervisor, "inference_busy", return_value=False), \
+             patch.object(supervisor.rt, "load_task", return_value={"state": "AUTHORIZED"}), \
+             patch.object(supervisor.rt, "worker") as worker, \
+             patch.object(supervisor, "systemctl") as systemctl, \
+             patch.object(supervisor.rt, "event") as event:
+            systemctl.return_value.returncode = 0
+            systemctl.return_value.stdout = "stopped"
+            self.assertTrue(supervisor._process_task_under_lease(task))
+        worker.assert_called_once_with("adopted-model")
+        systemctl.assert_called_once()
+        self.assertEqual(systemctl.call_args.args[0], "stop")
+        event.assert_called_once()
+
+    def test_recovery_defers_when_model_observation_is_unavailable(self):
+        with patch.object(supervisor, "probe_model", return_value={"healthy": False, "slots": None}), \
+             patch.object(supervisor, "recover_stale_tasks", return_value=[]) as recover:
+            self.assertEqual(supervisor.recover_interrupted(), [])
+        self.assertIsNone(recover.call_args.kwargs["slots"])
+
+    def test_recovery_schedules_only_tasks_returned_by_verified_reconciler(self):
+        recovered = [{"task_id": "stale-1", "state": "FAILED"}]
+        with patch.object(supervisor, "probe_model", return_value={"healthy": True, "slots": []}), \
+             patch.object(supervisor, "recover_stale_tasks", return_value=recovered), \
+             patch.object(supervisor, "schedule_automatic_retry", return_value=True) as retry:
+            result = supervisor.recover_interrupted()
+        self.assertEqual(result, recovered)
+        retry.assert_called_once_with("stale-1", "Orphaned worker recovered from durable checkpoint")
+
+
+if __name__ == "__main__":
+    unittest.main()
