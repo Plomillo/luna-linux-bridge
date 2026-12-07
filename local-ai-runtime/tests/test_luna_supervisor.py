@@ -84,6 +84,56 @@ class SupervisorIntegrationTests(unittest.TestCase):
         save.assert_not_called()
         event.assert_not_called()
 
+    def test_recovery_retry_scans_previously_failed_orphans_with_valid_checkpoints(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            queue = root / "queue"
+            state = root / "state"
+            queue.mkdir()
+            state.mkdir()
+            (queue / "orphan-valid.json").write_text("{}")
+            (queue / "ordinary-failure.json").write_text("{}")
+            tasks = {
+                "orphan-valid": {
+                    "task_id": "orphan-valid", "state": "FAILED",
+                    "automatic_retry_count": 0,
+                    "recovery": {"action": "FAILED_REQUIRES_VERIFIED_CHECKPOINT_BEFORE_RETRY"},
+                },
+                "ordinary-failure": {
+                    "task_id": "ordinary-failure", "state": "FAILED",
+                    "automatic_retry_count": 0,
+                    "recovery": {"action": "MANUAL_REVIEW_REQUIRED"},
+                },
+            }
+            with patch.object(supervisor.rt, "QUEUE", queue), patch.object(supervisor.rt, "STATE", state), patch.object(supervisor.rt, "load_task", side_effect=lambda task_id: tasks[task_id]), patch.object(supervisor.rt, "load_checkpoint", return_value={"round": 9}), patch.object(supervisor.rt, "save_task") as save, patch.object(supervisor.rt, "event") as event, patch.object(supervisor.time, "time", return_value=200.0):
+                scheduled = supervisor.schedule_recovered_checkpoint_retries()
+            self.assertEqual(scheduled, ["orphan-valid"])
+            self.assertEqual(tasks["orphan-valid"]["state"], "FAILED")
+            saved = save.call_args.args[0]
+            self.assertEqual(saved["task_id"], "orphan-valid")
+            self.assertEqual(saved["state"], "AUTHORIZED")
+            self.assertEqual(saved["automatic_retry_count"], 1)
+            self.assertEqual(event.call_args.args[0], "TASK_AUTO_RETRY_SCHEDULED")
+
+    def test_recovery_retry_does_not_requeue_without_checkpoint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            queue = root / "queue"
+            state = root / "state"
+            queue.mkdir()
+            state.mkdir()
+            (queue / "orphan-no-checkpoint.json").write_text("{}")
+            task = {
+                "task_id": "orphan-no-checkpoint", "state": "FAILED",
+                "automatic_retry_count": 0,
+                "recovery": {"action": "FAILED_REQUIRES_VERIFIED_CHECKPOINT_BEFORE_RETRY"},
+            }
+            with patch.object(supervisor.rt, "QUEUE", queue), patch.object(supervisor.rt, "STATE", state), patch.object(supervisor.rt, "load_task", return_value=task), patch.object(supervisor.rt, "load_checkpoint", return_value=None), patch.object(supervisor.rt, "save_task") as save, patch.object(supervisor.rt, "event") as event:
+                scheduled = supervisor.schedule_recovered_checkpoint_retries()
+            self.assertEqual(scheduled, [])
+            save.assert_not_called()
+            event.assert_not_called()
+
     def test_recovery_defers_when_model_observation_is_unavailable(self):
         with patch.object(supervisor, "probe_model", return_value={"healthy": False, "slots": None}), \
              patch.object(supervisor, "recover_stale_tasks", return_value=[]) as recover:
