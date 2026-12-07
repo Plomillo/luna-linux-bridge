@@ -236,7 +236,7 @@ class TaskRuntimeTests(unittest.TestCase):
         import io
         token = "ghp_" + ("a" * 36)
         failed = rt.subprocess.CompletedProcess([], 1, stdout="", stderr="not authenticated")
-        authenticated = rt.subprocess.CompletedProcess([], 0, stdout=token + "\\n", stderr="")
+        authenticated = rt.subprocess.CompletedProcess([], 0, stdout=token + "\n", stderr="")
         with patch.object(rt.subprocess, "run", side_effect=[failed, authenticated]) as auth:
             with patch.object(rt.urllib.request, "urlopen", return_value=io.BytesIO(b'{"ok":true}')) as api:
                 result = rt.github_api_get("Plomillo/luna-linux-bridge", "actions/runs")
