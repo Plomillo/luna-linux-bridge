@@ -695,6 +695,17 @@ class RuntimeRecoveryRegressionTests(unittest.TestCase):
         task = {"tool_call_history": [{"signature": signature, "tool": "read_file", "at": 1}]}
         self.assertTrue(rt.register_tool_call(task, "read_file", args))
 
+    def test_manual_retry_claims_running_without_supervisor_dispatch_window(self):
+        task = rt.submit(str(self.root), "Manual recovery claim")
+        task["state"] = "FAILED"
+        task["authorization"] = {"by": "LOCAL_OPERATOR"}
+        rt.save_task(task)
+        retried = rt.retry(task["task_id"], dispatch=False)
+        self.assertEqual(retried["state"], "RUNNING")
+        self.assertEqual(retried["authorization"]["by"], "LOCAL_OPERATOR")
+        kinds = [json.loads(line)["kind"] for line in rt.LEDGER.read_text().splitlines()]
+        self.assertIn("TASK_RECOVERY_CLAIMED", kinds)
+
     def test_legacy_schema_failures_are_reclassified_but_real_failures_remain(self):
         task = {"unresolved_tool_failures": {
             "schema": {"tool": "write_file", "error": "{'error': 'ValueError: path and content required'}"},
