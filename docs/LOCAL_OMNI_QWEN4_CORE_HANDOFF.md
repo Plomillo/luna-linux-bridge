@@ -83,3 +83,25 @@ patch validation/application, and fail-closed transitions. They do not simulate 
 inference as proof of physical inference. A real host run must still produce a PASS receipt
 with both model identities, both shared-cgroup peak-memory measurements and timings, the Qwen4 acknowledgement, patch
 hashes, and confirmed unload. Certification remains NOT_GRANTED until that evidence exists.
+
+## Authenticated GitHub audit
+
+The local GitHub audit uses the existing GitHub CLI authentication session through
+`gh auth token --hostname github.com`. The token is held only in process memory and
+is never written to the checkpoint ledger or emitted in logs. Requests fail closed if
+the configured `gh auth` session is unavailable; there is no unauthenticated fallback.
+
+On the reference Debian host, the existing authenticated session belongs to the root
+account. The audit therefore runs as a root-owned system oneshot/timer while retaining
+its hash-chained ledger in the user's existing
+`~/.local/state/luna/github-agent/checkpoints.jsonl` directory. The service uses the
+existing root `GH_CONFIG_DIR`; it does not copy, regenerate, or expose credentials.
+Checkpoint ownership is returned to the normal user after each append. The former
+user-level timer is disabled to avoid unauthenticated duplicate executions; the
+system timer retains the 3-minute boot delay and 15-minute interval.
+
+The audit remains read-only: repository/PR/issue/Actions inspection only. GitHub
+writes, dispatch, PR creation, merge, clone and shell execution remain disabled.
+The system service's last verified execution returned exit status 0, and the
+checkpoint chain advanced from 93 to 95 records without changing the existing
+credential files.
