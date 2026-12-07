@@ -121,8 +121,9 @@ class ObserverIdentityTests(unittest.TestCase):
                 self.returncode = code
                 self.stdout = output
                 self.stderr = ""
-        self.assertEqual(service_state(1000, "x", runner=lambda *a, **k: Result(3, "inactive\n")), "INACTIVE")
-        self.assertEqual(service_state(1000, "x", runner=lambda *a, **k: Result(1, "access denied\n")), "UNKNOWN")
+        with patch("luna_supervisor_guard.os.geteuid", return_value=1000):
+            self.assertEqual(service_state(1000, "x", runner=lambda *a, **k: Result(3, "inactive\n")), "INACTIVE")
+            self.assertEqual(service_state(1000, "x", runner=lambda *a, **k: Result(1, "access denied\n")), "UNKNOWN")
 
     def test_unknown_busy_counter_does_not_become_idle(self):
         with tempfile.TemporaryDirectory() as tmp:
