@@ -117,5 +117,7 @@ Qwen3-Omni progress response may be started only when the shared 2-GiB cgroup ha
 configured minimum free headroom; otherwise the request fails closed and the read-only
 Core snapshot remains available.
 
-The 2-GiB value is a hard ceiling, not a memory target or reservation. The runtime records
-actual peak memory and available headroom; it does not try to fill the allowance.
+The 2-GiB value is a hard ceiling, not a memory target or reservation. The systemd
+`MemoryHigh=1792M` is a soft reclaim threshold used to preserve headroom before that ceiling;
+it does not reserve 1.75 GiB or force the model to consume it. The runtime records actual
+peak memory and available headroom; it does not try to fill the allowance.
