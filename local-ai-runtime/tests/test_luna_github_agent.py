@@ -38,8 +38,7 @@ class AuthenticatedGitHubApiTests(unittest.TestCase):
         auth_result = __import__("subprocess").CompletedProcess(
             ["gh", "auth", "token"], 0, token + chr(10), ""
         )
-        with patch.object(agent.subprocess, "run", return_value=auth_result) as auth, \\
-             patch.object(agent.urllib.request, "urlopen", return_value=self.Response(body)) as opened:
+        with patch.object(agent.subprocess, "run", return_value=auth_result) as auth,               patch.object(agent.urllib.request, "urlopen", return_value=self.Response(body)) as opened:
             result = agent.api("repos/" + agent.REPO, {"per_page": 3})
         self.assertEqual(result["full_name"], agent.REPO)
         auth_args = auth.call_args.args[0]
@@ -53,8 +52,7 @@ class AuthenticatedGitHubApiTests(unittest.TestCase):
     def test_api_fails_closed_when_gh_auth_is_not_configured(self):
         import subprocess
         missing = subprocess.CompletedProcess(["gh", "auth", "token"], 1, "", "not logged in")
-        with patch.object(agent.subprocess, "run", return_value=missing), \\
-             patch.object(agent.urllib.request, "urlopen") as opened:
+        with patch.object(agent.subprocess, "run", return_value=missing),               patch.object(agent.urllib.request, "urlopen") as opened:
             with self.assertRaisesRegex(RuntimeError, "GitHub authentication unavailable"):
                 agent.api("repos/" + agent.REPO)
         opened.assert_not_called()
@@ -68,15 +66,12 @@ class AuthenticatedGitHubApiTests(unittest.TestCase):
             "https://api.github.com/repos/" + agent.REPO,
             403, "Forbidden", {}, io.BytesIO(b'{"message":"rate limit"}')
         )
-        with patch.object(agent, "github_auth_token", return_value="ghp_test"), \\
-             patch.object(agent.urllib.request, "urlopen", side_effect=error):
+        with patch.object(agent, "github_auth_token", return_value="ghp_test"),               patch.object(agent.urllib.request, "urlopen", side_effect=error):
             with self.assertRaisesRegex(RuntimeError, "GitHub API HTTP 403"):
                 agent.api("repos/" + agent.REPO)
 
     def test_api_enforces_response_size_limit(self):
-        with patch.object(agent, "MAX_BODY", 8), \\
-             patch.object(agent, "github_auth_token", return_value="ghp_test"), \\
-             patch.object(agent.urllib.request, "urlopen", return_value=self.Response(b"123456789")):
+        with patch.object(agent, "MAX_BODY", 8),               patch.object(agent, "github_auth_token", return_value="ghp_test"),               patch.object(agent.urllib.request, "urlopen", return_value=self.Response(b"123456789")):
             with self.assertRaisesRegex(RuntimeError, "exceeds size limit"):
                 agent.api("repos/" + agent.REPO)
 
