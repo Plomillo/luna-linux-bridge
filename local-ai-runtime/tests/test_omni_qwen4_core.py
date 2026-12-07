@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from omni_qwen4_core import (CoreError, TaskStore, _json_object, execute_handoff, recover,\n                             _acquire_model_operation_lock, _release_model_operation_lock)
+from omni_qwen4_core import (CoreError, TaskStore, _json_object, execute_handoff, recover,
+                             _acquire_model_operation_lock, _release_model_operation_lock)
 
 
 class CorePersistenceTests(unittest.TestCase):
