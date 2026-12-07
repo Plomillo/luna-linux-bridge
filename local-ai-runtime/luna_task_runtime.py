@@ -1030,7 +1030,11 @@ def _worker_locked(task_id):
         'GitHub writes only on luna/qwen4/* and explicit paths. WORKSPACE=' + str(root) + ' GOAL=' + task["objective"])
 
     saved = load_checkpoint(task)
-    if saved:\n        messages = refresh_system_contract(saved["messages"], system)\n        event("CHECKPOINT_SYSTEM_CONTRACT_REFRESHED", {"task_id":task_id,"round":int(saved.get("round",0)),"system_sha256":digest(system)})\n    else:\n        messages = [{"role":"system","content":system}]
+    if saved:
+        messages = refresh_system_contract(saved["messages"], system)
+        event("CHECKPOINT_SYSTEM_CONTRACT_REFRESHED", {"task_id":task_id,"round":int(saved.get("round",0)),"system_sha256":digest(system)})
+    else:
+        messages = [{"role":"system","content":system}]
     start_round = int(saved.get("round", 0)) if saved else 0
     if not saved: persist_checkpoint(task, messages, 0)
     try:
