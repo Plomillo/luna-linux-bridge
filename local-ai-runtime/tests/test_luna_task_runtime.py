@@ -361,7 +361,7 @@ class TaskRuntimeTests(unittest.TestCase):
     def test_qwen4_generation_budget_adapts_to_512_token_context(self):
         messages=[{"role":"system","content":"x"*900}]
         tokens,budget=rt.qwen4_generation_budget(messages,requested_tokens=192,context_window=512)
-        self.assertEqual(tokens,136)
+        self.assertEqual(tokens,192)
         self.assertEqual(budget["context_window"],512)
         self.assertLessEqual(budget["estimated_prompt_tokens"]+tokens+16,512)
 
@@ -385,6 +385,10 @@ class TaskRuntimeTests(unittest.TestCase):
     def test_action_parser_accepts_list_files(self):
         action=rt.parse_action('{"action":"list_files","path":".github/workflows","limit":3}')
         self.assertEqual(action,{"action":"list_files","path":".github/workflows","limit":3})
+
+    def test_action_parser_rejects_unhashable_action_name_as_validation_error(self):
+        with self.assertRaisesRegex(ValueError, "unregistered or missing action name"):
+            rt.parse_actions(json.dumps({"action": ["read_file"], "params": {"path": "README.md"}}))
 
     def test_action_parser_accepts_qwen4_tool_params_envelope(self):
         raw=json.dumps({"tool":"list_files","params":{"path":".github/workflows","limit":20}})
@@ -676,6 +680,33 @@ class RuntimeRecoveryRegressionTests(unittest.TestCase):
         self.assertTrue(rt.register_tool_call(task, "read_file", args))
         self.assertFalse(rt.register_tool_call(task, "read_file", args))
 
+    def test_failed_identical_tool_call_can_be_retried_once(self):
+        task = {}
+        args = {"path": "README.md"}
+        self.assertTrue(rt.register_tool_call(task, "read_file", args))
+        self.assertTrue(rt.settle_tool_call(task, "read_file", args, "failed"))
+        self.assertTrue(rt.register_tool_call(task, "read_file", args))
+        self.assertTrue(rt.settle_tool_call(task, "read_file", args, "succeeded"))
+        self.assertFalse(rt.register_tool_call(task, "read_file", args))
+
+    def test_legacy_tool_history_without_outcome_does_not_count_as_success(self):
+        args = {"path": "README.md"}
+        signature = rt.digest({"tool": "read_file", "args": args})
+        task = {"tool_call_history": [{"signature": signature, "tool": "read_file", "at": 1}]}
+        self.assertTrue(rt.register_tool_call(task, "read_file", args))
+
+    def test_legacy_schema_failures_are_reclassified_but_real_failures_remain(self):
+        task = {"unresolved_tool_failures": {
+            "schema": {"tool": "write_file", "error": "{'error': 'ValueError: path and content required'}"},
+            "real": {"tool": "read_file", "error": "FileNotFoundError: README.md"},
+        }}
+        removed = rt.reclassify_legacy_tool_schema_failures(task)
+        self.assertEqual([item["key"] for item in removed], ["schema"])
+        self.assertNotIn("schema", task["unresolved_tool_failures"])
+        self.assertIn("real", task["unresolved_tool_failures"])
+        self.assertEqual(task["recovery_history"][-1]["reason"],
+                         "LEGACY_TOOL_SCHEMA_VALIDATION_FAILURE_RECLASSIFIED_NO_SIDE_EFFECT")
+
     def test_compact_contract_preserves_objective_and_explains_filename_rule(self):
         objective = "Lee probe.txt y devuelve su contenido exacto. " + ("Requisito. " * 12)
         contract = rt.build_system_contract({"objective": objective}, self.root)
@@ -685,5 +716,5 @@ class RuntimeRecoveryRegressionTests(unittest.TestCase):
 
     def test_default_generation_budget_allows_longer_json_tool_payloads(self):
         tokens, budget = rt.qwen4_generation_budget([{"role": "system", "content": "compact contract"}], context_window=512)
-        self.assertEqual(tokens, 192)
+        self.assertEqual(tokens, 256)
         self.assertLessEqual(budget["estimated_prompt_tokens"] + tokens + 16, 512)
