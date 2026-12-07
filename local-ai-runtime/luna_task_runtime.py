@@ -1021,13 +1021,12 @@ def _worker_locked(task_id):
         task["state"]="DISPATCHING"
         save_task(task); event("TASK_DISPATCHING", {"task_id":task_id, "owner":"QWEN4"})
     system = (
-        'JSON only: one action object or an array of up to five actions. Args may be direct or inside params. '
-        'Actions: read_file, list_files, write_file, run_checks, git_status, git_diff, git_log, git_add, git_commit, git_push, '
-        'github_actions_runs, github_actions_view, github_actions_dispatch, github_pr_create, remember, recall_memory, '
-        'ingest_document, search_knowledge, link_entities, query_graph, restore_file, done. '
-        'list_files(path,limit); run_checks(profile,paths), never command or shell. '
-        'done must be a standalone response after tool results. No shell, deletion, secrets or force-push. '
-        'GitHub writes only on luna/qwen4/* and explicit paths. WORKSPACE=' + str(root) + ' GOAL=' + task["objective"])
+        'JSON only: one action object or up to five. Use action names; args may be direct or in params. '
+        'Tools: read_file,list_files,write_file,run_checks,git_status,git_diff,git_log,git_add,git_commit,git_push,'
+        'github_actions_runs,github_actions_view,github_actions_dispatch,github_pr_create,remember,recall_memory,'
+        'ingest_document,search_knowledge,link_entities,query_graph,restore_file,done. '
+        'No shell, deletion, secrets or force-push. Honor read-only limits. done alone after tool results. '
+        'GitHub writes only on luna/qwen4/* with explicit paths. W=' + str(root) + ' GOAL=' + task["objective"])
 
     saved = load_checkpoint(task)
     if saved:
