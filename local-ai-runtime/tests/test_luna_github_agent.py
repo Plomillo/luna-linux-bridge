@@ -77,11 +77,7 @@ class AuthenticatedGitHubApiTests(unittest.TestCase):
 
     def test_doctor_supports_root_owned_authenticated_audit_service(self):
         output = io.StringIO()
-        with patch.object(agent.os, "geteuid", return_value=0), \\
-             patch.object(agent, "api", return_value={"full_name": agent.REPO}), \\
-             patch.object(agent, "health", return_value=False), \\
-             patch.object(agent.sys, "argv", ["luna_github_agent.py", "doctor"]), \\
-             patch("sys.stdout", output):
+        with patch.object(agent.os, "geteuid", return_value=0),               patch.object(agent, "api", return_value={"full_name": agent.REPO}),               patch.object(agent, "health", return_value=False),               patch.object(agent.sys, "argv", ["luna_github_agent.py", "doctor"]),               patch("sys.stdout", output):
             self.assertEqual(agent.main(), 0)
         report = json.loads(output.getvalue())
         self.assertTrue(report["github_authenticated_api_reachable"])
