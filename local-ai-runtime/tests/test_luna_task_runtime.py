@@ -400,7 +400,7 @@ class TaskRuntimeTests(unittest.TestCase):
         compacted=rt.compact_messages(messages,tool_result_chars=240)
         self.assertTrue(compacted[-1]["content"].startswith("RESULTADO DE HERRAMIENTAS: "))
         self.assertLess(len(compacted[-1]["content"]),len(raw))
-        self.assertIn("caracteres omitidos=",compacted[-1]["content"])
+        self.assertIn("[cut:",compacted[-1]["content"])
         self.assertIn("sha256=",compacted[-1]["content"])
 
     def test_read_only_system_contract_fits_checkpoint_recovery_context(self):
@@ -626,3 +626,19 @@ class CheckpointRecoveryContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+class CompletionGuardTests(unittest.TestCase):
+    def test_done_is_blocked_while_tool_failures_remain_unresolved(self):
+        task = {"unresolved_tool_failures": {
+            "abc": {"tool": "read_file", "error": "FileNotFoundError"}
+        }}
+        self.assertEqual(rt.completion_blockers(task), [
+            {"tool": "read_file", "error": "FileNotFoundError"}
+        ])
+
+    def test_done_is_allowed_after_matching_tool_retry_succeeds(self):
+        task = {"unresolved_tool_failures": {
+            "abc": {"tool": "read_file", "error": "FileNotFoundError"}
+        }}
+        task["unresolved_tool_failures"].pop("abc")
+        self.assertEqual(rt.completion_blockers(task), [])
