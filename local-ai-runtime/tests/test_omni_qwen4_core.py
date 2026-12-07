@@ -199,6 +199,7 @@ class CorePersistenceTests(unittest.TestCase):
                  patch("omni_qwen4_core._verify_model_memory", return_value=memory), \
                  patch("omni_qwen4_core._chat", side_effect=[json.dumps(ack), json.dumps(execution)]), \
                  patch("omni_qwen4_core._verify_models_unloaded", return_value={"memory_released": True}), \
+                 patch("omni_qwen4_core._model_processes", return_value=[]), \
                  patch("omni_qwen4_core.EVIDENCE", root / "evidence"):
                 from omni_qwen4_core import resume_task
                 result = resume_task(task_id, workspace, store)
