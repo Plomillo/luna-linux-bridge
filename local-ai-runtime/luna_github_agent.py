@@ -43,7 +43,7 @@ def checkpoint(event: str, payload: dict[str,Any]) -> dict[str,Any]:
             prev=claimed
         rec={"schema":"luna.github.checkpoint.v1","timestamp":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),"event":event,"previous_sha256":prev,"payload":payload}
         rec["record_sha256"]=hashlib.sha256(canon(rec)).hexdigest()
-        os.lseek(fd,0,os.SEEK_END); os.write(fd,canon(rec)+b"\\n"); os.fsync(fd)
+        os.lseek(fd,0,os.SEEK_END); os.write(fd,canon(rec)+b"\n"); os.fsync(fd)
         if os.geteuid()==0 and owner_uid is not None:
             os.fchown(fd,int(owner_uid),int(owner_gid if owner_gid is not None else owner_uid))
         return rec
