@@ -518,18 +518,25 @@ def load_checkpoint(task):
         raise RuntimeError("task checkpoint integrity failure")
     return payload
 
-def retry(task_id):
+def retry(task_id, *, dispatch=True):
     task = load_task(task_id)
     if task["state"] != "FAILED": raise RuntimeError("only FAILED tasks can be retried")
     saved = load_checkpoint(task)
-    # The supervisor dispatches only AUTHORIZED tasks. Keep authorization durable
-    # and let the worker resume the verified checkpoint after dispatch.
-    task["state"] = "AUTHORIZED" if task.get("authorization") else "QUEUED"
+    reclassified = reclassify_legacy_tool_schema_failures(task)
+    # A manual recovery worker claims RUNNING atomically, avoiding a window in
+    # which the background supervisor can dispatch the same authorized task.
+    task["state"] = ("AUTHORIZED" if dispatch else "RUNNING") if task.get("authorization") else "QUEUED"
     task["error"] = None
     task["retry_after"] = None
     task["automatic_retry_count"] = 0
     save_task(task)
-    event("TASK_RETRY_AUTHORIZED", {"task_id":task_id, "resume_round":saved.get("round",0) if saved else 0})
+    if reclassified:
+        event("LEGACY_TOOL_SCHEMA_FAILURES_RECLASSIFIED", {
+            "task_id": task_id, "count": len(reclassified), "tools": sorted({x["tool"] for x in reclassified})
+        })
+    event("TASK_RETRY_AUTHORIZED" if dispatch else "TASK_RECOVERY_CLAIMED", {
+        "task_id":task_id, "resume_round":saved.get("round",0) if saved else 0, "dispatch":dispatch
+    })
     return task
 
 
@@ -611,17 +618,65 @@ def normalize_read_file_args(root, args):
 
 
 def register_tool_call(task, name, args, max_identical_calls=2):
-    """Persist a bounded call history and deny a third identical tool invocation."""
+    """Persist bounded attempts; legacy entries are retained but not misread as successes."""
     signature = digest({"tool": name, "args": args})
     history = task.setdefault("tool_call_history", [])
     if not isinstance(history, list):
         raise RuntimeError("invalid tool call history")
-    repeats = sum(1 for item in history if isinstance(item, dict) and item.get("signature") == signature)
-    if repeats >= max_identical_calls:
+    attempts = sum(
+        1 for item in history
+        if isinstance(item, dict) and item.get("signature") == signature
+        and item.get("status") in {"pending", "succeeded", "failed"}
+    )
+    if attempts >= max_identical_calls:
         return False
-    history.append({"signature": signature, "tool": name, "at": time.time()})
+    history.append({"signature": signature, "tool": name, "at": time.time(), "status": "pending"})
     task["tool_call_history"] = history[-64:]
     return True
+
+
+def settle_tool_call(task, name, args, status):
+    if status not in {"succeeded", "failed"}:
+        raise ValueError("invalid tool call outcome")
+    signature = digest({"tool": name, "args": args})
+    history = task.setdefault("tool_call_history", [])
+    for item in reversed(history):
+        if (isinstance(item, dict) and item.get("signature") == signature
+                and item.get("status") == "pending"):
+            item["status"] = status
+            item["settled_at"] = time.time()
+            return True
+    return False
+
+
+def is_non_executed_schema_error(error):
+    message = str(error).casefold()
+    return any(marker in message for marker in (
+        "valueerror: path required",
+        "valueerror: path and content required",
+        "valueerror: query required",
+    ))
+
+
+def reclassify_legacy_tool_schema_failures(task):
+    """Remove only known missing-argument errors that fail before a tool can act."""
+    failures = task.get("unresolved_tool_failures", {})
+    if not isinstance(failures, dict):
+        return []
+    reclassified = []
+    for key, failure in list(failures.items()):
+        if not isinstance(failure, dict) or not is_non_executed_schema_error(failure.get("error", "")):
+            continue
+        reclassified.append({"key": key, "tool": failure.get("tool", "unknown"), "failure": failure})
+        failures.pop(key, None)
+    if reclassified:
+        task.setdefault("recovery_history", []).append({
+            "at": time.time(),
+            "reason": "LEGACY_TOOL_SCHEMA_VALIDATION_FAILURE_RECLASSIFIED_NO_SIDE_EFFECT",
+            "failures": reclassified,
+        })
+    task["unresolved_tool_failures"] = failures
+    return reclassified
 
 def invoke_tool(name, args, root):
     if name == "git_status":
@@ -847,13 +902,14 @@ def build_system_contract(task, root):
         actions = "read_file,list_files,write_file,run_checks,git_status,git_diff,git_log,git_add,git_commit,git_push,github_actions_runs,github_actions_view,github_actions_dispatch,github_pr_create,remember,recall_memory,ingest_document,search_knowledge,link_entities,query_graph,restore_file,done"
         policy = "No shell, deletion, secrets or force-push; obey task policy."
     objective = str(task.get("objective", "")).strip()
-    # Preserve the complete objective. The context-budget gate must reject
-    # oversized tasks rather than silently remove acceptance criteria.
+    # Keep the complete objective while minimizing protocol overhead for the
+    # physical 512-token context. Host-side policy remains authoritative.
     return (
-        "JSON only; one action object/array (max 5); args direct or params. "
-        "Actions:" + actions + ". " + policy + " No identical tool call more than twice. "
-        "For read_file, path is the exact filename; Spanish imperatives (Lee, Abre, Busca) are not filename text. "
-        "done alone only after all criteria pass; result <=240 chars, plain text, no Markdown. Task:" + objective
+        "JSON actions only: one object or array (1-5); args direct or params. "
+        "Tools:" + actions + ". " + policy + " Identical calls max 2. "
+        "read_file path is filename only; omit Spanish imperatives Lee/Abre/Busca. "
+        "Use done alone only after every requirement is verified; result plain text <=240 chars. "
+        "Task:" + objective
     )
 
 
@@ -886,7 +942,7 @@ def parse_actions(raw):
             raise ValueError("each action must be a JSON object")
         function = item.get("function") if isinstance(item.get("function"), dict) else {}
         name = item.get("action") or item.get("tool") or item.get("name") or function.get("name")
-        if name not in allowed:
+        if not isinstance(name, str) or name not in allowed:
             raise ValueError("unregistered or missing action name")
         nested = item.get("params", item.get("arguments", item.get("parameters", function.get("arguments"))))
         args = decode_arguments(nested)
@@ -1000,14 +1056,17 @@ def refresh_system_contract(messages, system):
 
 def qwen4_generation_budget(messages, requested_tokens=None, context_window=512):
     if requested_tokens is None:
-        requested_tokens = int(os.environ.get("LUNA_QWEN4_MAX_TOKENS", "192"))
+        requested_tokens = int(os.environ.get("LUNA_QWEN4_MAX_TOKENS", "256"))
     if isinstance(requested_tokens, bool) or not isinstance(requested_tokens, int) or not 32 <= requested_tokens <= 256:
         raise ValueError("LUNA_QWEN4_MAX_TOKENS must be between 32 and 256")
     if isinstance(context_window, bool) or not isinstance(context_window, int) or context_window < 128:
         raise ValueError("invalid Qwen4 context window")
     context_window = min(context_window, 512)
     prompt_chars = sum(len(str(message.get("content", ""))) for message in messages if isinstance(message, dict))
-    estimated_prompt_tokens = (prompt_chars * 2 + 4) // 5
+    # A 0.4 char/token heuristic rejected prompts whose observed llama.cpp
+    # prefill was roughly half that estimate. One token per three characters
+    # remains conservative while preserving usable output headroom.
+    estimated_prompt_tokens = (prompt_chars + 2) // 3
     available = context_window - estimated_prompt_tokens - 16
     if available < 32:
         raise RuntimeError(
@@ -1203,14 +1262,20 @@ def _worker_locked(task_id):
                 failure_key=digest({"tool":name,"args":args})
                 try:
                     result=invoke_tool(name,args,root)
+                    settle_tool_call(task, name, args, "succeeded")
                     task.setdefault("unresolved_tool_failures",{}).pop(failure_key,None)
                     save_task(task)
                     event("TOOL_SUCCEEDED", {"task_id":task_id,"tool":name,"args_sha256":digest(args),"result_sha256":digest(result)})
                 except Exception as exc:
+                    settle_tool_call(task, name, args, "failed")
                     result={"error":f"{type(exc).__name__}: {exc}"}
-                    task.setdefault("unresolved_tool_failures",{})[failure_key]={"tool":name,"error":str(result)[:500]}
-                    save_task(task)
-                    event("TOOL_FAILED", {"task_id":task_id,"tool":name,"error":str(result)[:1000]})
+                    if is_non_executed_schema_error(exc):
+                        save_task(task)
+                        event("TOOL_CALL_SCHEMA_REJECTED", {"task_id":task_id,"tool":name,"error":str(result)[:1000]})
+                    else:
+                        task.setdefault("unresolved_tool_failures",{})[failure_key]={"tool":name,"error":str(result)[:500]}
+                        save_task(task)
+                        event("TOOL_FAILED", {"task_id":task_id,"tool":name,"error":str(result)[:1000]})
                 tool_results.append({"action":name,"result":result})
             messages.append({"role":"user","content":"RESULTADO DE HERRAMIENTAS: "+json.dumps(tool_results,ensure_ascii=False)+"\\nContinúa con otra acción JSON o finaliza con done."})
             messages=compact_messages(messages)
