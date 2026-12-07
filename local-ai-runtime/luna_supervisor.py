@@ -189,16 +189,35 @@ def process_task(task):
             _release_model_operation_lock(model_lock_fd)
 
 
+def schedule_recovered_checkpoint_retries():
+    """Retry only previously reconciled orphan records with a verified checkpoint."""
+    scheduled=[]
+    for path in sorted(rt.QUEUE.glob("*.json")):
+        if path.is_symlink() or not path.is_file():
+            continue
+        task_id=path.stem
+        try:
+            with task_lease(rt.STATE,task_id,blocking=False) as acquired:
+                if not acquired:
+                    continue
+                task=rt.load_task(task_id)
+                recovery=task.get("recovery") if isinstance(task,dict) else None
+                if (task.get("state") != "FAILED" or not isinstance(recovery,dict) or
+                        recovery.get("action") != "FAILED_REQUIRES_VERIFIED_CHECKPOINT_BEFORE_RETRY"):
+                    continue
+                if schedule_automatic_retry(task_id,"Orphaned worker recovered from durable checkpoint"):
+                    scheduled.append(task_id)
+        except Exception as exc:
+            print(f'[luna-supervisor] recovery retry denied for {task_id}: {type(exc).__name__}: {exc}',flush=True)
+    return scheduled
+
+
 def recover_interrupted():
-    """Reconcile stale active records only when the worker lease and matching inference are absent."""
+    """Reconcile stale tasks and resume prior orphan recoveries from verified checkpoints."""
     observation=probe_model(rt.MODEL)
     slots=observation.get("slots") if observation.get("healthy") else None
     recovered=recover_stale_tasks(rt.QUEUE,rt.STATE,slots=slots,event=rt.event)
-    for item in recovered:
-        try:
-            schedule_automatic_retry(item["task_id"],"Orphaned worker recovered from durable checkpoint")
-        except Exception as exc:
-            print(f'[luna-supervisor] recovery retry denied for {item.get("task_id")}: {type(exc).__name__}: {exc}',flush=True)
+    schedule_recovered_checkpoint_retries()
     return recovered
 
 def main():
