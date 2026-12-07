@@ -509,17 +509,30 @@ class CheckpointRecoveryContractTests(unittest.TestCase):
             "limit": 7,
         }])
 
-    def test_resumed_checkpoint_gets_current_system_contract_without_losing_tail(self):
+    def test_resumed_checkpoint_compacts_rejected_action_and_fits_context_budget(self):
         original = [
             {"role": "system", "content": "legacy contract"},
-            {"role": "assistant", "content": '{"tool":"read_file","params":{"path":"README.md"}}'},
-            {"role": "user", "content": "Previous tool result: path required. Continue."},
+            {"role": "assistant", "content": '{"tool":"list_files","params":{"path":".github/workflows"}}'},
+            {"role": "user", "content": "La respuesta anterior no cumplió el contrato de acciones. Devuelve JSON válido."},
         ]
         snapshot = json.loads(json.dumps(original))
-        refreshed = rt.refresh_system_contract(original, "current contract")
-        self.assertEqual(refreshed[0], {"role": "system", "content": "current contract"})
-        self.assertEqual(refreshed[1:], snapshot[1:])
+        refreshed = rt.refresh_system_contract(original, "current contract " + ("x" * 1000))
+        self.assertEqual(refreshed[0]["content"], "current contract " + ("x" * 1000))
+        self.assertEqual(len(refreshed), 2)
+        self.assertIn("previous action was rejected", refreshed[1]["content"])
+        self.assertGreaterEqual(rt.qwen4_generation_budget(refreshed)[0], 32)
         self.assertEqual(original, snapshot)
+
+    def test_checkpoint_refresh_preserves_latest_tool_result_bounded(self):
+        messages = [
+            {"role": "system", "content": "legacy"},
+            {"role": "assistant", "content": '{"action":"read_file","path":"README.md"}'},
+            {"role": "user", "content": "RESULTADO DE HERRAMIENTAS: " + ("x" * 1000)},
+        ]
+        refreshed = rt.refresh_system_contract(messages, "current")
+        self.assertEqual(len(refreshed), 2)
+        self.assertTrue(refreshed[1]["content"].startswith("RESULTADO DE HERRAMIENTAS:"))
+        self.assertLessEqual(len(refreshed[1]["content"]), 400)
 
     def test_refresh_adds_system_contract_when_checkpoint_has_none(self):
         refreshed = rt.refresh_system_contract(
