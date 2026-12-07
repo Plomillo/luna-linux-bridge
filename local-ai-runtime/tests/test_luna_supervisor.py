@@ -61,6 +61,29 @@ class SupervisorIntegrationTests(unittest.TestCase):
         self.assertEqual(systemctl.call_args.args[0], "stop")
         event.assert_called_once()
 
+    def test_competing_model_probe_fails_closed_for_unobservable_backend(self):
+        with patch.object(supervisor.lifecycle, "mode", "process"), patch.object(supervisor.subprocess, "run") as run:
+            self.assertTrue(supervisor.competing_model_active())
+        run.assert_not_called()
+
+    def test_automatic_retry_requires_verified_checkpoint_and_is_bounded(self):
+        task = {"task_id": "retry-valid", "state": "FAILED", "automatic_retry_count": 0}
+        with patch.object(supervisor.rt, "load_task", return_value=task), patch.object(supervisor.rt, "load_checkpoint", return_value={"round": 7}), patch.object(supervisor.rt, "save_task") as save, patch.object(supervisor.rt, "event") as event, patch.object(supervisor.time, "time", return_value=100.0):
+            self.assertTrue(supervisor.schedule_automatic_retry("retry-valid", "transient"))
+        saved = save.call_args.args[0]
+        self.assertEqual(saved["state"], "AUTHORIZED")
+        self.assertEqual(saved["automatic_retry_count"], 1)
+        self.assertEqual(saved["retry_after"], 105.0)
+        event.assert_called_once()
+        self.assertEqual(event.call_args.args[0], "TASK_AUTO_RETRY_SCHEDULED")
+
+    def test_automatic_retry_refuses_missing_checkpoint(self):
+        task = {"task_id": "retry-no-checkpoint", "state": "FAILED", "automatic_retry_count": 0}
+        with patch.object(supervisor.rt, "load_task", return_value=task), patch.object(supervisor.rt, "load_checkpoint", return_value=None), patch.object(supervisor.rt, "save_task") as save, patch.object(supervisor.rt, "event") as event:
+            self.assertFalse(supervisor.schedule_automatic_retry("retry-no-checkpoint", "transient"))
+        save.assert_not_called()
+        event.assert_not_called()
+
     def test_recovery_defers_when_model_observation_is_unavailable(self):
         with patch.object(supervisor, "probe_model", return_value={"healthy": False, "slots": None}), \
              patch.object(supervisor, "recover_stale_tasks", return_value=[]) as recover:
