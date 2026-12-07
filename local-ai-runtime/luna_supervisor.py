@@ -226,5 +226,3 @@ def main():
     print('[luna-supervisor] stopped',flush=True)
     return 0
 if __name__=='__main__': raise SystemExit(main())
-
-[executed on device: LOUKSNA (b883ca18-5e51-4e0b-bc7b-ef8847c76dee)]

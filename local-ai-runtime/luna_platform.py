@@ -122,5 +122,3 @@ class ModelLifecycle:
             except (OSError,ValueError,TypeError,json.JSONDecodeError): pass
             return 0,f'Qwen4 process stopped pid={pid}'
         return 78,'No Qwen4 lifecycle backend configured'
-
-[executed on device: LOUKSNA (b883ca18-5e51-4e0b-bc7b-ef8847c76dee)]
