@@ -539,8 +539,7 @@ class CheckpointRecoveryContractTests(unittest.TestCase):
             [{"role": "user", "content": "Continue from checkpoint."}],
             "current contract",
         )
-        self.assertEqual(refreshed[0], {"role": "system", "content": "current contract"})
-        self.assertEqual(refreshed[1], {"role": "user", "content": "Continue from checkpoint."})
+        self.assertEqual(refreshed, [{"role": "system", "content": "current contract"}])
 
 
 if __name__ == "__main__":
