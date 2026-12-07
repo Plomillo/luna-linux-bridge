@@ -46,13 +46,17 @@ def inference_busy():
 
 
 def competing_model_active():
-    """Do not load Qwen4 while the voice/multimodal Omni model owns the shared 2 GiB slice."""
-    if lifecycle.mode != 'systemd-user': return False
+    """Do not load Qwen4 unless the Omni service state can be observed safely."""
+    # This runtime currently has an authoritative Omni-unit probe only on the
+    # Debian/systemd-user backend. Unknown backends must block dispatch rather
+    # than silently treating an unobservable Omni process as absent.
+    if lifecycle.mode != 'systemd-user':
+        return True
     try:
         p=subprocess.run(['systemctl','--user','is-active','--quiet','luna-model-omni.service'],
                          stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=5)
         return p.returncode == 0
-    except (OSError, subprocess.TimeoutExpired):
+    except (OSError, subprocess.SubprocessError):
         return True
 
 def monitor_inference(task_id, stop_event):
