@@ -6,6 +6,7 @@ acknowledges that packet and emits a patch. Original GGUF files are never modifi
 from __future__ import annotations
 
 import argparse
+import fcntl
 import hashlib
 import json
 import os
@@ -39,6 +40,31 @@ REQUEST_TIMEOUT = int(os.environ.get("LOUKSNA_MODEL_REQUEST_TIMEOUT", "900"))
 
 class CoreError(RuntimeError):
     pass
+
+
+def _acquire_model_operation_lock() -> int:
+    """Serialize every Core model lifecycle operation across tasks and processes."""
+    CORE_HOME.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if CORE_HOME.is_symlink() or not CORE_HOME.is_dir():
+        raise CoreError("UNSAFE_CORE_HOME_FOR_MODEL_LOCK")
+    os.chmod(CORE_HOME, 0o700)
+    path = CORE_HOME / "model-operation.lock"
+    if path.is_symlink():
+        raise CoreError("MODEL_OPERATION_LOCK_SYMLINK_REJECTED")
+    fd = os.open(path, os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError as exc:
+        os.close(fd)
+        raise CoreError("MODEL_OPERATION_ALREADY_ACTIVE") from exc
+    return fd
+
+
+def _release_model_operation_lock(fd: int) -> None:
+    try:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+    finally:
+        os.close(fd)
 
 
 def _sha(data: bytes) -> str:
@@ -492,13 +518,20 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
     receipt: dict[str, Any] = {"schema": "LOUKSNA_OMNI_QWEN4_HANDOFF/1.0",
         "task_id": task_id, "models": {"qwen3_omni": QWEN3_OMNI_GGUF, "qwen4": QWEN4_GGUF},
         "shared_memory_limit_bytes": MAX_MEMORY, "events": []}
+    lock_fd: int | None = None
+    model_start_attempted = False
     try:
-        _run_launcher("stop")
+        lock_fd = _acquire_model_operation_lock()
         initial_residue = [(pid, args) for pid, args in _model_processes()
                            if any(name in " ".join(args) for name in (OMNI_GGUF, QWEN4_GGUF, MM_PROJ))]
         if initial_residue:
             raise CoreError("PREEXISTING_TARGET_MODEL_PROCESSES_REMAIN")
+        _run_launcher("stop")
+        if any(name in " ".join(args) for _pid, args in _model_processes()
+               for name in (OMNI_GGUF, QWEN4_GGUF, MM_PROJ)):
+            raise CoreError("TARGET_MODEL_PROCESS_APPEARED_DURING_INITIALIZATION")
         receipt["events"].append({"state": "INITIAL_UNLOADED", "launcher_status": "stop"})
+        model_start_attempted = True
         _run_launcher("start", "omni")
         omni_endpoint = _wait_endpoint(OMNI_GGUF)
         omni_memory = _verify_model_memory(OMNI_GGUF)
@@ -527,8 +560,10 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
         receipt["events"].append({"state": "PACKET_PERSISTED", "packet_sha256": packet["packet_sha256"],
                                   "omni_memory": omni_memory, "omni_inference": omni_inference})
         _run_launcher("stop")
+        model_start_attempted = False
         omni_unload = _verify_models_unloaded(omni_memory["path"])
         receipt["events"].append({"state": "OMNI_UNLOADED", **omni_unload})
+        model_start_attempted = True
         _run_launcher("start", "qwen4")
         if any(OMNI_GGUF in " ".join(args) or MM_PROJ in " ".join(args)
                for _pid, args in _model_processes()):
@@ -569,6 +604,7 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
         store.transition(task_id, "PATCH_APPLIED", "result_json", result)
         receipt["events"].append({"state": "PATCH_APPLIED", **patch_result})
         _run_launcher("stop")
+        model_start_attempted = False
         unload = _verify_models_unloaded(qwen_memory["path"])
         receipt["events"].append({"state": "MODELS_UNLOADED", **unload})
         store.transition(task_id, "COMPLETED", payload={"models_unloaded": True, "unload": unload})
@@ -579,17 +615,21 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
                         "qwen4_execution_inference": qwen4_execution_inference,
                         "task_state": store.get(task_id)["state"]})
     except Exception as exc:
-        try:
-            _run_launcher("stop")
-            receipt["events"].append({"state": "FAIL_CLOSED_UNLOAD_ATTEMPTED"})
-        except Exception as unload_exc:
-            receipt["events"].append({"state": "UNLOAD_FAILED", "error": str(unload_exc)})
+        if model_start_attempted:
+            try:
+                _run_launcher("stop")
+                receipt["events"].append({"state": "FAIL_CLOSED_UNLOAD_ATTEMPTED"})
+            except Exception as unload_exc:
+                receipt["events"].append({"state": "UNLOAD_FAILED", "error": str(unload_exc)})
         try:
             store.transition(task_id, "FAILED", payload={"error": str(exc)})
         except Exception:
             pass
         receipt.update({"status": "FAIL_CLOSED", "certification": "NOT_GRANTED",
                         "error": str(exc), "task_state": store.get(task_id)["state"]})
+    finally:
+        if lock_fd is not None:
+            _release_model_operation_lock(lock_fd)
     receipt["receipt_sha256"] = _sha(json.dumps(receipt, ensure_ascii=False, sort_keys=True).encode())
     _atomic_json(EVIDENCE / f"{task_id}.receipt.json", receipt)
     return receipt
@@ -614,12 +654,19 @@ def resume_task(task_id: str, workspace: Path, store: TaskStore | None = None) -
         "task_id": task_id, "resumed_from_state": task["state"],
         "models": {"qwen3_omni": QWEN3_OMNI_GGUF, "qwen4": QWEN4_GGUF},
         "shared_memory_limit_bytes": MAX_MEMORY, "events": []}
+    lock_fd = _acquire_model_operation_lock()
+    model_start_attempted = False
     try:
         if not workspace.is_absolute() or not workspace.is_dir() or workspace.is_symlink():
             raise CoreError("WORKSPACE_MUST_BE_EXISTING_ABSOLUTE_DIRECTORY")
+        active_targets = [(pid, args) for pid, args in _model_processes()
+                          if any(name in " ".join(args) for name in (OMNI_GGUF, QWEN4_GGUF, MM_PROJ))]
+        if active_targets:
+            raise CoreError("PREEXISTING_TARGET_MODEL_PROCESSES_REMAIN_DURING_RECOVERY")
         _run_launcher("stop")
         omni_unload = _verify_models_unloaded(omni_memory["path"])
         receipt["events"].append({"state": "OMNI_UNLOADED_DURING_RECOVERY", **omni_unload})
+        model_start_attempted = True
         _run_launcher("start", "qwen4")
         if any(OMNI_GGUF in " ".join(args) or MM_PROJ in " ".join(args)
                for _pid, args in _model_processes()):
@@ -665,6 +712,7 @@ def resume_task(task_id: str, workspace: Path, store: TaskStore | None = None) -
         _atomic_json(EVIDENCE / f"{task_id}.result.json", result)
         store.transition(task_id, "PATCH_APPLIED", "result_json", result)
         _run_launcher("stop")
+        model_start_attempted = False
         unload = _verify_models_unloaded(qwen_memory["path"])
         store.transition(task_id, "COMPLETED", payload={"models_unloaded": True, "unload": unload})
         receipt.update({"status": "PASS", "certification": "NOT_GRANTED",
@@ -674,16 +722,19 @@ def resume_task(task_id: str, workspace: Path, store: TaskStore | None = None) -
                         "patch": patch_result, "verification": verification,
                         "task_state": store.get(task_id)["state"]})
     except Exception as exc:
-        try:
-            _run_launcher("stop")
-        except Exception:
-            pass
+        if model_start_attempted:
+            try:
+                _run_launcher("stop")
+            except Exception:
+                pass
         try:
             store.transition(task_id, "FAILED", payload={"recovery_error": str(exc)})
         except Exception:
             pass
         receipt.update({"status": "FAIL_CLOSED", "certification": "NOT_GRANTED",
                         "error": str(exc), "task_state": store.get(task_id)["state"]})
+    finally:
+        _release_model_operation_lock(lock_fd)
     receipt["receipt_sha256"] = _sha(json.dumps(receipt, ensure_ascii=False, sort_keys=True).encode())
     _atomic_json(EVIDENCE / f"{task_id}.recovery.json", receipt)
     return receipt

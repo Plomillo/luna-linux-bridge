@@ -4,10 +4,54 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from omni_qwen4_core import CoreError, TaskStore, _json_object, execute_handoff, recover
+from omni_qwen4_core import (CoreError, TaskStore, _json_object, execute_handoff, recover,\n                             _acquire_model_operation_lock, _release_model_operation_lock)
 
 
 class CorePersistenceTests(unittest.TestCase):
+    def test_model_operation_lock_is_exclusive_across_tasks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch("omni_qwen4_core.CORE_HOME", Path(tmp)):
+                first = _acquire_model_operation_lock()
+                try:
+                    with self.assertRaisesRegex(CoreError, "MODEL_OPERATION_ALREADY_ACTIVE"):
+                        _acquire_model_operation_lock()
+                finally:
+                    _release_model_operation_lock(first)
+                second = _acquire_model_operation_lock()
+                _release_model_operation_lock(second)
+
+    def test_handoff_lock_conflict_does_not_stop_another_model_operation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workspace = root / "workspace"
+            workspace.mkdir()
+            store = TaskStore(root / "queue.sqlite3")
+            with patch("omni_qwen4_core._acquire_model_operation_lock",
+                       side_effect=CoreError("MODEL_OPERATION_ALREADY_ACTIVE")), \
+                 patch("omni_qwen4_core._run_launcher") as launcher, \
+                 patch("omni_qwen4_core.EVIDENCE", root / "evidence"):
+                result = execute_handoff("Do not interrupt another task", workspace, store)
+            self.assertEqual(result["status"], "FAIL_CLOSED")
+            self.assertIn("MODEL_OPERATION_ALREADY_ACTIVE", result["error"])
+            launcher.assert_not_called()
+
+    def test_handoff_refuses_to_stop_a_preexisting_model_process(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workspace = root / "workspace"
+            workspace.mkdir()
+            store = TaskStore(root / "queue.sqlite3")
+            with patch("omni_qwen4_core.CORE_HOME", root / "core"), \
+                 patch("omni_qwen4_core.EVIDENCE", root / "evidence"), \
+                 patch("omni_qwen4_core._model_processes", return_value=[
+                     (123, ["llama-server", "--model", "Qwen4-35B-A3B-AD-IQ2-Quality.gguf"])
+                 ]), \
+                 patch("omni_qwen4_core._run_launcher") as launcher:
+                result = execute_handoff("Do not interrupt active Qwen4", workspace, store)
+            self.assertEqual(result["status"], "FAIL_CLOSED")
+            self.assertIn("PREEXISTING_TARGET_MODEL_PROCESSES_REMAIN", result["error"])
+            launcher.assert_not_called()
+
     def test_queue_and_checkpoint_survive_store_reopen(self):
         with tempfile.TemporaryDirectory() as tmp:
             db = Path(tmp) / "queue.sqlite3"
