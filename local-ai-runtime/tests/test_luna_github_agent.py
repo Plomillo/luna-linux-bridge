@@ -75,6 +75,18 @@ class AuthenticatedGitHubApiTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "exceeds size limit"):
                 agent.api("repos/" + agent.REPO)
 
+    def test_doctor_supports_root_owned_authenticated_audit_service(self):
+        output = io.StringIO()
+        with patch.object(agent.os, "geteuid", return_value=0), \\
+             patch.object(agent, "api", return_value={"full_name": agent.REPO}), \\
+             patch.object(agent, "health", return_value=False), \\
+             patch.object(agent.sys, "argv", ["luna_github_agent.py", "doctor"]), \\
+             patch("sys.stdout", output):
+            self.assertEqual(agent.main(), 0)
+        report = json.loads(output.getvalue())
+        self.assertTrue(report["github_authenticated_api_reachable"])
+        self.assertEqual(report["github_auth_source"], "gh auth")
+
     def test_checkpoint_chain_is_append_only_and_verifiable(self):
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp)
