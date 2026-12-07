@@ -115,13 +115,13 @@ class ObserverIdentityTests(unittest.TestCase):
         captured = {}
         class Result:
             returncode = 0
-            stdout = "active\\n"
+            stdout = "active\n"
             stderr = ""
         def runner(command, **kwargs):
             captured["command"] = command
             captured["env"] = kwargs["env"]
             return Result()
-        with patch("luna_supervisor_guard.os.geteuid", return_value=1000), \\
+        with patch("luna_supervisor_guard.os.geteuid", return_value=1000), \
              patch.dict("luna_supervisor_guard.os.environ", {"HOME": "/home/luna"}, clear=True):
             result = run_user_systemctl(1000, ["is-active", "luna-model-qwen4.service"], runner=runner)
         self.assertEqual(result.returncode, 0)
