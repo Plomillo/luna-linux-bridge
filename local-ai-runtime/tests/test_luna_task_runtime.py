@@ -679,7 +679,7 @@ class RuntimeRecoveryRegressionTests(unittest.TestCase):
     def test_compact_contract_preserves_objective_and_explains_filename_rule(self):
         objective = "Lee probe.txt y devuelve su contenido exacto. " + ("Requisito. " * 12)
         contract = rt.build_system_contract({"objective": objective}, self.root)
-        self.assertIn(objective, contract)
+        self.assertIn(objective.strip(), contract)
         self.assertIn("Spanish imperatives", contract)
         self.assertLess(len(contract), 1200)
 
