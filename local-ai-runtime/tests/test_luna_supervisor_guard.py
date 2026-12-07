@@ -111,6 +111,23 @@ class ObserverIdentityTests(unittest.TestCase):
         self.assertIn("DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus", command)
         self.assertIn("systemctl", command)
 
+    def test_owner_invocation_supplies_user_dbus_environment(self):
+        captured = {}
+        class Result:
+            returncode = 0
+            stdout = "active\\n"
+            stderr = ""
+        def runner(command, **kwargs):
+            captured["command"] = command
+            captured["env"] = kwargs["env"]
+            return Result()
+        with patch("luna_supervisor_guard.os.geteuid", return_value=1000), \\
+             patch.dict("luna_supervisor_guard.os.environ", {"HOME": "/home/luna"}, clear=True):
+            result = run_user_systemctl(1000, ["is-active", "luna-model-qwen4.service"], runner=runner)
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(captured["env"]["XDG_RUNTIME_DIR"], "/run/user/1000")
+        self.assertEqual(captured["env"]["DBUS_SESSION_BUS_ADDRESS"], "unix:path=/run/user/1000/bus")
+
     def test_unknown_foreign_user_is_not_reported_inactive(self):
         with patch("luna_supervisor_guard.os.geteuid", return_value=2000):
             self.assertIsNone(run_user_systemctl(1000, ["is-active", "x"], runner=lambda *a, **k: self.fail()))

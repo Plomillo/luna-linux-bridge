@@ -201,8 +201,13 @@ def run_user_systemctl(uid: int, arguments: list[str], *,
     if isinstance(uid, bool) or not isinstance(uid, int) or uid <= 0:
         return None
     if os.geteuid() == uid:
+        runtime = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{uid}"
         command = ["systemctl", "--user", *arguments]
         env = os.environ.copy()
+        # Remote/user-scoped invocations may not inherit the desktop session bus.
+        # Resolve it explicitly rather than reporting a healthy unit as UNKNOWN.
+        env.setdefault("XDG_RUNTIME_DIR", runtime)
+        env.setdefault("DBUS_SESSION_BUS_ADDRESS", f"unix:path={runtime}/bus")
     elif os.geteuid() == 0:
         try:
             account = pwd.getpwuid(uid)
