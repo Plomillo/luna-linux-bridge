@@ -344,6 +344,35 @@ class TaskRuntimeTests(unittest.TestCase):
         actions=rt.parse_actions(raw)
         self.assertEqual(actions,[{"action":"list_files","path":".github/workflows","limit":20}])
 
+    def test_compact_messages_truncates_plural_tool_results(self):
+        raw="RESULTADO DE HERRAMIENTAS: "+json.dumps({"status":"x"*1000})
+        messages=[
+            {"role":"system","content":"system"},
+            {"role":"assistant","content":"{\\"tool\\":\\"git_status\\"}"},
+            {"role":"user","content":raw},
+        ]
+        compacted=rt.compact_messages(messages,tool_result_chars=320)
+        self.assertTrue(compacted[-1]["content"].startswith("RESULTADO DE HERRAMIENTAS: "))
+        self.assertLess(len(compacted[-1]["content"]),len(raw))
+        self.assertIn("caracteres omitidos=",compacted[-1]["content"])
+        self.assertIn("sha256=",compacted[-1]["content"])
+
+    def test_read_only_system_contract_fits_checkpoint_recovery_context(self):
+        task={"objective":"SOLO LECTURA. Audita el repositorio y no modifiques archivos. "+("Contexto adicional. "*12)}
+        contract=rt.build_system_contract(task,self.workspace)
+        self.assertIn("READ-ONLY",contract)
+        self.assertIn("github_actions_runs",contract)
+        self.assertNotIn("write_file",contract)
+        messages=[
+            {"role":"system","content":contract},
+            {"role":"assistant","content":"{\\"tool\\":\\"git_status\\"}"},
+            {"role":"user","content":"RESULTADO DE HERRAMIENTAS: "+("x"*900)},
+        ]
+        compacted=rt.compact_messages(messages)
+        tokens,budget=rt.qwen4_generation_budget(compacted,requested_tokens=96,context_window=512)
+        self.assertGreaterEqual(tokens,32)
+        self.assertLessEqual(budget["estimated_prompt_tokens"]+tokens+16,512)
+
     def test_action_parser_accepts_fenced_arrays_and_nested_params(self):
         raw = chr(96) * 3 + "json\\n" + json.dumps([
             {"action":"read_file","params":{"path":"README.md"}},
