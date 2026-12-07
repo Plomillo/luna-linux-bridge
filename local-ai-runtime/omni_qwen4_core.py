@@ -21,9 +21,12 @@ from threading import Thread
 from pathlib import Path
 from typing import Any
 
-OMNI_GGUF = "Qwen3-Omni-30B-A3B-Instruct-Q4_K_M.gguf"
+QWEN3_OMNI_GGUF = "Qwen3-Omni-30B-A3B-Instruct-Q4_K_M.gguf"
 QWEN4_GGUF = "Qwen4-35B-A3B-AD-IQ2-Quality.gguf"
-MM_PROJ = "mmproj-Qwen3-Omni-30B-A3B-Instruct-Q8_0.gguf"
+QWEN3_OMNI_MMPROJ = "mmproj-Qwen3-Omni-30B-A3B-Instruct-Q8_0.gguf"
+# Compatibility aliases only; both resolve to the Qwen3-Omni PC model files.
+OMNI_GGUF = QWEN3_OMNI_GGUF
+MM_PROJ = QWEN3_OMNI_MMPROJ
 MAX_MEMORY = 2 * 1024**3
 LAUNCHER = Path(os.environ.get("LOUKSNA_MODEL_LAUNCHER", "~/.local/bin/luna-model-2g")).expanduser()
 CORE_HOME = Path(os.environ.get("LOUKSNA_CORE_HOME", "~/.local/state/louksna-core")).expanduser()
@@ -487,7 +490,7 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
     store.create(task_id, request_text)
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     receipt: dict[str, Any] = {"schema": "LOUKSNA_OMNI_QWEN4_HANDOFF/1.0",
-        "task_id": task_id, "models": {"omni": OMNI_GGUF, "qwen4": QWEN4_GGUF},
+        "task_id": task_id, "models": {"qwen3_omni": QWEN3_OMNI_GGUF, "qwen4": QWEN4_GGUF},
         "shared_memory_limit_bytes": MAX_MEMORY, "events": []}
     try:
         _run_launcher("stop")
@@ -501,7 +504,7 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
         omni_memory = _verify_model_memory(OMNI_GGUF)
         store.transition(task_id, "OMNI_ACTIVE", payload={"endpoint": omni_endpoint, "memory": omni_memory})
         packet_raw, omni_inference = _chat_observed(omni_endpoint,
-            "You are Qwen3-Omni. Convert the user's request into a precise executable programming task packet. "
+            "You are Qwen3-Omni (the installed Qwen3-Omni GGUF model, not a separate agent). Convert the user's request into a precise executable programming task packet. "
             "Return JSON only with task_id, objective, instructions, context, requirements, acceptance_criteria, "
             "verification_commands, and constraints. Do not claim work has been executed.",
             request_text, OMNI_GGUF)
@@ -609,7 +612,7 @@ def resume_task(task_id: str, workspace: Path, store: TaskStore | None = None) -
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     receipt: dict[str, Any] = {"schema": "LOUKSNA_OMNI_QWEN4_RECOVERY/1.0",
         "task_id": task_id, "resumed_from_state": task["state"],
-        "models": {"omni": OMNI_GGUF, "qwen4": QWEN4_GGUF},
+        "models": {"qwen3_omni": QWEN3_OMNI_GGUF, "qwen4": QWEN4_GGUF},
         "shared_memory_limit_bytes": MAX_MEMORY, "events": []}
     try:
         if not workspace.is_absolute() or not workspace.is_dir() or workspace.is_symlink():
@@ -692,7 +695,7 @@ def recover(task_id: str, store: TaskStore | None = None) -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Sequential Omni -> Qwen4 persistent Core")
+    parser = argparse.ArgumentParser(description="Sequential Qwen3-Omni -> Qwen4 persistent Core")
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run")
     run.add_argument("--request", required=True)
