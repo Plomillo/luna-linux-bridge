@@ -880,21 +880,37 @@ def parse_action(raw):
 
 
 def refresh_system_contract(messages, system):
-    """Refresh a resumed checkpoint's system contract without discarding its conversation tail."""
+    """Refresh a checkpoint contract and retain only the latest useful tool result."""
     if not isinstance(system, str) or not system.strip():
         raise ValueError("system contract must be a non-empty string")
-    compacted = compact_messages(messages)
-    system_index = next(
-        (i for i, message in enumerate(compacted)
-         if isinstance(message, dict) and message.get("role") == "system"),
+    if not isinstance(messages, list) or not messages:
+        raise ValueError("checkpoint messages must be a non-empty list")
+    refreshed = [{"role": "system", "content": system}]
+    latest_user = next(
+        (message for message in reversed(messages)
+         if isinstance(message, dict) and message.get("role") == "user"),
         None,
     )
-    replacement = {"role": "system", "content": system}
-    if system_index is None:
-        compacted.insert(0, replacement)
-    else:
-        compacted[system_index] = replacement
-    return compacted
+    if latest_user is not None:
+        content = latest_user.get("content", "")
+        if not isinstance(content, str):
+            content = json.dumps(content, ensure_ascii=False)
+        folded = content.casefold()
+        if "no cumplió el contrato" in folded or "no cumplio el contrato" in folded or "invalid action" in folded:
+            content = (
+                "Checkpoint recovery: the previous action was rejected by the parser. "
+                "Continue the original task using the current tool schema."
+            )
+        elif any(marker in folded for marker in (
+            "resultado de herramientas", "resultado de herramienta",
+            "tool result", "previous tool result",
+        )):
+            content = content[:400]
+        else:
+            content = ""
+        if content:
+            refreshed.append({"role": "user", "content": content})
+    return refreshed
 
 
 def qwen4_generation_budget(messages, requested_tokens=None, context_window=512):
