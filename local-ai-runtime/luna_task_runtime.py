@@ -895,15 +895,17 @@ def completion_blockers(task):
 def build_system_contract(task, root):
     """Small task-specific contract; workspace isolation is enforced by the host."""
     read_only = task_is_read_only(task)
-    if read_only:
-        actions = "read_file,list_files,git_status,git_diff,git_log,github_actions_runs,github_actions_view,recall_memory,search_knowledge,query_graph,done"
-        policy = "READ-ONLY: no writes, commits, pushes, dispatches, shell, deletion or secrets."
-    else:
-        actions = "read_file,list_files,write_file,run_checks,git_status,git_diff,git_log,git_add,git_commit,git_push,github_actions_runs,github_actions_view,github_actions_dispatch,github_pr_create,remember,recall_memory,ingest_document,search_knowledge,link_entities,query_graph,restore_file,done"
-        policy = "No shell, deletion, secrets or force-push; obey task policy."
     objective = str(task.get("objective", "")).strip()
-    # Keep the complete objective while minimizing protocol overhead for the
-    # physical 512-token context. Host-side policy remains authoritative.
+    if read_only:
+        # Read-only host enforcement is authoritative; keep the model-facing
+        # contract compact so checkpoint recovery fits the 512-token window.
+        actions = "read_file,list_files,git_status,git_diff,git_log,github_actions_runs,github_actions_view,recall_memory,search_knowledge,query_graph,done"
+        return (
+            "JSON actions only. READ-ONLY: no writes, staging, commits, pushes, dispatches, shell, deletion, or PR creation. "
+            "Tools:" + actions + ". Use done only after every requirement is verified. Task:" + objective
+        )
+    actions = "read_file,list_files,write_file,run_checks,git_status,git_diff,git_log,git_add,git_commit,git_push,github_actions_runs,github_actions_view,github_actions_dispatch,github_pr_create,remember,recall_memory,ingest_document,search_knowledge,link_entities,query_graph,restore_file,done"
+    policy = "No shell, deletion, secrets or force-push; obey task policy."
     return (
         "JSON actions only: one object or array (1-5); args direct or params. "
         "Tools:" + actions + ". " + policy + " Identical calls max 2. "
