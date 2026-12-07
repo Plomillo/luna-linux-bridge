@@ -592,7 +592,7 @@ def normalize_read_file_args(root, args):
     rel = args.get("path")
     if not isinstance(rel, str):
         return args
-    match = re.match(r"(?i)^(?:lee|abre|busca|muestra)\\s+(?:el\\s+archivo\\s+)?(.+)$", rel.strip())
+    match = re.match(r"(?i)^(?:lee|abre|busca|muestra)\s+(?:el\s+archivo\s+)?(.+)$", rel.strip())
     if not match:
         return args
     candidate = match.group(1).strip().strip(chr(34)).strip(chr(39))
