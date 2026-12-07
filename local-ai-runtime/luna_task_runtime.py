@@ -536,12 +536,33 @@ def retry(task_id):
 MAX_GITHUB_BODY = 2_000_000
 
 
+def github_auth_token():
+    """Read an existing gh auth session; never copy, persist, or log its token."""
+    attempts = (
+        ["gh", "auth", "token", "--hostname", "github.com"],
+        ["sudo", "-n", "-H", "gh", "auth", "token", "--hostname", "github.com"],
+    )
+    for command in attempts:
+        try:
+            result = subprocess.run(
+                command, capture_output=True, text=True, timeout=10,
+                check=False, close_fds=True,
+            )
+        except (OSError, subprocess.SubprocessError):
+            continue
+        token = (result.stdout or "").strip()
+        if result.returncode == 0 and len(token) >= 20 and not any(ch.isspace() for ch in token):
+            return token
+    raise RuntimeError("GitHub authentication unavailable; existing gh auth session required")
+
+
 def github_api_get(repository, endpoint, query=None):
     if repository != "Plomillo/luna-linux-bridge":
         raise ValueError("GitHub repository outside allowlist")
     if (not isinstance(endpoint, str) or not endpoint or endpoint.startswith("/")
             or ".." in Path(endpoint).parts or not re.fullmatch(r"[A-Za-z0-9_./-]+", endpoint)):
         raise ValueError("invalid GitHub API endpoint")
+    token = github_auth_token()
     url = f"https://api.github.com/repos/{repository}/{endpoint}"
     if query:
         url += "?" + urlencode(query, doseq=True)
@@ -549,6 +570,7 @@ def github_api_get(repository, endpoint, query=None):
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
         "User-Agent": "Luna-Qwen4-ReadOnly-GitHub",
+        "Authorization": "Bearer " + token,
     })
     try:
         with urllib.request.urlopen(request, timeout=45) as response:
