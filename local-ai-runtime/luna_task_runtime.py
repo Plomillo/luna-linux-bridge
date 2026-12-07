@@ -19,7 +19,7 @@ KNOWLEDGE_SOURCE = Path(__file__).resolve().parents[1] / "knowledge" / "luna_kno
 _knowledge_spec = importlib.util.spec_from_file_location("luna_knowledge_runtime", KNOWLEDGE_SOURCE)
 knowledge = importlib.util.module_from_spec(_knowledge_spec)
 _knowledge_spec.loader.exec_module(knowledge)
-MAX_ROUNDS = int(os.environ.get("LUNA_QWEN4_MAX_ROUNDS", "24"))
+MAX_ROUNDS = int(os.environ.get("LUNA_QWEN4_MAX_ROUNDS", "36"))
 if not 1 <= MAX_ROUNDS <= 100:
     raise RuntimeError("LUNA_QWEN4_MAX_ROUNDS must be between 1 and 100")
 MAX_FILE = 256_000
@@ -794,6 +794,13 @@ def action_allowed_for_task(task, action):
     return not task_is_read_only(task) or action in READ_ONLY_ACTIONS
 
 
+def completion_blockers(task):
+    failures = task.get("unresolved_tool_failures", {})
+    if not isinstance(failures, dict):
+        return [{"tool": "unknown", "error": "invalid failure registry"}]
+    return list(failures.values())
+
+
 def build_system_contract(task, root):
     """Small task-specific contract; workspace isolation is enforced by the host."""
     read_only = task_is_read_only(task)
@@ -804,11 +811,11 @@ def build_system_contract(task, root):
         actions = "read_file,list_files,write_file,run_checks,git_status,git_diff,git_log,git_add,git_commit,git_push,github_actions_runs,github_actions_view,github_actions_dispatch,github_pr_create,remember,recall_memory,ingest_document,search_knowledge,link_entities,query_graph,restore_file,done"
         policy = "No shell, deletion, secrets or force-push; obey task policy."
     objective = str(task.get("objective", "")).strip()
-    if len(objective) > 900:
-        objective = objective[:900] + " [objective truncated in model prompt; full objective remains persisted]"
+    if len(objective) > 600:
+        objective = objective[:600] + " [truncated; full objective persisted]"
     return (
-        "JSON only. One action object or array up to five; arguments direct or params. "
-        "Actions:" + actions + ". " + policy + " done standalone with result. "
+        "JSON actions only; one object/array (max 5), args direct or params. "
+        "Actions:" + actions + ". " + policy + " done alone only after acceptance criteria pass. "
         "Task:" + objective
     )
 
@@ -946,7 +953,7 @@ def refresh_system_contract(messages, system):
             "resultado de herramientas", "resultado de herramienta",
             "tool result", "previous tool result",
         )):
-            content = content[:160]
+            content = content[:220]
         else:
             content = ""
         if content:
@@ -978,7 +985,7 @@ def qwen4_generation_budget(messages, requested_tokens=None, context_window=512)
     }
 
 
-def compact_messages(messages, keep_recent=2, tool_result_chars=160):
+def compact_messages(messages, keep_recent=2, tool_result_chars=220):
     """Keep the system contract and latest tool interaction inside the 512-token profile."""
     if not isinstance(messages, list) or not messages:
         raise ValueError("checkpoint messages must be a non-empty list")
@@ -991,7 +998,7 @@ def compact_messages(messages, keep_recent=2, tool_result_chars=160):
         content=item.get("content")
         if (item.get("role") == "user" and isinstance(content, str)
                 and content.startswith(prefixes) and len(content) > tool_result_chars):
-            item["content"] = content[:tool_result_chars] + f"\n[resultado acotado; caracteres omitidos={len(content)-tool_result_chars}; sha256={digest(content)}; solicita otra ventana si necesitas más detalle]"
+            item["content"] = content[:tool_result_chars] + f"\n[cut:{len(content)-tool_result_chars}:{digest(content)[:12]}]"
         compact.append(item)
     return ([dict(system)] if system else []) + compact
 
@@ -1129,6 +1136,12 @@ def _worker_locked(task_id):
                 if name == "done":
                     if task_is_read_only(task) and task.get("denied_actions"):
                         raise RuntimeError("read-only task attempted a forbidden write-capable action")
+                    blockers = completion_blockers(task)
+                    if blockers:
+                        tool_results.append({"action":"done","result":{"error":"COMPLETION_DENIED_UNRESOLVED_TOOL_FAILURES",
+                            "unresolved_tools":[item.get("tool","unknown") for item in blockers]}})
+                        event("TASK_COMPLETION_DENIED", {"task_id":task_id,"unresolved_tool_failures":blockers})
+                        continue
                     answer=action.get("result", "")
                     if not isinstance(answer, str) or not answer.strip(): raise ValueError("done action requires a non-empty result")
                     task.update(state="COMPLETED", result=answer, checkpoint={"rounds":n+1,"at":time.time()})
@@ -1142,11 +1155,16 @@ def _worker_locked(task_id):
                     event("TOOL_DENIED", {"task_id":task_id,"tool":name,"policy":"READ_ONLY_TASK"})
                     tool_results.append({"action":name,"result":result})
                     continue
+                failure_key=digest({"tool":name,"args":args})
                 try:
                     result=invoke_tool(name,args,root)
+                    task.setdefault("unresolved_tool_failures",{}).pop(failure_key,None)
+                    save_task(task)
                     event("TOOL_SUCCEEDED", {"task_id":task_id,"tool":name,"args_sha256":digest(args),"result_sha256":digest(result)})
                 except Exception as exc:
                     result={"error":f"{type(exc).__name__}: {exc}"}
+                    task.setdefault("unresolved_tool_failures",{})[failure_key]={"tool":name,"error":str(result)[:500]}
+                    save_task(task)
                     event("TOOL_FAILED", {"task_id":task_id,"tool":name,"error":str(result)[:1000]})
                 tool_results.append({"action":name,"result":result})
             messages.append({"role":"user","content":"RESULTADO DE HERRAMIENTAS: "+json.dumps(tool_results,ensure_ascii=False)+"\\nContinúa con otra acción JSON o finaliza con done."})
