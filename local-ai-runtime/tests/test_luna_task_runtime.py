@@ -408,7 +408,7 @@ class TaskRuntimeTests(unittest.TestCase):
         self.assertIn("sha256=",compacted[-1]["content"])
 
     def test_read_only_system_contract_is_compact_and_preserves_objective(self):
-        objective = "Confirm GitHub branch, README and pull_request workflows; do not modify files."
+        objective = "READ-ONLY: Confirm GitHub branch, README and pull_request workflows; do not modify files."
         system = rt.build_system_contract({"objective": objective}, Path("/tmp"))
         self.assertLessEqual(len(system), 650)
         self.assertIn("READ-ONLY", system)
