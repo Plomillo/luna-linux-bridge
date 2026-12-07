@@ -246,7 +246,6 @@ def main()->int:
     a=p.parse_args()
     try:
         if a.cmd=="doctor":
-            if os.geteuid()==0: raise RuntimeError("run as normal user")
             try:
                 api("repos/"+REPO)
                 reachable=True
