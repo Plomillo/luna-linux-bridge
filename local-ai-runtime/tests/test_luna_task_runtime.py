@@ -204,6 +204,30 @@ class TaskRuntimeTests(unittest.TestCase):
         graph = rt.invoke_tool("query_graph", {"entity":"Luna","direction":"out"}, self.workspace)
         self.assertEqual(graph[0]["object"], "SQLite")
 
+    def test_qwen_action_parser_accepts_tool_field_with_params(self):
+        action = rt.parse_action({"tool":"list_files","params":{"path":".github/workflows","limit":20}})
+        self.assertEqual(action, {"action":"list_files","path":".github/workflows","limit":20})
+
+    def test_qwen_action_parser_normalizes_read_file_params(self):
+        action = rt.parse_action('{"action":"read_file","params":{"path":"README.md"}}')
+        self.assertEqual(action, {"action":"read_file","path":"README.md"})
+
+    def test_read_only_contract_and_tool_result_fit_qwen4_512_context(self):
+        task={"objective":"PRUEBA GITHUB QWEN4, SOLO LECTURA. Usa git_status y github_actions_runs para confirmar rama y Actions. Lee README.md y un workflow pull_request hacia main. No escribas ni modifiques archivos, no hagas staging, commit, push ni PR. Devuelve repositorio, rama, SHA base, resumen de README y workflows identificados."}
+        contract=rt.build_system_contract(task,self.workspace)
+        self.assertNotIn(str(self.workspace), contract)
+        self.assertIn("READ-ONLY", contract)
+        messages=[
+            {"role":"system","content":contract},
+            {"role":"assistant","content":'{"action":"git_status","args":{"repo":"Plomillo/luna-linux-bridge"}}'},
+            {"role":"user","content":"RESULTADO DE HERRAMIENTAS: "+("x"*1200)},
+        ]
+        compacted=rt.compact_messages(messages)
+        tokens,budget=rt.qwen4_generation_budget(compacted,requested_tokens=96,context_window=512)
+        self.assertGreaterEqual(tokens,32)
+        self.assertLessEqual(budget["estimated_prompt_tokens"]+tokens+16,512)
+        self.assertLessEqual(len(compacted[-1]["content"]),360)
+
     def test_qwen_action_parser_accepts_knowledge_actions(self):
         self.assertEqual(rt.parse_action('{"action":"search_knowledge","query":"test"}')["action"], "search_knowledge")
         self.assertEqual(rt.parse_action('{"action":"link_entities","subject":"A","predicate":"uses","object":"B"}')["action"], "link_entities")
@@ -341,8 +365,7 @@ class TaskRuntimeTests(unittest.TestCase):
 
     def test_action_parser_accepts_qwen4_tool_params_envelope(self):
         raw=json.dumps({"tool":"list_files","params":{"path":".github/workflows","limit":20}})
-        actions=rt.parse_actions(raw)
-        self.assertEqual(actions,[{"action":"list_files","path":".github/workflows","limit":20}])
+        self.assertEqual(rt.parse_actions(raw),[{"action":"list_files","path":".github/workflows","limit":20}])
 
     def test_compact_messages_truncates_plural_tool_results(self):
         raw="RESULTADO DE HERRAMIENTAS: "+json.dumps({"status":"x"*1000})
@@ -372,6 +395,8 @@ class TaskRuntimeTests(unittest.TestCase):
         tokens,budget=rt.qwen4_generation_budget(compacted,requested_tokens=96,context_window=512)
         self.assertGreaterEqual(tokens,32)
         self.assertLessEqual(budget["estimated_prompt_tokens"]+tokens+16,512)
+        refreshed=rt.refresh_system_contract(messages,contract)
+        self.assertLessEqual(len(refreshed[-1]["content"]),240)
 
     def test_action_parser_accepts_fenced_arrays_and_nested_params(self):
         raw = chr(96) * 3 + "json\\n" + json.dumps([
@@ -578,3 +603,5 @@ class CheckpointRecoveryContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+[executed on device: LOUKSNA (98c2b7f6-ee30-4f31-9444-06f7ba58f353)]
