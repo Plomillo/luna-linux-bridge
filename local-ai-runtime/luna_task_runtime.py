@@ -811,8 +811,8 @@ def build_system_contract(task, root):
         actions = "read_file,list_files,write_file,run_checks,git_status,git_diff,git_log,git_add,git_commit,git_push,github_actions_runs,github_actions_view,github_actions_dispatch,github_pr_create,remember,recall_memory,ingest_document,search_knowledge,link_entities,query_graph,restore_file,done"
         policy = "No shell, deletion, secrets or force-push; obey task policy."
     objective = str(task.get("objective", "")).strip()
-    if len(objective) > 600:
-        objective = objective[:600] + " [truncated; full objective persisted]"
+    # Preserve the complete objective. The context-budget gate must reject
+    # oversized tasks rather than silently remove acceptance criteria.
     return (
         "JSON actions only; one object/array (max 5), args direct or params. "
         "Actions:" + actions + ". " + policy + " done alone only after acceptance criteria pass. "
@@ -998,7 +998,7 @@ def compact_messages(messages, keep_recent=2, tool_result_chars=220):
         content=item.get("content")
         if (item.get("role") == "user" and isinstance(content, str)
                 and content.startswith(prefixes) and len(content) > tool_result_chars):
-            item["content"] = content[:tool_result_chars] + f"\n[cut:{len(content)-tool_result_chars}:{digest(content)[:12]}]"
+            item["content"] = content[:tool_result_chars] + f"\n[cut:{len(content)-tool_result_chars}:sha256={digest(content)[:12]}]"
         compact.append(item)
     return ([dict(system)] if system else []) + compact
 
