@@ -108,7 +108,7 @@ class SupervisorIntegrationTests(unittest.TestCase):
             with patch.object(supervisor.rt, "QUEUE", queue), patch.object(supervisor.rt, "STATE", state), patch.object(supervisor.rt, "load_task", side_effect=lambda task_id: tasks[task_id]), patch.object(supervisor.rt, "load_checkpoint", return_value={"round": 9}), patch.object(supervisor.rt, "save_task") as save, patch.object(supervisor.rt, "event") as event, patch.object(supervisor.time, "time", return_value=200.0):
                 scheduled = supervisor.schedule_recovered_checkpoint_retries()
             self.assertEqual(scheduled, ["orphan-valid"])
-            self.assertEqual(tasks["orphan-valid"]["state"], "FAILED")
+            self.assertEqual(tasks["orphan-valid"]["state"], "AUTHORIZED")
             saved = save.call_args.args[0]
             self.assertEqual(saved["task_id"], "orphan-valid")
             self.assertEqual(saved["state"], "AUTHORIZED")
