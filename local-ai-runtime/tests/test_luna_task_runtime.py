@@ -407,6 +407,16 @@ class TaskRuntimeTests(unittest.TestCase):
         self.assertIn("[cut:",compacted[-1]["content"])
         self.assertIn("sha256=",compacted[-1]["content"])
 
+    def test_read_only_system_contract_is_compact_and_preserves_objective(self):
+        objective = "Confirm GitHub branch, README and pull_request workflows; do not modify files."
+        system = build_system_contract({"objective": objective}, Path("/tmp"))
+        self.assertLessEqual(len(system), 650)
+        self.assertIn("READ-ONLY", system)
+        self.assertIn("no writes", system)
+        self.assertIn(objective, system)
+        self.assertIn("github_actions_runs", system)
+        self.assertIn("done", system)
+
     def test_read_only_system_contract_fits_checkpoint_recovery_context(self):
         task={"objective":"SOLO LECTURA. Audita el repositorio y no modifiques archivos. "+("Contexto adicional. "*12)}
         contract=rt.build_system_contract(task,self.workspace)
