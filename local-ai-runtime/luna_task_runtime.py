@@ -773,14 +773,15 @@ def action_allowed_for_task(task, action):
 
 
 def build_system_contract(task, root):
-    """Build a task-specific compact contract; read-only tasks see only read tools."""
-    if task_is_read_only(task):
+    """Build a compact task contract; read-only tasks see only read tools."""
+    read_only = task_is_read_only(task)
+    if read_only:
         actions = (
             "read_file,list_files,git_status,git_diff,git_log,"
-            "github_actions_runs,github_actions_view,recall_memory,"
-            "search_knowledge,query_graph,done"
+            "github_actions_runs,github_actions_view,recall_memory,search_knowledge,query_graph,done"
         )
-        policy = "READ-ONLY: no writes, staging, commits, pushes, dispatches, shell, deletion or secrets."
+        policy = "READ-ONLY: no writes/commits/pushes/dispatches/shell/deletion/secrets."
+        github_rule = ""
     else:
         actions = (
             "read_file,list_files,write_file,run_checks,git_status,git_diff,git_log,"
@@ -788,12 +789,12 @@ def build_system_contract(task, root):
             "github_actions_dispatch,github_pr_create,remember,recall_memory,"
             "ingest_document,search_knowledge,link_entities,query_graph,restore_file,done"
         )
-        policy = "No shell, deletion, secrets or force-push. Respect task policy."
+        policy = "No shell/delete/secrets/force-push. Respect read-only policy."
+        github_rule = " GitHub writes only on luna/qwen4/* with explicit paths."
     return (
-        "JSON only: one action object or array up to five; args direct or params. "
-        "Actions: " + actions + ". " + policy +
-        " done standalone after tool results. GitHub writes only on luna/qwen4/* with explicit paths. "
-        "W=" + str(root) + " GOAL=" + str(task.get("objective", ""))
+        "JSON only: action object or array up to five; args direct/params. "
+        "Actions:" + actions + ". " + policy + " done alone after tool results."
+        + github_rule + " W=" + str(root) + " GOAL=" + str(task.get("objective", ""))
     )
 
 
@@ -930,7 +931,7 @@ def refresh_system_contract(messages, system):
             "resultado de herramientas", "resultado de herramienta",
             "tool result", "previous tool result",
         )):
-            content = content[:320]
+            content = content[:240]
         else:
             content = ""
         if content:
@@ -962,7 +963,7 @@ def qwen4_generation_budget(messages, requested_tokens=None, context_window=512)
     }
 
 
-def compact_messages(messages, keep_recent=2, tool_result_chars=320):
+def compact_messages(messages, keep_recent=2, tool_result_chars=240):
     """Keep the system contract and latest tool interaction inside the 512-token profile."""
     if not isinstance(messages, list) or not messages:
         raise ValueError("checkpoint messages must be a non-empty list")
