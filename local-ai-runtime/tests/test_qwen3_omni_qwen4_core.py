@@ -4,14 +4,14 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from omni_qwen4_core import (CoreError, TaskStore, _json_object, execute_handoff, recover,
+from qwen3_omni_qwen4_core import (CoreError, TaskStore, _json_object, execute_handoff, recover,
                              _acquire_model_operation_lock, _release_model_operation_lock)
 
 
 class CorePersistenceTests(unittest.TestCase):
     def test_model_operation_lock_is_exclusive_across_tasks(self):
         with tempfile.TemporaryDirectory() as tmp:
-            with patch("omni_qwen4_core.CORE_HOME", Path(tmp)):
+            with patch("qwen3_omni_qwen4_core.CORE_HOME", Path(tmp)):
                 first = _acquire_model_operation_lock()
                 try:
                     with self.assertRaisesRegex(CoreError, "MODEL_OPERATION_ALREADY_ACTIVE"):
@@ -27,10 +27,10 @@ class CorePersistenceTests(unittest.TestCase):
             workspace = root / "workspace"
             workspace.mkdir()
             store = TaskStore(root / "queue.sqlite3")
-            with patch("omni_qwen4_core._acquire_model_operation_lock",
+            with patch("qwen3_omni_qwen4_core._acquire_model_operation_lock",
                        side_effect=CoreError("MODEL_OPERATION_ALREADY_ACTIVE")), \
-                 patch("omni_qwen4_core._run_launcher") as launcher, \
-                 patch("omni_qwen4_core.EVIDENCE", root / "evidence"):
+                 patch("qwen3_omni_qwen4_core._run_launcher") as launcher, \
+                 patch("qwen3_omni_qwen4_core.EVIDENCE", root / "evidence"):
                 result = execute_handoff("Do not interrupt another task", workspace, store)
             self.assertEqual(result["status"], "FAIL_CLOSED")
             self.assertIn("MODEL_OPERATION_ALREADY_ACTIVE", result["error"])
@@ -42,12 +42,12 @@ class CorePersistenceTests(unittest.TestCase):
             workspace = root / "workspace"
             workspace.mkdir()
             store = TaskStore(root / "queue.sqlite3")
-            with patch("omni_qwen4_core.CORE_HOME", root / "core"), \
-                 patch("omni_qwen4_core.EVIDENCE", root / "evidence"), \
-                 patch("omni_qwen4_core._model_processes", return_value=[
+            with patch("qwen3_omni_qwen4_core.CORE_HOME", root / "core"), \
+                 patch("qwen3_omni_qwen4_core.EVIDENCE", root / "evidence"), \
+                 patch("qwen3_omni_qwen4_core._model_processes", return_value=[
                      (123, ["llama-server", "--model", "Qwen4-35B-A3B-AD-IQ2-Quality.gguf"])
                  ]), \
-                 patch("omni_qwen4_core._run_launcher") as launcher:
+                 patch("qwen3_omni_qwen4_core._run_launcher") as launcher:
                 result = execute_handoff("Do not interrupt active Qwen4", workspace, store)
             self.assertEqual(result["status"], "FAIL_CLOSED")
             self.assertIn("PREEXISTING_TARGET_MODEL_PROCESSES_REMAIN", result["error"])
@@ -58,7 +58,7 @@ class CorePersistenceTests(unittest.TestCase):
             db = Path(tmp) / "queue.sqlite3"
             first = TaskStore(db)
             first.create("task-1", "add a feature")
-            first.transition("task-1", "OMNI_ACTIVE", payload={"model": "omni"})
+            first.transition("task-1", "QWEN3_OMNI_ACTIVE", payload={"model": "Qwen3-Omni"})
             first.transition("task-1", "PACKET_PERSISTED", "packet_json",
                              {"objective": "add feature", "acceptance_criteria": ["test"]})
             second = TaskStore(db)
@@ -66,7 +66,7 @@ class CorePersistenceTests(unittest.TestCase):
             self.assertEqual(recovered["state"], "PACKET_PERSISTED")
             self.assertEqual(recovered["packet"]["objective"], "add feature")
             self.assertEqual([e["state"] for e in recovered["events"]],
-                             ["RECEIVED", "OMNI_ACTIVE", "PACKET_PERSISTED"])
+                             ["RECEIVED", "QWEN3_OMNI_ACTIVE", "PACKET_PERSISTED"])
 
     def test_handoff_requires_real_ack_and_persists_patch(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -95,18 +95,18 @@ class CorePersistenceTests(unittest.TestCase):
                                      "risks": []})]
             def fake_chat(*args, **kwargs):
                 return responses.pop(0)
-            with patch("omni_qwen4_core.uuid.uuid4", return_value="task-x"), \
-                 patch("omni_qwen4_core._run_launcher", return_value="ok"), \
-                 patch("omni_qwen4_core._wait_endpoint", side_effect=["http://127.0.0.1:8081",
+            with patch("qwen3_omni_qwen4_core.uuid.uuid4", return_value="task-x"), \
+                 patch("qwen3_omni_qwen4_core._run_launcher", return_value="ok"), \
+                 patch("qwen3_omni_qwen4_core._wait_endpoint", side_effect=["http://127.0.0.1:8081",
                                                                      "http://127.0.0.1:8082"]), \
-                 patch("omni_qwen4_core._verify_model_memory", return_value={
+                 patch("qwen3_omni_qwen4_core._verify_model_memory", return_value={
                      "path": "/sys/fs/cgroup/luna-model-2g", "limit_bytes": 2147483648,
                      "current_bytes": 1024, "within_2_gib": True, "model_pids": [123]}), \
-                 patch("omni_qwen4_core._chat", side_effect=fake_chat), \
-                 patch("omni_qwen4_core._model_processes", return_value=[]), \
-                 patch("omni_qwen4_core._verify_models_unloaded", return_value={"memory_released": True}), \
-                 patch("omni_qwen4_core._model_processes", return_value=[]), \
-                 patch("omni_qwen4_core.EVIDENCE", root / "evidence"):
+                 patch("qwen3_omni_qwen4_core._chat", side_effect=fake_chat), \
+                 patch("qwen3_omni_qwen4_core._model_processes", return_value=[]), \
+                 patch("qwen3_omni_qwen4_core._verify_models_unloaded", return_value={"memory_released": True}), \
+                 patch("qwen3_omni_qwen4_core._model_processes", return_value=[]), \
+                 patch("qwen3_omni_qwen4_core.EVIDENCE", root / "evidence"):
                 result = execute_handoff("Implement append line", workspace, store)
             self.assertEqual(result["status"], "PASS")
             self.assertEqual((workspace / "README.md").read_text(), "before\nafter\n")
@@ -124,16 +124,16 @@ class CorePersistenceTests(unittest.TestCase):
             responses = [json.dumps({"objective": "x", "instructions": ["x"], "context": "x",
                                      "requirements": ["x"], "acceptance_criteria": ["x"]}),
                          json.dumps({"received": False, "understood": False, "task_id": "wrong"})]
-            with patch("omni_qwen4_core._run_launcher", return_value="ok"), \
-                 patch("omni_qwen4_core._wait_endpoint", side_effect=["http://127.0.0.1:8081",
+            with patch("qwen3_omni_qwen4_core._run_launcher", return_value="ok"), \
+                 patch("qwen3_omni_qwen4_core._wait_endpoint", side_effect=["http://127.0.0.1:8081",
                                                                      "http://127.0.0.1:8082"]), \
-                 patch("omni_qwen4_core._verify_model_memory", return_value={
+                 patch("qwen3_omni_qwen4_core._verify_model_memory", return_value={
                      "path": "/sys/fs/cgroup/luna-model-2g", "limit_bytes": 2147483648,
                      "current_bytes": 1024, "within_2_gib": True, "model_pids": [123]}), \
-                 patch("omni_qwen4_core._chat", side_effect=responses), \
-                 patch("omni_qwen4_core._model_processes", return_value=[]), \
-                 patch("omni_qwen4_core._verify_models_unloaded", return_value={"memory_released": True}), \
-                 patch("omni_qwen4_core.EVIDENCE", root / "evidence"):
+                 patch("qwen3_omni_qwen4_core._chat", side_effect=responses), \
+                 patch("qwen3_omni_qwen4_core._model_processes", return_value=[]), \
+                 patch("qwen3_omni_qwen4_core._verify_models_unloaded", return_value={"memory_released": True}), \
+                 patch("qwen3_omni_qwen4_core.EVIDENCE", root / "evidence"):
                 result = execute_handoff("Do task", workspace, store)
             self.assertEqual(result["status"], "FAIL_CLOSED")
             self.assertIn("RECEIPT_OR_UNDERSTANDING", result["error"])
@@ -147,23 +147,23 @@ class CorePersistenceTests(unittest.TestCase):
             store = TaskStore(root / "queue.sqlite3")
             packet = {"objective": "x", "instructions": ["x"], "context": "x",
                       "requirements": ["x"], "acceptance_criteria": ["x"]}
-            memory_omni = {"path": "/sys/fs/cgroup/omni", "limit_bytes": 2147483648,
+            memory_qwen3_omni = {"path": "/sys/fs/cgroup/qwen3-omni", "limit_bytes": 2147483648,
                            "current_bytes": 1024, "within_2_gib": True, "model_pids": [123]}
             memory_qwen4 = {"path": "/sys/fs/cgroup/qwen4", "limit_bytes": 2147483648,
                             "current_bytes": 1024, "within_2_gib": True, "model_pids": [456]}
-            with patch("omni_qwen4_core._run_launcher", return_value="ok"), \
-                 patch("omni_qwen4_core._wait_endpoint", side_effect=["http://127.0.0.1:8081",
+            with patch("qwen3_omni_qwen4_core._run_launcher", return_value="ok"), \
+                 patch("qwen3_omni_qwen4_core._wait_endpoint", side_effect=["http://127.0.0.1:8081",
                                                                      "http://127.0.0.1:8082"]), \
-                 patch("omni_qwen4_core._verify_model_memory", side_effect=[memory_omni, memory_qwen4]), \
-                 patch("omni_qwen4_core._chat_observed", return_value=(json.dumps(packet), {"sample_count": 2})), \
-                 patch("omni_qwen4_core._model_processes", return_value=[]), \
-                 patch("omni_qwen4_core.EVIDENCE", root / "evidence"):
+                 patch("qwen3_omni_qwen4_core._verify_model_memory", side_effect=[memory_qwen3_omni, memory_qwen4]), \
+                 patch("qwen3_omni_qwen4_core._chat_observed", return_value=(json.dumps(packet), {"sample_count": 2})), \
+                 patch("qwen3_omni_qwen4_core._model_processes", return_value=[]), \
+                 patch("qwen3_omni_qwen4_core.EVIDENCE", root / "evidence"):
                 result = execute_handoff("Do task", workspace, store)
             self.assertEqual(result["status"], "FAIL_CLOSED")
             self.assertIn("SAME_SHARED_CGROUP", result["error"])
             self.assertEqual(store.get(result["task_id"])["state"], "FAILED")
 
-    def test_resume_continues_from_persisted_omni_packet(self):
+    def test_resume_continues_from_persisted_qwen3_omni_packet(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             workspace = root / "workspace"
@@ -179,7 +179,7 @@ class CorePersistenceTests(unittest.TestCase):
             store.create(task_id, "append a line")
             memory = {"path": "/sys/fs/cgroup/shared-models", "limit_bytes": 2147483648,
                       "current_bytes": 1024, "within_2_gib": True, "model_pids": [321]}
-            store.transition(task_id, "OMNI_ACTIVE", payload={"memory": memory})
+            store.transition(task_id, "QWEN3_OMNI_ACTIVE", payload={"memory": memory})
             packet = {"task_id": task_id, "objective": "append a line",
                       "instructions": ["append after first line"], "context": "README.md",
                       "requirements": ["preserve first line"],
@@ -194,14 +194,14 @@ class CorePersistenceTests(unittest.TestCase):
             execution = {"status": "PATCH_READY", "summary": "added line",
                          "unified_diff": patch_text, "verification_plan": ["git diff --check"],
                          "risks": []}
-            with patch("omni_qwen4_core._run_launcher", return_value="ok"), \
-                 patch("omni_qwen4_core._wait_endpoint", return_value="http://127.0.0.1:8082"), \
-                 patch("omni_qwen4_core._verify_model_memory", return_value=memory), \
-                 patch("omni_qwen4_core._chat", side_effect=[json.dumps(ack), json.dumps(execution)]), \
-                 patch("omni_qwen4_core._verify_models_unloaded", return_value={"memory_released": True}), \
-                 patch("omni_qwen4_core._model_processes", return_value=[]), \
-                 patch("omni_qwen4_core.EVIDENCE", root / "evidence"):
-                from omni_qwen4_core import resume_task
+            with patch("qwen3_omni_qwen4_core._run_launcher", return_value="ok"), \
+                 patch("qwen3_omni_qwen4_core._wait_endpoint", return_value="http://127.0.0.1:8082"), \
+                 patch("qwen3_omni_qwen4_core._verify_model_memory", return_value=memory), \
+                 patch("qwen3_omni_qwen4_core._chat", side_effect=[json.dumps(ack), json.dumps(execution)]), \
+                 patch("qwen3_omni_qwen4_core._verify_models_unloaded", return_value={"memory_released": True}), \
+                 patch("qwen3_omni_qwen4_core._model_processes", return_value=[]), \
+                 patch("qwen3_omni_qwen4_core.EVIDENCE", root / "evidence"):
+                from qwen3_omni_qwen4_core import resume_task
                 result = resume_task(task_id, workspace, store)
             self.assertEqual(result["status"], "PASS")
             self.assertEqual((workspace / "README.md").read_text(), "before\nafter\n")
@@ -222,7 +222,7 @@ class CorePersistenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             store = TaskStore(Path(tmp) / "queue.sqlite3")
             store.create("task-checkpoint", "request")
-            store.transition("task-checkpoint", "OMNI_ACTIVE")
+            store.transition("task-checkpoint", "QWEN3_OMNI_ACTIVE")
             packet = {"objective": "original", "requirements": ["one"]}
             store.transition("task-checkpoint", "PACKET_PERSISTED", "packet_json", packet)
             with self.assertRaisesRegex(CoreError, "IMMUTABLE_CHECKPOINT_CONFLICT"):
@@ -235,7 +235,7 @@ class CorePersistenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             store = TaskStore(Path(tmp) / "queue.sqlite3")
             store.create("task-result", "request")
-            store.transition("task-result", "OMNI_ACTIVE")
+            store.transition("task-result", "QWEN3_OMNI_ACTIVE")
             store.transition("task-result", "PACKET_PERSISTED", "packet_json", {"objective": "x"})
             store.transition("task-result", "QWEN4_ACTIVE")
             execution = {"execution": {"patch": "diff"}, "model": "qwen4"}
@@ -251,7 +251,7 @@ class CorePersistenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             store = TaskStore(Path(tmp) / "queue.sqlite3")
             store.create("task-terminal", "request")
-            store.transition("task-terminal", "OMNI_ACTIVE")
+            store.transition("task-terminal", "QWEN3_OMNI_ACTIVE")
             store.transition("task-terminal", "PACKET_PERSISTED", "packet_json",
                              {"objective": "x"})
             store.transition("task-terminal", "QWEN4_ACTIVE")

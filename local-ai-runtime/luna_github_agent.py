@@ -217,8 +217,8 @@ def lifecycle(prompt:str,max_tokens:int)->str:
     ctl=str(Path.home()/".local/bin/luna-model-2g")
     s=subprocess.run([ctl,"status"],capture_output=True,text=True,timeout=15)
     if s.returncode: raise RuntimeError("cannot inspect model status: "+s.stderr[:500])
-    if "luna-model-omni.service: active" in s.stdout or "luna-model-omni-progress.service: active" in s.stdout:
-        raise RuntimeError("Omni is active; refusing overlap. Sleep Omni before Qwen4.")
+    if "luna-model-qwen3-omni.service: active" in s.stdout:
+        raise RuntimeError("Qwen3-Omni is active; refusing overlap. Unload Qwen3-Omni before Qwen4.")
     owned="luna-model-qwen4.service: active" not in s.stdout
     try:
         if owned:

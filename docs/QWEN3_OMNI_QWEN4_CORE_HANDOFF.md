@@ -7,7 +7,7 @@ Only this sequence is in scope:
 1. Confirm both models are unloaded.
 2. Start Qwen3-Omni and ask it to prepare a typed programming task packet.
 3. Persist the packet and its hash in the Core queue/checkpoint store.
-4. Stop Omni and verify its process is gone.
+4. Stop Qwen3-Omni and verify its process is gone.
 5. Start Qwen4 inside the same existing model cgroup.
 6. Require Qwen4 to acknowledge the exact task ID and confirm receipt and understanding.
 7. Persist the acknowledgement before execution.
@@ -22,14 +22,14 @@ package installation, cloud inference, cloud fallback, GGUF copy, GGUF rewrite, 
 ## Existing local assets and launcher
 
 The Core calls the already-installed `~/.local/bin/luna-model-2g` using its existing
-`stop`, `start omni`, and `start qwen4` commands. It discovers the listening port
+`stop`, `start qwen3-omni`, and `start qwen4` commands. It discovers the listening port
 from the running llama.cpp process command line and uses the local OpenAI-compatible
 `/v1/chat/completions` endpoint. It does not start a second server or create another cgroup.
 
 Exact model identities:
-- Omni: `Qwen3-Omni-30B-A3B-Instruct-Q4_K_M.gguf`
+- Qwen3-Omni model: `Qwen3-Omni-30B-A3B-Instruct-Q4_K_M.gguf`
 - Qwen4: `Qwen4-35B-A3B-AD-IQ2-Quality.gguf`
-- Omni projector: `mmproj-Qwen3-Omni-30B-A3B-Instruct-Q8_0.gguf`
+- Qwen3-Omni projector: `mmproj-Qwen3-Omni-30B-A3B-Instruct-Q8_0.gguf`
 
 The existing launcher remains responsible for model paths, lazy tensor loading, context/batch
 settings, and the shared CPU resource group, including the existing two-CPU-thread configuration.
@@ -43,7 +43,7 @@ peak aggregate usage, configured limit, sample count, and inference duration. It
 the model process cannot be located, if the cgroup limit is absent or exceeds 2 GiB, if
 usage exceeds 2 GiB, or if model processes are not in one shared cgroup.
 
-The sequence is deliberately serial: Omni is stopped before Qwen4 is started. No separate
+The sequence is deliberately serial: Qwen3-Omni is stopped before Qwen4 is started. No separate
 2-GiB allowance is assigned to either model.
 
 ## Persistence and recovery
@@ -56,22 +56,22 @@ Packet, acknowledgement, result, and final receipt JSON files are written atomic
 Inspect a task after process restart without loading either model:
 
 ```bash
-PYTHONPATH=local-ai-runtime python3 local-ai-runtime/omni_qwen4_core.py recover --task-id TASK_UUID
+PYTHONPATH=local-ai-runtime python3 local-ai-runtime/qwen3_omni_qwen4_core.py recover --task-id TASK_UUID
 ```
 
-Resume from a persisted Omni packet or Qwen4 acknowledgement/patch checkpoint. This skips Omni
+Resume from a persisted Qwen3-Omni packet or Qwen4 acknowledgement/patch checkpoint. This skips Omni
 and continues Qwen4 execution; patch application is idempotent if the process stopped after
 applying the patch but before recording the final checkpoint:
 
 ```bash
-PYTHONPATH=local-ai-runtime python3 local-ai-runtime/omni_qwen4_core.py resume \\
+PYTHONPATH=local-ai-runtime python3 local-ai-runtime/qwen3_omni_qwen4_core.py resume \\
   --task-id TASK_UUID --workspace /absolute/path/to/existing/git/worktree
 ```
 
 Execute:
 
 ```bash
-PYTHONPATH=local-ai-runtime python3 local-ai-runtime/omni_qwen4_core.py run \
+PYTHONPATH=local-ai-runtime python3 local-ai-runtime/qwen3_omni_qwen4_core.py run \
   --request "Describe the concrete programming task" \
   --workspace /absolute/path/to/existing/git/worktree
 ```
@@ -81,7 +81,7 @@ PYTHONPATH=local-ai-runtime python3 local-ai-runtime/omni_qwen4_core.py run \
 Hosted tests verify queue durability, checkpoint recovery, acknowledgement rejection,
 patch validation/application, and fail-closed transitions. They do not simulate model
 inference as proof of physical inference. A real host run must still produce a PASS receipt
-with both model identities, both shared-cgroup peak-memory measurements and timings, the Qwen4 acknowledgement, patch
+with the exact Qwen3-Omni and Qwen4 model identities, both shared-cgroup peak-memory measurements and timings, the Qwen4 acknowledgement, patch
 hashes, and confirmed unload. Certification remains NOT_GRANTED until that evidence exists.
 
 ## Authenticated GitHub audit
@@ -105,3 +105,17 @@ writes, dispatch, PR creation, merge, clone and shell execution remain disabled.
 The system service's last verified execution returned exit status 0, and the
 checkpoint chain advanced from 93 to 95 records without changing the existing
 credential files.
+
+
+## Canonical model identity and progress observation
+
+Qwen3-Omni is the installed GGUF model identified above. It is not a separately-created
+agent. The deployment has one Qwen3-Omni model service (`luna-model-qwen3-omni.service`);
+there is no `omni-progress` model profile or second progress agent. The Core observer
+reads Qwen4 queue/slot state without modifying the queue or issuing inference. A temporary
+Qwen3-Omni progress response may be started only when the shared 2-GiB cgroup has the
+configured minimum free headroom; otherwise the request fails closed and the read-only
+Core snapshot remains available.
+
+The 2-GiB value is a hard ceiling, not a memory target or reservation. The runtime records
+actual peak memory and available headroom; it does not try to fill the allowance.

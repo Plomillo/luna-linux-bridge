@@ -902,7 +902,8 @@ def build_system_contract(task, root):
         actions = "read_file,list_files,git_status,git_diff,git_log,github_actions_runs,github_actions_view,recall_memory,search_knowledge,query_graph,done"
         return (
             "JSON actions only. READ-ONLY: no writes, staging, commits, pushes, dispatches, shell, deletion, or PR creation. "
-            "Tools:" + actions + ". Use done only after every requirement is verified. Task:" + objective
+            "Tools:" + actions + ". PROGRESO_VERIFICADO is cumulative; do not repeat successful actions; complete unmet criteria. "
+            "Use done only after every requirement is verified. Task:" + objective
         )
     actions = "read_file,list_files,write_file,run_checks,git_status,git_diff,git_log,git_add,git_commit,git_push,github_actions_runs,github_actions_view,github_actions_dispatch,github_pr_create,remember,recall_memory,ingest_document,search_knowledge,link_entities,query_graph,restore_file,done"
     policy = "No shell, deletion, secrets or force-push; obey task policy."
@@ -1083,22 +1084,103 @@ def qwen4_generation_budget(messages, requested_tokens=None, context_window=512)
     }
 
 
-def compact_messages(messages, keep_recent=2, tool_result_chars=220):
-    """Keep the system contract and latest tool interaction inside the 512-token profile."""
+def _tool_result_progress_line(item):
+    """Create a small, non-secret summary of one already-executed tool result."""
+    if not isinstance(item, dict):
+        return ""
+    action = str(item.get("action", "unknown"))[:48]
+    result = item.get("result")
+    if isinstance(result, dict) and result.get("error"):
+        detail = "error=" + str(result.get("error"))[:90]
+    elif action == "git_status" and isinstance(result, dict):
+        detail = " ".join(str(result.get(key, ""))[:100] for key in ("repository", "branch", "status")).strip()
+    elif action == "read_file" and isinstance(result, dict):
+        path = str(result.get("path", ""))
+        content = result.get("content")
+        detail = "path=" + path
+        # Public project entry points may retain a short preview; arbitrary files retain
+        # only size/hash metadata so compaction does not amplify sensitive file contents.
+        if isinstance(content, str):
+            detail += f" chars={len(content)} sha256={digest(content)[:12]}"
+            if path == "README.md" or path.startswith(".github/workflows/") and path.endswith((".yml", ".yaml")):
+                detail += " preview=" + " ".join(content[:150].split())
+    elif action == "list_files":
+        files = result.get("files", result) if isinstance(result, dict) else result
+        detail = json.dumps(files[:8] if isinstance(files, list) else files,
+                            ensure_ascii=False, separators=(",", ":"))[:150]
+    elif action == "github_actions_runs" and isinstance(result, dict):
+        runs = result.get("workflow_runs", result.get("runs", []))
+        safe_runs = [{key: run.get(key) for key in ("id", "name", "event", "status", "conclusion", "head_branch", "html_url")}
+                     for run in runs[:3] if isinstance(run, dict)] if isinstance(runs, list) else runs
+        detail = json.dumps(safe_runs, ensure_ascii=False, separators=(",", ":"))[:170]
+    else:
+        if isinstance(result, dict):
+            safe = {key: value for key, value in result.items()
+                    if key.casefold() not in {"content", "body", "token", "secret", "password", "authorization"}}
+            detail = json.dumps(safe, ensure_ascii=False, separators=(",", ":"))[:150]
+        else:
+            detail = json.dumps(result, ensure_ascii=False, separators=(",", ":"))[:150]
+    return f"- {action}: {detail}"[:220]
+
+
+def _decode_tool_results(content):
+    prefixes = ("RESULTADO DE HERRAMIENTA:", "RESULTADO DE HERRAMIENTAS:", "TOOL RESULT:", "TOOL RESULTS:")
+    if not isinstance(content, str) or not content.startswith(prefixes):
+        return []
+    start = min((content.find(char) for char in ("[", "{") if content.find(char) >= 0), default=-1)
+    if start < 0:
+        return []
+    try:
+        value, _end = json.JSONDecoder().raw_decode(content[start:])
+    except (json.JSONDecodeError, TypeError):
+        return []
+    return value if isinstance(value, list) else [value] if isinstance(value, dict) else []
+
+
+def compact_messages(messages, keep_recent=2, tool_result_chars=220, progress_chars=850):
+    """Retain cumulative verified tool progress plus the latest interaction in 512 tokens."""
     if not isinstance(messages, list) or not messages:
         raise ValueError("checkpoint messages must be a non-empty list")
-    system=next((m for m in messages if isinstance(m, dict) and m.get("role") == "system"), None)
-    tail=[m for m in messages if isinstance(m, dict) and m is not system][-keep_recent:]
-    compact=[]
-    prefixes=("RESULTADO DE HERRAMIENTA:", "RESULTADO DE HERRAMIENTAS:", "TOOL RESULT:", "TOOL RESULTS:")
+    system = next((m for m in messages if isinstance(m, dict) and m.get("role") == "system"), None)
+    prefixes = ("RESULTADO DE HERRAMIENTA:", "RESULTADO DE HERRAMIENTAS:", "TOOL RESULT:", "TOOL RESULTS:")
+    progress_lines = []
+    for message in messages:
+        if not isinstance(message, dict) or message.get("role") != "user":
+            continue
+        content = message.get("content")
+        if isinstance(content, str) and content.startswith("PROGRESO_VERIFICADO (no repetir acciones completadas):"):
+            progress_lines.extend(line.strip() for line in content.splitlines()[1:] if line.strip().startswith("- "))
+        elif isinstance(content, str) and content.startswith(prefixes):
+            progress_lines.extend(line for item in _decode_tool_results(content)
+                                  if (line := _tool_result_progress_line(item)))
+    # Deduplicate identical results while retaining order; preserve the newest bounded set.
+    unique = []
+    seen = set()
+    for line in progress_lines:
+        if line not in seen:
+            seen.add(line)
+            unique.append(line)
+    summary = ""
+    if unique:
+        selected = unique[-8:]
+        while selected and len("\n".join(selected)) > progress_chars:
+            selected.pop(0)
+        summary = "PROGRESO_VERIFICADO (no repetir acciones completadas):\n" + "\n".join(selected)
+    tail = [m for m in messages if isinstance(m, dict) and m is not system
+            and not (m.get("role") == "user" and isinstance(m.get("content"), str)
+                     and m["content"].startswith("PROGRESO_VERIFICADO (no repetir acciones completadas):"))][-keep_recent:]
+    compact = []
     for message in tail:
-        item=dict(message)
-        content=item.get("content")
+        item = dict(message)
+        content = item.get("content")
         if (item.get("role") == "user" and isinstance(content, str)
                 and content.startswith(prefixes) and len(content) > tool_result_chars):
             item["content"] = content[:tool_result_chars] + f"\n[cut:{len(content)-tool_result_chars}:sha256={digest(content)[:12]}]"
         compact.append(item)
-    return ([dict(system)] if system else []) + compact
+    result = [dict(system)] if system else []
+    if summary:
+        result.append({"role": "user", "content": summary})
+    return result + compact
 
 
 def post_qwen_with_receipt(req, task, context_sha256, request_sha256):
@@ -1175,6 +1257,22 @@ def post_qwen_with_receipt(req, task, context_sha256, request_sha256):
     return result["http_status"],data
 
 
+def recovered_tool_history_summary(task):
+    """Summarize successful actions from legacy checkpoints that lost tool-result messages."""
+    history = task.get("tool_call_history", [])
+    counts = {}
+    for entry in history if isinstance(history, list) else []:
+        if isinstance(entry, dict) and entry.get("status") == "succeeded":
+            name = str(entry.get("tool", "unknown"))
+            counts[name] = counts.get(name, 0) + 1
+    if not counts:
+        return ""
+    summary = ", ".join(f"{name} x{count}" for name, count in sorted(counts.items()))
+    return ("PROGRESO_VERIFICADO (no repetir acciones completadas):\n"
+            f"- Historial recuperado: operaciones exitosas previas {summary}. "
+            "El checkpoint antiguo no conserva sus resultados; no inventes su contenido y continúa solo con criterios pendientes.")
+
+
 def _worker_locked(task_id):
     global task_context
     task = load_task(task_id)
@@ -1189,6 +1287,14 @@ def _worker_locked(task_id):
     saved = load_checkpoint(task)
     if saved:
         messages = refresh_system_contract(saved["messages"], system)
+        has_progress = any(isinstance(message, dict) and message.get("role") == "user"
+                           and isinstance(message.get("content"), str)
+                           and message["content"].startswith("PROGRESO_VERIFICADO (no repetir acciones completadas):")
+                           for message in messages)
+        if not has_progress:
+            recovered_summary = recovered_tool_history_summary(task)
+            if recovered_summary:
+                messages.insert(1, {"role": "user", "content": recovered_summary})
         event("CHECKPOINT_SYSTEM_CONTRACT_REFRESHED", {"task_id":task_id,"round":int(saved.get("round",0)),"system_sha256":digest(system)})
     else:
         messages = [{"role":"system","content":system}]

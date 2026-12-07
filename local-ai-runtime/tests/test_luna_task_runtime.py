@@ -394,6 +394,67 @@ class TaskRuntimeTests(unittest.TestCase):
         raw=json.dumps({"tool":"list_files","params":{"path":".github/workflows","limit":20}})
         self.assertEqual(rt.parse_actions(raw),[{"action":"list_files","path":".github/workflows","limit":20}])
 
+    def test_legacy_checkpoint_recovery_summarizes_successful_tool_history(self):
+        summary = rt.recovered_tool_history_summary({"tool_call_history": [
+            {"tool": "read_file", "status": "succeeded"},
+            {"tool": "read_file", "status": "succeeded"},
+            {"tool": "git_status", "status": "succeeded"},
+            {"tool": "github_actions_runs", "status": "failed"},
+        ]})
+        self.assertIn("read_file x2", summary)
+        self.assertIn("git_status x1", summary)
+        self.assertNotIn("github_actions_runs", summary)
+        self.assertIn("no inventes su contenido", summary)
+
+    def test_compact_messages_preserves_cumulative_verified_tool_progress(self):
+        import json
+        messages = [
+            {"role": "system", "content": "READ-ONLY task contract"},
+            {"role": "assistant", "content": '{"action":"git_status","args":{}}'},
+            {"role": "user", "content": "RESULTADO DE HERRAMIENTAS: " + json.dumps([
+                {"action": "git_status", "result": {"repository": "Plomillo/luna-linux-bridge",
+                 "branch": "feature/probe", "status": "clean"}},
+                {"action": "read_file", "result": {"path": "README.md", "content": "# Luna\nVerified README content"}},
+            ]) + "\\nContinúa."},
+        ]
+        first = rt.compact_messages(messages)
+        summary1 = next(m["content"] for m in first if m.get("role") == "user" and
+                        m.get("content", "").startswith("PROGRESO_VERIFICADO"))
+        self.assertIn("git_status", summary1)
+        self.assertIn("feature/probe", summary1)
+        self.assertIn("Verified README content", summary1)
+        second = rt.compact_messages(first + [
+            {"role": "assistant", "content": '{"action":"list_files","path":".github/workflows"}'},
+            {"role": "user", "content": "RESULTADO DE HERRAMIENTAS: " + json.dumps([
+                {"action": "list_files", "result": ["ci.yml", "release.yml"]}
+            ])},
+        ])
+        summary2 = next(m["content"] for m in second if m.get("role") == "user" and
+                        m.get("content", "").startswith("PROGRESO_VERIFICADO"))
+        self.assertIn("git_status", summary2)
+        self.assertIn("feature/probe", summary2)
+        self.assertIn("read_file", summary2)
+        self.assertIn("list_files", summary2)
+        self.assertIn("ci.yml", summary2)
+        tokens, budget = rt.qwen4_generation_budget(second, requested_tokens=64, context_window=512)
+        self.assertGreaterEqual(tokens, 32)
+        self.assertLessEqual(budget["estimated_prompt_tokens"] + tokens + 16, 512)
+
+    def test_compact_messages_does_not_copy_arbitrary_file_contents_into_progress(self):
+        import json
+        messages = [
+            {"role": "system", "content": "READ-ONLY task contract"},
+            {"role": "assistant", "content": '{"action":"read_file","path":"private.txt"}'},
+            {"role": "user", "content": "RESULTADO DE HERRAMIENTAS: " + json.dumps([
+                {"action": "read_file", "result": {"path": "private.txt", "content": "DO_NOT_LEAK_THIS_CONTENT"}}
+            ])},
+        ]
+        compacted = rt.compact_messages(messages)
+        summary = next(m["content"] for m in compacted if m.get("role") == "user" and
+                       m.get("content", "").startswith("PROGRESO_VERIFICADO"))
+        self.assertIn("private.txt", summary)
+        self.assertNotIn("DO_NOT_LEAK_THIS_CONTENT", summary)
+
     def test_compact_messages_truncates_plural_tool_results(self):
         raw="RESULTADO DE HERRAMIENTAS: "+json.dumps({"status":"x"*1000})
         messages=[
@@ -416,6 +477,7 @@ class TaskRuntimeTests(unittest.TestCase):
         self.assertIn(objective, system)
         self.assertIn("github_actions_runs", system)
         self.assertIn("done", system)
+        self.assertIn("PROGRESO_VERIFICADO", system)
 
     def test_read_only_system_contract_fits_checkpoint_recovery_context(self):
         task={"objective":"SOLO LECTURA. Audita el repositorio y no modifiques archivos. "+("Contexto adicional. "*12)}

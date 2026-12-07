@@ -1,0 +1,29 @@
+[Unit]
+Description=Luna Qwen3-Omni 30B A3B conversational and multimodal model
+After=luna-models.slice
+Requires=luna-models.slice
+
+[Service]
+Type=exec
+Slice=luna-models.slice
+CPUWeight=100
+IOWeight=100
+Nice=0
+OOMScoreAdjust=900
+MemoryHigh=2G
+MemoryMax=2G
+MemorySwapMax=0
+EnvironmentFile=/home/diegoignacionorambuenamiranda/.config/luna/voice.env
+Environment=LUNA_OMNI_TTS_BACKEND=piper
+WorkingDirectory=/home/diegoignacionorambuenamiranda/.local/share/louksna/reasoning
+ExecStart=/home/diegoignacionorambuenamiranda/.local/share/louksna/reasoning/runtime/llama.cpp-8b8de44-cpu/bin/llama-server --model "/home/diegoignacionorambuenamiranda/Descargas/Luna :)/Qwen3-Omni-30B-A3B-Instruct-Q4_K_M.gguf" --mmproj "/home/diegoignacionorambuenamiranda/Descargas/Luna :)/mmproj-Qwen3-Omni-30B-A3B-Instruct-Q8_0.gguf" --no-mmproj-offload --host 127.0.0.1 --port 9932 --ctx-size 2048 --image-min-tokens 1024 --batch-size 2 --ubatch-size 1 --threads 2 --threads-batch 1 --threads-http 1 --flash-attn on --cache-type-k q4_0 --cache-type-v q4_0 --parallel 1 --no-warmup --no-repack --load-mode mmap --lazy-mode on --fit off --cache-ram 16 --no-webui --metrics --reasoning off --reasoning-budget 0
+ExecStartPost=/home/diegoignacionorambuenamiranda/.local/share/louksna/reasoning/luna-model-wait-health.sh http://127.0.0.1:9932/health 300
+TimeoutStartSec=5min
+TimeoutStopSec=20s
+KillSignal=SIGTERM
+KillMode=control-group
+Restart=no
+OOMPolicy=stop
+UMask=0077
+StandardOutput=journal
+StandardError=journal

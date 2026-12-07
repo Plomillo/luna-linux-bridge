@@ -6,7 +6,7 @@ from pathlib import Path
 import luna_task_runtime as rt
 from luna_platform import ModelLifecycle
 from luna_supervisor_guard import task_lease, recover_stale_tasks, probe_model
-from omni_qwen4_core import CoreError, _acquire_model_operation_lock, _release_model_operation_lock
+from qwen3_omni_qwen4_core import CoreError, _acquire_model_operation_lock, _release_model_operation_lock
 STOP=False
 AUTO_RETRY_LIMIT=2
 AUTO_RETRY_BASE_SECONDS=5
@@ -46,14 +46,14 @@ def inference_busy():
 
 
 def competing_model_active():
-    """Do not load Qwen4 unless the Omni service state can be observed safely."""
+    """Do not load Qwen4 unless the Qwen3-Omni model service state can be observed safely."""
     # This runtime currently has an authoritative Omni-unit probe only on the
     # Debian/systemd-user backend. Unknown backends must block dispatch rather
     # than silently treating an unobservable Omni process as absent.
     if lifecycle.mode != 'systemd-user':
         return True
     try:
-        p=subprocess.run(['systemctl','--user','is-active','--quiet','luna-model-omni.service'],
+        p=subprocess.run(['systemctl','--user','is-active','--quiet','luna-model-qwen3-omni.service'],
                          stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=5)
         return p.returncode == 0
     except (OSError, subprocess.SubprocessError):

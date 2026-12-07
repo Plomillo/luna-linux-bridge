@@ -5,7 +5,7 @@ from contextlib import nullcontext
 from unittest.mock import patch
 
 import luna_supervisor as supervisor
-from omni_qwen4_core import CoreError
+from qwen3_omni_qwen4_core import CoreError
 
 
 class SupervisorIntegrationTests(unittest.TestCase):

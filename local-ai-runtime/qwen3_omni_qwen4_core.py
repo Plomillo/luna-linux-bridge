@@ -1,6 +1,6 @@
 """Persistent, sequential Qwen3-Omni -> Qwen4 handoff under one shared cgroup.
 
-The Core owns durable task state. Omni only prepares a typed task packet; Qwen4
+The Core owns durable task state. The Qwen3-Omni model only prepares a typed task packet; Qwen4
 acknowledges that packet and emits a patch. Original GGUF files are never modified.
 """
 from __future__ import annotations
@@ -25,10 +25,7 @@ from typing import Any
 QWEN3_OMNI_GGUF = "Qwen3-Omni-30B-A3B-Instruct-Q4_K_M.gguf"
 QWEN4_GGUF = "Qwen4-35B-A3B-AD-IQ2-Quality.gguf"
 QWEN3_OMNI_MMPROJ = "mmproj-Qwen3-Omni-30B-A3B-Instruct-Q8_0.gguf"
-# Compatibility aliases only; both resolve to the Qwen3-Omni PC model files.
-OMNI_GGUF = QWEN3_OMNI_GGUF
-MM_PROJ = QWEN3_OMNI_MMPROJ
-MAX_MEMORY = 2 * 1024**3
+MAX_MEMORY = 2 * 1024**3  # Hard ceiling; never a target or reservation.
 LAUNCHER = Path(os.environ.get("LOUKSNA_MODEL_LAUNCHER", "~/.local/bin/luna-model-2g")).expanduser()
 CORE_HOME = Path(os.environ.get("LOUKSNA_CORE_HOME", "~/.local/state/louksna-core")).expanduser()
 DB_PATH = CORE_HOME / "queue.sqlite3"
@@ -123,7 +120,9 @@ class TaskStore:
         if field not in (None, "packet_json", "ack_json", "result_json"):
             raise CoreError("INVALID_STORE_FIELD")
         allowed = {
-            "RECEIVED": {"OMNI_ACTIVE", "FAILED"},
+            "RECEIVED": {"QWEN3_OMNI_ACTIVE", "FAILED"},
+            "QWEN3_OMNI_ACTIVE": {"PACKET_PERSISTED", "FAILED"},
+            # Historical journal state only; no legacy model/agent is launched.
             "OMNI_ACTIVE": {"PACKET_PERSISTED", "FAILED"},
             "PACKET_PERSISTED": {"QWEN4_ACTIVE", "FAILED"},
             "QWEN4_ACTIVE": {"QWEN4_ACTIVE", "QWEN4_ACK_PERSISTED", "PATCH_READY", "FAILED"},
@@ -299,6 +298,8 @@ def _chat_observed(endpoint: str, system: str, user: str, model_filename: str) -
         "sample_count": len(samples),
         "memory_current_peak_bytes": peak,
         "memory_limit_bytes": final["limit_bytes"],
+        "memory_headroom_min_bytes": max(0, final["limit_bytes"] - peak),
+        "memory_utilization_peak": round(peak / final["limit_bytes"], 6),
         "shared_cgroup_path": final["path"],
         "within_2_gib": peak <= MAX_MEMORY,
         "elapsed_seconds": round(time.monotonic() - started, 3),
@@ -393,7 +394,10 @@ def _cgroup_observation(pids: list[int]) -> dict[str, Any]:
         raise CoreError("SHARED_CGROUP_LIMIT_NOT_ENFORCED_AT_2_GIB")
     if value["current_bytes"] > MAX_MEMORY:
         raise CoreError("SHARED_CGROUP_USAGE_EXCEEDS_2_GIB")
-    return {**value, "within_2_gib": True, "model_pids": pids}
+    return {**value, "within_2_gib": True,
+            "headroom_bytes": max(0, value["limit_bytes"] - value["current_bytes"]),
+            "utilization_fraction": round(value["current_bytes"] / value["limit_bytes"], 6),
+            "model_pids": pids}
 
 
 def _verify_model_memory(model_filename: str) -> dict[str, Any]:
@@ -405,7 +409,7 @@ def _verify_model_memory(model_filename: str) -> dict[str, Any]:
 
 
 def _verify_models_unloaded(cgroup_path: str | None = None) -> dict[str, Any]:
-    targets = (OMNI_GGUF, QWEN4_GGUF, MM_PROJ)
+    targets = (QWEN3_OMNI_GGUF, QWEN4_GGUF, QWEN3_OMNI_MMPROJ)
     remaining = [(pid, args) for pid, args in _model_processes()
                  if any(name in " ".join(args) for name in targets)]
     if remaining:
@@ -508,14 +512,14 @@ def _validate_ack(task_id: str, packet: dict[str, Any], ack: dict[str, Any]) -> 
 
 
 def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None = None) -> dict[str, Any]:
-    """Run the single shared-budget Omni -> Core -> Qwen4 sequence."""
+    """Run the single shared-budget Qwen3-Omni -> Core -> Qwen4 sequence."""
     if not request_text.strip():
         raise CoreError("TASK_REQUEST_EMPTY")
     store = store or TaskStore()
     task_id = str(uuid.uuid4())
     store.create(task_id, request_text)
     EVIDENCE.mkdir(parents=True, exist_ok=True)
-    receipt: dict[str, Any] = {"schema": "LOUKSNA_OMNI_QWEN4_HANDOFF/1.0",
+    receipt: dict[str, Any] = {"schema": "LOUKSNA_QWEN3_OMNI_QWEN4_HANDOFF/1.0",
         "task_id": task_id, "models": {"qwen3_omni": QWEN3_OMNI_GGUF, "qwen4": QWEN4_GGUF},
         "shared_memory_limit_bytes": MAX_MEMORY, "events": []}
     lock_fd: int | None = None
@@ -523,56 +527,56 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
     try:
         lock_fd = _acquire_model_operation_lock()
         initial_residue = [(pid, args) for pid, args in _model_processes()
-                           if any(name in " ".join(args) for name in (OMNI_GGUF, QWEN4_GGUF, MM_PROJ))]
+                           if any(name in " ".join(args) for name in (QWEN3_OMNI_GGUF, QWEN4_GGUF, QWEN3_OMNI_MMPROJ))]
         if initial_residue:
             raise CoreError("PREEXISTING_TARGET_MODEL_PROCESSES_REMAIN")
         _run_launcher("stop")
         if any(name in " ".join(args) for _pid, args in _model_processes()
-               for name in (OMNI_GGUF, QWEN4_GGUF, MM_PROJ)):
+               for name in (QWEN3_OMNI_GGUF, QWEN4_GGUF, QWEN3_OMNI_MMPROJ)):
             raise CoreError("TARGET_MODEL_PROCESS_APPEARED_DURING_INITIALIZATION")
         receipt["events"].append({"state": "INITIAL_UNLOADED", "launcher_status": "stop"})
         model_start_attempted = True
-        _run_launcher("start", "omni")
-        omni_endpoint = _wait_endpoint(OMNI_GGUF)
-        omni_memory = _verify_model_memory(OMNI_GGUF)
-        store.transition(task_id, "OMNI_ACTIVE", payload={"endpoint": omni_endpoint, "memory": omni_memory})
-        packet_raw, omni_inference = _chat_observed(omni_endpoint,
+        _run_launcher("start", "qwen3-omni")
+        qwen3_omni_endpoint = _wait_endpoint(QWEN3_OMNI_GGUF)
+        qwen3_omni_memory = _verify_model_memory(QWEN3_OMNI_GGUF)
+        store.transition(task_id, "QWEN3_OMNI_ACTIVE", payload={"endpoint": qwen3_omni_endpoint, "memory": qwen3_omni_memory})
+        packet_raw, qwen3_omni_inference = _chat_observed(qwen3_omni_endpoint,
             "You are Qwen3-Omni (the installed Qwen3-Omni GGUF model, not a separate agent). Convert the user's request into a precise executable programming task packet. "
             "Return JSON only with task_id, objective, instructions, context, requirements, acceptance_criteria, "
             "verification_commands, and constraints. Do not claim work has been executed.",
-            request_text, OMNI_GGUF)
-        packet = _json_object(packet_raw, "OMNI_TASK_PACKET")
+            request_text, QWEN3_OMNI_GGUF)
+        packet = _json_object(packet_raw, "QWEN3_OMNI_TASK_PACKET")
         required = ("objective", "instructions", "context", "requirements", "acceptance_criteria")
         if any(not packet.get(key) for key in required):
-            raise CoreError("OMNI_TASK_PACKET_MISSING_REQUIRED_FIELDS")
+            raise CoreError("QWEN3_OMNI_TASK_PACKET_MISSING_REQUIRED_FIELDS")
         if (not isinstance(packet["instructions"], list) or
                 not isinstance(packet["requirements"], list) or
                 not isinstance(packet["acceptance_criteria"], list) or
                 not isinstance(packet["context"], (str, list, dict))):
-            raise CoreError("OMNI_TASK_PACKET_TYPE_CONTRACT_INVALID")
+            raise CoreError("QWEN3_OMNI_TASK_PACKET_TYPE_CONTRACT_INVALID")
         if not packet["requirements"] or not packet["acceptance_criteria"]:
-            raise CoreError("OMNI_TASK_PACKET_REQUIREMENTS_OR_ACCEPTANCE_EMPTY")
+            raise CoreError("QWEN3_OMNI_TASK_PACKET_REQUIREMENTS_OR_ACCEPTANCE_EMPTY")
         packet["task_id"] = task_id
-        packet["source_model"] = OMNI_GGUF
+        packet["source_model"] = QWEN3_OMNI_GGUF
         packet["packet_sha256"] = _sha(json.dumps(packet, ensure_ascii=False, sort_keys=True).encode())
         _atomic_json(EVIDENCE / f"{task_id}.packet.json", packet)
         store.transition(task_id, "PACKET_PERSISTED", "packet_json", packet)
         receipt["events"].append({"state": "PACKET_PERSISTED", "packet_sha256": packet["packet_sha256"],
-                                  "omni_memory": omni_memory, "omni_inference": omni_inference})
+                                  "qwen3_omni_memory": qwen3_omni_memory, "qwen3_omni_inference": qwen3_omni_inference})
         _run_launcher("stop")
         model_start_attempted = False
-        omni_unload = _verify_models_unloaded(omni_memory["path"])
-        receipt["events"].append({"state": "OMNI_UNLOADED", **omni_unload})
+        qwen3_omni_unload = _verify_models_unloaded(qwen3_omni_memory["path"])
+        receipt["events"].append({"state": "QWEN3_OMNI_UNLOADED", **qwen3_omni_unload})
         model_start_attempted = True
         _run_launcher("start", "qwen4")
-        if any(OMNI_GGUF in " ".join(args) or MM_PROJ in " ".join(args)
+        if any(QWEN3_OMNI_GGUF in " ".join(args) or QWEN3_OMNI_MMPROJ in " ".join(args)
                for _pid, args in _model_processes()):
-            raise CoreError("OMNI_PROCESS_STILL_ACTIVE_WHEN_QWEN4_STARTS")
+            raise CoreError("QWEN3_OMNI_PROCESS_STILL_ACTIVE_WHEN_QWEN4_STARTS")
         qwen_endpoint = _wait_endpoint(QWEN4_GGUF)
         qwen_memory = _verify_model_memory(QWEN4_GGUF)
-        if (omni_memory["path"] != qwen_memory["path"] or
-                omni_memory["limit_bytes"] != qwen_memory["limit_bytes"]):
-            raise CoreError("OMNI_AND_QWEN4_NOT_IN_THE_SAME_SHARED_CGROUP")
+        if (qwen3_omni_memory["path"] != qwen_memory["path"] or
+                qwen3_omni_memory["limit_bytes"] != qwen_memory["limit_bytes"]):
+            raise CoreError("QWEN3_OMNI_AND_QWEN4_NOT_IN_THE_SAME_SHARED_CGROUP")
         store.transition(task_id, "QWEN4_ACTIVE", payload={"endpoint": qwen_endpoint, "memory": qwen_memory})
         ack_raw, qwen4_ack_inference = _chat_observed(qwen_endpoint,
             "You are Qwen4, the persistent execution model. Read the task packet and confirm receipt. "
@@ -610,7 +614,7 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
         store.transition(task_id, "COMPLETED", payload={"models_unloaded": True, "unload": unload})
         receipt.update({"status": "PASS", "certification": "NOT_GRANTED",
                         "models_unloaded": True, "unload": unload,
-                        "omni_inference": omni_inference,
+                        "qwen3_omni_inference": qwen3_omni_inference,
                         "qwen4_ack_inference": qwen4_ack_inference,
                         "qwen4_execution_inference": qwen4_execution_inference,
                         "task_state": store.get(task_id)["state"]})
@@ -636,21 +640,21 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
 
 
 def resume_task(task_id: str, workspace: Path, store: TaskStore | None = None) -> dict[str, Any]:
-    """Resume from a durable Omni packet/ack/patch checkpoint without rerunning Omni."""
+    """Resume from a durable Qwen3-Omni packet/ack/patch checkpoint without rerunning Qwen3-Omni."""
     store = store or TaskStore()
     task = store.get(task_id)
     if task["state"] == "COMPLETED":
         return {"status": "ALREADY_COMPLETED", "task": task, "certification": "NOT_GRANTED"}
     packet = task.get("packet")
     if not packet:
-        raise CoreError("RECOVERY_CHECKPOINT_HAS_NO_OMNI_PACKET")
-    omni_event = next((event for event in task["events"]
-                       if event["state"] == "OMNI_ACTIVE" and event["payload"].get("memory")), None)
-    if not omni_event:
-        raise CoreError("RECOVERY_CHECKPOINT_HAS_NO_OMNI_CGROUP_EVIDENCE")
-    omni_memory = omni_event["payload"]["memory"]
+        raise CoreError("RECOVERY_CHECKPOINT_HAS_NO_QWEN3_OMNI_PACKET")
+    qwen3_omni_event = next((event for event in task["events"]
+                       if event["state"] in ("QWEN3_OMNI_ACTIVE", "OMNI_ACTIVE") and event["payload"].get("memory")), None)
+    if not qwen3_omni_event:
+        raise CoreError("RECOVERY_CHECKPOINT_HAS_NO_QWEN3_OMNI_CGROUP_EVIDENCE")
+    qwen3_omni_memory = qwen3_omni_event["payload"]["memory"]
     EVIDENCE.mkdir(parents=True, exist_ok=True)
-    receipt: dict[str, Any] = {"schema": "LOUKSNA_OMNI_QWEN4_RECOVERY/1.0",
+    receipt: dict[str, Any] = {"schema": "LOUKSNA_QWEN3_OMNI_QWEN4_RECOVERY/1.0",
         "task_id": task_id, "resumed_from_state": task["state"],
         "models": {"qwen3_omni": QWEN3_OMNI_GGUF, "qwen4": QWEN4_GGUF},
         "shared_memory_limit_bytes": MAX_MEMORY, "events": []}
@@ -660,22 +664,22 @@ def resume_task(task_id: str, workspace: Path, store: TaskStore | None = None) -
         if not workspace.is_absolute() or not workspace.is_dir() or workspace.is_symlink():
             raise CoreError("WORKSPACE_MUST_BE_EXISTING_ABSOLUTE_DIRECTORY")
         active_targets = [(pid, args) for pid, args in _model_processes()
-                          if any(name in " ".join(args) for name in (OMNI_GGUF, QWEN4_GGUF, MM_PROJ))]
+                          if any(name in " ".join(args) for name in (QWEN3_OMNI_GGUF, QWEN4_GGUF, QWEN3_OMNI_MMPROJ))]
         if active_targets:
             raise CoreError("PREEXISTING_TARGET_MODEL_PROCESSES_REMAIN_DURING_RECOVERY")
         _run_launcher("stop")
-        omni_unload = _verify_models_unloaded(omni_memory["path"])
-        receipt["events"].append({"state": "OMNI_UNLOADED_DURING_RECOVERY", **omni_unload})
+        qwen3_omni_unload = _verify_models_unloaded(qwen3_omni_memory["path"])
+        receipt["events"].append({"state": "QWEN3_OMNI_UNLOADED_DURING_RECOVERY", **qwen3_omni_unload})
         model_start_attempted = True
         _run_launcher("start", "qwen4")
-        if any(OMNI_GGUF in " ".join(args) or MM_PROJ in " ".join(args)
+        if any(QWEN3_OMNI_GGUF in " ".join(args) or QWEN3_OMNI_MMPROJ in " ".join(args)
                for _pid, args in _model_processes()):
-            raise CoreError("OMNI_PROCESS_STILL_ACTIVE_WHEN_QWEN4_RESUMES")
+            raise CoreError("QWEN3_OMNI_PROCESS_STILL_ACTIVE_WHEN_QWEN4_RESUMES")
         endpoint = _wait_endpoint(QWEN4_GGUF)
         qwen_memory = _verify_model_memory(QWEN4_GGUF)
-        if (omni_memory["path"] != qwen_memory["path"] or
-                omni_memory["limit_bytes"] != qwen_memory["limit_bytes"]):
-            raise CoreError("RECOVERED_QWEN4_NOT_IN_OMNI_SHARED_CGROUP")
+        if (qwen3_omni_memory["path"] != qwen_memory["path"] or
+                qwen3_omni_memory["limit_bytes"] != qwen_memory["limit_bytes"]):
+            raise CoreError("RECOVERED_QWEN4_NOT_IN_QWEN3_OMNI_SHARED_CGROUP")
         store.transition(task_id, "QWEN4_ACTIVE", payload={"endpoint": endpoint, "memory": qwen_memory})
         ack = task.get("ack")
         qwen4_ack_inference = None

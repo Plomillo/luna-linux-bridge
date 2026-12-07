@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -euo pipefail
+uid="$(id -u)"
+if [[ "$uid" == "0" ]]; then echo "Run as diegoignacionorambuenamiranda, not root." >&2; exit 77; fi
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$uid}"
+export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
+lock="$XDG_RUNTIME_DIR/luna-model-2g.lock"
+qwen_unit="luna-model-qwen4.service"
+qwen3_omni_unit="luna-model-qwen3-omni.service"
+slice_unit="luna-models.slice"
+usage() { echo "Usage: luna-model-2g {start qwen4|start qwen3-omni|stop|status|logs qwen4|logs qwen3-omni}"; }
+active() { systemctl --user is-active --quiet "$1"; }
+shared_cgroup() {
+  local cg
+  cg="$(systemctl --user show --property=ControlGroup --value "$slice_unit")"
+  [[ -n "$cg" && -d "/sys/fs/cgroup$cg" ]] || { echo "Shared model cgroup unavailable." >&2; return 1; }
+  printf '%s' "/sys/fs/cgroup$cg"
+}
+case "${1:-}" in
+  start)
+    model="${2:-}"
+    case "$model" in
+      qwen4) unit="$qwen_unit"; port=9931 ;;
+      qwen3-omni) unit="$qwen3_omni_unit"; port=9932 ;;
+      *) usage >&2; exit 64 ;;
+    esac
+    exec 9>"$lock"
+    if ! flock -n 9; then echo "Another Luna model lifecycle operation is in progress." >&2; exit 75; fi
+    if [[ "$model" == qwen4 ]] && active "$qwen3_omni_unit"; then
+      echo "Refusing Qwen4 start while the Qwen3-Omni model is loaded; unload Qwen3-Omni first." >&2; exit 73
+    fi
+    if [[ "$model" == qwen3-omni ]] && active "$qwen_unit"; then
+      cg="$(shared_cgroup)"
+      current="$(cat "$cg/memory.current")"
+      max="$(cat "$cg/memory.max")"
+      reserve="${LUNA_QWEN3_OMNI_OVERLAP_MIN_HEADROOM_BYTES:-1073741824}"
+      if [[ "$max" == "max" ]]; then available=0; else available=$((max-current)); fi
+      if (( available < reserve )); then
+        echo "INSUFFICIENT_SHARED_MEMORY_HEADROOM: Qwen4 remains active; Qwen3-Omni progress wake denied (headroom=$available bytes, required=$reserve)." >&2
+        exit 75
+      fi
+    fi
+    if active "$unit"; then echo "$unit is already active on http://127.0.0.1:$port"; exit 0; fi
+    systemctl --user start "$unit"
+    echo "$unit is ready at http://127.0.0.1:$port"
+    ;;
+  stop)
+    exec 9>"$lock"
+    if ! flock -n 9; then echo "Another Luna model lifecycle operation is in progress." >&2; exit 75; fi
+    systemctl --user stop "$qwen3_omni_unit" "$qwen_unit" 2>/dev/null || true
+    echo "Qwen3-Omni and Qwen4 model services stopped."
+    ;;
+  status)
+    for spec in "$qwen3_omni_unit:9932" "$qwen_unit:9931"; do
+      unit="${spec%%:*}"; port="${spec##*:}"
+      state="$(systemctl --user is-active "$unit" 2>/dev/null || true)"
+      printf '%s: %s' "$unit" "${state:-unknown}"
+      if [[ "$state" == active ]] && curl -fsS --max-time 2 "http://127.0.0.1:$port/health" >/dev/null; then
+        printf ' (health OK, port %s)\n' "$port"
+      else printf ' (health unavailable, port %s)\n' "$port"; fi
+    done
+    if cg="$(shared_cgroup 2>/dev/null)"; then
+      printf 'Shared memory: current=%s high=%s max=%s swap_max=%s\n' \
+        "$(cat "$cg/memory.current")" "$(cat "$cg/memory.high")" \
+        "$(cat "$cg/memory.max")" "$(cat "$cg/memory.swap.max")"
+    fi
+    ;;
+  logs)
+    case "${2:-}" in
+      qwen4) unit="$qwen_unit" ;;
+      qwen3-omni) unit="$qwen3_omni_unit" ;;
+      *) usage >&2; exit 64 ;;
+    esac
+    journalctl --user -u "$unit" -f
+    ;;
+  *) usage >&2; exit 64 ;;
+esac

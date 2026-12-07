@@ -1,0 +1,37 @@
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+DEPLOY = ROOT / "local-ai-runtime" / "deploy"
+
+
+class Qwen3OmniDeploymentContractTests(unittest.TestCase):
+    def test_launcher_has_one_explicit_qwen3_omni_model_service(self):
+        launcher = (DEPLOY / "bin" / "luna-model-2g").read_text()
+        self.assertIn("start qwen3-omni", launcher)
+        self.assertIn("luna-model-qwen3-omni.service", launcher)
+        self.assertNotIn("omni-progress", launcher)
+        self.assertNotIn("start omni", launcher)
+        self.assertNotIn("luna-model-omni.service", launcher)
+
+    def test_qwen3_omni_service_uses_the_existing_exact_gguf_and_projector(self):
+        unit = (DEPLOY / "systemd" / "user" / "luna-model-qwen3-omni.service").read_text()
+        self.assertIn("Qwen3-Omni-30B-A3B-Instruct-Q4_K_M.gguf", unit)
+        self.assertIn("mmproj-Qwen3-Omni-30B-A3B-Instruct-Q8_0.gguf", unit)
+        self.assertIn("Slice=luna-models.slice", unit)
+        self.assertIn("MemoryMax=2G", unit)
+
+    def test_two_gib_is_hard_ceiling_not_a_reserved_memory_target(self):
+        slice_unit = (DEPLOY / "systemd" / "user" / "luna-models.slice").read_text()
+        qwen4 = (DEPLOY / "systemd" / "user" / "luna-model-qwen4.service.d" /
+                 "90-qwen-memory-ceiling.conf").read_text()
+        omni = (DEPLOY / "systemd" / "user" / "luna-model-qwen3-omni.service").read_text()
+        for content in (slice_unit, qwen4, omni):
+            self.assertIn("MemoryMax=2G", content)
+            self.assertIn("MemoryHigh=2G", content)
+            self.assertIn("MemorySwapMax=0", content)
+        self.assertIn("soft pressure threshold, not a reservation or target", qwen4)
+
+
+if __name__ == "__main__":
+    unittest.main()
