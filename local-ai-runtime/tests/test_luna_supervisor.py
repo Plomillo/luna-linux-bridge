@@ -1,4 +1,6 @@
+import tempfile
 import unittest
+from pathlib import Path
 from contextlib import nullcontext
 from unittest.mock import patch
 
@@ -144,10 +146,10 @@ class SupervisorIntegrationTests(unittest.TestCase):
         recovered = [{"task_id": "stale-1", "state": "FAILED"}]
         with patch.object(supervisor, "probe_model", return_value={"healthy": True, "slots": []}), \
              patch.object(supervisor, "recover_stale_tasks", return_value=recovered), \
-             patch.object(supervisor, "schedule_automatic_retry", return_value=True) as retry:
+             patch.object(supervisor, "schedule_recovered_checkpoint_retries") as retry:
             result = supervisor.recover_interrupted()
         self.assertEqual(result, recovered)
-        retry.assert_called_once_with("stale-1", "Orphaned worker recovered from durable checkpoint")
+        retry.assert_called_once_with()
 
 
 if __name__ == "__main__":
