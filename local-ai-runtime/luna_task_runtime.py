@@ -773,28 +773,21 @@ def action_allowed_for_task(task, action):
 
 
 def build_system_contract(task, root):
-    """Build a compact task contract; read-only tasks see only read tools."""
+    """Small task-specific contract; workspace isolation is enforced by the host."""
     read_only = task_is_read_only(task)
     if read_only:
-        actions = (
-            "read_file,list_files,git_status,git_diff,git_log,"
-            "github_actions_runs,github_actions_view,recall_memory,search_knowledge,query_graph,done"
-        )
-        policy = "READ-ONLY: no writes/commits/pushes/dispatches/shell/deletion/secrets."
-        github_rule = ""
+        actions = "read_file,list_files,git_status,git_diff,git_log,github_actions_runs,github_actions_view,recall_memory,search_knowledge,query_graph,done"
+        policy = "READ-ONLY: no writes, commits, pushes, dispatches, shell, deletion or secrets."
     else:
-        actions = (
-            "read_file,list_files,write_file,run_checks,git_status,git_diff,git_log,"
-            "git_add,git_commit,git_push,github_actions_runs,github_actions_view,"
-            "github_actions_dispatch,github_pr_create,remember,recall_memory,"
-            "ingest_document,search_knowledge,link_entities,query_graph,restore_file,done"
-        )
-        policy = "No shell/delete/secrets/force-push. Respect read-only policy."
-        github_rule = " GitHub writes only on luna/qwen4/* with explicit paths."
+        actions = "read_file,list_files,write_file,run_checks,git_status,git_diff,git_log,git_add,git_commit,git_push,github_actions_runs,github_actions_view,github_actions_dispatch,github_pr_create,remember,recall_memory,ingest_document,search_knowledge,link_entities,query_graph,restore_file,done"
+        policy = "No shell, deletion, secrets or force-push; obey task policy."
+    objective = str(task.get("objective", "")).strip()
+    if len(objective) > 900:
+        objective = objective[:900] + " [objective truncated in model prompt; full objective remains persisted]"
     return (
-        "JSON only: action object or array up to five; args direct/params. "
-        "Actions:" + actions + ". " + policy + " done alone after tool results."
-        + github_rule + " W=" + str(root) + " GOAL=" + str(task.get("objective", ""))
+        "JSON only. One action object or array up to five; arguments direct or params. "
+        "Actions:" + actions + ". " + policy + " done standalone with result. "
+        "Task:" + objective
     )
 
 
@@ -931,7 +924,7 @@ def refresh_system_contract(messages, system):
             "resultado de herramientas", "resultado de herramienta",
             "tool result", "previous tool result",
         )):
-            content = content[:240]
+            content = content[:160]
         else:
             content = ""
         if content:
@@ -963,7 +956,7 @@ def qwen4_generation_budget(messages, requested_tokens=None, context_window=512)
     }
 
 
-def compact_messages(messages, keep_recent=2, tool_result_chars=240):
+def compact_messages(messages, keep_recent=2, tool_result_chars=160):
     """Keep the system contract and latest tool interaction inside the 512-token profile."""
     if not isinstance(messages, list) or not messages:
         raise ValueError("checkpoint messages must be a non-empty list")
@@ -976,7 +969,7 @@ def compact_messages(messages, keep_recent=2, tool_result_chars=240):
         content=item.get("content")
         if (item.get("role") == "user" and isinstance(content, str)
                 and content.startswith(prefixes) and len(content) > tool_result_chars):
-            item["content"] = content[:tool_result_chars] + f"\\n[resultado acotado; caracteres omitidos={len(content)-tool_result_chars}; sha256={digest(content)}; solicita otra ventana si necesitas más detalle]"
+            item["content"] = content[:tool_result_chars] + f"\n[resultado acotado; caracteres omitidos={len(content)-tool_result_chars}; sha256={digest(content)}; solicita otra ventana si necesitas más detalle]"
         compact.append(item)
     return ([dict(system)] if system else []) + compact
 
@@ -1179,3 +1172,5 @@ def main():
         print(f"luna-task: {type(exc).__name__}: {exc}",file=sys.stderr); return 1
 
 if __name__=="__main__": raise SystemExit(main())
+
+[executed on device: LOUKSNA (98c2b7f6-ee30-4f31-9444-06f7ba58f353)]
