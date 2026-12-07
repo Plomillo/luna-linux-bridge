@@ -496,5 +496,39 @@ class TaskRuntimeTests(unittest.TestCase):
         observed = rt.status_with_observation(task["task_id"])
         self.assertIsNone(observed["progress_observation"]["prompt_prefill_percent"])
 
+
+class CheckpointRecoveryContractTests(unittest.TestCase):
+    def test_legacy_tool_alias_and_nested_params_are_normalized(self):
+        parsed = rt.parse_actions({
+            "tool": "list_files",
+            "params": {"path": ".github/workflows", "limit": 7},
+        })
+        self.assertEqual(parsed, [{
+            "action": "list_files",
+            "path": ".github/workflows",
+            "limit": 7,
+        }])
+
+    def test_resumed_checkpoint_gets_current_system_contract_without_losing_tail(self):
+        original = [
+            {"role": "system", "content": "legacy contract"},
+            {"role": "assistant", "content": "{\\"tool\\":\\"read_file\\",\\"params\\":{\\"path\\":\\"README.md\\"}}"},
+            {"role": "user", "content": "Previous tool result: path required. Continue."},
+        ]
+        snapshot = json.loads(json.dumps(original))
+        refreshed = rt.refresh_system_contract(original, "current contract")
+        self.assertEqual(refreshed[0], {"role": "system", "content": "current contract"})
+        self.assertEqual(refreshed[1:], snapshot[1:])
+        self.assertEqual(original, snapshot)
+
+    def test_refresh_adds_system_contract_when_checkpoint_has_none(self):
+        refreshed = rt.refresh_system_contract(
+            [{"role": "user", "content": "Continue from checkpoint."}],
+            "current contract",
+        )
+        self.assertEqual(refreshed[0], {"role": "system", "content": "current contract"})
+        self.assertEqual(refreshed[1], {"role": "user", "content": "Continue from checkpoint."})
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
