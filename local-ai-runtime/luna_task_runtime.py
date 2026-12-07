@@ -772,6 +772,31 @@ def action_allowed_for_task(task, action):
     return not task_is_read_only(task) or action in READ_ONLY_ACTIONS
 
 
+def build_system_contract(task, root):
+    """Build a task-specific compact contract; read-only tasks see only read tools."""
+    if task_is_read_only(task):
+        actions = (
+            "read_file,list_files,git_status,git_diff,git_log,"
+            "github_actions_runs,github_actions_view,recall_memory,"
+            "search_knowledge,query_graph,done"
+        )
+        policy = "READ-ONLY: no writes, staging, commits, pushes, dispatches, shell, deletion or secrets."
+    else:
+        actions = (
+            "read_file,list_files,write_file,run_checks,git_status,git_diff,git_log,"
+            "git_add,git_commit,git_push,github_actions_runs,github_actions_view,"
+            "github_actions_dispatch,github_pr_create,remember,recall_memory,"
+            "ingest_document,search_knowledge,link_entities,query_graph,restore_file,done"
+        )
+        policy = "No shell, deletion, secrets or force-push. Respect task policy."
+    return (
+        "JSON only: one action object or array up to five; args direct or params. "
+        "Actions: " + actions + ". " + policy +
+        " done standalone after tool results. GitHub writes only on luna/qwen4/* with explicit paths. "
+        "W=" + str(root) + " GOAL=" + str(task.get("objective", ""))
+    )
+
+
 def parse_actions(raw):
     """Parse registered actions from JSON arrays, Markdown fences or tool-call envelopes."""
     allowed = {"read_file", "list_files", "write_file", "run_checks", "git_status", "git_diff", "git_log",
@@ -905,7 +930,7 @@ def refresh_system_contract(messages, system):
             "resultado de herramientas", "resultado de herramienta",
             "tool result", "previous tool result",
         )):
-            content = content[:400]
+            content = content[:320]
         else:
             content = ""
         if content:
@@ -937,18 +962,20 @@ def qwen4_generation_budget(messages, requested_tokens=None, context_window=512)
     }
 
 
-def compact_messages(messages, keep_recent=2, tool_result_chars=700):
-    """Keep the system contract and latest tool interaction in the 512-token profile."""
+def compact_messages(messages, keep_recent=2, tool_result_chars=320):
+    """Keep the system contract and latest tool interaction inside the 512-token profile."""
     if not isinstance(messages, list) or not messages:
         raise ValueError("checkpoint messages must be a non-empty list")
     system=next((m for m in messages if isinstance(m, dict) and m.get("role") == "system"), None)
     tail=[m for m in messages if isinstance(m, dict) and m is not system][-keep_recent:]
     compact=[]
+    prefixes=("RESULTADO DE HERRAMIENTA:", "RESULTADO DE HERRAMIENTAS:", "TOOL RESULT:", "TOOL RESULTS:")
     for message in tail:
         item=dict(message)
         content=item.get("content")
-        if item.get("role") == "user" and isinstance(content, str) and content.startswith("RESULTADO DE HERRAMIENTA:") and len(content) > tool_result_chars:
-            item["content"] = content[:tool_result_chars] + f"\n[resultado acotado; caracteres omitidos={len(content)-tool_result_chars}; sha256={digest(content)}; solicita otra ventana si necesitas más detalle]"
+        if (item.get("role") == "user" and isinstance(content, str)
+                and content.startswith(prefixes) and len(content) > tool_result_chars):
+            item["content"] = content[:tool_result_chars] + f"\\n[resultado acotado; caracteres omitidos={len(content)-tool_result_chars}; sha256={digest(content)}; solicita otra ventana si necesitas más detalle]"
         compact.append(item)
     return ([dict(system)] if system else []) + compact
 
@@ -1036,13 +1063,7 @@ def _worker_locked(task_id):
     if task["state"] in ("QUEUED", "AUTHORIZED"):
         task["state"]="DISPATCHING"
         save_task(task); event("TASK_DISPATCHING", {"task_id":task_id, "owner":"QWEN4"})
-    system = (
-        'JSON only: one action object or up to five. Use action names; args may be direct or in params. '
-        'Tools: read_file,list_files,write_file,run_checks,git_status,git_diff,git_log,git_add,git_commit,git_push,'
-        'github_actions_runs,github_actions_view,github_actions_dispatch,github_pr_create,remember,recall_memory,'
-        'ingest_document,search_knowledge,link_entities,query_graph,restore_file,done. '
-        'No shell, deletion, secrets or force-push. Honor read-only limits. done alone after tool results. '
-        'GitHub writes only on luna/qwen4/* with explicit paths. W=' + str(root) + ' GOAL=' + task["objective"])
+    system = build_system_contract(task, root)
 
     saved = load_checkpoint(task)
     if saved:
