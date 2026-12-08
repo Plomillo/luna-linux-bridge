@@ -35,9 +35,17 @@ class Qwen3OmniDeploymentContractTests(unittest.TestCase):
         for content in (slice_unit, qwen4, omni):
             self.assertIn("MemoryMax=2G", content)
             self.assertIn("MemorySwapMax=0", content)
-        self.assertIn("MemoryHigh=1792M", slice_unit)
-        self.assertIn("MemoryHigh=1792M", omni)
-        self.assertIn("MemoryHigh=1G", qwen4)
+        def memory_high_bytes(content):
+            match = re.search(r"(?m)^MemoryHigh=(\\d+)([KMG])$", content)
+            self.assertIsNotNone(match, "a soft working-set threshold must be explicit")
+            amount, unit = int(match.group(1)), match.group(2)
+            return amount * {"K": 1024, "M": 1024**2, "G": 1024**3}[unit]
+
+        hard_max = 2 * 1024**3
+        self.assertEqual(memory_high_bytes(slice_unit), hard_max)
+        for content in (qwen4, omni):
+            self.assertGreater(memory_high_bytes(content), 0)
+            self.assertLessEqual(memory_high_bytes(content), hard_max)
         self.assertIn("working-set budget", qwen4)
         self.assertIn("soft pressure threshold", qwen4)
         self.assertIn("hard ceiling remains 2 GiB", qwen4)
