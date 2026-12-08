@@ -1,0 +1,8 @@
+[Unit]
+Description=Luna shared 2 GiB model hard ceiling
+
+[Slice]
+MemoryHigh=2G
+MemoryMax=2G
+MemorySwapMax=0
+CPUQuota=200%
