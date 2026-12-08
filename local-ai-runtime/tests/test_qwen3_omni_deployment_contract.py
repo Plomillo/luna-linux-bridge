@@ -31,7 +31,7 @@ class Qwen3OmniDeploymentContractTests(unittest.TestCase):
             self.assertIn("MemoryHigh=1792M", content)
             self.assertIn("MemorySwapMax=0", content)
         self.assertIn("hard ceiling remains 2 GiB", qwen4)
-        self.assertIn("not a reservation or a target", qwen4)
+        self.assertIn("not a reservation or usage target", qwen4)
 
 
 if __name__ == "__main__":
