@@ -442,6 +442,17 @@ class TaskRuntimeTests(unittest.TestCase):
         self.assertFalse(any(m.get("content")==generic for m in result))
         self.assertTrue(any(m.get("content")=="previous tool action" for m in result))
 
+    def test_apply_recovery_summary_preserves_compact_evidence_backed_checkpoint(self):
+        compact=("PROGRESO_VERIFICADO:\n"
+                 "- Repo Plomillo/luna-linux-bridge; branch feature/recovery; HEAD 1234567.\n"
+                 "- README.md and workflows verified; only github_actions_runs remains.")
+        expanded=("PROGRESO_VERIFICADO (no repetir acciones completadas):\n"
+                  "- Full detailed recovery summary that is longer and would re-expand the prompt. " * 4)
+        messages=[{"role":"system","content":"READ-ONLY"},{"role":"user","content":compact}]
+        result=rt.apply_recovery_summary(messages,{"recovery_summary":expanded})
+        self.assertTrue(any(m.get("content")==compact for m in result))
+        self.assertFalse(any(m.get("content")==expanded for m in result))
+
     def test_apply_recovery_summary_accepts_legacy_verified_progress_prefix(self):
         summary="PROGRESO_VERIFICADO:\\n- Branch feature/recovery; github_actions_runs already checked."
         messages=[{"role":"system","content":"READ-ONLY"}]

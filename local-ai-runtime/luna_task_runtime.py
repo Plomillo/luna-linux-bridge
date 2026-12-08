@@ -1292,6 +1292,19 @@ def apply_recovery_summary(messages, task):
     prefixes = ("PROGRESO_VERIFICADO (no repetir acciones completadas):", "PROGRESO_VERIFICADO:")
     if not isinstance(summary, str) or not any(summary.startswith(prefix) for prefix in prefixes):
         return messages
+    # A checkpoint may already contain a compact, evidence-backed progress summary.
+    # Do not replace it with the longer task-level recovery_summary: that would
+    # re-expand the prompt and can exhaust the model context after a retry.
+    existing_progress = next((
+        m.get("content", "") for m in messages
+        if isinstance(m, dict) and m.get("role") == "user"
+        and isinstance(m.get("content"), str)
+        and any(m["content"].startswith(prefix) for prefix in prefixes)
+    ), "")
+    if existing_progress and any(marker in existing_progress.casefold() for marker in (
+        "repo ", "branch ", "head", "readme", "workflow", "pendiente", "pending",
+    )):
+        return messages
     system = next((m for m in messages if isinstance(m, dict) and m.get("role") == "system"), None)
     retained = [
         m for m in messages
