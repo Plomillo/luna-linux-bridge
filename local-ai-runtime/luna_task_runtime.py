@@ -650,7 +650,9 @@ def settle_tool_call(task, name, args, status):
 
 
 def is_non_executed_schema_error(error):
-    message = str(error).casefold()
+    message = str(error).strip().casefold()
+    if isinstance(error, ValueError) and message in {"path required", "path and content required", "query required"}:
+        return True
     return any(marker in message for marker in (
         "valueerror: path required",
         "valueerror: path and content required",
@@ -882,6 +884,9 @@ def task_is_read_only(task):
 
 
 def action_allowed_for_task(task, action):
+    recovery_actions = task.get("recovery_allowed_actions")
+    if isinstance(recovery_actions, list):
+        return action in recovery_actions
     return not task_is_read_only(task) or action in READ_ONLY_ACTIONS
 
 
@@ -897,6 +902,17 @@ def build_system_contract(task, root):
     read_only = task_is_read_only(task)
     objective = str(task.get("objective", "")).strip()
     if read_only:
+        recovery_actions = task.get("recovery_allowed_actions")
+        if isinstance(recovery_actions, list):
+            allowed = [name for name in recovery_actions if isinstance(name, str) and name in READ_ONLY_ACTIONS]
+            if not allowed:
+                raise ValueError("recovery action allowlist is empty or invalid")
+            actions = ",".join(dict.fromkeys(allowed))
+            return (
+                "JSON actions only. READ-ONLY RECOVERY. Allowed actions:" + actions + ". "
+                "Verified PROGRESO_VERIFICADO facts are authoritative; do not repeat completed actions. "
+                "Execute only unmet criteria. Call done after they are satisfied. Task:" + objective
+            )
         # Read-only host enforcement is authoritative; keep the model-facing
         # contract compact so checkpoint recovery fits the 512-token window.
         actions = "read_file,list_files,git_status,git_diff,git_log,github_actions_runs,github_actions_view,recall_memory,search_knowledge,query_graph,done"
@@ -1257,6 +1273,26 @@ def post_qwen_with_receipt(req, task, context_sha256, request_sha256):
     return result["http_status"],data
 
 
+def apply_recovery_summary(messages, task):
+    """Replace count-only legacy progress with an explicitly reconstructed, verified recovery summary."""
+    summary = task.get("recovery_summary")
+    prefix = "PROGRESO_VERIFICADO (no repetir acciones completadas):"
+    if not isinstance(summary, str) or not summary.startswith(prefix):
+        return messages
+    system = next((m for m in messages if isinstance(m, dict) and m.get("role") == "system"), None)
+    retained = [
+        m for m in messages
+        if m is not system and not (
+            isinstance(m, dict) and m.get("role") == "user"
+            and isinstance(m.get("content"), str) and m["content"].startswith(prefix)
+        )
+    ]
+    result = [dict(system)] if system else []
+    result.append({"role": "user", "content": summary})
+    result.extend(dict(m) if isinstance(m, dict) else m for m in retained)
+    return result
+
+
 def recovered_tool_history_summary(task):
     """Summarize successful actions from legacy checkpoints that lost tool-result messages."""
     history = task.get("tool_call_history", [])
@@ -1287,6 +1323,7 @@ def _worker_locked(task_id):
     saved = load_checkpoint(task)
     if saved:
         messages = refresh_system_contract(saved["messages"], system)
+        messages = apply_recovery_summary(messages, task)
         has_progress = any(isinstance(message, dict) and message.get("role") == "user"
                            and isinstance(message.get("content"), str)
                            and message["content"].startswith("PROGRESO_VERIFICADO (no repetir acciones completadas):")
@@ -1353,10 +1390,17 @@ def _worker_locked(task_id):
                     return task
                 args={k:v for k,v in action.items() if k != "action"}
                 if not action_allowed_for_task(task,name):
-                    result={"error":"READ_ONLY_TASK_POLICY_DENIED"}
-                    task.setdefault("denied_actions",[]).append({"action":name,"at":time.time()})
-                    save_task(task)
-                    event("TOOL_DENIED", {"task_id":task_id,"tool":name,"policy":"READ_ONLY_TASK"})
+                    recovery_actions = task.get("recovery_allowed_actions")
+                    if isinstance(recovery_actions, list) and name in READ_ONLY_ACTIONS:
+                        result={"error":"RECOVERY_ACTION_NOT_ALLOWED","allowed_actions":recovery_actions}
+                        task.setdefault("recovery_blocked_actions",[]).append({"action":name,"at":time.time()})
+                        save_task(task)
+                        event("RECOVERY_ACTION_BLOCKED", {"task_id":task_id,"tool":name,"allowed_actions":recovery_actions})
+                    else:
+                        result={"error":"READ_ONLY_TASK_POLICY_DENIED"}
+                        task.setdefault("denied_actions",[]).append({"action":name,"at":time.time()})
+                        save_task(task)
+                        event("TOOL_DENIED", {"task_id":task_id,"tool":name,"policy":"READ_ONLY_TASK"})
                     tool_results.append({"action":name,"result":result})
                     continue
                 if name == "read_file":
