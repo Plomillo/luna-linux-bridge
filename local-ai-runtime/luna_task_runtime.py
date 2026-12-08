@@ -1276,15 +1276,16 @@ def post_qwen_with_receipt(req, task, context_sha256, request_sha256):
 def apply_recovery_summary(messages, task):
     """Replace count-only legacy progress with an explicitly reconstructed, verified recovery summary."""
     summary = task.get("recovery_summary")
-    prefix = "PROGRESO_VERIFICADO (no repetir acciones completadas):"
-    if not isinstance(summary, str) or not summary.startswith(prefix):
+    prefixes = ("PROGRESO_VERIFICADO (no repetir acciones completadas):", "PROGRESO_VERIFICADO:")
+    if not isinstance(summary, str) or not any(summary.startswith(prefix) for prefix in prefixes):
         return messages
     system = next((m for m in messages if isinstance(m, dict) and m.get("role") == "system"), None)
     retained = [
         m for m in messages
         if m is not system and not (
             isinstance(m, dict) and m.get("role") == "user"
-            and isinstance(m.get("content"), str) and m["content"].startswith(prefix)
+            and isinstance(m.get("content"), str)
+            and any(m["content"].startswith(prefix) for prefix in prefixes)
         )
     ]
     result = [dict(system)] if system else []
@@ -1326,7 +1327,8 @@ def _worker_locked(task_id):
         messages = apply_recovery_summary(messages, task)
         has_progress = any(isinstance(message, dict) and message.get("role") == "user"
                            and isinstance(message.get("content"), str)
-                           and message["content"].startswith("PROGRESO_VERIFICADO (no repetir acciones completadas):")
+                           and (message["content"].startswith("PROGRESO_VERIFICADO (no repetir acciones completadas):")
+                                or message["content"].startswith("PROGRESO_VERIFICADO:"))
                            for message in messages)
         if not has_progress:
             recovered_summary = recovered_tool_history_summary(task)
