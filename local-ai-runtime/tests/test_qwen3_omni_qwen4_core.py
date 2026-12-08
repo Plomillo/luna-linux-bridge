@@ -2,10 +2,27 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
-from qwen3_omni_qwen4_core import (CoreError, TaskStore, _json_object, execute_handoff, recover,
+from qwen3_omni_qwen4_core import (CoreError, TaskStore, _chat, _json_object, execute_handoff, recover,
                              _acquire_model_operation_lock, _release_model_operation_lock)
+
+
+class BoundedInferenceRequestTests(unittest.TestCase):
+    def test_chat_request_has_explicit_generation_budget(self):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = json.dumps({
+            "choices": [{"message": {"content": "{}"}}]
+        }).encode()
+        with patch("qwen3_omni_qwen4_core.urllib.request.urlopen", return_value=response) as open_url:
+            self.assertEqual(_chat("http://127.0.0.1:9932", "system", "user", max_tokens=73), "{}")
+        request = open_url.call_args.args[0]
+        self.assertEqual(json.loads(request.data)["max_tokens"], 73)
+
+    def test_chat_rejects_unbounded_or_invalid_generation_budgets(self):
+        for value in (0, 513, -1, True, 1.5):
+            with self.subTest(value=value), self.assertRaisesRegex(CoreError, "MAX_TOKENS_OUT_OF_RANGE"):
+                _chat("http://127.0.0.1:9932", "system", "user", max_tokens=value)
 
 
 class CorePersistenceTests(unittest.TestCase):
