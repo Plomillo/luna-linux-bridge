@@ -894,7 +894,20 @@ def completion_blockers(task):
     failures = task.get("unresolved_tool_failures", {})
     if not isinstance(failures, dict):
         return [{"tool": "unknown", "error": "invalid failure registry"}]
-    return list(failures.values())
+    blockers = list(failures.values())
+    required = task.get("recovery_required_actions", [])
+    if not isinstance(required, list):
+        return blockers + [{"tool": "unknown", "error": "invalid recovery required-action registry"}]
+    history = task.get("tool_call_history", [])
+    if not isinstance(history, list):
+        history = []
+    for action in required:
+        if not any(
+            isinstance(entry, dict) and entry.get("tool") == action and entry.get("status") == "succeeded"
+            for entry in history
+        ):
+            blockers.append({"tool": action, "error": "required recovery action has not succeeded"})
+    return blockers
 
 
 def build_system_contract(task, root):
