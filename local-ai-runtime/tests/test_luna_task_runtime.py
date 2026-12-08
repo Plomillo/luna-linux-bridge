@@ -406,6 +406,65 @@ class TaskRuntimeTests(unittest.TestCase):
         self.assertNotIn("github_actions_runs", summary)
         self.assertIn("no inventes su contenido", summary)
 
+    def test_missing_path_valueerror_is_a_non_executed_schema_error(self):
+        self.assertTrue(rt.is_non_executed_schema_error(ValueError("path required")))
+        self.assertTrue(rt.is_non_executed_schema_error(ValueError("query required")))
+        self.assertTrue(rt.is_non_executed_schema_error("ValueError: path required"))
+
+    def test_recovery_allowlist_restricts_read_only_actions_and_contract(self):
+        task={
+            "objective":"SOLO LECTURA. Consulta las ejecuciones pendientes y finaliza.",
+            "recovery_allowed_actions":["github_actions_runs","done"],
+        }
+        self.assertTrue(rt.action_allowed_for_task(task,"github_actions_runs"))
+        self.assertTrue(rt.action_allowed_for_task(task,"done"))
+        self.assertFalse(rt.action_allowed_for_task(task,"read_file"))
+        contract=rt.build_system_contract(task,self.workspace)
+        self.assertIn("Allowed actions:github_actions_runs,done",contract)
+        self.assertNotIn("read_file",contract)
+
+    def test_apply_recovery_summary_replaces_count_only_progress(self):
+        generic="PROGRESO_VERIFICADO (no repetir acciones completadas):\\n- read_file x2; git_status x2"
+        detailed=("PROGRESO_VERIFICADO (no repetir acciones completadas):\\n"
+                  "- Repo Plomillo/luna-linux-bridge; branch feature/recovery; HEAD 1234567\\n"
+                  "- README.md leído: encabezado # luna-linux-bridge\\n"
+                  "- Pendiente: github_actions_runs una vez y done")
+        messages=[
+            {"role":"system","content":"READ-ONLY"},
+            {"role":"user","content":generic},
+            {"role":"assistant","content":"previous tool action"},
+        ]
+        result=rt.apply_recovery_summary(messages,{"recovery_summary":detailed})
+        self.assertTrue(any(m.get("content")==detailed for m in result))
+        self.assertFalse(any(m.get("content")==generic for m in result))
+        self.assertTrue(any(m.get("content")=="previous tool action" for m in result))
+
+    def test_worker_recovery_allowlist_blocks_repeated_read_without_poisoning_done(self):
+        task=rt.submit(str(self.workspace),"SOLO LECTURA. Consulta GitHub y no modifiques archivos.")
+        summary=("PROGRESO_VERIFICADO (no repetir acciones completadas):\\n"
+                 "- git_status, README.md y workflows ya verificados; solo falta github_actions_runs.")
+        task.update(state="RUNNING",recovery_summary=summary,
+                    recovery_allowed_actions=["github_actions_runs","done"])
+        rt.save_task(task)
+        contract=rt.build_system_contract(task,self.workspace)
+        rt.persist_checkpoint(task,[{"role":"system","content":contract},{"role":"user","content":summary}],0)
+        def response(action):
+            return (200,{"choices":[{"finish_reason":"stop","message":{"content":json.dumps(action)}}]})
+        responses=[
+            response({"action":"read_file"}),
+            response({"action":"github_actions_runs","branch":"feature/recovery","limit":20}),
+            response({"action":"done","result":"GitHub Actions verificado; no hay ejecuciones asociadas a la rama."}),
+        ]
+        with patch.object(rt,"post_qwen_with_receipt",side_effect=responses):
+            with patch.object(rt,"invoke_tool",return_value={"runs":[]}) as invoke:
+                completed=rt.worker(task["task_id"])
+        self.assertEqual(completed["state"],"COMPLETED")
+        self.assertEqual(invoke.call_count,1)
+        self.assertEqual(invoke.call_args.args[0],"github_actions_runs")
+        self.assertEqual(completed.get("denied_actions",[]),[])
+        self.assertEqual(completed["recovery_blocked_actions"][0]["action"],"read_file")
+        self.assertEqual(completed.get("unresolved_tool_failures",{}),[] if False else {})
+
     def test_compact_messages_preserves_cumulative_verified_tool_progress(self):
         import json
         messages = [
