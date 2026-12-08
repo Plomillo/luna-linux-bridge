@@ -448,13 +448,21 @@ class TaskRuntimeTests(unittest.TestCase):
         result=rt.apply_recovery_summary(messages,{"recovery_summary":summary})
         self.assertTrue(any(message.get("content")==summary for message in result))
 
+    def test_completion_blockers_requires_successful_recovery_action(self):
+        task={"unresolved_tool_failures":{},"recovery_required_actions":["github_actions_runs"],"tool_call_history":[]}
+        blockers=rt.completion_blockers(task)
+        self.assertEqual([item["tool"] for item in blockers],["github_actions_runs"])
+        task["tool_call_history"]=[{"tool":"github_actions_runs","status":"succeeded"}]
+        self.assertEqual(rt.completion_blockers(task),[])
+
     def test_worker_recovery_allowlist_blocks_repeated_read_without_poisoning_done(self):
         task=rt.submit(str(self.workspace),"SOLO LECTURA. Consulta GitHub y no modifiques archivos.")
         summary=("PROGRESO_VERIFICADO (no repetir acciones completadas):\n"
                  "- git_status, README.md y workflows ya verificados; solo falta github_actions_runs.")
         task.update(state="RUNNING",recovery_summary=summary,
                     recovery_objective="Consulta github_actions_runs una vez para feature/recovery y luego done.",
-                    recovery_allowed_actions=["github_actions_runs","done"])
+                    recovery_allowed_actions=["github_actions_runs","done"],
+                    recovery_required_actions=["github_actions_runs"])
         rt.save_task(task)
         contract=rt.build_system_contract(task,self.workspace)
         rt.persist_checkpoint(task,[{"role":"system","content":contract},{"role":"user","content":summary}],0)
@@ -462,6 +470,7 @@ class TaskRuntimeTests(unittest.TestCase):
             return (200,{"choices":[{"finish_reason":"stop","message":{"content":json.dumps(action)}}]})
         responses=[
             response({"action":"read_file"}),
+            response({"action":"done","result":"No repetiré herramientas; finalizo."}),
             response({"action":"github_actions_runs","branch":"feature/recovery","limit":20}),
             response({"action":"done","result":"GitHub Actions verificado; no hay ejecuciones asociadas a la rama."}),
         ]
@@ -470,6 +479,7 @@ class TaskRuntimeTests(unittest.TestCase):
                 completed=rt.worker(task["task_id"])
         self.assertEqual(completed["state"],"COMPLETED")
         self.assertEqual(invoke.call_count,1)
+        self.assertEqual(len(post.call_args_list),4)
         self.assertEqual(invoke.call_args.args[0],"github_actions_runs")
         self.assertEqual(completed.get("denied_actions",[]),[])
         self.assertEqual(completed["recovery_blocked_actions"][0]["action"],"read_file")
