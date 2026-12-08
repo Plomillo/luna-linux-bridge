@@ -36,7 +36,7 @@ class Qwen3OmniDeploymentContractTests(unittest.TestCase):
             self.assertIn("MemoryMax=2G", content)
             self.assertIn("MemorySwapMax=0", content)
         def memory_high_bytes(content):
-            match = re.search(r"(?m)^MemoryHigh=(\\d+)([KMG])$", content)
+            match = re.search(r"(?m)^MemoryHigh=(\d+)([KMG])$", content)
             self.assertIsNotNone(match, "a soft working-set threshold must be explicit")
             amount, unit = int(match.group(1)), match.group(2)
             return amount * {"K": 1024, "M": 1024**2, "G": 1024**3}[unit]
