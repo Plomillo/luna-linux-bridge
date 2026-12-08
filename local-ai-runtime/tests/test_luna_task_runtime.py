@@ -441,7 +441,7 @@ class TaskRuntimeTests(unittest.TestCase):
 
     def test_worker_recovery_allowlist_blocks_repeated_read_without_poisoning_done(self):
         task=rt.submit(str(self.workspace),"SOLO LECTURA. Consulta GitHub y no modifiques archivos.")
-        summary=("PROGRESO_VERIFICADO (no repetir acciones completadas):\\n"
+        summary=("PROGRESO_VERIFICADO (no repetir acciones completadas):\n"
                  "- git_status, README.md y workflows ya verificados; solo falta github_actions_runs.")
         task.update(state="RUNNING",recovery_summary=summary,
                     recovery_allowed_actions=["github_actions_runs","done"])
