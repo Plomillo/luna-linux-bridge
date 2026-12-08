@@ -442,6 +442,12 @@ class TaskRuntimeTests(unittest.TestCase):
         self.assertFalse(any(m.get("content")==generic for m in result))
         self.assertTrue(any(m.get("content")=="previous tool action" for m in result))
 
+    def test_apply_recovery_summary_accepts_legacy_verified_progress_prefix(self):
+        summary="PROGRESO_VERIFICADO:\\n- Branch feature/recovery; github_actions_runs already checked."
+        messages=[{"role":"system","content":"READ-ONLY"}]
+        result=rt.apply_recovery_summary(messages,{"recovery_summary":summary})
+        self.assertTrue(any(message.get("content")==summary for message in result))
+
     def test_worker_recovery_allowlist_blocks_repeated_read_without_poisoning_done(self):
         task=rt.submit(str(self.workspace),"SOLO LECTURA. Consulta GitHub y no modifiques archivos.")
         summary=("PROGRESO_VERIFICADO (no repetir acciones completadas):\n"
