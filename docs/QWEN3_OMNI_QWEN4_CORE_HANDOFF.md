@@ -64,7 +64,7 @@ and continues Qwen4 execution; patch application is idempotent if the process st
 applying the patch but before recording the final checkpoint:
 
 ```bash
-PYTHONPATH=local-ai-runtime python3 local-ai-runtime/qwen3_omni_qwen4_core.py resume \\
+PYTHONPATH=local-ai-runtime python3 local-ai-runtime/qwen3_omni_qwen4_core.py resume \
   --task-id TASK_UUID --workspace /absolute/path/to/existing/git/worktree
 ```
 
@@ -106,7 +106,6 @@ The system service's last verified execution returned exit status 0, and the
 checkpoint chain advanced from 93 to 95 records without changing the existing
 credential files.
 
-
 ## Canonical model identity and progress observation
 
 Qwen3-Omni is the installed GGUF model identified above. It is not a separately-created
@@ -117,7 +116,11 @@ Qwen3-Omni progress response may be started only when the shared 2-GiB cgroup ha
 configured minimum free headroom; otherwise the request fails closed and the read-only
 Core snapshot remains available.
 
-The 2-GiB value is a hard ceiling, not a memory target or reservation. The systemd
-`MemoryHigh=1792M` is a soft reclaim threshold used to preserve headroom before that ceiling;
-it does not reserve 1.75 GiB or force the model to consume it. The runtime records actual
-peak memory and available headroom; it does not try to fill the allowance.
+The shared `MemoryMax=2G` is the hard ceiling, with swap disabled. It is not a usage
+target, reservation, or minimum working set. The current deployment files set
+`MemoryHigh=1G` per model as a soft reclaim/pressure threshold and `MemoryHigh=2G`
+on the shared slice. These values may be tuned below 1 GiB (including 500 MiB) when
+measured inference remains functional and the resulting latency, memory headroom, and
+OOM counters are acceptable. Actual consumption may be lower; the runtime records
+observed peak memory and never attempts to fill the 2-GiB allowance. The only
+non-negotiable memory limit is the shared 2-GiB hard ceiling.
