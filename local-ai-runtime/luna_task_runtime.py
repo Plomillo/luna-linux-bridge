@@ -921,8 +921,16 @@ def build_system_contract(task, root):
             if not allowed:
                 raise ValueError("recovery action allowlist is empty or invalid")
             actions = ",".join(dict.fromkeys(allowed))
+            signatures = []
+            if "read_file" in allowed:
+                signatures.append("read_file path=filename")
+            if "list_files" in allowed:
+                signatures.append("list_files path=directory")
+            if "github_actions_runs" in allowed:
+                signatures.append("github_actions_runs branch=name")
+            schema_hint = (" Args: " + "; ".join(signatures) + ".") if signatures else ""
             return (
-                "JSON only. READ-ONLY RECOVERY. Allowed actions:" + actions + ". "
+                "JSON only. READ-ONLY RECOVERY. Allowed actions:" + actions + "." + schema_hint + " "
                 "Treat PROGRESO_VERIFICADO as authoritative; never repeat completed actions. "
                 "Do pending criteria only, then done. Task:" + objective
             )
@@ -1295,24 +1303,12 @@ def post_qwen_with_receipt(req, task, context_sha256, request_sha256):
 
 
 def apply_recovery_summary(messages, task):
-    """Replace count-only legacy progress with an explicitly reconstructed, verified recovery summary."""
+    """Replace checkpoint progress with the current recovery record; stale claims are never authoritative."""
     summary = task.get("recovery_summary")
     prefixes = ("PROGRESO_VERIFICADO (no repetir acciones completadas):", "PROGRESO_VERIFICADO:")
     if not isinstance(summary, str) or not any(summary.startswith(prefix) for prefix in prefixes):
         return messages
-    # A checkpoint may already contain a compact, evidence-backed progress summary.
-    # Do not replace it with the longer task-level recovery_summary: that would
-    # re-expand the prompt and can exhaust the model context after a retry.
-    existing_progress = next((
-        m.get("content", "") for m in messages
-        if isinstance(m, dict) and m.get("role") == "user"
-        and isinstance(m.get("content"), str)
-        and any(m["content"].startswith(prefix) for prefix in prefixes)
-    ), "")
-    if existing_progress and any(marker in existing_progress.casefold() for marker in (
-        "repo ", "branch ", "head", "readme", "workflow", "pendiente", "pending",
-    )):
-        return messages
+    summary = summary[:850]
     system = next((m for m in messages if isinstance(m, dict) and m.get("role") == "system"), None)
     retained = [
         m for m in messages
