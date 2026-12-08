@@ -426,6 +426,14 @@ class TaskRuntimeTests(unittest.TestCase):
         self.assertNotIn("SOLO LECTURA. Consulta las ejecuciones pendientes",contract)
         self.assertNotIn("read_file",contract)
 
+    def test_recovery_contract_includes_only_signatures_for_allowed_actions(self):
+        task={"objective":"READ-ONLY. Read README and one workflow.",
+              "recovery_allowed_actions":["read_file","list_files","done"]}
+        contract=rt.build_system_contract(task,self.workspace)
+        self.assertIn("read_file path=filename",contract)
+        self.assertIn("list_files path=directory",contract)
+        self.assertNotIn("github_actions_runs",contract)
+
     def test_refresh_system_contract_preserves_compact_verified_progress(self):
         compact=("PROGRESO_VERIFICADO:\n"
                  "- Repo Plomillo/luna-linux-bridge; branch feature/recovery; HEAD 1234567.\n"
@@ -451,16 +459,16 @@ class TaskRuntimeTests(unittest.TestCase):
         self.assertFalse(any(m.get("content")==generic for m in result))
         self.assertTrue(any(m.get("content")=="previous tool action" for m in result))
 
-    def test_apply_recovery_summary_preserves_compact_evidence_backed_checkpoint(self):
-        compact=("PROGRESO_VERIFICADO:\n"
-                 "- Repo Plomillo/luna-linux-bridge; branch feature/recovery; HEAD 1234567.\n"
-                 "- README.md and workflows verified; only github_actions_runs remains.")
-        expanded=("PROGRESO_VERIFICADO (no repetir acciones completadas):\n"
-                  "- Full detailed recovery summary that is longer and would re-expand the prompt. " * 4)
-        messages=[{"role":"system","content":"READ-ONLY"},{"role":"user","content":compact}]
-        result=rt.apply_recovery_summary(messages,{"recovery_summary":expanded})
-        self.assertTrue(any(m.get("content")==compact for m in result))
-        self.assertFalse(any(m.get("content")==expanded for m in result))
+    def test_apply_recovery_summary_replaces_stale_checkpoint_claims(self):
+        stale=("PROGRESO_VERIFICADO:\\n"
+               "- README.md and workflows verified; only github_actions_runs remains.")
+        verified=("PROGRESO_VERIFICADO:\\n"
+                  "- git_status×2 and github_actions_runs×2 succeeded.\\n"
+                  "- No read_file/list_files success is recorded; README and workflow remain pending.")
+        messages=[{"role":"system","content":"READ-ONLY"},{"role":"user","content":stale}]
+        result=rt.apply_recovery_summary(messages,{"recovery_summary":verified})
+        self.assertTrue(any(m.get("content")==verified for m in result))
+        self.assertFalse(any(m.get("content")==stale for m in result))
 
     def test_apply_recovery_summary_accepts_legacy_verified_progress_prefix(self):
         summary="PROGRESO_VERIFICADO:\\n- Branch feature/recovery; github_actions_runs already checked."
