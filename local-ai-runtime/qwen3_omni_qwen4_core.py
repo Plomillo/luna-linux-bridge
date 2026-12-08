@@ -239,12 +239,15 @@ def _wait_endpoint(model_filename: str) -> str:
     raise CoreError("MODEL_API_NOT_READY_OR_PROCESS_NOT_DISCOVERABLE:" + model_filename)
 
 
-def _chat(endpoint: str, system: str, user: str, json_mode: bool = True) -> str:
+def _chat(endpoint: str, system: str, user: str, json_mode: bool = True, max_tokens: int = 192) -> str:
+    if isinstance(max_tokens, bool) or not isinstance(max_tokens, int) or not 1 <= max_tokens <= 512:
+        raise CoreError("LOCAL_MODEL_MAX_TOKENS_OUT_OF_RANGE")
     body: dict[str, Any] = {
         "model": "local",
         "messages": [{"role": "system", "content": system},
                      {"role": "user", "content": user}],
         "temperature": 0.1,
+        "max_tokens": max_tokens,
     }
     if json_mode:
         body["response_format"] = {"type": "json_object"}
@@ -266,7 +269,8 @@ def _chat(endpoint: str, system: str, user: str, json_mode: bool = True) -> str:
     return content.strip()
 
 
-def _chat_observed(endpoint: str, system: str, user: str, model_filename: str) -> tuple[str, dict[str, Any]]:
+def _chat_observed(endpoint: str, system: str, user: str, model_filename: str,
+                   max_tokens: int = 192) -> tuple[str, dict[str, Any]]:
     """Run one inference while sampling the shared cgroup's aggregate memory use."""
     samples: list[dict[str, Any]] = []
     output: dict[str, str] = {}
@@ -275,7 +279,7 @@ def _chat_observed(endpoint: str, system: str, user: str, model_filename: str) -
 
     def invoke() -> None:
         try:
-            output["content"] = _chat(endpoint, system, user)
+            output["content"] = _chat(endpoint, system, user, max_tokens=max_tokens)
         except BaseException as exc:
             errors.append(exc)
 
@@ -544,7 +548,7 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
             "You are Qwen3-Omni (the installed Qwen3-Omni GGUF model, not a separate agent). Convert the user's request into a precise executable programming task packet. "
             "Return JSON only with task_id, objective, instructions, context, requirements, acceptance_criteria, "
             "verification_commands, and constraints. Do not claim work has been executed.",
-            request_text, QWEN3_OMNI_GGUF)
+            request_text, QWEN3_OMNI_GGUF, max_tokens=192)
         packet = _json_object(packet_raw, "QWEN3_OMNI_TASK_PACKET")
         required = ("objective", "instructions", "context", "requirements", "acceptance_criteria")
         if any(not packet.get(key) for key in required):
@@ -583,7 +587,7 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
             "Return JSON only: {received:boolean, understood:boolean, task_id:string, objective:string, "
             "requirements_count:integer, acceptance_criteria_count:integer, blockers:array}. "
             "Do not claim execution yet.",
-            json.dumps(packet, ensure_ascii=False, sort_keys=True), QWEN4_GGUF)
+            json.dumps(packet, ensure_ascii=False, sort_keys=True), QWEN4_GGUF, max_tokens=96)
         ack = _json_object(ack_raw, "QWEN4_ACK")
         _validate_ack(task_id, packet, ack)
         _atomic_json(EVIDENCE / f"{task_id}.ack.json", ack)
@@ -594,7 +598,7 @@ def execute_handoff(request_text: str, workspace: Path, store: TaskStore | None 
             "Execute the programming task described in this packet. Return JSON only with "
             "status, summary, unified_diff, verification_plan, and risks. Produce a minimal git unified diff. "
             "Do not say completed unless the diff is included.",
-            json.dumps(packet, ensure_ascii=False, sort_keys=True), QWEN4_GGUF)
+            json.dumps(packet, ensure_ascii=False, sort_keys=True), QWEN4_GGUF, max_tokens=192)
         execution = _json_object(execution_raw, "QWEN4_EXECUTION")
         if execution.get("status") not in ("PATCH_READY", "COMPLETED") or not execution.get("unified_diff"):
             raise CoreError("QWEN4_EXECUTION_DID_NOT_PRODUCE_PATCH")
@@ -690,7 +694,7 @@ def resume_task(task_id: str, workspace: Path, store: TaskStore | None = None) -
                 "Return JSON only: {received:boolean, understood:boolean, task_id:string, objective:string, "
                 "requirements_count:integer, acceptance_criteria_count:integer, blockers:array}. "
                 "Do not claim execution yet.",
-                json.dumps(packet, ensure_ascii=False, sort_keys=True), QWEN4_GGUF)
+                json.dumps(packet, ensure_ascii=False, sort_keys=True), QWEN4_GGUF, max_tokens=96)
             ack = _json_object(ack_raw, "QWEN4_ACK")
             _validate_ack(task_id, packet, ack)
             _atomic_json(EVIDENCE / f"{task_id}.ack.json", ack)
@@ -703,7 +707,7 @@ def resume_task(task_id: str, workspace: Path, store: TaskStore | None = None) -
                 "Execute the programming task described in this packet. Return JSON only with "
                 "status, summary, unified_diff, verification_plan, and risks. Produce a minimal git unified diff. "
                 "Do not say completed unless the diff is included.",
-                json.dumps(packet, ensure_ascii=False, sort_keys=True), QWEN4_GGUF)
+                json.dumps(packet, ensure_ascii=False, sort_keys=True), QWEN4_GGUF, max_tokens=192)
             execution = _json_object(execution_raw, "QWEN4_EXECUTION")
             if execution.get("status") not in ("PATCH_READY", "COMPLETED") or not execution.get("unified_diff"):
                 raise CoreError("QWEN4_EXECUTION_DID_NOT_PRODUCE_PATCH")
