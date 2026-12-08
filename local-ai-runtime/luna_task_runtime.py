@@ -932,7 +932,7 @@ def build_system_contract(task, root):
             return (
                 "JSON only. READ-ONLY RECOVERY. Allowed actions:" + actions + "." + schema_hint + " "
                 "Treat PROGRESO_VERIFICADO as authoritative; never repeat completed actions. "
-                "Do pending criteria only, then done. Task:" + objective
+                "Do pending criteria only, then done; done requires a non-empty result field <=240 chars. Task:" + objective
             )
         # Read-only host enforcement is authoritative; keep the model-facing
         # contract compact so checkpoint recovery fits the 512-token window.
@@ -941,7 +941,7 @@ def build_system_contract(task, root):
             "JSON actions only. READ-ONLY: no writes, staging, commits, pushes, dispatches, shell, deletion, or PR creation. "
             "Tools:" + actions + ". read_file requires path=filename; list_files path=directory; github_actions_runs branch=name. "
             "PROGRESO_VERIFICADO is cumulative; do not repeat successful actions; complete unmet criteria. "
-            "Use done only after every requirement is verified. Task:" + objective
+            "Use done only after every requirement is verified; done requires a non-empty result field <=240 chars. Task:" + objective
         )
     actions = "read_file,list_files,write_file,run_checks,git_status,git_diff,git_log,git_add,git_commit,git_push,github_actions_runs,github_actions_view,github_actions_dispatch,github_pr_create,remember,recall_memory,ingest_document,search_knowledge,link_entities,query_graph,restore_file,done"
     policy = "No shell, deletion, secrets or force-push; obey task policy."
