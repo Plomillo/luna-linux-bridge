@@ -900,7 +900,7 @@ def completion_blockers(task):
 def build_system_contract(task, root):
     """Small task-specific contract; workspace isolation is enforced by the host."""
     read_only = task_is_read_only(task)
-    objective = str(task.get("objective", "")).strip()
+    objective = str(task.get("recovery_objective") or task.get("objective", "")).strip()
     if read_only:
         recovery_actions = task.get("recovery_allowed_actions")
         if isinstance(recovery_actions, list):
@@ -909,9 +909,9 @@ def build_system_contract(task, root):
                 raise ValueError("recovery action allowlist is empty or invalid")
             actions = ",".join(dict.fromkeys(allowed))
             return (
-                "JSON actions only. READ-ONLY RECOVERY. Allowed actions:" + actions + ". "
-                "Verified PROGRESO_VERIFICADO facts are authoritative; do not repeat completed actions. "
-                "Execute only unmet criteria. Call done after they are satisfied. Task:" + objective
+                "JSON only. READ-ONLY RECOVERY. Allowed actions:" + actions + ". "
+                "Treat PROGRESO_VERIFICADO as authoritative; never repeat completed actions. "
+                "Do pending criteria only, then done. Task:" + objective
             )
         # Read-only host enforcement is authoritative; keep the model-facing
         # contract compact so checkpoint recovery fits the 512-token window.
