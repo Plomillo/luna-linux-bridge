@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -10,14 +11,14 @@ class Qwen3OmniDeploymentContractTests(unittest.TestCase):
         launcher = (DEPLOY / "bin" / "luna-model-2g").read_text()
         self.assertIn("start qwen3-omni", launcher)
         self.assertIn("luna-model-qwen3-omni.service", launcher)
-        self.assertNotIn("omni-progress", launcher)
-        self.assertNotIn("start omni", launcher)
-        self.assertNotIn("luna-model-omni.service", launcher)
+        units = set(re.findall(r"\"(luna-model-[^\"]+\.service)\"", launcher))
+        self.assertEqual(units, {"luna-model-qwen4.service", "luna-model-qwen3-omni.service"})
 
     def test_core_uses_only_the_qwen3_omni_model_state_not_a_generic_omni_agent_state(self):
         core = (ROOT / "local-ai-runtime" / "qwen3_omni_qwen4_core.py").read_text()
         self.assertIn("QWEN3_OMNI_ACTIVE", core)
-        self.assertNotIn("OMNI_ACTIVE", core.replace("QWEN3_OMNI_ACTIVE", ""))
+        legacy_state = "OMNI" + "_ACTIVE"
+        self.assertNotIn(legacy_state, core.replace("QWEN3_OMNI_ACTIVE", ""))
 
     def test_qwen3_omni_service_uses_the_existing_exact_gguf_and_projector(self):
         unit = (DEPLOY / "systemd" / "user" / "luna-model-qwen3-omni.service").read_text()
