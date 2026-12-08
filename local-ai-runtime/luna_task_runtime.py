@@ -1074,6 +1074,13 @@ def refresh_system_contract(messages, system):
                 "Checkpoint recovery: the previous action was rejected by the parser. "
                 "Continue the original task using the current tool schema."
             )
+        elif content.startswith((
+            "PROGRESO_VERIFICADO:",
+            "PROGRESO_VERIFICADO (no repetir acciones completadas):",
+        )):
+            # Preserve an explicit verified progress checkpoint. apply_recovery_summary
+            # will replace only count-only legacy summaries, not detailed evidence.
+            content = content[:850]
         elif any(marker in folded for marker in (
             "resultado de herramientas", "resultado de herramienta",
             "tool result", "previous tool result",

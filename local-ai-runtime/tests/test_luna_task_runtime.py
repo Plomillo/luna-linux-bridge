@@ -426,6 +426,15 @@ class TaskRuntimeTests(unittest.TestCase):
         self.assertNotIn("SOLO LECTURA. Consulta las ejecuciones pendientes",contract)
         self.assertNotIn("read_file",contract)
 
+    def test_refresh_system_contract_preserves_compact_verified_progress(self):
+        compact=("PROGRESO_VERIFICADO:\n"
+                 "- Repo Plomillo/luna-linux-bridge; branch feature/recovery; HEAD 1234567.\n"
+                 "- README.md and workflows verified; only github_actions_runs remains.")
+        saved=[{"role":"system","content":"OLD CONTRACT"},{"role":"user","content":compact}]
+        refreshed=rt.refresh_system_contract(saved,"NEW CONTRACT")
+        self.assertEqual(refreshed[0]["content"],"NEW CONTRACT")
+        self.assertEqual(refreshed[1]["content"],compact)
+
     def test_apply_recovery_summary_replaces_count_only_progress(self):
         generic="PROGRESO_VERIFICADO (no repetir acciones completadas):\\n- read_file x2; git_status x2"
         detailed=("PROGRESO_VERIFICADO (no repetir acciones completadas):\\n"
