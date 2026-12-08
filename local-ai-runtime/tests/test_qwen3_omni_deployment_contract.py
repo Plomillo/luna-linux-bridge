@@ -14,6 +14,11 @@ class Qwen3OmniDeploymentContractTests(unittest.TestCase):
         self.assertNotIn("start omni", launcher)
         self.assertNotIn("luna-model-omni.service", launcher)
 
+    def test_core_uses_only_the_qwen3_omni_model_state_not_a_generic_omni_agent_state(self):
+        core = (ROOT / "local-ai-runtime" / "qwen3_omni_qwen4_core.py").read_text()
+        self.assertIn("QWEN3_OMNI_ACTIVE", core)
+        self.assertNotIn("OMNI_ACTIVE", core.replace("QWEN3_OMNI_ACTIVE", ""))
+
     def test_qwen3_omni_service_uses_the_existing_exact_gguf_and_projector(self):
         unit = (DEPLOY / "systemd" / "user" / "luna-model-qwen3-omni.service").read_text()
         self.assertIn("Qwen3-Omni-30B-A3B-Instruct-Q4_K_M.gguf", unit)

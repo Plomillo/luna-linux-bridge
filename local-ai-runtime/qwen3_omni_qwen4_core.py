@@ -122,8 +122,6 @@ class TaskStore:
         allowed = {
             "RECEIVED": {"QWEN3_OMNI_ACTIVE", "FAILED"},
             "QWEN3_OMNI_ACTIVE": {"PACKET_PERSISTED", "FAILED"},
-            # Historical journal state only; no legacy model/agent is launched.
-            "OMNI_ACTIVE": {"PACKET_PERSISTED", "FAILED"},
             "PACKET_PERSISTED": {"QWEN4_ACTIVE", "FAILED"},
             "QWEN4_ACTIVE": {"QWEN4_ACTIVE", "QWEN4_ACK_PERSISTED", "PATCH_READY", "FAILED"},
             "QWEN4_ACK_PERSISTED": {"QWEN4_ACTIVE", "PATCH_READY", "FAILED"},
@@ -653,7 +651,7 @@ def resume_task(task_id: str, workspace: Path, store: TaskStore | None = None) -
     if not packet:
         raise CoreError("RECOVERY_CHECKPOINT_HAS_NO_QWEN3_OMNI_PACKET")
     qwen3_omni_event = next((event for event in task["events"]
-                       if event["state"] in ("QWEN3_OMNI_ACTIVE", "OMNI_ACTIVE") and event["payload"].get("memory")), None)
+                       if event["state"] == "QWEN3_OMNI_ACTIVE" and event["payload"].get("memory")), None)
     if not qwen3_omni_event:
         raise CoreError("RECOVERY_CHECKPOINT_HAS_NO_QWEN3_OMNI_CGROUP_EVIDENCE")
     qwen3_omni_memory = qwen3_omni_event["payload"]["memory"]
