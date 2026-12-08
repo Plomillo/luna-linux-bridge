@@ -455,7 +455,7 @@ class TaskRuntimeTests(unittest.TestCase):
             response({"action":"github_actions_runs","branch":"feature/recovery","limit":20}),
             response({"action":"done","result":"GitHub Actions verificado; no hay ejecuciones asociadas a la rama."}),
         ]
-        with patch.object(rt,"post_qwen_with_receipt",side_effect=responses):
+        with patch.object(rt,"post_qwen_with_receipt",side_effect=responses) as post:
             with patch.object(rt,"invoke_tool",return_value={"runs":[]}) as invoke:
                 completed=rt.worker(task["task_id"])
         self.assertEqual(completed["state"],"COMPLETED")
@@ -463,7 +463,12 @@ class TaskRuntimeTests(unittest.TestCase):
         self.assertEqual(invoke.call_args.args[0],"github_actions_runs")
         self.assertEqual(completed.get("denied_actions",[]),[])
         self.assertEqual(completed["recovery_blocked_actions"][0]["action"],"read_file")
-        self.assertEqual(completed.get("unresolved_tool_failures",{}),[] if False else {})
+        self.assertEqual(completed.get("unresolved_tool_failures",{}),{})
+        first_body=json.loads(post.call_args_list[0].args[0].data)
+        first_prompt=json.dumps(first_body["messages"],ensure_ascii=False)
+        self.assertIn(summary,first_prompt)
+        self.assertIn("Allowed actions:github_actions_runs,done",first_prompt)
+        self.assertNotIn("read_file x2",first_prompt)
 
     def test_compact_messages_preserves_cumulative_verified_tool_progress(self):
         import json
