@@ -34,10 +34,13 @@ class Qwen3OmniDeploymentContractTests(unittest.TestCase):
         omni = (DEPLOY / "systemd" / "user" / "luna-model-qwen3-omni.service").read_text()
         for content in (slice_unit, qwen4, omni):
             self.assertIn("MemoryMax=2G", content)
-            self.assertIn("MemoryHigh=1792M", content)
             self.assertIn("MemorySwapMax=0", content)
+        self.assertIn("MemoryHigh=1792M", slice_unit)
+        self.assertIn("MemoryHigh=1792M", omni)
+        self.assertIn("MemoryHigh=1G", qwen4)
+        self.assertIn("working-set budget", qwen4)
+        self.assertIn("soft pressure threshold", qwen4)
         self.assertIn("hard ceiling remains 2 GiB", qwen4)
-        self.assertIn("not a reservation or usage target", qwen4)
 
 
 if __name__ == "__main__":
