@@ -5,7 +5,80 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from qwen3_omni_qwen4_core import (CoreError, TaskStore, _chat, _json_object, execute_handoff, recover,
-                             _acquire_model_operation_lock, _release_model_operation_lock)
+                             _acquire_model_operation_lock, _release_model_operation_lock,
+                             _cgroup_observation, _verify_models_unloaded)
+
+
+class CgroupAccountingTests(unittest.TestCase):
+    def _write_model_service(self, proc_root: Path, cgroup_root: Path, pid: int, unit: str,
+                             current: int = 700 * 1024**2) -> Path:
+        rel = (Path("user.slice") / "user-1000.slice" / "user@1000.service" /
+               "luna.slice" / "luna-models.slice")
+        shared = cgroup_root / rel
+        service = shared / unit
+        (proc_root / str(pid)).mkdir(parents=True)
+        service.mkdir(parents=True)
+        (proc_root / str(pid) / "cgroup").write_text(f"0::{(rel / unit).as_posix()}\n")
+        (shared / "memory.max").write_text(str(2 * 1024**3))
+        (shared / "memory.current").write_text(str(current))
+        (service / "memory.max").write_text(str(2 * 1024**3))
+        (service / "memory.current").write_text(str(current))
+        return shared
+
+    def test_distinct_qwen_service_cgroups_resolve_to_one_shared_slice(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); proc = root / "proc"; cgroups = root / "cgroup"
+            q3 = self._write_model_service(proc, cgroups, 101, "luna-model-qwen3-omni.service")
+            q4 = self._write_model_service(proc, cgroups, 202, "luna-model-qwen4.service")
+            a = _cgroup_observation([101], proc, cgroups)
+            b = _cgroup_observation([202], proc, cgroups)
+            self.assertEqual(a["path"], b["path"])
+            self.assertEqual(Path(a["path"]), q3)
+            self.assertEqual(a["path"], str(q4))
+            self.assertEqual(a["limit_bytes"], 2 * 1024**3)
+            self.assertEqual(a["service_cgroups"], [str(q3 / "luna-model-qwen3-omni.service")])
+            self.assertEqual(b["service_cgroups"], [str(q4 / "luna-model-qwen4.service")])
+
+    def test_model_process_outside_shared_slice_fails_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); proc = root / "proc"; cgroups = root / "cgroup"
+            (proc / "303").mkdir(parents=True)
+            (proc / "303" / "cgroup").write_text("0::/user.slice/other.service\n")
+            with self.assertRaisesRegex(CoreError, "MODEL_PROCESS_OUTSIDE_SHARED_LUNA_MODELS_SLICE"):
+                _cgroup_observation([303], proc, cgroups)
+
+    def test_unload_accepts_reclaimable_file_cache_after_model_process_exit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            group = Path(tmp) / "luna-models.slice"; group.mkdir()
+            (group / "memory.current").write_text(str(500 * 1024**2))
+            (group / "memory.stat").write_text(
+                f"anon {16 * 1024**2}\nfile {484 * 1024**2}\nfile_mapped 0\n")
+            with patch("qwen3_omni_qwen4_core._model_processes", return_value=[]):
+                result = _verify_models_unloaded(str(group))
+            self.assertTrue(result["memory_released"])
+            self.assertTrue(result["file_cache_reclaimable"])
+            self.assertEqual(result["anonymous_memory_after_unload_bytes"], 16 * 1024**2)
+            self.assertEqual(result["file_mapped_after_unload_bytes"], 0)
+
+    def test_unload_rejects_residual_anonymous_inference_memory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            group = Path(tmp) / "luna-models.slice"; group.mkdir()
+            (group / "memory.current").write_text(str(128 * 1024**2))
+            (group / "memory.stat").write_text(
+                f"anon {96 * 1024**2}\nfile {32 * 1024**2}\nfile_mapped 0\n")
+            with patch("qwen3_omni_qwen4_core._model_processes", return_value=[]):
+                with self.assertRaisesRegex(CoreError, "MODEL_ANONYMOUS_MEMORY_NOT_RELEASED"):
+                    _verify_models_unloaded(str(group))
+
+    def test_unload_rejects_residual_model_file_mapping(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            group = Path(tmp) / "luna-models.slice"; group.mkdir()
+            (group / "memory.current").write_text(str(128 * 1024**2))
+            (group / "memory.stat").write_text(
+                f"anon {16 * 1024**2}\nfile {112 * 1024**2}\nfile_mapped {96 * 1024**2}\n")
+            with patch("qwen3_omni_qwen4_core._model_processes", return_value=[]):
+                with self.assertRaisesRegex(CoreError, "MODEL_FILE_MAPPING_REMAINS"):
+                    _verify_models_unloaded(str(group))
 
 
 class BoundedInferenceRequestTests(unittest.TestCase):

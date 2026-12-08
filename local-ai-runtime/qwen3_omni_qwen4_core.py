@@ -365,40 +365,55 @@ def _json_object(raw: str, label: str) -> dict[str, Any]:
         raise CoreError(label + "_NOT_OBJECT")
     return value
 
-def _cgroup_observation(pids: list[int]) -> dict[str, Any]:
+def _shared_model_slice(service_group: Path) -> Path:
+    for candidate in (service_group, *service_group.parents):
+        if candidate.name == "luna-models.slice":
+            return candidate
+    raise CoreError("MODEL_PROCESS_OUTSIDE_SHARED_LUNA_MODELS_SLICE")
+
+
+def _cgroup_observation(pids: list[int], proc_root: Path = Path("/proc"),
+                        cgroup_root: Path = Path("/sys/fs/cgroup")) -> dict[str, Any]:
     observations = []
     for pid in pids:
         try:
-            lines = (Path("/proc") / str(pid) / "cgroup").read_text().splitlines()
+            lines = (proc_root / str(pid) / "cgroup").read_text().splitlines()
         except OSError:
             continue
         for line in lines:
             if line.startswith("0::"):
                 rel = line[3:].lstrip("/")
-                group = Path("/sys/fs/cgroup") / rel
+                service_group = cgroup_root / rel
                 try:
-                    limit_raw = (group / "memory.max").read_text().strip()
-                    current_raw = (group / "memory.current").read_text().strip()
+                    shared_group = _shared_model_slice(service_group)
+                    limit_raw = (shared_group / "memory.max").read_text().strip()
+                    current_raw = (shared_group / "memory.current").read_text().strip()
+                    service_limit_raw = (service_group / "memory.max").read_text().strip()
                     limit = None if limit_raw == "max" else int(limit_raw)
+                    service_limit = None if service_limit_raw == "max" else int(service_limit_raw)
                     current = int(current_raw)
-                    observations.append({"path": str(group), "limit_bytes": limit,
+                    observations.append({"path": str(shared_group), "service_path": str(service_group),
+                                         "limit_bytes": limit, "service_limit_bytes": service_limit,
                                          "current_bytes": current})
                 except (OSError, ValueError):
                     continue
     unique = {x["path"]: x for x in observations}
     if not unique:
         raise CoreError("MODEL_CGROUP_MEMORY_TELEMETRY_UNAVAILABLE")
-    # All model processes must resolve to one shared cgroup, not independent limits.
+    # Separate systemd service cgroups are valid only when they share the same capped model slice.
     if len(unique) != 1:
-        raise CoreError("MODELS_NOT_IN_ONE_SHARED_CGROUP")
+        raise CoreError("MODELS_NOT_IN_ONE_SHARED_LUNA_MODELS_SLICE")
     value = next(iter(unique.values()))
     if value["limit_bytes"] is None or value["limit_bytes"] > MAX_MEMORY:
         raise CoreError("SHARED_CGROUP_LIMIT_NOT_ENFORCED_AT_2_GIB")
+    if value["service_limit_bytes"] is None or value["service_limit_bytes"] > MAX_MEMORY:
+        raise CoreError("MODEL_SERVICE_CGROUP_LIMIT_EXCEEDS_2_GIB")
     if value["current_bytes"] > MAX_MEMORY:
         raise CoreError("SHARED_CGROUP_USAGE_EXCEEDS_2_GIB")
     return {**value, "within_2_gib": True,
             "headroom_bytes": max(0, value["limit_bytes"] - value["current_bytes"]),
             "utilization_fraction": round(value["current_bytes"] / value["limit_bytes"], 6),
+            "service_cgroups": sorted({x["service_path"] for x in observations}),
             "model_pids": pids}
 
 
@@ -426,14 +441,30 @@ def _verify_models_unloaded(cgroup_path: str | None = None) -> dict[str, Any]:
                 "residual_memory_threshold_bytes": 64 * 1024**2, "memory_released": True}
     try:
         current = int((group / "memory.current").read_text().strip())
-    except (OSError, ValueError) as exc:
+        stats = {}
+        for line in (group / "memory.stat").read_text().splitlines():
+            fields = line.split()
+            if len(fields) == 2:
+                stats[fields[0]] = int(fields[1])
+        anon = stats["anon"]
+        file_cache = stats["file"]
+        file_mapped = stats["file_mapped"]
+    except (OSError, ValueError, KeyError) as exc:
         raise CoreError("FINAL_CGROUP_MEMORY_TELEMETRY_UNAVAILABLE") from exc
-    if current > 64 * 1024**2:
-        raise CoreError("MODEL_MEMORY_NOT_RELEASED_AFTER_STOP:" + str(current))
+    threshold = 64 * 1024**2
+    if anon > threshold:
+        raise CoreError("MODEL_ANONYMOUS_MEMORY_NOT_RELEASED_AFTER_STOP:" + str(anon))
+    if file_mapped > threshold:
+        raise CoreError("MODEL_FILE_MAPPING_REMAINS_AFTER_STOP:" + str(file_mapped))
+    if current > MAX_MEMORY:
+        raise CoreError("SHARED_CGROUP_USAGE_EXCEEDS_2_GIB_AFTER_STOP:" + str(current))
     return {"target_model_processes_remaining": 0, "cgroup_path": cgroup_path,
             "cgroup_removed_after_unload": False, "memory_current_after_unload_bytes": current,
-            "residual_memory_threshold_bytes": 64 * 1024**2,
-            "memory_released": True}
+            "anonymous_memory_after_unload_bytes": anon, "file_cache_after_unload_bytes": file_cache,
+            "file_mapped_after_unload_bytes": file_mapped,
+            "residual_memory_threshold_bytes": threshold,
+            "file_cache_reclaimable": True, "memory_released": True,
+            "memory_release_scope": "anonymous_and_mapped_inference_memory"}
 
 
 def _run_verification(workspace: Path, commands: Any) -> list[dict[str, Any]]:
