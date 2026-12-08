@@ -465,10 +465,11 @@ class TaskRuntimeTests(unittest.TestCase):
         self.assertEqual(completed["recovery_blocked_actions"][0]["action"],"read_file")
         self.assertEqual(completed.get("unresolved_tool_failures",{}),{})
         first_body=json.loads(post.call_args_list[0].args[0].data)
-        first_prompt=json.dumps(first_body["messages"],ensure_ascii=False)
-        self.assertIn(summary,first_prompt)
-        self.assertIn("Allowed actions:github_actions_runs,done",first_prompt)
-        self.assertNotIn("read_file x2",first_prompt)
+        first_messages=first_body["messages"]
+        self.assertTrue(any(message.get("content")==summary for message in first_messages))
+        system_message=first_messages[0]["content"]
+        self.assertIn("Allowed actions:github_actions_runs,done",system_message)
+        self.assertNotIn("read_file",system_message)
 
     def test_compact_messages_preserves_cumulative_verified_tool_progress(self):
         import json
