@@ -217,6 +217,7 @@ class TaskRuntimeTests(unittest.TestCase):
         contract=rt.build_system_contract(task,self.workspace)
         self.assertNotIn(str(self.workspace), contract)
         self.assertIn("READ-ONLY", contract)
+        self.assertIn("done requires a non-empty result field", contract)
         messages=[
             {"role":"system","content":contract},
             {"role":"assistant","content":'{"action":"git_status","args":{"repo":"Plomillo/luna-linux-bridge"}}'},
@@ -425,6 +426,7 @@ class TaskRuntimeTests(unittest.TestCase):
         self.assertIn("Consulta github_actions_runs una vez",contract)
         self.assertNotIn("SOLO LECTURA. Consulta las ejecuciones pendientes",contract)
         self.assertNotIn("read_file",contract)
+        self.assertIn("done requires a non-empty result field",contract)
 
     def test_recovery_contract_includes_only_signatures_for_allowed_actions(self):
         task={"objective":"READ-ONLY. Read README and one workflow.",
