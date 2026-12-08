@@ -414,6 +414,7 @@ class TaskRuntimeTests(unittest.TestCase):
     def test_recovery_allowlist_restricts_read_only_actions_and_contract(self):
         task={
             "objective":"SOLO LECTURA. Consulta las ejecuciones pendientes y finaliza.",
+            "recovery_objective":"Consulta github_actions_runs una vez para feature/recovery y luego done.",
             "recovery_allowed_actions":["github_actions_runs","done"],
         }
         self.assertTrue(rt.action_allowed_for_task(task,"github_actions_runs"))
@@ -421,6 +422,8 @@ class TaskRuntimeTests(unittest.TestCase):
         self.assertFalse(rt.action_allowed_for_task(task,"read_file"))
         contract=rt.build_system_contract(task,self.workspace)
         self.assertIn("Allowed actions:github_actions_runs,done",contract)
+        self.assertIn("Consulta github_actions_runs una vez",contract)
+        self.assertNotIn("SOLO LECTURA. Consulta las ejecuciones pendientes",contract)
         self.assertNotIn("read_file",contract)
 
     def test_apply_recovery_summary_replaces_count_only_progress(self):
@@ -444,6 +447,7 @@ class TaskRuntimeTests(unittest.TestCase):
         summary=("PROGRESO_VERIFICADO (no repetir acciones completadas):\n"
                  "- git_status, README.md y workflows ya verificados; solo falta github_actions_runs.")
         task.update(state="RUNNING",recovery_summary=summary,
+                    recovery_objective="Consulta github_actions_runs una vez para feature/recovery y luego done.",
                     recovery_allowed_actions=["github_actions_runs","done"])
         rt.save_task(task)
         contract=rt.build_system_contract(task,self.workspace)
