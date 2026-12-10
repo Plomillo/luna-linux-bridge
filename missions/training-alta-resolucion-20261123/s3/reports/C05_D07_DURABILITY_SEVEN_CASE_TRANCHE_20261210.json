@@ -1,0 +1,60 @@
+{
+  "record_type": "C05_D07_DURABILITY_SEVEN_CASE_TRANCHE",
+  "authored_at": "2026-12-10T23:00:08Z",
+  "parent_commit": "d751c538081e2f3b7e11efff4124b2b098bddfbe",
+  "status": "AWAITING_RESTRICTED_ACTIONS_RUN",
+  "c05_status": "NOT_PASSED",
+  "certification": "NOT_PASSED",
+  "meaning": "PLAN_COVERAGE_NOT_CERTIFICATION",
+  "capability_id": "d07_durability_probe",
+  "oracle_id": "d07_durability_probe_independent",
+  "network_used": false,
+  "sleep_used": false,
+  "lag_metric": "recorded logical delay of 5 seconds for MGL5-INF-0338; the probe does not sleep",
+  "adjudication": "observed-only; the dispatcher does not import the oracle",
+  "cases": [
+    "MGL5-INF-0331",
+    "MGL5-INF-0332",
+    "MGL5-INF-0333",
+    "MGL5-INF-0334",
+    "MGL5-INF-0336",
+    "MGL5-INF-0337",
+    "MGL5-INF-0338"
+  ],
+  "left_on_existing_storage_probe": ["MGL5-INF-0330", "MGL5-INF-0335", "MGL5-INF-0339"],
+  "parent_validation": {
+    "run_id": 48666517845,
+    "head_sha": "d751c538081e2f3b7e11efff4124b2b098bddfbe",
+    "conclusion": "success"
+  },
+  "parent_population_not_cancelled": {
+    "run_id": 48666517924,
+    "head_sha": "d751c538081e2f3b7e11efff4124b2b098bddfbe",
+    "status_when_authored": "pending",
+    "cancelled": false
+  },
+  "prior_failed_validation_preserved": {
+    "run_id": 48665401827,
+    "head_sha": "6feb1d4c0af7542f41bdce9cb47596922ac14324",
+    "conclusion": "failure"
+  },
+  "authored_census_if_landed": {
+    "ready_for_execution": 593,
+    "not_run": 407,
+    "meaning": "PLAN_COVERAGE_NOT_CERTIFICATION"
+  },
+  "does_not_rewrite": [
+    "reports/C05_D06_QUEUE_CONTROLS_RUNNER_REPAIR_20261210.json",
+    "reports/C05_D06_QUEUE_FIVE_CASE_TRANCHE_20261203.json",
+    "reports/C05_D06_IP_DUPLICATE_PLAN_REPAIR_20261203.json",
+    "reports/C05_D06_IP_SIX_CASE_TRANCHE_20261203.json",
+    "reports/C05_D05_EIGHT_CASE_RUFF_REPAIR_20261203.json",
+    "reports/C05_D05_EIGHT_CASE_TRANCHE_20261203.json",
+    "reports/C05_D11_SEVEN_CASE_TRANCHE_20261203.json",
+    "reports/C05_D11_SEVEN_CASE_REPAIR_20261203.json",
+    "reports/C05_D11_SEVEN_CASE_RUFF_REPAIR_20261203.json",
+    "historical D11 validator_version 1.2.1 report",
+    "TEO rematerialization denial",
+    "VALIDATOR_VERSION 1.3.0"
+  ]
+}

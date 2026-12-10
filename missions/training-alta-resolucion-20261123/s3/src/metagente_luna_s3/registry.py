@@ -51,6 +51,8 @@ from metagente_luna_s3 import (
     d07_advanced_oracle,
     d07_database_exec,
     d07_database_oracle,
+    d07_durability_exec,
+    d07_durability_oracle,
     d07_storage_exec,
     d07_storage_oracle,
     d08_security_exec,
@@ -889,6 +891,23 @@ REGISTRY["d06_queue_probe"] = _cap(
 EXECUTORS["d06_queue_probe"] = d06_queue_exec.queue_probe
 ORACLES["d06_queue_probe_independent"] = d06_queue_oracle.queue_probe_oracle
 ORACLES["d06_queue_probe"] = d06_queue_oracle.queue_probe_oracle
+
+_D07_DURABILITY_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-03(3[1-4]|3[6-8])$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d07_durability_probe"] = _cap(
+    "d07_durability_probe", "d07_durability_probe_independent", _D07_DURABILITY_SCHEMA
+)
+EXECUTORS["d07_durability_probe"] = d07_durability_exec.durability_probe
+ORACLES["d07_durability_probe_independent"] = d07_durability_oracle.durability_probe_oracle
+ORACLES["d07_durability_probe"] = d07_durability_oracle.durability_probe_oracle
 
 _D10_GIT_SCHEMA = {
     "type": "object",

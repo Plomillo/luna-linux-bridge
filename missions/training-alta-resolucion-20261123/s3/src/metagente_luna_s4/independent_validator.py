@@ -397,6 +397,45 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             return observed.get("rejected") is False and observed.get("confirmed_effects") == 1 and observed.get("clients_observed") == 1
         return False
 
+    if expect.startswith("d07-durable-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False or observed.get("sleep_used") is not False:
+            return False
+        if number == "0331" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "ambiguous_state" and observed.get("ambiguous") is True and observed.get("final_rows") == []
+        if number == "0331" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("reverted") is True and observed.get("resumed") is False and observed.get("final_rows") == [] and observed.get("ambiguous") is False
+        if number == "0332" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "missing_schema" and observed.get("inventory_equal") is False
+        if number == "0332" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("inventory_equal") is True and observed.get("row_count") == 0
+        if number == "0333" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "checksum_mismatch" and observed.get("integrity_ok") is False and observed.get("version_admitted") is True
+        if number == "0333" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("integrity_ok") is True and observed.get("version_admitted") is True and observed.get("page_count") == 0
+        if number == "0334" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "late_row_included" and observed.get("restored") == []
+        if number == "0334" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("restored") == ["a"] and observed.get("excluded") == ["late"]
+        if number == "0336" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "order_violation" and observed.get("ordered") is False
+        if number == "0336" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("ordered") is True and observed.get("recovery_lsn") == 1 and observed.get("redo_rows") == []
+        if number == "0337" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "replica_missing" and observed.get("converged") is False
+        if number == "0337" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("converged") is True and observed.get("replica_lag") == 1 and observed.get("max_lag") == 1
+        if number == "0338" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "false_immediate_consistency" and observed.get("immediate_consistency") is False and observed.get("metric_matches") is False
+        if number == "0338" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("lag_s") == 5 and observed.get("immediate_consistency") is False and observed.get("visible_after_delay") is True and observed.get("metric_matches") is True
+        return False
+
     d08_expectations = {
             "d08-0351-negative",
             "d08-0351-boundary",

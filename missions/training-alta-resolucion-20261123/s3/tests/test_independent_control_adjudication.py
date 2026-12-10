@@ -19,12 +19,13 @@ def test_independent_validator_covers_every_authored_control_expectation():
     dynamic_tcp = {"d06-tcp-0265-negative", "d06-tcp-0265-boundary"}
     dynamic_d06_ip = {item for item in expectations if item.startswith("d06-ip-")}
     dynamic_d06_queue = {item for item in expectations if item.startswith("d06-queue-")}
+    dynamic_d07_durable = {item for item in expectations if item.startswith("d07-durable-")}
     dynamic_d07 = {item for item in expectations if item.startswith(("d07-db-", "d07-adv-", "d07-store-"))}
     dynamic_d08 = {item for item in expectations if item.startswith("d08-")}
     dynamic_d09 = {item for item in expectations if item.startswith("d09-")}
     dynamic_d10 = {item for item in expectations if item.startswith("d10-git-045")}
     dynamic_d11 = {item for item in expectations if item.startswith("d11-")}
-    covered = dynamic_tcp | dynamic_d06_ip | dynamic_d06_queue | dynamic_d07 | dynamic_d08 | dynamic_d09 | dynamic_d10 | dynamic_d11
+    covered = dynamic_tcp | dynamic_d06_ip | dynamic_d06_queue | dynamic_d07_durable | dynamic_d07 | dynamic_d08 | dynamic_d09 | dynamic_d10 | dynamic_d11
     missing = sorted(
         expectation
         for expectation in expectations - covered
