@@ -59,6 +59,8 @@ from metagente_luna_s3 import (
     d07_storage_oracle,
     d08_confine_exec,
     d08_confine_oracle,
+    d08_policy_exec,
+    d08_policy_oracle,
     d08_security_exec,
     d08_security_oracle,
     d09_ml_exec,
@@ -1099,6 +1101,23 @@ REGISTRY["d08_confine_probe"] = _cap(
 EXECUTORS["d08_confine_probe"] = d08_confine_exec.confine_probe
 ORACLES["d08_confine_probe_independent"] = d08_confine_oracle.confine_probe_oracle
 ORACLES["d08_confine_probe"] = d08_confine_oracle.confine_probe_oracle
+
+_D08_POLICY_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-03(79|80|84|85|88|93|96|98)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d08_policy_probe"] = _cap(
+    "d08_policy_probe", "d08_policy_probe_independent", _D08_POLICY_SCHEMA
+)
+EXECUTORS["d08_policy_probe"] = d08_policy_exec.policy_probe
+ORACLES["d08_policy_probe_independent"] = d08_policy_oracle.policy_probe_oracle
+ORACLES["d08_policy_probe"] = d08_policy_oracle.policy_probe_oracle
 
 _D08_SECURITY_SCHEMA = {
     "type": "object",

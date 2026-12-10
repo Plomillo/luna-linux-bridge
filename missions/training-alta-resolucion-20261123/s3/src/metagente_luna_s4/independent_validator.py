@@ -1942,6 +1942,49 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
                 and observed.get("proc_readable") is True
                 and isinstance(observed.get("self_namespace"), str)
                 and observed["self_namespace"].startswith("mnt:["))
+    if expect.startswith("d08-policy-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False or observed.get("sleep_used") is not False:
+            return False
+        if number == "0379" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "invalid_signature" and observed.get("valid") is False and observed.get("identity") == "fixture-signer" and observed.get("key_id") == "fixture-key"
+        if number == "0379" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("valid") is True and observed.get("identity") == "fixture-signer" and observed.get("key_id") == "fixture-key"
+        if number == "0380" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "digest_mismatch" and observed.get("matches") is False and observed.get("valid") is False
+        if number == "0380" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("matches") is True and observed.get("valid") is True and observed.get("digest") == "93b9a5429155bfcee56fd1f993b106cc588f138b27598b0e066d8e1af21bf086"
+        if number == "0384" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "policy_disabled" and observed.get("effect_applied") is False
+        if number == "0384" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("effect_applied") is True
+        if number == "0385" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "bypass_forbidden" and observed.get("connected") is False
+        if number == "0385" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("allowlisted") is True and observed.get("connected") is False
+        if number == "0388" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "quota_bypass_forbidden" and observed.get("bytes_accepted") == 0 and observed.get("memory_expanded") is False
+        if number == "0388" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("stopped") is False and observed.get("bytes_accepted") == 100 and observed.get("ratio") == 10 and observed.get("memory_expanded") is False
+        if number == "0393" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "root_rejected" and observed.get("unprivileged") is False and observed.get("capabilities_gained") == []
+        if number == "0393" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "capability_rejected" and observed.get("capabilities_gained") == [] and observed.get("unprivileged") is True
+        if number == "0396" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "revoke_omitted" and observed.get("revoked") is False and observed.get("incident_recorded") is True and observed.get("secret_exposed") is False
+        if number == "0396" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("revoked") is True and observed.get("scope_documented") is True and observed.get("incident_id") == "INC-0396" and observed.get("secret_exposed") is False
+        if number == "0398" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "hash_mismatch" and observed.get("restored") is False and observed.get("hashes_match") is False and observed.get("incident_preserved") is True
+        if number == "0398" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("restored") is True and observed.get("hashes_match") is True and observed.get("file_count") == 0 and observed.get("incident_preserved") is True
+        return False
+
     if expect.startswith("d08-confine-"):
         parts = expect.split("-")
         if len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
