@@ -34,6 +34,7 @@ from metagente_luna_s4.d05_batch import CASES as TWELFTH
 from metagente_luna_s4.d06_dns_batch import CASES as THIRTEENTH
 from metagente_luna_s4.d06_http_batch import CASES as FIFTEENTH
 from metagente_luna_s4.d06_ip_batch import CASES as D06_IP
+from metagente_luna_s4.d06_queue_batch import CASES as D06_QUEUE
 from metagente_luna_s4.d06_tcp_batch import CASES as SIXTEENTH
 from metagente_luna_s4.d06_tls_batch import CASES as D06_TLS
 from metagente_luna_s4.d07_database_batch import CASES as SEVENTEENTH
@@ -49,7 +50,7 @@ from metagente_luna_s4.d16_eval_batch import CASES as D16_CASES
 from metagente_luna_s4.d16_eval_continuation_batch import CASES as D16_CONTINUATION
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + D11_CASES + FIFTEENTH + D06_IP + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION + D14_CASES + D14_CASES2
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + D11_CASES + FIFTEENTH + D06_IP + D06_QUEUE + SIXTEENTH + SEVENTEENTH + D06_TLS + D08_SECURITY + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION + D14_CASES + D14_CASES2
 
 
 CONTROLS: dict[str, dict] = {}
