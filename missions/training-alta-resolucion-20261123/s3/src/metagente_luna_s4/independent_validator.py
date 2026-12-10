@@ -1942,6 +1942,45 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
                 and observed.get("proc_readable") is True
                 and isinstance(observed.get("self_namespace"), str)
                 and observed["self_namespace"].startswith("mnt:["))
+    if expect.startswith("d08-guard-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False or observed.get("sleep_used") is not False or observed.get("filesystem_used") is not False:
+            return False
+        if number == "0389" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "out_of_bounds" and observed.get("out_of_bounds") is True and observed.get("copied") is False and observed.get("asan_invoked") is False
+        if number == "0389" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("out_of_bounds") is False and observed.get("checked") is True and observed.get("copied") is False and observed.get("asan_invoked") is False
+        if number == "0391" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "symlink_rejected" and observed.get("created") is False and observed.get("substituted") is True and observed.get("toctou_closed") is True
+        if number == "0391" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "name_exists" and observed.get("created") is False and observed.get("substituted") is False and observed.get("toctou_closed") is True
+        if number == "0394" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "profile_mismatch" and observed.get("matches") is False and observed.get("seccomp_invoked") is False
+        if number == "0394" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("matches") is True and observed.get("seccomp_invoked") is False and observed.get("denied") == ["connect"]
+        if number == "0395" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "egress_bypass_forbidden" and observed.get("connected") is False and observed.get("blocked") is True and observed.get("evidence") == "EGR-0395"
+        if number == "0395" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "egress_disabled" and observed.get("allowlisted") is True and observed.get("connected") is False and observed.get("blocked") is True
+        if number == "0397" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "evidence_drop_forbidden" and observed.get("evidence_preserved") is True and observed.get("isolated") is False
+        if number == "0397" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "verify_omitted" and observed.get("verified") is False and observed.get("evidence_preserved") is True and observed.get("isolated") is True and observed.get("updated") is True
+        if number == "0399" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "regression_reproduced" and observed.get("regression") is True and observed.get("still_fixed") is False
+        if number == "0399" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("regression") is False and observed.get("still_fixed") is True and observed.get("open_unfixed") == 1
+        if number == "0400" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "link_missing" and observed.get("missing") == "dependency" and observed.get("complete") is False and observed.get("assumed_jumps") == 0
+        if number == "0400" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "assumed_jump" and observed.get("assumed_jumps") == 1 and observed.get("complete") is False and observed.get("missing") is None
+        return False
+
     if expect.startswith("d08-policy-"):
         parts = expect.split("-")
         if len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):

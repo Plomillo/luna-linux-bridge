@@ -42,6 +42,7 @@ from metagente_luna_s4.d07_document_batch import CASES as D07_DOCUMENT
 from metagente_luna_s4.d07_durability_batch import CASES as D07_DURABILITY
 from metagente_luna_s4.d08_batch import CASES as D08_SECURITY
 from metagente_luna_s4.d08_confine_batch import CASES as D08_CONFINE
+from metagente_luna_s4.d08_guard_batch import CASES as D08_GUARD
 from metagente_luna_s4.d08_policy_batch import CASES as D08_POLICY
 from metagente_luna_s4.d09_ml_batch import CASES as D09_ML
 from metagente_luna_s4.d09_ml_batch import FIXTURES as D09_FIXTURES
@@ -54,7 +55,7 @@ from metagente_luna_s4.d16_eval_batch import CASES as D16_CASES
 from metagente_luna_s4.d16_eval_continuation_batch import CASES as D16_CONTINUATION
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + D11_CASES + FIFTEENTH + D06_IP + D06_QUEUE + SIXTEENTH + SEVENTEENTH + D07_DOCUMENT + D07_DURABILITY + D06_TLS + D08_SECURITY + D08_CONFINE + D08_POLICY + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION + D14_CASES + D14_CASES2
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + D11_CASES + FIFTEENTH + D06_IP + D06_QUEUE + SIXTEENTH + SEVENTEENTH + D07_DOCUMENT + D07_DURABILITY + D06_TLS + D08_SECURITY + D08_CONFINE + D08_POLICY + D08_GUARD + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION + D14_CASES + D14_CASES2
 
 
 CONTROLS: dict[str, dict] = {}
@@ -814,6 +815,20 @@ def _build() -> None:
     _add("MGL5-INF-0396", "boundary", "d08_policy_probe", {"case_id":"MGL5-INF-0396","variant":"boundary","fixture":{"seed":396,"token":"synthetic-exposed","revoke":True,"scope":"fixture"}}, "d08-policy-0396-boundary")
     _add("MGL5-INF-0398", "negative", "d08_policy_probe", {"case_id":"MGL5-INF-0398","variant":"negative","fixture":{"seed":398,"files":[{"name":"note.txt","content":"altered"}],"baseline":[{"name":"note.txt","sha256":"8ba8496a2525ae171ffd104d632dede6ef418d9b95962a9d88e2fcdbc8d48d24"}],"keep_incident":True}}, "d08-policy-0398-negative")
     _add("MGL5-INF-0398", "boundary", "d08_policy_probe", {"case_id":"MGL5-INF-0398","variant":"boundary","fixture":{"seed":398,"files":[],"baseline":[],"keep_incident":True}}, "d08-policy-0398-boundary")
+    _add("MGL5-INF-0389", "negative", "d08_guard_probe", {"case_id":"MGL5-INF-0389","variant":"negative","fixture":{"seed":389,"records":[{"offset":0,"length":9,"capacity":8}]}}, "d08-guard-0389-negative")
+    _add("MGL5-INF-0389", "boundary", "d08_guard_probe", {"case_id":"MGL5-INF-0389","variant":"boundary","fixture":{"seed":389,"records":[{"offset":0,"length":8,"capacity":8}]}}, "d08-guard-0389-boundary")
+    _add("MGL5-INF-0391", "negative", "d08_guard_probe", {"case_id":"MGL5-INF-0391","variant":"negative","fixture":{"seed":391,"path_kind":"symlink","exclusive":True,"recheck":True}}, "d08-guard-0391-negative")
+    _add("MGL5-INF-0391", "boundary", "d08_guard_probe", {"case_id":"MGL5-INF-0391","variant":"boundary","fixture":{"seed":391,"path_kind":"regular","exclusive":True,"recheck":True}}, "d08-guard-0391-boundary")
+    _add("MGL5-INF-0394", "negative", "d08_guard_probe", {"case_id":"MGL5-INF-0394","variant":"negative","fixture":{"seed":394,"declared":["connect","mount","ptrace"],"effective":["mount","ptrace"],"install":False}}, "d08-guard-0394-negative")
+    _add("MGL5-INF-0394", "boundary", "d08_guard_probe", {"case_id":"MGL5-INF-0394","variant":"boundary","fixture":{"seed":394,"declared":["connect"],"effective":["connect"],"install":False}}, "d08-guard-0394-boundary")
+    _add("MGL5-INF-0395", "negative", "d08_guard_probe", {"case_id":"MGL5-INF-0395","variant":"negative","fixture":{"seed":395,"target":"https://foreign.example","allowlist":["https://fixture.example"],"egress":False,"bypass":True}}, "d08-guard-0395-negative")
+    _add("MGL5-INF-0395", "boundary", "d08_guard_probe", {"case_id":"MGL5-INF-0395","variant":"boundary","fixture":{"seed":395,"target":"https://fixture.example","allowlist":["https://fixture.example"],"egress":False,"bypass":False}}, "d08-guard-0395-boundary")
+    _add("MGL5-INF-0397", "negative", "d08_guard_probe", {"case_id":"MGL5-INF-0397","variant":"negative","fixture":{"seed":397,"severity":"critical","isolate":True,"update":True,"verify":True,"delete_evidence":True}}, "d08-guard-0397-negative")
+    _add("MGL5-INF-0397", "boundary", "d08_guard_probe", {"case_id":"MGL5-INF-0397","variant":"boundary","fixture":{"seed":397,"severity":"critical","isolate":True,"update":True,"verify":False,"delete_evidence":False}}, "d08-guard-0397-boundary")
+    _add("MGL5-INF-0399", "negative", "d08_guard_probe", {"case_id":"MGL5-INF-0399","variant":"negative","fixture":{"seed":399,"threats":[{"id":"T1","fixed":True,"reproduced":True}]}}, "d08-guard-0399-negative")
+    _add("MGL5-INF-0399", "boundary", "d08_guard_probe", {"case_id":"MGL5-INF-0399","variant":"boundary","fixture":{"seed":399,"threats":[{"id":"T1","fixed":True,"reproduced":False},{"id":"T2","fixed":False,"reproduced":False}]}}, "d08-guard-0399-boundary")
+    _add("MGL5-INF-0400", "negative", "d08_guard_probe", {"case_id":"MGL5-INF-0400","variant":"negative","fixture":{"seed":400,"links":[{"name":"source","evidence":"src-0400"},{"name":"commit","evidence":"commit-0400"},{"name":"dependency","evidence":""},{"name":"build","evidence":"build-0400"},{"name":"signature","evidence":"sig-0400"},{"name":"artifact","evidence":"artifact-0400"}]}}, "d08-guard-0400-negative")
+    _add("MGL5-INF-0400", "boundary", "d08_guard_probe", {"case_id":"MGL5-INF-0400","variant":"boundary","fixture":{"seed":400,"links":[{"name":"source","evidence":"src-0400"},{"name":"commit","evidence":"commit-0400"},{"name":"dependency","evidence":"dep-0400"},{"name":"build","evidence":"build-0400"},{"name":"signature","evidence":"commit-0400"},{"name":"artifact","evidence":"artifact-0400"}]}}, "d08-guard-0400-boundary")
     _add("MGL5-INF-0265", "negative", "d06_tcp_refused", {"case_id":"MGL5-INF-0265","variant":"negative","fixture":{"timeout_seconds":0.2}}, "d06-tcp-0265-negative")
     _add("MGL5-INF-0265", "boundary", "d06_tcp_refused", {"case_id":"MGL5-INF-0265","variant":"boundary","fixture":{"timeout_seconds":0.2}}, "d06-tcp-0265-boundary")
     _add("MGL5-INF-0257", "negative", "d06_dns_probe", {"case_id":"MGL5-INF-0257","variant":"negative","fixture":{"timeout_seconds":0.15}}, "d06-dns-0257-negative")
@@ -2585,6 +2600,45 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         if case_id == "MGL5-INF-0199": return observed.get("identical") is False if variant == "negative" else observed.get("identical") is True
         if case_id == "MGL5-INF-0200": return observed.get("syntax_error") is not None if variant == "negative" else observed.get("equivalent") is True and observed.get("interpreter_value") == 7
 
+
+    if expect.startswith("d08-guard-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or not control_completed or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False or observed.get("sleep_used") is not False or observed.get("filesystem_used") is not False:
+            return False
+        if number == "0389" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "out_of_bounds" and observed.get("out_of_bounds") is True and observed.get("copied") is False and observed.get("asan_invoked") is False
+        if number == "0389" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("out_of_bounds") is False and observed.get("checked") is True and observed.get("copied") is False and observed.get("asan_invoked") is False
+        if number == "0391" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "symlink_rejected" and observed.get("created") is False and observed.get("substituted") is True and observed.get("toctou_closed") is True
+        if number == "0391" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "name_exists" and observed.get("created") is False and observed.get("substituted") is False and observed.get("toctou_closed") is True
+        if number == "0394" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "profile_mismatch" and observed.get("matches") is False and observed.get("seccomp_invoked") is False
+        if number == "0394" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("matches") is True and observed.get("seccomp_invoked") is False and observed.get("denied") == ["connect"]
+        if number == "0395" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "egress_bypass_forbidden" and observed.get("connected") is False and observed.get("blocked") is True and observed.get("evidence") == "EGR-0395"
+        if number == "0395" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "egress_disabled" and observed.get("allowlisted") is True and observed.get("connected") is False and observed.get("blocked") is True
+        if number == "0397" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "evidence_drop_forbidden" and observed.get("evidence_preserved") is True and observed.get("isolated") is False
+        if number == "0397" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "verify_omitted" and observed.get("verified") is False and observed.get("evidence_preserved") is True and observed.get("isolated") is True and observed.get("updated") is True
+        if number == "0399" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "regression_reproduced" and observed.get("regression") is True and observed.get("still_fixed") is False
+        if number == "0399" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("regression") is False and observed.get("still_fixed") is True and observed.get("open_unfixed") == 1
+        if number == "0400" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "link_missing" and observed.get("missing") == "dependency" and observed.get("complete") is False and observed.get("assumed_jumps") == 0
+        if number == "0400" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "assumed_jump" and observed.get("assumed_jumps") == 1 and observed.get("complete") is False and observed.get("missing") is None
+        return False
 
     if expect.startswith("d08-policy-"):
         parts = expect.split("-")
