@@ -41,6 +41,8 @@ from metagente_luna_s3 import (
     d06_http_oracle,
     d06_ip_exec,
     d06_ip_oracle,
+    d06_queue_exec,
+    d06_queue_oracle,
     d06_tcp_exec,
     d06_tcp_oracle,
     d06_tls_exec,
@@ -870,6 +872,23 @@ REGISTRY["d06_ip_probe"] = _cap(
 EXECUTORS["d06_ip_probe"] = d06_ip_exec.ip_probe
 ORACLES["d06_ip_probe_independent"] = d06_ip_oracle.ip_probe_oracle
 ORACLES["d06_ip_probe"] = d06_ip_oracle.ip_probe_oracle
+
+_D06_QUEUE_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-029[5-9]$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d06_queue_probe"] = _cap(
+    "d06_queue_probe", "d06_queue_probe_independent", _D06_QUEUE_SCHEMA
+)
+EXECUTORS["d06_queue_probe"] = d06_queue_exec.queue_probe
+ORACLES["d06_queue_probe_independent"] = d06_queue_oracle.queue_probe_oracle
+ORACLES["d06_queue_probe"] = d06_queue_oracle.queue_probe_oracle
 
 _D10_GIT_SCHEMA = {
     "type": "object",

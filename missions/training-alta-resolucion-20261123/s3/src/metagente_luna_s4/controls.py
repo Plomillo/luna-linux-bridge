@@ -733,6 +733,16 @@ def _build() -> None:
     _add("MGL5-INF-0255", "boundary", "d06_ip_probe", {"case_id":"MGL5-INF-0255","variant":"boundary","fixture":{"seed":255,"cidr":"2001:db8:abcd:12::5/128"}}, "d06-ip-0255-boundary")
     _add("MGL5-INF-0256", "negative", "d06_ip_probe", {"case_id":"MGL5-INF-0256","variant":"negative","fixture":{"seed":256,"mask":"255.255.255.0"}}, "d06-ip-0256-negative")
     _add("MGL5-INF-0256", "boundary", "d06_ip_probe", {"case_id":"MGL5-INF-0256","variant":"boundary","fixture":{"seed":256,"mask":"0.0.0.0"}}, "d06-ip-0256-boundary")
+    _add("MGL5-INF-0295", "negative", "d06_queue_probe", {"case_id":"MGL5-INF-0295","variant":"negative","fixture":{"seed":295,"messages":[{"id":"","effect":"write"}]}}, "d06-queue-0295-negative")
+    _add("MGL5-INF-0295", "boundary", "d06_queue_probe", {"case_id":"MGL5-INF-0295","variant":"boundary","fixture":{"seed":295,"messages":[{"id":"295-a","effect":"write"},{"id":"295-a","effect":"write"},{"id":"295-a","effect":"write"}]}}, "d06-queue-0295-boundary")
+    _add("MGL5-INF-0296", "negative", "d06_queue_probe", {"case_id":"MGL5-INF-0296","variant":"negative","fixture":{"seed":296,"sequence":[1,3,2]}}, "d06-queue-0296-negative")
+    _add("MGL5-INF-0296", "boundary", "d06_queue_probe", {"case_id":"MGL5-INF-0296","variant":"boundary","fixture":{"seed":296,"sequence":[1]}}, "d06-queue-0296-boundary")
+    _add("MGL5-INF-0297", "negative", "d06_queue_probe", {"case_id":"MGL5-INF-0297","variant":"negative","fixture":{"seed":297,"capacity":0,"messages":["a"]}}, "d06-queue-0297-negative")
+    _add("MGL5-INF-0297", "boundary", "d06_queue_probe", {"case_id":"MGL5-INF-0297","variant":"boundary","fixture":{"seed":297,"capacity":1,"messages":["only"]}}, "d06-queue-0297-boundary")
+    _add("MGL5-INF-0298", "negative", "d06_queue_probe", {"case_id":"MGL5-INF-0298","variant":"negative","fixture":{"seed":298,"failures_before_success":2,"max_attempts":2}}, "d06-queue-0298-negative")
+    _add("MGL5-INF-0298", "boundary", "d06_queue_probe", {"case_id":"MGL5-INF-0298","variant":"boundary","fixture":{"seed":298,"failures_before_success":0,"max_attempts":1}}, "d06-queue-0298-boundary")
+    _add("MGL5-INF-0299", "negative", "d06_queue_probe", {"case_id":"MGL5-INF-0299","variant":"negative","fixture":{"seed":299,"operations":[{"key":"k-a","client":"c1","effect":"write"},{"key":"k-b","client":"c2","effect":"write"}]}}, "d06-queue-0299-negative")
+    _add("MGL5-INF-0299", "boundary", "d06_queue_probe", {"case_id":"MGL5-INF-0299","variant":"boundary","fixture":{"seed":299,"operations":[{"key":"k-299","client":"c1","effect":"write"},{"key":"k-299","client":"c1","effect":"write"}]}}, "d06-queue-0299-boundary")
     _add("MGL5-INF-0265", "negative", "d06_tcp_refused", {"case_id":"MGL5-INF-0265","variant":"negative","fixture":{"timeout_seconds":0.2}}, "d06-tcp-0265-negative")
     _add("MGL5-INF-0265", "boundary", "d06_tcp_refused", {"case_id":"MGL5-INF-0265","variant":"boundary","fixture":{"timeout_seconds":0.2}}, "d06-tcp-0265-boundary")
     _add("MGL5-INF-0257", "negative", "d06_dns_probe", {"case_id":"MGL5-INF-0257","variant":"negative","fixture":{"timeout_seconds":0.15}}, "d06-dns-0257-negative")
@@ -1490,6 +1500,37 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
             return observed.get("rejected") is False and observed.get("mask") == "255.255.255.0" and observed.get("prefix_length") == 24
         if number == "0256" and kind == "boundary":
             return observed.get("rejected") is False and observed.get("mask") == "0.0.0.0" and observed.get("prefix_length") == 0
+        return False
+
+    if expect.startswith("d06-queue-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or not control_completed or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False or observed.get("sleep_used") is not False:
+            return False
+        if number == "0295" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "empty_message_id" and observed.get("applied_effects") == 0
+        if number == "0295" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("applied_effects") == 1 and observed.get("duplicate_suppressed") == 2 and observed.get("deliveries") == 3
+        if number == "0296" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("ordered") is False and observed.get("reason") == "order_violation" and observed.get("sequence") == [1, 3, 2]
+        if number == "0296" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("ordered") is True and observed.get("sequence") == [1]
+        if number == "0297" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "invalid_capacity" and observed.get("silent_loss") is False
+        if number == "0297" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("accepted") == ["only"] and observed.get("rejected_messages") == [] and observed.get("silent_loss") is False
+        if number == "0298" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("succeeded") is False and observed.get("attempts") == 2 and observed.get("retries") == 1 and observed.get("backoff_ms") == [100]
+        if number == "0298" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("succeeded") is True and observed.get("attempts") == 1 and observed.get("retries") == 0 and observed.get("backoff_ms") == []
+        if number == "0299" and kind == "negative":
+            return observed.get("rejected") is False and observed.get("confirmed_effects") == 2 and observed.get("clients_observed") == 2
+        if number == "0299" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("confirmed_effects") == 1 and observed.get("clients_observed") == 1
         return False
 
     if expect.startswith("d06-http-"):
