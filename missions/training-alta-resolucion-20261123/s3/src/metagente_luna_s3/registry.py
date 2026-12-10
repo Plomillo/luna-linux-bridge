@@ -57,6 +57,8 @@ from metagente_luna_s3 import (
     d07_durability_oracle,
     d07_storage_exec,
     d07_storage_oracle,
+    d08_confine_exec,
+    d08_confine_oracle,
     d08_security_exec,
     d08_security_oracle,
     d09_ml_exec,
@@ -1080,6 +1082,23 @@ EXECUTORS["d06_tls_probe"] = d06_tls_exec.tls_probe
 ORACLES["d06_tls_independent"] = d06_tls_oracle.tls_probe_oracle
 
 
+
+_D08_CONFINE_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-03(81|82|83|86|87|90|92)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d08_confine_probe"] = _cap(
+    "d08_confine_probe", "d08_confine_probe_independent", _D08_CONFINE_SCHEMA
+)
+EXECUTORS["d08_confine_probe"] = d08_confine_exec.confine_probe
+ORACLES["d08_confine_probe_independent"] = d08_confine_oracle.confine_probe_oracle
+ORACLES["d08_confine_probe"] = d08_confine_oracle.confine_probe_oracle
 
 _D08_SECURITY_SCHEMA = {
     "type": "object",

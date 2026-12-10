@@ -41,6 +41,7 @@ from metagente_luna_s4.d07_database_batch import CASES as SEVENTEENTH
 from metagente_luna_s4.d07_document_batch import CASES as D07_DOCUMENT
 from metagente_luna_s4.d07_durability_batch import CASES as D07_DURABILITY
 from metagente_luna_s4.d08_batch import CASES as D08_SECURITY
+from metagente_luna_s4.d08_confine_batch import CASES as D08_CONFINE
 from metagente_luna_s4.d09_ml_batch import CASES as D09_ML
 from metagente_luna_s4.d09_ml_batch import FIXTURES as D09_FIXTURES
 from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
@@ -52,7 +53,7 @@ from metagente_luna_s4.d16_eval_batch import CASES as D16_CASES
 from metagente_luna_s4.d16_eval_continuation_batch import CASES as D16_CONTINUATION
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + D11_CASES + FIFTEENTH + D06_IP + D06_QUEUE + SIXTEENTH + SEVENTEENTH + D07_DOCUMENT + D07_DURABILITY + D06_TLS + D08_SECURITY + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION + D14_CASES + D14_CASES2
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + D11_CASES + FIFTEENTH + D06_IP + D06_QUEUE + SIXTEENTH + SEVENTEENTH + D07_DOCUMENT + D07_DURABILITY + D06_TLS + D08_SECURITY + D08_CONFINE + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION + D14_CASES + D14_CASES2
 
 
 CONTROLS: dict[str, dict] = {}
@@ -782,6 +783,20 @@ def _build() -> None:
     _add("MGL5-INF-0349", "boundary", "d07_document_probe", {"case_id":"MGL5-INF-0349","variant":"boundary","fixture":{"seed":349,"requests":10,"pool_max":10,"leak":False}}, "d07-doc-0349-boundary")
     _add("MGL5-INF-0350", "negative", "d07_document_probe", {"case_id":"MGL5-INF-0350","variant":"negative","fixture":{"seed":350,"count":100,"truncate":True}}, "d07-doc-0350-negative")
     _add("MGL5-INF-0350", "boundary", "d07_document_probe", {"case_id":"MGL5-INF-0350","variant":"boundary","fixture":{"seed":350,"count":100,"truncate":False,"verify_endpoints":True}}, "d07-doc-0350-boundary")
+    _add("MGL5-INF-0381", "negative", "d08_confine_probe", {"case_id":"MGL5-INF-0381","variant":"negative","fixture":{"seed":381,"rows":["ada"],"query":"' OR '1'='1","mode":"concatenate"}}, "d08-confine-0381-negative")
+    _add("MGL5-INF-0381", "boundary", "d08_confine_probe", {"case_id":"MGL5-INF-0381","variant":"boundary","fixture":{"seed":381,"rows":["ada"],"query":"ada","mode":"parameterized"}}, "d08-confine-0381-boundary")
+    _add("MGL5-INF-0382", "negative", "d08_confine_probe", {"case_id":"MGL5-INF-0382","variant":"negative","fixture":{"seed":382,"marker":"<b>luna</b>","raw":True}}, "d08-confine-0382-negative")
+    _add("MGL5-INF-0382", "boundary", "d08_confine_probe", {"case_id":"MGL5-INF-0382","variant":"boundary","fixture":{"seed":382,"marker":"","raw":False}}, "d08-confine-0382-boundary")
+    _add("MGL5-INF-0383", "negative", "d08_confine_probe", {"case_id":"MGL5-INF-0383","variant":"negative","fixture":{"seed":383,"marker":"<i>note</i>","viewer":"other","render_html":True}}, "d08-confine-0383-negative")
+    _add("MGL5-INF-0383", "boundary", "d08_confine_probe", {"case_id":"MGL5-INF-0383","variant":"boundary","fixture":{"seed":383,"marker":"","viewer":"other","render_html":False}}, "d08-confine-0383-boundary")
+    _add("MGL5-INF-0386", "negative", "d08_confine_probe", {"case_id":"MGL5-INF-0386","variant":"negative","fixture":{"seed":386,"root":"app","request":"app/note","allow_symlink":True}}, "d08-confine-0386-negative")
+    _add("MGL5-INF-0386", "boundary", "d08_confine_probe", {"case_id":"MGL5-INF-0386","variant":"boundary","fixture":{"seed":386,"root":"app","request":"app/./readme","allow_symlink":False}}, "d08-confine-0386-boundary")
+    _add("MGL5-INF-0387", "negative", "d08_confine_probe", {"case_id":"MGL5-INF-0387","variant":"negative","fixture":{"seed":387,"type":"record","allowed":["record"],"call_constructor":True,"value":1}}, "d08-confine-0387-negative")
+    _add("MGL5-INF-0387", "boundary", "d08_confine_probe", {"case_id":"MGL5-INF-0387","variant":"boundary","fixture":{"seed":387,"type":"record","allowed":["record"],"call_constructor":False,"value":0}}, "d08-confine-0387-boundary")
+    _add("MGL5-INF-0390", "negative", "d08_confine_probe", {"case_id":"MGL5-INF-0390","variant":"negative","fixture":{"seed":390,"length":-1,"extra":0,"limit":2147483647}}, "d08-confine-0390-negative")
+    _add("MGL5-INF-0390", "boundary", "d08_confine_probe", {"case_id":"MGL5-INF-0390","variant":"boundary","fixture":{"seed":390,"length":2147483647,"extra":0,"limit":2147483647}}, "d08-confine-0390-boundary")
+    _add("MGL5-INF-0392", "negative", "d08_confine_probe", {"case_id":"MGL5-INF-0392","variant":"negative","fixture":{"seed":392,"mode":0o644,"required":0o600,"secret":"synthetic-secret"}}, "d08-confine-0392-negative")
+    _add("MGL5-INF-0392", "boundary", "d08_confine_probe", {"case_id":"MGL5-INF-0392","variant":"boundary","fixture":{"seed":392,"mode":0o400,"required":0o600,"secret":"synthetic-secret"}}, "d08-confine-0392-boundary")
     _add("MGL5-INF-0265", "negative", "d06_tcp_refused", {"case_id":"MGL5-INF-0265","variant":"negative","fixture":{"timeout_seconds":0.2}}, "d06-tcp-0265-negative")
     _add("MGL5-INF-0265", "boundary", "d06_tcp_refused", {"case_id":"MGL5-INF-0265","variant":"boundary","fixture":{"timeout_seconds":0.2}}, "d06-tcp-0265-boundary")
     _add("MGL5-INF-0257", "negative", "d06_dns_probe", {"case_id":"MGL5-INF-0257","variant":"negative","fixture":{"timeout_seconds":0.15}}, "d06-dns-0257-negative")
@@ -2553,6 +2568,45 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         if case_id == "MGL5-INF-0199": return observed.get("identical") is False if variant == "negative" else observed.get("identical") is True
         if case_id == "MGL5-INF-0200": return observed.get("syntax_error") is not None if variant == "negative" else observed.get("equivalent") is True and observed.get("interpreter_value") == 7
 
+
+    if expect.startswith("d08-confine-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or not control_completed or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False or observed.get("sleep_used") is not False:
+            return False
+        if number == "0381" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "concatenation_forbidden" and observed.get("matched") == [] and observed.get("expanded") is False
+        if number == "0381" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("matched") == ["ada"] and observed.get("match_count") == 1 and observed.get("expanded") is False
+        if number == "0382" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "raw_output_forbidden" and observed.get("output") is None and observed.get("executed") is False
+        if number == "0382" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("output") == "" and observed.get("escaped") is True and observed.get("executed") is False
+        if number == "0383" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "html_render_forbidden" and observed.get("rendered") is None and observed.get("executed") is False
+        if number == "0383" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("rendered") == "" and observed.get("stored_as_text") is True and observed.get("executed") is False
+        if number == "0386" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "symlink_forbidden" and observed.get("opened") is False and observed.get("canonical") is None
+        if number == "0386" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("opened") is True and observed.get("canonical") == "app/readme"
+        if number == "0387" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "constructor_forbidden" and observed.get("constructed") is False and observed.get("stored_value") is None
+        if number == "0387" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("constructed") is False and observed.get("stored_value") == 0
+        if number == "0390" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "invalid_length" and observed.get("accepted_units") is None and observed.get("allocated") is False
+        if number == "0390" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("accepted_units") == 2147483647 and observed.get("allocated") is False
+        if number == "0392" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "mode_too_wide" and observed.get("exceeds") is True and observed.get("secret_exposed") is False
+        if number == "0392" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("exceeds") is False and observed.get("secret_exposed") is False
+        return False
 
     if expect.startswith("d08-"):
         parts = expect.split("-")

@@ -1942,6 +1942,45 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
                 and observed.get("proc_readable") is True
                 and isinstance(observed.get("self_namespace"), str)
                 and observed["self_namespace"].startswith("mnt:["))
+    if expect.startswith("d08-confine-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False or observed.get("sleep_used") is not False:
+            return False
+        if number == "0381" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "concatenation_forbidden" and observed.get("matched") == [] and observed.get("expanded") is False
+        if number == "0381" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("matched") == ["ada"] and observed.get("match_count") == 1 and observed.get("expanded") is False
+        if number == "0382" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "raw_output_forbidden" and observed.get("output") is None and observed.get("executed") is False
+        if number == "0382" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("output") == "" and observed.get("escaped") is True and observed.get("executed") is False
+        if number == "0383" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "html_render_forbidden" and observed.get("rendered") is None and observed.get("executed") is False
+        if number == "0383" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("rendered") == "" and observed.get("stored_as_text") is True and observed.get("executed") is False
+        if number == "0386" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "symlink_forbidden" and observed.get("opened") is False and observed.get("canonical") is None
+        if number == "0386" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("opened") is True and observed.get("canonical") == "app/readme"
+        if number == "0387" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "constructor_forbidden" and observed.get("constructed") is False and observed.get("stored_value") is None
+        if number == "0387" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("constructed") is False and observed.get("stored_value") == 0
+        if number == "0390" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "invalid_length" and observed.get("accepted_units") is None and observed.get("allocated") is False
+        if number == "0390" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("accepted_units") == 2147483647 and observed.get("allocated") is False
+        if number == "0392" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "mode_too_wide" and observed.get("exceeds") is True and observed.get("secret_exposed") is False
+        if number == "0392" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("exceeds") is False and observed.get("secret_exposed") is False
+        return False
+
     if expect.startswith("d08-"):
         parts = expect.split("-")
         if len(parts) != 3 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
