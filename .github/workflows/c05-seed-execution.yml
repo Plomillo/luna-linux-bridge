@@ -1,6 +1,10 @@
 name: C05 hosted restricted-container seed execution
 on:
-  # C05 population execution is V4-gated and must not rerun on every source commit.
+  # One-shot V4 population execution on the dedicated repair branch only.
+  # Other C05 authoring branches remain protected from automatic population reruns.
+  push:
+    branches:
+      - work/c05-v4-d15-control-repair-20261202
   # Manual dispatch is retained for controlled recovery only.
   workflow_dispatch:
 permissions:

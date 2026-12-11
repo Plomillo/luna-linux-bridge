@@ -1,0 +1,71 @@
+{
+  "record_type": "C05_READBACK_SEED_RUNS",
+  "authored_at": "2026-12-10T23:26:30Z",
+  "parent_commit": "a9ab6ba85efacc0456f943693a698e3a0767e40a",
+  "c05_status": "NOT_PASSED",
+  "certification": "NOT_PASSED",
+  "meaning": "LEDGER_EXECUTION_STATUS_NOT_CONTRACT_STATUS",
+  "cancelled_pending_seed": {
+    "run_id": 48668354606,
+    "head_sha": "548ac6e17eec2da04ca52dbd396f451f77d620a1",
+    "workflow": "C05 hosted restricted-container seed execution",
+    "status_when_superseded": "pending",
+    "conclusion": "cancelled",
+    "updated_at": "2026-12-10T23:11:59Z",
+    "cause": "c05-seed concurrency group kept the in-progress run and cancelled this older pending run when a9ab6ba8 queued a newer one. cancel-in-progress is false. The run never executed.",
+    "not_rerun": true,
+    "not_converted_to_pass": true,
+    "validation_remains": {
+      "run_id": 48668354658,
+      "conclusion": "success"
+    }
+  },
+  "population_readback": [
+    {
+      "run_id": 48665401912,
+      "head_sha": "6feb1d4c0af7542f41bdce9cb47596922ac14324",
+      "job_id": 149577067921,
+      "conclusion": "success",
+      "authentic_executions": 586,
+      "execution_outcomes": {"PASS": 586, "NOT_RUN": 414},
+      "c05_status": "NOT_PASSED",
+      "c05_certification": "NOT_PASSED",
+      "artifact_id": 16465776608,
+      "artifact_zip_sha256": "1c9fb205bf9690fce0e11b6aeafb2c13436cb8a1ad0d64c2139f0c9686246bb7",
+      "note": "Unrepaired parent. Validation 48665401827 remains failure."
+    },
+    {
+      "run_id": 48666517924,
+      "head_sha": "d751c538081e2f3b7e11efff4124b2b098bddfbe",
+      "job_id": 149586490659,
+      "conclusion": "success",
+      "authentic_executions": 586,
+      "execution_outcomes": {"PASS": 586, "NOT_RUN": 414},
+      "c05_status": "NOT_PASSED",
+      "c05_certification": "NOT_PASSED",
+      "artifact_id": 16466638151,
+      "artifact_zip_sha256": "8eb0f2fd532eb77f80cf3cc1c7a11af1884134616a7cc92b4609b88a2da355d2",
+      "sandbox_image": "sha256:82c648a40afd63ece6f5539c688b6b036d4e323c4bdd6847b5dd1cb7acb8d743",
+      "note": "Controls repair did not change plan coverage. Ledger execution_status only."
+    }
+  ],
+  "in_progress_when_authored": {
+    "run_id": 48670006629,
+    "head_sha": "a9ab6ba85efacc0456f943693a698e3a0767e40a",
+    "status": "in_progress",
+    "validation_run_id": 48670006452,
+    "validation_conclusion": "success",
+    "expected_if_coverage_preserved": {"PASS": 604, "NOT_RUN": 396},
+    "outcomes_not_read_yet": true
+  },
+  "mgl5_inf_0308": "Already authored on this branch as batch5 reject_age with both controls. This record does not rematerialize it.",
+  "does_not_rewrite": [
+    "reports/C05_D07_DOCUMENT_ELEVEN_CASE_TRANCHE_20261210.json",
+    "reports/C05_D07_DURABILITY_SEVEN_CASE_TRANCHE_20261210.json",
+    "reports/C05_D06_QUEUE_CONTROLS_RUNNER_REPAIR_20261210.json",
+    "reports/C05_D06_QUEUE_FIVE_CASE_TRANCHE_20261203.json",
+    "historical D11 validator_version 1.2.1 report",
+    "TEO rematerialization denial",
+    "VALIDATOR_VERSION 1.3.0"
+  ]
+}

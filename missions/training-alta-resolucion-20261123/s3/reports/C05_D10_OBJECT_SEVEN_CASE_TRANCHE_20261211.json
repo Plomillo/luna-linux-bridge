@@ -1,0 +1,80 @@
+{
+  "record_type": "C05_D10_OBJECT_SEVEN_CASE_TRANCHE",
+  "authored_at": "2026-12-11T01:00:07Z",
+  "parent_commit": "a7c5462efac410537c55d23e6b6a697e7c1a3571",
+  "status": "AWAITING_RESTRICTED_ACTIONS_RUN",
+  "c05_status": "NOT_PASSED",
+  "certification": "NOT_PASSED",
+  "meaning": "PLAN_COVERAGE_NOT_CERTIFICATION",
+  "capability_id": "d10_object_probe",
+  "oracle_id": "d10_object_probe_independent",
+  "network_used": false,
+  "sleep_used": false,
+  "git_used": true,
+  "filesystem_used": true,
+  "submodule_transport": "protocol.file.allow=always only on the submodule add and fetch commands; no file:// URL",
+  "adjudication": "observed-only; the dispatcher does not import the oracle",
+  "cases": [
+    "MGL5-INF-0472",
+    "MGL5-INF-0473",
+    "MGL5-INF-0474",
+    "MGL5-INF-0475",
+    "MGL5-INF-0476",
+    "MGL5-INF-0477",
+    "MGL5-INF-0478"
+  ],
+  "mechanism": "local git in a temporary repository. Submodule add and fetch use a filesystem path with protocol.file.allow=always. No file:// URL, no network, and no sleeps. 0467 signing, 0470 large-file policy, 0471 LFS, and 0479 onward stay unimplemented.",
+  "history_population_readback": {
+    "run_id": 48679268773,
+    "job_id": 149633582125,
+    "head_sha": "cd8a6a9bca096693ee7669e111e787fc979d61e2",
+    "conclusion": "success",
+    "authentic_executions": 633,
+    "execution_outcomes": {
+      "NOT_RUN": 367,
+      "PASS": 633
+    },
+    "c05_status": "NOT_PASSED",
+    "c05_certification": "NOT_PASSED",
+    "artifact_id": 16473097819,
+    "artifact_name": "c05-seed-0254-container-cd8a6a9bca096693ee7669e111e787fc979d61e2",
+    "zip_sha256": "8afe221ffd56b88fa2aacbe2635ad0d6071d4d3bb25c999822e30e4817837a3a",
+    "zip_size_bytes": 65435285,
+    "sandbox_image": "sha256:a2c2db8fc2f5fe29103373edea5e7d09a345f52c4532da01773f2e23cfb954a8",
+    "base_image": "python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
+    "meaning": "LEDGER_EXECUTION_STATUS_NOT_CONTRACT_STATUS",
+    "read_from": "job log, not an artifact SAS URL"
+  },
+  "recover_validation": {
+    "run_id": 48684009157,
+    "head_sha": "a7c5462efac410537c55d23e6b6a697e7c1a3571",
+    "conclusion": "success",
+    "url": "https://github.com/Plomillo/luna-linux-bridge/actions/runs/48684009157",
+    "meaning": "the commit tests require ready 640 and not_run 360; success is plan coverage, not contract_status"
+  },
+  "recover_population_when_authored": {
+    "run_id": 48684009318,
+    "head_sha": "a7c5462efac410537c55d23e6b6a697e7c1a3571",
+    "status_when_authored": "in_progress",
+    "conclusion_when_authored": null,
+    "updated_at": "2026-12-11T00:47:33Z",
+    "reconfirmed_at": "2026-12-11T01:00:07Z",
+    "note": "cancel-in-progress is false. This commit may queue the next seed only while 48684009318 is in_progress or completed success. Its ledger was not read."
+  },
+  "authored_census_if_landed": {
+    "ready_for_execution": 647,
+    "not_run": 353,
+    "meaning": "PLAN_COVERAGE_NOT_CERTIFICATION"
+  },
+  "does_not_rewrite": [
+    "reports/C05_D10_RECOVER_SEVEN_CASE_TRANCHE_20261211.json",
+    "reports/C05_D10_HISTORY_SEVEN_CASE_TRANCHE_20261211.json",
+    "reports/C05_D08_GUARD_SEVEN_CASE_TRANCHE_20261210.json",
+    "reports/C05_D08_POLICY_EIGHT_CASE_TRANCHE_20261210.json",
+    "reports/C05_D08_CONFINE_SEVEN_CASE_TRANCHE_20261210.json",
+    "reports/C05_READBACK_SEED_RUNS_20261210.json",
+    "VALIDATOR_VERSION 1.3.0",
+    "the 1.2.1 historical report",
+    "the protected 50 TEO denial"
+  ]
+}

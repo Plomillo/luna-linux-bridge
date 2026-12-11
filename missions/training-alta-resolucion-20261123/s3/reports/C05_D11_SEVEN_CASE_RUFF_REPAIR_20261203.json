@@ -1,0 +1,33 @@
+{
+  "branch": "work/c05-v4-d15-control-repair-20261202",
+  "c05_status": "NOT_PASSED",
+  "certification": "NOT_PASSED",
+  "checkpoint_id": "C05-D11-SEVEN-RUFF-REPAIR-20261203",
+  "expected_plan_census_after_authoring": {
+    "not_run": 427,
+    "ready_for_execution": 573
+  },
+  "failed_evidence_preserved": {
+    "backlog_artifact_id": 15698411270,
+    "backlog_artifact_sha256": "6016ad2028c9b1f453cadafa5a5dbdaefcb13a2709e1d93a862d25396e8397ca",
+    "conclusion": "failure",
+    "coverage_artifact_id": 15699320752,
+    "coverage_artifact_sha256": "8c8d5dd1363715df5c07f5e7a53b0a0343261711a8f35a9d3d3087df3b1a867d",
+    "failed_step": "Ruff",
+    "population_run_id_in_progress_at_repair": 47063419638,
+    "root_cause": "UP017 timezone.utc in the daily-cron helper of d11_orchestration_exec.py, d11_orchestration_oracle.py, and d11_independent_adjudicator.py. Coverage build passed. Pytest did not run.",
+    "validation_job_id": 144104273046,
+    "validation_run_id": 47063419537
+  },
+  "parent_commit": "55b082f62f0d5ad3e921afd4fa718509788d7b70",
+  "prior_journals_preserved": [
+    "missions/training-alta-resolucion-20261123/s3/reports/C05_D11_SEVEN_CASE_TRANCHE_20261203.json",
+    "missions/training-alta-resolucion-20261123/s3/reports/C05_D11_SEVEN_CASE_REPAIR_20261203.json"
+  ],
+  "record_type": "C05_TRANCHE_CHECKPOINT",
+  "repair": "Replace timezone.utc with datetime.UTC in the three independent daily-cron helpers. No census, case fixture, TEO record, V4 index, or historical 1.2.1 report changes.",
+  "status": "REPAIR_AFTER_RUFF_UP017",
+  "teo": "UNTOUCHED",
+  "tranche_id": "C05-D11-SEVEN-20261203",
+  "v4_candidate_index": "UNCHANGED_634"
+}

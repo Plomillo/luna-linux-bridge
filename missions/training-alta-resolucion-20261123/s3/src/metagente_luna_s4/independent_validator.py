@@ -9,7 +9,7 @@ import zipfile
 from pathlib import Path
 
 VALIDATOR_ID = "LUNA_C05_INDEPENDENT_VALIDATOR"
-VALIDATOR_VERSION = "1.2.0"
+VALIDATOR_VERSION = "1.3.0"
 REQUIRED = {
     "fixture", "environment", "procedure", "control_spec", "stdout", "stderr",
     "observed", "oracle", "metrics", "oracle_source", "producer_source", "source_excerpt", "environment_lock", "sha256sums",
@@ -330,6 +330,166 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         if variant == "negative":
             return observed.get("connected") is True and observed.get("connect_error") is None
         return observed.get("connected") is False and observed.get("connect_error") == "ECONNREFUSED" and observed.get("loopback_only") is True
+
+    if expect.startswith("d06-ip-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False:
+            return False
+        if number == "0251" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "octet_out_of_range" and observed.get("accepted") is False
+        if number == "0251" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("first") == "192.0.2.0" and observed.get("second") == "192.0.2.255" and observed.get("first_accepted") is True and observed.get("second_accepted") is True
+        if number == "0252" and kind == "negative":
+            return observed.get("rejected") is False and observed.get("same_binary") is False and observed.get("expanded") == "2001:db8::2"
+        if number == "0252" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("same_binary") is True and observed.get("case_folded") is True
+        if number == "0253" and kind == "negative":
+            return observed.get("rejected") is False and observed.get("accepted") is True and observed.get("address") == "2001:db8::1" and observed.get("unspecified") is False
+        if number == "0253" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("accepted") is True and observed.get("address") == "::" and observed.get("unspecified") is True
+        if number == "0254" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "prefix_out_of_range"
+        if number == "0254" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("network") == "192.0.2.130" and observed.get("broadcast") == "192.0.2.130" and observed.get("prefix_length") == 32
+        if number == "0255" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "prefix_out_of_range"
+        if number == "0255" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("prefix") == "2001:db8:abcd:12::5/128" and observed.get("prefix_length") == 128
+        if number == "0256" and kind == "negative":
+            return observed.get("rejected") is False and observed.get("mask") == "255.255.255.0" and observed.get("prefix_length") == 24
+        if number == "0256" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("mask") == "0.0.0.0" and observed.get("prefix_length") == 0
+        return False
+
+    if expect.startswith("d06-queue-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False or observed.get("sleep_used") is not False:
+            return False
+        if number == "0295" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "empty_message_id" and observed.get("applied_effects") == 0
+        if number == "0295" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("applied_effects") == 1 and observed.get("duplicate_suppressed") == 2 and observed.get("deliveries") == 3
+        if number == "0296" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("ordered") is False and observed.get("reason") == "order_violation" and observed.get("sequence") == [1, 3, 2]
+        if number == "0296" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("ordered") is True and observed.get("sequence") == [1]
+        if number == "0297" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "invalid_capacity" and observed.get("silent_loss") is False
+        if number == "0297" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("accepted") == ["only"] and observed.get("rejected_messages") == [] and observed.get("silent_loss") is False
+        if number == "0298" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("succeeded") is False and observed.get("attempts") == 2 and observed.get("retries") == 1 and observed.get("backoff_ms") == [100]
+        if number == "0298" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("succeeded") is True and observed.get("attempts") == 1 and observed.get("retries") == 0 and observed.get("backoff_ms") == []
+        if number == "0299" and kind == "negative":
+            return observed.get("rejected") is False and observed.get("confirmed_effects") == 2 and observed.get("clients_observed") == 2
+        if number == "0299" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("confirmed_effects") == 1 and observed.get("clients_observed") == 1
+        return False
+
+    if expect.startswith("d07-durable-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False or observed.get("sleep_used") is not False:
+            return False
+        if number == "0331" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "ambiguous_state" and observed.get("ambiguous") is True and observed.get("final_rows") == []
+        if number == "0331" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("reverted") is True and observed.get("resumed") is False and observed.get("final_rows") == [] and observed.get("ambiguous") is False
+        if number == "0332" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "missing_schema" and observed.get("inventory_equal") is False
+        if number == "0332" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("inventory_equal") is True and observed.get("row_count") == 0
+        if number == "0333" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "checksum_mismatch" and observed.get("integrity_ok") is False and observed.get("version_admitted") is True
+        if number == "0333" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("integrity_ok") is True and observed.get("version_admitted") is True and observed.get("page_count") == 0
+        if number == "0334" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "late_row_included" and observed.get("restored") == []
+        if number == "0334" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("restored") == ["a"] and observed.get("excluded") == ["late"]
+        if number == "0336" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "order_violation" and observed.get("ordered") is False
+        if number == "0336" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("ordered") is True and observed.get("recovery_lsn") == 1 and observed.get("redo_rows") == []
+        if number == "0337" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "replica_missing" and observed.get("converged") is False
+        if number == "0337" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("converged") is True and observed.get("replica_lag") == 1 and observed.get("max_lag") == 1
+        if number == "0338" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "false_immediate_consistency" and observed.get("immediate_consistency") is False and observed.get("metric_matches") is False
+        if number == "0338" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("lag_s") == 5 and observed.get("immediate_consistency") is False and observed.get("visible_after_delay") is True and observed.get("metric_matches") is True
+        return False
+
+    if expect.startswith("d07-doc-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False or observed.get("sleep_used") is not False:
+            return False
+        if number == "0340" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "insufficient_depth" and observed.get("found") is False
+        if number == "0340" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("found") is True and observed.get("value") == "only" and observed.get("depth") == 3
+        if number == "0341" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "result_diverged" and observed.get("same") is False
+        if number == "0341" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("same") is True and observed.get("match_count") == 1 and observed.get("ids") == ["1"]
+        if number == "0342" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "premature_expiry" and observed.get("expired") is False and observed.get("present") is True
+        if number == "0342" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("expired") is True and observed.get("at_deadline") is True and observed.get("present") is False
+        if number == "0343" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "stale_served" and observed.get("served_version") is None and observed.get("stale") is True
+        if number == "0343" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("served_version") == 1 and observed.get("stale") is False
+        if number == "0344" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "dimension_mismatch" and observed.get("metric") == "l2_squared"
+        if number == "0344" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("nearest_index") == 0 and observed.get("distance") == 1 and observed.get("tie") is True
+        if number == "0345" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "undefined_metric" and observed.get("cosine") is None
+        if number == "0345" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("cosine") == "0" and observed.get("dot") == 0 and observed.get("l2_squared") == 2
+        if number == "0346" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "unknown_node" and observed.get("node_count") == 0
+        if number == "0346" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("node_count") == 5 and observed.get("edge_count") == 4
+        if number == "0347" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "invalid_graph" and observed.get("has_cycle") is False and observed.get("witness") == []
+        if number == "0347" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("has_cycle") is True and observed.get("witness") == ["a", "b", "c", "d", "a"]
+        if number == "0348" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "cascade_forbidden" and observed.get("deleted") is False
+        if number == "0348" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "parent_referenced" and observed.get("deleted") is False and observed.get("child_count") == 1
+        if number == "0349" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "orphans_left" and observed.get("orphans") == 1
+        if number == "0349" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("peak_active") == 10 and observed.get("orphans") == 0 and observed.get("completed") == 10
+        if number == "0350" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "short_read" and observed.get("recovered_count") == 99 and observed.get("hash_matches") is False
+        if number == "0350" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("recovered_count") == 100 and observed.get("hash_matches") is True and observed.get("first") == "r-0" and observed.get("last") == "r-99"
+        return False
 
     d08_expectations = {
             "d08-0351-negative",
@@ -682,6 +842,123 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             return observed.get("status") == 206 and observed.get("body_length") == (101 if variant == "negative" else 1)
         return False
 
+    if expect.startswith("d10-object-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or not completed or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False or observed.get("sleep_used") is not False or observed.get("git_used") is not True:
+            return False
+        if number == "0472" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "child_missing" and observed.get("gitlink") is False and observed.get("url_recorded") is False and observed.get("matches_child") is False and observed.get("add_failed") is True
+        if number == "0472" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("gitlink") is True and observed.get("url_recorded") is True and observed.get("matches_child") is True and observed.get("empty_child") is True
+        if number == "0473" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "update_omitted" and observed.get("different_before") is True and observed.get("updated") is False and observed.get("gitlink_matches") is False
+        if number == "0473" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "already_current" and observed.get("different_before") is False and observed.get("updated") is False and observed.get("gitlink_matches") is True
+        if number == "0474" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "follow_omitted" and observed.get("commit_count") == 1 and observed.get("absolute_identity") is False
+        if number == "0474" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("empty_file") is True and observed.get("commit_count") == 2 and observed.get("similarity") == 100 and observed.get("absolute_identity") is False and observed.get("rename_detected") is True
+        if number == "0475" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "missing_file" and observed.get("all_verified") is False and observed.get("line_count") == 0 and observed.get("blame_failed") is True
+        if number == "0475" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("all_verified") is True and observed.get("line_count") == 1 and observed.get("blame_failed") is False
+        if number == "0476" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "not_corrupted" and observed.get("fsck_failed") is False and observed.get("readable") is True and observed.get("detected") is False and observed.get("missing") is False
+        if number == "0476" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("missing") is True and observed.get("detected") is True and observed.get("readable") is False and observed.get("fsck_failed") is True
+        if number == "0477" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "not_shallow" and observed.get("shallow") is False and observed.get("old_visible_before") is True and observed.get("deepened") is False
+        if number == "0477" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "not_deepened" and observed.get("shallow") is True and observed.get("limited") is True and observed.get("old_visible_before") is False and observed.get("deepened") is False and observed.get("old_visible_after") is False
+        if number == "0478" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "not_mirror" and observed.get("bare") is False and observed.get("mirror_flag") is False and observed.get("same_main") is True
+        if number == "0478" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("bare") is True and observed.get("mirror_flag") is True and observed.get("same_main") is True and observed.get("empty_commit") is True
+        return False
+
+    if expect.startswith("d10-recover-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or not completed or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False or observed.get("sleep_used") is not False or observed.get("git_used") is not True:
+            return False
+        if number == "0459" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "abort_omitted" and observed.get("conflict") is True and observed.get("aborted") is False and observed.get("rebase_in_progress") is True
+        if number == "0459" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "no_rebase" and observed.get("conflict") is False and observed.get("rebase_in_progress") is False and observed.get("abort_failed") is True
+        if number == "0463" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "confirmation_required" and observed.get("reset_ran") is False and observed.get("preserved") is True and observed.get("head_moved") is False
+        if number == "0463" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "checkpoint_required" and observed.get("reset_ran") is False and observed.get("preserved") is True and observed.get("checkpoint_created") is False
+        if number == "0464" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "stash_required" and observed.get("recorded") is False and observed.get("switched") is False and observed.get("content") == "base\nstash-line\n" and observed.get("branch") == "main"
+        if number == "0464" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "nothing_to_stash" and observed.get("recorded") is False and observed.get("empty_worktree") is True and observed.get("content") == "base\n"
+        if number == "0465" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "order_inverted" and observed.get("culprit_found") is False and observed.get("order_rejected") is True and observed.get("run_used") is False
+        if number == "0465" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("culprit_found") is True and observed.get("run_used") is True and observed.get("span") == 2 and observed.get("range_one") is True
+        if number == "0466" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "not_annotated" and observed.get("annotated") is False and observed.get("points_at_commit") is True and observed.get("has_tagger") is False
+        if number == "0466" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("annotated") is True and observed.get("points_at_commit") is True and observed.get("has_tagger") is True and observed.get("minimal_message") is True and observed.get("has_message") is False
+        if number == "0468" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "hook_disabled" and observed.get("hook_enabled") is False and observed.get("committed") is True and observed.get("content") == "BADFORM\n"
+        if number == "0468" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("hook_enabled") is True and observed.get("blocked") is False and observed.get("committed") is True and observed.get("content") == "ok\n" and observed.get("rule") is None
+        if number == "0469" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "not_ignored" and observed.get("untracked_ignored") is False and observed.get("tracked_visible") is True and observed.get("tracked_hidden") is False
+        if number == "0469" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("untracked_ignored") is True and observed.get("tracked_visible") is True and observed.get("tracked_hidden") is False and observed.get("exception_visible") is True
+        return False
+
+    if expect.startswith("d10-history-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or not completed or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False or observed.get("sleep_used") is not False or observed.get("git_used") is not True:
+            return False
+        if number == "0455" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "not_fast_forward" and observed.get("ff") is False and observed.get("merge_commit") is False
+        if number == "0455" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("ff") is True and observed.get("already_up_to_date") is True and observed.get("commit_count") == 1 and observed.get("merge_commit") is False
+        if number == "0456" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "unresolved" and observed.get("conflict") is True and observed.get("committed") is False
+        if number == "0456" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("conflict") is True and observed.get("committed") is True and observed.get("content") == ""
+        if number == "0457" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "abort_omitted" and observed.get("merge_in_progress") is True and observed.get("aborted") is False
+        if number == "0457" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "no_merge" and observed.get("merge_in_progress") is False
+        if number == "0458" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "missing_upstream" and observed.get("replayed") == 0
+        if number == "0458" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("replayed") == 0 and observed.get("head_moved") is True and observed.get("rebasing") is False
+        if number == "0460" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "conflict" and observed.get("picked") is False and observed.get("traced") is False
+        if number == "0460" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("picked") is True and observed.get("traced") is True and observed.get("blank_line") is True and observed.get("content") == "base\n\n"
+        if number == "0461" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "dirty" and observed.get("reverted") is False
+        if number == "0461" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("reverted") is True and observed.get("content") == "" and observed.get("history_kept") is True and observed.get("commit_count") == 3
+        if number == "0462" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "hard_forbidden" and observed.get("head_moved") is False and observed.get("staged") is False
+        if number == "0462" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("head_moved") is False and observed.get("staged") is False and observed.get("steps") == 0
+        return False
+
     if expect in {"d10-git-0451-negative", "d10-git-0451-boundary"}:
         if not completed or observed.get("case_id") != "MGL5-INF-0451":
             return False
@@ -698,6 +975,82 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             and observed.get("working_readme_hex") == ""
             and observed.get("fixture_sha256") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         )
+
+    if expect.startswith("d11-"):
+        parts = expect.split("-")
+        if (
+            len(parts) != 3
+            or parts[2] not in {"negative", "boundary"}
+            or not completed
+            or not isinstance(observed, dict)
+        ):
+            return False
+        case_id = f"MGL5-INF-{parts[1]}"
+        if observed.get("case_id") != case_id or observed.get("variant") != parts[2]:
+            return False
+        from metagente_luna_s4.d11_independent_adjudicator import d11_control_holds
+        return d11_control_holds(observed)
+
+    if expect.startswith("d10-git-045") and expect not in {
+        "d10-git-0451-negative", "d10-git-0451-boundary"
+    }:
+        parts = expect.split("-")
+        if len(parts) != 4 or not completed:
+            return False
+        case_number, variant = parts[2], parts[3]
+        case_id = f"MGL5-INF-{case_number}"
+        if observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        if observed.get("external_network_used") is not False:
+            return False
+        if case_number == "0452":
+            if variant == "negative":
+                command = observed.get("command_results", {}).get("commit", {})
+                return (
+                    command.get("exit_code", 0) != 0
+                    and observed.get("commit_created") is False
+                    and observed.get("head_oid") is None
+                    and observed.get("commit_count") == 0
+                )
+            return (
+                observed.get("commit_created") is True
+                and observed.get("head_oid") == observed.get("commit_oid")
+                and len(observed.get("head_oid", "")) == 40
+                and observed.get("author_line", "").startswith("author ")
+                and observed.get("committer_line", "").startswith("committer ")
+                and bool(observed.get("message_observed"))
+            )
+        if case_number == "0453":
+            if variant == "negative":
+                return (
+                    observed.get("before_oid") == observed.get("after_oid")
+                    and observed.get("worktree_clean") is False
+                    and bool(observed.get("status_porcelain", "").strip())
+                    and observed.get("commit_created") is False
+                )
+            return (
+                observed.get("before_oid") != observed.get("after_oid")
+                and observed.get("worktree_clean") is True
+                and observed.get("status_porcelain") == ""
+                and observed.get("after_blob_hex") == ""
+                and observed.get("commit_created") is True
+            )
+        if case_number == "0454":
+            command = observed.get("command_results", {}).get("switch", {})
+            if variant == "negative":
+                return (
+                    command.get("exit_code", 0) != 0
+                    and observed.get("current_branch") == "main"
+                    and observed.get("feature_exists") is False
+                    and observed.get("branch_oid") is None
+                )
+            return (
+                command.get("exit_code") == 0
+                and observed.get("current_branch") == observed.get("branch_name")
+                and observed.get("feature_exists") is True
+                and observed.get("branch_oid") == observed.get("initial_head_oid")
+            )
+        return False
 
     if expect in {
         "d06-dns-0257-negative",
@@ -808,6 +1161,22 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         "d05-0247-negative", "d05-0247-boundary",
         "d05-0249-negative", "d05-0249-boundary",
         "d05-0250-negative", "d05-0250-boundary",
+        "d05-0210-negative",
+        "d05-0210-boundary",
+        "d05-0224-negative",
+        "d05-0224-boundary",
+        "d05-0225-negative",
+        "d05-0225-boundary",
+        "d05-0232-negative",
+        "d05-0232-boundary",
+        "d05-0240-negative",
+        "d05-0240-boundary",
+        "d05-0241-negative",
+        "d05-0241-boundary",
+        "d05-0242-negative",
+        "d05-0242-boundary",
+        "d05-0245-negative",
+        "d05-0245-boundary",
     }:
         parts = expect.split("-")
         if len(parts) != 3 or not completed:
@@ -927,6 +1296,39 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             return observed.get("dependency_broken") is False and observed.get("dependent_stage_allowed") is True if variant == "negative" else observed.get("dependency_broken") is True and observed.get("dependent_stage_allowed") is False and len(observed.get("missing", [])) == 1
         if case_id == "MGL5-INF-0250":
             return observed.get("issue_count") == (1 if variant == "boundary" else 0) and observed.get("destructive_actions") == 0
+
+        if case_id == "MGL5-INF-0210":
+            if variant == "negative":
+                return observed.get("rejected") is True and observed.get("reason") == "invalid_acl" and observed.get("setfacl_invoked") is False and observed.get("host_acl_mutated") is False
+            return observed.get("rejected") is False and observed.get("authorized_read") is True and observed.get("unauthorized_denied") is True and observed.get("decisions_match") is True and observed.get("empty_file") is True and observed.get("setfacl_invoked") is False and observed.get("host_acl_mutated") is False
+        if case_id == "MGL5-INF-0224":
+            if variant == "negative":
+                return observed.get("rejected") is True and observed.get("reason") == "invalid_cpu_quota" and observed.get("process_spawned") is False and observed.get("cgroup_mutated") is False
+            return observed.get("rejected") is False and observed.get("process_spawned") is True and observed.get("quota_applied") is True and observed.get("return_code") == 0 and observed.get("soft") == 1 and observed.get("hard") == 1 and observed.get("exceeded") is False and observed.get("usage_recorded") is True and observed.get("immediate_exit") is True and observed.get("cgroup_mutated") is False and observed.get("quota_backend") == "RLIMIT_CPU"
+        if case_id == "MGL5-INF-0225":
+            if variant == "negative":
+                return observed.get("rejected") is True and observed.get("reason") == "missing_memory_source" and observed.get("source_readable") is False and observed.get("limit_recorded") is False and observed.get("host_cgroup_mutated") is False
+            return observed.get("rejected") is False and observed.get("source_readable") is True and observed.get("limit_recorded") is True and observed.get("consumption_recorded") is True and observed.get("boundary_marker") is True and observed.get("host_cgroup_mutated") is False and observed.get("memory_backend") == "cgroup-read-only"
+        if case_id == "MGL5-INF-0232":
+            if variant == "negative":
+                return observed.get("rejected") is True and observed.get("reason") == "invalid_calendar" and observed.get("systemd_mutated") is False and observed.get("occurrence_count") == 0
+            return observed.get("rejected") is False and observed.get("systemd_mutated") is False and observed.get("occurrences") == ["2026-01-02T00:00:00Z"] and observed.get("occurrence_count") == 1
+        if case_id == "MGL5-INF-0240":
+            if variant == "negative":
+                return observed.get("rejected") is True and observed.get("reason") == "invalid_image_layer" and observed.get("registry_contacted") is False and observed.get("network_used") is False
+            return observed.get("rejected") is False and observed.get("layer_empty") is True and observed.get("digest") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" and observed.get("readback_matches") is True and observed.get("tag") == "lab:local" and observed.get("tag_distinct_from_digest") is True and observed.get("registry_contacted") is False and observed.get("network_used") is False
+        if case_id == "MGL5-INF-0241":
+            if variant == "negative":
+                return observed.get("rejected") is True and observed.get("reason") == "invalid_volume" and observed.get("container_runtime_used") is False and observed.get("volume_survived") is False
+            return observed.get("rejected") is False and observed.get("payload_empty") is True and observed.get("content_sha256") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" and observed.get("volume_survived") is True and observed.get("ephemeral_present") is False and observed.get("ephemeral_presented_as_persistent") is False and observed.get("container_runtime_used") is False
+        if case_id == "MGL5-INF-0242":
+            if variant == "negative":
+                return observed.get("rejected") is True and observed.get("reason") == "invalid_overlay" and observed.get("kernel_overlay_mounted") is False
+            return observed.get("rejected") is False and observed.get("upper_empty") is True and observed.get("upper_content") == "" and observed.get("layers_distinct") is True and observed.get("lower_unchanged") is True and observed.get("kernel_overlay_mounted") is False
+        if case_id == "MGL5-INF-0245":
+            if variant == "negative":
+                return observed.get("rejected") is True and observed.get("reason") == "invalid_snapshot_source" and observed.get("lvm_used") is False and observed.get("snapshot_created") is False
+            return observed.get("rejected") is False and observed.get("payload_empty") is True and observed.get("snapshot_id") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" and observed.get("snapshot_created") is True and observed.get("snapshot_matches_payload") is True and observed.get("source_diverged") is True and observed.get("lvm_used") is False
         return False
 
     if expect == "range-count-rejected": return completed and observed.get("rejected") is True
@@ -1657,6 +2059,127 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
                 and observed.get("proc_readable") is True
                 and isinstance(observed.get("self_namespace"), str)
                 and observed["self_namespace"].startswith("mnt:["))
+    if expect.startswith("d08-guard-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False or observed.get("sleep_used") is not False or observed.get("filesystem_used") is not False:
+            return False
+        if number == "0389" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "out_of_bounds" and observed.get("out_of_bounds") is True and observed.get("copied") is False and observed.get("asan_invoked") is False
+        if number == "0389" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("out_of_bounds") is False and observed.get("checked") is True and observed.get("copied") is False and observed.get("asan_invoked") is False
+        if number == "0391" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "symlink_rejected" and observed.get("created") is False and observed.get("substituted") is True and observed.get("toctou_closed") is True
+        if number == "0391" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "name_exists" and observed.get("created") is False and observed.get("substituted") is False and observed.get("toctou_closed") is True
+        if number == "0394" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "profile_mismatch" and observed.get("matches") is False and observed.get("seccomp_invoked") is False
+        if number == "0394" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("matches") is True and observed.get("seccomp_invoked") is False and observed.get("denied") == ["connect"]
+        if number == "0395" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "egress_bypass_forbidden" and observed.get("connected") is False and observed.get("blocked") is True and observed.get("evidence") == "EGR-0395"
+        if number == "0395" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "egress_disabled" and observed.get("allowlisted") is True and observed.get("connected") is False and observed.get("blocked") is True
+        if number == "0397" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "evidence_drop_forbidden" and observed.get("evidence_preserved") is True and observed.get("isolated") is False
+        if number == "0397" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "verify_omitted" and observed.get("verified") is False and observed.get("evidence_preserved") is True and observed.get("isolated") is True and observed.get("updated") is True
+        if number == "0399" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "regression_reproduced" and observed.get("regression") is True and observed.get("still_fixed") is False
+        if number == "0399" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("regression") is False and observed.get("still_fixed") is True and observed.get("open_unfixed") == 1
+        if number == "0400" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "link_missing" and observed.get("missing") == "dependency" and observed.get("complete") is False and observed.get("assumed_jumps") == 0
+        if number == "0400" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "assumed_jump" and observed.get("assumed_jumps") == 1 and observed.get("complete") is False and observed.get("missing") is None
+        return False
+
+    if expect.startswith("d08-policy-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False or observed.get("sleep_used") is not False:
+            return False
+        if number == "0379" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "invalid_signature" and observed.get("valid") is False and observed.get("identity") == "fixture-signer" and observed.get("key_id") == "fixture-key"
+        if number == "0379" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("valid") is True and observed.get("identity") == "fixture-signer" and observed.get("key_id") == "fixture-key"
+        if number == "0380" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "digest_mismatch" and observed.get("matches") is False and observed.get("valid") is False
+        if number == "0380" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("matches") is True and observed.get("valid") is True and observed.get("digest") == "93b9a5429155bfcee56fd1f993b106cc588f138b27598b0e066d8e1af21bf086"
+        if number == "0384" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "policy_disabled" and observed.get("effect_applied") is False
+        if number == "0384" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("effect_applied") is True
+        if number == "0385" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "bypass_forbidden" and observed.get("connected") is False
+        if number == "0385" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("allowlisted") is True and observed.get("connected") is False
+        if number == "0388" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "quota_bypass_forbidden" and observed.get("bytes_accepted") == 0 and observed.get("memory_expanded") is False
+        if number == "0388" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("stopped") is False and observed.get("bytes_accepted") == 100 and observed.get("ratio") == 10 and observed.get("memory_expanded") is False
+        if number == "0393" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "root_rejected" and observed.get("unprivileged") is False and observed.get("capabilities_gained") == []
+        if number == "0393" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "capability_rejected" and observed.get("capabilities_gained") == [] and observed.get("unprivileged") is True
+        if number == "0396" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "revoke_omitted" and observed.get("revoked") is False and observed.get("incident_recorded") is True and observed.get("secret_exposed") is False
+        if number == "0396" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("revoked") is True and observed.get("scope_documented") is True and observed.get("incident_id") == "INC-0396" and observed.get("secret_exposed") is False
+        if number == "0398" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "hash_mismatch" and observed.get("restored") is False and observed.get("hashes_match") is False and observed.get("incident_preserved") is True
+        if number == "0398" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("restored") is True and observed.get("hashes_match") is True and observed.get("file_count") == 0 and observed.get("incident_preserved") is True
+        return False
+
+    if expect.startswith("d08-confine-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False or observed.get("sleep_used") is not False:
+            return False
+        if number == "0381" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "concatenation_forbidden" and observed.get("matched") == [] and observed.get("expanded") is False
+        if number == "0381" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("matched") == ["ada"] and observed.get("match_count") == 1 and observed.get("expanded") is False
+        if number == "0382" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "raw_output_forbidden" and observed.get("output") is None and observed.get("executed") is False
+        if number == "0382" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("output") == "" and observed.get("escaped") is True and observed.get("executed") is False
+        if number == "0383" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "html_render_forbidden" and observed.get("rendered") is None and observed.get("executed") is False
+        if number == "0383" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("rendered") == "" and observed.get("stored_as_text") is True and observed.get("executed") is False
+        if number == "0386" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "symlink_forbidden" and observed.get("opened") is False and observed.get("canonical") is None
+        if number == "0386" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("opened") is True and observed.get("canonical") == "app/readme"
+        if number == "0387" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "constructor_forbidden" and observed.get("constructed") is False and observed.get("stored_value") is None
+        if number == "0387" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("constructed") is False and observed.get("stored_value") == 0
+        if number == "0390" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "invalid_length" and observed.get("accepted_units") is None and observed.get("allocated") is False
+        if number == "0390" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("accepted_units") == 2147483647 and observed.get("allocated") is False
+        if number == "0392" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "mode_too_wide" and observed.get("exceeds") is True and observed.get("secret_exposed") is False
+        if number == "0392" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("exceeds") is False and observed.get("secret_exposed") is False
+        return False
+
     if expect.startswith("d08-"):
         parts = expect.split("-")
         if len(parts) != 3 or lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):

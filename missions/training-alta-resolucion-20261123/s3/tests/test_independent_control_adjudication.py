@@ -14,16 +14,25 @@ def test_independent_validator_covers_every_authored_control_expectation():
         for control in pair.values()
     }
     source = inspect.getsource(_independent_control_accepts)
-    # D06 TCP expectations are intentionally handled by a typed prefix
-    # dispatcher; verify those two variants behaviorally below rather than
-    # requiring redundant literal branches in the implementation.
+    # Prefix dispatchers adjudicate these families. The behavioral tests
+    # cover the variants; the source scan does not require each literal.
     dynamic_tcp = {"d06-tcp-0265-negative", "d06-tcp-0265-boundary"}
+    dynamic_d06_ip = {item for item in expectations if item.startswith("d06-ip-")}
+    dynamic_d06_queue = {item for item in expectations if item.startswith("d06-queue-")}
+    dynamic_d07_doc = {item for item in expectations if item.startswith("d07-doc-")}
+    dynamic_d07_durable = {item for item in expectations if item.startswith("d07-durable-")}
     dynamic_d07 = {item for item in expectations if item.startswith(("d07-db-", "d07-adv-", "d07-store-"))}
     dynamic_d08 = {item for item in expectations if item.startswith("d08-")}
     dynamic_d09 = {item for item in expectations if item.startswith("d09-")}
+    dynamic_d10 = {item for item in expectations if item.startswith("d10-git-045")}
+    dynamic_d10_history = {item for item in expectations if item.startswith("d10-history-")}
+    dynamic_d10_recover = {item for item in expectations if item.startswith("d10-recover-")}
+    dynamic_d10_object = {item for item in expectations if item.startswith("d10-object-")}
+    dynamic_d11 = {item for item in expectations if item.startswith("d11-")}
+    covered = dynamic_tcp | dynamic_d06_ip | dynamic_d06_queue | dynamic_d07_doc | dynamic_d07_durable | dynamic_d07 | dynamic_d08 | dynamic_d09 | dynamic_d10 | dynamic_d10_history | dynamic_d10_recover | dynamic_d10_object | dynamic_d11
     missing = sorted(
         expectation
-        for expectation in expectations - dynamic_tcp - dynamic_d07 - dynamic_d08 - dynamic_d09
+        for expectation in expectations - covered
         if f'"{expectation}"' not in source
     )
     assert not missing, f"independent adjudicator lacks authored expectations: {missing}"

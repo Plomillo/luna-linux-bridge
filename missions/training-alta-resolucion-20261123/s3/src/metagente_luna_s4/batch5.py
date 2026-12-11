@@ -21,8 +21,6 @@ CASES = [
     {"case_id": "MGL5-INF-0208", "capability_id": "mode_0640", "arguments": {}},
     {"case_id": "MGL5-INF-0209", "capability_id": "umask_0027", "arguments": {}},
     {"case_id": "MGL5-INF-0233", "capability_id": "d05_os_probe", "arguments": {"case_id": "MGL5-INF-0233", "variant": "normal", "fixture": {"seed": 233, "key": "test", "value": "123"}}},
-    {"case_id": "MGL5-INF-0252", "capability_id": "expand_v6", "arguments": {"address": "2001:db8::1"}},
-    {"case_id": "MGL5-INF-0256", "capability_id": "mask_bits", "arguments": {"mask": "255.0.255.0"}},
     {"case_id": "MGL5-INF-0308", "capability_id": "reject_age", "arguments": {}},
     {"case_id": "MGL5-INF-0141", "capability_id": "parameterized_name", "arguments": {}},
     {"case_id": "MGL5-INF-0503", "capability_id": "exit_codes", "arguments": {}},

@@ -39,6 +39,10 @@ from metagente_luna_s3 import (
     d06_dns_oracle,
     d06_http_exec,
     d06_http_oracle,
+    d06_ip_exec,
+    d06_ip_oracle,
+    d06_queue_exec,
+    d06_queue_oracle,
     d06_tcp_exec,
     d06_tcp_oracle,
     d06_tls_exec,
@@ -47,14 +51,32 @@ from metagente_luna_s3 import (
     d07_advanced_oracle,
     d07_database_exec,
     d07_database_oracle,
+    d07_document_exec,
+    d07_document_oracle,
+    d07_durability_exec,
+    d07_durability_oracle,
     d07_storage_exec,
     d07_storage_oracle,
+    d08_confine_exec,
+    d08_confine_oracle,
+    d08_guard_exec,
+    d08_guard_oracle,
+    d08_policy_exec,
+    d08_policy_oracle,
     d08_security_exec,
     d08_security_oracle,
     d09_ml_exec,
     d09_ml_oracle,
     d10_git_exec,
     d10_git_oracle,
+    d10_history_exec,
+    d10_history_oracle,
+    d10_object_exec,
+    d10_object_oracle,
+    d10_recover_exec,
+    d10_recover_oracle,
+    d11_orchestration_exec,
+    d11_orchestration_oracle,
     d14_adaptive_exec,
     d14_adaptive_exec2,
     d14_adaptive_oracle,
@@ -792,7 +814,7 @@ _D05_OS_SCHEMA = {
     "type": "object",
     "required": ["case_id", "variant", "fixture"],
     "properties": {
-        "case_id": {"type": "string", "pattern": "^MGL5-INF-02(0[1-9]|1[1-9]|18|21|22|23|20|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50)$"},
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-02(0[1-9]|10|1[1-9]|18|21|22|23|20|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50)$"},
         "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
         "fixture": {"type": "object"},
     },
@@ -850,6 +872,74 @@ EXECUTORS["d06_tcp_refused"] = d06_tcp_exec.tcp_refused_probe
 ORACLES["d06_tcp_refused_independent"] = d06_tcp_oracle.tcp_refused_oracle
 ORACLES["d06_tcp_refused"] = d06_tcp_oracle.tcp_refused_oracle
 
+_D06_IP_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-025[1-6]$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d06_ip_probe"] = _cap(
+    "d06_ip_probe", "d06_ip_probe_independent", _D06_IP_SCHEMA
+)
+EXECUTORS["d06_ip_probe"] = d06_ip_exec.ip_probe
+ORACLES["d06_ip_probe_independent"] = d06_ip_oracle.ip_probe_oracle
+ORACLES["d06_ip_probe"] = d06_ip_oracle.ip_probe_oracle
+
+_D06_QUEUE_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-029[5-9]$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d06_queue_probe"] = _cap(
+    "d06_queue_probe", "d06_queue_probe_independent", _D06_QUEUE_SCHEMA
+)
+EXECUTORS["d06_queue_probe"] = d06_queue_exec.queue_probe
+ORACLES["d06_queue_probe_independent"] = d06_queue_oracle.queue_probe_oracle
+ORACLES["d06_queue_probe"] = d06_queue_oracle.queue_probe_oracle
+
+_D07_DURABILITY_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-03(3[1-4]|3[6-8])$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d07_durability_probe"] = _cap(
+    "d07_durability_probe", "d07_durability_probe_independent", _D07_DURABILITY_SCHEMA
+)
+EXECUTORS["d07_durability_probe"] = d07_durability_exec.durability_probe
+ORACLES["d07_durability_probe_independent"] = d07_durability_oracle.durability_probe_oracle
+ORACLES["d07_durability_probe"] = d07_durability_oracle.durability_probe_oracle
+
+_D07_DOCUMENT_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-03(4[0-9]|50)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d07_document_probe"] = _cap(
+    "d07_document_probe", "d07_document_probe_independent", _D07_DOCUMENT_SCHEMA
+)
+EXECUTORS["d07_document_probe"] = d07_document_exec.document_probe
+ORACLES["d07_document_probe_independent"] = d07_document_oracle.document_probe_oracle
+ORACLES["d07_document_probe"] = d07_document_oracle.document_probe_oracle
+
 _D10_GIT_SCHEMA = {
     "type": "object",
     "required": ["case_id", "variant", "fixture"],
@@ -872,6 +962,147 @@ EXECUTORS["d10_git_repo_init"] = d10_git_exec.git_probe
 ORACLES["d10_git_repo_init_independent"] = d10_git_oracle.git_probe_oracle
 ORACLES["d10_git_repo_init"] = d10_git_oracle.git_probe_oracle
 
+_D10_GIT_OPERATIONS_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-045[2-4]$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "required": ["seed"],
+            "properties": {
+                "seed": {"type": "integer", "enum": [452, 453, 454]},
+                "author_name": {"type": "string"},
+                "author_email": {"type": "string"},
+                "message": {"type": "string", "minLength": 1},
+                "before_content_hex": {"type": "string", "pattern": "^(?:[0-9a-f]{2})*$"},
+                "after_content_hex": {"type": "string", "pattern": "^(?:[0-9a-f]{2})*$"},
+                "branch_name": {"type": "string", "minLength": 1},
+            },
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d10_git_operations"] = _cap(
+    "d10_git_operations", "d10_git_operations_independent", _D10_GIT_OPERATIONS_SCHEMA
+)
+EXECUTORS["d10_git_operations"] = d10_git_exec.git_operations_probe
+ORACLES["d10_git_operations_independent"] = d10_git_oracle.git_operations_oracle
+ORACLES["d10_git_operations"] = d10_git_oracle.git_operations_oracle
+
+_D10_HISTORY_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-04(55|56|57|58|60|61|62)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "required": ["seed"],
+            "properties": {
+                "seed": {"type": "integer"},
+                "ahead": {"type": "integer"},
+                "diverge": {"type": "boolean"},
+                "resolve": {"type": "string"},
+                "start_merge": {"type": "boolean"},
+                "abort": {"type": "boolean"},
+                "unique": {"type": "boolean"},
+                "missing_upstream": {"type": "boolean"},
+                "conflict": {"type": "boolean"},
+                "blank": {"type": "boolean"},
+                "dirty": {"type": "boolean"},
+                "empty_start": {"type": "boolean"},
+                "mode": {"type": "string"},
+                "steps": {"type": "integer"},
+            },
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d10_history_probe"] = _cap(
+    "d10_history_probe", "d10_history_probe_independent", _D10_HISTORY_SCHEMA
+)
+EXECUTORS["d10_history_probe"] = d10_history_exec.history_probe
+ORACLES["d10_history_probe_independent"] = d10_history_oracle.history_probe_oracle
+ORACLES["d10_history_probe"] = d10_history_oracle.history_probe_oracle
+
+_D10_OBJECT_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-04(72|73|74|75|76|77|78)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "required": ["seed"],
+            "properties": {
+                "seed": {"type": "integer"},
+                "present": {"type": "boolean"},
+                "empty": {"type": "boolean"},
+                "advance": {"type": "boolean"},
+                "update": {"type": "boolean"},
+                "follow": {"type": "boolean"},
+                "missing": {"type": "boolean"},
+                "lines": {"type": "integer"},
+                "corrupt": {"type": "boolean"},
+                "delete": {"type": "boolean"},
+                "depth": {"type": "integer"},
+                "deepen": {"type": "boolean"},
+                "mirror": {"type": "boolean"},
+            },
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d10_object_probe"] = _cap(
+    "d10_object_probe", "d10_object_probe_independent", _D10_OBJECT_SCHEMA
+)
+EXECUTORS["d10_object_probe"] = d10_object_exec.object_probe
+ORACLES["d10_object_probe_independent"] = d10_object_oracle.object_probe_oracle
+ORACLES["d10_object_probe"] = d10_object_oracle.object_probe_oracle
+
+_D10_RECOVER_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-04(59|63|64|65|66|68|69)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "required": ["seed"],
+            "properties": {
+                "seed": {"type": "integer"},
+                "rebase": {"type": "boolean"},
+                "abort": {"type": "boolean"},
+                "confirm": {"type": "boolean"},
+                "checkpoint": {"type": "boolean"},
+                "save": {"type": "boolean"},
+                "dirty": {"type": "boolean"},
+                "span": {"type": "integer"},
+                "culprit": {"type": "integer"},
+                "inverted": {"type": "boolean"},
+                "annotated": {"type": "boolean"},
+                "minimal_message": {"type": "boolean"},
+                "hook": {"type": "boolean"},
+                "malformed": {"type": "boolean"},
+                "pattern": {"type": "string"},
+                "negate": {"type": "boolean"},
+            },
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d10_recover_probe"] = _cap(
+    "d10_recover_probe", "d10_recover_probe_independent", _D10_RECOVER_SCHEMA
+)
+EXECUTORS["d10_recover_probe"] = d10_recover_exec.recover_probe
+ORACLES["d10_recover_probe_independent"] = d10_recover_oracle.recover_probe_oracle
+ORACLES["d10_recover_probe"] = d10_recover_oracle.recover_probe_oracle
 
 _D06_HTTP_SCHEMA = {
     "type": "object",
@@ -973,6 +1204,57 @@ ORACLES["d06_tls_independent"] = d06_tls_oracle.tls_probe_oracle
 
 
 
+_D08_CONFINE_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-03(81|82|83|86|87|90|92)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d08_confine_probe"] = _cap(
+    "d08_confine_probe", "d08_confine_probe_independent", _D08_CONFINE_SCHEMA
+)
+EXECUTORS["d08_confine_probe"] = d08_confine_exec.confine_probe
+ORACLES["d08_confine_probe_independent"] = d08_confine_oracle.confine_probe_oracle
+ORACLES["d08_confine_probe"] = d08_confine_oracle.confine_probe_oracle
+
+_D08_POLICY_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-03(79|80|84|85|88|93|96|98)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d08_policy_probe"] = _cap(
+    "d08_policy_probe", "d08_policy_probe_independent", _D08_POLICY_SCHEMA
+)
+EXECUTORS["d08_policy_probe"] = d08_policy_exec.policy_probe
+ORACLES["d08_policy_probe_independent"] = d08_policy_oracle.policy_probe_oracle
+ORACLES["d08_policy_probe"] = d08_policy_oracle.policy_probe_oracle
+
+_D08_GUARD_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-(0389|0391|0394|0395|0397|0399|0400)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d08_guard_probe"] = _cap(
+    "d08_guard_probe", "d08_guard_probe_independent", _D08_GUARD_SCHEMA
+)
+EXECUTORS["d08_guard_probe"] = d08_guard_exec.guard_probe
+ORACLES["d08_guard_probe_independent"] = d08_guard_oracle.guard_probe_oracle
+ORACLES["d08_guard_probe"] = d08_guard_oracle.guard_probe_oracle
+
 _D08_SECURITY_SCHEMA = {
     "type": "object",
     "required": ["case_id", "variant", "fixture"],
@@ -1042,6 +1324,20 @@ for _number in _D16_V4_PENDING:
     REGISTRY[_capability_id] = _cap(_capability_id, _oracle_id, _schema)
     EXECUTORS[_capability_id] = getattr(d16_eval_exec, f"d16_{_number:04d}")
     ORACLES[_oracle_id] = getattr(d16_eval_oracle, f"d16_{_number:04d}_oracle")
+
+_D11_ORCHESTRATION_SCHEMA = {
+    "type":"object",
+    "required":["case_id","variant","fixture"],
+    "properties":{
+        "case_id":{"type":"string","enum":["MGL5-INF-0501","MGL5-INF-0504","MGL5-INF-0506","MGL5-INF-0507","MGL5-INF-0508","MGL5-INF-0509","MGL5-INF-0511","MGL5-INF-0529","MGL5-INF-0512","MGL5-INF-0513","MGL5-INF-0514","MGL5-INF-0515","MGL5-INF-0516","MGL5-INF-0517","MGL5-INF-0518","MGL5-INF-0519","MGL5-INF-0520","MGL5-INF-0524","MGL5-INF-0526","MGL5-INF-0527","MGL5-INF-0528","MGL5-INF-0530","MGL5-INF-0531","MGL5-INF-0532","MGL5-INF-0533","MGL5-INF-0534","MGL5-INF-0535","MGL5-INF-0536","MGL5-INF-0537","MGL5-INF-0538","MGL5-INF-0539","MGL5-INF-0540","MGL5-INF-0541","MGL5-INF-0542","MGL5-INF-0543","MGL5-INF-0544","MGL5-INF-0545","MGL5-INF-0546","MGL5-INF-0547","MGL5-INF-0548","MGL5-INF-0549","MGL5-INF-0550","MGL5-INF-0502","MGL5-INF-0505","MGL5-INF-0510","MGL5-INF-0521","MGL5-INF-0522","MGL5-INF-0523","MGL5-INF-0525"]},
+        "variant":{"type":"string","enum":["normal","negative","boundary"]},
+        "fixture":{"type":"object","required":["seed"],"properties":{"seed":{"type":"integer"}},"additionalProperties":True},
+    },
+    "additionalProperties":False,
+}
+REGISTRY["d11_orchestration_probe"] = _cap("d11_orchestration_probe","d11_orchestration_probe_independent",_D11_ORCHESTRATION_SCHEMA)
+EXECUTORS["d11_orchestration_probe"] = d11_orchestration_exec.orchestration_probe
+ORACLES["d11_orchestration_probe_independent"] = d11_orchestration_oracle.orchestration_oracle
 
 # D14 adaptive-selector cases INF-0651–0670.
 _D14_SCHEMA = {"type": "object", "required": ["case_id", "variant", "fixture"], "properties": {"case_id": {"type": "string", "enum": [f"MGL5-INF-{n:04d}" for n in range(651, 671)]}, "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]}, "fixture": {"type": "object"}}, "additionalProperties": False}

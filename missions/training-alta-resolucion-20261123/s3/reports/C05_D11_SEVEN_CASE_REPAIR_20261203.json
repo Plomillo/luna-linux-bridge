@@ -1,0 +1,43 @@
+{
+  "branch": "work/c05-v4-d15-control-repair-20261202",
+  "c05_status": "NOT_PASSED",
+  "case_ids": [
+    "MGL5-INF-0502",
+    "MGL5-INF-0505",
+    "MGL5-INF-0510",
+    "MGL5-INF-0521",
+    "MGL5-INF-0522",
+    "MGL5-INF-0523",
+    "MGL5-INF-0525"
+  ],
+  "certification": "NOT_PASSED",
+  "checkpoint_id": "C05-D11-SEVEN-REPAIR-20261203",
+  "expected_plan_census_after_authoring": {
+    "not_run": 427,
+    "ready_for_execution": 573
+  },
+  "failed_evidence_preserved": {
+    "artifact_id": 15697876014,
+    "artifact_name": "c05-seed-0254-container-38caf32d5cc811d20bd41fae23239796046aae55",
+    "artifact_zip_sha256": "a6d3a5aeee98c7d4b6f9a8174a4275a4b071fef8cde278effb49d28c8d221b25",
+    "conclusion": "failure",
+    "population_job_id": 144101444367,
+    "population_run_id": 47062564416,
+    "root_cause": "NameError: json.dumps wrote the JSON literal true into the MGL5-INF-0523 active fixture in d11_orchestration_batch.py and in the negative and boundary controls. Import of the batch module failed before population. Those runs are not converted to PASS.",
+    "validation_job_id": 144101444363,
+    "validation_run_id": 47062564364
+  },
+  "parent_commit": "38caf32d5cc811d20bd41fae23239796046aae55",
+  "prior_journal_preserved": "missions/training-alta-resolucion-20261123/s3/reports/C05_D11_SEVEN_CASE_TRANCHE_20261203.json",
+  "record_type": "C05_TRANCHE_CHECKPOINT",
+  "repair": "Replace the three unquoted true names with Python True. No other case, control, oracle, executor, adjudicator, census, TEO record, V4 index, or historical 1.2.1 report is changed.",
+  "status": "REPAIR_AFTER_IMPORT_FAILURE",
+  "teo": "UNTOUCHED",
+  "tranche_id": "C05-D11-SEVEN-20261203",
+  "v4_candidate_index": "UNCHANGED_634",
+  "validator_provenance": {
+    "code_VALIDATOR_VERSION": "1.3.0",
+    "historical_report_preserved": true,
+    "historical_validator_version": "1.2.1"
+  }
+}
