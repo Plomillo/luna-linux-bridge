@@ -842,6 +842,45 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             return observed.get("status") == 206 and observed.get("body_length") == (101 if variant == "negative" else 1)
         return False
 
+    if expect.startswith("d10-recover-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or not completed or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False or observed.get("sleep_used") is not False or observed.get("git_used") is not True:
+            return False
+        if number == "0459" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "abort_omitted" and observed.get("conflict") is True and observed.get("aborted") is False and observed.get("rebase_in_progress") is True
+        if number == "0459" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "no_rebase" and observed.get("conflict") is False and observed.get("rebase_in_progress") is False and observed.get("abort_failed") is True
+        if number == "0463" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "confirmation_required" and observed.get("reset_ran") is False and observed.get("preserved") is True and observed.get("head_moved") is False
+        if number == "0463" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "checkpoint_required" and observed.get("reset_ran") is False and observed.get("preserved") is True and observed.get("checkpoint_created") is False
+        if number == "0464" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "stash_required" and observed.get("recorded") is False and observed.get("switched") is False and observed.get("content") == "base\nstash-line\n" and observed.get("branch") == "main"
+        if number == "0464" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "nothing_to_stash" and observed.get("recorded") is False and observed.get("empty_worktree") is True and observed.get("content") == "base\n"
+        if number == "0465" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "order_inverted" and observed.get("culprit_found") is False and observed.get("order_rejected") is True and observed.get("run_used") is False
+        if number == "0465" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("culprit_found") is True and observed.get("run_used") is True and observed.get("span") == 2 and observed.get("range_one") is True
+        if number == "0466" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "not_annotated" and observed.get("annotated") is False and observed.get("points_at_commit") is True and observed.get("has_tagger") is False
+        if number == "0466" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("annotated") is True and observed.get("points_at_commit") is True and observed.get("has_tagger") is True and observed.get("minimal_message") is True and observed.get("has_message") is False
+        if number == "0468" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "hook_disabled" and observed.get("hook_enabled") is False and observed.get("committed") is True and observed.get("content") == "BADFORM\n"
+        if number == "0468" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("hook_enabled") is True and observed.get("blocked") is False and observed.get("committed") is True and observed.get("content") == "ok\n" and observed.get("rule") is None
+        if number == "0469" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "not_ignored" and observed.get("untracked_ignored") is False and observed.get("tracked_visible") is True and observed.get("tracked_hidden") is False
+        if number == "0469" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("untracked_ignored") is True and observed.get("tracked_visible") is True and observed.get("tracked_hidden") is False and observed.get("exception_visible") is True
+        return False
+
     if expect.startswith("d10-history-"):
         parts = expect.split("-")
         if len(parts) != 4 or not completed or not isinstance(observed, dict):

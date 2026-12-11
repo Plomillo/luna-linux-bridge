@@ -71,6 +71,8 @@ from metagente_luna_s3 import (
     d10_git_oracle,
     d10_history_exec,
     d10_history_oracle,
+    d10_recover_exec,
+    d10_recover_oracle,
     d11_orchestration_exec,
     d11_orchestration_oracle,
     d14_adaptive_exec,
@@ -1024,6 +1026,45 @@ REGISTRY["d10_history_probe"] = _cap(
 EXECUTORS["d10_history_probe"] = d10_history_exec.history_probe
 ORACLES["d10_history_probe_independent"] = d10_history_oracle.history_probe_oracle
 ORACLES["d10_history_probe"] = d10_history_oracle.history_probe_oracle
+
+_D10_RECOVER_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-04(59|63|64|65|66|68|69)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "required": ["seed"],
+            "properties": {
+                "seed": {"type": "integer"},
+                "rebase": {"type": "boolean"},
+                "abort": {"type": "boolean"},
+                "confirm": {"type": "boolean"},
+                "checkpoint": {"type": "boolean"},
+                "save": {"type": "boolean"},
+                "dirty": {"type": "boolean"},
+                "span": {"type": "integer"},
+                "culprit": {"type": "integer"},
+                "inverted": {"type": "boolean"},
+                "annotated": {"type": "boolean"},
+                "minimal_message": {"type": "boolean"},
+                "hook": {"type": "boolean"},
+                "malformed": {"type": "boolean"},
+                "pattern": {"type": "string"},
+                "negate": {"type": "boolean"},
+            },
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d10_recover_probe"] = _cap(
+    "d10_recover_probe", "d10_recover_probe_independent", _D10_RECOVER_SCHEMA
+)
+EXECUTORS["d10_recover_probe"] = d10_recover_exec.recover_probe
+ORACLES["d10_recover_probe_independent"] = d10_recover_oracle.recover_probe_oracle
+ORACLES["d10_recover_probe"] = d10_recover_oracle.recover_probe_oracle
 
 _D06_HTTP_SCHEMA = {
     "type": "object",

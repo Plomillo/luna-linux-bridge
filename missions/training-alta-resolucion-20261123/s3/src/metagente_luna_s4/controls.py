@@ -48,6 +48,7 @@ from metagente_luna_s4.d09_ml_batch import CASES as D09_ML
 from metagente_luna_s4.d09_ml_batch import FIXTURES as D09_FIXTURES
 from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
 from metagente_luna_s4.d10_history_batch import CASES as D10_HISTORY
+from metagente_luna_s4.d10_recover_batch import CASES as D10_RECOVER
 from metagente_luna_s4.d11_orchestration_batch import CASES as D11_CASES
 from metagente_luna_s4.d14_adaptive_batch import CASES_FIRST as D14_CASES
 from metagente_luna_s4.d14_adaptive_batch2 import CASES2 as D14_CASES2
@@ -56,7 +57,7 @@ from metagente_luna_s4.d16_eval_batch import CASES as D16_CASES
 from metagente_luna_s4.d16_eval_continuation_batch import CASES as D16_CONTINUATION
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + D10_HISTORY + D11_CASES + FIFTEENTH + D06_IP + D06_QUEUE + SIXTEENTH + SEVENTEENTH + D07_DOCUMENT + D07_DURABILITY + D06_TLS + D08_SECURITY + D08_CONFINE + D08_POLICY + D08_GUARD + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION + D14_CASES + D14_CASES2
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + D10_HISTORY + D10_RECOVER + D11_CASES + FIFTEENTH + D06_IP + D06_QUEUE + SIXTEENTH + SEVENTEENTH + D07_DOCUMENT + D07_DURABILITY + D06_TLS + D08_SECURITY + D08_CONFINE + D08_POLICY + D08_GUARD + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION + D14_CASES + D14_CASES2
 
 
 CONTROLS: dict[str, dict] = {}
@@ -868,6 +869,20 @@ def _build() -> None:
     _add("MGL5-INF-0461", "boundary", "d10_history_probe", {"case_id":"MGL5-INF-0461","variant":"boundary","fixture":{"seed":461,"dirty":False,"empty_start":True}}, "d10-history-0461-boundary")
     _add("MGL5-INF-0462", "negative", "d10_history_probe", {"case_id":"MGL5-INF-0462","variant":"negative","fixture":{"seed":462,"mode":"hard","steps":1}}, "d10-history-0462-negative")
     _add("MGL5-INF-0462", "boundary", "d10_history_probe", {"case_id":"MGL5-INF-0462","variant":"boundary","fixture":{"seed":462,"mode":"soft","steps":0}}, "d10-history-0462-boundary")
+    _add("MGL5-INF-0459", "negative", "d10_recover_probe", {"case_id":"MGL5-INF-0459","variant":"negative","fixture":{"seed":459,"rebase":True,"abort":False}}, "d10-recover-0459-negative")
+    _add("MGL5-INF-0459", "boundary", "d10_recover_probe", {"case_id":"MGL5-INF-0459","variant":"boundary","fixture":{"seed":459,"rebase":False,"abort":True}}, "d10-recover-0459-boundary")
+    _add("MGL5-INF-0463", "negative", "d10_recover_probe", {"case_id":"MGL5-INF-0463","variant":"negative","fixture":{"seed":463,"confirm":False,"checkpoint":True}}, "d10-recover-0463-negative")
+    _add("MGL5-INF-0463", "boundary", "d10_recover_probe", {"case_id":"MGL5-INF-0463","variant":"boundary","fixture":{"seed":463,"confirm":True,"checkpoint":False}}, "d10-recover-0463-boundary")
+    _add("MGL5-INF-0464", "negative", "d10_recover_probe", {"case_id":"MGL5-INF-0464","variant":"negative","fixture":{"seed":464,"save":False,"dirty":True}}, "d10-recover-0464-negative")
+    _add("MGL5-INF-0464", "boundary", "d10_recover_probe", {"case_id":"MGL5-INF-0464","variant":"boundary","fixture":{"seed":464,"save":True,"dirty":False}}, "d10-recover-0464-boundary")
+    _add("MGL5-INF-0465", "negative", "d10_recover_probe", {"case_id":"MGL5-INF-0465","variant":"negative","fixture":{"seed":465,"span":5,"culprit":2,"inverted":True}}, "d10-recover-0465-negative")
+    _add("MGL5-INF-0465", "boundary", "d10_recover_probe", {"case_id":"MGL5-INF-0465","variant":"boundary","fixture":{"seed":465,"span":2,"culprit":1,"inverted":False}}, "d10-recover-0465-boundary")
+    _add("MGL5-INF-0466", "negative", "d10_recover_probe", {"case_id":"MGL5-INF-0466","variant":"negative","fixture":{"seed":466,"annotated":False,"minimal_message":False}}, "d10-recover-0466-negative")
+    _add("MGL5-INF-0466", "boundary", "d10_recover_probe", {"case_id":"MGL5-INF-0466","variant":"boundary","fixture":{"seed":466,"annotated":True,"minimal_message":True}}, "d10-recover-0466-boundary")
+    _add("MGL5-INF-0468", "negative", "d10_recover_probe", {"case_id":"MGL5-INF-0468","variant":"negative","fixture":{"seed":468,"hook":False,"malformed":True}}, "d10-recover-0468-negative")
+    _add("MGL5-INF-0468", "boundary", "d10_recover_probe", {"case_id":"MGL5-INF-0468","variant":"boundary","fixture":{"seed":468,"hook":True,"malformed":False}}, "d10-recover-0468-boundary")
+    _add("MGL5-INF-0469", "negative", "d10_recover_probe", {"case_id":"MGL5-INF-0469","variant":"negative","fixture":{"seed":469,"pattern":"","negate":False}}, "d10-recover-0469-negative")
+    _add("MGL5-INF-0469", "boundary", "d10_recover_probe", {"case_id":"MGL5-INF-0469","variant":"boundary","fixture":{"seed":469,"pattern":"*.txt","negate":True}}, "d10-recover-0469-boundary")
 
     _add("MGL5-INF-0501","negative","d11_orchestration_probe",{"case_id":"MGL5-INF-0501","variant":"negative","fixture":{"seed":501,"target_kind":"file"}},"d11-0501-negative")
     _add("MGL5-INF-0501","boundary","d11_orchestration_probe",{"case_id":"MGL5-INF-0501","variant":"boundary","fixture":{"seed":501,"already_exists":True}},"d11-0501-boundary")
@@ -1539,6 +1554,45 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         from metagente_luna_s3.d07_database_oracle import database_probe_oracle
         arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(parts[2])}}
         return database_probe_oracle(arguments, observed).get("ok") is True
+
+    if expect.startswith("d10-recover-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or not control_completed or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False or observed.get("sleep_used") is not False or observed.get("git_used") is not True:
+            return False
+        if number == "0459" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "abort_omitted" and observed.get("conflict") is True and observed.get("aborted") is False and observed.get("rebase_in_progress") is True
+        if number == "0459" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "no_rebase" and observed.get("conflict") is False and observed.get("rebase_in_progress") is False and observed.get("abort_failed") is True
+        if number == "0463" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "confirmation_required" and observed.get("reset_ran") is False and observed.get("preserved") is True and observed.get("head_moved") is False
+        if number == "0463" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "checkpoint_required" and observed.get("reset_ran") is False and observed.get("preserved") is True and observed.get("checkpoint_created") is False
+        if number == "0464" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "stash_required" and observed.get("recorded") is False and observed.get("switched") is False and observed.get("content") == "base\nstash-line\n" and observed.get("branch") == "main"
+        if number == "0464" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "nothing_to_stash" and observed.get("recorded") is False and observed.get("empty_worktree") is True and observed.get("content") == "base\n"
+        if number == "0465" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "order_inverted" and observed.get("culprit_found") is False and observed.get("order_rejected") is True and observed.get("run_used") is False
+        if number == "0465" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("culprit_found") is True and observed.get("run_used") is True and observed.get("span") == 2 and observed.get("range_one") is True
+        if number == "0466" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "not_annotated" and observed.get("annotated") is False and observed.get("points_at_commit") is True and observed.get("has_tagger") is False
+        if number == "0466" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("annotated") is True and observed.get("points_at_commit") is True and observed.get("has_tagger") is True and observed.get("minimal_message") is True and observed.get("has_message") is False
+        if number == "0468" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "hook_disabled" and observed.get("hook_enabled") is False and observed.get("committed") is True and observed.get("content") == "BADFORM\n"
+        if number == "0468" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("hook_enabled") is True and observed.get("blocked") is False and observed.get("committed") is True and observed.get("content") == "ok\n" and observed.get("rule") is None
+        if number == "0469" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "not_ignored" and observed.get("untracked_ignored") is False and observed.get("tracked_visible") is True and observed.get("tracked_hidden") is False
+        if number == "0469" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("untracked_ignored") is True and observed.get("tracked_visible") is True and observed.get("tracked_hidden") is False and observed.get("exception_visible") is True
+        return False
 
     if expect.startswith("d10-history-"):
         parts = expect.split("-")
