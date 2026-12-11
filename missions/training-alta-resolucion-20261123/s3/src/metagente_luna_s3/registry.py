@@ -71,6 +71,8 @@ from metagente_luna_s3 import (
     d10_git_oracle,
     d10_history_exec,
     d10_history_oracle,
+    d10_object_exec,
+    d10_object_oracle,
     d10_recover_exec,
     d10_recover_oracle,
     d11_orchestration_exec,
@@ -1026,6 +1028,42 @@ REGISTRY["d10_history_probe"] = _cap(
 EXECUTORS["d10_history_probe"] = d10_history_exec.history_probe
 ORACLES["d10_history_probe_independent"] = d10_history_oracle.history_probe_oracle
 ORACLES["d10_history_probe"] = d10_history_oracle.history_probe_oracle
+
+_D10_OBJECT_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-04(72|73|74|75|76|77|78)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "required": ["seed"],
+            "properties": {
+                "seed": {"type": "integer"},
+                "present": {"type": "boolean"},
+                "empty": {"type": "boolean"},
+                "advance": {"type": "boolean"},
+                "update": {"type": "boolean"},
+                "follow": {"type": "boolean"},
+                "missing": {"type": "boolean"},
+                "lines": {"type": "integer"},
+                "corrupt": {"type": "boolean"},
+                "delete": {"type": "boolean"},
+                "depth": {"type": "integer"},
+                "deepen": {"type": "boolean"},
+                "mirror": {"type": "boolean"},
+            },
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d10_object_probe"] = _cap(
+    "d10_object_probe", "d10_object_probe_independent", _D10_OBJECT_SCHEMA
+)
+EXECUTORS["d10_object_probe"] = d10_object_exec.object_probe
+ORACLES["d10_object_probe_independent"] = d10_object_oracle.object_probe_oracle
+ORACLES["d10_object_probe"] = d10_object_oracle.object_probe_oracle
 
 _D10_RECOVER_SCHEMA = {
     "type": "object",

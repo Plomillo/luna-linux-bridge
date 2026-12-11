@@ -842,6 +842,45 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             return observed.get("status") == 206 and observed.get("body_length") == (101 if variant == "negative" else 1)
         return False
 
+    if expect.startswith("d10-object-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or not completed or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False or observed.get("sleep_used") is not False or observed.get("git_used") is not True:
+            return False
+        if number == "0472" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "child_missing" and observed.get("gitlink") is False and observed.get("url_recorded") is False and observed.get("matches_child") is False and observed.get("add_failed") is True
+        if number == "0472" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("gitlink") is True and observed.get("url_recorded") is True and observed.get("matches_child") is True and observed.get("empty_child") is True
+        if number == "0473" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "update_omitted" and observed.get("different_before") is True and observed.get("updated") is False and observed.get("gitlink_matches") is False
+        if number == "0473" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "already_current" and observed.get("different_before") is False and observed.get("updated") is False and observed.get("gitlink_matches") is True
+        if number == "0474" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "follow_omitted" and observed.get("commit_count") == 1 and observed.get("absolute_identity") is False
+        if number == "0474" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("empty_file") is True and observed.get("commit_count") == 2 and observed.get("similarity") == 100 and observed.get("absolute_identity") is False and observed.get("rename_detected") is True
+        if number == "0475" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "missing_file" and observed.get("all_verified") is False and observed.get("line_count") == 0 and observed.get("blame_failed") is True
+        if number == "0475" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("all_verified") is True and observed.get("line_count") == 1 and observed.get("blame_failed") is False
+        if number == "0476" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "not_corrupted" and observed.get("fsck_failed") is False and observed.get("readable") is True and observed.get("detected") is False and observed.get("missing") is False
+        if number == "0476" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("missing") is True and observed.get("detected") is True and observed.get("readable") is False and observed.get("fsck_failed") is True
+        if number == "0477" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "not_shallow" and observed.get("shallow") is False and observed.get("old_visible_before") is True and observed.get("deepened") is False
+        if number == "0477" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "not_deepened" and observed.get("shallow") is True and observed.get("limited") is True and observed.get("old_visible_before") is False and observed.get("deepened") is False and observed.get("old_visible_after") is False
+        if number == "0478" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "not_mirror" and observed.get("bare") is False and observed.get("mirror_flag") is False and observed.get("same_main") is True
+        if number == "0478" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("bare") is True and observed.get("mirror_flag") is True and observed.get("same_main") is True and observed.get("empty_commit") is True
+        return False
+
     if expect.startswith("d10-recover-"):
         parts = expect.split("-")
         if len(parts) != 4 or not completed or not isinstance(observed, dict):

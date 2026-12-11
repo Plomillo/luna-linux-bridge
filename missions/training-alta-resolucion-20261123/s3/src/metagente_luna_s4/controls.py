@@ -48,6 +48,7 @@ from metagente_luna_s4.d09_ml_batch import CASES as D09_ML
 from metagente_luna_s4.d09_ml_batch import FIXTURES as D09_FIXTURES
 from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
 from metagente_luna_s4.d10_history_batch import CASES as D10_HISTORY
+from metagente_luna_s4.d10_object_batch import CASES as D10_OBJECT
 from metagente_luna_s4.d10_recover_batch import CASES as D10_RECOVER
 from metagente_luna_s4.d11_orchestration_batch import CASES as D11_CASES
 from metagente_luna_s4.d14_adaptive_batch import CASES_FIRST as D14_CASES
@@ -57,7 +58,7 @@ from metagente_luna_s4.d16_eval_batch import CASES as D16_CASES
 from metagente_luna_s4.d16_eval_continuation_batch import CASES as D16_CONTINUATION
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + D10_HISTORY + D10_RECOVER + D11_CASES + FIFTEENTH + D06_IP + D06_QUEUE + SIXTEENTH + SEVENTEENTH + D07_DOCUMENT + D07_DURABILITY + D06_TLS + D08_SECURITY + D08_CONFINE + D08_POLICY + D08_GUARD + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION + D14_CASES + D14_CASES2
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + D10_HISTORY + D10_RECOVER + D10_OBJECT + D11_CASES + FIFTEENTH + D06_IP + D06_QUEUE + SIXTEENTH + SEVENTEENTH + D07_DOCUMENT + D07_DURABILITY + D06_TLS + D08_SECURITY + D08_CONFINE + D08_POLICY + D08_GUARD + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION + D14_CASES + D14_CASES2
 
 
 CONTROLS: dict[str, dict] = {}
@@ -869,6 +870,20 @@ def _build() -> None:
     _add("MGL5-INF-0461", "boundary", "d10_history_probe", {"case_id":"MGL5-INF-0461","variant":"boundary","fixture":{"seed":461,"dirty":False,"empty_start":True}}, "d10-history-0461-boundary")
     _add("MGL5-INF-0462", "negative", "d10_history_probe", {"case_id":"MGL5-INF-0462","variant":"negative","fixture":{"seed":462,"mode":"hard","steps":1}}, "d10-history-0462-negative")
     _add("MGL5-INF-0462", "boundary", "d10_history_probe", {"case_id":"MGL5-INF-0462","variant":"boundary","fixture":{"seed":462,"mode":"soft","steps":0}}, "d10-history-0462-boundary")
+    _add("MGL5-INF-0472", "negative", "d10_object_probe", {"case_id":"MGL5-INF-0472","variant":"negative","fixture":{"seed":472,"present":False,"empty":False}}, "d10-object-0472-negative")
+    _add("MGL5-INF-0472", "boundary", "d10_object_probe", {"case_id":"MGL5-INF-0472","variant":"boundary","fixture":{"seed":472,"present":True,"empty":True}}, "d10-object-0472-boundary")
+    _add("MGL5-INF-0473", "negative", "d10_object_probe", {"case_id":"MGL5-INF-0473","variant":"negative","fixture":{"seed":473,"advance":True,"update":False}}, "d10-object-0473-negative")
+    _add("MGL5-INF-0473", "boundary", "d10_object_probe", {"case_id":"MGL5-INF-0473","variant":"boundary","fixture":{"seed":473,"advance":False,"update":True}}, "d10-object-0473-boundary")
+    _add("MGL5-INF-0474", "negative", "d10_object_probe", {"case_id":"MGL5-INF-0474","variant":"negative","fixture":{"seed":474,"follow":False,"empty":False}}, "d10-object-0474-negative")
+    _add("MGL5-INF-0474", "boundary", "d10_object_probe", {"case_id":"MGL5-INF-0474","variant":"boundary","fixture":{"seed":474,"follow":True,"empty":True}}, "d10-object-0474-boundary")
+    _add("MGL5-INF-0475", "negative", "d10_object_probe", {"case_id":"MGL5-INF-0475","variant":"negative","fixture":{"seed":475,"missing":True,"lines":2}}, "d10-object-0475-negative")
+    _add("MGL5-INF-0475", "boundary", "d10_object_probe", {"case_id":"MGL5-INF-0475","variant":"boundary","fixture":{"seed":475,"missing":False,"lines":1}}, "d10-object-0475-boundary")
+    _add("MGL5-INF-0476", "negative", "d10_object_probe", {"case_id":"MGL5-INF-0476","variant":"negative","fixture":{"seed":476,"corrupt":False,"delete":False}}, "d10-object-0476-negative")
+    _add("MGL5-INF-0476", "boundary", "d10_object_probe", {"case_id":"MGL5-INF-0476","variant":"boundary","fixture":{"seed":476,"corrupt":False,"delete":True}}, "d10-object-0476-boundary")
+    _add("MGL5-INF-0477", "negative", "d10_object_probe", {"case_id":"MGL5-INF-0477","variant":"negative","fixture":{"seed":477,"depth":0,"deepen":False}}, "d10-object-0477-negative")
+    _add("MGL5-INF-0477", "boundary", "d10_object_probe", {"case_id":"MGL5-INF-0477","variant":"boundary","fixture":{"seed":477,"depth":1,"deepen":False}}, "d10-object-0477-boundary")
+    _add("MGL5-INF-0478", "negative", "d10_object_probe", {"case_id":"MGL5-INF-0478","variant":"negative","fixture":{"seed":478,"mirror":False,"empty":False}}, "d10-object-0478-negative")
+    _add("MGL5-INF-0478", "boundary", "d10_object_probe", {"case_id":"MGL5-INF-0478","variant":"boundary","fixture":{"seed":478,"mirror":True,"empty":True}}, "d10-object-0478-boundary")
     _add("MGL5-INF-0459", "negative", "d10_recover_probe", {"case_id":"MGL5-INF-0459","variant":"negative","fixture":{"seed":459,"rebase":True,"abort":False}}, "d10-recover-0459-negative")
     _add("MGL5-INF-0459", "boundary", "d10_recover_probe", {"case_id":"MGL5-INF-0459","variant":"boundary","fixture":{"seed":459,"rebase":False,"abort":True}}, "d10-recover-0459-boundary")
     _add("MGL5-INF-0463", "negative", "d10_recover_probe", {"case_id":"MGL5-INF-0463","variant":"negative","fixture":{"seed":463,"confirm":False,"checkpoint":True}}, "d10-recover-0463-negative")
@@ -1554,6 +1569,45 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         from metagente_luna_s3.d07_database_oracle import database_probe_oracle
         arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(parts[2])}}
         return database_probe_oracle(arguments, observed).get("ok") is True
+
+    if expect.startswith("d10-object-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or not control_completed or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False or observed.get("sleep_used") is not False or observed.get("git_used") is not True:
+            return False
+        if number == "0472" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "child_missing" and observed.get("gitlink") is False and observed.get("url_recorded") is False and observed.get("matches_child") is False and observed.get("add_failed") is True
+        if number == "0472" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("gitlink") is True and observed.get("url_recorded") is True and observed.get("matches_child") is True and observed.get("empty_child") is True
+        if number == "0473" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "update_omitted" and observed.get("different_before") is True and observed.get("updated") is False and observed.get("gitlink_matches") is False
+        if number == "0473" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "already_current" and observed.get("different_before") is False and observed.get("updated") is False and observed.get("gitlink_matches") is True
+        if number == "0474" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "follow_omitted" and observed.get("commit_count") == 1 and observed.get("absolute_identity") is False
+        if number == "0474" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("empty_file") is True and observed.get("commit_count") == 2 and observed.get("similarity") == 100 and observed.get("absolute_identity") is False and observed.get("rename_detected") is True
+        if number == "0475" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "missing_file" and observed.get("all_verified") is False and observed.get("line_count") == 0 and observed.get("blame_failed") is True
+        if number == "0475" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("all_verified") is True and observed.get("line_count") == 1 and observed.get("blame_failed") is False
+        if number == "0476" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "not_corrupted" and observed.get("fsck_failed") is False and observed.get("readable") is True and observed.get("detected") is False and observed.get("missing") is False
+        if number == "0476" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("missing") is True and observed.get("detected") is True and observed.get("readable") is False and observed.get("fsck_failed") is True
+        if number == "0477" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "not_shallow" and observed.get("shallow") is False and observed.get("old_visible_before") is True and observed.get("deepened") is False
+        if number == "0477" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "not_deepened" and observed.get("shallow") is True and observed.get("limited") is True and observed.get("old_visible_before") is False and observed.get("deepened") is False and observed.get("old_visible_after") is False
+        if number == "0478" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "not_mirror" and observed.get("bare") is False and observed.get("mirror_flag") is False and observed.get("same_main") is True
+        if number == "0478" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("bare") is True and observed.get("mirror_flag") is True and observed.get("same_main") is True and observed.get("empty_commit") is True
+        return False
 
     if expect.startswith("d10-recover-"):
         parts = expect.split("-")
