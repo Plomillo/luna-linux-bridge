@@ -842,6 +842,45 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
             return observed.get("status") == 206 and observed.get("body_length") == (101 if variant == "negative" else 1)
         return False
 
+    if expect.startswith("d10-history-"):
+        parts = expect.split("-")
+        if len(parts) != 4 or not completed or not isinstance(observed, dict):
+            return False
+        number, kind = parts[2], parts[3]
+        if kind not in {"negative", "boundary"} or observed.get("case_id") != f"MGL5-INF-{number}" or observed.get("variant") != kind:
+            return False
+        if observed.get("network_used") is not False or observed.get("sleep_used") is not False or observed.get("git_used") is not True:
+            return False
+        if number == "0455" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "not_fast_forward" and observed.get("ff") is False and observed.get("merge_commit") is False
+        if number == "0455" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("ff") is True and observed.get("already_up_to_date") is True and observed.get("commit_count") == 1 and observed.get("merge_commit") is False
+        if number == "0456" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "unresolved" and observed.get("conflict") is True and observed.get("committed") is False
+        if number == "0456" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("conflict") is True and observed.get("committed") is True and observed.get("content") == ""
+        if number == "0457" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "abort_omitted" and observed.get("merge_in_progress") is True and observed.get("aborted") is False
+        if number == "0457" and kind == "boundary":
+            return observed.get("rejected") is True and observed.get("reason") == "no_merge" and observed.get("merge_in_progress") is False
+        if number == "0458" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "missing_upstream" and observed.get("replayed") == 0
+        if number == "0458" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("replayed") == 0 and observed.get("head_moved") is True and observed.get("rebasing") is False
+        if number == "0460" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "conflict" and observed.get("picked") is False and observed.get("traced") is False
+        if number == "0460" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("picked") is True and observed.get("traced") is True and observed.get("blank_line") is True and observed.get("content") == "base\n\n"
+        if number == "0461" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "dirty" and observed.get("reverted") is False
+        if number == "0461" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("reverted") is True and observed.get("content") == "" and observed.get("history_kept") is True and observed.get("commit_count") == 3
+        if number == "0462" and kind == "negative":
+            return observed.get("rejected") is True and observed.get("reason") == "hard_forbidden" and observed.get("head_moved") is False and observed.get("staged") is False
+        if number == "0462" and kind == "boundary":
+            return observed.get("rejected") is False and observed.get("head_moved") is False and observed.get("staged") is False and observed.get("steps") == 0
+        return False
+
     if expect in {"d10-git-0451-negative", "d10-git-0451-boundary"}:
         if not completed or observed.get("case_id") != "MGL5-INF-0451":
             return False

@@ -69,6 +69,8 @@ from metagente_luna_s3 import (
     d09_ml_oracle,
     d10_git_exec,
     d10_git_oracle,
+    d10_history_exec,
+    d10_history_oracle,
     d11_orchestration_exec,
     d11_orchestration_oracle,
     d14_adaptive_exec,
@@ -986,6 +988,42 @@ EXECUTORS["d10_git_operations"] = d10_git_exec.git_operations_probe
 ORACLES["d10_git_operations_independent"] = d10_git_oracle.git_operations_oracle
 ORACLES["d10_git_operations"] = d10_git_oracle.git_operations_oracle
 
+_D10_HISTORY_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "pattern": "^MGL5-INF-04(55|56|57|58|60|61|62)$"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "required": ["seed"],
+            "properties": {
+                "seed": {"type": "integer"},
+                "ahead": {"type": "integer"},
+                "diverge": {"type": "boolean"},
+                "resolve": {"type": "string"},
+                "start_merge": {"type": "boolean"},
+                "abort": {"type": "boolean"},
+                "unique": {"type": "boolean"},
+                "missing_upstream": {"type": "boolean"},
+                "conflict": {"type": "boolean"},
+                "blank": {"type": "boolean"},
+                "dirty": {"type": "boolean"},
+                "empty_start": {"type": "boolean"},
+                "mode": {"type": "string"},
+                "steps": {"type": "integer"},
+            },
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d10_history_probe"] = _cap(
+    "d10_history_probe", "d10_history_probe_independent", _D10_HISTORY_SCHEMA
+)
+EXECUTORS["d10_history_probe"] = d10_history_exec.history_probe
+ORACLES["d10_history_probe_independent"] = d10_history_oracle.history_probe_oracle
+ORACLES["d10_history_probe"] = d10_history_oracle.history_probe_oracle
 
 _D06_HTTP_SCHEMA = {
     "type": "object",

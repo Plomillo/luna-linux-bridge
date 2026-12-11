@@ -30,6 +30,7 @@ from metagente_luna_s4.d06_queue_batch import CASES as D06_QUEUE
 from metagente_luna_s4.d06_tcp_batch import CASES as D06_TCP
 from metagente_luna_s4.d06_tls_batch import CASES as D06_TLS
 from metagente_luna_s4.d10_git_batch import CASES as D10_GIT
+from metagente_luna_s4.d10_history_batch import CASES as D10_HISTORY
 from metagente_luna_s4.d11_orchestration_batch import CASES as D11
 from metagente_luna_s4.d07_database_batch import CASES as D07_DATABASE
 from metagente_luna_s4.d07_document_batch import CASES as D07_DOCUMENT
@@ -47,7 +48,7 @@ from metagente_luna_s4.d16_eval_continuation_batch import CASES as D16_CONTINUAT
 ROOT = Path(__file__).resolve().parents[4]
 SOURCE_PATH = ROOT / "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
 CONTROL_PATH = Path(__file__).resolve().parents[1] / "src" / "metagente_luna_s4" / "controls.py"
-CASE_SPECS = D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6 + D03 + D03_ENGINEERING + D04_COMPILER + D04_BACKEND + D04_RUNTIME + D05 + D06_DNS + D10_GIT + D11 + D06_HTTP + D06_IP + D06_QUEUE + D06_TCP + D06_TLS + D07_DATABASE + D07_DOCUMENT + D07_DURABILITY + D08_SECURITY + D08_CONFINE + D08_POLICY + D08_GUARD + D09_ML + D15 + D16 + D16_CONTINUATION + D14
+CASE_SPECS = D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6 + D03 + D03_ENGINEERING + D04_COMPILER + D04_BACKEND + D04_RUNTIME + D05 + D06_DNS + D10_GIT + D10_HISTORY + D11 + D06_HTTP + D06_IP + D06_QUEUE + D06_TCP + D06_TLS + D07_DATABASE + D07_DOCUMENT + D07_DURABILITY + D08_SECURITY + D08_CONFINE + D08_POLICY + D08_GUARD + D09_ML + D15 + D16 + D16_CONTINUATION + D14
 
 def _source_record(case_id: str, source: bytes, text: str, lines: list[bytes]) -> tuple[dict, str]:
     match = re.search(rf"(?m)^\[{re.escape(case_id)}\].*?(?=^\[MGL5-INF-|\Z)", text, re.S)
