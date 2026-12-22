@@ -309,6 +309,10 @@ def _replay(case_id: str, variant: str, fixture: dict) -> dict:
             if fixture["delete"] is True:
                 obj.unlink()
             elif fixture["corrupt"] is True:
+                # Git loose objects are stored read-only (0444). This is a
+                # disposable fixture repo, so make only this object writable
+                # before applying the deliberate corruption under the sandbox UID.
+                obj.chmod(0o600)
                 obj.write_bytes(b"not-a-zlib-object")
             fsck = repo.run("fsck", allow_failure=True)
             readable = repo.run("cat-file", "-t", oid, allow_failure=True).returncode == 0

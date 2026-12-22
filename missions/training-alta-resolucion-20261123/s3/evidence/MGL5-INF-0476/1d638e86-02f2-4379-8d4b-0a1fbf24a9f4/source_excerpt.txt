@@ -1,0 +1,5 @@
+[MGL5-INF-0476] Repo corrupto | D10 GIT, GITHUB Y REPOSITORIOS
+FUENTE/OPERACIÓN: Corromper objeto de repo descartable.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0476; seed=0476; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0476; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si git fsck detecta el objeto inválido.
+ORÁCULO: Git plumbing y hashes de objetos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.
