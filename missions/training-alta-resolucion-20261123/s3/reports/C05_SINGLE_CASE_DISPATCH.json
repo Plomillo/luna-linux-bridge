@@ -1,0 +1,9 @@
+{
+  "case_id": "MGL5-INF-0468",
+  "dispatch_mode": "ONE_CASE_ONLY",
+  "previous_status": "REJECTED_REEXECUTION_REQUIRED",
+  "reason": "Repair prior boundary control evidence using the dedicated executable hook tmpfs; retain all prior evidence unchanged.",
+  "request_id": "C05-0468-REEXEC-20261222-01",
+  "schema": "c05.single-case-dispatch.v1",
+  "source_run_id": 51145963852
+}
