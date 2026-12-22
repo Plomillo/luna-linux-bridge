@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import time
 from pathlib import Path
 
 SCRIPT = Path(__file__).parents[1] / "scripts" / "execute_c05_population.py"
@@ -11,23 +12,30 @@ population = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(population)
 
 
-def test_valid_plans_execute_concurrently_with_deterministic_result_order(monkeypatch, tmp_path):
-    from threading import Barrier
-
-    barrier = Barrier(2)
+def test_valid_plans_execute_one_case_at_a_time_in_canonical_order(monkeypatch, tmp_path):
+    active = 0
+    max_active = 0
+    execution_order = []
 
     def fake_execute_plan(plan, case_id, evidence_root, timeout, image):
-        barrier.wait(timeout=3)
+        nonlocal active, max_active
+        active += 1
+        max_active = max(max_active, active)
+        execution_order.append(case_id)
+        time.sleep(0.02)
+        active -= 1
         return {"CASE_ID": case_id, "execution_status": "PASS"}
 
     monkeypatch.setattr(population, "execute_plan", fake_execute_plan)
     plans = {
-        "MGL5-INF-0001": {"normal": {}},
         "MGL5-INF-0002": {"normal": {}},
+        "MGL5-INF-0001": {"normal": {}},
     }
     results = population.execute_valid_plans(
-        plans, set(plans), tmp_path, "sha256:" + "a" * 64, max_workers=2,
+        plans, set(plans), tmp_path, "sha256:" + "a" * 64,
     )
+    assert execution_order == ["MGL5-INF-0001", "MGL5-INF-0002"]
+    assert max_active == 1
     assert list(results) == ["MGL5-INF-0001", "MGL5-INF-0002"]
     assert all(row["execution_status"] == "PASS" for row in results.values())
 

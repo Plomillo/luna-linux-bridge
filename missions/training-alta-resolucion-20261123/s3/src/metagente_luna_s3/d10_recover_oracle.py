@@ -1,6 +1,6 @@
 """Source-bound local Git recovery probes. No network and no sleeps.
 
-The restricted runner mounts /tmp noexec, so the pre-commit hook is placed on /dev/shm.
+The restricted runner keeps /tmp noexec and supplies a dedicated 4 MiB executable tmpfs at /run/c05-hooks.
 """
 from __future__ import annotations
 
@@ -181,7 +181,7 @@ class _Repo:
 
 
 def _hook_dir(repo: _Repo) -> str | None:
-    shm = Path("/dev/shm")
+    shm = Path(os.environ.get("C05_HOOK_TMP", "/dev/shm"))
     if not shm.is_dir() or not os.access(shm, os.W_OK | os.X_OK):
         return None
     try:

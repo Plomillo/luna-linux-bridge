@@ -1,0 +1,59 @@
+{
+  "artifact": "c05-seed-0254-container-3dbf607e3e2e9e787904cd29f3b435a6c3cdf7b0",
+  "artifact_disposition": "RETRIEVED_CI_EVIDENCE_COPY_APPEND_ONLY_NOT_CERTIFICATION",
+  "blocker_classification": {
+    "BOUNDARY_CONTROL_MISSING": 353,
+    "NEGATIVE_CONTROL_MISSING": 353,
+    "NORMAL_EXECUTION_SPEC_MISSING": 353
+  },
+  "branch": "work/c05-v4-d15-control-repair-20261202",
+  "domain_counts": {
+    "D05": 1,
+    "D06": 17,
+    "D10": 25,
+    "D12": 48,
+    "D13": 32,
+    "D14": 30,
+    "D17": 50,
+    "D18": 50,
+    "D19": 50,
+    "D20": 50
+  },
+  "files": [
+    {
+      "bytes": 692807,
+      "destination": "C05_POPULATION_BLOCKERS_RUN_51145963852.jsonl",
+      "sha256": "5f133dd18be2cd7b92d0b4a63327cb5eb67ac2003b65dffc975ce7f88537e229",
+      "source": "C05_POPULATION_BLOCKERS.jsonl"
+    },
+    {
+      "bytes": 36899,
+      "destination": "C05_POPULATION_REPORT_RUN_51145963852.json",
+      "sha256": "7a89093e169caa0189742cc0048f81b47848faf7cecbff316707b1399992666d",
+      "source": "C05_POPULATION_REPORT.json"
+    },
+    {
+      "bytes": 16615,
+      "destination": "C05_EXECUTABLE_PLANS_SUMMARY_RUN_51145963852.json",
+      "sha256": "06daa6ade2d7437ed78ed33421c15ab76600038c76bec2999b643a9bff6e1545",
+      "source": "C05_EXECUTABLE_PLANS_SUMMARY.json"
+    }
+  ],
+  "head_sha": "3dbf607e3e2e9e787904cd29f3b435a6c3cdf7b0",
+  "independent_validation_result": "SUCCESS_CODE_AND_TEST_VALIDATION_ONLY_NOT_POPULATION_CERTIFICATION",
+  "independent_validation_run_id": 51145963858,
+  "population": {
+    "contractual_pass": 646,
+    "executed_plans": 647,
+    "execution_outcomes_pass": 647,
+    "expected": 1000,
+    "not_run": 353,
+    "rejected_case": "MGL5-INF-0468",
+    "unresolved_total": 354
+  },
+  "repository": "Plomillo/luna-linux-bridge",
+  "title": "C05 handoff: evidence recovered from GitHub Actions run 51145963852",
+  "warning": "Do not treat 647 compiled plans as 647 contractual PASS. Preserve the 646 accepted records. 0468 requires repair and rerun. The 353 listed blockers have not been executed.",
+  "workflow_run_id": 51145963852,
+  "workflow_run_url": "https://github.com/Plomillo/luna-linux-bridge/actions/runs/51145963852"
+}

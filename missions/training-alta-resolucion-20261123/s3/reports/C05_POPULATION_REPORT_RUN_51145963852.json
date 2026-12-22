@@ -1,0 +1,2147 @@
+{
+  "authentic_results": 646,
+  "c05_passed": false,
+  "c05_status": "NOT_PASSED",
+  "contractual_pass": 646,
+  "evidence_root_supplied": true,
+  "execution_outcomes": {
+    "BLOCKED": 0,
+    "FAIL": 0,
+    "INCONCLUSIVE": 0,
+    "PASS": 647
+  },
+  "expected": 1000,
+  "human_review_required": false,
+  "not_run": 353,
+  "not_run_counts_as_execution": false,
+  "operation_passed": 646,
+  "reason": "C05 functional certification requires 1,000 individually accounted dossiers, 1,000 successful underlying operations, 1,000 contractual PASS results, persisted byte-verified evidence, and independent validation. BLOCKED preflight records are evidence of blockers, never functional operation PASS.",
+  "rejected": [
+    {
+      "case_id": "MGL5-INF-0239",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0264",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0266",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0267",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0268",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0269",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0270",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0271",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0286",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0287",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0288",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0289",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0290",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0291",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0292",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0293",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0294",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0300",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0467",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0468",
+      "reasons": [
+        "independent-case-validation-missing-or-invalid"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0470",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0471",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0479",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0480",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0481",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0482",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0483",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0484",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0485",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0486",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0487",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0488",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0489",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0490",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0491",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0492",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0493",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0494",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0495",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0496",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0497",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0498",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0499",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0500",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0551",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0552",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0553",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0554",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0556",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0557",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0558",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0559",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0560",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0562",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0563",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0564",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0565",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0566",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0567",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0568",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0569",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0570",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0571",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0572",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0573",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0574",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0575",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0576",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0577",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0578",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0579",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0580",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0581",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0582",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0583",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0584",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0585",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0586",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0587",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0588",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0589",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0590",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0591",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0592",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0593",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0594",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0595",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0596",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0597",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0598",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0599",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0600",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0603",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0604",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0605",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0606",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0610",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0612",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0613",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0614",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0615",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0617",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0619",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0622",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0624",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0625",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0628",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0630",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0631",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0634",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0635",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0636",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0637",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0640",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0641",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0642",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0643",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0644",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0645",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0646",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0647",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0648",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0649",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0650",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0671",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0672",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0673",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0674",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0675",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0676",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0677",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0678",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0679",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0680",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0681",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0682",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0683",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0684",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0685",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0686",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0687",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0688",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0689",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0690",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0691",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0692",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0693",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0694",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0695",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0696",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0697",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0698",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0699",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0700",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0801",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0802",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0803",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0804",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0805",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0806",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0807",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0808",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0809",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0810",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0811",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0812",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0813",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0814",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0815",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0816",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0817",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0818",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0819",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0820",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0821",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0822",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0823",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0824",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0825",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0826",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0827",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0828",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0829",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0830",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0831",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0832",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0833",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0834",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0835",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0836",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0837",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0838",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0839",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0840",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0841",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0842",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0843",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0844",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0845",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0846",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0847",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0848",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0849",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0850",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0851",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0852",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0853",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0854",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0855",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0856",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0857",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0858",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0859",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0860",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0861",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0862",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0863",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0864",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0865",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0866",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0867",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0868",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0869",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0870",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0871",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0872",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0873",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0874",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0875",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0876",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0877",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0878",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0879",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0880",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0881",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0882",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0883",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0884",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0885",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0886",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0887",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0888",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0889",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0890",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0891",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0892",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0893",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0894",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0895",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0896",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0897",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0898",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0899",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0900",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0901",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0902",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0903",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0904",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0905",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0906",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0907",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0908",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0909",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0910",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0911",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0912",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0913",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0914",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0915",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0916",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0917",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0918",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0919",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0920",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0921",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0922",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0923",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0924",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0925",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0926",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0927",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0928",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0929",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0930",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0931",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0932",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0933",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0934",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0935",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0936",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0937",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0938",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0939",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0940",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0941",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0942",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0943",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0944",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0945",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0946",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0947",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0948",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0949",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0950",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0951",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0952",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0953",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0954",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0955",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0956",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0957",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0958",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0959",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0960",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0961",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0962",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0963",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0964",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0965",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0966",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0967",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0968",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0969",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0970",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0971",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0972",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0973",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0974",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0975",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0976",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0977",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0978",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0979",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0980",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0981",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0982",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0983",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0984",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0985",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0986",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0987",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0988",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0989",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0990",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0991",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0992",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0993",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0994",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0995",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0996",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0997",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0998",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0999",
+      "reasons": [
+        "case-not-executed"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-1000",
+      "reasons": [
+        "case-not-executed"
+      ]
+    }
+  ],
+  "rows": 1000,
+  "structure_problems": []
+}
