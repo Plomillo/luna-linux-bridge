@@ -16,7 +16,7 @@
 
 ## Repairs in the worktree
 1. runner.py retains /tmp noexec and mounts a dedicated /run/c05-hooks tmpfs with exec,nosuid,nodev,size=4m. Dockerfile creates that mountpoint. C05_HOOK_TMP is passed into the container.
-2. d10_recover_exec.py and d10_recover_oracle.py both use C05_HOOK_TMP; local runs fall back to /dev/shm.
+2. d10_recover_exec.py and d10_recover_oracle.py both use C05_HOOK_TMP; direct local unit tests fall back to /tmp. The restricted container always receives /run/c05-hooks as the dedicated executable tmpfs while /tmp stays noexec.
 3. execute_c05_population.py now dispatches cases sequentially in canonical ID order, not through a 4-worker pool.
 4. Regression tests were added/updated for the mount policy and serial execution.
 

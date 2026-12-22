@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import platform
+import re
 from pathlib import Path
 
 
@@ -244,6 +246,53 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
     if variant not in {"normal", "boundary"}:
         return {"ok": False, "method": "unknown variant fails closed"}
 
+    if case_id == "MGL5-INF-0239":
+        if variant == "negative":
+            return {"ok": False, "method": "negative fixture intentionally supplies invalid outer namespace references"}
+        if variant not in {"normal", "boundary"}:
+            return {"ok": False, "method": "unknown variant fails closed"}
+        host_mount = observed.get("host_mount_namespace")
+        host_network = observed.get("host_network_namespace")
+        injected_mount = os.environ.get("MGL5_HOST_MNT_NS")
+        injected_network = os.environ.get("MGL5_HOST_NET_NS")
+        mount_valid = isinstance(host_mount, str) and re.fullmatch(r"mnt:\[[0-9]+\]", host_mount) is not None
+        network_valid = isinstance(host_network, str) and re.fullmatch(r"net:\[[0-9]+\]", host_network) is not None
+        outside_attestation = (
+            mount_valid and network_valid
+            and host_mount == injected_mount and host_network == injected_network
+        )
+        inside_restrictions = (
+            observed.get("root_read_only") is True
+            and observed.get("source_bind_read_only") is True
+            and observed.get("tmpfs_policy_verified") is True
+            and observed.get("hook_tmpfs_policy_verified") is True
+            and observed.get("mount_namespace_separated") is True
+            and observed.get("network_namespace_separated") is True
+            and observed.get("filesystem_restrictions_verified") is True
+            and observed.get("network_restrictions_verified") is True
+            and observed.get("process_restrictions_verified") is True
+            and observed.get("network_interfaces") == ["lo"]
+            and observed.get("ipv4_external_default_routes") == []
+            and observed.get("ipv6_external_default_routes") == []
+            and observed.get("uid") == observed.get("euid") == 65534
+            and observed.get("effective_capabilities") == 0
+            and observed.get("no_new_privileges") is True
+            and observed.get("external_network_used") is False
+        )
+        if variant == "boundary":
+            inside_restrictions = (
+                inside_restrictions
+                and observed.get("empty_tmp_fixture_created") is True
+                and observed.get("empty_tmp_fixture_removed") is True
+            )
+        return {
+            "ok": outside_attestation and inside_restrictions,
+            "method": "outside runner independently compares host mount/network namespace IDs; inside evidence parses mountinfo, procfs routes, interfaces, UID, CapEff and NoNewPrivs",
+            "runner_injected_mount_namespace": injected_mount,
+            "runner_injected_network_namespace": injected_network,
+            "outside_attestation": outside_attestation,
+            "inside_restrictions": inside_restrictions,
+        }
     if case_id == "MGL5-INF-0220":
         if variant == "negative":
             ok = observed.get("invalid_host_namespace_rejected") is True and observed.get("namespace_diff_verified") is False
@@ -473,7 +522,6 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
     if case_id == "MGL5-INF-0228":
         import hashlib
         import json
-        import os
         import signal
         import socket
         state_path = observed.get("state_path")
@@ -632,7 +680,6 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
         return {"ok": ok, "method": "independent dynamic-loader resolution via ctypes.CDLL"}
     if case_id == "MGL5-INF-0246":
         import errno
-        import os
         source = arguments.get("fixture", {}).get("source", "/proc/kmsg")
         try:
             descriptor = os.open(source, os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_CLOEXEC", 0))

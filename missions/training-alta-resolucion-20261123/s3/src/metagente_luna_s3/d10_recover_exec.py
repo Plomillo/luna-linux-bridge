@@ -181,7 +181,7 @@ class _Repo:
 
 
 def _hook_dir(repo: _Repo) -> str | None:
-    shm = Path(os.environ.get("C05_HOOK_TMP", "/dev/shm"))
+    shm = Path(os.environ.get("C05_HOOK_TMP", "/tmp"))
     if not shm.is_dir() or not os.access(shm, os.W_OK | os.X_OK):
         return None
     try:

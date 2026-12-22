@@ -47,6 +47,7 @@ from metagente_luna_s4.d08_policy_batch import CASES as D08_POLICY
 from metagente_luna_s4.d09_ml_batch import CASES as D09_ML
 from metagente_luna_s4.d09_ml_batch import FIXTURES as D09_FIXTURES
 from metagente_luna_s4.d10_git_batch import CASES as FOURTEENTH
+from metagente_luna_s4.d10_git_sign_batch import CASES as D10_GIT_SIGN_CASES
 from metagente_luna_s4.d10_history_batch import CASES as D10_HISTORY
 from metagente_luna_s4.d10_object_batch import CASES as D10_OBJECT
 from metagente_luna_s4.d10_recover_batch import CASES as D10_RECOVER
@@ -58,7 +59,7 @@ from metagente_luna_s4.d16_eval_batch import CASES as D16_CASES
 from metagente_luna_s4.d16_eval_continuation_batch import CASES as D16_CONTINUATION
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + D10_HISTORY + D10_RECOVER + D10_OBJECT + D11_CASES + FIFTEENTH + D06_IP + D06_QUEUE + SIXTEENTH + SEVENTEENTH + D07_DOCUMENT + D07_DURABILITY + D06_TLS + D08_SECURITY + D08_CONFINE + D08_POLICY + D08_GUARD + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION + D14_CASES + D14_CASES2
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + D10_HISTORY + D10_RECOVER + D10_OBJECT + D10_GIT_SIGN_CASES + D11_CASES + FIFTEENTH + D06_IP + D06_QUEUE + SIXTEENTH + SEVENTEENTH + D07_DOCUMENT + D07_DURABILITY + D06_TLS + D08_SECURITY + D08_CONFINE + D08_POLICY + D08_GUARD + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION + D14_CASES + D14_CASES2
 
 
 CONTROLS: dict[str, dict] = {}
@@ -639,6 +640,8 @@ def _build() -> None:
     _add("MGL5-INF-0237", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0237","variant":"boundary","fixture":{"process_user":"unprivileged","seed":237,"boundary":True}}, "d05-0237-boundary")
     _add("MGL5-INF-0238", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0238","variant":"negative","fixture":{"authorization":False,"seed":238}}, "d05-0238-negative")
     _add("MGL5-INF-0238", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0238","variant":"boundary","fixture":{"authorization":True,"seed":238,"boundary":True}}, "d05-0238-boundary")
+    _add("MGL5-INF-0239", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0239","variant":"negative","fixture":{"seed":239,"host_mount_namespace_override":"invalid","host_network_namespace_override":"invalid"}}, "d05-0239-negative")
+    _add("MGL5-INF-0239", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0239","variant":"boundary","fixture":{"seed":239,"empty_tmp_fixture":True}}, "d05-0239-boundary")
     _add("MGL5-INF-0243", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0243","variant":"negative","fixture":{"corrupt_archive":True,"seed":243}}, "d05-0243-negative")
     _add("MGL5-INF-0243", "boundary", "d05_os_probe", {"case_id":"MGL5-INF-0243","variant":"boundary","fixture":{"files":[],"seed":243,"boundary":True}}, "d05-0243-boundary")
     _add("MGL5-INF-0244", "negative", "d05_os_probe", {"case_id":"MGL5-INF-0244","variant":"negative","fixture":{"destination":"exists","overwrite_original":False,"seed":244}}, "d05-0244-negative")
@@ -1950,6 +1953,22 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         variant = parts[-1] if parts[-1] in {"negative", "boundary"} else observed.get("variant")
         if not control_completed or observed.get("case_id") != case_id or observed.get("variant") != variant:
             return False
+        if case_id == "MGL5-INF-0239":
+            if variant == "negative":
+                return (
+                    observed.get("invalid_host_namespace_rejected") is True
+                    and observed.get("rejected") is True
+                    and observed.get("reason") == "invalid_host_namespace_reference"
+                    and observed.get("external_network_used") is False
+                )
+            if variant == "boundary":
+                return (
+                    observed.get("filesystem_restrictions_verified") is True
+                    and observed.get("network_restrictions_verified") is True
+                    and observed.get("empty_tmp_fixture_created") is True
+                    and observed.get("empty_tmp_fixture_removed") is True
+                )
+            return False
         if case_id == "MGL5-INF-0201":
             return observed.get("source_readable") is False if variant == "negative" else observed.get("source_readable") is True
         if case_id == "MGL5-INF-0202":
@@ -3187,6 +3206,25 @@ def run_controls() -> list[dict]:
                     "reason": "host test runner has no eligible read-only mount; restricted Docker test is required",
                 })
                 continue
+        if case_id == "MGL5-INF-0239":
+            import os
+
+            if not os.environ.get("MGL5_HOST_MNT_NS") or not os.environ.get("MGL5_HOST_NET_NS"):
+                rows.append({
+                    "case_id": case_id,
+                    "controls": {},
+                    "control_status": "BLOCKED_ENVIRONMENT",
+                    "reason": "requires the restricted Docker runner and independently injected host namespace identities",
+                })
+                continue
+        if case_id == "MGL5-INF-0467":
+            rows.append({
+                "case_id": case_id,
+                "controls": {},
+                "control_status": "BLOCKED_FIXTURE",
+                "reason": "ephemeral authorized/unauthorized SSH keys are generated by build_c05_executable_plans.py and are intentionally absent from the static control catalog",
+            })
+            continue
         record = {"case_id": case_id, "controls": {}}
         for kind, item in controls.items():
             metadata = {

@@ -18,5 +18,5 @@ def test_recovery_executor_and_independent_oracle_use_explicit_hook_tmp_environm
     root = Path(__file__).parents[1] / "src" / "metagente_luna_s3"
     for filename in ("d10_recover_exec.py", "d10_recover_oracle.py"):
         source = (root / filename).read_text(encoding="utf-8")
-        assert "os.environ.get(\"C05_HOOK_TMP\", \"/dev/shm\")" in source
-        assert "/dev/shm" in source
+        assert "os.environ.get(\"C05_HOOK_TMP\", \"/tmp\")" in source
+        assert "/tmp" in source

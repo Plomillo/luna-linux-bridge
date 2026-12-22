@@ -4,7 +4,7 @@ Cases 0202, 0208 and 0209 retain their existing BATCH3/BATCH5 implementations;
 source records with incomplete criteria and unavailable privileged operations stay blocked.
 The 2026-12-03 remainder adds 0210, 0224, 0225, 0232, 0240, 0241, 0242, and 0245 as owned temporary fixtures.
 Those probes do not mutate host ACLs, cgroups, systemd, container runtimes, kernel overlays, or LVM.
-MGL5-INF-0239 stays blocked.
+MGL5-INF-0239 is implemented below with source-bound in-container and out-of-container telemetry.
 """
 from __future__ import annotations
 
@@ -58,3 +58,23 @@ CASES.append({"case_id":"MGL5-INF-0240","capability_id":"d05_os_probe","argument
 CASES.append({"case_id":"MGL5-INF-0241","capability_id":"d05_os_probe","arguments":{"case_id":"MGL5-INF-0241","variant":"normal","fixture":{"seed":241,"volume_name":"lab-volume","payload":"keep"}},"fixture_provenance":"Directory volume checked across a process-local restart. Ephemeral data is removed. This is not a container runtime."})
 CASES.append({"case_id":"MGL5-INF-0242","capability_id":"d05_os_probe","arguments":{"case_id":"MGL5-INF-0242","variant":"normal","fixture":{"seed":242,"lower":"base","upper":"overlay"}},"fixture_provenance":"Userspace copy-up that keeps the lower file distinct from the upper write. This is not a kernel overlay mount."})
 CASES.append({"case_id":"MGL5-INF-0245","capability_id":"d05_os_probe","arguments":{"case_id":"MGL5-INF-0245","variant":"normal","fixture":{"seed":245,"payload":"snap"}},"fixture_provenance":"Directory snapshot whose identifier is the payload SHA-256. Later source mutation does not change the snapshot. This is not LVM."})
+
+CASES.append({
+    "case_id": "MGL5-INF-0239",
+    "capability_id": "d05_os_probe",
+    "arguments": {
+        "case_id": "MGL5-INF-0239",
+        "variant": "normal",
+        "fixture": {
+            "seed": 239,
+            "filesystem_policy": "read-only-root",
+            "network_policy": "none",
+            "required_uid": 65534,
+        },
+    },
+    "fixture_provenance": (
+        "Source requires filesystem and network restrictions verified from inside and outside. "
+        "The worker uses the pinned restricted container contract; the executor reads mountinfo, "
+        "procfs namespace identities, network routes, interface state, UID, CapEff and NoNewPrivs."
+    ),
+})

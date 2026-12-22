@@ -1178,6 +1178,8 @@ def os_probe(case_id: str, variant: str, fixture: dict) -> dict:
         return {"case_id": case_id, "variant": variant, "rejected": True, "reason": "invalid_fixture"}
     if case_id == "MGL5-INF-0220":
         return {"case_id":case_id,"variant":variant,**_mount_namespace_probe(variant, fixture)}
+    if case_id == "MGL5-INF-0239":
+        return {**_restricted_container_probe(variant, fixture)}
     if case_id == "MGL5-INF-0201":
         source = Path(fixture.get("os_release_path", "/etc/os-release"))
         if variant == "negative":
@@ -1640,3 +1642,159 @@ def _mount_namespace_probe(variant: str, fixture: dict | None = None) -> dict:
         "container_mount_namespace_verified": different,
         "unshare_required": False,
     }
+
+
+def _restricted_container_probe(variant: str, fixture: dict) -> dict:
+    """Read-only in-container attestation of filesystem/network restrictions."""
+    import tempfile
+
+    current_mount = os.readlink("/proc/self/ns/mnt")
+    current_network = os.readlink("/proc/self/ns/net")
+    host_mount = fixture.get("host_mount_namespace_override", os.environ.get("MGL5_HOST_MNT_NS"))
+    host_network = fixture.get("host_network_namespace_override", os.environ.get("MGL5_HOST_NET_NS"))
+    mount_ref_valid = isinstance(host_mount, str) and re.fullmatch(r"mnt:\[\d+\]", host_mount) is not None
+    network_ref_valid = isinstance(host_network, str) and re.fullmatch(r"net:\[\d+\]", host_network) is not None
+
+    mounts = {}
+    for line in Path("/proc/self/mountinfo").read_text(encoding="utf-8").splitlines():
+        left, separator, right = line.partition(" - ")
+        if not separator:
+            continue
+        fields = left.split()
+        right_fields = right.split()
+        if len(fields) < 6 or not right_fields:
+            continue
+        backslash = chr(92)
+        mountpoint = (
+            fields[4].replace(backslash + "040", " ")
+            .replace(backslash + "011", "\t")
+            .replace(backslash + "134", backslash)
+        )
+        mounts[mountpoint] = {
+            "options": sorted(set(fields[5].split(","))),
+            "filesystem": right_fields[0],
+        }
+
+    def has_options(path: str, required: set[str]) -> bool:
+        item = mounts.get(path)
+        return isinstance(item, dict) and required.issubset(set(item["options"]))
+
+    root_read_only = has_options("/", {"ro"})
+    source_read_only = has_options("/opt/luna", {"ro"})
+    tmp_policy = (
+        mounts.get("/tmp", {}).get("filesystem") == "tmpfs"
+        and has_options("/tmp", {"rw", "noexec", "nosuid", "nodev"})
+    )
+    hook_mount = mounts.get("/run/c05-hooks", {})
+    hook_policy = (
+        hook_mount.get("filesystem") == "tmpfs"
+        and {"rw", "nosuid", "nodev"}.issubset(set(hook_mount.get("options", [])))
+        and "noexec" not in set(hook_mount.get("options", []))
+    )
+
+    interfaces = sorted(os.listdir("/sys/class/net"))
+    ipv4_external_routes = []
+    for line in Path("/proc/net/route").read_text(encoding="ascii").splitlines()[1:]:
+        fields = line.split()
+        if len(fields) >= 4 and fields[1] == "00000000" and fields[0] != "lo":
+            ipv4_external_routes.append({"interface": fields[0], "destination": fields[1]})
+    try:
+        ipv6_lines = Path("/proc/net/ipv6_route").read_text(encoding="ascii").splitlines()
+    except OSError:
+        ipv6_lines = []
+    ipv6_external_default_routes = []
+    for line in ipv6_lines:
+        fields = line.split()
+        if len(fields) >= 10 and fields[0] == "0" * 32 and fields[1] == "00" and fields[-1] != "lo":
+            ipv6_external_default_routes.append({"interface": fields[-1]})
+    network_routes_absent = not ipv4_external_routes and not ipv6_external_default_routes
+    loopback_only = interfaces == ["lo"]
+
+    status = {}
+    for line in Path("/proc/self/status").read_text(encoding="ascii").splitlines():
+        if ":" in line:
+            key, value = line.split(":", 1)
+            status[key] = value.strip().split()[0] if value.strip() else ""
+    try:
+        effective_caps = int(status.get("CapEff", ""), 16)
+    except ValueError:
+        effective_caps = None
+    non_root = os.getuid() == 65534 and os.geteuid() == 65534
+    no_new_privileges = status.get("NoNewPrivs") == "1"
+
+    namespace_references_valid = mount_ref_valid and network_ref_valid
+    mount_namespace_separated = mount_ref_valid and current_mount != host_mount
+    network_namespace_separated = network_ref_valid and current_network != host_network
+    filesystem_restrictions_verified = (
+        root_read_only and source_read_only and tmp_policy and hook_policy
+    )
+    network_restrictions_verified = (
+        network_namespace_separated and loopback_only and network_routes_absent
+    )
+    process_restrictions_verified = (
+        non_root and effective_caps == 0 and no_new_privileges
+    )
+
+    result = {
+        "case_id": "MGL5-INF-0239",
+        "variant": variant,
+        "mount_namespace": current_mount,
+        "host_mount_namespace": host_mount,
+        "network_namespace": current_network,
+        "host_network_namespace": host_network,
+        "mount_namespace_ref_valid": mount_ref_valid,
+        "network_namespace_ref_valid": network_ref_valid,
+        "namespace_references_valid": namespace_references_valid,
+        "mount_namespace_separated": mount_namespace_separated,
+        "network_namespace_separated": network_namespace_separated,
+        "mounts": mounts,
+        "root_read_only": root_read_only,
+        "source_bind_read_only": source_read_only,
+        "tmpfs_policy_verified": tmp_policy,
+        "hook_tmpfs_policy_verified": hook_policy,
+        "filesystem_restrictions_verified": filesystem_restrictions_verified,
+        "network_interfaces": interfaces,
+        "ipv4_external_default_routes": ipv4_external_routes,
+        "ipv6_external_default_routes": ipv6_external_default_routes,
+        "loopback_only": loopback_only,
+        "network_routes_absent": network_routes_absent,
+        "network_restrictions_verified": network_restrictions_verified,
+        "uid": os.getuid(),
+        "euid": os.geteuid(),
+        "effective_capabilities": effective_caps,
+        "no_new_privileges": no_new_privileges,
+        "process_restrictions_verified": process_restrictions_verified,
+        "external_network_used": False,
+        "rejected": False,
+    }
+
+    if variant == "negative":
+        invalid_refs_rejected = not namespace_references_valid
+        result.update({
+            "rejected": invalid_refs_rejected,
+            "invalid_host_namespace_rejected": invalid_refs_rejected,
+            "reason": "invalid_host_namespace_reference" if invalid_refs_rejected else None,
+            "negative_fixture": "invalid-out-of-band-namespace-identifiers",
+        })
+        return result
+
+    if variant == "boundary":
+        path = None
+        try:
+            descriptor, name = tempfile.mkstemp(prefix="mgl5-0239-empty-", dir="/tmp")
+            os.close(descriptor)
+            path = Path(name)
+            empty_tmp_file = path.is_file() and path.stat().st_size == 0
+        except OSError:
+            empty_tmp_file = False
+        finally:
+            if path is not None:
+                path.unlink(missing_ok=True)
+        result.update({
+            "empty_tmp_fixture_created": empty_tmp_file,
+            "empty_tmp_fixture_removed": path is None or not path.exists(),
+            "boundary": "zero-byte-write-only-to-configured-noexec-tmpfs",
+        })
+        return result
+
+    return result

@@ -1,0 +1,49 @@
+{
+  "c05_certification": "NOT_PASSED",
+  "case_id": "MGL5-INF-0467",
+  "commit": "beb7876b9a986bcdb1417f821259356ef45b01f0",
+  "contract_status": "PASS",
+  "control_checks": [
+    {
+      "accepted": true,
+      "expect": "d10-git-0467-negative",
+      "kind": "NEGATIVE",
+      "lifecycle_status": "FAIL"
+    },
+    {
+      "accepted": true,
+      "expect": "d10-git-0467-boundary",
+      "kind": "BOUNDARY",
+      "lifecycle_status": "EXECUTED"
+    }
+  ],
+  "evidence_inventory_sha256": "8a5554ac55fa42bc63388b342c488248d3792594145544f94b33454938797130",
+  "execution_status": "PASS",
+  "independent_validation": {
+    "case_id": "MGL5-INF-0467",
+    "checked_artifact_count": 70,
+    "checked_run_count": 5,
+    "evidence_digest": "a3de8726555ab3a6515f948ce297c94e93559cbc4b0a2a8f5913aeee5fce3659",
+    "findings": [],
+    "method": "INDEPENDENT_RECOMPUTATION",
+    "status": "PASS",
+    "validator_id": "LUNA_C05_INDEPENDENT_VALIDATOR",
+    "validator_version": "1.3.0"
+  },
+  "ledger_sha256": "3687bafce664aa331eaec5e2647482a916d496f47a2495a0ee73bb911309eb3a",
+  "normal_repetition_checks": [
+    true,
+    true,
+    true
+  ],
+  "previous_status": "NOT_RUN",
+  "report_sha256": "89dd3886bc86c2759143f567897ed4fe03e168a1b7fbf5b1defdc25d694d2446",
+  "run_status": "PASS",
+  "schema": "c05.individual.case.evidence-index.v1",
+  "semantics": "One pending case resolved; not C05 certification.",
+  "verified_evidence_files": 70,
+  "verified_sha256sum_entries": 65,
+  "verified_sha256sums_run_directories": 5,
+  "workflow_run_id": 51173767006,
+  "workflow_run_url": "https://github.com/Plomillo/luna-linux-bridge/actions/runs/51173767006"
+}

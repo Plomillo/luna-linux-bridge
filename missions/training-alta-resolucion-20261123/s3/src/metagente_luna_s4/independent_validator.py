@@ -1231,6 +1231,8 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         "d05-0242-boundary",
         "d05-0245-negative",
         "d05-0245-boundary",
+        "d05-0239-negative",
+        "d05-0239-boundary",
     }:
         parts = expect.split("-")
         if len(parts) != 3 or not completed:
@@ -1238,6 +1240,38 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         case_id = f"MGL5-INF-{parts[1]}"
         variant = parts[2]
         if observed.get("case_id") != case_id or observed.get("variant") != variant:
+            return False
+        if case_id == "MGL5-INF-0239":
+            if variant == "negative":
+                return (
+                    observed.get("invalid_host_namespace_rejected") is True
+                    and observed.get("rejected") is True
+                    and observed.get("reason") == "invalid_host_namespace_reference"
+                    and observed.get("external_network_used") is False
+                )
+            if variant == "boundary":
+                import os
+                import re
+                try:
+                    outside_mount = os.readlink("/proc/self/ns/mnt")
+                    outside_network = os.readlink("/proc/self/ns/net")
+                except OSError:
+                    return False
+                ids_match_outside_runner = (
+                    observed.get("host_mount_namespace") == outside_mount
+                    and observed.get("host_network_namespace") == outside_network
+                    and re.fullmatch(r"mnt:\[[0-9]+\]", outside_mount) is not None
+                    and re.fullmatch(r"net:\[[0-9]+\]", outside_network) is not None
+                )
+                return (
+                    ids_match_outside_runner
+                    and observed.get("filesystem_restrictions_verified") is True
+                    and observed.get("network_restrictions_verified") is True
+                    and observed.get("mount_namespace_separated") is True
+                    and observed.get("network_namespace_separated") is True
+                    and observed.get("empty_tmp_fixture_created") is True
+                    and observed.get("empty_tmp_fixture_removed") is True
+                )
             return False
         if case_id == "MGL5-INF-0201":
             return observed.get("source_readable") is False if variant == "negative" else observed.get("source_readable") is True and bool(observed.get("kernel")) and bool(observed.get("architecture"))
@@ -2510,6 +2544,26 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     return False
 
 
+def _outside_runner_namespace_matches_0239(observed: dict) -> bool:
+    """Compare worker-reported host namespace IDs to procfs outside its container."""
+    import os
+    import re
+
+    if not isinstance(observed, dict):
+        return False
+    try:
+        outside_mount = os.readlink("/proc/self/ns/mnt")
+        outside_network = os.readlink("/proc/self/ns/net")
+    except OSError:
+        return False
+    return (
+        observed.get("host_mount_namespace") == outside_mount
+        and observed.get("host_network_namespace") == outside_network
+        and re.fullmatch(r"mnt:\[[0-9]+\]", outside_mount) is not None
+        and re.fullmatch(r"net:\[[0-9]+\]", outside_network) is not None
+    )
+
+
 def independently_validate_case(row: dict, evidence_root: str | Path) -> dict:
     """Recompute evidence integrity without invoking the primary C05 validator."""
     root = Path(evidence_root).resolve()
@@ -2583,6 +2637,12 @@ def independently_validate_case(row: dict, evidence_root: str | Path) -> dict:
         procedure = _json(loaded.get("procedure"))
         control_spec = _json(loaded.get("control_spec"))
         observed = _json(loaded.get("observed"))
+        if (
+            case_id == "MGL5-INF-0239"
+            and kind in {"NORMAL", "BOUNDARY"}
+            and not _outside_runner_namespace_matches_0239(observed or {})
+        ):
+            findings.append("outside-runner-namespace-attestation-invalid")
         metrics = _json(loaded.get("metrics"))
         if not fixture or fixture.get("case_id") != case_id or fixture.get("run_id") != run_id or fixture.get("run_kind") != kind or "input" not in fixture:
             findings.append("fixture-identity-or-input-invalid")

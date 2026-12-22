@@ -205,6 +205,7 @@ def execute_isolated(
         }
         if sandbox_image is not None:
             environment["MGL5_HOST_MNT_NS"] = os.readlink("/proc/self/ns/mnt")
+            environment["MGL5_HOST_NET_NS"] = os.readlink("/proc/self/ns/net")
         try:
             if sandbox_image is not None:
                 if not re.fullmatch(r"sha256:[0-9a-f]{64}", sandbox_image):
@@ -221,7 +222,8 @@ def execute_isolated(
                     "--mount", f"type=bind,src={package_root},dst=/opt/luna,readonly",
                     "--workdir", "/tmp", "--env", "PYTHONPATH=/opt/luna",
                     "--env", "PYTHONHASHSEED=0", "--env", "PYTHONDONTWRITEBYTECODE=1",
-                    "--env", "MGL5_HOST_MNT_NS", "--env", "C05_HOOK_TMP=/run/c05-hooks",
+                    "--env", "MGL5_HOST_MNT_NS", "--env", "MGL5_HOST_NET_NS",
+                    "--env", "C05_HOOK_TMP=/run/c05-hooks",
                     sandbox_image, "python", "-m", "metagente_luna_s4.worker",
                 ]
             else:
