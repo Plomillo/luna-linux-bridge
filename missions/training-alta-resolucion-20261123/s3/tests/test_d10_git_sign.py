@@ -9,7 +9,6 @@ from metagente_luna_s3.d10_git_sign_oracle import git_sign_oracle
 from metagente_luna_s4.controls import accepts
 from metagente_luna_s4.independent_validator import _independent_control_accepts
 
-
 EMAIL = "c05-fixture@example.invalid"
 
 
@@ -20,8 +19,7 @@ def _new_key(path: Path) -> str:
             "-C", "C05 nonproduction fixture", "-f", str(path),
         ],
         stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         timeout=20,
         check=False,
     )
@@ -116,7 +114,8 @@ def test_git_sign_fixture_keys_are_not_persisted_by_the_executor(tmp_path):
 
 def test_git_sign_case_has_one_normal_and_two_registered_controls():
     from metagente_luna_s3.registry import EXECUTORS, ORACLES, REGISTRY
-    from metagente_luna_s4.controls import CONTROLS, _build as build_controls
+    from metagente_luna_s4.controls import CONTROLS
+    from metagente_luna_s4.controls import _build as build_controls
     from metagente_luna_s4.d10_git_sign_batch import CASES
 
     build_controls()

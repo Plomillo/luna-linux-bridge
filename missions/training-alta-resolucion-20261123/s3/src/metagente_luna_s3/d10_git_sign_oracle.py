@@ -7,7 +7,6 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-
 CASE_ID = "MGL5-INF-0467"
 EMAIL = "c05-fixture@example.invalid"
 README = b"MGL5-INF-0467\n"
@@ -71,8 +70,7 @@ def _ssh_verify(authorized_public_key: str, signature: bytes, payload: bytes, id
                 "-n", "git", "-s", str(sigfile),
             ],
             input=payload,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            capture_output=True,
             timeout=10,
             check=False,
         )
@@ -106,7 +104,7 @@ def git_sign_oracle(arguments: dict, observed: dict) -> dict:
                 return {"ok": False, "method": method, "reason": "ssh-keygen-unavailable"}
             key_result = subprocess.run(
                 [ssh_keygen, "-y", "-f", str(auth_key)],
-                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10, check=False,
+                capture_output=True, timeout=10, check=False,
             )
             if key_result.returncode:
                 return {"ok": False, "method": method, "reason": "authorized-key-derivation-failed"}

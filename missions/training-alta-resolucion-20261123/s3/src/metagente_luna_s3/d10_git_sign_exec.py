@@ -8,7 +8,6 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-
 CASE_ID = "MGL5-INF-0467"
 EXPECTED_EMAIL = "c05-fixture@example.invalid"
 README = b"MGL5-INF-0467\n"
@@ -17,15 +16,14 @@ README = b"MGL5-INF-0467\n"
 def _run(root: Path, env: dict[str, str], *args: str, timeout: int = 15) -> subprocess.CompletedProcess:
     return subprocess.run(
         ["git", *args], cwd=root, env=env, stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout, check=False,
+        capture_output=True, timeout=timeout, check=False,
     )
 
 
 def _public_key(ssh_keygen: str, private_path: Path) -> str:
     result = subprocess.run(
         [ssh_keygen, "-y", "-f", str(private_path)],
-        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        timeout=10, check=False,
+        stdin=subprocess.DEVNULL, capture_output=True, timeout=10, check=False,
     )
     if result.returncode:
         raise RuntimeError("ssh-keygen could not derive a public key")
@@ -219,7 +217,6 @@ def git_sign_probe(arguments: dict) -> dict:
             "signing_public_key": signing_public,
             "authorized_public_key_sha256": hashlib.sha256(authorized_public.encode()).hexdigest(),
             "signing_public_key_sha256": hashlib.sha256(signing_public.encode()).hexdigest(),
-            "allowed_signers_identity": EXPECTED_EMAIL,
             "allowed_signers_sha256": hashlib.sha256(allowed_signers.read_bytes()).hexdigest(),
             "git_verify_exit_code": verify.returncode,
             "git_verify_stderr": verify.stderr.decode("utf-8", "replace"),

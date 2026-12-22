@@ -1025,8 +1025,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
                 verified = subprocess.run(
                     [ssh_keygen, "-Y", "verify", "-f", str(allowed),
                      "-I", "c05-fixture@example.invalid", "-n", "git", "-s", str(sigfile)],
-                    input=payload, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                    timeout=10, check=False,
+                    input=payload, capture_output=True, timeout=10, check=False,
                 )
             valid = verified.returncode == 0
             if variant == "negative":
