@@ -1,0 +1,87 @@
+{
+  "schema": "UNIACC_U3_SOURCE_LEDGER/1.0",
+  "assignment": {
+    "course": "Psicología Social",
+    "unit": 3,
+    "title": "La fuerza del grupo",
+    "moodle_assignment_id": 622002
+  },
+  "course_materials": [
+    {
+      "citation": "Rosas, X. (2022). Los grupos sociales [Apunte de clase, Unidad 3, Psicología Social]. Universidad UNIACC.",
+      "role": "Official unit notes on groups, identity, cohesion, norms, roles, status and social influence.",
+      "access": "FULL_TEXT_RETRIEVED"
+    },
+    {
+      "citation": "Universidad UNIACC. (s. f.-a). La conducta agresiva [Presentación de clase en PDF]. Psicología Social, Unidad 3.",
+      "role": "Official class presentation on aggression, situational/individual variables and affective processes.",
+      "access": "FULL_TEXT_RETRIEVED"
+    },
+    {
+      "citation": "Universidad UNIACC. (s. f.-b). La conducta de grupo: comportamiento grupal, organizacional y colectivo [Material de clase en PDF]. Psicología Social, Unidad 3.",
+      "role": "Official class material on social identity, cohesion, norms, roles, status and group structure.",
+      "access": "FULL_TEXT_RETRIEVED"
+    }
+  ],
+  "mandatory_readings": [
+    {
+      "citation": "Baron, R. A., & Byrne, D. (2005). Actitudes: Evaluar el mundo social. En Psicología social (10.ª ed., pp. 121–130). Pearson Educación.",
+      "platform": "ProQuest",
+      "url": "https://www.proquest.com/docview/2134005454/bookReader?accountid=149349&ppg=149",
+      "access": "NOT_ACCESSED_SEPARATE_LIBRARY_LOGIN_REQUIRED"
+    },
+    {
+      "citation": "Sánchez, J. C. (2014a). El marco referencial de la psicología de los grupos. En Psicología de los grupos: Teorías, procesos y aplicaciones (pp. 1–30). McGraw-Hill Education.",
+      "platform": "eLibro",
+      "url": "https://elibro.net/es/ereader/uniacc/50277?page=22",
+      "access": "NOT_ACCESSED_SEPARATE_LIBRARY_LOGIN_REQUIRED"
+    },
+    {
+      "citation": "Sánchez, J. C. (2014b). Primeras aproximaciones teóricas al estudio de los grupos. En Psicología de los grupos: Teorías, procesos y aplicaciones (pp. 31–60). McGraw-Hill Education.",
+      "platform": "eLibro",
+      "url": "https://elibro.net/es/ereader/uniacc/50277?page=52",
+      "access": "NOT_ACCESSED_SEPARATE_LIBRARY_LOGIN_REQUIRED"
+    }
+  ],
+  "external_historical_sources": [
+    {
+      "citation": "Library of Congress. (s. f.). Internal workings of the Soviet Union: Revelations from the Russian archives.",
+      "url": "https://www.loc.gov/exhibits/archives/intn.html",
+      "role": "Archival context on centralization, opposition, censorship and repression."
+    },
+    {
+      "citation": "Grossman, H. I., & Gershenson, D. (2000). Cooption and repression in the Soviet Union (IMF Working Paper No. 00/201).",
+      "url": "https://doi.org/10.5089/9781451874341.001",
+      "role": "Co-optation and repression within Soviet institutions."
+    },
+    {
+      "citation": "Goldman, W. Z. (2022). Blood on the red banner: Primitive accumulation in the world's first socialist state. International Review of Social History, 67(2), 211–229.",
+      "url": "https://doi.org/10.1017/S0020859022000104",
+      "role": "Collectivization, coercion, household production and agricultural policy."
+    },
+    {
+      "citation": "Hessler, J. (1998). A postwar perestroika? Toward a history of private enterprise in the USSR. Slavic Review, 57(3), 516–542.",
+      "url": "https://doi.org/10.2307/2500710",
+      "role": "Dismantling of much private enterprise in 1929–1930."
+    },
+    {
+      "citation": "Mises, L. von. (1990). Economic calculation in the socialist commonwealth (Original work published 1920).",
+      "url": "https://mises.org/library/book/economic-calculation-socialist-commonwealth",
+      "role": "Theoretical economic calculation critique; explicitly distinguished from claims about repression."
+    },
+    {
+      "citation": "Krasavchenko, T. N. (2022). The myth of homo soveticus: Perspectives from Russian and foreign scholars. Modern History of Russia, 12(3), 774–784.",
+      "url": "https://doi.org/10.21638/11701/spbu24.2022.316",
+      "role": "Critical review of Homo Sovieticus as a cultural/historiographical construct."
+    },
+    {
+      "citation": "Yurchak, A. (2006). Everything was forever, until it was no more: The last Soviet generation. Princeton University Press.",
+      "role": "Late Soviet social practices and reinterpretation of official norms."
+    },
+    {
+      "citation": "Zinoviev, A. (1983). Homo sovieticus. Jaca Book.",
+      "role": "Satirical cultural source; not used as a universal psychological diagnosis."
+    }
+  ],
+  "rights_note": "Institutional Moodle PDFs were not copied into the public repository. Full mandatory ProQuest/eLibro readings remain to be checked by the team."
+}
