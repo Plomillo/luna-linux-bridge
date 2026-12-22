@@ -1,0 +1,13 @@
+CANDIDATE_DIGEST
+artifact=UNIACC_PS_U3_LA_FUERZA_DEL_GRUPO_20261222
+repository=Plomillo/luna-linux-bridge
+branch=candidate/document-factory-v1-unit2-20261013
+source=source/LaFuerzaDelGrupo_U3_fuente.md
+docx=conversation-attachment:Trabajo3_DiegoIgnacioNorabuenaMiranda_LaFuerzaDelGrupo.docx
+docx_sha256=b8953c0989f3493c4d68b34773007e83d65c3a7f603846998b2688475ec6bf01
+docx_bytes=26622
+source_sha256=6bae6d99127ec529408ca36497909e3f8e15343a9a8697ce31512c8faff357d0
+body_pages=4/5
+rendered_pages=7
+status=CANDIDATE_DRAFT_UNCERTIFIED_NOT_SUBMITTED
+binary_committed=false
