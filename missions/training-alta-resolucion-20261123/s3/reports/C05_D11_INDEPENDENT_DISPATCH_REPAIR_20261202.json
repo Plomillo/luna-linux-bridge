@@ -1,0 +1,304 @@
+{
+  "mission_id": "UF-C05-C26-V4-20261130",
+  "defect_id": "D11-INDEPENDENT-DISPATCH-ALLOWLIST",
+  "validator_version": "1.2.1",
+  "source_run_id": 46791419596,
+  "source_artifact_id": 15564440050,
+  "source_artifact_bytes": 58227218,
+  "source_artifact_sha256": "77607fa7fd1fed6c5d52177d0741820e4ed7458171a7e26d32f885c7637bd507",
+  "source_commit": "81eb920338761ea48717a66516eaecaee4d67391",
+  "historical_workflow_conclusion": "failure",
+  "preserved_historical_failure": true,
+  "new_contractual_run_ids": [],
+  "note": "Readback recomputation of historical persisted dossiers after the dispatch repair. Run 46791419596 remains failure. This is not a population re-execution and does not certify C05.",
+  "cases": [
+    {
+      "case_id": "MGL5-INF-0509",
+      "historical_independent_status": "FAIL",
+      "historical_findings": [
+        "control-semantic-expectation-not-met"
+      ],
+      "recomputed_status": "PASS",
+      "recomputed_findings": [],
+      "evidence_digest": "97b42c9eaac9bd9cc380b8d6810729d3b97f027be59e2de2eda045a498e469c2",
+      "checked_artifact_count": 70
+    },
+    {
+      "case_id": "MGL5-INF-0529",
+      "historical_independent_status": "FAIL",
+      "historical_findings": [
+        "control-semantic-expectation-not-met"
+      ],
+      "recomputed_status": "PASS",
+      "recomputed_findings": [],
+      "evidence_digest": "1e2db304ed7c8d22dbb0de8c507097cd26859a69adb0bf77234eb84ef0d599c7",
+      "checked_artifact_count": 70
+    },
+    {
+      "case_id": "MGL5-INF-0530",
+      "historical_independent_status": "FAIL",
+      "historical_findings": [
+        "control-semantic-expectation-not-met"
+      ],
+      "recomputed_status": "PASS",
+      "recomputed_findings": [],
+      "evidence_digest": "2f590daa380311c59cf4a50fdbf22142bf8c8666215b4d2e69fcf540063df323",
+      "checked_artifact_count": 70
+    },
+    {
+      "case_id": "MGL5-INF-0531",
+      "historical_independent_status": "FAIL",
+      "historical_findings": [
+        "control-semantic-expectation-not-met"
+      ],
+      "recomputed_status": "PASS",
+      "recomputed_findings": [],
+      "evidence_digest": "1dedb533c46ae4616588ef4dd3dbc144195e8a5e12d43755e4414b75e386a25c",
+      "checked_artifact_count": 70
+    },
+    {
+      "case_id": "MGL5-INF-0532",
+      "historical_independent_status": "FAIL",
+      "historical_findings": [
+        "control-semantic-expectation-not-met"
+      ],
+      "recomputed_status": "PASS",
+      "recomputed_findings": [],
+      "evidence_digest": "b59a449a73592b0bacd18d017e9c7065315fa5343c347782a4495d2130053350",
+      "checked_artifact_count": 70
+    },
+    {
+      "case_id": "MGL5-INF-0533",
+      "historical_independent_status": "FAIL",
+      "historical_findings": [
+        "control-semantic-expectation-not-met"
+      ],
+      "recomputed_status": "PASS",
+      "recomputed_findings": [],
+      "evidence_digest": "c2c88ac37789d76fdcf27fbd462ff8d7688d4cc0dcf8cc718364d9aaed179b2a",
+      "checked_artifact_count": 70
+    },
+    {
+      "case_id": "MGL5-INF-0534",
+      "historical_independent_status": "FAIL",
+      "historical_findings": [
+        "control-semantic-expectation-not-met"
+      ],
+      "recomputed_status": "PASS",
+      "recomputed_findings": [],
+      "evidence_digest": "0c93e34f73d23d539168ea947a998d2fe78f29510b475f9ef132a9acb1a2f017",
+      "checked_artifact_count": 70
+    },
+    {
+      "case_id": "MGL5-INF-0535",
+      "historical_independent_status": "FAIL",
+      "historical_findings": [
+        "control-semantic-expectation-not-met"
+      ],
+      "recomputed_status": "PASS",
+      "recomputed_findings": [],
+      "evidence_digest": "32d4c6479cde9d37b5ad5478ab005ce4186ac20af87cc35474e77deb2b41d977",
+      "checked_artifact_count": 70
+    },
+    {
+      "case_id": "MGL5-INF-0536",
+      "historical_independent_status": "FAIL",
+      "historical_findings": [
+        "control-semantic-expectation-not-met"
+      ],
+      "recomputed_status": "PASS",
+      "recomputed_findings": [],
+      "evidence_digest": "5dcbd2c29ed1b2d94b26b93208919d41dbd931ede5c7d811424aa731874c5226",
+      "checked_artifact_count": 70
+    },
+    {
+      "case_id": "MGL5-INF-0537",
+      "historical_independent_status": "FAIL",
+      "historical_findings": [
+        "control-semantic-expectation-not-met"
+      ],
+      "recomputed_status": "PASS",
+      "recomputed_findings": [],
+      "evidence_digest": "75d578a7138d160644f11f224474c06811c46ffc2e384467330a4255a28f6cd5",
+      "checked_artifact_count": 70
+    },
+    {
+      "case_id": "MGL5-INF-0538",
+      "historical_independent_status": "FAIL",
+      "historical_findings": [
+        "control-semantic-expectation-not-met"
+      ],
+      "recomputed_status": "PASS",
+      "recomputed_findings": [],
+      "evidence_digest": "7cf37d8ea80fb19b2de28e27de23ceae638641e623e8549e26f7129f969d25eb",
+      "checked_artifact_count": 70
+    },
+    {
+      "case_id": "MGL5-INF-0539",
+      "historical_independent_status": "FAIL",
+      "historical_findings": [
+        "control-semantic-expectation-not-met"
+      ],
+      "recomputed_status": "PASS",
+      "recomputed_findings": [],
+      "evidence_digest": "3c2f785788b790b59cf2f16c1928d6af581f7a165efa3c2907ff83271e08850a",
+      "checked_artifact_count": 70
+    },
+    {
+      "case_id": "MGL5-INF-0540",
+      "historical_independent_status": "FAIL",
+      "historical_findings": [
+        "control-semantic-expectation-not-met"
+      ],
+      "recomputed_status": "PASS",
+      "recomputed_findings": [],
+      "evidence_digest": "ca5ac57608f0f83d5d81c75f7ea914aed4a3b961df842d6d17f73b2ddbc3ce67",
+      "checked_artifact_count": 70
+    },
+    {
+      "case_id": "MGL5-INF-0541",
+      "historical_independent_status": "FAIL",
+      "historical_findings": [
+        "control-semantic-expectation-not-met"
+      ],
+      "recomputed_status": "PASS",
+      "recomputed_findings": [],
+      "evidence_digest": "e01ea9371d9f99c4c9e98c56c62f16a360b35944d4afde196ded7d72e5971441",
+      "checked_artifact_count": 70
+    },
+    {
+      "case_id": "MGL5-INF-0542",
+      "historical_independent_status": "FAIL",
+      "historical_findings": [
+        "control-semantic-expectation-not-met"
+      ],
+      "recomputed_status": "PASS",
+      "recomputed_findings": [],
+      "evidence_digest": "0b52daf50ced363eea68b4d40a0c6d480db2a651d9f6dd47dcc9f9b9c2408a2b",
+      "checked_artifact_count": 70
+    },
+    {
+      "case_id": "MGL5-INF-0543",
+      "historical_independent_status": "FAIL",
+      "historical_findings": [
+        "control-semantic-expectation-not-met"
+      ],
+      "recomputed_status": "PASS",
+      "recomputed_findings": [],
+      "evidence_digest": "0114002465ce59cebce4ca484f2397346aee4e0eb51fb21ac6949cf0a7a7b54e",
+      "checked_artifact_count": 70
+    },
+    {
+      "case_id": "MGL5-INF-0544",
+      "historical_independent_status": "FAIL",
+      "historical_findings": [
+        "control-semantic-expectation-not-met"
+      ],
+      "recomputed_status": "PASS",
+      "recomputed_findings": [],
+      "evidence_digest": "4c490fb17e7f281dc2018d09c4dd565eeb5e22b56c2776971539e9d0d30f6c48",
+      "checked_artifact_count": 70
+    },
+    {
+      "case_id": "MGL5-INF-0545",
+      "historical_independent_status": "FAIL",
+      "historical_findings": [
+        "control-semantic-expectation-not-met"
+      ],
+      "recomputed_status": "PASS",
+      "recomputed_findings": [],
+      "evidence_digest": "8b3ef057c4664aedddec5139a48009456c770c03c30d3598a16e2c1cde1e55cc",
+      "checked_artifact_count": 70
+    },
+    {
+      "case_id": "MGL5-INF-0546",
+      "historical_independent_status": "FAIL",
+      "historical_findings": [
+        "control-semantic-expectation-not-met"
+      ],
+      "recomputed_status": "PASS",
+      "recomputed_findings": [],
+      "evidence_digest": "980c836191b89e4cc1081a22709a73315a064384e738d8399d6d9fbc16957dc4",
+      "checked_artifact_count": 70
+    },
+    {
+      "case_id": "MGL5-INF-0547",
+      "historical_independent_status": "FAIL",
+      "historical_findings": [
+        "control-semantic-expectation-not-met"
+      ],
+      "recomputed_status": "PASS",
+      "recomputed_findings": [],
+      "evidence_digest": "82ba2d14c3751b858b9b424f13f4a4c3872c85265bc426e602b120f030def62f",
+      "checked_artifact_count": 70
+    },
+    {
+      "case_id": "MGL5-INF-0548",
+      "historical_independent_status": "FAIL",
+      "historical_findings": [
+        "control-semantic-expectation-not-met"
+      ],
+      "recomputed_status": "PASS",
+      "recomputed_findings": [],
+      "evidence_digest": "d778fa2190ff3bb20ce2f09aa19f16ac9dcd47bf66979e7dacad5d6859b83de5",
+      "checked_artifact_count": 70
+    },
+    {
+      "case_id": "MGL5-INF-0549",
+      "historical_independent_status": "FAIL",
+      "historical_findings": [
+        "control-semantic-expectation-not-met"
+      ],
+      "recomputed_status": "PASS",
+      "recomputed_findings": [],
+      "evidence_digest": "258592c311abf2ce74bd3155bc3d0f4ab8e0bdfdf8c42d634f2232f87422ae03",
+      "checked_artifact_count": 70
+    },
+    {
+      "case_id": "MGL5-INF-0550",
+      "historical_independent_status": "FAIL",
+      "historical_findings": [
+        "control-semantic-expectation-not-met"
+      ],
+      "recomputed_status": "PASS",
+      "recomputed_findings": [],
+      "evidence_digest": "3fb5b9454bdee8754bfb6b975858c34d90967d434135890c2fe9d45b67f66df3",
+      "checked_artifact_count": 70
+    }
+  ],
+  "previously_admitted": {
+    "case_id": "MGL5-INF-0501",
+    "recomputed_status": "PASS",
+    "findings": [],
+    "evidence_digest": "f47f4fc580ced674fe15763c5f38ab5d2a906fdab92b4750a008e4cb66aeff99"
+  },
+  "root_cause": "independent_validator._independent_control_accepts matched every d11- expectation in a closed allowlist that omitted MGL5-INF-0509 and MGL5-INF-0529 through MGL5-INF-0550. That branch returned False before the later generic d11- branch, which was unreachable. orchestration_oracle returned ok=true for the persisted controls. The primary controls.accepts allowlist already contained those identifiers, so execution_status stayed PASS while independent_validation was FAIL with control-semantic-expectation-not-met.",
+  "repair": "Removed the duplicate unreachable d11- branches. One generic dispatcher now checks the d11- shape, negative/boundary variant, completed lifecycle, case identity, and the separate orchestration oracle. No nominal exception list remains. Validator version is 1.2.1.",
+  "tests": {
+    "command": "PYTHONPATH=src python3 -m pytest tests/test_d11_orchestration.py tests/test_independent_control_adjudication.py -q",
+    "result": "19 passed",
+    "scope": "unit and control adjudication; not a contractual population RUN_ID"
+  },
+  "population_observed_on_historical_artifact": {
+    "rows": 1000,
+    "compiled_executable_plans": 566,
+    "authentic_contractual_pass": 543,
+    "execution_pass": 566,
+    "independent_fail": 23,
+    "not_run": 434,
+    "c05_status": "NOT_PASSED"
+  },
+  "teo_existing_evidence_gap": {
+    "code": "TEO_EXISTING_EVIDENCE_GAP",
+    "inspected_read_only": [
+      "missions/training-alta-resolucion-20261123/s3/reports/S4_1_50_TEO_FORENSIC_AUDIT.jsonl",
+      "missions/training-alta-resolucion-20261123/s3/reports/S4_2_50_TEO_STATUS.jsonl"
+    ],
+    "observed": "50 rows. Forensic audit status NOT_RUN. Status ledger execution_status BLOCKED, human_review NOT_FABRICATED. No historical PASS bytes were present in these files. No TEO was re-executed."
+  },
+  "v4_controller": {
+    "journal_path": "UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl",
+    "observed": "PATH_ABSENT_ON_BRANCH",
+    "snapshot_edited": false
+  }
+}

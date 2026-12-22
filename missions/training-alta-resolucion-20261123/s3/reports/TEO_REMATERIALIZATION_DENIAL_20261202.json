@@ -1,0 +1,20 @@
+{
+  "mission_id": "UF-C05-C26-V4-20261130",
+  "incident_id": "TEO-REMATERIALIZATION-20261202",
+  "incident_status": "CONTAINED_NOT_CLOSED",
+  "historical_artifact": {
+    "id": 15567855836,
+    "name": "c05-teo-dossiers-72460a120144b7aed20dba1d2d42d86e553e7d38",
+    "zip_bytes": 10632,
+    "zip_sha256": "18e51ef3ff3c243e2d0c7d490c7e56dbe2db951264dda0cbe8776b9f52eabb77",
+    "workflow_run": 46803246557,
+    "rows": 50,
+    "execution_status": "BLOCKED",
+    "validation_status": "NOT_RUN",
+    "certification_status": "NOT_CERTIFIED",
+    "pass_evidence": false
+  },
+  "containment": "build_c05_teo_dossiers.py now returns DENIED before reading source or writing dossiers. The validation workflow no longer archives a new dossier set.",
+  "historical_mutation": false,
+  "teo_reexecution": false
+}

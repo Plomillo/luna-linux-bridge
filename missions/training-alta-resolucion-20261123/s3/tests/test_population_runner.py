@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import time
 from pathlib import Path
 
 SCRIPT = Path(__file__).parents[1] / "scripts" / "execute_c05_population.py"
@@ -11,23 +12,30 @@ population = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(population)
 
 
-def test_valid_plans_execute_concurrently_with_deterministic_result_order(monkeypatch, tmp_path):
-    from threading import Barrier
-
-    barrier = Barrier(2)
+def test_valid_plans_execute_one_case_at_a_time_in_canonical_order(monkeypatch, tmp_path):
+    active = 0
+    max_active = 0
+    execution_order = []
 
     def fake_execute_plan(plan, case_id, evidence_root, timeout, image):
-        barrier.wait(timeout=3)
+        nonlocal active, max_active
+        active += 1
+        max_active = max(max_active, active)
+        execution_order.append(case_id)
+        time.sleep(0.02)
+        active -= 1
         return {"CASE_ID": case_id, "execution_status": "PASS"}
 
     monkeypatch.setattr(population, "execute_plan", fake_execute_plan)
     plans = {
-        "MGL5-INF-0001": {"normal": {}},
         "MGL5-INF-0002": {"normal": {}},
+        "MGL5-INF-0001": {"normal": {}},
     }
     results = population.execute_valid_plans(
-        plans, set(plans), tmp_path, "sha256:" + "a" * 64, max_workers=2,
+        plans, set(plans), tmp_path, "sha256:" + "a" * 64,
     )
+    assert execution_order == ["MGL5-INF-0001", "MGL5-INF-0002"]
+    assert max_active == 1
     assert list(results) == ["MGL5-INF-0001", "MGL5-INF-0002"]
     assert all(row["execution_status"] == "PASS" for row in results.values())
 
@@ -128,8 +136,8 @@ def test_plan_compiler_emits_only_cases_with_both_authored_controls():
 
     plans, report = compiler.compile_plans()
 
-    assert report["compiled_executable_plans"] == len(plans) == 521
-    assert report["not_in_plan_set"] == 479
+    assert report["compiled_executable_plans"] == len(plans) == 649
+    assert report["not_in_plan_set"] == 351
     assert report["certification"] == "NOT_PASSED"
     assert [plan["CASE_ID"] for plan in plans] == sorted(plan["CASE_ID"] for plan in plans)
     for plan in plans:
@@ -197,7 +205,7 @@ def _compiled_case_ids():
     return {plan["CASE_ID"] for plan in plans}
 
 
-def test_521_authored_plans_and_479_explicit_not_run_complete_inventory_not_c05():
+def test_649_authored_plans_and_351_explicit_not_run_complete_inventory_not_c05():
     executable = _compiled_case_ids()
     rejected = [case_id for case_id in population.EXPECTED if case_id not in executable]
     report = {
@@ -210,8 +218,8 @@ def test_521_authored_plans_and_479_explicit_not_run_complete_inventory_not_c05(
         "c05_status": "NOT_PASSED",
     }
 
-    assert len(executable) == 501
-    assert len(rejected) == 499
+    assert len(executable) == 649
+    assert len(rejected) == 351
     assert population.evidence_inventory_complete(report, executable) is True
     assert report["c05_passed"] is False
     assert report["c05_status"] == "NOT_PASSED"

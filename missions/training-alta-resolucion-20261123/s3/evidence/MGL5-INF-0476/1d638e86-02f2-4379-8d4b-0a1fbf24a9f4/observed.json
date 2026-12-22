@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0476","exit_code":0,"run_id":"1d638e86-02f2-4379-8d4b-0a1fbf24a9f4","value":{"case_id":"MGL5-INF-0476","detected":true,"filesystem_used":true,"fsck_failed":true,"git_used":true,"missing":true,"network_used":false,"readable":false,"reason":null,"rejected":false,"sleep_used":false,"variant":"boundary"}}

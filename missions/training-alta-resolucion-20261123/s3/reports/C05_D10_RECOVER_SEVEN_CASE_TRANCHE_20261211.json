@@ -1,0 +1,72 @@
+{
+  "record_type": "C05_D10_RECOVER_SEVEN_CASE_TRANCHE",
+  "authored_at": "2026-12-11T00:40:42Z",
+  "parent_commit": "cd8a6a9bca096693ee7669e111e787fc979d61e2",
+  "status": "AWAITING_RESTRICTED_ACTIONS_RUN",
+  "c05_status": "NOT_PASSED",
+  "certification": "NOT_PASSED",
+  "meaning": "PLAN_COVERAGE_NOT_CERTIFICATION",
+  "capability_id": "d10_recover_probe",
+  "oracle_id": "d10_recover_probe_independent",
+  "network_used": false,
+  "sleep_used": false,
+  "git_used": true,
+  "filesystem_used": true,
+  "hook_path": "/dev/shm because the restricted runner mounts /tmp noexec",
+  "adjudication": "observed-only; the dispatcher does not import the oracle",
+  "cases": [
+    "MGL5-INF-0459",
+    "MGL5-INF-0463",
+    "MGL5-INF-0464",
+    "MGL5-INF-0465",
+    "MGL5-INF-0466",
+    "MGL5-INF-0468",
+    "MGL5-INF-0469"
+  ],
+  "mechanism": "local git in a temporary repository; no remotes and no sleeps. 0467 signing, 0470 large-file policy, 0471 LFS, and 0472 submodules stay unimplemented.",
+  "guard_population_readback": {
+    "run_id": 48675939337,
+    "job_id": 149621835475,
+    "head_sha": "bdd8222b92df2d61884237360bd05810f13f8977",
+    "conclusion": "success",
+    "authentic_executions": 626,
+    "execution_outcomes": {"NOT_RUN": 374, "PASS": 626},
+    "c05_status": "NOT_PASSED",
+    "c05_certification": "NOT_PASSED",
+    "artifact_id": 16471354079,
+    "artifact_name": "c05-seed-0254-container-bdd8222b92df2d61884237360bd05810f13f8977",
+    "zip_sha256": "e2b82089fba71e0c6cec03e6645ef7548aae6a446ea281bac780c199b791b10f",
+    "sandbox_image": "sha256:f1158b5c31175b5784295e2cd7d991f62256cf8ff616b0af6b755f9c97678727",
+    "base_image": "python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
+    "meaning": "LEDGER_EXECUTION_STATUS_NOT_CONTRACT_STATUS",
+    "read_from": "job log, not an artifact SAS URL"
+  },
+  "history_validation": {
+    "run_id": 48679269071,
+    "head_sha": "cd8a6a9bca096693ee7669e111e787fc979d61e2",
+    "conclusion": "success",
+    "meaning": "the commit tests require ready 633 and not_run 367; success is plan coverage, not contract_status"
+  },
+  "history_population_when_authored": {
+    "run_id": 48679268773,
+    "head_sha": "cd8a6a9bca096693ee7669e111e787fc979d61e2",
+    "status_when_authored": "in_progress",
+    "updated_at": "2026-12-11T00:26:40Z",
+    "note": "cancel-in-progress is false. This commit may queue the next seed only while 48679268773 is in_progress or completed success. Its ledger was not read."
+  },
+  "authored_census_if_landed": {
+    "ready_for_execution": 640,
+    "not_run": 360,
+    "meaning": "PLAN_COVERAGE_NOT_CERTIFICATION"
+  },
+  "does_not_rewrite": [
+    "reports/C05_D10_HISTORY_SEVEN_CASE_TRANCHE_20261211.json",
+    "reports/C05_D08_GUARD_SEVEN_CASE_TRANCHE_20261210.json",
+    "reports/C05_D08_POLICY_EIGHT_CASE_TRANCHE_20261210.json",
+    "reports/C05_D08_CONFINE_SEVEN_CASE_TRANCHE_20261210.json",
+    "reports/C05_READBACK_SEED_RUNS_20261210.json",
+    "VALIDATOR_VERSION 1.3.0",
+    "the 1.2.1 historical report",
+    "the protected 50 TEO denial"
+  ]
+}

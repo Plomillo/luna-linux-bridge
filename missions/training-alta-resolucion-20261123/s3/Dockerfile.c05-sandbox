@@ -2,8 +2,9 @@ ARG BASE_IMAGE
 FROM ${BASE_IMAGE}
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends p7zip-full binutils git openssl \
+    && apt-get install -y --no-install-recommends p7zip-full binutils git openssl openssh-client \
     && rm -rf /var/lib/apt/lists/*
 RUN python -m pip install --no-cache-dir "pydantic>=2.10,<3" "jsonschema>=4,<5" "lark>=1.2,<2" "PyYAML>=6.0,<7" "cryptography>=43,<47"
+RUN mkdir -p /run/c05-hooks && chmod 1777 /run/c05-hooks
 USER 65534:65534
 WORKDIR /tmp

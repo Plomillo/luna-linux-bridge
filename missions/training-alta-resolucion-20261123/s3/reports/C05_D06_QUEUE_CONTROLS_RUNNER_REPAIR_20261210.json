@@ -1,0 +1,38 @@
+{
+  "record_type": "C05_D06_QUEUE_CONTROLS_RUNNER_REPAIR",
+  "authored_at": "2026-12-10T22:50:36Z",
+  "parent_commit": "6feb1d4c0af7542f41bdce9cb47596922ac14324",
+  "status": "AWAITING_RESTRICTED_ACTIONS_RUN",
+  "c05_status": "NOT_PASSED",
+  "certification": "NOT_PASSED",
+  "failed_validation": {
+    "run_id": 48665401827,
+    "job_id": 149577067511,
+    "head_sha": "6feb1d4c0af7542f41bdce9cb47596922ac14324",
+    "conclusion": "failure",
+    "pytest": "1 failed, 277 passed",
+    "failed_test": "tests/test_controls.py::test_controls_that_were_defined_are_accepted",
+    "preserved": true
+  },
+  "population_left_running": {
+    "run_id": 48665401912,
+    "head_sha": "6feb1d4c0af7542f41bdce9cb47596922ac14324",
+    "status_when_validation_failed": "in_progress",
+    "cancelled": false
+  },
+  "root_cause": "run_controls iterates controls.CASES. MGL5-INF-0295 through MGL5-INF-0299 were in CONTROLS but not in that list, so the defined-control set comparison reported them only on the CONTROLS side.",
+  "repair": "Import d06_queue_batch and append D06_QUEUE beside D06_IP in controls.CASES. Plan coverage stays 586/414.",
+  "does_not_rewrite": [
+    "reports/C05_D06_QUEUE_FIVE_CASE_TRANCHE_20261203.json",
+    "reports/C05_D06_IP_DUPLICATE_PLAN_REPAIR_20261203.json",
+    "reports/C05_D06_IP_SIX_CASE_TRANCHE_20261203.json",
+    "reports/C05_D05_EIGHT_CASE_RUFF_REPAIR_20261203.json",
+    "reports/C05_D05_EIGHT_CASE_TRANCHE_20261203.json",
+    "reports/C05_D11_SEVEN_CASE_TRANCHE_20261203.json",
+    "reports/C05_D11_SEVEN_CASE_REPAIR_20261203.json",
+    "reports/C05_D11_SEVEN_CASE_RUFF_REPAIR_20261203.json",
+    "historical D11 validator_version 1.2.1 report",
+    "TEO rematerialization denial",
+    "VALIDATOR_VERSION 1.3.0"
+  ]
+}

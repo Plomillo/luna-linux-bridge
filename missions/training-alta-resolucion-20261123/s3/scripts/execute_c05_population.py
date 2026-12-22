@@ -30,7 +30,6 @@ C05 dossiers or helper ledgers.
 """
 from __future__ import annotations
 
-import concurrent.futures
 import hashlib
 import json
 import re
@@ -200,10 +199,8 @@ def execute_valid_plans(
     valid_case_ids: set[str],
     evidence_root: Path,
     sandbox_image: str,
-    *,
-    max_workers: int = 4,
 ) -> dict[str, dict]:
-    """Execute independent case plans concurrently with bounded Docker pressure."""
+    """Execute each case sequentially; preserve canonical order and per-case evidence."""
     items = [
         (case_id, plan_map[case_id])
         for case_id in EXPECTED
@@ -224,8 +221,11 @@ def execute_valid_plans(
                 "reason": f"EXECUTION_OR_EVIDENCE_FAILURE:{type(exc).__name__}:{exc}",
             }
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=min(max_workers, len(items))) as executor:
-        return dict(executor.map(execute_one, items))
+    results: dict[str, dict] = {}
+    for item in items:
+        case_id, row = execute_one(item)
+        results[case_id] = row
+    return results
 
 
 def source_record(case_id: str) -> tuple[dict, str]:
@@ -356,7 +356,7 @@ def main(argv: list[str]) -> int:
         if not plan_errors(plan, case_id)
     }
     execution_results = execute_valid_plans(
-        plan_map, valid_executable_ids, evidence_root, sandbox_image, max_workers=4,
+        plan_map, valid_executable_ids, evidence_root, sandbox_image,
     )
     rows = []
     blocker_inventory = []

@@ -1,0 +1,55 @@
+{
+  "record_type": "C05_D05_EIGHT_CASE_TRANCHE",
+  "authored_at": "2026-12-03T09:07:38Z",
+  "parent_commit": "4bc42e36e7e7107ffe52ea1862283fb59ed5e0d9",
+  "status": "AUTHORED_AWAITING_RESTRICTED_ACTIONS_RUN",
+  "c05_status": "NOT_PASSED",
+  "certification": "NOT_PASSED",
+  "cases_authored": [
+    "MGL5-INF-0210",
+    "MGL5-INF-0224",
+    "MGL5-INF-0225",
+    "MGL5-INF-0232",
+    "MGL5-INF-0240",
+    "MGL5-INF-0241",
+    "MGL5-INF-0242",
+    "MGL5-INF-0245"
+  ],
+  "case_left_not_run": {
+    "case_id": "MGL5-INF-0239",
+    "reason": "A filesystem and network restriction cannot be the same observation on the writable networked unit-test host and inside the read-only network-none worker. No nested container observer is available. The case stays NOT_RUN."
+  },
+  "provenance": {
+    "MGL5-INF-0210": "Named-principal ACL decisions over one temporary file. The probe does not invoke an ACL command and does not change host ACLs.",
+    "MGL5-INF-0224": "Child-only RLIMIT_CPU readback of a one-second soft and hard limit. The probe does not write a cgroup and does not spin until the limit signal.",
+    "MGL5-INF-0225": "Read-only record of cgroup memory.current and memory.max, or the v1 usage and limit files. The probe does not write a cgroup. A missing source fails closed.",
+    "MGL5-INF-0232": "Next daily occurrences calculated from a typed calendar anchor. The probe does not mutate systemd.",
+    "MGL5-INF-0240": "SHA-256 of fixture layer bytes written to a temporary file. The mutable tag is distinct from the digest. No registry and no network.",
+    "MGL5-INF-0241": "Directory volume checked across a process-local restart. Ephemeral data is removed. This is not a container runtime.",
+    "MGL5-INF-0242": "Userspace copy-up that keeps the lower file distinct from the upper write. This is not a kernel overlay mount.",
+    "MGL5-INF-0245": "Directory snapshot whose identifier is the payload SHA-256. Later source mutation does not change the snapshot. This is not LVM."
+  },
+  "authored_census": {
+    "ready_for_execution": 581,
+    "not_run": 419,
+    "meaning": "PLAN_COVERAGE_NOT_CERTIFICATION"
+  },
+  "prior_evidenced_census": {
+    "commit": "4bc42e36e7e7107ffe52ea1862283fb59ed5e0d9",
+    "population_run": 47064209943,
+    "validation_run": 47064209960,
+    "artifact_id": 15700691262,
+    "execution_outcomes": {
+      "PASS": 573,
+      "NOT_RUN": 427
+    }
+  },
+  "unchanged": [
+    "reports/C05_D11_SEVEN_CASE_TRANCHE_20261203.json",
+    "reports/C05_D11_SEVEN_CASE_REPAIR_20261203.json",
+    "reports/C05_D11_SEVEN_CASE_RUFF_REPAIR_20261203.json",
+    "historical D11 validator_version 1.2.1 report",
+    "TEO rematerialization denial",
+    "VALIDATOR_VERSION 1.3.0"
+  ]
+}

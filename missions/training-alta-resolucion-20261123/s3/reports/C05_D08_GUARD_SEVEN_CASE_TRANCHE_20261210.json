@@ -1,0 +1,84 @@
+{
+  "record_type": "C05_D08_GUARD_SEVEN_CASE_TRANCHE",
+  "authored_at": "2026-12-10T23:46:25Z",
+  "parent_commit": "843226e8ccf2e670d85aac3f40f6a760985af564",
+  "status": "AWAITING_RESTRICTED_ACTIONS_RUN",
+  "c05_status": "NOT_PASSED",
+  "certification": "NOT_PASSED",
+  "meaning": "PLAN_COVERAGE_NOT_CERTIFICATION",
+  "capability_id": "d08_guard_probe",
+  "oracle_id": "d08_guard_probe_independent",
+  "network_used": false,
+  "sleep_used": false,
+  "filesystem_used": false,
+  "asan_invoked": false,
+  "seccomp_invoked": false,
+  "exploit_replayed": false,
+  "adjudication": "observed-only; the dispatcher does not import the oracle",
+  "cases": [
+    "MGL5-INF-0389",
+    "MGL5-INF-0391",
+    "MGL5-INF-0394",
+    "MGL5-INF-0395",
+    "MGL5-INF-0397",
+    "MGL5-INF-0399",
+    "MGL5-INF-0400"
+  ],
+  "logical_limits": {
+    "0389": "integer bounds on a typed corpus; ASan is not invoked and no bytes are copied",
+    "0391": "symlink and existing-name labels; no file is created and no race is slept",
+    "0394": "declared and effective deny lists are compared; seccomp is not installed",
+    "0395": "egress decision blocks every attempt and keeps evidence; no socket is opened",
+    "0397": "runbook order is isolate, update, verify; evidence is never dropped",
+    "0399": "typed threat sheet; previously fixed items must stay unreproduced; no exploit is replayed",
+    "0400": "six named links must be nonempty and unique; no git or build is invoked"
+  },
+  "normal_rejection_is_contract_success": [
+    "MGL5-INF-0395 unauthorized egress blocked before any connection"
+  ],
+  "policy_validation": {
+    "run_id": 48674355251,
+    "head_sha": "843226e8ccf2e670d85aac3f40f6a760985af564",
+    "conclusion": "success",
+    "meaning": "the commit tests require ready 619 and not_run 381; success is plan coverage, not contract_status"
+  },
+  "policy_population_when_authored": {
+    "run_id": 48674355243,
+    "head_sha": "843226e8ccf2e670d85aac3f40f6a760985af564",
+    "status_when_authored": "pending",
+    "status_at_upload": "in_progress",
+    "push_withheld_while_pending": true,
+    "note": "cancel-in-progress is false. This commit must not be uploaded until run 48674355243 is in_progress or completed success."
+  },
+  "confinement_population_readback": {
+    "run_id": 48672492376,
+    "job_id": 149605203910,
+    "head_sha": "5b82101e2fce3d21029016cbfdacebe8be752db3",
+    "conclusion": "success",
+    "authentic_executions": 611,
+    "execution_outcomes": {"NOT_RUN": 389, "PASS": 611},
+    "c05_status": "NOT_PASSED",
+    "c05_certification": "NOT_PASSED",
+    "artifact_id": 16468769990,
+    "zip_sha256": "2c3edd22e1a4b75706ff1bdfde9e347d175c51b7c0988d6f17bcc28b1baace24",
+    "sandbox_image": "sha256:4b7946b37dd5da0baa348f96eaa263a1d0a27ed237b102984b296ef98a9e7ae0",
+    "base_image": "python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
+    "meaning": "LEDGER_EXECUTION_STATUS_NOT_CONTRACT_STATUS",
+    "read_from": "job log, not an artifact SAS URL"
+  },
+  "authored_census_if_landed": {
+    "ready_for_execution": 626,
+    "not_run": 374,
+    "meaning": "PLAN_COVERAGE_NOT_CERTIFICATION"
+  },
+  "does_not_rewrite": [
+    "reports/C05_D08_POLICY_EIGHT_CASE_TRANCHE_20261210.json",
+    "reports/C05_D08_CONFINE_SEVEN_CASE_TRANCHE_20261210.json",
+    "reports/C05_READBACK_SEED_RUNS_20261210.json",
+    "reports/C05_D07_DOCUMENT_ELEVEN_CASE_TRANCHE_20261210.json",
+    "reports/C05_D07_DURABILITY_SEVEN_CASE_TRANCHE_20261210.json",
+    "VALIDATOR_VERSION 1.3.0",
+    "the 1.2.1 historical report",
+    "the protected 50 TEO denial"
+  ]
+}

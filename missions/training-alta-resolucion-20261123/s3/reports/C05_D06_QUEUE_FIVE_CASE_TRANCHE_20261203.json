@@ -1,0 +1,51 @@
+{
+  "record_type": "C05_D06_QUEUE_FIVE_CASE_TRANCHE",
+  "authored_at": "2026-12-10T22:43:38Z",
+  "parent_commit": "2f795344178d0941687f94a7b4a8639c0d9d5ace",
+  "status": "AWAITING_RESTRICTED_ACTIONS_RUN",
+  "c05_status": "NOT_PASSED",
+  "certification": "NOT_PASSED",
+  "capability_id": "d06_queue_probe",
+  "oracle_id": "d06_queue_probe_independent",
+  "network_used": false,
+  "sleep_used": false,
+  "controls": "observed-only; the adjudicator does not import the oracle",
+  "cases_authored": ["MGL5-INF-0295", "MGL5-INF-0296", "MGL5-INF-0297", "MGL5-INF-0298", "MGL5-INF-0299"],
+  "parent_validation": {
+    "run_id": 47082909095,
+    "head_sha": "2f795344178d0941687f94a7b4a8639c0d9d5ace",
+    "conclusion": "success"
+  },
+  "parent_population": {
+    "run_id": 47082909276,
+    "job_id": 144171220593,
+    "head_sha": "2f795344178d0941687f94a7b4a8639c0d9d5ace",
+    "conclusion": "success",
+    "execution_outcomes": {"PASS": 581, "NOT_RUN": 419},
+    "execution_failures": [],
+    "artifact_id": 15708915537,
+    "artifact_name": "c05-seed-0254-container-2f795344178d0941687f94a7b4a8639c0d9d5ace",
+    "uploaded_zip_sha256": "35010cd3ef8ae7fc39df782ca0f99921a1da6690e7cc7b72378a6b728cada75e",
+    "uploaded_zip_bytes": 62027519,
+    "c05_status": "NOT_PASSED",
+    "meaning": "Ledger execution_status only. Per-case contract_status was not read. C05 is not certified."
+  },
+  "authored_census_if_landed": {
+    "ready_for_execution": 586,
+    "not_run": 414,
+    "meaning": "PLAN_COVERAGE_NOT_CERTIFICATION"
+  },
+  "case_left_not_run": "MGL5-INF-0239",
+  "does_not_rewrite": [
+    "reports/C05_D06_IP_DUPLICATE_PLAN_REPAIR_20261203.json",
+    "reports/C05_D06_IP_SIX_CASE_TRANCHE_20261203.json",
+    "reports/C05_D05_EIGHT_CASE_RUFF_REPAIR_20261203.json",
+    "reports/C05_D05_EIGHT_CASE_TRANCHE_20261203.json",
+    "reports/C05_D11_SEVEN_CASE_TRANCHE_20261203.json",
+    "reports/C05_D11_SEVEN_CASE_REPAIR_20261203.json",
+    "reports/C05_D11_SEVEN_CASE_RUFF_REPAIR_20261203.json",
+    "historical D11 validator_version 1.2.1 report",
+    "TEO rematerialization denial",
+    "VALIDATOR_VERSION 1.3.0"
+  ]
+}

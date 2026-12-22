@@ -35,3 +35,11 @@ def test_d14_negative_and_boundary_controls_are_independently_adjudicated():
             status = "EXECUTED" if not result.get("rejected") else "FAIL"
             assert accepts(item["expect"], result, status), (spec["case_id"], kind, result)
             assert _independent_control_accepts(item["expect"], result, status), (spec["case_id"], kind, result)
+
+
+def test_d14_controls_do_not_short_circuit_the_full_control_builder():
+    _build()
+    assert "MGL5-INF-0001" in CONTROLS
+    assert set(CONTROLS["MGL5-INF-0001"]) == {"negative", "boundary"}
+    for spec in CASES:
+        assert set(CONTROLS[spec["case_id"]]) == {"negative", "boundary"}

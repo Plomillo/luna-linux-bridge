@@ -1,0 +1,54 @@
+{
+  "record_type": "C05_D07_DOCUMENT_ELEVEN_CASE_TRANCHE",
+  "authored_at": "2026-12-10T23:10:37Z",
+  "parent_commit": "548ac6e17eec2da04ca52dbd396f451f77d620a1",
+  "status": "AWAITING_RESTRICTED_ACTIONS_RUN",
+  "c05_status": "NOT_PASSED",
+  "certification": "NOT_PASSED",
+  "meaning": "PLAN_COVERAGE_NOT_CERTIFICATION",
+  "capability_id": "d07_document_probe",
+  "oracle_id": "d07_document_probe_independent",
+  "network_used": false,
+  "sleep_used": false,
+  "ttl_metric": "MGL5-INF-0342 uses a logical two-second clock and does not sleep",
+  "adjudication": "observed-only; the dispatcher does not import the oracle",
+  "cases": [
+    "MGL5-INF-0340",
+    "MGL5-INF-0341",
+    "MGL5-INF-0342",
+    "MGL5-INF-0343",
+    "MGL5-INF-0344",
+    "MGL5-INF-0345",
+    "MGL5-INF-0346",
+    "MGL5-INF-0347",
+    "MGL5-INF-0348",
+    "MGL5-INF-0349",
+    "MGL5-INF-0350"
+  ],
+  "normal_rejection_is_contract_success": "MGL5-INF-0348 rejects deletion of a referenced parent",
+  "parent_validation": {
+    "run_id": 48668354658,
+    "head_sha": "548ac6e17eec2da04ca52dbd396f451f77d620a1",
+    "conclusion": "success"
+  },
+  "parent_population_not_cancelled": {
+    "run_id": 48668354606,
+    "head_sha": "548ac6e17eec2da04ca52dbd396f451f77d620a1",
+    "status_when_authored": "pending",
+    "cancelled": false
+  },
+  "authored_census_if_landed": {
+    "ready_for_execution": 604,
+    "not_run": 396,
+    "meaning": "PLAN_COVERAGE_NOT_CERTIFICATION"
+  },
+  "still_without_a_plan": ["MGL5-INF-0308"],
+  "does_not_rewrite": [
+    "reports/C05_D07_DURABILITY_SEVEN_CASE_TRANCHE_20261210.json",
+    "reports/C05_D06_QUEUE_CONTROLS_RUNNER_REPAIR_20261210.json",
+    "reports/C05_D06_QUEUE_FIVE_CASE_TRANCHE_20261203.json",
+    "historical D11 validator_version 1.2.1 report",
+    "TEO rematerialization denial",
+    "VALIDATOR_VERSION 1.3.0"
+  ]
+}

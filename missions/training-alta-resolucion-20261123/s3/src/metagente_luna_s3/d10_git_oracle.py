@@ -81,3 +81,112 @@ def git_probe_oracle(arguments: dict, observed: dict) -> dict:
         "tree_oid_recomputed": tree_oid,
         "blob_oid_recomputed": blob_oid,
     }
+
+
+def git_operations_oracle(arguments: dict, observed: dict) -> dict:
+    """Independently adjudicate source-bound Git identity, hash, and branch cases."""
+    case_id = arguments.get("case_id")
+    variant = arguments.get("variant")
+    fixture = arguments.get("fixture")
+    if (
+        case_id not in {"MGL5-INF-0452", "MGL5-INF-0453", "MGL5-INF-0454"}
+        or observed.get("case_id") != case_id
+        or observed.get("variant") != variant
+        or observed.get("fixture") != fixture
+        or observed.get("repo_initialized") is not True
+        or observed.get("external_network_used") is not False
+        or not isinstance(observed.get("command_results"), dict)
+    ):
+        return {"ok": False, "method": "case, fixture, and local-repository binding"}
+    try:
+        seed = int(case_id[-4:])
+        if fixture.get("seed") != seed:
+            return {"ok": False, "method": "deterministic fixture seed"}
+        if case_id == "MGL5-INF-0452":
+            if variant == "negative":
+                command = observed["command_results"]["commit"]
+                ok = (
+                    command.get("exit_code", 0) != 0
+                    and bool(command.get("stderr"))
+                    and observed.get("commit_created") is False
+                    and observed.get("head_oid") is None
+                    and observed.get("commit_count") == 0
+                )
+            else:
+                commit_data = bytes.fromhex(observed["commit_object_hex"])
+                oid = _git_oid("commit", commit_data)
+                headers, _, body = commit_data.decode("utf-8", errors="strict").partition("\n\n")
+                author = next((line for line in headers.splitlines() if line.startswith("author ")), "")
+                committer = next((line for line in headers.splitlines() if line.startswith("committer ")), "")
+                expected = f"{fixture['author_name']} <{fixture['author_email']}>"
+                ok = (
+                    observed.get("commit_created") is True
+                    and observed.get("commit_exit_code") == 0
+                    and observed.get("head_oid") == observed.get("commit_oid") == oid
+                    and observed.get("commit_count") == 1
+                    and author.startswith(f"author {expected} ")
+                    and committer.startswith(f"committer {expected} ")
+                    and body.rstrip("\n") == fixture["message"]
+                )
+            return {"ok": bool(ok), "method": "Git commit-object SHA-1 recomputation and identity/message parsing"}
+
+        if case_id == "MGL5-INF-0453":
+            before_commit = bytes.fromhex(observed["before_commit_object_hex"])
+            after_commit = bytes.fromhex(observed["after_commit_object_hex"])
+            before_blob = bytes.fromhex(observed["before_blob_hex"])
+            after_blob = bytes.fromhex(observed["after_blob_hex"])
+            before_oid = _git_oid("commit", before_commit)
+            after_oid = _git_oid("commit", after_commit)
+            before_blob_oid = _git_oid("blob", before_blob)
+            after_blob_oid = _git_oid("blob", after_blob)
+            expected_before = bytes.fromhex(fixture["before_content_hex"])
+            expected_after = bytes.fromhex(fixture["after_content_hex"])
+            if variant == "negative":
+                ok = (
+                    before_oid == after_oid == observed.get("before_oid") == observed.get("after_oid")
+                    and before_blob_oid == after_blob_oid == observed.get("before_blob_oid") == observed.get("after_blob_oid")
+                    and before_blob == after_blob == expected_before
+                    and bytes.fromhex(observed.get("working_readme_hex", "")) == expected_after
+                    and observed.get("worktree_clean") is False
+                    and bool(observed.get("status_porcelain", "").strip())
+                    and observed.get("commit_created") is False
+                )
+            else:
+                ok = (
+                    before_oid == observed.get("before_oid")
+                    and after_oid == observed.get("after_oid")
+                    and before_oid != after_oid
+                    and before_blob_oid == observed.get("before_blob_oid")
+                    and after_blob_oid == observed.get("after_blob_oid")
+                    and before_blob == expected_before
+                    and after_blob == expected_after
+                    and observed.get("working_readme_hex") == expected_after.hex()
+                    and observed.get("worktree_clean") is True
+                    and observed.get("status_porcelain") == ""
+                    and observed.get("commit_created") is True
+                    and observed.get("commit_count") == 2
+                )
+            return {"ok": bool(ok), "method": "independent Git commit/blob object rehash and worktree comparison"}
+
+        switch = observed["command_results"]["switch"]
+        initial = observed.get("initial_head_oid")
+        if variant == "negative":
+            ok = (
+                switch.get("exit_code", 0) != 0
+                and observed.get("current_branch") == "main"
+                and observed.get("feature_exists") is False
+                and observed.get("branch_oid") is None
+                and observed.get("head_oid") == initial
+            )
+        else:
+            ok = (
+                switch.get("exit_code") == 0
+                and observed.get("current_branch") == fixture["branch_name"]
+                and observed.get("feature_exists") is True
+                and observed.get("branch_oid") == initial
+                and observed.get("head_oid") == initial
+                and observed.get("commit_count") == 1
+            )
+        return {"ok": bool(ok), "method": "Git symbolic HEAD and branch-ref consistency"}
+    except (KeyError, TypeError, ValueError, UnicodeError):
+        return {"ok": False, "method": "malformed Git operation evidence"}

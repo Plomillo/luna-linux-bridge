@@ -1,7 +1,9 @@
 name: C05 hosted restricted-container seed execution
 on:
-  # C05 population execution is V4-gated and must not rerun on every source commit.
-  # Manual dispatch is retained for controlled recovery only.
+  # Population execution is manual-only. A code/evidence push must never
+  # re-execute already accepted historical cases or overwrite no outputs.
+  # Dispatch only after the exact pending population and append-only output
+  # paths have been independently reconciled for that run.
   workflow_dispatch:
 permissions:
   actions: read

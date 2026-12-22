@@ -1,0 +1,55 @@
+{
+  "record_type": "C05_D08_CONFINE_SEVEN_CASE_TRANCHE",
+  "authored_at": "2026-12-10T23:26:30Z",
+  "parent_commit": "a9ab6ba85efacc0456f943693a698e3a0767e40a",
+  "status": "AWAITING_RESTRICTED_ACTIONS_RUN",
+  "c05_status": "NOT_PASSED",
+  "certification": "NOT_PASSED",
+  "meaning": "PLAN_COVERAGE_NOT_CERTIFICATION",
+  "capability_id": "d08_confine_probe",
+  "oracle_id": "d08_confine_probe_independent",
+  "network_used": false,
+  "sleep_used": false,
+  "filesystem_used": false,
+  "constructor_called": false,
+  "adjudication": "observed-only; the dispatcher does not import the oracle",
+  "cases": [
+    "MGL5-INF-0381",
+    "MGL5-INF-0382",
+    "MGL5-INF-0383",
+    "MGL5-INF-0386",
+    "MGL5-INF-0387",
+    "MGL5-INF-0390",
+    "MGL5-INF-0392"
+  ],
+  "normal_rejection_is_contract_success": [
+    "MGL5-INF-0386 path escape",
+    "MGL5-INF-0387 disallowed type",
+    "MGL5-INF-0390 overflow check"
+  ],
+  "parent_validation": {
+    "run_id": 48670006452,
+    "head_sha": "a9ab6ba85efacc0456f943693a698e3a0767e40a",
+    "conclusion": "success"
+  },
+  "parent_population_in_progress": {
+    "run_id": 48670006629,
+    "head_sha": "a9ab6ba85efacc0456f943693a698e3a0767e40a",
+    "status_when_authored": "in_progress",
+    "not_cancelled_by_this_commit": "cancel-in-progress is false; this commit only queues the next seed run"
+  },
+  "authored_census_if_landed": {
+    "ready_for_execution": 611,
+    "not_run": 389,
+    "meaning": "PLAN_COVERAGE_NOT_CERTIFICATION"
+  },
+  "does_not_rewrite": [
+    "reports/C05_D07_DOCUMENT_ELEVEN_CASE_TRANCHE_20261210.json",
+    "reports/C05_D07_DURABILITY_SEVEN_CASE_TRANCHE_20261210.json",
+    "reports/C05_READBACK_SEED_RUNS_20261210.json",
+    "historical D11 validator_version 1.2.1 report",
+    "TEO rematerialization denial",
+    "VALIDATOR_VERSION 1.3.0",
+    "MGL5-INF-0308 reject_age"
+  ]
+}

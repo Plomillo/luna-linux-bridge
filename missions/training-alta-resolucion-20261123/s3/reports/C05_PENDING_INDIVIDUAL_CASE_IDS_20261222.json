@@ -1,0 +1,1799 @@
+{
+  "baseline_contractual_pass": 646,
+  "branch": "work/c05-v4-d15-control-repair-20261202",
+  "certification": "NOT_PASSED",
+  "pending_count": 354,
+  "previous_status_counts": {
+    "NOT_RUN": 353,
+    "REJECTED_REEXECUTION_REQUIRED": 1
+  },
+  "records": [
+    {
+      "case_id": "MGL5-INF-0239",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0264",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0266",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0267",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0268",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0269",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0270",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0271",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0286",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0287",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0288",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0289",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0290",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0291",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0292",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0293",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0294",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0300",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0467",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0468",
+      "previous_status": "REJECTED_REEXECUTION_REQUIRED"
+    },
+    {
+      "case_id": "MGL5-INF-0470",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0471",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0479",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0480",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0481",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0482",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0483",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0484",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0485",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0486",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0487",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0488",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0489",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0490",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0491",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0492",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0493",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0494",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0495",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0496",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0497",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0498",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0499",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0500",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0551",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0552",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0553",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0554",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0556",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0557",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0558",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0559",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0560",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0562",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0563",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0564",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0565",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0566",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0567",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0568",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0569",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0570",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0571",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0572",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0573",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0574",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0575",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0576",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0577",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0578",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0579",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0580",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0581",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0582",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0583",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0584",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0585",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0586",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0587",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0588",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0589",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0590",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0591",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0592",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0593",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0594",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0595",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0596",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0597",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0598",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0599",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0600",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0603",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0604",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0605",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0606",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0610",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0612",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0613",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0614",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0615",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0617",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0619",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0622",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0624",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0625",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0628",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0630",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0631",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0634",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0635",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0636",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0637",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0640",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0641",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0642",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0643",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0644",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0645",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0646",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0647",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0648",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0649",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0650",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0671",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0672",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0673",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0674",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0675",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0676",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0677",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0678",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0679",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0680",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0681",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0682",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0683",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0684",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0685",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0686",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0687",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0688",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0689",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0690",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0691",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0692",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0693",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0694",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0695",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0696",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0697",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0698",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0699",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0700",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0801",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0802",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0803",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0804",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0805",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0806",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0807",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0808",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0809",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0810",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0811",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0812",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0813",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0814",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0815",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0816",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0817",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0818",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0819",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0820",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0821",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0822",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0823",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0824",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0825",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0826",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0827",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0828",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0829",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0830",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0831",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0832",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0833",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0834",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0835",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0836",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0837",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0838",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0839",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0840",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0841",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0842",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0843",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0844",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0845",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0846",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0847",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0848",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0849",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0850",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0851",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0852",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0853",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0854",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0855",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0856",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0857",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0858",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0859",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0860",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0861",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0862",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0863",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0864",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0865",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0866",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0867",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0868",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0869",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0870",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0871",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0872",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0873",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0874",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0875",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0876",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0877",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0878",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0879",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0880",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0881",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0882",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0883",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0884",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0885",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0886",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0887",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0888",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0889",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0890",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0891",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0892",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0893",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0894",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0895",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0896",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0897",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0898",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0899",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0900",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0901",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0902",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0903",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0904",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0905",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0906",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0907",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0908",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0909",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0910",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0911",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0912",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0913",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0914",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0915",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0916",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0917",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0918",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0919",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0920",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0921",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0922",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0923",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0924",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0925",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0926",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0927",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0928",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0929",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0930",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0931",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0932",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0933",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0934",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0935",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0936",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0937",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0938",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0939",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0940",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0941",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0942",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0943",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0944",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0945",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0946",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0947",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0948",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0949",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0950",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0951",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0952",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0953",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0954",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0955",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0956",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0957",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0958",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0959",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0960",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0961",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0962",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0963",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0964",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0965",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0966",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0967",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0968",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0969",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0970",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0971",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0972",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0973",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0974",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0975",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0976",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0977",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0978",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0979",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0980",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0981",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0982",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0983",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0984",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0985",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0986",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0987",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0988",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0989",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0990",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0991",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0992",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0993",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0994",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0995",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0996",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0997",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0998",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-0999",
+      "previous_status": "NOT_RUN"
+    },
+    {
+      "case_id": "MGL5-INF-1000",
+      "previous_status": "NOT_RUN"
+    }
+  ],
+  "rejected_case": {
+    "case_id": "MGL5-INF-0468",
+    "contract_status": "NOT_A_PASS",
+    "execution_status": "PASS",
+    "findings": [
+      "control-semantic-expectation-not-met"
+    ],
+    "independent_status": "FAIL"
+  },
+  "rejected_case_evidence": [
+    {
+      "bytes": 1721,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/1d377163-0290-4aee-8f19-818321783b72/SHA256SUMS",
+      "sha256": "6cd113be8e74547913f1c99841e601c7d17cd1ba241e0bf98db789d7b4561de0"
+    },
+    {
+      "bytes": 486,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/1d377163-0290-4aee-8f19-818321783b72/control_spec.json",
+      "sha256": "1c8e75003f9e92df048af3b5f4cdb97b86b7479746b7683583fbd3bf3b105163"
+    },
+    {
+      "bytes": 772,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/1d377163-0290-4aee-8f19-818321783b72/environment.json",
+      "sha256": "80c97c102ff8cec03bf4d6dae616dca929845c0cbb27df5dcae7a4d16aea7bd9"
+    },
+    {
+      "bytes": 467,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/1d377163-0290-4aee-8f19-818321783b72/environment_lock.txt",
+      "sha256": "ac820a63deafe1aa1d281e51a3e1adc53d88fdfcde3e0c6eef1da27e737817e5"
+    },
+    {
+      "bytes": 1526,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/1d377163-0290-4aee-8f19-818321783b72/fixture.json",
+      "sha256": "b7d31f5a5b4b4cc41f76c2697c0bbc96012ee343b42473b644e3b234cf52df15"
+    },
+    {
+      "bytes": 171,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/1d377163-0290-4aee-8f19-818321783b72/metrics.json",
+      "sha256": "41949495f42b4393b42a902575ecfd5abdaf0c5d54eb1829d5cece15273e1047"
+    },
+    {
+      "bytes": 373,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/1d377163-0290-4aee-8f19-818321783b72/observed.json",
+      "sha256": "86eb7ac6098a648953045e9b2a9f57291ff71a1536193bc34be3503023fb2559"
+    },
+    {
+      "bytes": 591,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/1d377163-0290-4aee-8f19-818321783b72/oracle.json",
+      "sha256": "2bb05a37ad4c461e0321be34b375a338514262bc8c5c4f7a2519424e9287d2a4"
+    },
+    {
+      "bytes": 21295,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/1d377163-0290-4aee-8f19-818321783b72/oracle_source.py",
+      "sha256": "01a4e66a3562f5965a573d04315810e30dfef98bb7e18fa9f8bcc94c7d99f8c6"
+    },
+    {
+      "bytes": 159,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/1d377163-0290-4aee-8f19-818321783b72/procedure.json",
+      "sha256": "3be638048de8286be74fdbe4561ff258da201d81b4de4f9b2b1808b2c9d65218"
+    },
+    {
+      "bytes": 20710,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/1d377163-0290-4aee-8f19-818321783b72/producer_source.py",
+      "sha256": "1ef610ec6cf14ee2457945703ded63c4115441cb93c05f91f6b2acbcc193c0be"
+    },
+    {
+      "bytes": 789,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/1d377163-0290-4aee-8f19-818321783b72/source_excerpt.txt",
+      "sha256": "1b17eefbe10057cfe30f54302ca7a08e27584c4fc3444349e040f42d2a6a49a3"
+    },
+    {
+      "bytes": 0,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/1d377163-0290-4aee-8f19-818321783b72/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/1d377163-0290-4aee-8f19-818321783b72/stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1721,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/2dc5c89c-64dc-47d8-847b-0d6022bffb3b/SHA256SUMS",
+      "sha256": "f645299ae544708e094268fbacc77c601c565ff288f5b4faaac84b5c2fc15aa9"
+    },
+    {
+      "bytes": 111,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/2dc5c89c-64dc-47d8-847b-0d6022bffb3b/control_spec.json",
+      "sha256": "bdb5d23d7e5102e7700e4885bfdae2adddb39ba83209cf536ab42d45c1870f32"
+    },
+    {
+      "bytes": 772,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/2dc5c89c-64dc-47d8-847b-0d6022bffb3b/environment.json",
+      "sha256": "c0e9822712834be1effab83fb20314da602cb83772215ed43b600fcefb6792c4"
+    },
+    {
+      "bytes": 467,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/2dc5c89c-64dc-47d8-847b-0d6022bffb3b/environment_lock.txt",
+      "sha256": "ac820a63deafe1aa1d281e51a3e1adc53d88fdfcde3e0c6eef1da27e737817e5"
+    },
+    {
+      "bytes": 1148,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/2dc5c89c-64dc-47d8-847b-0d6022bffb3b/fixture.json",
+      "sha256": "2961f01a2363cdf3640db6917fe10770a846f41c2926f910ff2e9cdf27f3f2a3"
+    },
+    {
+      "bytes": 170,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/2dc5c89c-64dc-47d8-847b-0d6022bffb3b/metrics.json",
+      "sha256": "68cce5931c65c899c310a548779fe352ce124297607ff403248636c23d1ed902"
+    },
+    {
+      "bytes": 357,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/2dc5c89c-64dc-47d8-847b-0d6022bffb3b/observed.json",
+      "sha256": "88c6f7671808c73b971d9a891dcc6498bed85ee30e27ad292cc8f988c7551999"
+    },
+    {
+      "bytes": 591,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/2dc5c89c-64dc-47d8-847b-0d6022bffb3b/oracle.json",
+      "sha256": "73971ed54bdfca4d4d641337183bbe8ee10cacc6e86d8fac712f01a116878556"
+    },
+    {
+      "bytes": 21295,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/2dc5c89c-64dc-47d8-847b-0d6022bffb3b/oracle_source.py",
+      "sha256": "01a4e66a3562f5965a573d04315810e30dfef98bb7e18fa9f8bcc94c7d99f8c6"
+    },
+    {
+      "bytes": 159,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/2dc5c89c-64dc-47d8-847b-0d6022bffb3b/procedure.json",
+      "sha256": "8e24e21fe704de3a89789d5c81f073d5e6365c40979266e46f2288eb72e0ac70"
+    },
+    {
+      "bytes": 20710,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/2dc5c89c-64dc-47d8-847b-0d6022bffb3b/producer_source.py",
+      "sha256": "1ef610ec6cf14ee2457945703ded63c4115441cb93c05f91f6b2acbcc193c0be"
+    },
+    {
+      "bytes": 789,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/2dc5c89c-64dc-47d8-847b-0d6022bffb3b/source_excerpt.txt",
+      "sha256": "1b17eefbe10057cfe30f54302ca7a08e27584c4fc3444349e040f42d2a6a49a3"
+    },
+    {
+      "bytes": 0,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/2dc5c89c-64dc-47d8-847b-0d6022bffb3b/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/2dc5c89c-64dc-47d8-847b-0d6022bffb3b/stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1721,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/5f7bd591-4e4e-4cd9-9dbb-902f3123d358/SHA256SUMS",
+      "sha256": "9fcebb76465f9cf04ae4c77086839db375ad7f9614c9f39e458c518329ee46ae"
+    },
+    {
+      "bytes": 111,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/5f7bd591-4e4e-4cd9-9dbb-902f3123d358/control_spec.json",
+      "sha256": "a8b074077f1137a87f817131cf4920743a3c9c9157c99581b238b6481a39f69a"
+    },
+    {
+      "bytes": 772,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/5f7bd591-4e4e-4cd9-9dbb-902f3123d358/environment.json",
+      "sha256": "ddb8b23f5c8f950d5ea3469a7820c349efde2b950bbbad271ce5d1d3a2809416"
+    },
+    {
+      "bytes": 467,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/5f7bd591-4e4e-4cd9-9dbb-902f3123d358/environment_lock.txt",
+      "sha256": "ac820a63deafe1aa1d281e51a3e1adc53d88fdfcde3e0c6eef1da27e737817e5"
+    },
+    {
+      "bytes": 1148,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/5f7bd591-4e4e-4cd9-9dbb-902f3123d358/fixture.json",
+      "sha256": "e25f1f6773d7fc2252ce84e6a0e296e1b0203aecb2bf3957ac197613a746084a"
+    },
+    {
+      "bytes": 171,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/5f7bd591-4e4e-4cd9-9dbb-902f3123d358/metrics.json",
+      "sha256": "3f5592689ddec125008144cce41db2f671f6caeae0fe6262aa553462b6fa5a94"
+    },
+    {
+      "bytes": 357,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/5f7bd591-4e4e-4cd9-9dbb-902f3123d358/observed.json",
+      "sha256": "8376acf30479f7c26d460cdc73a9d93afe043e34099c81bf2b5c5d6ff3894206"
+    },
+    {
+      "bytes": 591,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/5f7bd591-4e4e-4cd9-9dbb-902f3123d358/oracle.json",
+      "sha256": "5f048592e2aa9537bb4809135cbcada479ede3f3d4e4f04d20928e84dc581226"
+    },
+    {
+      "bytes": 21295,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/5f7bd591-4e4e-4cd9-9dbb-902f3123d358/oracle_source.py",
+      "sha256": "01a4e66a3562f5965a573d04315810e30dfef98bb7e18fa9f8bcc94c7d99f8c6"
+    },
+    {
+      "bytes": 159,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/5f7bd591-4e4e-4cd9-9dbb-902f3123d358/procedure.json",
+      "sha256": "788ec50209b7ce889687b0512215cefa49812daed2e029e1247c97b69a96e41c"
+    },
+    {
+      "bytes": 20710,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/5f7bd591-4e4e-4cd9-9dbb-902f3123d358/producer_source.py",
+      "sha256": "1ef610ec6cf14ee2457945703ded63c4115441cb93c05f91f6b2acbcc193c0be"
+    },
+    {
+      "bytes": 789,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/5f7bd591-4e4e-4cd9-9dbb-902f3123d358/source_excerpt.txt",
+      "sha256": "1b17eefbe10057cfe30f54302ca7a08e27584c4fc3444349e040f42d2a6a49a3"
+    },
+    {
+      "bytes": 0,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/5f7bd591-4e4e-4cd9-9dbb-902f3123d358/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/5f7bd591-4e4e-4cd9-9dbb-902f3123d358/stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1721,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/ca8e66d4-73cc-47f2-b762-31787868fea1/SHA256SUMS",
+      "sha256": "4559f7c6d508fda10bf10d605943aad167608a811de84ff435db963802e1ad54"
+    },
+    {
+      "bytes": 111,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/ca8e66d4-73cc-47f2-b762-31787868fea1/control_spec.json",
+      "sha256": "a0a4662c4e3a01b3e3f391b448e4d61c3114e4ef8a0fe8a073553dbaa58fa2f8"
+    },
+    {
+      "bytes": 772,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/ca8e66d4-73cc-47f2-b762-31787868fea1/environment.json",
+      "sha256": "6ff621b38da0a8a327df9f9f932f7571152a904066dd83ab73e3a23ca5b046fa"
+    },
+    {
+      "bytes": 467,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/ca8e66d4-73cc-47f2-b762-31787868fea1/environment_lock.txt",
+      "sha256": "ac820a63deafe1aa1d281e51a3e1adc53d88fdfcde3e0c6eef1da27e737817e5"
+    },
+    {
+      "bytes": 1148,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/ca8e66d4-73cc-47f2-b762-31787868fea1/fixture.json",
+      "sha256": "bbb23cc36463e34c13d7c8d9781dd616f2fc9bd94290a68ba746d461675684f4"
+    },
+    {
+      "bytes": 170,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/ca8e66d4-73cc-47f2-b762-31787868fea1/metrics.json",
+      "sha256": "1eca5742de356be929e62acefbd1237d8d5de4b2f09c8126f3fbd5a333a0c5e3"
+    },
+    {
+      "bytes": 357,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/ca8e66d4-73cc-47f2-b762-31787868fea1/observed.json",
+      "sha256": "4d137f2e8597078c43f002b5d4cb189ed58de7982fe256dee05721fa7378641c"
+    },
+    {
+      "bytes": 591,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/ca8e66d4-73cc-47f2-b762-31787868fea1/oracle.json",
+      "sha256": "967ae2e7c6fb627f07c8c7d72669677f46df92c5e9d0eef2381424e5e3155858"
+    },
+    {
+      "bytes": 21295,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/ca8e66d4-73cc-47f2-b762-31787868fea1/oracle_source.py",
+      "sha256": "01a4e66a3562f5965a573d04315810e30dfef98bb7e18fa9f8bcc94c7d99f8c6"
+    },
+    {
+      "bytes": 159,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/ca8e66d4-73cc-47f2-b762-31787868fea1/procedure.json",
+      "sha256": "1f07af5731e03229bc5928351375d18a5cc191e6bf7fac58970e272f928ec5db"
+    },
+    {
+      "bytes": 20710,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/ca8e66d4-73cc-47f2-b762-31787868fea1/producer_source.py",
+      "sha256": "1ef610ec6cf14ee2457945703ded63c4115441cb93c05f91f6b2acbcc193c0be"
+    },
+    {
+      "bytes": 789,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/ca8e66d4-73cc-47f2-b762-31787868fea1/source_excerpt.txt",
+      "sha256": "1b17eefbe10057cfe30f54302ca7a08e27584c4fc3444349e040f42d2a6a49a3"
+    },
+    {
+      "bytes": 0,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/ca8e66d4-73cc-47f2-b762-31787868fea1/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/ca8e66d4-73cc-47f2-b762-31787868fea1/stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1721,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/dd43f7a0-583b-4890-b425-ed597b30970f/SHA256SUMS",
+      "sha256": "f4f077ef0a7961c9fc157d6c52cee3422919d66ab56ff9426e53bdf4b7552554"
+    },
+    {
+      "bytes": 486,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/dd43f7a0-583b-4890-b425-ed597b30970f/control_spec.json",
+      "sha256": "b1994eefa2f932179421a50051c8daeee8cc29e9766384e461b240600bc46727"
+    },
+    {
+      "bytes": 772,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/dd43f7a0-583b-4890-b425-ed597b30970f/environment.json",
+      "sha256": "800424d000a5dd867f17b0a8f25ccc6b0689a06dc787b2db79614b6e7e7ea20b"
+    },
+    {
+      "bytes": 467,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/dd43f7a0-583b-4890-b425-ed597b30970f/environment_lock.txt",
+      "sha256": "ac820a63deafe1aa1d281e51a3e1adc53d88fdfcde3e0c6eef1da27e737817e5"
+    },
+    {
+      "bytes": 1526,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/dd43f7a0-583b-4890-b425-ed597b30970f/fixture.json",
+      "sha256": "e3a75bdf41bbc83c991aa86c2271db773793be599e3a3ee6d192100e16c6207f"
+    },
+    {
+      "bytes": 170,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/dd43f7a0-583b-4890-b425-ed597b30970f/metrics.json",
+      "sha256": "54898f596bf5de412baeda260368f5b7b15a6537ba423629485f8d2168d087c6"
+    },
+    {
+      "bytes": 359,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/dd43f7a0-583b-4890-b425-ed597b30970f/observed.json",
+      "sha256": "004b2d2a5f63d90bc03d02d1da1a0cc7321ecbc05f252b7abcee7a547a32ebe6"
+    },
+    {
+      "bytes": 591,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/dd43f7a0-583b-4890-b425-ed597b30970f/oracle.json",
+      "sha256": "04012a5c844261dd77871ff43c8502a33364351392bb0a3f9a2d81e2f58bd3c6"
+    },
+    {
+      "bytes": 21295,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/dd43f7a0-583b-4890-b425-ed597b30970f/oracle_source.py",
+      "sha256": "01a4e66a3562f5965a573d04315810e30dfef98bb7e18fa9f8bcc94c7d99f8c6"
+    },
+    {
+      "bytes": 159,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/dd43f7a0-583b-4890-b425-ed597b30970f/procedure.json",
+      "sha256": "4d1eb9c866bb55da7176829c60e9a818f08f57797ea6e966867e30eb28eea8d6"
+    },
+    {
+      "bytes": 20710,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/dd43f7a0-583b-4890-b425-ed597b30970f/producer_source.py",
+      "sha256": "1ef610ec6cf14ee2457945703ded63c4115441cb93c05f91f6b2acbcc193c0be"
+    },
+    {
+      "bytes": 789,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/dd43f7a0-583b-4890-b425-ed597b30970f/source_excerpt.txt",
+      "sha256": "1b17eefbe10057cfe30f54302ca7a08e27584c4fc3444349e040f42d2a6a49a3"
+    },
+    {
+      "bytes": 0,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/dd43f7a0-583b-4890-b425-ed597b30970f/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "path": "C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852_EVIDENCE/dd43f7a0-583b-4890-b425-ed597b30970f/stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "repository": "Plomillo/luna-linux-bridge",
+  "schema": "c05.individual.pending.v1",
+  "semantics": "Exact one-case-at-a-time dispatch allowlist; never implies execution or PASS.",
+  "source_provenance": {
+    "blockers_jsonl_sha256": "5f133dd18be2cd7b92d0b4a63327cb5eb67ac2003b65dffc975ce7f88537e229",
+    "ledger_sha256": "ef860b4fcc8f23e92ae0a68ca32d059210eaa2c23214134b887b693546618263",
+    "population_report_sha256": "7a89093e169caa0189742cc0048f81b47848faf7cecbff316707b1399992666d",
+    "rejected_case_row_sha256": "04b95ec837ddc78f514c5b2b55cdab807f720a99a05a321261c4d7318b230d18"
+  },
+  "source_workflow_run_id": 51145963852
+}

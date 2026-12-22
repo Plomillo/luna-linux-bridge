@@ -22,6 +22,14 @@ from metagente_luna_s4.evidence import persist_run
 from metagente_luna_s4.guard import authorize, require_case_id
 
 
+def _docker_tmpfs_mount_args() -> list[str]:
+    """Keep general scratch noexec; grant exec only to the short-lived Git-hook mount."""
+    return [
+        "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=64m",
+        "--tmpfs", "/run/c05-hooks:rw,exec,nosuid,nodev,size=4m",
+    ]
+
+
 def _execute(capability_id: str, arguments: dict, case_id: str, backend: str = "LOCAL_TEST_ONLY") -> dict:
     started = time.time()
     run_id = str(uuid.uuid4())
@@ -197,6 +205,7 @@ def execute_isolated(
         }
         if sandbox_image is not None:
             environment["MGL5_HOST_MNT_NS"] = os.readlink("/proc/self/ns/mnt")
+            environment["MGL5_HOST_NET_NS"] = os.readlink("/proc/self/ns/net")
         try:
             if sandbox_image is not None:
                 if not re.fullmatch(r"sha256:[0-9a-f]{64}", sandbox_image):
@@ -209,11 +218,12 @@ def execute_isolated(
                     "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true",
                     "--pids-limit", "64", "--memory", "256m", "--cpus", "1",
                     "--user", "65534:65534",
-                    "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=64m",
+                    *_docker_tmpfs_mount_args(),
                     "--mount", f"type=bind,src={package_root},dst=/opt/luna,readonly",
                     "--workdir", "/tmp", "--env", "PYTHONPATH=/opt/luna",
                     "--env", "PYTHONHASHSEED=0", "--env", "PYTHONDONTWRITEBYTECODE=1",
-                    "--env", "MGL5_HOST_MNT_NS",
+                    "--env", "MGL5_HOST_MNT_NS", "--env", "MGL5_HOST_NET_NS",
+                    "--env", "C05_HOOK_TMP=/run/c05-hooks",
                     sandbox_image, "python", "-m", "metagente_luna_s4.worker",
                 ]
             else:
@@ -286,6 +296,10 @@ def execute_isolated(
         "cwd_isolated": True,
         "home_isolated": True,
         "tmp_isolated": True,
+        "tmp_mount_noexec": sandbox_image is not None,
+        "hook_tmpfs_path": "/run/c05-hooks" if sandbox_image is not None else None,
+        "hook_tmpfs_exec_only": sandbox_image is not None,
+        "hook_tmpfs_size": "4m" if sandbox_image is not None else None,
         "sandbox": False,
         "container_restrictions_verified": sandbox_image is not None,
         "kernel_isolation": "SHARED_HOST_KERNEL_NOT_VM",

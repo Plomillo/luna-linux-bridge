@@ -1,0 +1,445 @@
+{
+  "CASE_ID": "MGL5-INF-0467",
+  "case_contract_status": "PASS",
+  "contract_evaluation": {
+    "adjudicator": "SOURCE_BOUND_PLAN_AND_REGISTERED_CONTROL_EXPECTATIONS",
+    "control_checks": [
+      {
+        "accepted": true,
+        "expect": "d10-git-0467-negative",
+        "kind": "NEGATIVE",
+        "lifecycle_status": "FAIL"
+      },
+      {
+        "accepted": true,
+        "expect": "d10-git-0467-boundary",
+        "kind": "BOUNDARY",
+        "lifecycle_status": "EXECUTED"
+      }
+    ],
+    "controls_pass": true,
+    "normal_repetition_checks": [
+      true,
+      true,
+      true
+    ],
+    "normal_repetitions_pass": true
+  },
+  "contract_status": "PASS",
+  "controls": [
+    {
+      "agent_version": "0.1.0",
+      "artifacts": {
+        "control_spec": {
+          "path": "MGL5-INF-0467/fd1d7cb5-448e-45b7-a86f-b79ea6dffc59/control_spec.json",
+          "sha256": "63af6bee1bad9a2363c3dbd89356368fa5d0900e9d653aa87ece8406ccb5bec8"
+        },
+        "environment": {
+          "path": "MGL5-INF-0467/fd1d7cb5-448e-45b7-a86f-b79ea6dffc59/environment.json",
+          "sha256": "987f201cef1865dc5166688f1f9f355c0d67ea43c3bb94ca6287f469063046a0"
+        },
+        "environment_lock": {
+          "path": "MGL5-INF-0467/fd1d7cb5-448e-45b7-a86f-b79ea6dffc59/environment_lock.txt",
+          "sha256": "ac820a63deafe1aa1d281e51a3e1adc53d88fdfcde3e0c6eef1da27e737817e5"
+        },
+        "fixture": {
+          "path": "MGL5-INF-0467/fd1d7cb5-448e-45b7-a86f-b79ea6dffc59/fixture.json",
+          "sha256": "ce56f3abc6194ff5ac0151d9e6b411630677138e3510d1bd2d045a881ec5c132"
+        },
+        "metrics": {
+          "path": "MGL5-INF-0467/fd1d7cb5-448e-45b7-a86f-b79ea6dffc59/metrics.json",
+          "sha256": "fac2bb210ba2a93efbaf05f3ac377a626c376c8c0bfc1314bb7e2db22e72e8e1"
+        },
+        "observed": {
+          "path": "MGL5-INF-0467/fd1d7cb5-448e-45b7-a86f-b79ea6dffc59/observed.json",
+          "sha256": "bd72e036fa72e9704c3cacb9db89f8dd6d17a527c363ab0e81a1fd647ab21eb4"
+        },
+        "oracle": {
+          "path": "MGL5-INF-0467/fd1d7cb5-448e-45b7-a86f-b79ea6dffc59/oracle.json",
+          "sha256": "320c403084f20b6474cf1ae34017477286dba08e2e5ad3a557bda3a58c52c794"
+        },
+        "oracle_source": {
+          "path": "MGL5-INF-0467/fd1d7cb5-448e-45b7-a86f-b79ea6dffc59/oracle_source.py",
+          "sha256": "e212e18306715948fbf5427261259c7f21db088d8c59e98c1b2dcc2ea50ed8fd"
+        },
+        "procedure": {
+          "path": "MGL5-INF-0467/fd1d7cb5-448e-45b7-a86f-b79ea6dffc59/procedure.json",
+          "sha256": "6e64b1c8a933a4627dcb6d784a8be07eb11d8d240a50465b45019adb384f0c7f"
+        },
+        "producer_source": {
+          "path": "MGL5-INF-0467/fd1d7cb5-448e-45b7-a86f-b79ea6dffc59/producer_source.py",
+          "sha256": "549106ccf913df7e0c4f92e2fba27efac22654b9506d08302c5977b60fe1750d"
+        },
+        "sha256sums": {
+          "path": "MGL5-INF-0467/fd1d7cb5-448e-45b7-a86f-b79ea6dffc59/SHA256SUMS",
+          "sha256": "541c38b53387d21d22d1855b6da483c17cf70aad0c5ebfb1ecef2f1e0350cbd2"
+        },
+        "source_excerpt": {
+          "path": "MGL5-INF-0467/fd1d7cb5-448e-45b7-a86f-b79ea6dffc59/source_excerpt.txt",
+          "sha256": "05a9ad0894ae033ef2ebb280a9ca684cf982afa27ef2a1345f7c6285713049ba"
+        },
+        "stderr": {
+          "path": "MGL5-INF-0467/fd1d7cb5-448e-45b7-a86f-b79ea6dffc59/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "path": "MGL5-INF-0467/fd1d7cb5-448e-45b7-a86f-b79ea6dffc59/stdout.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "case_id": "MGL5-INF-0467",
+      "clean_state": true,
+      "ended": 1797974761.2146616,
+      "evidence_status": "PERSISTED_NOT_INDEPENDENTLY_VALIDATED",
+      "execution_status": "FAIL",
+      "executor_version": "1",
+      "exit_code": 0,
+      "independent_validation": {
+        "passed": false,
+        "status": "NOT_RUN"
+      },
+      "kind": "NEGATIVE",
+      "machinery": "DOCKER_RESTRICTED_CONTAINER",
+      "run_id": "fd1d7cb5-448e-45b7-a86f-b79ea6dffc59",
+      "started": 1797974761.1606355
+    },
+    {
+      "agent_version": "0.1.0",
+      "artifacts": {
+        "control_spec": {
+          "path": "MGL5-INF-0467/24961c75-5067-4c73-bc21-de9c8039d486/control_spec.json",
+          "sha256": "6e987cca99e57c6267ceebdc7012eb431d2e4609d56e4ce63f1b6888c501a748"
+        },
+        "environment": {
+          "path": "MGL5-INF-0467/24961c75-5067-4c73-bc21-de9c8039d486/environment.json",
+          "sha256": "d3b1c926c2990c323547e382b9cbb9f34679696e5c5f43a0177137b55599ea0c"
+        },
+        "environment_lock": {
+          "path": "MGL5-INF-0467/24961c75-5067-4c73-bc21-de9c8039d486/environment_lock.txt",
+          "sha256": "ac820a63deafe1aa1d281e51a3e1adc53d88fdfcde3e0c6eef1da27e737817e5"
+        },
+        "fixture": {
+          "path": "MGL5-INF-0467/24961c75-5067-4c73-bc21-de9c8039d486/fixture.json",
+          "sha256": "eb89c57a1903b9491c05fb612be6567eeffe1d133e77719086f6cdc140681390"
+        },
+        "metrics": {
+          "path": "MGL5-INF-0467/24961c75-5067-4c73-bc21-de9c8039d486/metrics.json",
+          "sha256": "964bba34775f4b8b18c5fcda4c560533054e7e8ecfcf27904ec1f133e1ba39e4"
+        },
+        "observed": {
+          "path": "MGL5-INF-0467/24961c75-5067-4c73-bc21-de9c8039d486/observed.json",
+          "sha256": "f334e854988d09061035b161a1d940845f628834d4e1b6fb136371c979ea6ada"
+        },
+        "oracle": {
+          "path": "MGL5-INF-0467/24961c75-5067-4c73-bc21-de9c8039d486/oracle.json",
+          "sha256": "5321fd8145321824cfe1f37f7abcd14fab287a0c37f358822a106ac498f96919"
+        },
+        "oracle_source": {
+          "path": "MGL5-INF-0467/24961c75-5067-4c73-bc21-de9c8039d486/oracle_source.py",
+          "sha256": "e212e18306715948fbf5427261259c7f21db088d8c59e98c1b2dcc2ea50ed8fd"
+        },
+        "procedure": {
+          "path": "MGL5-INF-0467/24961c75-5067-4c73-bc21-de9c8039d486/procedure.json",
+          "sha256": "c43076cf5cfa6977e4f5921242f528d11285dc16f0c06b9734b5d2d4edc8d985"
+        },
+        "producer_source": {
+          "path": "MGL5-INF-0467/24961c75-5067-4c73-bc21-de9c8039d486/producer_source.py",
+          "sha256": "549106ccf913df7e0c4f92e2fba27efac22654b9506d08302c5977b60fe1750d"
+        },
+        "sha256sums": {
+          "path": "MGL5-INF-0467/24961c75-5067-4c73-bc21-de9c8039d486/SHA256SUMS",
+          "sha256": "890ecb281ad79dbc3f4df6e4f48a69990b98f85e4b2e4ad8a3f6645b41839aec"
+        },
+        "source_excerpt": {
+          "path": "MGL5-INF-0467/24961c75-5067-4c73-bc21-de9c8039d486/source_excerpt.txt",
+          "sha256": "05a9ad0894ae033ef2ebb280a9ca684cf982afa27ef2a1345f7c6285713049ba"
+        },
+        "stderr": {
+          "path": "MGL5-INF-0467/24961c75-5067-4c73-bc21-de9c8039d486/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "path": "MGL5-INF-0467/24961c75-5067-4c73-bc21-de9c8039d486/stdout.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "case_id": "MGL5-INF-0467",
+      "clean_state": true,
+      "ended": 1797974762.0079546,
+      "evidence_status": "PERSISTED_NOT_INDEPENDENTLY_VALIDATED",
+      "execution_status": "PASS",
+      "executor_version": "1",
+      "exit_code": 0,
+      "independent_validation": {
+        "passed": false,
+        "status": "NOT_RUN"
+      },
+      "kind": "BOUNDARY",
+      "machinery": "DOCKER_RESTRICTED_CONTAINER",
+      "run_id": "24961c75-5067-4c73-bc21-de9c8039d486",
+      "started": 1797974761.954158
+    }
+  ],
+  "execution_status": "PASS",
+  "independent_validation": {
+    "case_id": "MGL5-INF-0467",
+    "checked_artifact_count": 70,
+    "checked_run_count": 5,
+    "evidence_digest": "a3de8726555ab3a6515f948ce297c94e93559cbc4b0a2a8f5913aeee5fce3659",
+    "findings": [],
+    "method": "INDEPENDENT_RECOMPUTATION",
+    "status": "PASS",
+    "validator_id": "LUNA_C05_INDEPENDENT_VALIDATOR",
+    "validator_version": "1.3.0"
+  },
+  "repetitions": [
+    {
+      "agent_version": "0.1.0",
+      "artifacts": {
+        "control_spec": {
+          "path": "MGL5-INF-0467/f50f7fab-2fb5-4350-82f0-9b6a8b15f981/control_spec.json",
+          "sha256": "34b50ba91d696c624023119e1b5484516cccbcd86a8bd0792243e27ff7c2d4ed"
+        },
+        "environment": {
+          "path": "MGL5-INF-0467/f50f7fab-2fb5-4350-82f0-9b6a8b15f981/environment.json",
+          "sha256": "d684f5c92667508c642abeb719d1691addc9342772f6e7bfa95843747f19a88a"
+        },
+        "environment_lock": {
+          "path": "MGL5-INF-0467/f50f7fab-2fb5-4350-82f0-9b6a8b15f981/environment_lock.txt",
+          "sha256": "ac820a63deafe1aa1d281e51a3e1adc53d88fdfcde3e0c6eef1da27e737817e5"
+        },
+        "fixture": {
+          "path": "MGL5-INF-0467/f50f7fab-2fb5-4350-82f0-9b6a8b15f981/fixture.json",
+          "sha256": "380d4f7f3670de490e636c23ae7cd9299764165def5d696e7665059e9666b126"
+        },
+        "metrics": {
+          "path": "MGL5-INF-0467/f50f7fab-2fb5-4350-82f0-9b6a8b15f981/metrics.json",
+          "sha256": "64613e1372b537db307ab06acc53632e53f6c0d4ec7d323407d1f63cd90e67fb"
+        },
+        "observed": {
+          "path": "MGL5-INF-0467/f50f7fab-2fb5-4350-82f0-9b6a8b15f981/observed.json",
+          "sha256": "58601c4e282dc771124b150c5640f3c94359e830d74bc9bfce91f5bb40d502bb"
+        },
+        "oracle": {
+          "path": "MGL5-INF-0467/f50f7fab-2fb5-4350-82f0-9b6a8b15f981/oracle.json",
+          "sha256": "6626f5143ee8a33b1975cd1f7e8a7308110dcfc276bc21cbac4993a822ec6d71"
+        },
+        "oracle_source": {
+          "path": "MGL5-INF-0467/f50f7fab-2fb5-4350-82f0-9b6a8b15f981/oracle_source.py",
+          "sha256": "e212e18306715948fbf5427261259c7f21db088d8c59e98c1b2dcc2ea50ed8fd"
+        },
+        "procedure": {
+          "path": "MGL5-INF-0467/f50f7fab-2fb5-4350-82f0-9b6a8b15f981/procedure.json",
+          "sha256": "ec6804c8e6dd06aad8cbc63ab6bd8c62cad1f7c653ac23da2b259b2b6a11d128"
+        },
+        "producer_source": {
+          "path": "MGL5-INF-0467/f50f7fab-2fb5-4350-82f0-9b6a8b15f981/producer_source.py",
+          "sha256": "549106ccf913df7e0c4f92e2fba27efac22654b9506d08302c5977b60fe1750d"
+        },
+        "sha256sums": {
+          "path": "MGL5-INF-0467/f50f7fab-2fb5-4350-82f0-9b6a8b15f981/SHA256SUMS",
+          "sha256": "cfb90c127315c65eef6ad7632c493ee995e47ca4e79d39639ab149cb6562c346"
+        },
+        "source_excerpt": {
+          "path": "MGL5-INF-0467/f50f7fab-2fb5-4350-82f0-9b6a8b15f981/source_excerpt.txt",
+          "sha256": "05a9ad0894ae033ef2ebb280a9ca684cf982afa27ef2a1345f7c6285713049ba"
+        },
+        "stderr": {
+          "path": "MGL5-INF-0467/f50f7fab-2fb5-4350-82f0-9b6a8b15f981/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "path": "MGL5-INF-0467/f50f7fab-2fb5-4350-82f0-9b6a8b15f981/stdout.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "case_id": "MGL5-INF-0467",
+      "clean_state": true,
+      "ended": 1797974758.667008,
+      "evidence_status": "PERSISTED_NOT_INDEPENDENTLY_VALIDATED",
+      "execution_status": "PASS",
+      "executor_version": "1",
+      "exit_code": 0,
+      "independent_validation": {
+        "passed": false,
+        "status": "NOT_RUN"
+      },
+      "kind": "NORMAL",
+      "machinery": "DOCKER_RESTRICTED_CONTAINER",
+      "run_id": "f50f7fab-2fb5-4350-82f0-9b6a8b15f981",
+      "started": 1797974758.612258
+    },
+    {
+      "agent_version": "0.1.0",
+      "artifacts": {
+        "control_spec": {
+          "path": "MGL5-INF-0467/85916b0c-83b3-48f1-ae02-02eff6a609d3/control_spec.json",
+          "sha256": "9a1ced2659a965efedf53692cdaad4a5d0fd811556909b7c615ac7f0d46d2b47"
+        },
+        "environment": {
+          "path": "MGL5-INF-0467/85916b0c-83b3-48f1-ae02-02eff6a609d3/environment.json",
+          "sha256": "b38109c7f0190f5a10d9aaddf63d565e098c8c52c933f189e159ec5d8aa7cf7c"
+        },
+        "environment_lock": {
+          "path": "MGL5-INF-0467/85916b0c-83b3-48f1-ae02-02eff6a609d3/environment_lock.txt",
+          "sha256": "ac820a63deafe1aa1d281e51a3e1adc53d88fdfcde3e0c6eef1da27e737817e5"
+        },
+        "fixture": {
+          "path": "MGL5-INF-0467/85916b0c-83b3-48f1-ae02-02eff6a609d3/fixture.json",
+          "sha256": "94b92e33dbafbc2cc9ec1040808969ed494ef3266a7fd87edcbba67eb99545a9"
+        },
+        "metrics": {
+          "path": "MGL5-INF-0467/85916b0c-83b3-48f1-ae02-02eff6a609d3/metrics.json",
+          "sha256": "5fc498df09559e804fe764674772ee0b56d1ea5482710307faa3d0d1685bd83d"
+        },
+        "observed": {
+          "path": "MGL5-INF-0467/85916b0c-83b3-48f1-ae02-02eff6a609d3/observed.json",
+          "sha256": "25e1779af76b4ddf198dacfd7b30d0487bccb428ff4036486760000db7999b2f"
+        },
+        "oracle": {
+          "path": "MGL5-INF-0467/85916b0c-83b3-48f1-ae02-02eff6a609d3/oracle.json",
+          "sha256": "ac6d65dd02fb567621e093411d6b46f653fe8dbf378104c42d6eed4b4e9fd5ca"
+        },
+        "oracle_source": {
+          "path": "MGL5-INF-0467/85916b0c-83b3-48f1-ae02-02eff6a609d3/oracle_source.py",
+          "sha256": "e212e18306715948fbf5427261259c7f21db088d8c59e98c1b2dcc2ea50ed8fd"
+        },
+        "procedure": {
+          "path": "MGL5-INF-0467/85916b0c-83b3-48f1-ae02-02eff6a609d3/procedure.json",
+          "sha256": "77ad20eacdf7e17a6d81548c32487a31cb97453efdf2ed4b24554092e8c05e56"
+        },
+        "producer_source": {
+          "path": "MGL5-INF-0467/85916b0c-83b3-48f1-ae02-02eff6a609d3/producer_source.py",
+          "sha256": "549106ccf913df7e0c4f92e2fba27efac22654b9506d08302c5977b60fe1750d"
+        },
+        "sha256sums": {
+          "path": "MGL5-INF-0467/85916b0c-83b3-48f1-ae02-02eff6a609d3/SHA256SUMS",
+          "sha256": "255c5a4f9c25fa410ca754181513bf64b32c2f7f0e88ac3472acb5c5395e4064"
+        },
+        "source_excerpt": {
+          "path": "MGL5-INF-0467/85916b0c-83b3-48f1-ae02-02eff6a609d3/source_excerpt.txt",
+          "sha256": "05a9ad0894ae033ef2ebb280a9ca684cf982afa27ef2a1345f7c6285713049ba"
+        },
+        "stderr": {
+          "path": "MGL5-INF-0467/85916b0c-83b3-48f1-ae02-02eff6a609d3/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "path": "MGL5-INF-0467/85916b0c-83b3-48f1-ae02-02eff6a609d3/stdout.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "case_id": "MGL5-INF-0467",
+      "clean_state": true,
+      "ended": 1797974759.5870457,
+      "evidence_status": "PERSISTED_NOT_INDEPENDENTLY_VALIDATED",
+      "execution_status": "PASS",
+      "executor_version": "1",
+      "exit_code": 0,
+      "independent_validation": {
+        "passed": false,
+        "status": "NOT_RUN"
+      },
+      "kind": "NORMAL",
+      "machinery": "DOCKER_RESTRICTED_CONTAINER",
+      "run_id": "85916b0c-83b3-48f1-ae02-02eff6a609d3",
+      "started": 1797974759.5328166
+    },
+    {
+      "agent_version": "0.1.0",
+      "artifacts": {
+        "control_spec": {
+          "path": "MGL5-INF-0467/bf4719f4-395d-4e84-82fe-53cd1efdef12/control_spec.json",
+          "sha256": "776ae14ce0e7eb635718ae7ed559668849fbe95249b0118feb24168504134aa9"
+        },
+        "environment": {
+          "path": "MGL5-INF-0467/bf4719f4-395d-4e84-82fe-53cd1efdef12/environment.json",
+          "sha256": "1af3f1308858d9491703d672c952c3501290407883f9cd2bc24c944cbacc8db3"
+        },
+        "environment_lock": {
+          "path": "MGL5-INF-0467/bf4719f4-395d-4e84-82fe-53cd1efdef12/environment_lock.txt",
+          "sha256": "ac820a63deafe1aa1d281e51a3e1adc53d88fdfcde3e0c6eef1da27e737817e5"
+        },
+        "fixture": {
+          "path": "MGL5-INF-0467/bf4719f4-395d-4e84-82fe-53cd1efdef12/fixture.json",
+          "sha256": "38ea7cb324c04cf00adf93915223ec21076be72e0439ecbeb973c27a79aa5ac1"
+        },
+        "metrics": {
+          "path": "MGL5-INF-0467/bf4719f4-395d-4e84-82fe-53cd1efdef12/metrics.json",
+          "sha256": "048c560d2b03ff05ef95ce8d3505fb308f6ec80623d9d959da6c6b065f03b35f"
+        },
+        "observed": {
+          "path": "MGL5-INF-0467/bf4719f4-395d-4e84-82fe-53cd1efdef12/observed.json",
+          "sha256": "b29636fdb9a59e10151af3c9cdb1637ca07828f5ac2b7f473971cd45bb308947"
+        },
+        "oracle": {
+          "path": "MGL5-INF-0467/bf4719f4-395d-4e84-82fe-53cd1efdef12/oracle.json",
+          "sha256": "42da1987031faf0f7f1b4dea6e524be1927d24a196b9b36805d9efda70e40b04"
+        },
+        "oracle_source": {
+          "path": "MGL5-INF-0467/bf4719f4-395d-4e84-82fe-53cd1efdef12/oracle_source.py",
+          "sha256": "e212e18306715948fbf5427261259c7f21db088d8c59e98c1b2dcc2ea50ed8fd"
+        },
+        "procedure": {
+          "path": "MGL5-INF-0467/bf4719f4-395d-4e84-82fe-53cd1efdef12/procedure.json",
+          "sha256": "e6a6ecdd1d839fd7c55eb271b92dd1df829e3547b01c2cf78f5c6406a445e124"
+        },
+        "producer_source": {
+          "path": "MGL5-INF-0467/bf4719f4-395d-4e84-82fe-53cd1efdef12/producer_source.py",
+          "sha256": "549106ccf913df7e0c4f92e2fba27efac22654b9506d08302c5977b60fe1750d"
+        },
+        "sha256sums": {
+          "path": "MGL5-INF-0467/bf4719f4-395d-4e84-82fe-53cd1efdef12/SHA256SUMS",
+          "sha256": "e06dacf595b82703a34f1f574a190eeb93f33247fb0dcd689e72cb826a7a599d"
+        },
+        "source_excerpt": {
+          "path": "MGL5-INF-0467/bf4719f4-395d-4e84-82fe-53cd1efdef12/source_excerpt.txt",
+          "sha256": "05a9ad0894ae033ef2ebb280a9ca684cf982afa27ef2a1345f7c6285713049ba"
+        },
+        "stderr": {
+          "path": "MGL5-INF-0467/bf4719f4-395d-4e84-82fe-53cd1efdef12/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "path": "MGL5-INF-0467/bf4719f4-395d-4e84-82fe-53cd1efdef12/stdout.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "case_id": "MGL5-INF-0467",
+      "clean_state": true,
+      "ended": 1797974760.435402,
+      "evidence_status": "PERSISTED_NOT_INDEPENDENTLY_VALIDATED",
+      "execution_status": "PASS",
+      "executor_version": "1",
+      "exit_code": 0,
+      "independent_validation": {
+        "passed": false,
+        "status": "NOT_RUN"
+      },
+      "kind": "NORMAL",
+      "machinery": "DOCKER_RESTRICTED_CONTAINER",
+      "run_id": "bf4719f4-395d-4e84-82fe-53cd1efdef12",
+      "started": 1797974760.3801105
+    }
+  ],
+  "single_case_dispatch": {
+    "dispatch_mode": "ONE_CASE_ONLY",
+    "evidence_inventory_count": 70,
+    "evidence_inventory_sha256": "8a5554ac55fa42bc63388b342c488248d3792594145544f94b33454938797130",
+    "manifest_previous_status": "NOT_RUN",
+    "negative_and_boundary_required": true,
+    "normal_repetitions_required": 3,
+    "sandbox_image_id": "sha256:e2eac95b1b859e0b7194b4e5751fad6b8f854f72c310a017f1b51293b0abccbc"
+  },
+  "source_metadata": {
+    "acceptance_criterion": "PASS si verificación valida firma e identidad configurada.",
+    "excerpt_sha256": "05a9ad0894ae033ef2ebb280a9ca684cf982afa27ef2a1345f7c6285713049ba",
+    "file_sha256": "f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf",
+    "line_end": 2351,
+    "line_start": 2347,
+    "operation": "Firmar commit de fixture.",
+    "oracle_requirement": "Git plumbing y hashes de objetos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.",
+    "source_blob": "c259b6bca37fdfc9711ffda07b3e388e3b9774ff",
+    "source_file": "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
+  }
+}
