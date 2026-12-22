@@ -1,0 +1,116 @@
+name: C05 individual case execution (one ID per run)
+
+on:
+  workflow_dispatch:
+    inputs:
+      case_id:
+        description: Exact pending C05 case ID; one case per run
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: c05-individual-${{ inputs.case_id }}
+  cancel-in-progress: false
+
+jobs:
+  execute-one:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: missions/training-alta-resolucion-20261123/s3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate one-case selector and exact pending membership
+        env:
+          CASE_ID: ${{ inputs.case_id }}
+        run: |
+          set -euo pipefail
+          [[ "$CASE_ID" =~ ^MGL5-INF-[0-9]{4}$ ]]
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          data=json.loads(Path("reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222.json").read_text())
+          assert data["schema"] == "c05.individual.pending.v1"
+          assert data["pending_count"] == 354
+          rows=data["records"]
+          ids=[row["case_id"] for row in rows]
+          assert len(ids)==354 and len(set(ids))==354
+          case_id=os.environ["CASE_ID"]
+          assert case_id in ids, f"{case_id} is not an exact pending ID"
+          print(json.dumps({"case_id":case_id,"previous_status":next(x["previous_status"] for x in rows if x["case_id"]==case_id),"pending_count":len(ids)}))
+          PY
+
+      - name: Resolve immutable Python base image
+        run: |
+          docker pull python:3.12-slim
+          BASE_IMAGE="$(docker image inspect --format '{{index .RepoDigests 0}}' python:3.12-slim)"
+          test -n "$BASE_IMAGE"
+          echo "C05_BASE_IMAGE=$BASE_IMAGE" >> "$GITHUB_ENV"
+
+      - name: Build restricted worker image
+        run: |
+          docker build --build-arg BASE_IMAGE="$C05_BASE_IMAGE" -f Dockerfile.c05-sandbox -t luna-c05-worker:individual .
+          IMAGE_ID="$(docker image inspect --format '{{.Id}}' luna-c05-worker:individual)"
+          echo "$IMAGE_ID" | grep -Eq '^sha256:[0-9a-f]{64}$'
+          echo "LUNA_C05_SANDBOX_IMAGE=$IMAGE_ID" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install project dependencies
+        run: python -m pip install -e ".[dev]"
+
+      - name: Compile existing source-grounded plans
+        env:
+          CASE_ID: ${{ inputs.case_id }}
+        run: |
+          set -euo pipefail
+          [[ "$CASE_ID" =~ ^MGL5-INF-[0-9]{4}$ ]]
+          OUT_DIR="reports/C05_INDIVIDUAL_RUNS/$CASE_ID/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          mkdir -p "$OUT_DIR"
+          echo "C05_INDIVIDUAL_OUT=$OUT_DIR" >> "$GITHUB_ENV"
+          python scripts/build_c05_executable_plans.py \
+            --output "$OUT_DIR/C05_EXECUTABLE_PLANS.jsonl" \
+            --report "$OUT_DIR/C05_EXECUTABLE_PLANS_SUMMARY.json"
+
+      - name: Execute exactly one case, sequentially, in the restricted container
+        env:
+          CASE_ID: ${{ inputs.case_id }}
+        run: |
+          set -euo pipefail
+          python scripts/execute_c05_single_case.py \
+            "$C05_INDIVIDUAL_OUT/C05_EXECUTABLE_PLANS.jsonl" \
+            reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222.json \
+            "$CASE_ID" \
+            "$LUNA_C05_SANDBOX_IMAGE" \
+            "$C05_INDIVIDUAL_OUT/evidence" \
+            "$C05_INDIVIDUAL_OUT/ledger.json" \
+            "$C05_INDIVIDUAL_OUT/report.json"
+
+      - name: Publish per-case result without C05 certification
+        if: always()
+        run: |
+          {
+            echo "## C05 individual case result"
+            echo "- Case: ${{ inputs.case_id }}"
+            echo "- Workflow run: $GITHUB_RUN_ID"
+            echo "- This workflow executes one allowlisted case only."
+            echo "- This workflow does not merge results into the historical ledger."
+            echo "- This workflow cannot issue C05 PASS."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload immutable per-case evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c05-individual-${{ inputs.case_id }}-${{ github.run_id }}
+          path: |
+            missions/training-alta-resolucion-20261123/s3/${{ env.C05_INDIVIDUAL_OUT }}
+          if-no-files-found: ignore
+          retention-days: 90

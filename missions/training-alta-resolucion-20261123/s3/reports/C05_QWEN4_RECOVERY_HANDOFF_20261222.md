@@ -27,3 +27,9 @@
 - Author source-grounded normal/negative/boundary plans for all 353 blocked IDs; execute one case at a time with three normal repetitions, negative and boundary controls, persisted hashes, and independent oracle validation.
 - C05 remains NOT_PASSED. Do not start C06.
 - Do not use CUSTOSZ V7, Louksna.md, or LEEME.txt. Preserve main, PR history, and historical evidence.
+
+## Individual dispatch
+- reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222.json is the exact 354-ID dispatch allowlist (SHA-256 fb82611da623b11235e7019874e13eddb577f83242c1796ca0fbe81de272aea3): 353 NOT_RUN, one rejected re-execution MGL5-INF-0468; excludes accepted MGL5-INF-0476.
+- The rejected 0468 ledger row is separately retained at C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852.json; all 70 original evidence artefacts are copied to its dated evidence directory.
+- scripts/execute_c05_single_case.py requires exactly one allowlisted ID, one source-grounded plan, a pinned image, three normal repetitions, negative and boundary controls, and independent validation. It writes per-run evidence to exclusive paths and does not modify the historical population ledger.
+- .github/workflows/c05-individual-case.yml is manual-only and dispatches exactly one ID per run. First intended dispatch: MGL5-INF-0468. A PASS from this workflow accounts for one case only; C05 remains NOT_PASSED until all 354 pending IDs are independently closed.
