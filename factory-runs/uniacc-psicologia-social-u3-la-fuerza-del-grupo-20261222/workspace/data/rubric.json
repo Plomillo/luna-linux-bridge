@@ -1,0 +1,63 @@
+{
+  "title": "La fuerza del grupo",
+  "total_max_points": 33.25,
+  "criteria": [
+    {
+      "id": "R01",
+      "criterion": "Entrega dentro del plazo y respeta la extensión solicitada.",
+      "maximum_points": 1.75,
+      "maximum_level": "Excelente",
+      "evidence": "Moodle submission timestamp and body page count",
+      "status": "OPEN_UNTIL_MOODLE_SUBMISSION"
+    },
+    {
+      "id": "R02",
+      "criterion": "Presentación y formato APA 7 solicitados.",
+      "maximum_points": 1.75,
+      "maximum_level": "Excelente",
+      "evidence": "Arial 12/16, line spacing 1.5, justified text, 2.5 cm margins; four body pages",
+      "status": "PASS_FORMAT_CHECK"
+    },
+    {
+      "id": "R03",
+      "criterion": "Redacción coherente, riqueza lingüística y dominio conceptual; sin errores.",
+      "maximum_points": 1.75,
+      "maximum_level": "Excelente",
+      "evidence": "Edited Spanish prose and discipline-specific vocabulary",
+      "status": "COVERED_DRAFT_REVIEW"
+    },
+    {
+      "id": "R04",
+      "criterion": "Introducción completamente coherente con los conceptos de la unidad.",
+      "maximum_points": 7,
+      "maximum_level": "Excelente",
+      "evidence": "Social identity, cohesion, norms, roles, status, majority influence, deindividuation and aggression",
+      "status": "COVERED"
+    },
+    {
+      "id": "R05",
+      "criterion": "Responde correctamente las preguntas usando la unidad y el grupo seleccionado.",
+      "maximum_points": 7,
+      "maximum_level": "Excelente",
+      "evidence": "Group attitudes, target attitude and social consequences",
+      "status": "COVERED"
+    },
+    {
+      "id": "R06",
+      "criterion": "Intervención fundamentada en contenidos de la unidad.",
+      "maximum_points": 7,
+      "maximum_level": "Excelente",
+      "evidence": "Four-session psychoeducational intervention, norm mapping, perspective-taking, charter, evaluation",
+      "status": "COVERED"
+    },
+    {
+      "id": "R07",
+      "criterion": "Conclusión que sintetiza el trabajo y el rol profesional.",
+      "maximum_points": 7,
+      "maximum_level": "Excelente",
+      "evidence": "Ethical and practical challenges for psychologists",
+      "status": "COVERED"
+    }
+  ],
+  "note": "This is a traceability map to maximum descriptors, not a grade prediction or institutional certification."
+}
