@@ -1,0 +1,37 @@
+{
+  "artifact": "deliverables/Trabajo3_DiegoIgnacioNorabuenaMiranda_LaFuerzaDelGrupo.docx",
+  "sha256": "b8953c0989f3493c4d68b34773007e83d65c3a7f603846998b2688475ec6bf01",
+  "bytes": 26622,
+  "source_markdown_sha256": "6bae6d99127ec529408ca36497909e3f8e15343a9a8697ce31512c8faff357d0",
+  "source_markdown_bytes": 11170,
+  "render_command": "python /home/oai/skills/docx/render_docx.py <input.docx> --output_dir <dir> --emit_pdf",
+  "render_status": "PASS",
+  "rendered_pages": 7,
+  "page_breakdown": {
+    "cover": 1,
+    "body": 4,
+    "references": 2
+  },
+  "max_body_pages": 5,
+  "body_word_count_including_section_heads": 1205,
+  "format_assertions": {
+    "body_font": "Arial 12",
+    "heading_font": "Arial 16",
+    "line_spacing": 1.5,
+    "alignment": "justified body",
+    "margins": "2.5 cm all sides",
+    "references": "APA hanging indents",
+    "visual_inspection": "PASS — all seven pages inspected at full resolution"
+  },
+  "source_assertions": {
+    "official_Moodle_instructions": "retrieved",
+    "official_U3_rubric": "retrieved",
+    "official_U3_class_materials": "full text retrieved",
+    "mandatory_Baron_and_Byrne_full_text": "not retrieved; separate ProQuest authentication required",
+    "mandatory_Sanchez_chapters": "not retrieved; separate eLibro authentication required"
+  },
+  "submission_status": "NOT_SUBMITTED",
+  "certification_status": "NOT_CERTIFIED",
+  "independent_validation": "NOT_PERFORMED",
+  "repository_binary_status": "DOCX_FILE_INFO_ONLY; actual DOCX delivered as conversation attachment, not committed as binary"
+}
