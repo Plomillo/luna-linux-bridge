@@ -33,3 +33,19 @@
 - The rejected 0468 ledger row is separately retained at C05_REJECTED_CASE_MGL5-INF-0468_RUN_51145963852.json; all 70 original evidence artefacts are copied to its dated evidence directory.
 - scripts/execute_c05_single_case.py requires exactly one allowlisted ID, one source-grounded plan, a pinned image, three normal repetitions, negative and boundary controls, and independent validation. It writes per-run evidence to exclusive paths and does not modify the historical population ledger.
 - .github/workflows/c05-individual-case.yml is manual-only and dispatches exactly one ID per run. First intended dispatch: MGL5-INF-0468. A PASS from this workflow accounts for one case only; C05 remains NOT_PASSED until all 354 pending IDs are independently closed.
+
+## Case completion delta — 0468
+- Individual workflow run 51164657363 completed SUCCESS at commit f99514e23820aed5c493e818c137adfb853c6c8b.
+- MGL5-INF-0468: execution PASS; contract PASS; independent validator 1.3.0 PASS; 5/5 runs and 70/70 evidence artefacts checked.
+- Evidence stored in reports/C05_INDIVIDUAL_RESULT_MGL5-INF-0468_RUN_51164657363/; all five per-run SHA256SUMS manifests independently verified (65 file entries).
+- Ledger SHA-256: 64ed964f16a324e61188384d45526140c5ffc814034cdc0609234b60b8b88405.
+- Evidence digest: aba42b1c502e84f3df50b04c23af909a69540300182e1c29aeb0c041cf1efb66.
+- C05 accepted contractual PASS count is now 647/1000; remaining pending count is 353. This is a single-case delta only, not C05 certification.
+
+## Next individual case — 0467
+- Source-grounded operation: verify Git commit signature and configured signer identity.
+- Dedicated capability d10_git_sign_probe, executor d10_git_sign_exec.py, independent oracle d10_git_sign_oracle.py.
+- Normal/boundary use an ephemeral Ed25519 test key; negative signs with a separate unauthorized ephemeral key. The authorized identity is pinned in the test-only allowed-signers file.
+- The oracle reconstructs Git commit/tree/blob object hashes and independently invokes ssh-keygen -Y verify; negative signature rejection is evaluated semantically (nonzero Git result and nonzero SSHSIG verification).
+- Smoke test passed for normal, negative and boundary. The individual workflow request is pinned to the 353-ID V2 allowlist SHA-256 cf063f01e47b73f9cedfdc7411e86f1c2cc42cb3e6e492db4a6808b53bd30d2c.
+- The case is not yet credited; execution and independent CI result are still required.

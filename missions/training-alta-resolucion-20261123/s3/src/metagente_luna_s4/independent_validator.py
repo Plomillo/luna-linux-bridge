@@ -991,6 +991,61 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         from metagente_luna_s4.d11_independent_adjudicator import d11_control_holds
         return d11_control_holds(observed)
 
+    if expect in {"d10-git-0467-negative", "d10-git-0467-boundary"}:
+        import hashlib
+        import shutil
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        if lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        variant = "negative" if expect.endswith("negative") else "boundary"
+        if observed.get("case_id") != "MGL5-INF-0467" or observed.get("variant") != variant:
+            return False
+        try:
+            signature = observed.get("signature_text", "").encode("ascii")
+            payload = bytes.fromhex(observed.get("unsigned_payload_hex", ""))
+            pub = observed.get("authorized_public_key", "").strip().split()
+            if len(pub) < 2 or pub[0] != "ssh-ed25519" or not signature or not payload:
+                return False
+            if hashlib.sha256(signature).hexdigest() != observed.get("signature_sha256"):
+                return False
+            ssh_keygen = shutil.which("ssh-keygen")
+            if not ssh_keygen:
+                return False
+            with tempfile.TemporaryDirectory(prefix="c05-independent-control-") as temp:
+                root = Path(temp)
+                allowed = root / "allowed_signers"
+                sigfile = root / "signature"
+                allowed.write_text(
+                    f'c05-fixture@example.invalid namespaces="git" {pub[0]} {pub[1]}\n',
+                    encoding="utf-8",
+                )
+                sigfile.write_bytes(signature)
+                verified = subprocess.run(
+                    [ssh_keygen, "-Y", "verify", "-f", str(allowed),
+                     "-I", "c05-fixture@example.invalid", "-n", "git", "-s", str(sigfile)],
+                    input=payload, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    timeout=10, check=False,
+                )
+            valid = verified.returncode == 0
+            if variant == "negative":
+                return (
+                    not valid and observed.get("signature_verified") is False
+                    and observed.get("signer_identity") is None
+                    and observed.get("git_verify_exit_code", 0) != 0
+                    and observed.get("external_network_used") is False
+                )
+            return (
+                valid and observed.get("signature_verified") is True
+                and observed.get("signer_identity") == "c05-fixture@example.invalid"
+                and observed.get("git_verify_exit_code") == 0
+                and observed.get("message_observed") == "x"
+                and observed.get("external_network_used") is False
+            )
+        except (ValueError, OSError, subprocess.SubprocessError, UnicodeError):
+            return False
+
     if expect.startswith("d10-git-045") and expect not in {
         "d10-git-0451-negative", "d10-git-0451-boundary"
     }:

@@ -58,15 +58,19 @@ def main(argv: list[str]) -> int:
         return 2
 
     manifest = json.loads(pending_path.read_text(encoding="utf-8"))
-    if manifest.get("schema") != "c05.individual.pending.v1" or manifest.get("pending_count") != 354:
+    schema = manifest.get("schema")
+    match = re.fullmatch(r"c05\.individual\.pending\.v([1-9][0-9]*)", str(schema))
+    records = manifest.get("records")
+    count = manifest.get("pending_count")
+    if (
+        match is None or not isinstance(count, int) or isinstance(count, bool)
+        or not 1 <= count <= 354 or not isinstance(records, list)
+        or len(records) != count
+    ):
         print("pending manifest schema/count invalid", file=sys.stderr)
         return 2
-    records = manifest.get("records")
-    if not isinstance(records, list) or len(records) != 354:
-        print("pending manifest must contain exactly 354 records", file=sys.stderr)
-        return 2
     ids = [item.get("case_id") for item in records if isinstance(item, dict)]
-    if len(ids) != 354 or len(set(ids)) != 354:
+    if len(ids) != count or len(set(ids)) != count:
         print("pending manifest IDs are malformed or duplicated", file=sys.stderr)
         return 2
     pending = {item["case_id"]: item["previous_status"] for item in records}

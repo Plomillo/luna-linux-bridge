@@ -856,6 +856,8 @@ def _build() -> None:
     _add("MGL5-INF-0453", "boundary", "d10_git_operations", {"case_id":"MGL5-INF-0453","variant":"boundary","fixture":{"seed":453,"before_content_hex":"6265666f72650a","after_content_hex":""}}, "d10-git-0453-boundary")
     _add("MGL5-INF-0454", "negative", "d10_git_operations", {"case_id":"MGL5-INF-0454","variant":"negative","fixture":{"seed":454,"branch_name":"missing"}}, "d10-git-0454-negative")
     _add("MGL5-INF-0454", "boundary", "d10_git_operations", {"case_id":"MGL5-INF-0454","variant":"boundary","fixture":{"seed":454,"branch_name":"feature"}}, "d10-git-0454-boundary")
+    _add("MGL5-INF-0467", "negative", "d10_git_sign_probe", {"case_id":"MGL5-INF-0467","variant":"negative","fixture":{"seed":467,"signer_email":"c05-fixture@example.invalid","message":"MGL5-INF-0467 unauthorized signing key"}}, "d10-git-0467-negative")
+    _add("MGL5-INF-0467", "boundary", "d10_git_sign_probe", {"case_id":"MGL5-INF-0467","variant":"boundary","fixture":{"seed":467,"signer_email":"c05-fixture@example.invalid","message":"x"}}, "d10-git-0467-boundary")
     _add("MGL5-INF-0455", "negative", "d10_history_probe", {"case_id":"MGL5-INF-0455","variant":"negative","fixture":{"seed":455,"ahead":1,"diverge":True}}, "d10-history-0455-negative")
     _add("MGL5-INF-0455", "boundary", "d10_history_probe", {"case_id":"MGL5-INF-0455","variant":"boundary","fixture":{"seed":455,"ahead":0,"diverge":False}}, "d10-history-0455-boundary")
     _add("MGL5-INF-0456", "negative", "d10_history_probe", {"case_id":"MGL5-INF-0456","variant":"negative","fixture":{"seed":456}}, "d10-history-0456-negative")
@@ -1517,6 +1519,32 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "single-expanded-name-boundary":
         names = observed.get("expanded_names")
         return observed.get("same_expanded_name") is True and names == ["{urn:x}x"]
+    if expect in {"d10-git-0467-negative", "d10-git-0467-boundary"}:
+        if not control_completed or not isinstance(observed, dict):
+            return False
+        variant = "negative" if expect.endswith("negative") else "boundary"
+        if observed.get("case_id") != "MGL5-INF-0467" or observed.get("variant") != variant:
+            return False
+        common = (
+            observed.get("external_network_used") is False
+            and observed.get("signature_present") is True
+            and observed.get("allowed_signers_identity") == "c05-fixture@example.invalid"
+            and observed.get("committer_email") == "c05-fixture@example.invalid"
+            and observed.get("head_oid") == observed.get("commit_oid")
+            and observed.get("worktree_clean") is True
+        )
+        if variant == "negative":
+            return (
+                common and observed.get("git_verify_exit_code", 0) != 0
+                and observed.get("signature_verified") is False
+                and observed.get("signer_identity") is None
+            )
+        return (
+            common and observed.get("git_verify_exit_code") == 0
+            and observed.get("signature_verified") is True
+            and observed.get("signer_identity") == "c05-fixture@example.invalid"
+            and observed.get("message_observed") == "x"
+        )
     if expect.startswith("d11-"):
         parts = expect.split("-")
         if len(parts) != 3 or parts[2] not in {"negative", "boundary"} or not control_completed or not isinstance(observed, dict):

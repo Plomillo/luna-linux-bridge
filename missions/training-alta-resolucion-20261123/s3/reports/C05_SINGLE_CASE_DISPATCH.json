@@ -1,9 +1,11 @@
 {
-  "case_id": "MGL5-INF-0468",
+  "case_id": "MGL5-INF-0467",
   "dispatch_mode": "ONE_CASE_ONLY",
-  "previous_status": "REJECTED_REEXECUTION_REQUIRED",
-  "reason": "Repair prior boundary control evidence using the dedicated executable hook tmpfs; retain all prior evidence unchanged.",
-  "request_id": "C05-0468-REEXEC-20261222-01",
+  "pending_manifest": "reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222_V2.json",
+  "pending_manifest_sha256": "cf063f01e47b73f9cedfdc7411e86f1c2cc42cb3e6e492db4a6808b53bd30d2c",
+  "plan_requirement": "One source-bound normal plan, negative unauthorized-key control, boundary minimal-message control, three normal repetitions, and independent Git object/SSHSIG oracle.",
+  "previous_status": "NOT_RUN",
+  "request_id": "C05-0467-GIT-SSH-SIGN-20261222-01",
   "schema": "c05.single-case-dispatch.v1",
-  "source_run_id": 51145963852
+  "source_operation": "Verificar firma e identidad configurada."
 }

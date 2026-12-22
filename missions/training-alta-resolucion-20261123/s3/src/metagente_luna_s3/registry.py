@@ -69,6 +69,8 @@ from metagente_luna_s3 import (
     d09_ml_oracle,
     d10_git_exec,
     d10_git_oracle,
+    d10_git_sign_exec,
+    d10_git_sign_oracle,
     d10_history_exec,
     d10_history_oracle,
     d10_object_exec,
@@ -991,6 +993,41 @@ REGISTRY["d10_git_operations"] = _cap(
 EXECUTORS["d10_git_operations"] = d10_git_exec.git_operations_probe
 ORACLES["d10_git_operations_independent"] = d10_git_oracle.git_operations_oracle
 ORACLES["d10_git_operations"] = d10_git_oracle.git_operations_oracle
+
+_D10_GIT_SIGN_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"const": "MGL5-INF-0467"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "required": [
+                "seed", "signer_email", "message",
+                "authorized_signing_key_pem", "signing_key_pem",
+            ],
+            "properties": {
+                "seed": {"const": 467},
+                "signer_email": {"const": "c05-fixture@example.invalid"},
+                "message": {"type": "string", "minLength": 1, "maxLength": 256},
+                "authorized_signing_key_pem": {
+                    "type": "string", "pattern": "^-----BEGIN OPENSSH PRIVATE KEY-----"
+                },
+                "signing_key_pem": {
+                    "type": "string", "pattern": "^-----BEGIN OPENSSH PRIVATE KEY-----"
+                },
+            },
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d10_git_sign_probe"] = _cap(
+    "d10_git_sign_probe", "d10_git_sign_independent", _D10_GIT_SIGN_SCHEMA
+)
+EXECUTORS["d10_git_sign_probe"] = d10_git_sign_exec.git_sign_probe
+ORACLES["d10_git_sign_independent"] = d10_git_sign_oracle.git_sign_oracle
+ORACLES["d10_git_sign_probe"] = d10_git_sign_oracle.git_sign_oracle
 
 _D10_HISTORY_SCHEMA = {
     "type": "object",

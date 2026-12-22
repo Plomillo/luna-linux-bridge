@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0468","exit_code":0,"run_id":"64a9c18e-3096-48e5-bb93-ff30b5f4bf0a","value":{"blocked":false,"case_id":"MGL5-INF-0468","committed":true,"content":"ok\n","filesystem_used":true,"git_used":true,"head_moved":true,"hook_enabled":true,"network_used":false,"reason":null,"rejected":false,"rule":null,"sleep_used":false,"variant":"boundary"}}

@@ -20,8 +20,8 @@ IMAGE_ID = "sha256:" + "a" * 64
 
 def _manifest(case_ids: list[str]) -> dict:
     return {
-        "schema": "c05.individual.pending.v1",
-        "pending_count": 354,
+        "schema": "c05.individual.pending.v2",
+        "pending_count": len(case_ids),
         "records": [
             {"case_id": case_id, "previous_status": "NOT_RUN"}
             for case_id in case_ids

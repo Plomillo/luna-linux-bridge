@@ -35,17 +35,27 @@ jobs:
           assert request["dispatch_mode"] == "ONE_CASE_ONLY"
           case_id=request["case_id"]
           assert re.fullmatch(r"MGL5-INF-[0-9]{4}", case_id)
-          data=json.loads(Path("reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222.json").read_text())
-          assert data["schema"] == "c05.individual.pending.v1"
-          assert data["pending_count"] == 354
+          import hashlib
+          manifest_path=request["pending_manifest"]
+          assert re.fullmatch(
+              r"reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222_V[1-9][0-9]*\.json",
+              manifest_path,
+          )
+          manifest_file=Path(manifest_path)
+          raw=manifest_file.read_bytes()
+          assert hashlib.sha256(raw).hexdigest()==request["pending_manifest_sha256"]
+          data=json.loads(raw)
+          assert re.fullmatch(r"c05\.individual\.pending\.v[1-9][0-9]*", data["schema"])
           rows=data["records"]
           ids=[row["case_id"] for row in rows]
-          assert len(ids)==354 and len(set(ids))==354
+          assert data["pending_count"]==len(ids) and 1 <= len(ids) <= 354
+          assert len(ids)==len(set(ids))
           assert case_id in ids, f"{case_id} is not an exact pending ID"
           previous=next(row["previous_status"] for row in rows if row["case_id"]==case_id)
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
               env.write("CASE_ID="+case_id+"\n")
               env.write("C05_PREVIOUS_STATUS="+previous+"\n")
+              env.write("C05_PENDING_MANIFEST="+manifest_path+"\n")
           print(json.dumps({"request_id":request["request_id"],"case_id":case_id,"previous_status":previous,"pending_count":len(ids)}))
           PY
 
@@ -85,7 +95,7 @@ jobs:
           set -euo pipefail
           python scripts/execute_c05_single_case.py \
             "$C05_INDIVIDUAL_OUT/C05_EXECUTABLE_PLANS.jsonl" \
-            reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222.json \
+            "$C05_PENDING_MANIFEST" \
             "$CASE_ID" \
             "$LUNA_C05_SANDBOX_IMAGE" \
             "$C05_INDIVIDUAL_OUT/evidence" \
