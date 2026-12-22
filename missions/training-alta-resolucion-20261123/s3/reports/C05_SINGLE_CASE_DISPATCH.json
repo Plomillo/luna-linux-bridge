@@ -5,7 +5,8 @@
   "pending_manifest_sha256": "cf063f01e47b73f9cedfdc7411e86f1c2cc42cb3e6e492db4a6808b53bd30d2c",
   "plan_requirement": "One source-bound normal plan, negative unauthorized-key control, boundary minimal-message control, three normal repetitions, and independent Git object/SSHSIG oracle.",
   "previous_status": "NOT_RUN",
-  "request_id": "C05-0467-GIT-SSH-SIGN-20261222-01",
+  "reason": "Retry after correcting registry executor keyword-argument contract; first attempt 51172492596 remains preserved as NOT_A_PASS.",
+  "request_id": "C05-0467-GIT-SSH-SIGN-20261222-02",
   "schema": "c05.single-case-dispatch.v1",
   "source_operation": "Verificar firma e identidad configurada."
 }

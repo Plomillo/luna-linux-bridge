@@ -65,7 +65,7 @@ def _extract_signature(commit_object: bytes) -> tuple[bytes, bytes, bytes]:
     return signature, payload, body
 
 
-def git_sign_probe(arguments: dict) -> dict:
+def git_sign_probe(**arguments: object) -> dict:
     if not isinstance(arguments, dict):
         return {"case_id": CASE_ID, "variant": None, "accepted": False, "reason": "arguments-invalid"}
     case_id = arguments.get("case_id")

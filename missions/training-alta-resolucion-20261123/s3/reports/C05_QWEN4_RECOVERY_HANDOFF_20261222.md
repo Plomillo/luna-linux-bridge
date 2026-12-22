@@ -49,3 +49,10 @@
 - The oracle reconstructs Git commit/tree/blob object hashes and independently invokes ssh-keygen -Y verify; negative signature rejection is evaluated semantically (nonzero Git result and nonzero SSHSIG verification).
 - Smoke test passed for normal, negative and boundary. The individual workflow request is pinned to the 353-ID V2 allowlist SHA-256 cf063f01e47b73f9cedfdc7411e86f1c2cc42cb3e6e492db4a6808b53bd30d2c.
 - The case is not yet credited; execution and independent CI result are still required.
+
+## Failed dispatch attempt — 0467 (run 51172492596)
+- The workflow validated the 353-ID V2 allowlist and compiled 648 plans (352 without plans).
+- The individual executor produced five INCONCLUSIVE runs because registry dispatch calls executors using keyword arguments, while the new git_sign_probe accepted one positional mapping.
+- Error in all five run stderr files: TypeError: git_sign_probe() got an unexpected keyword argument 'case_id'.
+- No case result was accepted; MGL5-INF-0467 remains NOT_RUN. The run artifact is preserved at https://github.com/Plomillo/luna-linux-bridge/actions/runs/51172492596 (artifact SHA-256 51c5b1e300478f41fe313fe0868957d544de9740f260b361b96edcb2d1dbf531).
+- Adapter repair: expose git_sign_probe(**arguments) and invoke it with keyword expansion in the focused tests. Re-dispatch only 0467 after validation.

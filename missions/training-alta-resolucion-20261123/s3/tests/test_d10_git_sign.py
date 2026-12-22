@@ -40,7 +40,7 @@ def _run_case(variant: str, message: str, authorized_key: str, signing_key: str)
             "signing_key_pem": signing_key,
         },
     }
-    observed = git_sign_probe(arguments)
+    observed = git_sign_probe(**arguments)
     oracle = git_sign_oracle(arguments, observed)
     return arguments, observed, oracle
 
