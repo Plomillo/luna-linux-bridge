@@ -1,0 +1,70 @@
+{
+  "rubric": "data/rubric.json",
+  "coverage": [
+    {
+      "criterion_id": "R01",
+      "sections": [],
+      "evidence": "No Moodle submission; timing criterion remains unverified.",
+      "status": "OPEN"
+    },
+    {
+      "criterion_id": "R02",
+      "sections": [
+        "DOCX entire document"
+      ],
+      "evidence": "Seven rendered pages: cover 1 + body 4 + references 2; Arial 12/16, 1.5 spacing, 2.5 cm margins.",
+      "status": "PASS"
+    },
+    {
+      "criterion_id": "R03",
+      "sections": [
+        "Introduction",
+        "Development",
+        "Conclusions"
+      ],
+      "evidence": "Coherent academic Spanish and group-psychology terminology; human team review remains advisable.",
+      "status": "COVERED_DRAFT"
+    },
+    {
+      "criterion_id": "R04",
+      "sections": [
+        "Introduction"
+      ],
+      "evidence": "Social identity, cohesion, norms, roles, status, majority influence, deindividuation and aggression.",
+      "status": "COVERED"
+    },
+    {
+      "criterion_id": "R05",
+      "sections": [
+        "1. Actitudes presentes en el grupo",
+        "2. Actitud que se propone modificar y sus efectos"
+      ],
+      "evidence": "Four attitudes; target attitude is legitimation of coercion against dissent; contextualized historical impact.",
+      "status": "COVERED"
+    },
+    {
+      "criterion_id": "R06",
+      "sections": [
+        "3. Propuesta de intervención psicológica"
+      ],
+      "evidence": "Four-session programme, group-role mapping, historical comparison, perspective-taking, charter and evaluation.",
+      "status": "COVERED"
+    },
+    {
+      "criterion_id": "R07",
+      "sections": [
+        "4. Desafíos del rol del psicólogo o psicóloga",
+        "Conclusiones"
+      ],
+      "evidence": "Ethical risks, power asymmetry, voluntary participation, dissent and rights.",
+      "status": "COVERED"
+    }
+  ],
+  "overall": "RUBRIC_COVERAGE_MAPPED_NOT_CERTIFIED",
+  "open_dependencies": [
+    "Complete actual team names",
+    "Confirm team formation with instructor",
+    "Review full mandatory readings when library access is available",
+    "Submit in Moodle before deadline"
+  ]
+}
