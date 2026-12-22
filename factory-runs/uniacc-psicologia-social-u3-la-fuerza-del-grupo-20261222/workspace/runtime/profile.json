@@ -1,0 +1,78 @@
+{
+  "profile_id": "UNIACC_PS_U3_LA_FUERZA_DEL_GRUPO_20261222",
+  "profile_version": "1.0.0",
+  "status": "CANDIDATE_DRAFT_UNCERTIFIED",
+  "repository": {
+    "full_name": "Plomillo/luna-linux-bridge",
+    "branch": "candidate/document-factory-v1-unit2-20261013"
+  },
+  "institution": "Universidad UNIACC",
+  "course": {
+    "name": "Psicología Social",
+    "moodle_course_id": 55962,
+    "unit": 3
+  },
+  "assessment": {
+    "title": "La fuerza del grupo",
+    "moodle_assignment_id": 622002,
+    "opens_at": "2026-12-15T00:00:00-03:00",
+    "closes_at": "2027-01-04T23:55:00-03:00"
+  },
+  "topic": {
+    "selected_group": "Nomenklatura y cuadros dirigentes del aparato del PCUS vinculados al Estado bajo Iósif Stalin, 1929–1953.",
+    "selection_type": "OTRO_GRUPO",
+    "exclusions": [
+      "No generalizar sobre toda la ciudadanía soviética.",
+      "No atribuir una personalidad única a todas las personas comunistas o socialistas.",
+      "No afirmar que toda persona que cuestionara la economía planificada fuera automáticamente condenada a muerte."
+    ],
+    "economic_dimension": "Crítica del cálculo económico de Mises, colectivización estalinista, represión de opositores, desmantelamiento de empresa privada y persistencia limitada de parcelas familiares.",
+    "homo_sovieticus": "Categoría cultural/satírica de uso historiográfico, no diagnóstico universal."
+  },
+  "requirements": {
+    "file_type": "DOCX",
+    "max_body_pages": 5,
+    "cover_excluded": true,
+    "references_excluded": true,
+    "citation_style": "APA 7",
+    "font_body": "Arial 12",
+    "font_headings": "Arial 16",
+    "line_spacing": 1.5,
+    "body_alignment": "justified",
+    "image_alignment": "centered_if_used",
+    "margins_cm": {
+      "top": 2.5,
+      "bottom": 2.5,
+      "left": 2.5,
+      "right": 2.5
+    },
+    "required_sections": [
+      "Portada",
+      "Introducción",
+      "Desarrollo",
+      "Conclusiones",
+      "Referencias"
+    ]
+  },
+  "team": {
+    "type": "group_work",
+    "identified_participant": "Diego Ignacio Norabuena Miranda",
+    "additional_participants": "PENDING_USER_COMPLETION",
+    "teacher_confirmation": "PENDING"
+  },
+  "source_access": {
+    "Moodle_instructions_and_rubric": "RETRIEVED",
+    "official_U3_materials": "FULL_TEXT_RETRIEVED",
+    "Baron_Byrne_full_chapter": "NOT_ACCESSED_SEPARATE_PROQUEST_LOGIN_REQUIRED",
+    "Sanchez_full_chapters": "NOT_ACCESSED_SEPARATE_ELIBRO_LOGIN_REQUIRED"
+  },
+  "submission": {
+    "submitted_to_Moodle": false,
+    "status": "NOT_SUBMITTED"
+  },
+  "certification": {
+    "certified": false,
+    "G23_independent_validation": false,
+    "G24_certification": false
+  }
+}
