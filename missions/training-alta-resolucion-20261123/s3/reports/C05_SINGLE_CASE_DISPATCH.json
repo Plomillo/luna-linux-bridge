@@ -1,7 +1,7 @@
 {
   "schema": "c05.single-case-dispatch.v1",
-  "request_id": "C05-0264-20261223-START-02",
-  "attempt_number": 2,
+  "request_id": "C05-0264-20261223-START-03",
+  "attempt_number": 3,
   "case_id": "MGL5-INF-0264",
   "dispatch_mode": "ONE_CASE_ONLY",
   "pending_manifest": "reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222_V3.json",
@@ -15,6 +15,14 @@
       "operation_invoked": false,
       "terminal_status": "BLOCKED_NO_COMPILED_PLAN",
       "reason": "NO_COMPILED_SOURCE_GROUNDED_PLAN"
+    },
+    {
+      "attempt_number": 2,
+      "request_id": "C05-0264-20261223-START-02",
+      "workflow_run_id": 51389758697,
+      "operation_invoked": true,
+      "terminal_status": "NOT_A_PASS",
+      "reason": "GitHub operation ran; three normal runs and boundary passed, but negative-control tcpdump pcap was empty (4 packets received by filter, 0 captured); independent validator rejected the five-run aggregate."
     }
   ],
   "previous_ordered_case": {
@@ -29,5 +37,5 @@
     "PROTODEFINITIVO.txt",
     "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
   ],
-  "reason": "Second single-case dispatch after the canonical 0264 plan, three normal runs, negative and boundary controls, real host-side TCP packet capture, and independent validation all passed locally. Execute only this ID."
+  "reason": "Third dispatch for MGL5-INF-0264 after correcting negative-control packet capture to wait for tcpdump packet-count termination. Fresh local run passed all three normal repetitions, negative SYN/RST, one-byte boundary, and independent pcap recount; Ruff and focused TCP tests pass. Execute only this ID."
 }

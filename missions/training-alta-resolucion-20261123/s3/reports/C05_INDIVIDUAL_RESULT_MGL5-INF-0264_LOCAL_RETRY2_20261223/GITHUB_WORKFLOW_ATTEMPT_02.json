@@ -1,0 +1,29 @@
+{
+  "repo": "Plomillo/luna-linux-bridge",
+  "branch": "work/c05-v4-d15-control-repair-20261202",
+  "commit": "a6aa040a8e1452736a7e166d754986fdd66cfc9a",
+  "workflow_run_id": 51389758697,
+  "workflow": "C05 individual case execution (one ID per dispatch commit)",
+  "terminal_status": "failure",
+  "execution_status": "PASS",
+  "contract_status": "NOT_A_PASS",
+  "independent_validation_status": "FAIL",
+  "independent_findings": [
+    "control-semantic-expectation-not-met",
+    "nonterminal-oracle-mismatch",
+    "process-isolation-evidence-invalid",
+    "tcp-observation-missing"
+  ],
+  "normal_repetition_checks": [
+    true,
+    true,
+    true
+  ],
+  "negative_control": "INCONCLUSIVE; tcpdump log reported 4 packets received by filter but 0 captured",
+  "boundary_control": "PASS",
+  "artifact_id": 17686593628,
+  "artifact_sha256": "738b611793b2bed14f078f14278f2f74cf6dae43f75c4ac76e3aadadc7da20be",
+  "artifact_zip": "c05-individual-51389758697.zip",
+  "resolution": "Capture now uses packet-count termination: 4 frames for negative SYN/RST and 12 frames for normal/boundary. A fresh local 5-run execution then passed independent validation.",
+  "cursor_advanced": false
+}

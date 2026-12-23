@@ -99,7 +99,10 @@ def test_tcp_handshake_oracle_rejects_invalid_observer_attestation():
 
 def test_tcp_handshake_independent_verifier_rejects_forged_pcap(tmp_path):
     import hashlib
-    from metagente_luna_s4.independent_validator import _independent_tcp_handshake_capture_valid
+
+    from metagente_luna_s4.independent_validator import (
+        _independent_tcp_handshake_capture_valid,
+    )
 
     evidence = tmp_path
     captures = evidence / "captures"

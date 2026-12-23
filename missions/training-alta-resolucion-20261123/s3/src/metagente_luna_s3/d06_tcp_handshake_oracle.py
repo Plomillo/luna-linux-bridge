@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import re
 
-
 CASE_ID = "MGL5-INF-0264"
 
 

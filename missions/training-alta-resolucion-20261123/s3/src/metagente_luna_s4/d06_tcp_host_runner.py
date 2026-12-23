@@ -6,8 +6,8 @@ import json
 import os
 import re
 import secrets
-import signal
 import shutil
+import signal
 import subprocess
 import tempfile
 import time
@@ -111,7 +111,6 @@ def execute_tcp_handshake_docker(
     capture = None
     snapshot_dir = None
     server_logs = ""
-    client_logs = ""
     topology = {}
     observer = {}
     try:
@@ -226,7 +225,16 @@ def execute_tcp_handshake_docker(
             f"tcp and host {server_ip} and host {client_ip} "
             f"and (port {server_port} or port {target_port})"
         )
-        capture_command = [tcpdump, "-i", observer_interface, "-nn", "-U", "-s", "128", "-Z", "root", "-w", str(pcap), capture_filter]
+        # Complete capture by packet count, not by racing SIGINT against a
+        # very short refused-connect. Linux can account filtered packets in
+        # the kernel before tcpdump has read them from the AF_PACKET socket.
+        # Normal/boundary require >= SYN/SYN-ACK/ACK (12 observed frames on
+        # Docker's duplicated veth path); negative requires SYN and RST.
+        packet_limit = 4 if variant == "negative" else 12
+        capture_command = [
+            tcpdump, "-i", observer_interface, "-nn", "-U", "-s", "128",
+            "-Z", "root", "-c", str(packet_limit), "-w", str(pcap), capture_filter,
+        ]
         if os.geteuid() != 0:
             capture_command = ["sudo", "-n", *capture_command]
         capture = subprocess.Popen(
@@ -251,7 +259,6 @@ def execute_tcp_handshake_docker(
             timeout=timeout_seconds,
             check=False,
         )
-        client_logs = client_result.stderr
         try:
             worker_record = json.loads(client_result.stdout)
         except json.JSONDecodeError as exc:
@@ -264,13 +271,10 @@ def execute_tcp_handshake_docker(
         if client_result.returncode != 0:
             raise RuntimeError(f"client worker exited with rc={client_result.returncode}")
 
-        # Let tcpdump drain the AF_PACKET socket before graceful shutdown.
-        # Without a short drain interval, Linux may report packets received by
-        # the kernel BPF filter but not yet consumed/written by tcpdump.
-        time.sleep(0.75)
-        capture.send_signal(signal.SIGINT)
+        # The packet-count limit makes tcpdump exit naturally only after the
+        # required endpoint-filtered frames have been written to the pcap.
         _capture_out, capture_err = capture.communicate(timeout=8)
-        if capture.returncode not in {0, 130}:
+        if capture.returncode != 0:
             raise RuntimeError(f"host tcpdump exited rc={capture.returncode}: {capture_err[-1000:]}")
         capture_code = 0
         if not pcap.is_file() or pcap.stat().st_size <= 24:
@@ -306,13 +310,13 @@ def execute_tcp_handshake_docker(
             "server_read_only_root": server_config.get("ReadonlyRootfs") is True,
             "worker_read_only_root": client_config.get("ReadonlyRootfs") is True,
             "only_network_attached": (
-                set((server_inspect.get("NetworkSettings", {}).get("Networks") or {})) == {network_name}
-                and set((client_inspect.get("NetworkSettings", {}).get("Networks") or {})) == {network_name}
+                set(server_inspect.get("NetworkSettings", {}).get("Networks") or {}) == {network_name}
+                and set(client_inspect.get("NetworkSettings", {}).get("Networks") or {}) == {network_name}
             ),
             "observer_interface": observer_interface,
             "bridge_interface": bridge,
         }
-        counts, packet_listing = _parse_packets(tcpdump, pcap, server_ip, client_ip, server_port, target_port)
+        counts, _packet_listing = _parse_packets(tcpdump, pcap, server_ip, client_ip, server_port, target_port)
         observer = {
             "observer_type": "HOST_TCPDUMP_ANY_INTERFACE_ENDPOINT_FILTERED",
             "observer_outside_containers": True,
@@ -332,7 +336,7 @@ def execute_tcp_handshake_docker(
         }
         observed = worker_record.get("observed")
         if not isinstance(observed, dict):
-            raise RuntimeError("worker returned no observation")
+            raise TypeError("worker returned no observation")
         observed["container_topology"] = topology
         observed["packet_observer"] = observer
         from metagente_luna_s3.d06_tcp_handshake_oracle import tcp_handshake_oracle
@@ -402,15 +406,17 @@ def execute_tcp_handshake_docker(
     except subprocess.TimeoutExpired as exc:
         record["exit_code"] = 124
         record["stderr"] = f"TCP handshake container workflow timeout: {exc}"
-    except Exception as exc:
+        record["oracle_result"] = {"result": "INCONCLUSIVE", "ok": False, "method": "fail-closed Docker/TCP capture orchestration"}
+    except (OSError, RuntimeError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
         record["exit_code"] = 125
         record["stderr"] = f"{type(exc).__name__}: {exc}"
+        record["oracle_result"] = {"result": "INCONCLUSIVE", "ok": False, "method": "fail-closed Docker/TCP capture orchestration"}
     finally:
         if capture is not None and capture.poll() is None:
             try:
                 capture.send_signal(signal.SIGINT)
                 capture.communicate(timeout=5)
-            except Exception:
+            except (OSError, subprocess.TimeoutExpired, ValueError):
                 capture.kill()
                 capture.wait(timeout=5)
         for container_id in (client_id, server_id):

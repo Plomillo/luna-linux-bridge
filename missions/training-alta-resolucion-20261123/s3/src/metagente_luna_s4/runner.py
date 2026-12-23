@@ -220,7 +220,9 @@ def execute_isolated(
         tcp_handshake_isolation = None
         try:
             if capability_id == "d06_tcp_handshake":
-                from metagente_luna_s4.d06_tcp_host_runner import execute_tcp_handshake_docker
+                from metagente_luna_s4.d06_tcp_host_runner import (
+                    execute_tcp_handshake_docker,
+                )
 
                 record, tcp_handshake_isolation = execute_tcp_handshake_docker(
                     capability_id=capability_id,
