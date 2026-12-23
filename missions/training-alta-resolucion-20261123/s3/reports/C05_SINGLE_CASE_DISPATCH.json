@@ -1,18 +1,28 @@
 {
   "schema": "c05.single-case-dispatch.v1",
-  "request_id": "C05-0239-20261223-RESUME-02",
-  "attempt_number": 2,
+  "request_id": "C05-0239-20261223-RESUME-03",
+  "attempt_number": 3,
   "case_id": "MGL5-INF-0239",
   "dispatch_mode": "ONE_CASE_ONLY",
   "pending_manifest": "reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222_V3.json",
   "pending_manifest_sha256": "1bcbbe58069c4ca9f1aba4556bc4f7034fae3616469ed221aa963196e597a7f4",
   "previous_status": "NOT_RUN",
-  "previous_attempt": {
-    "workflow_run_id": 51311289333,
-    "result": "NOT_A_PASS",
-    "evidence_preserved": true
-  },
-  "reason": "Retry the first ordered V3 pending case after the independent-validator namespace attestation defect was repaired. Preserve attempt 1 unchanged; do not advance this case or issue C05 certification until all independent checks pass.",
+  "previous_attempts": [
+    {
+      "attempt": 1,
+      "workflow_run_id": 51311289333,
+      "result": "NOT_A_PASS",
+      "evidence_preserved": true
+    },
+    {
+      "attempt": 2,
+      "workflow_run_id": 51313637671,
+      "result": "NOT_A_PASS",
+      "evidence_preserved": true,
+      "independent_recomputation_after_fix": "PASS"
+    }
+  ],
+  "reason": "Third individual attempt after correcting both namespace-attestation validator paths. Prior attempts remain immutable and preserved. Do not advance case or issue C05 certification until the workflow report and independent validation both pass.",
   "source_operation": "Ejecutar fixture con filesystem y red restringidos.",
-  "plan_requirement": "One source-bound plan; restricted filesystem and network; three identical normal repetitions; distinct negative and boundary controls; outside-runner mount/network namespace captured before and after Docker execution and independently reconciled with worker observation; persist five run evidence sets and hashes."
+  "plan_requirement": "One source-bound plan; restricted filesystem and network; three normal repetitions; negative and boundary controls; capture outer runner namespace before/after Docker; reconcile worker observation against outer attestation in independent validator, including boundary semantic control; persist all evidence and hashes."
 }
