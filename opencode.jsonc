@@ -1,9 +1,30 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "permissions": [
-    { "action": "read", "resource": "*programa de entrenamiento.txt", "effect": "deny" },
-    { "action": "edit", "resource": "*programa de entrenamiento.txt", "effect": "deny" },
-    { "action": "glob", "resource": "*programa de entrenamiento.txt", "effect": "deny" },
-    { "action": "shell", "resource": "*programa de entrenamiento.txt*", "effect": "deny" }
+    {
+      "action": "read",
+      "resource": "*programa de entrenamiento.txt",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*programa de entrenamiento.txt",
+      "effect": "deny"
+    },
+    {
+      "action": "glob",
+      "resource": "*programa de entrenamiento.txt",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*programa de entrenamiento.txt*",
+      "effect": "deny"
+    },
+    {
+      "action": "grep",
+      "resource": "*programa de entrenamiento.txt*",
+      "effect": "deny"
+    }
   ]
 }

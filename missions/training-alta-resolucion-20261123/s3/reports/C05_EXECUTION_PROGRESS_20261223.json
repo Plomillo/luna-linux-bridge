@@ -15,7 +15,7 @@
       "evidence_index_sha256": "66e5278886637bd0f9fae6a517f782199dc0d34e2d4cd2f407a11ccd4e09f0ef"
     }
   ],
-  "status": "BLOCKED_ON_NEXT_REQUIRED_CASE",
+  "status": "BLOCKED_ON_MISSING_PLAN_IMPLEMENTATION",
   "c05_certification": "NOT_CERTIFIED",
   "completed_count": 1,
   "pending_after_completed": 351,
@@ -31,5 +31,12 @@
       "pending_population_without_plan_count": 351,
       "pending_population_with_plan_count": 1
     }
-  ]
+  ],
+  "plan_coverage_report": "missions/training-alta-resolucion-20261123/s3/reports/C05_PENDING_PLAN_COVERAGE_20261223.json",
+  "pending_plan_coverage": {
+    "total": 352,
+    "with_plan": 1,
+    "without_plan": 351,
+    "report_sha256": "6de3c26e26c39421d2cb22edd3ff706e849f4a4e0b40ab9f6a9d313f15bdffea"
+  }
 }
