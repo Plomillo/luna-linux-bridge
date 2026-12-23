@@ -1,0 +1,110 @@
+{
+  "affected_prior_cases": [
+    {
+      "case_id": "MGL5-INF-0218",
+      "defect_class": "ENVIRONMENT_MISSING_READ_ONLY_MOUNT",
+      "prior_failure": "No eligible read-only mount with a writable-mode regular file was available in the local worker; normal repetitions and boundary control failed closed.",
+      "repair": "Run the one-shot worker in a private user+mount namespace (unshare -Urm --fork) and bind-mount an ephemeral workspace-owned mode-0666 file read-only inside that namespace before delegating to the ordinary worker.",
+      "source_changes": [
+        "src/metagente_luna_s4/runner.py",
+        "src/metagente_luna_s4/repair_worker_namespaced.py",
+        "src/metagente_luna_s4/isolation.py"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0220",
+      "defect_class": "EXECUTION_PROFILE_EVIDENCE_MISMATCH",
+      "prior_failure": "Local profile did not inject the host mount namespace; normal observation lacked proc_readable and claimed a Docker-specific comparison source; boundary failed closed.",
+      "repair": "Inject the outer host mount namespace from the runner, execute the worker in a separate local user+mount namespace, and record an explicit truthful comparison_source and execution_profile for the namespaced local profile. Docker comparison claims remain reserved for Docker execution.",
+      "source_changes": [
+        "src/metagente_luna_s3/d05_exec.py",
+        "src/metagente_luna_s3/d05_oracle.py",
+        "src/metagente_luna_s4/runner.py",
+        "src/metagente_luna_s4/repair_worker_namespaced.py",
+        "src/metagente_luna_s4/isolation.py"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0235",
+      "defect_class": "ENVIRONMENT_PATH_MISSING_LDCONFIG",
+      "prior_failure": "ldconfig exists at /sbin/ldconfig but the inherited local worker PATH omitted /sbin and /usr/sbin; normal repetitions and boundary control failed closed with tool_available=false.",
+      "repair": "Append /usr/sbin and /sbin to PATH only for the explicit local namespaced repair profile; record appended directories and exact worker PATH in isolation metadata. No other case is rerun with this PATH profile.",
+      "source_changes": [
+        "src/metagente_luna_s4/runner.py",
+        "src/metagente_luna_s4/isolation.py"
+      ]
+    },
+    {
+      "case_id": "MGL5-INF-0248",
+      "defect_class": "ORACLE_MULTIARCH_KEY_COLLISION",
+      "prior_failure": "The independent dpkg status inventory keyed records only by Package name, collapsing amd64 and i386 libc6 paragraphs while dpkg-query returned both records; all normal repetitions and boundary failed, and negative was affected by the same oracle defect.",
+      "repair": "Key dpkg status records by (Package, Architecture), compare exact sorted multi-architecture records in the independent oracle, and update positive control and independent-control expectations to accept all host-installed architectures for the requested package names while requiring the oracle to enforce exact inventory equality.",
+      "source_changes": [
+        "src/metagente_luna_s3/d05_exec.py",
+        "src/metagente_luna_s3/d05_oracle.py",
+        "src/metagente_luna_s4/controls.py",
+        "src/metagente_luna_s4/independent_validator.py"
+      ]
+    }
+  ],
+  "authorized_program": {
+    "git_blob": "c259b6bca37fdfc9711ffda07b3e388e3b9774ff",
+    "path": "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt",
+    "sha256": "f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf"
+  },
+  "base_snapshot": {
+    "imported_into": "missions/training-alta-resolucion-20261123/s3",
+    "relationship": "s3-repair-v1 is a separate versioned tree derived from the imported s3 snapshot; s3 is not modified by repair-v1",
+    "source_branch": "openhands/c05-source-fix",
+    "source_commit": "af12fc0f83c310286e8e06b4232ef8c68e8838ec"
+  },
+  "path_command_impact_audit": {
+    "capability_count_touching_those_modules": 83,
+    "known_path_dependent_repaired_case": "MGL5-INF-0235",
+    "modules_with_subprocess_or_shutil_which_calls": [
+      "metagente_luna_s3.archive_exec",
+      "metagente_luna_s3.batch3_exec",
+      "metagente_luna_s3.batch5_exec",
+      "metagente_luna_s3.batch5_oracle",
+      "metagente_luna_s3.d04_backend_exec",
+      "metagente_luna_s3.d04_runtime_exec",
+      "metagente_luna_s3.d05_exec",
+      "metagente_luna_s3.d06_tls_oracle",
+      "metagente_luna_s3.d08_security_exec",
+      "metagente_luna_s3.d08_security_oracle",
+      "metagente_luna_s3.d10_git_exec",
+      "metagente_luna_s3.format_exec",
+      "metagente_luna_s4.runner"
+    ],
+    "other_cases_policy": "Other planned cases retain their original evidence and were not rerun under the repair profile; PATH changes are scoped to explicitly requested repair-profile runs only.",
+    "planned_case_count_touching_those_capabilities": 177,
+    "scope": "Static audit of imported s3 source and the 521 compiled plans"
+  },
+  "recorded_at": "2026-12-23",
+  "repair_profile": {
+    "explicit_opt_in": true,
+    "name": "LOCAL_NAMESPACED_READONLY_V1",
+    "not_a_container_sandbox": true,
+    "original_evidence_policy": "Original failed evidence directories, ledger, blockers, report, and summary remain byte-for-byte preserved; corrective runs write to a new exclusive evidence root and new versioned ledger/report files.",
+    "runner_changes": [
+      "private user+mount namespace via unshare -Urm --fork",
+      "ephemeral regular file bind-mounted read-only inside the namespace",
+      "outer host mount namespace injected into environment for truthful comparison",
+      "sbin directories appended to worker PATH for the repair profile",
+      "repair version, worker PATH, and mount namespace flags recorded in isolation metadata"
+    ],
+    "scope_case_ids": [
+      "MGL5-INF-0218",
+      "MGL5-INF-0220",
+      "MGL5-INF-0235",
+      "MGL5-INF-0248"
+    ]
+  },
+  "repair_version": "s3-repair-v1",
+  "schema": "LOUKSNA-C05-REPAIR-SOURCE-PROVENANCE-v1",
+  "validation_evidence": [
+    "src/metagente_luna_s4/isolation.py requires fail-closed isolation metadata for both local and Docker profiles",
+    "isolation_evidence_valid rejects incomplete or unknown repair-profile metadata",
+    "tests/test_c05_repair_v1.py covers profile opt-in/conflict checks, multi-architecture dpkg parsing and adjudication, truthful namespaced-local 0220 observation source, and strict repair metadata validation"
+  ]
+}
