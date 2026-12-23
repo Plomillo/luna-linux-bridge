@@ -217,8 +217,23 @@ def execute_isolated(
             }
             environment["MGL5_HOST_MNT_NS"] = mount_before
             environment["MGL5_HOST_NET_NS"] = network_before
+        tcp_handshake_isolation = None
         try:
-            if sandbox_image is not None:
+            if capability_id == "d06_tcp_handshake":
+                from metagente_luna_s4.d06_tcp_host_runner import execute_tcp_handshake_docker
+
+                record, tcp_handshake_isolation = execute_tcp_handshake_docker(
+                    capability_id=capability_id,
+                    arguments=arguments,
+                    case_id=case_id,
+                    source_metadata=source_metadata,
+                    source_excerpt=source_excerpt,
+                    evidence_root=evidence_root,
+                    sandbox_image=sandbox_image,
+                    package_root=package_root,
+                    timeout_seconds=timeout_seconds,
+                )
+            elif sandbox_image is not None:
                 if not re.fullmatch(r"sha256:[0-9a-f]{64}", sandbox_image):
                     raise ValueError("sandbox_image must be an immutable Docker image ID")
                 docker = shutil.which("docker")
@@ -239,36 +254,37 @@ def execute_isolated(
                 ]
             else:
                 command = [sys.executable, "-m", "metagente_luna_s4.worker"]
-            completed = subprocess.run(
-                command, input=request, capture_output=True, text=True,
-                cwd=workspace, env=environment, timeout=timeout_seconds, check=False,
-            )
-            try:
-                record = json.loads(completed.stdout)
-            except json.JSONDecodeError:
-                record = {
-                    "run_id": str(uuid.uuid4()), "case_id": case_id,
-                    "capability_id": capability_id, "exit_code": completed.returncode,
-                    "stdout": "", "stderr": completed.stderr or completed.stdout,
-                    "observed": None, "oracle_result": None,
-                    "execution_status": "INCONCLUSIVE", "contract_status": "NOT_A_PASS",
-                    "started": started, "ended": time.time(),
-                }
-            if "worker_error" in record:
-                record.update({
-                    "run_id": str(uuid.uuid4()),
-                    "case_id": case_id,
-                    "capability_id": capability_id,
-                    "execution_status": "BLOCKED",
-                    "contract_status": "NOT_A_PASS",
-                    "stdout": "",
-                    "stderr": record["worker_error"],
-                    "observed": None,
-                    "oracle_result": None,
-                    "exit_code": completed.returncode,
-                    "started": started,
-                    "ended": time.time(),
-                })
+            if capability_id != "d06_tcp_handshake":
+                completed = subprocess.run(
+                    command, input=request, capture_output=True, text=True,
+                    cwd=workspace, env=environment, timeout=timeout_seconds, check=False,
+                )
+                try:
+                    record = json.loads(completed.stdout)
+                except json.JSONDecodeError:
+                    record = {
+                        "run_id": str(uuid.uuid4()), "case_id": case_id,
+                        "capability_id": capability_id, "exit_code": completed.returncode,
+                        "stdout": "", "stderr": completed.stderr or completed.stdout,
+                        "observed": None, "oracle_result": None,
+                        "execution_status": "INCONCLUSIVE", "contract_status": "NOT_A_PASS",
+                        "started": started, "ended": time.time(),
+                    }
+                if "worker_error" in record:
+                    record.update({
+                        "run_id": str(uuid.uuid4()),
+                        "case_id": case_id,
+                        "capability_id": capability_id,
+                        "execution_status": "BLOCKED",
+                        "contract_status": "NOT_A_PASS",
+                        "stdout": "",
+                        "stderr": record["worker_error"],
+                        "observed": None,
+                        "oracle_result": None,
+                        "exit_code": completed.returncode,
+                        "started": started,
+                        "ended": time.time(),
+                    })
         except subprocess.TimeoutExpired as exc:
             record = {
                 "run_id": str(uuid.uuid4()), "case_id": case_id,
@@ -322,6 +338,10 @@ def execute_isolated(
         "kernel_isolation": "SHARED_HOST_KERNEL_NOT_VM",
         "runner_namespace_attestation": runner_namespace_attestation,
     }
+    if tcp_handshake_isolation is not None:
+        record["isolation_metadata"] = tcp_handshake_isolation
+        record["machinery"] = "DOCKER_INTERNAL_BRIDGE_TWO_CONTAINERS_HOST_OBSERVER"
+        record["backend"] = "DOCKER_INTERNAL_BRIDGE_TWO_CONTAINERS_HOST_OBSERVER"
     lifecycle = record.get("execution_status")
     record["lifecycle_status"] = lifecycle
     if lifecycle == "EXECUTED":

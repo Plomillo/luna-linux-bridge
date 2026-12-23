@@ -1,0 +1,23 @@
+{
+  "case_id": "MGL5-INF-0264",
+  "run_status": "PASS",
+  "execution_status": "PASS",
+  "contract_status": "PASS",
+  "independent_status": "PASS",
+  "validator_id": "LUNA_C05_INDEPENDENT_VALIDATOR",
+  "checked_runs": 5,
+  "checked_artifacts": 70,
+  "evidence_files": 75,
+  "ledger_sha256": "10f383bc49f9b89caa225397823f7d0cfdc7dae7a9c6e713f4825736185101e2",
+  "sandbox_image_id": "sha256:b4b4e18403506975dd10dace66c8e88656467de37cf631c48113814ed1dfa5bb",
+  "normal_repetitions": 3,
+  "negative_controls": 1,
+  "boundary_controls": 1,
+  "source_bound_plan_count": 1,
+  "compiled_plan_set_total": 650,
+  "plan_builder_status": "SOURCE_BOUND_PARTIAL_PLAN_SET_NOT_CERTIFICATION",
+  "source_sha256": "f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf",
+  "skipped_specs": 0,
+  "c05_certification": "NOT_ISSUED",
+  "cursor_advanced": false
+}

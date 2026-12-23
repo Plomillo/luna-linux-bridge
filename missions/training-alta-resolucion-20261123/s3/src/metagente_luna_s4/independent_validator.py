@@ -5,6 +5,9 @@ import hashlib
 import hmac
 import io
 import json
+import re
+import shutil
+import subprocess
 import zipfile
 from pathlib import Path
 
@@ -320,6 +323,42 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         from metagente_luna_s3.d07_database_oracle import database_probe_oracle
         arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(parts[2])}}
         return database_probe_oracle(arguments, observed).get("ok") is True
+
+    if expect.startswith("d06-tcp-0264-"):
+        if lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        variant = expect.rsplit("-", 1)[-1]
+        if variant not in {"negative", "boundary"}:
+            return False
+        identity = observed.get("case_id") == "MGL5-INF-0264" and observed.get("variant") == variant
+        topology = observed.get("container_topology")
+        observer = observed.get("packet_observer")
+        if not identity or not isinstance(topology, dict) or not isinstance(observer, dict):
+            return False
+        if (topology.get("network_internal") is not True
+                or topology.get("external_egress_disabled") is not True
+                or topology.get("server_container_id") == topology.get("client_container_id")
+                or topology.get("worker_cap_drop_all") is not True
+                or topology.get("server_cap_drop_all") is not True):
+            return False
+        counts = observer.get("packet_counts")
+        if not isinstance(counts, dict) or observer.get("observer_outside_containers") is not True:
+            return False
+        if variant == "negative":
+            return (
+                observed.get("connected") is False
+                and observed.get("connect_error") == "ConnectionRefusedError"
+                and counts.get("syn", 0) >= 1 and counts.get("syn_ack", 0) == 0
+                and counts.get("rst", 0) >= 1
+            )
+        return (
+            observed.get("connected") is True
+            and observed.get("connection_completed") is True
+            and observed.get("payload_echoed") is True
+            and observed.get("payload_size_bytes") == 1
+            and counts.get("syn", 0) >= 1 and counts.get("syn_ack", 0) >= 1
+            and counts.get("ack", 0) >= 1
+        )
 
     if expect.startswith("d06-tcp-"):
         variant = expect.split("-")[-1]
@@ -2560,6 +2599,104 @@ def _outside_runner_namespace_matches_0239(observed: dict, attestation: dict) ->
     )
 
 
+def _independent_tcp_handshake_capture_valid(observed: dict | None, evidence_root: str | Path, run_id: str, image_id: str) -> tuple[bool, str]:
+    """Re-open the host pcap and independently recount the TCP flags."""
+    if not isinstance(observed, dict):
+        return False, "tcp-observation-missing"
+    topology = observed.get("container_topology")
+    observer = observed.get("packet_observer")
+    if not isinstance(topology, dict) or not isinstance(observer, dict):
+        return False, "tcp-topology-or-observer-missing"
+    server_ip = topology.get("server_ip")
+    client_ip = topology.get("client_ip")
+    server_port = observer.get("server_port")
+    target_port = observer.get("target_port")
+    if (
+        topology.get("network_internal") is not True
+        or topology.get("external_egress_disabled") is not True
+        or topology.get("only_network_attached") is not True
+        or topology.get("server_container_id") == topology.get("client_container_id")
+        or topology.get("server_cap_drop_all") is not True
+        or topology.get("worker_cap_drop_all") is not True
+        or topology.get("server_read_only_root") is not True
+        or topology.get("worker_read_only_root") is not True
+        or topology.get("server_uid") != 65534
+        or topology.get("worker_uid") != 65534
+        or topology.get("server_image_id") != image_id
+        or topology.get("client_image_id") != image_id
+    ):
+        return False, "tcp-container-topology-invalid"
+    if (
+        observer.get("observer_type") != "HOST_TCPDUMP_ANY_INTERFACE_ENDPOINT_FILTERED"
+        or observer.get("observer_outside_containers") is not True
+        or observer.get("capture_exit_code") != 0
+        or not isinstance(observer.get("observer_pid"), int)
+        or observer.get("observer_pid") <= 0
+        or observer.get("interface") != "any"
+        or not isinstance(server_ip, str) or not server_ip
+        or not isinstance(client_ip, str) or not client_ip
+        or not isinstance(server_port, int) or not isinstance(target_port, int)
+    ):
+        return False, "tcp-host-observer-metadata-invalid"
+    expected_filter = (
+        f"tcp and host {server_ip} and host {client_ip} "
+        f"and (port {server_port} or port {target_port})"
+    )
+    if observer.get("capture_filter") != expected_filter:
+        return False, "tcp-capture-filter-mismatch"
+    relative = observer.get("capture_path")
+    if not isinstance(relative, str) or not relative.endswith(f"captures/{run_id}.pcap"):
+        return False, "tcp-capture-path-invalid"
+    root = Path(evidence_root).resolve()
+    capture_path = (root / relative).resolve()
+    try:
+        capture_path.relative_to(root)
+        pcap_bytes = capture_path.read_bytes()
+    except (OSError, ValueError):
+        return False, "tcp-capture-unreadable-or-escaped"
+    if (
+        len(pcap_bytes) <= 24
+        or len(pcap_bytes) != observer.get("capture_bytes")
+        or _digest(pcap_bytes) != observer.get("capture_sha256")
+    ):
+        return False, "tcp-capture-size-or-hash-mismatch"
+    tcpdump = shutil.which("tcpdump")
+    if tcpdump is None:
+        return False, "independent-tcpdump-unavailable"
+    result = subprocess.run(
+        [tcpdump, "-nn", "-tt", "-r", str(capture_path),
+         f"tcp and host {server_ip} and host {client_ip} and (port {server_port} or port {target_port})"],
+        text=True, capture_output=True, timeout=20, check=False,
+    )
+    if result.returncode != 0:
+        return False, "independent-pcap-decode-failed"
+    lines = result.stdout.splitlines()
+    actual = {
+        "syn": sum(bool(re.search(r"Flags \[S\](?:,|$)", line)) for line in lines),
+        "syn_ack": sum(bool(re.search(r"Flags \[S\.\]", line)) for line in lines),
+        "ack": sum(bool(re.search(r"Flags \[\.\]", line)) for line in lines),
+        "rst": sum(bool(re.search(r"Flags \[R", line)) for line in lines),
+    }
+    recorded = observer.get("packet_counts")
+    if not isinstance(recorded, dict) or actual != {key: recorded.get(key) for key in actual}:
+        return False, "tcp-packet-counts-do-not-match-pcap"
+    counts_payload = json.dumps(actual, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    if _digest(counts_payload) != observer.get("packet_counts_sha256"):
+        return False, "tcp-independent-packet-count-hash-mismatch"
+    variant = observed.get("variant")
+    if variant == "normal":
+        valid_flags = actual["syn"] >= 1 and actual["syn_ack"] >= 1 and actual["ack"] >= 1
+    elif variant == "negative":
+        valid_flags = actual["syn"] >= 1 and actual["syn_ack"] == 0 and actual["rst"] >= 1
+    elif variant == "boundary":
+        valid_flags = actual["syn"] >= 1 and actual["syn_ack"] >= 1 and actual["ack"] >= 1
+    else:
+        return False, "tcp-variant-invalid"
+    if not valid_flags:
+        return False, "tcp-flag-sequence-not-observed"
+    return True, "independent-host-pcap-recount-passed"
+
+
 def independently_validate_case(row: dict, evidence_root: str | Path) -> dict:
     """Recompute evidence integrity without invoking the primary C05 validator."""
     root = Path(evidence_root).resolve()
@@ -2633,6 +2770,7 @@ def independently_validate_case(row: dict, evidence_root: str | Path) -> dict:
         procedure = _json(loaded.get("procedure"))
         control_spec = _json(loaded.get("control_spec"))
         observed = _json(loaded.get("observed"))
+        runner_attestation = None
         if case_id == "MGL5-INF-0239" and kind in {"NORMAL", "BOUNDARY"}:
             isolation = environment.get("isolation") if isinstance(environment, dict) else None
             runner_attestation = (
@@ -2642,6 +2780,15 @@ def independently_validate_case(row: dict, evidence_root: str | Path) -> dict:
             worker_observation = (observed or {}).get("value") if isinstance(observed, dict) else None
             if not _outside_runner_namespace_matches_0239(worker_observation or {}, runner_attestation or {}):
                 findings.append("outside-runner-namespace-attestation-invalid")
+        if case_id == "MGL5-INF-0264":
+            observation_value = (observed or {}).get("value") if isinstance(observed, dict) else None
+            environment_isolation = environment.get("isolation") if isinstance(environment, dict) else {}
+            image_id = environment_isolation.get("image_id") if isinstance(environment_isolation, dict) else None
+            capture_ok, capture_reason = _independent_tcp_handshake_capture_valid(
+                observation_value, root, run_id, image_id,
+            )
+            if not capture_ok:
+                findings.append(capture_reason)
         metrics = _json(loaded.get("metrics"))
         if not fixture or fixture.get("case_id") != case_id or fixture.get("run_id") != run_id or fixture.get("run_kind") != kind or "input" not in fixture:
             findings.append("fixture-identity-or-input-invalid")

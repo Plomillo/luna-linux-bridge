@@ -1,13 +1,22 @@
 {
   "schema": "c05.single-case-dispatch.v1",
-  "request_id": "C05-0264-20261223-START-01",
-  "attempt_number": 1,
+  "request_id": "C05-0264-20261223-START-02",
+  "attempt_number": 2,
   "case_id": "MGL5-INF-0264",
   "dispatch_mode": "ONE_CASE_ONLY",
   "pending_manifest": "reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222_V3.json",
   "pending_manifest_sha256": "1bcbbe58069c4ca9f1aba4556bc4f7034fae3616469ed221aa963196e597a7f4",
   "previous_status": "NOT_RUN",
-  "previous_attempts": [],
+  "previous_attempts": [
+    {
+      "attempt_number": 1,
+      "request_id": "C05-0264-20261223-START-01",
+      "workflow_run_id": 51316343103,
+      "operation_invoked": false,
+      "terminal_status": "BLOCKED_NO_COMPILED_PLAN",
+      "reason": "NO_COMPILED_SOURCE_GROUNDED_PLAN"
+    }
+  ],
   "previous_ordered_case": {
     "case_id": "MGL5-INF-0239",
     "status": "PASS",
@@ -20,5 +29,5 @@
     "PROTODEFINITIVO.txt",
     "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
   ],
-  "reason": "First uncompleted ID after the preceding ordered C05-population case passed. Process one ID only; do not certify C05 or interleave a later condition."
+  "reason": "Second single-case dispatch after the canonical 0264 plan, three normal runs, negative and boundary controls, real host-side TCP packet capture, and independent validation all passed locally. Execute only this ID."
 }

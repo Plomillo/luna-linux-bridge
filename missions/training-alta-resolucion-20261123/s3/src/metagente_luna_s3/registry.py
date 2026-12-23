@@ -45,6 +45,8 @@ from metagente_luna_s3 import (
     d06_queue_oracle,
     d06_tcp_exec,
     d06_tcp_oracle,
+    d06_tcp_handshake_exec,
+    d06_tcp_handshake_oracle,
     d06_tls_exec,
     d06_tls_oracle,
     d07_advanced_exec,
@@ -873,6 +875,31 @@ REGISTRY["d06_tcp_refused"] = _cap(
 EXECUTORS["d06_tcp_refused"] = d06_tcp_exec.tcp_refused_probe
 ORACLES["d06_tcp_refused_independent"] = d06_tcp_oracle.tcp_refused_oracle
 ORACLES["d06_tcp_refused"] = d06_tcp_oracle.tcp_refused_oracle
+
+_D06_TCP_HANDSHAKE_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "const": "MGL5-INF-0264"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "required": ["seed", "timeout_seconds"],
+            "properties": {
+                "seed": {"type": "integer", "const": 264},
+                "timeout_seconds": {"type": "number", "minimum": 0.2, "maximum": 5.0},
+            },
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d06_tcp_handshake"] = _cap(
+    "d06_tcp_handshake", "d06_tcp_handshake_independent", _D06_TCP_HANDSHAKE_SCHEMA
+)
+EXECUTORS["d06_tcp_handshake"] = d06_tcp_handshake_exec.tcp_handshake_probe
+ORACLES["d06_tcp_handshake_independent"] = d06_tcp_handshake_oracle.tcp_handshake_oracle
+ORACLES["d06_tcp_handshake"] = d06_tcp_handshake_oracle.tcp_handshake_oracle
 
 _D06_IP_SCHEMA = {
     "type": "object",
