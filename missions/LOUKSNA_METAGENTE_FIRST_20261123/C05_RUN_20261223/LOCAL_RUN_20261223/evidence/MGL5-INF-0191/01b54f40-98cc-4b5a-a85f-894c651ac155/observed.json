@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0191","exit_code":0,"run_id":"01b54f40-98cc-4b5a-a85f-894c651ac155","value":{"case_id":"MGL5-INF-0191","rejected":false,"source":"unused = 7\nprint(1)\n","variant":"normal","warning_count":1,"warnings":[{"code":"UNUSED_VARIABLE","name":"unused"}]}}

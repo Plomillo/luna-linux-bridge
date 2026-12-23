@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0310","exit_code":0,"run_id":"a0a17486-f73c-4349-b9fa-093a0ea1f039","value":{"case_id":"MGL5-INF-0310","index_used":true,"matched":1100,"plan":"SEARCH measurement USING COVERING INDEX measurement_value_idx (value>? AND value<?)","row_count":1000000,"variant":"normal"}}

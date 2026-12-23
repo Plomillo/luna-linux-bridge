@@ -1,0 +1,5 @@
+[MGL5-INF-0285] TLS versión | D06 REDES Y SISTEMAS DISTRIBUIDOS
+FUENTE/OPERACIÓN: Configurar servidor para TLS 1.2 y cliente con mínimo compatible.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0285; seed=0285; literales=1.2. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0285; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si negocian versión permitida y registran protocolo y cipher suite.
+ORÁCULO: observador externo de eventos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0094","exit_code":0,"run_id":"e25a6007-f646-461f-abaa-09bbc93a832b","value":{"backward_compatible":true,"changes":[{"change":"added","field":"flag","new":{"name":"flag","offset":3,"width":8}}],"forward_compatible":true}}

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0176","exit_code":0,"run_id":"7c8619de-3766-4dbf-a9c6-628d6f4f6169","value":{"case_id":"MGL5-INF-0176","diagnostic":"undefined reference to `missing_boundary'","link_succeeded":false,"rejected":false,"symbol":"missing_boundary","undefined_symbol_named":true,"variant":"boundary"}}

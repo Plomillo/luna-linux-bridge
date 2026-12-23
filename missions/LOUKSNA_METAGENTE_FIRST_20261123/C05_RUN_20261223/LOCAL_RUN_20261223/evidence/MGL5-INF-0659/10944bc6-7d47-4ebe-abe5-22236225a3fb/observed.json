@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0659","exit_code":0,"run_id":"10944bc6-7d47-4ebe-abe5-22236225a3fb","value":{"case_id":"MGL5-INF-0659","rejected":false,"source_structure":"vector","strategy":"linear-search","target_structure":"linked-list","transfer":"VALIDATED","variant":"boundary"}}

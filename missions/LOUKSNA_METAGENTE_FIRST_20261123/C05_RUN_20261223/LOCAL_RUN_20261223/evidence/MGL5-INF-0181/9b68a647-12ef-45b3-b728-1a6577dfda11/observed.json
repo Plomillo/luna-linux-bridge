@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0181","exit_code":0,"run_id":"9b68a647-12ef-45b3-b728-1a6577dfda11","value":{"case_id":"MGL5-INF-0181","error":null,"memory_effects":0,"program":[["NOP",null]],"rejected":false,"rejected_before_dispatch":false,"stack":[],"variant":"boundary"}}

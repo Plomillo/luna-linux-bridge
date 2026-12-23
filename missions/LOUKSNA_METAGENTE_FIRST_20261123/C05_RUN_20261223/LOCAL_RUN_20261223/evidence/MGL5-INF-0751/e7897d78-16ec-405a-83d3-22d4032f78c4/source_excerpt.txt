@@ -1,0 +1,5 @@
+[MGL5-INF-0751] Evaluador de esquema | D16 EVALUADORES, VERIFICADORES Y CERTIFICACIÓN
+FUENTE/OPERACIÓN: Evaluar diez objetos JSON contra esquema válido.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0751; seed=0751; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0751; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si acepta todos los válidos y rechaza los inválidos del fixture.
+ORÁCULO: validación cruzada independiente independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

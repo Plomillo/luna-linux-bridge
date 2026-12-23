@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0137","exit_code":0,"run_id":"efb95cdb-3cf7-420f-b690-4df818eba6cd","value":{"body":{"error":"missing_fields","fields":["email"]},"status":400}}

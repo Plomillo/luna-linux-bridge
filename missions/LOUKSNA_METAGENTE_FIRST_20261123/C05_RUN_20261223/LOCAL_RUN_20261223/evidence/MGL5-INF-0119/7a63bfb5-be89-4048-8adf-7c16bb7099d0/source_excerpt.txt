@@ -1,0 +1,5 @@
+[MGL5-INF-0119] Complejidad | D03 PROGRAMACIÓN E INGENIERÍA DE SOFTWARE
+FUENTE/OPERACIÓN: Medir búsqueda lineal en arreglos de tamaño 1.000, 2.000 y 4.000.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0119; seed=0119; literales=1.000, 2.000, 4.000. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0119; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si el informe contrasta crecimiento observado con O(n) y declara el ruido experimental.
+ORÁCULO: implementación de referencia e invariantes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

@@ -1,0 +1,5 @@
+[MGL5-INF-0212] Symlink | D05 SISTEMAS OPERATIVOS E INFRAESTRUCTURA
+FUENTE/OPERACIÓN: Resolver enlace simbólico a destino permitido.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0212; seed=0212; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0212; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si ruta real se identifica y se conserva la distinción entre enlace y destino.
+ORÁCULO: telemetría independiente del SO independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

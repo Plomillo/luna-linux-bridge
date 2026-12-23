@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0713","exit_code":0,"run_id":"6650e65f-8690-4d4e-9fe6-18b5d1b17277","value":{"case_id":"MGL5-INF-0713","edge_count":1,"module_names":["consumer","producer"],"ok":true,"rejected":false,"topological_order":["producer","consumer"],"variant":"normal"}}

@@ -1,0 +1,5 @@
+[MGL5-INF-0169] Dead code | D04 COMPILADORES, LENGUAJES Y RUNTIMES
+FUENTE/OPERACIÓN: Eliminar asignación sin uso en fixture.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0169; seed=0169; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0169; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si salida no contiene operación muerta y no elimina efectos observables.
+ORÁCULO: segundo compilador/runtime independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

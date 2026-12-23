@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0179","exit_code":0,"run_id":"a64643e0-e4fa-43cc-af3b-cf538a568da3","value":{"case_id":"MGL5-INF-0179","error":null,"expected_output":[5],"final_state":null,"instructions":[["LOAD_CONST",2],["LOAD_CONST",3],["ADD",null],["PRINT",null]],"output":[5],"rejected":false,"stack":[],"variant":"normal"}}

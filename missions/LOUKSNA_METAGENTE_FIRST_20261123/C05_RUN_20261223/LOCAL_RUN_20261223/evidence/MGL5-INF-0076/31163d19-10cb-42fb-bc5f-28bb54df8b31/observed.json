@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0076","exit_code":0,"run_id":"31163d19-10cb-42fb-bc5f-28bb54df8b31","value":{"archive_sha256":"9c908fe6f54b8e80383d463890b4bb57fce93a732fe4c59d564628be384c82dd","members":[{"method":"Copy","name":"nested/item.txt","size":1}],"tool_exit_code":0}}

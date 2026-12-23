@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0143","exit_code":0,"run_id":"6b831e7d-fd06-4dc2-98c3-223eb28a2e41","value":{"cases":100,"complexity":{"original":"O(1)","refactored":"O(1)"},"identical":true,"refactored_digest":"2cb9884c4a41c1785f5382f139f26bc82a6ff41725a3077e84abfcc5de876aea","reference_digest":"2cb9884c4a41c1785f5382f139f26bc82a6ff41725a3077e84abfcc5de876aea","rejected":false}}

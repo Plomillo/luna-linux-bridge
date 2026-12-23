@@ -1,0 +1,5 @@
+[MGL5-INF-0017] Unicode NFD | D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN
+FUENTE/OPERACIÓN: Descomponer U+00E9 a forma canónica.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0017; seed=0017; literales=00, 0065, 0301. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0017; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si produce U+0065 U+0301.
+ORÁCULO: decoder alternativo/bytes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

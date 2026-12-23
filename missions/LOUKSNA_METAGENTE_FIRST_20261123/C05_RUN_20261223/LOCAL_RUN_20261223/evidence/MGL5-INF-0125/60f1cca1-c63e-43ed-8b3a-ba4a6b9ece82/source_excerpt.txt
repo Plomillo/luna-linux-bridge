@@ -1,0 +1,5 @@
+[MGL5-INF-0125] Parser simple | D03 PROGRAMACIÓN E INGENIERÍA DE SOFTWARE
+FUENTE/OPERACIÓN: Parsear expresiones 2+3*4 con precedencia.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0125; seed=0125; literales=2, 3, 4, 14. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0125; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si el árbol produce 14 y representa multiplicación antes que suma.
+ORÁCULO: implementación de referencia e invariantes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

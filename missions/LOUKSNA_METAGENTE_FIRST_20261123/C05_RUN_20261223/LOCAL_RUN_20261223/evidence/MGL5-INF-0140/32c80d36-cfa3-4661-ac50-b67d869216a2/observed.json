@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0140","exit_code":0,"run_id":"32c80d36-cfa3-4661-ac50-b67d869216a2","value":{"corruption":false,"rejected":false,"results":[{"accepted":false,"reason":"null"},{"accepted":false,"reason":"empty"},{"accepted":false,"reason":"type"},{"accepted":false,"reason":"too_long"},{"accepted":true,"normalized":"valid"}]}}

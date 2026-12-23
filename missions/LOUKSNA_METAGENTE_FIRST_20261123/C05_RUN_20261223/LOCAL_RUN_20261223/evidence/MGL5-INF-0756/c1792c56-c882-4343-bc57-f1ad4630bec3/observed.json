@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0756","exit_code":0,"run_id":"c1792c56-c882-4343-bc57-f1ad4630bec3","value":{"case_id":"MGL5-INF-0756","input_count":1000,"mismatch_count":1,"mismatch_indices":[641],"rejected":false,"reproducible_differences":[{"candidate":90,"index":641,"input":1041782941,"reference":89}],"variant":"normal"}}

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0157","exit_code":0,"run_id":"b6b94037-8f0d-4ca5-b8c5-dbe85e0edbd5","value":{"body":[{"node":"Return","value":"value"}],"case_id":"MGL5-INF-0157","name":"identity","node":"Function","parameters":["value"],"parent_child_edges":[["Function","Parameter"],["Function","Return"]],"rejected":false,"variant":"boundary"}}

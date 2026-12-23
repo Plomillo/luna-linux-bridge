@@ -1,0 +1,5 @@
+[MGL5-INF-0608] Norma vectorial | D13 COMPUTACIÓN CIENTÍFICA, MATEMÁTICAS Y SISTEMAS COMPLEJOS
+FUENTE/OPERACIÓN: Calcular norma L2 de (3,4,12).
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0608; seed=0608; literales=3,4, 12, 13. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0608; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si resultado es 13 dentro de tolerancia numérica.
+ORÁCULO: fuente primaria/revisión experta independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

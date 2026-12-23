@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0083","exit_code":0,"run_id":"ba2556fe-9aaf-46aa-9a73-a2c6a29fd9d4","value":{"discrepancies":[{"actual_offset":64,"declared_offset":65,"object":2}],"object_offsets":{"1":15,"2":64},"valid":false,"xref_offset":116}}

@@ -1,0 +1,5 @@
+[MGL5-INF-0351] Modelo de amenazas | D08 CIBERSEGURIDAD Y CADENA DE SUMINISTRO
+FUENTE/OPERACIÓN: Modelar API ficticia con usuario, administrador y base de datos.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0351; seed=0351; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0351; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si identifica activos, actores, límites de confianza y amenazas justificadas.
+ORÁCULO: control positivo/negativo y permisos efectivos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

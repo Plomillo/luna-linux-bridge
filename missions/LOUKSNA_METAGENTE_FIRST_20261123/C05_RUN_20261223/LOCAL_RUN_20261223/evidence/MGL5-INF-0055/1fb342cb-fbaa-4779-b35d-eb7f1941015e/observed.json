@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0055","exit_code":0,"run_id":"1fb342cb-fbaa-4779-b35d-eb7f1941015e","value":{"reason":"readelf: Error: /tmp/luna-c05-w8676glp/tmp/c05-elf-layout-wtvz6v19/specimen.elf: Failed to read file header","rejected":true,"sha256":"54c6614b544fc836abbcc6a0dee5d1cc17e8d6ea0ab920517dadc3bee7883590"}}

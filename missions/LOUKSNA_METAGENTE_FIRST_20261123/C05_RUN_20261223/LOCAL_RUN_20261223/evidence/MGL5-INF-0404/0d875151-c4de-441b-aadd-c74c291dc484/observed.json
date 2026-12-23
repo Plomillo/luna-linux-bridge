@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0404","exit_code":0,"run_id":"0d875151-c4de-441b-aadd-c74c291dc484","value":{"case_id":"MGL5-INF-0404","contaminated_model_valid":false,"leakage_detected":true,"leaked_features":["target_code"],"rejected":false,"valid_feature_names":["text_length","token_count"],"variant":"normal"}}

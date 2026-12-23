@@ -1,0 +1,5 @@
+[MGL5-INF-0638] EDO Euler | D13 COMPUTACIÓN CIENTÍFICA, MATEMÁTICAS Y SISTEMAS COMPLEJOS
+FUENTE/OPERACIÓN: Resolver dy/dt=y con y(0)=1.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0638; seed=0638; literales=0, 1. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0638; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si error disminuye al reducir paso y coincide con convergencia esperada.
+ORÁCULO: fuente primaria/revisión experta independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

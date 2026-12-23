@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0730","exit_code":0,"run_id":"3d1c42e2-04ce-4172-8639-4650f5aed14f","value":{"case_id":"MGL5-INF-0730","compatibility_validated":true,"descendant":{"edges":[["input","normalize"],["model","output"]],"interfaces":{"record":"User"},"nodes":["input","normalize","model","output"]},"rejected":false,"variant":"normal"}}

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0771","exit_code":0,"run_id":"d1cfef71-b1cc-4bb8-9f27-8198e0af3923","value":{"case_id":"MGL5-INF-0771","decision":true,"minimum_f1":0.9,"observed_f1":0.9,"preregistration_preserved":true,"preregistration_sha256":"e988a1a599ae3c92d43cb7e805fd74108e4d620877235da1c3407f88f700915a","rejected":false,"variant":"boundary"}}

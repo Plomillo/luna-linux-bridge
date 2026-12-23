@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0105","exit_code":0,"run_id":"51332455-c0ec-4cd5-9fb8-00e8ee32aeee","value":{"ids_by_age":{"20":["b","d"],"30":["a","c"]},"records":[{"age":20,"id":"b"},{"age":20,"id":"d"},{"age":30,"id":"a"},{"age":30,"id":"c"}],"rejected":false}}

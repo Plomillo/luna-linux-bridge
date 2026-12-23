@@ -1,0 +1,5 @@
+[MGL5-INF-0111] Lista enlazada | D03 PROGRAMACIÓN E INGENIERÍA DE SOFTWARE
+FUENTE/OPERACIÓN: Insertar y eliminar nodos en cabeza, centro y cola.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0111; seed=0111; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0111; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si enlaces y conteo permanecen consistentes después de cada operación.
+ORÁCULO: implementación de referencia e invariantes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

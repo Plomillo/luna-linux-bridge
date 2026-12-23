@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0789","exit_code":0,"run_id":"3ac440bc-0168-4c41-a5d9-5af83beab5ba","value":{"case_id":"MGL5-INF-0789","performance_by_distribution":{"ID":{"accuracy":0.8,"count":5},"OOD":{"accuracy":0.4,"count":5}},"rejected":false,"separated":true,"variant":"normal"}}

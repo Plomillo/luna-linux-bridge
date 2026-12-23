@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0099","exit_code":0,"run_id":"ca683c52-cafb-4971-90b5-e6854422587a","value":{"first":{"length":2,"prefix_hex":"00ff","sha256":"06eb7d6a69ee19e5fbdf749018d3d2abfa04bcbd1365db312eb86dc7169389b8"},"identical":true,"second":{"length":2,"prefix_hex":"00ff","sha256":"06eb7d6a69ee19e5fbdf749018d3d2abfa04bcbd1365db312eb86dc7169389b8"}}}

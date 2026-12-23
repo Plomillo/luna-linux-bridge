@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0786","exit_code":0,"run_id":"e4e0bfc9-fb90-40a1-b157-701184da116c","value":{"case_id":"MGL5-INF-0786","killed":[],"mutant_count":20,"mutation_score":0.0,"rejected":false,"survived":["m0","m1","m2","m3","m4","m5","m6","m7","m8","m9","m10","m11","m12","m13","m14","m15","m16","m17","m18","m19"],"variant":"boundary"}}

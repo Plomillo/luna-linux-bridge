@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0197","exit_code":0,"run_id":"f4500a12-995a-4a2e-8ece-3a17591166b1","value":{"case_id":"MGL5-INF-0197","compatible":true,"compile_available":true,"current_version":[3,13,5],"exec_available":true,"rejected":false,"required_version":[3,12,0],"runtime":"cpython","variant":"normal"}}

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0021","exit_code":0,"run_id":"591d6abc-5818-43cf-87de-5d68be0a8ebb","value":{"doubled_cr":false,"lines":["a","b"],"written":"a\r\nb\r\n"}}

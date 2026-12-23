@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0781","exit_code":0,"run_id":"313c3a4c-31de-44c6-9733-20aec1152ab6","value":{"case_id":"MGL5-INF-0781","expected_agreement":1.0,"kappa":null,"limitation":"EXPECTED_AGREEMENT_EQUALS_ONE_KAPPA_UNDEFINED","observed_agreement":1.0,"rejected":false,"sample_count":5,"variant":"boundary"}}

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0166","exit_code":0,"run_id":"bb53afe6-4a64-469a-a2a7-eb72840fb9a3","value":{"case_id":"MGL5-INF-0166","dominators":{"B0":["B0"],"B1":["B0","B1"]},"graph":{"B0":["B1"],"B1":[]},"rejected":false,"variant":"boundary"}}

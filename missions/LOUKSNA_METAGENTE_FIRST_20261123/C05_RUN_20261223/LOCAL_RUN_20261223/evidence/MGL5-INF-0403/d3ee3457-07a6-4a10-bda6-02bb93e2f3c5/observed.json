@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0403","exit_code":0,"run_id":"d3ee3457-07a6-4a10-bda6-02bb93e2f3c5","value":{"accuracy":0.95,"balanced_accuracy":0.5,"case_id":"MGL5-INF-0403","class_counts":{"0":95,"1":5},"macro_recall":0.5,"majority_baseline":0.95,"metrics_reported":["accuracy","balanced_accuracy","macro_recall"],"per_class_recall":{"0":1.0,"1":0.0},"rejected":false,"variant":"normal"}}

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0704","exit_code":0,"run_id":"4f3736da-2c8b-4824-8162-6a0e4d68c31c","value":{"all_typed":true,"case_id":"MGL5-INF-0704","rejected":false,"typed_outputs":[{"name":"age","type":"integer","unit":"years"},{"name":"score","type":"number","unit":"points"},{"name":"enabled","type":"boolean","unit":"1"}],"variant":"normal"}}

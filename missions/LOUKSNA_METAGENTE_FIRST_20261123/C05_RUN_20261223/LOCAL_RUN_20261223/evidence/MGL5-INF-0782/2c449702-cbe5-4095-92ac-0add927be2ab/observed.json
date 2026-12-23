@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0782","exit_code":0,"run_id":"2c449702-cbe5-4095-92ac-0add927be2ab","value":{"case_id":"MGL5-INF-0782","postconditions":{"nondecreasing":false,"same_multiset":true},"preconditions":{"all_numeric":true},"proved":false,"rejected":false,"variant":"negative"}}

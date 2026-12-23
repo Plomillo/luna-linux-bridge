@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0667","exit_code":0,"run_id":"16aab3ed-48fa-4216-8b3d-70bac978a3a3","value":{"case_id":"MGL5-INF-0667","confidence":"REDUCED","distance":12.727922061357855,"ood":true,"rejected":false,"threshold":3,"variant":"normal"}}

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0158","exit_code":0,"run_id":"24a16365-fa8b-4cc4-9d43-10854d165621","value":{"accepted":false,"case_id":"MGL5-INF-0158","code_generated":false,"declared":[],"diagnostic":{"code":"UNDECLARED_VARIABLE","symbol":"missing"},"rejected":false,"symbol":"missing","variant":"normal"}}

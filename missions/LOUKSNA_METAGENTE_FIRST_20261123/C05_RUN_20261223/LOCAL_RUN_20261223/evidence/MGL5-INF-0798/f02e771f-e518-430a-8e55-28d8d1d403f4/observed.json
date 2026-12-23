@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0798","exit_code":0,"run_id":"f02e771f-e518-430a-8e55-28d8d1d403f4","value":{"baseline_false_positives":1,"candidate_false_positives":1,"case_id":"MGL5-INF-0798","false_positive_increase":false,"promotion_blocked":false,"rejected":false,"variant":"boundary"}}

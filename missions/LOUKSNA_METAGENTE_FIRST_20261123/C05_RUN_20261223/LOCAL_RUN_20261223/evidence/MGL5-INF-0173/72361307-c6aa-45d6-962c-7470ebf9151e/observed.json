@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0173","exit_code":0,"run_id":"72361307-c6aa-45d6-962c-7470ebf9151e","value":{"arguments":[0,0],"callable_abi":"ctypes_CFUNCTYPE","callee_abi":"sysv_x86_64","callee_saved_register_contract":"preserved","caller_abi":"sysv_x86_64","case_id":"MGL5-INF-0173","compatible":true,"expected":0,"rejected":false,"return_value":0,"variant":"boundary"}}

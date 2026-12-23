@@ -1,0 +1,5 @@
+[MGL5-INF-0034] YAML ambiguo | D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN
+FUENTE/OPERACIÓN: Procesar valores que pueden interpretarse como booleanos o fechas según versión.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0034; seed=0034; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0034; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si se aplica una versión declarada y no existe coerción silenciosa.
+ORÁCULO: decoder alternativo/bytes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

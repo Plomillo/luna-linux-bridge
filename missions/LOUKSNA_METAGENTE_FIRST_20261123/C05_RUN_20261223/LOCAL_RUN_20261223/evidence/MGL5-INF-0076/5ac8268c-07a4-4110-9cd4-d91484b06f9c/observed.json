@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0076","exit_code":0,"run_id":"5ac8268c-07a4-4110-9cd4-d91484b06f9c","value":{"archive_sha256":"fcc89e3fbfbc76d3252bb7a54bec8912d2eeec56a385bf497a9c69655ef4aac4","members":[{"method":"Copy","name":"one.txt","size":3},{"method":"Copy","name":"two.bin","size":3}],"tool_exit_code":0}}

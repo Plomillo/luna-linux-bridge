@@ -1,0 +1,5 @@
+[MGL5-INF-0788] Evaluación de robustez | D16 EVALUADORES, VERIFICADORES Y CERTIFICACIÓN
+FUENTE/OPERACIÓN: Alterar entrada con ruido de 1 %, 5 % y 10 %.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0788; seed=0788; literales=1, 5, 10. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0788; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si mide impacto en cada nivel y aplica límite predefinido.
+ORÁCULO: validación cruzada independiente independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

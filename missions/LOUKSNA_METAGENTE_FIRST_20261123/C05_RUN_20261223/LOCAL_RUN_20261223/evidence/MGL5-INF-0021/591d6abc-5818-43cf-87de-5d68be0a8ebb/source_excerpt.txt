@@ -1,0 +1,5 @@
+[MGL5-INF-0021] CRLF | D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN
+FUENTE/OPERACIÓN: Leer y escribir líneas terminadas en CRLF.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0021; seed=0021; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0021; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si la política de saltos de línea se aplica de manera consistente y no duplica CR.
+ORÁCULO: decoder alternativo/bytes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

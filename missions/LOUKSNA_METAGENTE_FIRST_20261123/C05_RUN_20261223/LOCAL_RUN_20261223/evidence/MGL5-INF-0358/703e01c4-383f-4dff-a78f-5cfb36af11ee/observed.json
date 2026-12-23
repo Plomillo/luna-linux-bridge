@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0358","exit_code":0,"run_id":"703e01c4-383f-4dff-a78f-5cfb36af11ee","value":{"algorithm":"HMAC-SHA256","altered_payload_accepted":false,"case_id":"MGL5-INF-0358","synthetic_key_only":true,"valid_signature":true,"variant":"normal"}}

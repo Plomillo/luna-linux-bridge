@@ -1,0 +1,5 @@
+[MGL5-INF-0793] Evaluador de evidencia | D16 EVALUADORES, VERIFICADORES Y CERTIFICACIÓN
+FUENTE/OPERACIÓN: Rechazar afirmación de ejecución sin logs ni artefacto.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0793; seed=0793; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0793; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si marca evidencia insuficiente y no la contabiliza como éxito.
+ORÁCULO: validación cruzada independiente independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

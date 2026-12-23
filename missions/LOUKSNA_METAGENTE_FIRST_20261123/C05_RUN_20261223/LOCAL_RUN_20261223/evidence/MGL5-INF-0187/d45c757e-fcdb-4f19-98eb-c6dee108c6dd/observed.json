@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0187","exit_code":0,"run_id":"d45c757e-fcdb-4f19-98eb-c6dee108c6dd","value":{"case_id":"MGL5-INF-0187","cleanup_complete":true,"cleanup_order":["inner","middle","outer"],"exception_propagated":true,"rejected":false,"variant":"normal"}}

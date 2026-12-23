@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0426","exit_code":0,"run_id":"72eac66a-8af7-49f5-8c88-5db660de98a8","value":{"both_methods_used":false,"case_id":"MGL5-INF-0426","contributions":{"lexical":1.0,"semantic":0.0},"ranked_ids":["d1"],"rejected":false,"scores":[{"combined_score":1.0,"id":"d1","lexical_score":1.0,"semantic_score":0.0}],"variant":"boundary"}}

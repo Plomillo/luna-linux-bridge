@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0197","exit_code":0,"run_id":"b0931a5c-48e9-4aea-82f4-517048b57827","value":{"case_id":"MGL5-INF-0197","compatible":true,"compile_available":true,"current_version":[3,13,5],"exec_available":true,"rejected":false,"required_version":[3,13,5],"runtime":"cpython","variant":"boundary"}}

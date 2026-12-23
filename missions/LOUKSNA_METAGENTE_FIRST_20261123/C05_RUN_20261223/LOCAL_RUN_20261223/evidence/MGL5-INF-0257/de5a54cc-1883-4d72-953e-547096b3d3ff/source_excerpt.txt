@@ -1,0 +1,5 @@
+[MGL5-INF-0257] DNS A | D06 REDES Y SISTEMAS DISTRIBUIDOS
+FUENTE/OPERACIÓN: Consultar nombre controlado con registro A conocido.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0257; seed=0257; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0257; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si devuelve la dirección esperada y registra servidor y TTL.
+ORÁCULO: observador externo de eventos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

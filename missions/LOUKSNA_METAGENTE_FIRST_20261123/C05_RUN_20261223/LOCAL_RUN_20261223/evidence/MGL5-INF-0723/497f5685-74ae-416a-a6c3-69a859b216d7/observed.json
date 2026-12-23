@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0723","exit_code":0,"run_id":"497f5685-74ae-416a-a6c3-69a859b216d7","value":{"case_id":"MGL5-INF-0723","certifiable":false,"invalid_candidates_detected":1,"mutated_candidate":{"age":{"value":1}},"rejected":false,"variant":"boundary","violations":["age"]}}

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0705","exit_code":0,"run_id":"dc952827-2e45-43c0-9826-a7aa7cfe4f7f","value":{"case_id":"MGL5-INF-0705","is_dag":true,"rejected":false,"topological_order":["fetch","parse","validate"],"variant":"normal"}}

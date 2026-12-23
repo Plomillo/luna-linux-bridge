@@ -1,0 +1,5 @@
+[MGL5-INF-0151] Lexer | D04 COMPILADORES, LENGUAJES Y RUNTIMES
+FUENTE/OPERACIÓN: Tokenizar "let x = 42 + 3;".
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0151; seed=0151; literales=42, 3. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0151; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si tipos, lexemas y posiciones coinciden con el vector de referencia.
+ORÁCULO: segundo compilador/runtime independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

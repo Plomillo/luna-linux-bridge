@@ -1,0 +1,5 @@
+[MGL5-INF-0044] Compresión reversible | D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN
+FUENTE/OPERACIÓN: Comprimir y descomprimir un corpus de bytes determinista.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0044; seed=0044; literales=256. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0044; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si SHA-256 del original y del resultado coincide.
+ORÁCULO: decoder alternativo/bytes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

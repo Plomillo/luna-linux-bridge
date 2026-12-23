@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0704","exit_code":0,"run_id":"c31edf6a-e43a-461a-8380-eef180af613f","value":{"all_typed":true,"case_id":"MGL5-INF-0704","rejected":false,"typed_outputs":[{"name":"flag","type":"boolean","unit":"1"}],"variant":"boundary"}}

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0791","exit_code":0,"run_id":"7964196f-6b85-45c0-ba18-260f6ed4e866","value":{"beats_reserved_benchmark":true,"case_id":"MGL5-INF-0791","material_change":true,"new_run_scores":[0.9,0.9,0.9],"new_score":0.9,"old_score":0.7,"rejected":false,"reproducible":true,"variant":"normal"}}

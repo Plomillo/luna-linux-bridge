@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0060","exit_code":0,"run_id":"de9136be-f065-433d-9aba-dc386622f6bf","value":{"header":{"architecture":"ARM","class":"ELF64","endianness":"little","header_size":64,"object_type":"EXEC","rejected":false},"host_compatible":false,"native_machine":62}}

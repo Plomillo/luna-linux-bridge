@@ -1,0 +1,5 @@
+[MGL5-INF-0735] Trazabilidad generativa | D15 GENERADORES Y METAMODELOS
+FUENTE/OPERACIÓN: Generar candidato desde especificación y semilla.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0735; seed=0735; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0735; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si cada decisión queda vinculada a regla, versión y entrada.
+ORÁCULO: contrato antes/después y regresión independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

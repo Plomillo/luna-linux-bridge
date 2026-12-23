@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0710","exit_code":0,"run_id":"681b6562-52a4-4723-b092-e937806aa580","value":{"case_id":"MGL5-INF-0710","metrics_preserved":true,"pareto_frontier":[{"candidate_id":"A","cost":10,"precision":0.9},{"candidate_id":"B","cost":8,"precision":0.85},{"candidate_id":"C","cost":11,"precision":0.91}],"rejected":false,"variant":"normal"}}

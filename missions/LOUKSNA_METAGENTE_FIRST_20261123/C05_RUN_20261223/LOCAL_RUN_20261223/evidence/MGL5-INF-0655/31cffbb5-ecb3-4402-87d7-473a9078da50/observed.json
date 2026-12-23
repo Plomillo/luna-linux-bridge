@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0655","exit_code":0,"run_id":"31cffbb5-ecb3-4402-87d7-473a9078da50","value":{"case_id":"MGL5-INF-0655","deadline_ms":100,"p95_ms":20,"p99_ms":90,"rejected":false,"selected":"tail-safe","variant":"normal"}}

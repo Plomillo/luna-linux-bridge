@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0086","exit_code":0,"run_id":"730cd37b-b801-4c6a-9e50-cbb466ac9e66","value":{"module_size":18,"sections":[{"offset":8,"payload_offset":10,"payload_size":4,"section_id":1,"within_module":true},{"offset":14,"payload_offset":16,"payload_size":2,"section_id":3,"within_module":true}],"valid":true}}

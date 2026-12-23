@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0796","exit_code":0,"run_id":"d55c65e8-cbb0-4c78-97a8-1a19d8ad1e70","value":{"artifact_checks":[{"artifact_id":"fixture","hash_valid":true},{"artifact_id":"log","hash_valid":true}],"case_id":"MGL5-INF-0796","independent_verdict":"REPRODUCIBLE","missing_artifact_ids":[],"rejected":false,"used_executor_conclusion":false,"variant":"normal"}}

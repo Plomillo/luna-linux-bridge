@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0766","exit_code":0,"run_id":"54a30f34-bc6e-43b7-b0ae-f5f45759127a","value":{"case_id":"MGL5-INF-0766","class_count":1,"macro":{"precision":1.0,"recall":1.0},"micro":{"precision":1.0,"recall":1.0},"per_class":[{"class_id":"single","precision":1.0,"recall":1.0}],"rejected":false,"totals":{"fn":0,"fp":0,"tp":1},"variant":"boundary"}}

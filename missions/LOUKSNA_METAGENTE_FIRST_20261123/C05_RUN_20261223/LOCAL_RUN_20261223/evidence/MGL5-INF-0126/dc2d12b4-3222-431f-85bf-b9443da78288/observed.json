@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0126","exit_code":0,"run_id":"dc2d12b4-3222-431f-85bf-b9443da78288","value":{"accepted":false,"actual_type":"string","case_id":"MGL5-INF-0126","column":18,"declared_type":"int","diagnostic_code":"TYPE_MISMATCH","line":1,"symbol":"count"}}

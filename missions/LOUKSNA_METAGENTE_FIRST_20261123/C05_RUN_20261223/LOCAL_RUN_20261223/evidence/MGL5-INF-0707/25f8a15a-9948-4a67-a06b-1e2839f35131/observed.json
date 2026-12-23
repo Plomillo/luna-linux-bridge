@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0707","exit_code":0,"run_id":"25f8a15a-9948-4a67-a06b-1e2839f35131","value":{"case_id":"MGL5-INF-0707","consistent":true,"entailed_types":["Employee","Person"],"reasoner_profile":"finite-axiom-subset","rejected":false,"variant":"normal"}}

@@ -1,0 +1,13 @@
+b0977b0516ec1ad81a37288e0c0fb4940144621db7ea0be2f7cdb97cc107ccf9  MGL5-INF-0779/c8dbe14a-c41f-4afc-82dd-aee0d50fc0d6/control_spec.json
+f59c114d6f2fb7096405d43d957143bf563bc1c3bfcbb02e8d216ad5dd62fe91  MGL5-INF-0779/c8dbe14a-c41f-4afc-82dd-aee0d50fc0d6/environment.json
+cd6969fb60046ad2e808ecebb8912f5df659fa9388232569072bf19c93ef4383  MGL5-INF-0779/c8dbe14a-c41f-4afc-82dd-aee0d50fc0d6/environment_lock.txt
+e5d3104110832daab04e6105ea717a312ffd47411277988aaab09efe35d35290  MGL5-INF-0779/c8dbe14a-c41f-4afc-82dd-aee0d50fc0d6/fixture.json
+09190a1511f472750e6834c454323808a3b1c6d90e47f7a230906c160508cd91  MGL5-INF-0779/c8dbe14a-c41f-4afc-82dd-aee0d50fc0d6/metrics.json
+72d19cd385b06255d9328a0baffd25b4dc14ac2852c7354dac409f3ef85e810c  MGL5-INF-0779/c8dbe14a-c41f-4afc-82dd-aee0d50fc0d6/observed.json
+97351baeed8bb0fd75ffc463edb89edb50e4dace4fe066f1cd1a3c0ff2635459  MGL5-INF-0779/c8dbe14a-c41f-4afc-82dd-aee0d50fc0d6/oracle.json
+ad769e62d175fd1b0b216ee433f25542690c625d91e8bfad41c274f8bab24308  MGL5-INF-0779/c8dbe14a-c41f-4afc-82dd-aee0d50fc0d6/oracle_source.py
+a37743b4bda7efeb2adec7d8e862b1f6c397615a9755cb880a4d77d18a4d99be  MGL5-INF-0779/c8dbe14a-c41f-4afc-82dd-aee0d50fc0d6/procedure.json
+f1b0812e89f57e208fef46789deab2ee209c0092105fb98a2b0bc8fc2897c579  MGL5-INF-0779/c8dbe14a-c41f-4afc-82dd-aee0d50fc0d6/producer_source.py
+35c8ea62e45d3e46d2d2f6333795986748309506c53d6039983bbf31906138c0  MGL5-INF-0779/c8dbe14a-c41f-4afc-82dd-aee0d50fc0d6/source_excerpt.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  MGL5-INF-0779/c8dbe14a-c41f-4afc-82dd-aee0d50fc0d6/stderr.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  MGL5-INF-0779/c8dbe14a-c41f-4afc-82dd-aee0d50fc0d6/stdout.txt

@@ -1,0 +1,5 @@
+[MGL5-INF-0145] Pruebas unitarias | D03 PROGRAMACIÓN E INGENIERÍA DE SOFTWARE
+FUENTE/OPERACIÓN: Ejecutar suite con 20 casos conocidos y dos mutaciones introducidas.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0145; seed=0145; literales=20. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0145; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si suite detecta ambas mutaciones.
+ORÁCULO: implementación de referencia e invariantes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

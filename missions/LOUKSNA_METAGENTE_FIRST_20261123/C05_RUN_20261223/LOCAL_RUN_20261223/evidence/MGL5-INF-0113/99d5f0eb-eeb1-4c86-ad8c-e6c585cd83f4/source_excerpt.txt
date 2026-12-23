@@ -1,0 +1,5 @@
+[MGL5-INF-0113] Árbol balanceado | D03 PROGRAMACIÓN E INGENIERÍA DE SOFTWARE
+FUENTE/OPERACIÓN: Insertar una secuencia ascendente de 1 a 1.000.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0113; seed=0113; literales=1, 1.000. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0113; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si la altura respeta la cota de la implementación balanceada y las búsquedas son correctas.
+ORÁCULO: implementación de referencia e invariantes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

@@ -1,0 +1,5 @@
+[MGL5-INF-0139] Paginación | D03 PROGRAMACIÓN E INGENIERÍA DE SOFTWARE
+FUENTE/OPERACIÓN: Consultar registros con páginas de tamaño 100 y datos estables.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0139; seed=0139; literales=100. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0139; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si no hay duplicados ni omisiones entre páginas.
+ORÁCULO: implementación de referencia e invariantes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

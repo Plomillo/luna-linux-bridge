@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0193","exit_code":0,"run_id":"8ef9b18b-7dfb-4248-9fcd-afc14bb05bd5","value":{"case_id":"MGL5-INF-0193","equivalent":true,"optimization_levels":[0,2],"rejected":false,"results":[8,8],"source":"def run(x):\n    assert x >= 0\n    return x * 2\n","variant":"normal"}}

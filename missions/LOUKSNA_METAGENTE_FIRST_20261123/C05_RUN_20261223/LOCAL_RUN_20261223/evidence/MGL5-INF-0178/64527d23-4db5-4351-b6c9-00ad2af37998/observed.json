@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0178","exit_code":0,"run_id":"64527d23-4db5-4351-b6c9-00ad2af37998","value":{"artifact_bytes":13096,"case_id":"MGL5-INF-0178","dependency_declared":true,"rejected":false,"resolved":true,"soname":"libfixture.so","symbol_exported":true,"variant":"normal"}}

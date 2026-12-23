@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0190","exit_code":0,"run_id":"c4744ff4-4322-49af-8186-f9666fd0f2a7","value":{"case_id":"MGL5-INF-0190","deopt_rejected":true,"deoptimized":true,"interpreter_result":null,"rejected":false,"state_after":"stale","state_before":"x","state_restored":false,"variant":"negative"}}

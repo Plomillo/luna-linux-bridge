@@ -1,0 +1,5 @@
+[MGL5-INF-0012] Float64 | D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN
+FUENTE/OPERACIÓN: Serializar 1.5 como double IEEE 754.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0012; seed=0012; literales=1.5, 754, 0x3FF8000000000000. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0012; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si la representación coincide con 0x3FF8000000000000.
+ORÁCULO: decoder alternativo/bytes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

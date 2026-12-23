@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0246","exit_code":0,"run_id":"9fc8618f-b41b-42fa-89ea-1dee6debf8ca","value":{"case_id":"MGL5-INF-0246","errno":2,"error":"FileNotFoundError","messages_present":null,"permission_denied":false,"source_missing":true,"source_path":"/__mgl5_missing_kmsg__","variant":"negative"}}

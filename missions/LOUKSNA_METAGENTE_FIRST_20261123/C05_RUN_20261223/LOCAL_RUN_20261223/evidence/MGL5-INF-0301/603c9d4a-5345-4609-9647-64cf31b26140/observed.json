@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0301","exit_code":0,"run_id":"603c9d4a-5345-4609-9647-64cf31b26140","value":{"case_id":"MGL5-INF-0301","cliente_pk":1,"foreign_key_violations":0,"foreign_keys":1,"orders":1,"pedido_pk":1,"side_effects":0,"tables":["Cliente","Pedido"],"variant":"normal"}}

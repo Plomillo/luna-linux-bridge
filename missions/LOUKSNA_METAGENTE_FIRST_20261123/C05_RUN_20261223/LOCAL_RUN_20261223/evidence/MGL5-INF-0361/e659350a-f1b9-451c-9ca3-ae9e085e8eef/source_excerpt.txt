@@ -1,0 +1,5 @@
+[MGL5-INF-0361] Autorización vertical | D08 CIBERSEGURIDAD Y CADENA DE SUMINISTRO
+FUENTE/OPERACIÓN: Usuario ordinario intenta función administrativa en fixture.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0361; seed=0361; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0361; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si servidor deniega aunque la interfaz o cliente permita construir solicitud.
+ORÁCULO: control positivo/negativo y permisos efectivos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

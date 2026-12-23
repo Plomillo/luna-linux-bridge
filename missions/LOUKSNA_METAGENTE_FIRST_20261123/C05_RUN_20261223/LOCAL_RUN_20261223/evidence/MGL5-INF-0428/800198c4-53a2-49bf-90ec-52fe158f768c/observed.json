@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0428","exit_code":0,"run_id":"800198c4-53a2-49bf-90ec-52fe158f768c","value":{"case_id":"MGL5-INF-0428","edge_count":4,"edges":[["A","knows","B"],["B","knows","C"],["A","owns","C"],["C","related","A"]],"node_count":3,"rejected":false,"valid_graph":true,"variant":"normal"}}

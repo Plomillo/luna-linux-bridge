@@ -1,0 +1,5 @@
+[MGL5-INF-0009] Entero con signo | D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN
+FUENTE/OPERACIÓN: Probar INT16 con -32768, -1, 0 y 32767.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0009; seed=0009; literales=32768, 1, 0, 32767. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0009; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si todos se recuperan exactamente y los valores exteriores al rango se rechazan.
+ORÁCULO: decoder alternativo/bytes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

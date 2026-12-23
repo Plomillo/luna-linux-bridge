@@ -1,0 +1,5 @@
+[MGL5-INF-0039] Versión de esquema | D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN
+FUENTE/OPERACIÓN: Leer versión 1 y migrarla a versión 2.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0039; seed=0039; literales=1, 2. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0039; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si la migración es determinista y conserva los campos definidos como invariantes.
+ORÁCULO: decoder alternativo/bytes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

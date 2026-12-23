@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0138","exit_code":0,"run_id":"415e51d1-26ae-43ef-9b29-a1d58043e483","value":{"effect":{"effect_id":"effect-0001","payload":{"operation":"create","value":7}},"effects":1,"rejected":false,"requests":2,"responses_equal":true,"unique_effects":1}}

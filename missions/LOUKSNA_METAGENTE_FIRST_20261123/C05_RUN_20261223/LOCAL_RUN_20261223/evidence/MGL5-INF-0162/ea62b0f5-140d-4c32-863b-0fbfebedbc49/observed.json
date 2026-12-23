@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0162","exit_code":0,"run_id":"ea62b0f5-140d-4c32-863b-0fbfebedbc49","value":{"accepted":true,"case_id":"MGL5-INF-0162","generic":"identity<T>(T)->T","instances":[{"input":7,"input_type":"integer","output_type":"integer"},{"input":"luna","input_type":"string","output_type":"string"}],"rejected":false,"variant":"normal"}}

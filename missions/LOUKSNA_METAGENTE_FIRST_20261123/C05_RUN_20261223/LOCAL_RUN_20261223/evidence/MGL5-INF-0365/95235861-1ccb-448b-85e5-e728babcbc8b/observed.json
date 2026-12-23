@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0365","exit_code":0,"run_id":"95235861-1ccb-448b-85e5-e728babcbc8b","value":{"case_id":"MGL5-INF-0365","redacted_log":"request=/api token=[REDACTED] status=200","redaction_marker_present":true,"token_present":false,"variant":"normal"}}

@@ -1,0 +1,5 @@
+[MGL5-INF-0010] Complemento a dos | D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN
+FUENTE/OPERACIÓN: Interpretar 0xFFFF como entero con signo de 16 bits.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0010; seed=0010; literales=0xFFFF, 16, 1. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0010; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si el valor calculado es -1 y se documenta el ancho usado.
+ORÁCULO: decoder alternativo/bytes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

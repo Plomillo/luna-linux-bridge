@@ -1,0 +1,5 @@
+[MGL5-INF-0280] HTTP range | D06 REDES Y SISTEMAS DISTRIBUIDOS
+FUENTE/OPERACIÓN: Solicitar bytes 100–199 de fixture estático.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0280; seed=0280; literales=100, 199, 206. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0280; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si devuelve 206 y exactamente 100 bytes correspondientes.
+ORÁCULO: observador externo de eventos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

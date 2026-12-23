@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0665","exit_code":0,"run_id":"384beb81-dd0e-45ec-bfba-6809181855b5","value":{"adapted_accuracy":0.8,"baseline_accuracy":0.6,"case_id":"MGL5-INF-0665","example_count":5,"improved":true,"improvement":0.20000000000000007,"rejected":false,"test_disjoint":true,"variant":"normal"}}

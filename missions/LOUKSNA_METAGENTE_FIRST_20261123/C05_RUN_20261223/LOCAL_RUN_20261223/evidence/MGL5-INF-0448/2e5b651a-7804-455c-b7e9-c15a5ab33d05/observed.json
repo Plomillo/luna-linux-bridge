@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0448","exit_code":0,"run_id":"2e5b651a-7804-455c-b7e9-c15a5ab33d05","value":{"case_id":"MGL5-INF-0448","distribution_shift":true,"mean_shift":0.3,"metric_drop":0.2,"performance_degradation":true,"rejected":false,"variant":"normal"}}

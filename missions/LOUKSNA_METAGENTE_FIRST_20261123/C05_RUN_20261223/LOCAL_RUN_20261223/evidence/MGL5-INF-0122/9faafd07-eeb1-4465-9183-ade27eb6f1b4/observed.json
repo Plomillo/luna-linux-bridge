@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0122","exit_code":0,"run_id":"9faafd07-eeb1-4465-9183-ade27eb6f1b4","value":{"memoized_hits":18,"memoized_misses":21,"memoized_result":6765,"memoized_total_calls":39,"n":20,"naive_calls":21891,"naive_result":6765,"rejected":false}}

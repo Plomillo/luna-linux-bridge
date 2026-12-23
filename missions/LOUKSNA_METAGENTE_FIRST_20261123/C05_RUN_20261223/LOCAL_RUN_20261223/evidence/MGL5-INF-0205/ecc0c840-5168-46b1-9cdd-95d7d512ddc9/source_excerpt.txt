@@ -1,0 +1,5 @@
+[MGL5-INF-0205] Zombie | D05 SISTEMAS OPERATIVOS E INFRAESTRUCTURA
+FUENTE/OPERACIÓN: Crear y recoger proceso hijo.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0205; seed=0205; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0205; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si wait elimina el estado zombie y el sistema documenta ciclo de vida.
+ORÁCULO: telemetría independiente del SO independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

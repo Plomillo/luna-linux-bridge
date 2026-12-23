@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0792","exit_code":0,"run_id":"42fcdb59-7f9d-465e-8690-a9441b792467","value":{"case_id":"MGL5-INF-0792","detected_defects":["x"],"distinct_failure_mode":false,"false_detections":[],"injected_defects":["x"],"meta_evaluator_effective":false,"missed_defects":[],"rejected":false,"variant":"negative"}}

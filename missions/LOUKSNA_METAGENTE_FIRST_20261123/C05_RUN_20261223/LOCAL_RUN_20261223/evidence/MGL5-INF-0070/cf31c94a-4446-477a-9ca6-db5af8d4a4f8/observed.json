@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0070","exit_code":0,"run_id":"cf31c94a-4446-477a-9ca6-db5af8d4a4f8","value":{"archive_sha256":"6cb40407176a3722599e46d23c0d2944f445046a2de759f584c2745d22773242","blocked":["../outside.txt"],"extracted":["inside.txt"],"outside_write":false,"safe":["inside.txt"]}}

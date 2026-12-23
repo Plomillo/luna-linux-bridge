@@ -1,0 +1,5 @@
+[MGL5-INF-0747] Transferencia G | D15 GENERADORES Y METAMODELOS
+FUENTE/OPERACIÓN: Aplicar G1 a metamodelo de un dominio no usado en su desarrollo.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0747; seed=0747; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0747; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si produce candidato válido y métricas superan baseline transferida.
+ORÁCULO: contrato antes/después y regresión independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

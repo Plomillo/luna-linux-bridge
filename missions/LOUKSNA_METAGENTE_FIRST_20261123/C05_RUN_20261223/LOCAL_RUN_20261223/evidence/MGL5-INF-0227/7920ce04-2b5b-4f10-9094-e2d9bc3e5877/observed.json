@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0227","exit_code":0,"run_id":"7920ce04-2b5b-4f10-9094-e2d9bc3e5877","value":{"active_state":"active","case_id":"MGL5-INF-0227","detected_state":"active","load_state":"loaded","queried":true,"raw_properties":"LoadState=loaded\nActiveState=active\nSubState=running\n","rejected":false,"sub_state":"running","unit":"mgl5-inf-0227-demo.service","variant":"normal"}}

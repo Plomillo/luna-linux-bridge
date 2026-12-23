@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0185","exit_code":0,"run_id":"317098d7-4b13-4815-900f-bd0b92c0dca6","value":{"case_id":"MGL5-INF-0185","configured_depth":10000,"exception":"RecursionError","overflow_caught":true,"process_survived":true,"rejected":false,"variant":"normal"}}

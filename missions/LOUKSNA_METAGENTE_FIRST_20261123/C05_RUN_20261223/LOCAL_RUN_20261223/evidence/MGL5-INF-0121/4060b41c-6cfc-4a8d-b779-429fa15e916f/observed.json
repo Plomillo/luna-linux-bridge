@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0121","exit_code":0,"run_id":"4060b41c-6cfc-4a8d-b779-429fa15e916f","value":{"algorithm":"ITERATIVE_BOUNDED_TRAVERSAL","case_id":"MGL5-INF-0121","corrupted":false,"depth":96,"depth_limit_detected":true,"max_depth":64,"nodes_processed":64,"observed_depth":65,"rejected":false,"uncontrolled_failure":false}}

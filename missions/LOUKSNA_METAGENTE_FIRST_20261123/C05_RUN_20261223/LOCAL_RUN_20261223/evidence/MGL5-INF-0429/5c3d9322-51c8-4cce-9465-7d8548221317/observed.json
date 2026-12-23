@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0429","exit_code":0,"run_id":"5c3d9322-51c8-4cce-9465-7d8548221317","value":{"case_id":"MGL5-INF-0429","invalid_triple_count":0,"rejected":false,"triple_count":5,"triples":[["s1","p1","o1"],["s2","p2","o2"],["s3","p3","o3"],["s4","p4","o4"],["s5","p5","o5"]],"variant":"normal"}}

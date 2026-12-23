@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0733","exit_code":0,"run_id":"b07b61b6-8731-4773-b85e-dbac8a9e30ed","value":{"ast":{"field":"x","type":"string"},"case_id":"MGL5-INF-0733","generated":true,"rejected":false,"schema":{"properties":{"x":{"type":"string"}},"required":["x"],"type":"object"},"validated":true,"variant":"boundary"}}

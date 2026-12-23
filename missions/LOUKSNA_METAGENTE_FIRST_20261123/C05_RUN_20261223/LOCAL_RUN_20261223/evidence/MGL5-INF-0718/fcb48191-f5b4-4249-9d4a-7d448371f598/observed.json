@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0718","exit_code":0,"run_id":"fcb48191-f5b4-4249-9d4a-7d448371f598","value":{"case_id":"MGL5-INF-0718","conflict_set":[{"field":"age","max":10,"min":18}],"rejected":false,"satisfiable":false,"status":"UNSAT","variant":"normal"}}

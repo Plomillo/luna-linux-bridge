@@ -1,0 +1,5 @@
+[MGL5-INF-0002] UTF-8 multibyte | D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN
+FUENTE/OPERACIÓN: Codificar "computación, información, ñandú".
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0002; seed=0002; literales=8. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0002; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si cada carácter se conserva y no aparecen caracteres de reemplazo.
+ORÁCULO: decoder alternativo/bytes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

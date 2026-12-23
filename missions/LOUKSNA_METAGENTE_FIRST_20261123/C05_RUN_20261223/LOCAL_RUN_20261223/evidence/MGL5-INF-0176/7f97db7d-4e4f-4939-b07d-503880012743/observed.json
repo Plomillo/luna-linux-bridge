@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0176","exit_code":0,"run_id":"7f97db7d-4e4f-4939-b07d-503880012743","value":{"case_id":"MGL5-INF-0176","diagnostic":"undefined reference to `missing_symbol'","link_succeeded":false,"rejected":false,"symbol":"missing_symbol","undefined_symbol_named":true,"variant":"normal"}}

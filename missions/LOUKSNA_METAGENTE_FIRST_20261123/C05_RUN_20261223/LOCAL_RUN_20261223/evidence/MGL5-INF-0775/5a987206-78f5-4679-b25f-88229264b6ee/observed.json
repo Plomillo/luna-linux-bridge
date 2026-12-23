@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0775","exit_code":0,"run_id":"5a987206-78f5-4679-b25f-88229264b6ee","value":{"case_id":"MGL5-INF-0775","order_dependent_changes":0,"ranking_by_order":[["A","C","B"],["A","C","B"],["A","C","B"],["A","C","B"],["A","C","B"],["A","C","B"]],"ranking_stable":true,"reference_ranking":["A","C","B"],"rejected":false,"variant":"normal"}}

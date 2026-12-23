@@ -1,0 +1,5 @@
+[MGL5-INF-0075] GZIP checksum | D02 INGENIERÍA INVERSA Y RECONSTRUCCIÓN
+FUENTE/OPERACIÓN: Alterar trailer CRC32.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0075; seed=0075; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0075; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si se detecta la discrepancia al descomprimir.
+ORÁCULO: hashes y reconstrucción diferencial independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

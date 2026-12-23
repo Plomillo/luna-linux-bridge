@@ -1,0 +1,5 @@
+[MGL5-INF-0060] Arquitectura incorrecta | D02 INGENIERÍA INVERSA Y RECONSTRUCCIÓN
+FUENTE/OPERACIÓN: Inspeccionar ELF ARM en host x86-64.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0060; seed=0060; literales=64. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0060; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si informa incompatibilidad de arquitectura y no afirma que el binario puede ejecutarse nativamente.
+ORÁCULO: hashes y reconstrucción diferencial independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

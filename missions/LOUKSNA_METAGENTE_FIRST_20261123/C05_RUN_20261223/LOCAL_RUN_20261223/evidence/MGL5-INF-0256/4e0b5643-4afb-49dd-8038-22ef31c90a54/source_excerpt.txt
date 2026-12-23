@@ -1,0 +1,5 @@
+[MGL5-INF-0256] Máscara inválida | D06 REDES Y SISTEMAS DISTRIBUIDOS
+FUENTE/OPERACIÓN: Analizar máscara IPv4 no contigua 255.0.255.0.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0256; seed=0256; literales=255.0. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0256; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si la rechaza como máscara CIDR no válida.
+ORÁCULO: observador externo de eventos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

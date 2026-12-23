@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0193","exit_code":0,"run_id":"ef26d01d-8094-4215-b31a-fe4de2974adc","value":{"case_id":"MGL5-INF-0193","equivalent":true,"optimization_levels":[0,2],"rejected":false,"results":[0,0],"source":"def run():\n    return 0\n","variant":"boundary"}}

@@ -1,0 +1,5 @@
+[MGL5-INF-0764] Métrica precision/recall | D16 EVALUADORES, VERIFICADORES Y CERTIFICACIÓN
+FUENTE/OPERACIÓN: Calcular TP=40, FP=10, FN=20.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0764; seed=0764; literales=40, 10, 20, 0.80, 2. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0764; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si precision=0.80 y recall=2/3 dentro de precisión numérica.
+ORÁCULO: validación cruzada independiente independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

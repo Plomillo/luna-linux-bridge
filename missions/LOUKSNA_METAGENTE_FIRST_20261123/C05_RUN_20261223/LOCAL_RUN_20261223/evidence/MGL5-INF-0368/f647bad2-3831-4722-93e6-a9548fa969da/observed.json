@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0368","exit_code":0,"run_id":"f647bad2-3831-4722-93e6-a9548fa969da","value":{"algorithm":"scrypt","case_id":"MGL5-INF-0368","digest_hex":"99661976a1a4c495618d8497796a887180f37951e58a5dcb88fbbfe04c427202","parameters":{"n":16384,"p":1,"r":8},"plaintext_stored":false,"salt_hex":"00112233445566778899aabbccddeeff","variant":"normal","verification":true}}

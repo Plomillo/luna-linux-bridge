@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0152","exit_code":0,"run_id":"5ec0b43d-80c7-4237-ac43-61e5fc7664be","value":{"case_id":"MGL5-INF-0152","diagnostics":[],"rejected":false,"source":"\"say \\\"hi\\\"\"","string_tokens":[{"end":12,"lexeme":"\"say \\\"hi\\\"\"","start":0,"type":"STRING","value":"say \"hi\""}],"variant":"normal"}}

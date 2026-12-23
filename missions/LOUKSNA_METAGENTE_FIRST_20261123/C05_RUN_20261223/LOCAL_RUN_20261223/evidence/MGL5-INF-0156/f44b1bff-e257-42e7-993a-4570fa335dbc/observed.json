@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0156","exit_code":0,"run_id":"f44b1bff-e257-42e7-993a-4570fa335dbc","value":{"ast":null,"case_id":"MGL5-INF-0156","rejected":false,"source":"(1+2","syntax_error":{"message":"expected )","position":4},"value":null,"variant":"normal"}}

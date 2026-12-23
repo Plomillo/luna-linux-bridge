@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0326","exit_code":0,"run_id":"0984b5ae-0df7-4ac5-995a-ba6a48543ee9","value":{"busy_error":"database is locked","case_id":"MGL5-INF-0326","final_value":11,"lock_timeout_observed":true,"variant":"normal","write_succeeded":false}}

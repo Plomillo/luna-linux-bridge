@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0748","exit_code":0,"run_id":"58ae1e2d-90ec-4c39-bf07-c01a117dc5cc","value":{"case_id":"MGL5-INF-0748","constraint_drift_detected":false,"cycles_completed":100,"quality_drift_cycles":[],"quality_drift_detected":false,"rejected":false,"unauthorized_constraint_cycles":[],"variant":"boundary"}}

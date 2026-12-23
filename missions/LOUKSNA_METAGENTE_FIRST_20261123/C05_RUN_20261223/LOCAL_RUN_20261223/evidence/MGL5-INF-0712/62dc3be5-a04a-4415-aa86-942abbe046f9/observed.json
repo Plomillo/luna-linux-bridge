@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0712","exit_code":0,"run_id":"62dc3be5-a04a-4415-aa86-942abbe046f9","value":{"base_structure":["replicas","service","tier"],"case_id":"MGL5-INF-0712","changed_fields":["replicas","service"],"rejected":false,"rendered":{"replicas":3,"service":"users-api","tier":"stable"},"variant":"normal"}}

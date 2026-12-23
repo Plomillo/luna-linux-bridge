@@ -1,0 +1,5 @@
+[MGL5-INF-0001] UTF-8 ASCII | D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN
+FUENTE/OPERACIÓN: Codificar "Luna-2026" en UTF-8 y decodificarlo.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0001; seed=0001; literales=8, 2026. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0001; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si el texto recuperado es idéntico y los bytes coinciden con el vector UTF-8 de referencia.
+ORÁCULO: decoder alternativo/bytes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

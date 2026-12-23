@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0364","exit_code":0,"run_id":"0f36511c-8f78-4cef-a616-8f67b69e3eb8","value":{"case_id":"MGL5-INF-0364","findings":[{"file":"config.txt","line":1,"redacted":true}],"secret_values_exposed":false,"variant":"normal"}}

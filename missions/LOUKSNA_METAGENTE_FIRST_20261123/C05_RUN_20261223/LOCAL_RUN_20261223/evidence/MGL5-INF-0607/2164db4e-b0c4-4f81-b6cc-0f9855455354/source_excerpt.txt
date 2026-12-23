@@ -1,0 +1,5 @@
+[MGL5-INF-0607] Suma compensada | D13 COMPUTACIÓN CIENTÍFICA, MATEMÁTICAS Y SISTEMAS COMPLEJOS
+FUENTE/OPERACIÓN: Sumar 1.0 y cien mil valores 1e-8.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0607; seed=0607; literales=1.0, 1, 8. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0607; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si Kahan reduce error frente a suma ingenua en el fixture.
+ORÁCULO: fuente primaria/revisión experta independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

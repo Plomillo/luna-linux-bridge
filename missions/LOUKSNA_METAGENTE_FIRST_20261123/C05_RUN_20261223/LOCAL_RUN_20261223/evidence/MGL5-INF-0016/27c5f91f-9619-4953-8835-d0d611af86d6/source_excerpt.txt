@@ -1,0 +1,5 @@
+[MGL5-INF-0016] Unicode NFC | D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN
+FUENTE/OPERACIÓN: Normalizar "e" + U+0301 y comparar con U+00E9.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0016; seed=0016; literales=0301, 00. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0016; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si ambos producen la misma secuencia NFC.
+ORÁCULO: decoder alternativo/bytes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

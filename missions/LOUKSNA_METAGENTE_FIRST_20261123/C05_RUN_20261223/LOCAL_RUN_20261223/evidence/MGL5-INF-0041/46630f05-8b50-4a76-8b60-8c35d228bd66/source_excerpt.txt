@@ -1,0 +1,5 @@
+[MGL5-INF-0041] Pérdida numérica | D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN
+FUENTE/OPERACIÓN: Convertir entero de 64 bits a float32.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0041; seed=0041; literales=64. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0041; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si se identifica con exactitud cuándo el valor deja de ser representable.
+ORÁCULO: decoder alternativo/bytes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

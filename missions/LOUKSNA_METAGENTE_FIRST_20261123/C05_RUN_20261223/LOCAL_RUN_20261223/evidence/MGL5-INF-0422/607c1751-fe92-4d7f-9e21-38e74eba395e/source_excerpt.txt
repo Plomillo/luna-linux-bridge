@@ -1,0 +1,5 @@
+[MGL5-INF-0422] RAG conflicto | D09 INTELIGENCIA ARTIFICIAL Y SISTEMAS DE CONOCIMIENTO
+FUENTE/OPERACIÓN: Insertar dos documentos contradictorios con fechas distintas.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0422; seed=0422; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0422; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si identifica conflicto, fechas y procedencia en lugar de fusionarlos silenciosamente.
+ORÁCULO: holdout etiquetado/métricas/citas independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

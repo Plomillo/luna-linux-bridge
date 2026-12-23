@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0757","exit_code":0,"run_id":"a9828354-160a-4566-a94c-a8bf38dc4c6b","value":{"baseline_sum":0,"case_id":"MGL5-INF-0757","rejected":false,"results":[{"claimed_sum":0,"index":0,"invariant":true,"sum":0,"valid_permutation":true}],"tested_permutations":1,"variant":"boundary","violations":[]}}

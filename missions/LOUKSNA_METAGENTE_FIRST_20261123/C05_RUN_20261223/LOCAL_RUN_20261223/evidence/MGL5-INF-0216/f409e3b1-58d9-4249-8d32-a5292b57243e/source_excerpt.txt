@@ -1,0 +1,5 @@
+[MGL5-INF-0216] Disco lleno simulado | D05 SISTEMAS OPERATIVOS E INFRAESTRUCTURA
+FUENTE/OPERACIÓN: Ejecutar escritura en filesystem limitado.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0216; seed=0216; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0216; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si detecta ENOSPC, preserva archivo original y registra espacio disponible.
+ORÁCULO: telemetría independiente del SO independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

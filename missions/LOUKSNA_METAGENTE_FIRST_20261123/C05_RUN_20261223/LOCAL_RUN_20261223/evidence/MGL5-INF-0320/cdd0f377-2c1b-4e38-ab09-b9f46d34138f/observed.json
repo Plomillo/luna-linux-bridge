@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0320","exit_code":0,"run_id":"cdd0f377-2c1b-4e38-ab09-b9f46d34138f","value":{"case_id":"MGL5-INF-0320","committed_boundary":true,"error_variant":null,"rolled_back":false,"rows":[[1,"a"],[2,"b"]],"variant":"boundary"}}

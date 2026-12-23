@@ -1,0 +1,5 @@
+[MGL5-INF-0561] SLI disponibilidad | D12 OBSERVABILIDAD, RESILIENCIA Y DETECCIÓN DE PARÁLISIS
+FUENTE/OPERACIÓN: Simular 99 éxitos y 1 fallo en 100 requests.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0561; seed=0561; literales=99, 1, 100. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0561; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si disponibilidad calculada es 99 % según definición declarada.
+ORÁCULO: cálculo alternativo con tolerancia fijada independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

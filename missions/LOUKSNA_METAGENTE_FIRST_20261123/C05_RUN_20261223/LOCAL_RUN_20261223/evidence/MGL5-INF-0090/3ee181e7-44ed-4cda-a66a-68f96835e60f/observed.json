@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0090","exit_code":0,"run_id":"3ee181e7-44ed-4cda-a66a-68f96835e60f","value":{"differences":[{"after":49,"before":48,"offset":2}],"left_sha256":"f4e3f0b04771c047e227c9ecaba65d3fe2fd0e1eee0a7552b956d1a7c535a7cf","right_sha256":"1cd6e3ed21adbd75c5cf19496dfc4d1b98d32e13ec8a8032dc93bc5189cd2ffe"}}

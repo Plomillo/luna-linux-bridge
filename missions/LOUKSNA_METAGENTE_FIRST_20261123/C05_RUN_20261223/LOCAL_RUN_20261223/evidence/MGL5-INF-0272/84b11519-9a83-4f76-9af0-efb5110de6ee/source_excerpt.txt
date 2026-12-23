@@ -1,0 +1,5 @@
+[MGL5-INF-0272] HTTP GET | D06 REDES Y SISTEMAS DISTRIBUIDOS
+FUENTE/OPERACIÓN: Consultar endpoint de prueba que devuelve JSON fijo.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0272; seed=0272; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0272; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si método, estado, encabezados y cuerpo coinciden con contrato.
+ORÁCULO: observador externo de eventos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

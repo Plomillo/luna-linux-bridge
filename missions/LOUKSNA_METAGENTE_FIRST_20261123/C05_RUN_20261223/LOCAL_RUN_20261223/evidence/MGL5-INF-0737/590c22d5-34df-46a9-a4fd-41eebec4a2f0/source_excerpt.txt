@@ -1,0 +1,5 @@
+[MGL5-INF-0737] Límites de búsqueda | D15 GENERADORES Y METAMODELOS
+FUENTE/OPERACIÓN: Configurar presupuesto de 50 evaluaciones.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0737; seed=0737; literales=50. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0737; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si generador no supera presupuesto.
+ORÁCULO: contrato antes/después y regresión independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

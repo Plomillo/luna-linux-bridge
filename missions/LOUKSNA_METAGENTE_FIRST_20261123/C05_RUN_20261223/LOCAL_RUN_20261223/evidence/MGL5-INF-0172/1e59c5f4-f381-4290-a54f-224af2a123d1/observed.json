@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0172","exit_code":0,"run_id":"1e59c5f4-f381-4290-a54f-224af2a123d1","value":{"case_id":"MGL5-INF-0172","diagnostic":"SIGNED_INTEGER_OVERFLOW","left":127,"mode":"checked","overflow":true,"rejected":true,"right":1,"variant":"negative"}}

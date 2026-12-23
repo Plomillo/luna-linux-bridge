@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0354","exit_code":0,"run_id":"8b0d7575-099b-4d11-a5dd-31cdaa1dd1f5","value":{"authenticated":false,"case_id":"MGL5-INF-0354","denied":true,"error":"AUTHENTICATION_FAILED","secret_exposed":false,"variant":"normal"}}

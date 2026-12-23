@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0377","exit_code":0,"run_id":"8054c69d-c734-4a20-9e24-8b1fdaa82f8a","value":{"aligned":false,"build_claim_allowed":false,"case_id":"MGL5-INF-0377","lockfile_only":[],"mismatches":[{"lockfile_version":"1.9.0","manifest_version":"2.0.0","package":"lib-beta"}],"reproducible":false,"variant":"normal"}}

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0774","exit_code":0,"run_id":"79a9d12d-342d-42b3-96c7-2e377e977c0a","value":{"case_id":"MGL5-INF-0774","contamination_detected":true,"execution_invalidated":true,"prompt_sha256":"34d8ab5f762e50dc334806068186e5aa2b911fbf918c66ca8455ad189ef350eb","rejected":false,"solution_leaked":true,"variant":"normal"}}

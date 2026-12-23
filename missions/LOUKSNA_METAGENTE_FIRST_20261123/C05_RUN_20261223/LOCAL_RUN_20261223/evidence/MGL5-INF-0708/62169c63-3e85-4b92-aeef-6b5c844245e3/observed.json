@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0708","exit_code":0,"run_id":"62169c63-3e85-4b92-aeef-6b5c844245e3","value":{"case_id":"MGL5-INF-0708","classifications":[{"label":"low","score":0},{"label":"low","score":49},{"label":"medium","score":50},{"label":"medium","score":79},{"label":"high","score":80},{"label":"high","score":100}],"rejected":false,"rule_count":3,"variant":"normal"}}

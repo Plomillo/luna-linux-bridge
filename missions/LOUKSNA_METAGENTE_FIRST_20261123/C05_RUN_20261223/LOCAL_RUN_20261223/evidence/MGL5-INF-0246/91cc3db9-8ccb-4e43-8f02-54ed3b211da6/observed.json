@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0246","exit_code":0,"run_id":"91cc3db9-8ccb-4e43-8f02-54ed3b211da6","value":{"case_id":"MGL5-INF-0246","errno":13,"error":"PermissionError","messages_present":null,"permission_denied":true,"source_missing":false,"source_path":"/proc/kmsg","variant":"normal"}}

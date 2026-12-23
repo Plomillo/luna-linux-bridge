@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0370","exit_code":0,"run_id":"664b27b6-891f-42dc-95ab-bbb3b2a84494","value":{"case_id":"MGL5-INF-0370","chain_verified":false,"hostname":"wrong.invalid","hostname_verified":false,"openssl_used":true,"variant":"negative","verification_output":"certificate verification failed"}}

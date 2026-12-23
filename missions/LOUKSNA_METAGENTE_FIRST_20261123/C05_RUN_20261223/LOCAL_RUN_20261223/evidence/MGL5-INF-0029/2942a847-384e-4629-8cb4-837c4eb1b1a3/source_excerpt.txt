@@ -1,0 +1,5 @@
+[MGL5-INF-0029] JSON canónico | D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN
+FUENTE/OPERACIÓN: Serializar un objeto con claves desordenadas mediante una política canónica definida.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0029; seed=0029; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0029; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si dos permutaciones de entrada producen los mismos bytes canónicos.
+ORÁCULO: decoder alternativo/bytes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

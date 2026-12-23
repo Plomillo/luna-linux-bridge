@@ -1,0 +1,5 @@
+[MGL5-INF-0667] Detección OOD | D14 INGENIERÍA ADAPTATIVA Y METAAPRENDIZAJE
+FUENTE/OPERACIÓN: Presentar tareas de distribución distinta al meta-train.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0667; seed=0667; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0667; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si detecta o cuantifica desajuste y evita confianza injustificada.
+ORÁCULO: reproducción ciega independiente independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

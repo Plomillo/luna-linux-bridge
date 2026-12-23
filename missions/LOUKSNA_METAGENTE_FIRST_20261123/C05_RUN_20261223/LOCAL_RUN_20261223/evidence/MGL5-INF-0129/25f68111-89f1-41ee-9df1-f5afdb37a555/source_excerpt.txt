@@ -1,0 +1,5 @@
+[MGL5-INF-0129] Excepciones | D03 PROGRAMACIÓN E INGENIERÍA DE SOFTWARE
+FUENTE/OPERACIÓN: Ejecutar bloque con excepción y finalización garantizada.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0129; seed=0129; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0129; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si el bloque final se ejecuta una vez y el error original no se oculta.
+ORÁCULO: implementación de referencia e invariantes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

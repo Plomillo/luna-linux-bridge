@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0720","exit_code":0,"run_id":"a5500352-8471-4681-be5f-671f92ab46ad","value":{"assignment":null,"case_id":"MGL5-INF-0720","checked_assignments":2,"contradiction_evidence":[{"assignment_space_size":2,"satisfying_assignment_found":false}],"rejected":false,"status":"UNSAT","valid":true,"variant":"normal"}}

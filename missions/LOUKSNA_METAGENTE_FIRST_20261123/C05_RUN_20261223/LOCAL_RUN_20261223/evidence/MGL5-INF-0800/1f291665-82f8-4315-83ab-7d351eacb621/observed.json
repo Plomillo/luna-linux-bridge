@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0800","exit_code":0,"run_id":"1f291665-82f8-4315-83ab-7d351eacb621","value":{"anti_manipulation_controls":true,"blind_corpus_passed":true,"case_id":"MGL5-INF-0800","chain_certifiable":false,"component_checks":{"evaluator":false,"generator":true,"selector":true,"verifier":true},"independent_review":true,"rejected":false,"variant":"negative"}}

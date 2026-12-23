@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0220","exit_code":0,"run_id":"9c99d35a-4fd1-45ec-b098-fde2a54e67d4","value":{"case_id":"MGL5-INF-0220","comparison_source":"host-runner-namespace-injected-before-docker-execution","container_mount_namespace_verified":false,"host_namespace":null,"namespace_diff_verified":false,"self_namespace":"mnt:[4026531841]","unshare_required":false,"variant":"normal"}}

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0077","exit_code":0,"run_id":"88b0a31b-4984-4960-af32-8d7a296ccc3e","value":{"expected_parts":["parts.7z.001","parts.7z.002","parts.7z.003","parts.7z.004","parts.7z.005","parts.7z.006","parts.7z.007","parts.7z.008","parts.7z.009"],"missing_volume":null,"reason":"missing_part_index_out_of_range","reconstruction_complete":false,"rejected":true}}

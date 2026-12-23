@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0181","exit_code":0,"run_id":"63ae02fd-5d28-4120-aa59-95ae97b10be3","value":{"case_id":"MGL5-INF-0181","error":"INVALID_OPCODE","memory_effects":0,"program":[["LOAD_CONST",2],["INVALID_OPCODE",null]],"rejected":false,"rejected_before_dispatch":true,"stack":[2],"variant":"normal"}}

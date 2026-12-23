@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0339","exit_code":0,"run_id":"79a14277-baec-40ce-81c4-17f23bc70ac3","value":{"both_committed":true,"case_id":"MGL5-INF-0339","divergence_detected":true,"empty_value_boundary":false,"node_values":["alpha","beta"],"same_record_key":true,"variant":"normal"}}

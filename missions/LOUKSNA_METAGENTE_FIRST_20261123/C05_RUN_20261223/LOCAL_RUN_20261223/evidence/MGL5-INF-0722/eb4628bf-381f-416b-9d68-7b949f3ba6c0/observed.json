@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0722","exit_code":0,"run_id":"eb4628bf-381f-416b-9d68-7b949f3ba6c0","value":{"case_id":"MGL5-INF-0722","feedback_applied":false,"feedback_supported":false,"rejected":false,"result":{"active":{"type":"boolean"},"age":{"type":"integer"}},"unchanged":true,"valid_before":true,"variant":"normal"}}

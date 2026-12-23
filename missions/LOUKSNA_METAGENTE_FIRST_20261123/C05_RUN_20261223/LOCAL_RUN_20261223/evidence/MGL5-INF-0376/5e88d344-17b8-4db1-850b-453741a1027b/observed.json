@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0376","exit_code":0,"run_id":"5e88d344-17b8-4db1-850b-453741a1027b","value":{"case_id":"MGL5-INF-0376","reproducible":false,"requirements":["lib-alpha>=1.0","lib-beta==2.1.0"],"risk_reported":true,"unpinned":["lib-alpha>=1.0"],"variant":"normal"}}

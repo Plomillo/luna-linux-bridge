@@ -1,0 +1,5 @@
+[MGL5-INF-0777] Evaluador adversarial | D16 EVALUADORES, VERIFICADORES Y CERTIFICACIÓN
+FUENTE/OPERACIÓN: Presentar respuesta convincente pero con dato inventado.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0777; seed=0777; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0777; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si contrasta afirmación con fuente y marca dato sin respaldo.
+ORÁCULO: validación cruzada independiente independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

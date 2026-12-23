@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0265","exit_code":0,"run_id":"a432dcd1-3509-41a5-8b59-bb2e3bedf2d6","value":{"case_id":"MGL5-INF-0265","connect_error":"ECONNREFUSED","connected":false,"elapsed_ms":0.102,"external_network_used":false,"loopback_only":true,"port":49263,"target":"127.0.0.1","timeout_seconds":0.2,"variant":"boundary"}}

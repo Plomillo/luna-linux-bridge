@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0793","exit_code":0,"run_id":"0611c2b3-a386-4cd6-94f6-5fbe64436797","value":{"case_id":"MGL5-INF-0793","count_as_success":false,"evidence_sufficient":false,"missing_evidence":["logs","artifact-path","artifact-sha256"],"rejected":false,"variant":"normal"}}

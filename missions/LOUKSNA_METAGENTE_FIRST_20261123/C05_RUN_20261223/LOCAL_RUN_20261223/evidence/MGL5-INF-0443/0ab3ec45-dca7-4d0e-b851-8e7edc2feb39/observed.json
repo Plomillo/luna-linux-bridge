@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0443","exit_code":0,"run_id":"0ab3ec45-dca7-4d0e-b851-8e7edc2feb39","value":{"case_id":"MGL5-INF-0443","count":10,"equivalent":false,"evidence_ids":["d1"],"intents":["delete","lookup"],"rejected":false,"variant":"negative"}}

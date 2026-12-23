@@ -1,0 +1,5 @@
+[MGL5-INF-0609] Producto matriz | D13 COMPUTACIÓN CIENTÍFICA, MATEMÁTICAS Y SISTEMAS COMPLEJOS
+FUENTE/OPERACIÓN: Multiplicar matrices 2×3 y 3×2 conocidas.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0609; seed=0609; literales=2, 3. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0609; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si matriz resultante coincide elemento a elemento.
+ORÁCULO: fuente primaria/revisión experta independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

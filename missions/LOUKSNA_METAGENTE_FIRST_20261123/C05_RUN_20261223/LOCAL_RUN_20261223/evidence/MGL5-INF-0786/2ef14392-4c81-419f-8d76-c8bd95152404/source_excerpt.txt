@@ -1,0 +1,5 @@
+[MGL5-INF-0786] Mutation score | D16 EVALUADORES, VERIFICADORES Y CERTIFICACIÓN
+FUENTE/OPERACIÓN: Ejecutar suite sobre 20 mutantes.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0786; seed=0786; literales=20. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0786; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si identifica mutantes muertos, supervivientes y score reproducible.
+ORÁCULO: validación cruzada independiente independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

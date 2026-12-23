@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0196","exit_code":0,"run_id":"cc6f6e93-c68f-4048-9a7d-907682180d69","value":{"available":true,"case_id":"MGL5-INF-0196","missing_reported":false,"rejected":false,"requested_toolchain":"as","resolved_path":"/usr/bin/as","variant":"negative"}}

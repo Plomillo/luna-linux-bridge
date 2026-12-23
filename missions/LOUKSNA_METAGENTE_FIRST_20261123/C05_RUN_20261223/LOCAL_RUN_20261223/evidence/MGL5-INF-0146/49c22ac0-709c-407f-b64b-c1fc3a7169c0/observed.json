@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0146","exit_code":0,"run_id":"49c22ac0-709c-407f-b64b-c1fc3a7169c0","value":{"inserted":true,"integrity":"ok","recovered":true,"rejected":false,"row":{"email":"integration@example.test","id":1,"name":"Luna Integration"}}}

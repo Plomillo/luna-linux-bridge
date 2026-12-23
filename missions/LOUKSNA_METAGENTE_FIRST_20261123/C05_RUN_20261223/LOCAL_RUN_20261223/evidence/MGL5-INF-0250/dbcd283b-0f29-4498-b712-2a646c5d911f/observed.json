@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0250","exit_code":0,"run_id":"dbcd283b-0f29-4498-b712-2a646c5d911f","value":{"case_id":"MGL5-INF-0250","components":["service"],"destructive_actions":0,"issue_count":1,"issues":[{"component":"service","severity":1,"state":"inactive"}],"variant":"boundary"}}

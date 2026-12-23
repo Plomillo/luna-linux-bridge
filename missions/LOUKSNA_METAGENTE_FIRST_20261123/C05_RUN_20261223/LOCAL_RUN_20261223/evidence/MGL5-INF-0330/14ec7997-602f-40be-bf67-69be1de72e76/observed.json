@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0330","exit_code":0,"run_id":"14ec7997-602f-40be-bf67-69be1de72e76","value":{"case_id":"MGL5-INF-0330","columns":["id","name"],"legacy_preserved":true,"migration_reversed":false,"rejected":true,"row_count":1,"rows":[[1,"legacy"]],"variant":"negative"}}

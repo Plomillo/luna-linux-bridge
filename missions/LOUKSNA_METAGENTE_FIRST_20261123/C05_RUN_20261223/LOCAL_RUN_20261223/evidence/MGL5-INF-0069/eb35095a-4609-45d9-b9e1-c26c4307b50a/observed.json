@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0069","exit_code":0,"run_id":"eb35095a-4609-45d9-b9e1-c26c4307b50a","value":{"central_names":["XXXXXXXX"],"discrepancies":[{"central_name":"XXXXXXXX","field":"filename","index":0,"local_name":"safe.txt"}],"entry_count":1,"extraction_performed":false,"local_names":["safe.txt"],"mismatch_detected":true,"outside_destination_write":false,"rejected":false}}

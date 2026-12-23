@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0164","exit_code":0,"run_id":"2664abdd-0200-460a-8e30-2fb6a103f58e","value":{"ast":["name","x"],"case_id":"MGL5-INF-0164","ir":[{"op":"return","value":"x"}],"rejected":false,"value_preserving":true,"variant":"boundary"}}

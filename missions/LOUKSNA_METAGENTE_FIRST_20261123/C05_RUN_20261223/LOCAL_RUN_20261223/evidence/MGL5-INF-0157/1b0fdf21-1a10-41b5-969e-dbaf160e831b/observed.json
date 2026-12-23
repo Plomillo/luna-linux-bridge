@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0157","exit_code":0,"run_id":"1b0fdf21-1a10-41b5-969e-dbaf160e831b","value":{"body":[{"node":"Return","value":"left + right"}],"case_id":"MGL5-INF-0157","name":"add","node":"Function","parameters":["left","right"],"parent_child_edges":[["Function","Parameter"],["Function","Parameter"],["Function","Return"]],"rejected":false,"variant":"normal"}}

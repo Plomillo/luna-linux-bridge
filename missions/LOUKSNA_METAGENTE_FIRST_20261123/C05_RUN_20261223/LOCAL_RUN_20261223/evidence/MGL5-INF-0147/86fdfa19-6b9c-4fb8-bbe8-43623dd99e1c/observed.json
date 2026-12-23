@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0147","exit_code":0,"run_id":"86fdfa19-6b9c-4fb8-bbe8-43623dd99e1c","value":{"contract_satisfied":true,"given":true,"rejected":false,"then":{"created":true,"email":"ada@example.test","name":"Ada Test"},"when":true}}

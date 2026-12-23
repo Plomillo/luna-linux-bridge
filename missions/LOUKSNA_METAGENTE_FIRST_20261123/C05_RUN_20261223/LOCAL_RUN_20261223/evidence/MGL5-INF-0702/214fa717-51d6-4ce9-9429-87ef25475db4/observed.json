@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0702","exit_code":0,"run_id":"214fa717-51d6-4ce9-9429-87ef25475db4","value":{"candidate_count":1,"candidates":[{"candidate_id":"C01","components":1,"problem":"tabular-classification","shape":"chain","structure_signature":"chain:1"}],"case_id":"MGL5-INF-0702","rejected":false,"structural_diversity":1.0,"unique_structures":1,"variant":"boundary"}}

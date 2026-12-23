@@ -1,0 +1,5 @@
+[MGL5-INF-0251] IPv4 parsing | D06 REDES Y SISTEMAS DISTRIBUIDOS
+FUENTE/OPERACIÓN: Analizar 192.0.2.17 y 192.0.2.256.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0251; seed=0251; literales=192.0, 2.17, 2.256. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0251; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si acepta la primera dirección y rechaza la segunda por octeto fuera de rango.
+ORÁCULO: observador externo de eventos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

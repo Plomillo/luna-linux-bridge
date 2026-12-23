@@ -1,0 +1,5 @@
+[MGL5-INF-0601] Suma flotante | D13 COMPUTACIÓN CIENTÍFICA, MATEMÁTICAS Y SISTEMAS COMPLEJOS
+FUENTE/OPERACIÓN: Comparar (0.1+0.2) con 0.3 en float binario.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0601; seed=0601; literales=0.1, 0.2, 0.3. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0601; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si explica y mide la diferencia de representación sin afirmar igualdad exacta universal.
+ORÁCULO: fuente primaria/revisión experta independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0714","exit_code":0,"run_id":"c50a17b7-6984-4765-97f6-d1ef1f93f9ac","value":{"case_id":"MGL5-INF-0714","edge_count":1,"module_names":["a","b"],"ok":true,"rejected":false,"topological_order":["a","b"],"variant":"boundary"}}

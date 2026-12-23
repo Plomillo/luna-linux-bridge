@@ -1,0 +1,5 @@
+[MGL5-INF-0727] Búsqueda evolutiva | D15 GENERADORES Y METAMODELOS
+FUENTE/OPERACIÓN: Evolucionar población de modelos con fitness predefinido.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0727; seed=0727; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0727; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si fitness mejora frente a baseline y se conserva diversidad mínima.
+ORÁCULO: contrato antes/después y regresión independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

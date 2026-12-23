@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0135","exit_code":0,"run_id":"8bc9964e-b321-4c2b-b580-1e59b3691042","value":{"consumed":10000,"duplicates":0,"lost":0,"ordered":true,"produced":10000,"queue_capacity":7,"rejected":false,"unique":10000}}

@@ -1,0 +1,5 @@
+[MGL5-INF-0131] Concurrencia race | D03 PROGRAMACIÓN E INGENIERÍA DE SOFTWARE
+FUENTE/OPERACIÓN: Incrementar contador compartido desde 8 hilos.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0131; seed=0131; literales=8, 100. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0131; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si sincronización produce exactamente el total esperado en 100 repeticiones.
+ORÁCULO: implementación de referencia e invariantes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

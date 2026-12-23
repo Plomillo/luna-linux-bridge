@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0373","exit_code":0,"run_id":"5e258b90-b1ca-4dd6-b987-949d35378902","value":{"case_id":"MGL5-INF-0373","hash_before":"0501e04a205313c16ecab8070819dfd3a6e15664857c5bbe8c6c9f08324d5998","reason":"mutation_offset_out_of_range","rejected":true,"variant":"negative"}}

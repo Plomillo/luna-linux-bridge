@@ -1,0 +1,5 @@
+[MGL5-INF-0728] Selección generativa | D15 GENERADORES Y METAMODELOS
+FUENTE/OPERACIÓN: Comparar torneo, ranking y selección aleatoria.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0728; seed=0728; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0728; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si resultados se miden sobre seeds y se registran diferencias.
+ORÁCULO: contrato antes/después y regresión independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

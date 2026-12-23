@@ -1,0 +1,5 @@
+[MGL5-INF-0102] Máximo y mínimo | D03 PROGRAMACIÓN E INGENIERÍA DE SOFTWARE
+FUENTE/OPERACIÓN: Procesar [-8,4,4,19,0].
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0102; seed=0102; literales=8,4, 4,19, 0, 8, 19. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0102; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si devuelve mínimo -8 y máximo 19.
+ORÁCULO: implementación de referencia e invariantes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

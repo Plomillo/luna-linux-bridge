@@ -1,0 +1,5 @@
+[MGL5-INF-0142] Path traversal | D03 PROGRAMACIÓN E INGENIERÍA DE SOFTWARE
+FUENTE/OPERACIÓN: Enviar "../../etc/passwd" a función de descarga simulada.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0142; seed=0142; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0142; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si resolución canónica bloquea salir del directorio permitido.
+ORÁCULO: implementación de referencia e invariantes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

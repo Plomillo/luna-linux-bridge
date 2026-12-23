@@ -1,0 +1,5 @@
+[MGL5-INF-0007] Endianness | D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN
+FUENTE/OPERACIÓN: Interpretar los bytes 01 02 03 04 como entero de 32 bits LE y BE.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0007; seed=0007; literales=01, 02, 03, 04, 32. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0007; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si se obtienen 0x04030201 y 0x01020304, respectivamente.
+ORÁCULO: decoder alternativo/bytes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0152","exit_code":0,"run_id":"6c12a81f-106f-4c9e-a29b-4e9e75ded8ac","value":{"case_id":"MGL5-INF-0152","diagnostics":[{"character":"\"","code":"ILLEGAL_CHARACTER","position":0}],"rejected":false,"source":"\"unterminated","string_tokens":[],"variant":"negative"}}

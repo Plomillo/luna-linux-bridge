@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0752","exit_code":0,"run_id":"9b0d042a-3997-4ffd-8c20-431494eb6cda","value":{"case_id":"MGL5-INF-0752","counterexample_preserved":true,"counterexample_sha256":"0e092a28ab69d8f1b024f4b2b92a9f0eb84fae6eabb904962ace074d03430bc6","false_positive_detected":false,"legacy_acceptance":true,"new_acceptance":true,"rejected":false,"variant":"boundary"}}

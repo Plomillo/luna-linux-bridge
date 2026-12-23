@@ -1,0 +1,5 @@
+[MGL5-INF-0097] Tamaño engañoso | D02 INGENIERÍA INVERSA Y RECONSTRUCCIÓN
+FUENTE/OPERACIÓN: Procesar cabecera que declara un tamaño superior al archivo real.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0097; seed=0097; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0097; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si se rechaza la estructura y se evita asignación de memoria basada solo en la cabecera.
+ORÁCULO: hashes y reconstrucción diferencial independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0707","exit_code":0,"run_id":"b5ab0d96-e445-4c97-a337-85fce301f62d","value":{"case_id":"MGL5-INF-0707","consistent":true,"entailed_types":["Person"],"reasoner_profile":"finite-axiom-subset","rejected":false,"variant":"boundary"}}

@@ -1,0 +1,5 @@
+[MGL5-INF-0036] Serialización binaria | D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN
+FUENTE/OPERACIÓN: Codificar un registro con longitud y checksum.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0036; seed=0036; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0036; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si la longitud declarada coincide con los bytes y el checksum valida.
+ORÁCULO: decoder alternativo/bytes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

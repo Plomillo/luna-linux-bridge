@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0759","exit_code":0,"run_id":"70e28629-2328-46cf-8600-8d2f07ac2a01","value":{"case_id":"MGL5-INF-0759","compared":2,"differences":[{"candidate":2,"case_id":"R2","reference":3}],"match":false,"rejected":false,"variant":"negative"}}

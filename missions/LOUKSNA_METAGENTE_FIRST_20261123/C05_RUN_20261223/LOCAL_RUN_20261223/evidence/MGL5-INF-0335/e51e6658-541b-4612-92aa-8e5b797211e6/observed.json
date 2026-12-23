@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0335","exit_code":0,"run_id":"e51e6658-541b-4612-92aa-8e5b797211e6","value":{"case_id":"MGL5-INF-0335","copy_only":true,"corruption_applied":true,"corruption_offset":100,"integrity_failed":true,"messages":["database disk image is malformed"],"source_hash_stable":true,"source_unchanged":true,"variant":"boundary"}}

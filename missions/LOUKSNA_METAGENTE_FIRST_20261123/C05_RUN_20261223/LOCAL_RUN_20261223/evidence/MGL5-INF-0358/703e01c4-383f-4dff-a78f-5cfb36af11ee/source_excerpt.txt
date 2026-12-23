@@ -1,0 +1,5 @@
+[MGL5-INF-0358] Token firma | D08 CIBERSEGURIDAD Y CADENA DE SUMINISTRO
+FUENTE/OPERACIÓN: Alterar payload de token firmado.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0358; seed=0358; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0358; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si validación criptográfica falla y token no se acepta.
+ORÁCULO: control positivo/negativo y permisos efectivos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

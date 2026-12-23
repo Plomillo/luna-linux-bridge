@@ -1,0 +1,5 @@
+[MGL5-INF-0262] DNS TTL | D06 REDES Y SISTEMAS DISTRIBUIDOS
+FUENTE/OPERACIÓN: Consultar registro con TTL bajo en servidor de prueba.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0262; seed=0262; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0262; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si registra TTL recibido y no inventa precisión temporal superior a la observada.
+ORÁCULO: observador externo de eventos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

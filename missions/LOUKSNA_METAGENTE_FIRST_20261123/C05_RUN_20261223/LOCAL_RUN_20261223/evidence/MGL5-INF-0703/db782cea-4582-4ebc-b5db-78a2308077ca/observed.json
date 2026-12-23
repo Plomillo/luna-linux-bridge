@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0703","exit_code":0,"run_id":"db782cea-4582-4ebc-b5db-78a2308077ca","value":{"case_id":"MGL5-INF-0703","declared_over_limit":[],"maximum_selected_memory_mib":64,"memory_limit_mib":64,"rejected":false,"selected":[{"candidate_id":"X","estimated_memory_mib":64,"over_limit_declared":false}],"variant":"boundary"}}

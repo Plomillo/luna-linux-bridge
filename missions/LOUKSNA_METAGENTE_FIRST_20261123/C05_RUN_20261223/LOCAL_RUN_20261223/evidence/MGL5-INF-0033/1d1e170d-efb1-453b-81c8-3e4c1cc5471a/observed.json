@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0033","exit_code":0,"run_id":"1d1e170d-efb1-453b-81c8-3e4c1cc5471a","value":{"parsed":{"count":3,"enabled":true,"items":["uno","dos"],"name":"Luna"},"rejected":false,"types":{"count":"int","enabled":"bool","items":"list","name":"str"}}}

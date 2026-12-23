@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0124","exit_code":0,"run_id":"c317712b-6a91-4a7e-bc85-03fbff57b0f6","value":{"accepted":["luna@example.test","diego.n@example.test"],"invalid":["invalid-address","@example.test","luna@","luna@localhost"],"rejected":false,"scope":"syntactic-smoke-test-only-not-rfc-complete-validation"}}

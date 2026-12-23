@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0188","exit_code":0,"run_id":"9e214ad1-78ae-4902-bf25-d84071c3abbf","value":{"case_id":"MGL5-INF-0188","code_sha256":"788e424ed107bdde05e80c2c9ca803bf6dcaa5562456f8d0a695128fa62a239d","compiled_bytes":5,"jit_available":true,"last_value":1000,"rejected":false,"variant":"normal","warmup_iterations":1000}}

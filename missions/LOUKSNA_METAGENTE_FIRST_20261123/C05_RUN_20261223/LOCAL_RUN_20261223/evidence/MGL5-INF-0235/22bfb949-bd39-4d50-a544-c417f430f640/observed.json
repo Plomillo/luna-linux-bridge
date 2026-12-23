@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0235","exit_code":0,"run_id":"22bfb949-bd39-4d50-a544-c417f430f640","value":{"case_id":"MGL5-INF-0235","exit_code":null,"found":[],"missing":["libc.so.6"],"rejected":false,"resolved":{},"tool_available":false,"variant":"boundary"}}

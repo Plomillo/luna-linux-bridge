@@ -1,0 +1,5 @@
+[MGL5-INF-0162] Genéricos | D04 COMPILADORES, LENGUAJES Y RUNTIMES
+FUENTE/OPERACIÓN: Compilar función genérica sobre entero y string.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0162; seed=0162; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0162; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si ambas instancias respetan contrato y no generan conflicto de tipos.
+ORÁCULO: segundo compilador/runtime independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

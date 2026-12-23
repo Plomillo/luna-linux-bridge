@@ -1,0 +1,1 @@
+{'name': 'str', 'enabled': 'bool', 'count': 'int', 'items': 'list'}

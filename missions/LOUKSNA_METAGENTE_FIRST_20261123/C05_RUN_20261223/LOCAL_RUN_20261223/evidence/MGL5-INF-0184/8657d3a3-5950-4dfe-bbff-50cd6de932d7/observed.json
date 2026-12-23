@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0184","exit_code":0,"run_id":"8657d3a3-5950-4dfe-bbff-50cd6de932d7","value":{"case_id":"MGL5-INF-0184","growth_bucket":"above_1MiB","iterations":100000,"memory_stable":false,"peak_observed":true,"rejected":false,"retained_objects":100000,"threshold_bytes":1048576,"variant":"negative"}}

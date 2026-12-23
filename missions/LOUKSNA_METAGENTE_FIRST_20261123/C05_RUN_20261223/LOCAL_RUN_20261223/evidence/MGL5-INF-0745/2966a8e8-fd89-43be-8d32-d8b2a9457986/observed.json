@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0745","exit_code":0,"run_id":"2966a8e8-fd89-43be-8d32-d8b2a9457986","value":{"case_id":"MGL5-INF-0745","comparable":true,"evaluation_budget":1,"metrics":{"coverage":0.09999999999999998},"preregistered_metrics":["coverage"],"rejected":false,"variant":"boundary"}}

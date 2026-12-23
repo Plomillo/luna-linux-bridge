@@ -1,0 +1,5 @@
+[MGL5-INF-0116] Dijkstra | D03 PROGRAMACIÓN E INGENIERÍA DE SOFTWARE
+FUENTE/OPERACIÓN: Calcular ruta mínima en grafo con pesos no negativos.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0116; seed=0116; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0116; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si distancias coinciden con solución de referencia.
+ORÁCULO: implementación de referencia e invariantes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

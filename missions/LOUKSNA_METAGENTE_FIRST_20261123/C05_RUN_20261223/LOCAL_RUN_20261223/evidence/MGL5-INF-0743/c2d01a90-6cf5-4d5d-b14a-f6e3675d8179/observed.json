@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0743","exit_code":0,"run_id":"c2d01a90-6cf5-4d5d-b14a-f6e3675d8179","value":{"arbitrary_code_executed":false,"case_id":"MGL5-INF-0743","generated_generator":{"output_type":"candidate","steps":["filter","schema_check"]},"rejected":false,"sample_output":{"age":4},"sandboxed_interpreter":true,"security_schema_passed":true,"variant":"normal"}}

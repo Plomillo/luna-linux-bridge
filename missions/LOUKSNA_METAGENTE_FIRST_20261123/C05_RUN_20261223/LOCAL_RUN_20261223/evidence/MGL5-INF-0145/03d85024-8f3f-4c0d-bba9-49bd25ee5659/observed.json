@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0145","exit_code":0,"run_id":"03d85024-8f3f-4c0d-bba9-49bd25ee5659","value":{"both_killed":false,"known_cases":20,"mutations":{"substitution":{"first_failure":0,"killed":true}},"rejected":false,"suite_ok":true,"variant":"one_mutant"}}

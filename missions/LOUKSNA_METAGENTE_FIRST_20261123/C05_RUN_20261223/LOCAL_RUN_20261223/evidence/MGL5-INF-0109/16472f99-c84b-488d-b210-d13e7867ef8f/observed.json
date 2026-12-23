@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0109","exit_code":0,"run_id":"16472f99-c84b-488d-b210-d13e7867ef8f","value":{"events":[{"operation":"push","value":1},{"operation":"push","value":2},{"operation":"peek","value":2},{"operation":"pop","value":2},{"operation":"pop","value":1},{"operation":"underflow","source":"pop"}],"rejected":false,"stack":[],"underflow_count":1}}

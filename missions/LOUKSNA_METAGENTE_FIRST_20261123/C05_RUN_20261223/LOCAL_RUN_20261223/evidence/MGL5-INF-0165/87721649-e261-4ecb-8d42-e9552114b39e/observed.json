@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0165","exit_code":0,"run_id":"87721649-e261-4ecb-8d42-e9552114b39e","value":{"case_id":"MGL5-INF-0165","phi_present":true,"phi_required_at_merge":true,"rejected":false,"ssa":[{"definition":"1","name":"x_1"},{"definition":"x_1+1","name":"x_2"},{"definition":"phi(x_1,x_2)","name":"x_3"}],"unique_definitions":true,"variant":"normal"}}

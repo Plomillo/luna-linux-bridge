@@ -1,0 +1,5 @@
+[MGL5-INF-0018] Unicode NFKC | D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN
+FUENTE/OPERACIÓN: Evaluar caracteres de compatibilidad, incluido el símbolo de ligadura ﬁ.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0018; seed=0018; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0018; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si se obtiene la equivalencia de compatibilidad esperada sin afirmar que NFKC conserva la forma original.
+ORÁCULO: decoder alternativo/bytes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

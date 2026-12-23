@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0378","exit_code":0,"run_id":"7aa6d176-00f2-4a56-a7bb-7d463e1e40ab","value":{"candidate":"requests","case_id":"MGL5-INF-0378","closest_package":"numpy","install_attempted":false,"similarity":0.15384615384615385,"threshold":0.8,"typosquatting_suspected":false,"variant":"negative"}}

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0175","exit_code":0,"run_id":"8deacb52-b6a7-4cff-81b0-6cb3cfb3f404","value":{"case_id":"MGL5-INF-0175","diagnostic":"undefined reference to `missing_provider'","link_succeeded":false,"rejected":false,"resolved":false,"symbol":"missing_provider","symbol_resolved":false,"variant":"negative"}}

@@ -1,0 +1,5 @@
+[MGL5-INF-0759] Oráculo independiente | D16 EVALUADORES, VERIFICADORES Y CERTIFICACIÓN
+FUENTE/OPERACIÓN: Comparar salida con implementación de referencia distinta.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0759; seed=0759; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0759; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si el resultado coincide o se explica diferencia de semántica.
+ORÁCULO: validación cruzada independiente independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

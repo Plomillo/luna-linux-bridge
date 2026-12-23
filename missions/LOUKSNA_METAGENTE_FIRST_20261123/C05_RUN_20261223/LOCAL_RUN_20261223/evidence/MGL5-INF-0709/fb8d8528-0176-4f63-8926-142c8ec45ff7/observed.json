@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0709","exit_code":0,"run_id":"fb8d8528-0176-4f63-8926-142c8ec45ff7","value":{"case_id":"MGL5-INF-0709","max_components":5,"rejected":false,"selected":[{"candidate_id":"M3","component_count":3,"components":["input","model","output"]},{"candidate_id":"M5","component_count":5,"components":["input","normalize","model","validate","output"]}],"variant":"normal"}}

@@ -1,0 +1,5 @@
+[MGL5-INF-0038] Longitud maliciosa | D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN
+FUENTE/OPERACIÓN: Declarar longitud superior al tamaño del archivo.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0038; seed=0038; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0038; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si el parser rechaza la entrada antes de reservar memoria desproporcionada.
+ORÁCULO: decoder alternativo/bytes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

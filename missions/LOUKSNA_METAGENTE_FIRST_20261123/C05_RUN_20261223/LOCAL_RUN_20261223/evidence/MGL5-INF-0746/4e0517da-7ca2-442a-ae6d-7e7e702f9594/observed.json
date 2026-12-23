@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0746","exit_code":0,"run_id":"4e0517da-7ca2-442a-ae6d-7e7e702f9594","value":{"attributable_change":true,"baseline_preserved":{"coverage":0.9,"quality":0.88},"case_id":"MGL5-INF-0746","disabled_component":"new-composer","metric_effects":{"coverage":0.15000000000000002,"quality":0.07999999999999996},"rejected":false,"variant":"normal"}}

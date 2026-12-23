@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0132","exit_code":0,"run_id":"8ed680e7-bbf4-4814-90ed-fb9146275179","value":{"cycle":["thread-A:lock-1->lock-2","thread-B:lock-2->lock-1"],"cycle_detected":true,"elapsed_seconds":0.0,"rejected":false,"thread_outcomes":["thread-A:timeout","thread-B:timeout"],"timeout_prevented_permanent_wait":true}}

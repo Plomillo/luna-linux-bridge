@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0657","exit_code":0,"run_id":"286a383c-8cca-4fc1-8be1-96d424650851","value":{"baseline_test_error":0,"case_id":"MGL5-INF-0657","improved":false,"rejected":false,"test_error":0,"test_used_for_fit":false,"threshold":81,"train_error":36,"variant":"boundary"}}

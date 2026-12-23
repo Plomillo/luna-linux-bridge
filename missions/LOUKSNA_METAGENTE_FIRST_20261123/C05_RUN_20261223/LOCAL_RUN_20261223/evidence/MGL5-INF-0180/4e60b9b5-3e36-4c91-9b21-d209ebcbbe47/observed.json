@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0180","exit_code":0,"run_id":"4e60b9b5-3e36-4c91-9b21-d209ebcbbe47","value":{"case_id":"MGL5-INF-0180","error":"STACK_UNDERFLOW","expected":13,"instructions":[["ADD",null],["RETURN",null]],"rejected":false,"return_value":null,"stack_balanced":false,"stack_depth":0,"variant":"negative"}}

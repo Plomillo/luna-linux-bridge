@@ -1,0 +1,5 @@
+[MGL5-INF-0190] Desoptimización | D04 COMPILADORES, LENGUAJES Y RUNTIMES
+FUENTE/OPERACIÓN: Invalidar supuesto JIT mediante cambio de tipo en fixture dinámico.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0190; seed=0190; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0190; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si runtime desoptimiza o maneja el caso conforme al contrato sin salida incorrecta.
+ORÁCULO: segundo compilador/runtime independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

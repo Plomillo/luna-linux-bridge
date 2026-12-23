@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0177","exit_code":0,"run_id":"4e0773e5-0028-410a-9e6b-87569b384082","value":{"archive_created":true,"case_id":"MGL5-INF-0177","diagnostic":"undefined reference to `add_two'","link_succeeded":false,"rejected":false,"symbol_missing":true,"variant":"negative"}}

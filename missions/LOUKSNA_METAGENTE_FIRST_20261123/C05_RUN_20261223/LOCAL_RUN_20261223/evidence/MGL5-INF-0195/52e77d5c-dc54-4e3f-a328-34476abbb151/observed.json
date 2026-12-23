@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0195","exit_code":0,"run_id":"52e77d5c-dc54-4e3f-a328-34476abbb151","value":{"artifact_bytes":428,"case_id":"MGL5-INF-0195","compiled":true,"diagnostic":null,"e_machine":3,"elf_class":1,"rejected":false,"target":"i386","toolchain_available":true,"variant":"boundary"}}

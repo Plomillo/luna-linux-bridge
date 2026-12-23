@@ -1,10 +1,10 @@
 {
   "schema": "LOUKSNA-C05-C26-EXECUTION-STATE-v1",
   "status": "active",
-  "phase": "C05_LOCAL_EVIDENCE_EXECUTION",
+  "phase": "C05_DEFECT_REPAIR_AND_BLOCKED_PLAN_MATERIALIZATION",
   "current_condition": "C05",
   "last_completed_condition": "C04",
-  "next_case": "MGL5-INF-0001",
+  "next_case": "MGL5-INF-0218",
   "last_checkpoint": {
     "file": "missions/LOUKSNA_METAGENTE_FIRST_20261123/CP-C05.json",
     "commit": "1d37479975a91a95153f1bd486841c2046689b81",
@@ -72,19 +72,33 @@
     "runner": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/execute_local_c05_population.py",
     "runner_sha256": "055f5817d3b4f2adcb7a1e03d0eb56cff77ac20eac615d0fe4f5df4e64a91d6f",
     "output_dir": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223",
-    "state": "running",
+    "state": "completed_with_failures",
     "started_at": "2026-12-23T04:08:39Z",
     "selected_planned_cases": 521,
     "expected_unplanned_not_run": 479,
     "certification": "NOT_PASSED",
-    "note": "Supplemental local fresh-process evidence only. Not container sandbox evidence and not a C05 PASS."
+    "note": "Supplemental local fresh-process evidence only. Not container sandbox evidence and not a C05 PASS.",
+    "completed_at": "2026-12-23T04:23:21.738578+00:00",
+    "result": {
+      "executed": 521,
+      "pass": 517,
+      "fail": 4,
+      "unplanned_not_run": 479,
+      "failed_case_ids": [
+        "MGL5-INF-0218",
+        "MGL5-INF-0220",
+        "MGL5-INF-0235",
+        "MGL5-INF-0248"
+      ],
+      "c05_status": "NOT_PASSED"
+    }
   },
   "executor": "OpenCode CLI 2.6.7",
   "model": "opencode/deepseek-v4.1-flash-free",
   "session_persistence": "supervisor state + OpenCode session ID",
   "local_model_inference": false,
   "started_at": "2026-12-23T03:23:27.479904+00:00",
-  "updated_at": "2026-12-23T04:08:39Z",
+  "updated_at": "2026-12-23T04:23:21.738578+00:00",
   "history": [
     {
       "event": "supervisor_bootstrap",
@@ -120,7 +134,83 @@
       },
       "verification": "Every file byte-matched its Git blob in af12fc0f; 150 additional snapshot files imported to complete the technical tree and validator fixtures.",
       "note": "Imported implementation and historical technical records are provenance inputs, not C05 PASS evidence. Contractual reconciliation remains authoritative."
+    },
+    {
+      "event": "local_execution_completed_with_failures",
+      "recorded_at": "2026-12-23T04:23:21.738578+00:00",
+      "status": "active",
+      "phase": "C05_DEFECT_REPAIR_AND_BLOCKED_PLAN_MATERIALIZATION",
+      "next_case": "MGL5-INF-0218",
+      "counts": {
+        "executed_planned": 521,
+        "pass": 517,
+        "fail": 4,
+        "unplanned_not_run": 479,
+        "failed_case_ids": [
+          "MGL5-INF-0218",
+          "MGL5-INF-0220",
+          "MGL5-INF-0235",
+          "MGL5-INF-0248"
+        ]
+      },
+      "note": "All 521 compiled plans have byte-verified persisted evidence; 4 failures preserved. C05 NOT_PASSED; no canonical checkpoint or COUNTER changed."
     }
   ],
-  "note": "Supervisor bootstrap plus reconciliation and in-progress local evidence collection. No canonical checkpoint or COUNTER changed; no C05 PASS claimed."
+  "note": "Supervisor bootstrap plus reconciliation and in-progress local evidence collection. No canonical checkpoint or COUNTER changed; no C05 PASS claimed.",
+  "local_execution_result": {
+    "task_id": "TASK-C05-LOCAL-EXEC-0001",
+    "output_dir": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223",
+    "mode": "LOCAL_SUBPROCESS_TEST_ONLY",
+    "sandbox": false,
+    "executed": 521,
+    "unplanned_not_run": 479,
+    "execution_status_counts": {
+      "FAIL": 4,
+      "PASS": 517
+    },
+    "contract_status_counts": {
+      "NOT_A_PASS": 4,
+      "PASS": 517
+    },
+    "independent_status_counts": {
+      "FAIL": 3,
+      "PASS": 518
+    },
+    "failed_case_ids": [
+      "MGL5-INF-0218",
+      "MGL5-INF-0220",
+      "MGL5-INF-0235",
+      "MGL5-INF-0248"
+    ],
+    "c05_passed": false,
+    "c05_status": "NOT_PASSED",
+    "artifacts": {
+      "C05_LOCAL_POPULATION_LEDGER.jsonl": {
+        "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/C05_LOCAL_POPULATION_LEDGER.jsonl",
+        "sha256": "202a5427470ee282b09fdd6314d3e1b9cc5a881eaf7c7969c6542d3d4ab40c8a"
+      },
+      "C05_LOCAL_POPULATION_REPORT.json": {
+        "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/C05_LOCAL_POPULATION_REPORT.json",
+        "sha256": "b82e452dce65f4ff2c8c0a2abbe4ae3c76b59a10eec46c3f93e97ec094c79805"
+      },
+      "C05_LOCAL_POPULATION_BLOCKERS.jsonl": {
+        "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/C05_LOCAL_POPULATION_BLOCKERS.jsonl",
+        "sha256": "c68e437dabbfa00238e1cb03e7c7075a35d216b8afa22b40468c060f2a44bd55"
+      },
+      "C05_LOCAL_EXECUTION_SUMMARY.json": {
+        "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/C05_LOCAL_EXECUTION_SUMMARY.json",
+        "sha256": "ce23a94733445bbab783e4e834a6d7e213aab6075ee387ed7a863ad1421b5cec"
+      },
+      "C05_LOCAL_EXECUTION_MANIFEST.json": {
+        "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/C05_LOCAL_EXECUTION_MANIFEST.json",
+        "sha256": "4001455f818efa17187ff6cbc2bf3e18413c7b2418eee4a0f5a2c691d447a9ee"
+      }
+    },
+    "note": "Persisted evidence exists for all 521 compiled plans (5 runs each); 4 authentic failures preserved for repair. 479 unplanned cases remain NOT_RUN. Local mode is not Docker sandbox certification."
+  },
+  "next_actions": [
+    "Repair environment/implementation defects for MGL5-INF-0218, 0220, 0235, 0248 preserving original failures and recording exact execution version.",
+    "Continue materializing source-bound plans and controls for 479 blocked cases starting with MGL5-INF-0210.",
+    "Do not change COUNTER or CP-C05 until all 1000 individual dossiers, independent validation, G23 and G24 evidence exist."
+  ]
 }

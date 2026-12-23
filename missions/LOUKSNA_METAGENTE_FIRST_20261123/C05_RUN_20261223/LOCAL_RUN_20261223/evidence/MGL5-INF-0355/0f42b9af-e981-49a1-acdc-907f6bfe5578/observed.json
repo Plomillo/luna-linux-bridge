@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0355","exit_code":0,"run_id":"0f42b9af-e981-49a1-acdc-907f6bfe5578","value":{"case_id":"MGL5-INF-0355","missing_user_response":{"authenticated":false,"error":"AUTHENTICATION_FAILED"},"responses_equivalent":true,"secret_exposed":false,"variant":"normal","wrong_password_response":{"authenticated":false,"error":"AUTHENTICATION_FAILED"}}}

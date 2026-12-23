@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0175","exit_code":0,"run_id":"3797b631-c5a3-4476-98cb-57c6a47ed0e7","value":{"artifact_bytes":4672,"case_id":"MGL5-INF-0175","link_mode":"object_to_executable","link_succeeded":true,"objects":["caller.o","provider.o"],"rejected":false,"resolved":true,"symbol":"add_two","symbol_resolved":true,"variant":"boundary"}}

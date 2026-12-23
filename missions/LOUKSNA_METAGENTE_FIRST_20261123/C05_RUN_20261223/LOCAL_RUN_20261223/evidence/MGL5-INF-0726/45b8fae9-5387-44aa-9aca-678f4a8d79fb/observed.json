@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0726","exit_code":0,"run_id":"45b8fae9-5387-44aa-9aca-678f4a8d79fb","value":{"added_families":["tree"],"all_candidates_valid":true,"candidate_count":1,"case_id":"MGL5-INF-0726","families_after":["linear","tree"],"families_before":["linear"],"rejected":false,"variant":"boundary"}}

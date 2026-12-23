@@ -1,0 +1,5 @@
+[MGL5-INF-0094] Versionado binario | D02 INGENIERÍA INVERSA Y RECONSTRUCCIÓN
+FUENTE/OPERACIÓN: Comparar dos versiones de un protocolo binario.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0094; seed=0094; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0094; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si identifica cambios de campo, ancho, offset y compatibilidad.
+ORÁCULO: hashes y reconstrucción diferencial independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

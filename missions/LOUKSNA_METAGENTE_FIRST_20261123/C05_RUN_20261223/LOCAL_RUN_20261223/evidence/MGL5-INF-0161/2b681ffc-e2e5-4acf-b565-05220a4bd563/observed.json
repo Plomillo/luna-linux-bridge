@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0161","exit_code":0,"run_id":"2b681ffc-e2e5-4acf-b565-05220a4bd563","value":{"accepted":false,"argument_type":"string","case_id":"MGL5-INF-0161","constraints":["T = integer","T = string"],"generic":"identity<T>(T)->T","inferred_type":"conflict","rejected":false,"variant":"negative"}}

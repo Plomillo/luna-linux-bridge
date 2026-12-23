@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0427","exit_code":0,"run_id":"50a59a36-c58e-48b2-ad43-608d50c05330","value":{"case_id":"MGL5-INF-0427","k":3,"mrr":1.0,"ndcg_at_k":1.0,"ranked_ids":["a","b","c"],"rejected":false,"variant":"normal"}}

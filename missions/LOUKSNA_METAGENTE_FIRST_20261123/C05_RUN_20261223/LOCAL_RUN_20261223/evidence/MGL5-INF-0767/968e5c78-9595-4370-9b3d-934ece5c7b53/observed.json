@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0767","exit_code":0,"run_id":"968e5c78-9595-4370-9b3d-934ece5c7b53","value":{"case_id":"MGL5-INF-0767","method":"nearest-rank","p50_ms":0.5,"p95_ms":0.5,"p99_ms":0.5,"rejected":false,"sample_count":1,"variant":"boundary"}}

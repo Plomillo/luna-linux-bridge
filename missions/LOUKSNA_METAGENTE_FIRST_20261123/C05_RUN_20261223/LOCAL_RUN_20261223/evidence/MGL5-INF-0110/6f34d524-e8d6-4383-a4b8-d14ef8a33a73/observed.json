@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0110","exit_code":0,"run_id":"6f34d524-e8d6-4383-a4b8-d14ef8a33a73","value":{"dequeued":["A"],"events":[{"operation":"enqueue","value":"A"},{"operation":"dequeue","value":"A"}],"queue":[],"rejected":false,"underflow_count":0}}

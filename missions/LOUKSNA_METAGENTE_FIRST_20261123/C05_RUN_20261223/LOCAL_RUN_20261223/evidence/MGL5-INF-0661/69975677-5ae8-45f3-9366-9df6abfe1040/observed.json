@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0661","exit_code":0,"run_id":"69975677-5ae8-45f3-9366-9df6abfe1040","value":{"case_id":"MGL5-INF-0661","count":2,"provenance_complete":true,"rejected":false,"split_disjoint":true,"task_ids":["t1","t2"],"test_ids":["t2"],"train_ids":["t1"],"variant":"normal"}}

@@ -1,0 +1,5 @@
+[MGL5-INF-0324] Phantom read | D07 BASES DE DATOS Y PERSISTENCIA
+FUENTE/OPERACIÓN: Insertar fila que coincide con predicado entre lecturas.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0324; seed=0324; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0324; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si comportamiento coincide con aislamiento y motor documentados.
+ORÁCULO: consulta de referencia y restricciones independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

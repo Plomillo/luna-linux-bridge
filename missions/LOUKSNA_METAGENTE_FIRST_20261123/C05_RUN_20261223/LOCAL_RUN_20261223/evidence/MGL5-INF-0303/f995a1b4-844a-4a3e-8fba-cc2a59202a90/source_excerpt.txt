@@ -1,0 +1,5 @@
+[MGL5-INF-0303] Normalización 2FN | D07 BASES DE DATOS Y PERSISTENCIA
+FUENTE/OPERACIÓN: Eliminar dependencia parcial de clave compuesta en fixture.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0303; seed=0303; literales=2. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0303; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si atributos no clave dependen de la clave completa.
+ORÁCULO: consulta de referencia y restricciones independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

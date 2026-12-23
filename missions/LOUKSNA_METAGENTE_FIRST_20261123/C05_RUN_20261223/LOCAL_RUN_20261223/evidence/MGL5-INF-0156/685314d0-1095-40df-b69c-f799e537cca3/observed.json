@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0156","exit_code":0,"run_id":"685314d0-1095-40df-b69c-f799e537cca3","value":{"ast":["binary","+",["int",1],["int",2]],"case_id":"MGL5-INF-0156","rejected":false,"source":"(1+2)","syntax_error":null,"value":3,"variant":"boundary"}}

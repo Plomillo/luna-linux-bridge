@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0049","exit_code":0,"run_id":"90344871-e1d4-420f-b3a5-8f9c01361ee9","value":{"accepted":true,"decoded":{"count":2,"enabled":true,"items":[1,null,false],"name":"Luna"},"rejected":false,"same_types":true,"wire_hex":"a4646e616d65644c756e6165636f756e7402656974656d738301f6f467656e61626c6564f5"}}

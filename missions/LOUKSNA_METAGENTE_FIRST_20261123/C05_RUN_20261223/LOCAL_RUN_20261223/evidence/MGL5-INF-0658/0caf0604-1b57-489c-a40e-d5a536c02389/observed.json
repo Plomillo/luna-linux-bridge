@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0658","exit_code":0,"run_id":"0caf0604-1b57-489c-a40e-d5a536c02389","value":{"case_id":"MGL5-INF-0658","counterexample_preserved":true,"failure_cache":[{"condition":"unsorted-input","counterexample":{"target":1,"values":[3,1,2]},"strategy":"binary-search"}],"rejected":false,"retry_allowed":false,"variant":"normal"}}

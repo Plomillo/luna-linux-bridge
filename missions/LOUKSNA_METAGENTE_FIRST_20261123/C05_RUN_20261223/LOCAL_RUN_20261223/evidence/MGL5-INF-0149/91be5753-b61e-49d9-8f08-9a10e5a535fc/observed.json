@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0149","exit_code":0,"run_id":"91be5753-b61e-49d9-8f08-9a10e5a535fc","value":{"failing_test":"test_double_preserves_exact_value","first_failing_input":-10,"fixtures":21,"mutant_delta":1,"mutation_detected":true,"rejected":false}}

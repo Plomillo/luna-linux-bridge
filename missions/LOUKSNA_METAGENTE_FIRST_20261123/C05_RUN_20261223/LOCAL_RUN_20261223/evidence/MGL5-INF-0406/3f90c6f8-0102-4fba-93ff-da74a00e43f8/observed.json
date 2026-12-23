@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0406","exit_code":0,"run_id":"3f90c6f8-0102-4fba-93ff-da74a00e43f8","value":{"case_id":"MGL5-INF-0406","max_train_date":"2026-03-01","min_test_date":"2026-03-22","min_validation_date":"2026-03-02","rejected":false,"split_sizes":{"test":20,"train":60,"validation":20},"split_valid":true,"temporal_leakage_detected":false,"variant":"normal"}}

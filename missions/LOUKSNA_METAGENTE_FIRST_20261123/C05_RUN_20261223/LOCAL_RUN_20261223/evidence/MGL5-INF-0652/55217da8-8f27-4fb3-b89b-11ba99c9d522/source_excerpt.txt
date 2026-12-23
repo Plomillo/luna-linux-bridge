@@ -1,0 +1,5 @@
+[MGL5-INF-0652] Selector por tamaño | D14 INGENIERÍA ADAPTATIVA Y METAAPRENDIZAJE
+FUENTE/OPERACIÓN: Resolver búsqueda con n=10, n=10.000 y n=10.000.000.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0652; seed=0652; literales=10, 10.000, 000. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0652; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si selección considera coste medido y no utiliza un único umbral sin calibración.
+ORÁCULO: reproducción ciega independiente independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

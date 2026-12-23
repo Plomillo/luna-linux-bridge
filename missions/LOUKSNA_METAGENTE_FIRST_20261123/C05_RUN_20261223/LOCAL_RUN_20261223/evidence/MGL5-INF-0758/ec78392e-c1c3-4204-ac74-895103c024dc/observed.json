@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0758","exit_code":0,"run_id":"ec78392e-c1c3-4204-ac74-895103c024dc","value":{"case_id":"MGL5-INF-0758","failures":[],"rejected":false,"results":[{"decoded_hex":"","encoded":"","index":0,"input_sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","roundtrip":true}],"tested":1,"variant":"boundary"}}

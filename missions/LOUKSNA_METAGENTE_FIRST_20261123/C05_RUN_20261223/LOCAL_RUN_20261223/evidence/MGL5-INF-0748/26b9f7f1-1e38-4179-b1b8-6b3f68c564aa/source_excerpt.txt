@@ -1,0 +1,5 @@
+[MGL5-INF-0748] Deriva generativa | D15 GENERADORES Y METAMODELOS
+FUENTE/OPERACIÓN: Ejecutar 100 ciclos de generación adaptativa.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0748; seed=0748; literales=100. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0748; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si se detectan cambios no autorizados de restricciones y deriva de calidad.
+ORÁCULO: contrato antes/después y regresión independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

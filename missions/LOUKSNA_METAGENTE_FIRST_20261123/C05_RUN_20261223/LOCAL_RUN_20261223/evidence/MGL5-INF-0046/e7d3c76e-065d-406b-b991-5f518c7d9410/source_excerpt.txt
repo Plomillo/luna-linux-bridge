@@ -1,0 +1,5 @@
+[MGL5-INF-0046] Base64 | D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN
+FUENTE/OPERACIÓN: Codificar y decodificar bytes que incluyen 0x00 y 0xFF.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0046; seed=0046; literales=0x00, 0xFF. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0046; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si la secuencia binaria resultante es idéntica.
+ORÁCULO: decoder alternativo/bytes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

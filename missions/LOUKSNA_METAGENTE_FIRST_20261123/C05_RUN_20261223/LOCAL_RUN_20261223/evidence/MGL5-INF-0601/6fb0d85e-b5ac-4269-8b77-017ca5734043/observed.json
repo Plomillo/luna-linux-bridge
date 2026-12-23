@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0601","exit_code":0,"run_id":"6fb0d85e-b5ac-4269-8b77-017ca5734043","value":{"decimal_exact":true,"difference":5.551115123125783e-17,"equal":false,"explanation":"binary floating point compared with exact decimal arithmetic"}}

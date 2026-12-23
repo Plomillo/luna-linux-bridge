@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0401","exit_code":0,"run_id":"3ce54307-1795-44ce-a73b-2d5d9ca7991b","value":{"accuracy":0.5,"case_id":"MGL5-INF-0401","confusion_matrix":{"fn":0,"fp":50,"tn":0,"tp":50},"rejected":false,"sample_count":100,"threshold":0.0,"variant":"negative"}}

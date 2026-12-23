@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0375","exit_code":0,"run_id":"8abd4731-3864-465c-bfd3-bd5a93218563","value":{"case_id":"MGL5-INF-0375","database_referenced":true,"findings":[{"cve":"CVE-2021-44228","database":"NVD-CVE-2021-44228-static-fixture-snapshot","package":"log4j-core","version":"2.14.1"}],"install_attempted":false,"scanned_count":1,"variant":"normal"}}

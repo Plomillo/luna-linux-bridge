@@ -1,0 +1,5 @@
+[MGL5-INF-0196] Toolchain ausente | D04 COMPILADORES, LENGUAJES Y RUNTIMES
+FUENTE/OPERACIÓN: Solicitar compilador no instalado.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0196; seed=0196; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0196; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si declara dependencia ausente y no simula una compilación.
+ORÁCULO: segundo compilador/runtime independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

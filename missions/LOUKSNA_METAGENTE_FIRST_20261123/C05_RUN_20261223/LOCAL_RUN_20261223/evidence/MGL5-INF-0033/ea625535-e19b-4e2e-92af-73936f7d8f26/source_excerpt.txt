@@ -1,0 +1,5 @@
+[MGL5-INF-0033] YAML tipos | D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN
+FUENTE/OPERACIÓN: Parsear documento con string, booleano, entero y lista.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0033; seed=0033; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0033; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si el esquema resultante coincide con los tipos previstos.
+ORÁCULO: decoder alternativo/bytes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

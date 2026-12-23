@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0194","exit_code":0,"run_id":"f9100918-e291-4375-bf3a-1a5134da1b3b","value":{"accepted":false,"case_id":"MGL5-INF-0194","diagnostic":"UNKNOWN_COMPILER_FLAG","flags":["-O2","--unknown-mgl5-flag"],"rejected":false,"unknown_flags":["--unknown-mgl5-flag"],"variant":"normal"}}

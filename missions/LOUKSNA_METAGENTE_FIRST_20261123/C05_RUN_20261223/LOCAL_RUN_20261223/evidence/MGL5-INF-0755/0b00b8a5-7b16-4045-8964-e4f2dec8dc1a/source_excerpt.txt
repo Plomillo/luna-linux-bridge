@@ -1,0 +1,5 @@
+[MGL5-INF-0755] Evaluador de invariantes | D16 EVALUADORES, VERIFICADORES Y CERTIFICACIÓN
+FUENTE/OPERACIÓN: Evaluar 20 resultados contra invariante de conservación de saldo.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0755; seed=0755; literales=20. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0755; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si detecta cada violación y no rechaza resultados que sí conservan el saldo.
+ORÁCULO: validación cruzada independiente independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

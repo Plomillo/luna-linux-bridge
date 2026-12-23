@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0727","exit_code":0,"run_id":"57f34d31-c45e-48ed-b22f-80873a71dd95","value":{"baseline_fitness":0.7,"best_fitness":0.9,"case_id":"MGL5-INF-0727","diversity":1.0,"fitness_improved":true,"minimum_diversity":0.5,"rejected":false,"selected_ids":["B","C","A"],"variant":"normal"}}

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0221","exit_code":0,"run_id":"4dec2843-6a6b-4ae2-a78a-256479203e02","value":{"case_id":"MGL5-INF-0221","metrics_valid":true,"pid":359555,"process_missing":false,"rss_kib":44996,"rss_vsz_distinct":true,"source":"procfs-statm","variant":"normal","vsz_kib":61896}}

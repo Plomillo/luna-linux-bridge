@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0799","exit_code":0,"run_id":"ff193a7a-efd4-443d-a677-e9861c0e9e58","value":{"case_id":"MGL5-INF-0799","new_version_failed":true,"previous_version":"evaluator-v1","previous_version_restored":true,"reference_outputs_preserved":true,"rejected":false,"restored_version":"evaluator-v1","rollback_verified":true,"variant":"normal"}}

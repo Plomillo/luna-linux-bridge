@@ -1,0 +1,5 @@
+[MGL5-INF-0666] Adaptación sin etiquetas | D14 INGENIERÍA ADAPTATIVA Y METAAPRENDIZAJE
+FUENTE/OPERACIÓN: Adaptar procedimiento con datos no etiquetados de dominio nuevo.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0666; seed=0666; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0666; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si no utiliza etiquetas reservadas y registra supuestos.
+ORÁCULO: reproducción ciega independiente independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

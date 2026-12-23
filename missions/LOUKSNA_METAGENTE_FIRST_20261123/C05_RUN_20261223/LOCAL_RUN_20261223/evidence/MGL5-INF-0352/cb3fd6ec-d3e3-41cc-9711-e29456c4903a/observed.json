@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0352","exit_code":0,"run_id":"cb3fd6ec-d3e3-41cc-9711-e29456c4903a","value":{"case_id":"MGL5-INF-0352","loopback_only":true,"ports":[49504],"reachable":[49504],"rejected":false,"scope":"127.0.0.1","variant":"normal"}}

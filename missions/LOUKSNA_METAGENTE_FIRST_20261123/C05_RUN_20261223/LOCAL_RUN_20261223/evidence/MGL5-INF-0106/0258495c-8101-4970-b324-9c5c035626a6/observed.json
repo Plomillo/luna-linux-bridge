@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0106","exit_code":0,"run_id":"0258495c-8101-4970-b324-9c5c035626a6","value":{"reason":"seed must be an integer and count must be in 1..10000","rejected":true}}

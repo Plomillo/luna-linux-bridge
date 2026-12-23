@@ -1,0 +1,5 @@
+[MGL5-INF-0555] Métrica contador | D12 OBSERVABILIDAD, RESILIENCIA Y DETECCIÓN DE PARÁLISIS
+FUENTE/OPERACIÓN: Procesar 100 operaciones exitosas.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0555; seed=0555; literales=100. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0555; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si contador aumenta exactamente en 100.
+ORÁCULO: cálculo alternativo con tolerancia fijada independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

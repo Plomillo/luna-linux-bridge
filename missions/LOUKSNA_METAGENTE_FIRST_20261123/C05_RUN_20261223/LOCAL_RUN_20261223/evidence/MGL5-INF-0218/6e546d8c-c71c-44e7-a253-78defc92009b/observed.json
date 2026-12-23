@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0218","exit_code":0,"run_id":"6e546d8c-c71c-44e7-a253-78defc92009b","value":{"case_id":"MGL5-INF-0218","cleanup":true,"elevation_attempted":false,"mount_ro":false,"payload_bytes":1,"remount_attempted":false,"target_under_tmp":true,"variant":"negative","write_succeeded":true}}

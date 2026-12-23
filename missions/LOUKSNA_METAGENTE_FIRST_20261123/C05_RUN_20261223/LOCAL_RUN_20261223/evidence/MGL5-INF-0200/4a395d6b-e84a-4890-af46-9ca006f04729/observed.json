@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0200","exit_code":0,"run_id":"4a395d6b-e84a-4890-af46-9ca006f04729","value":{"ast":["int",7],"case_id":"MGL5-INF-0200","compiled_value":7,"equivalent":true,"interpreter_value":7,"ir":[{"op":"return","value":"7"}],"rejected":false,"stages":["SOURCE","LEXER","PARSER","AST","IR","CODE","EXECUTION"],"syntax_error":null,"variant":"boundary"}}

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0172","exit_code":0,"run_id":"1be6a0b6-10dc-4de7-8270-6e3baa219dc3","value":{"case_id":"MGL5-INF-0172","left":127,"mode":"twos_complement_wrap","overflow":true,"rejected":false,"right":1,"semantics":"signed_8_bit_twos_complement","value":-128,"variant":"normal"}}

@@ -1,0 +1,5 @@
+[MGL5-INF-0403] Desbalance | D09 INTELIGENCIA ARTIFICIAL Y SISTEMAS DE CONOCIMIENTO
+FUENTE/OPERACIÓN: Evaluar conjunto 95/5.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0403; seed=0403; literales=95, 5. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0403; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si se informa baseline mayoritario y no se usa accuracy como única medida.
+ORÁCULO: holdout etiquetado/métricas/citas independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

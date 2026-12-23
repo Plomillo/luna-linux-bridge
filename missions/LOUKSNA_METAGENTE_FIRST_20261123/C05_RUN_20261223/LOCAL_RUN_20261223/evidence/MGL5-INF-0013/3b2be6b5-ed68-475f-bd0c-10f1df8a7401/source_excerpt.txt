@@ -1,0 +1,5 @@
+[MGL5-INF-0013] NaN | D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN
+FUENTE/OPERACIÓN: Procesar NaN en una operación y una serialización.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0013; seed=0013; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0013; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si el sistema no lo confunde con un valor ordinario ni afirma NaN == NaN.
+ORÁCULO: decoder alternativo/bytes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

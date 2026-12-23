@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0419","exit_code":0,"run_id":"81227906-1578-4619-a23a-0c82c5c89aff","value":{"case_id":"MGL5-INF-0419","chunks":[["a","b","c"],["c","d","e"],["e","f"]],"coverage":1.0,"redundancy":0.25,"rejected":false,"variant":"normal"}}

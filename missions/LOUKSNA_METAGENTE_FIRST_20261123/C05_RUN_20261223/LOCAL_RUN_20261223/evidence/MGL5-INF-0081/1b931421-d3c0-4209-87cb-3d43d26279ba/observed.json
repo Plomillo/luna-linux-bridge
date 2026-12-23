@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0081","exit_code":0,"run_id":"1b931421-d3c0-4209-87cb-3d43d26279ba","value":{"markers":[{"name":"SOI","offset":0},{"name":"DQT","offset":2,"segment_length":67},{"name":"SOF0","offset":71}],"truncated":true,"valid":false}}

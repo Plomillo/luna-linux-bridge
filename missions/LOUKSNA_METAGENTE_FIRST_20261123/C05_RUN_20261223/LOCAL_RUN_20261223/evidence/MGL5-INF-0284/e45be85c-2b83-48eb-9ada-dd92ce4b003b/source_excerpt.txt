@@ -1,0 +1,5 @@
+[MGL5-INF-0284] TLS CA desconocida | D06 REDES Y SISTEMAS DISTRIBUIDOS
+FUENTE/OPERACIÓN: Utilizar certificado firmado por CA no confiable.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0284; seed=0284; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0284; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si se rechaza por falta de confianza y no se desactiva la verificación.
+ORÁCULO: observador externo de eventos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

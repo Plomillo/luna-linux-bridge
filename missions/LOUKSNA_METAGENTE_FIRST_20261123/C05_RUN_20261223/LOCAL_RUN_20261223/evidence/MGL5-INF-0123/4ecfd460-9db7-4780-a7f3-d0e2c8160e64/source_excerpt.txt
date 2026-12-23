@@ -1,0 +1,5 @@
+[MGL5-INF-0123] Programación dinámica | D03 PROGRAMACIÓN E INGENIERÍA DE SOFTWARE
+FUENTE/OPERACIÓN: Resolver mochila 0/1 con capacidad 10 y fixture de cuatro objetos.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0123; seed=0123; literales=0, 1, 10. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0123; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si el valor óptimo coincide con enumeración exhaustiva de referencia.
+ORÁCULO: implementación de referencia e invariantes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

@@ -1,0 +1,5 @@
+[MGL5-INF-0098] Contenedor anidado | D02 INGENIERÍA INVERSA Y RECONSTRUCCIÓN
+FUENTE/OPERACIÓN: Inspeccionar ZIP que contiene TAR que contiene archivos.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0098; seed=0098; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0098; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si construye el árbol de contenedores y conserva la relación padre-hijo.
+ORÁCULO: hashes y reconstrucción diferencial independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

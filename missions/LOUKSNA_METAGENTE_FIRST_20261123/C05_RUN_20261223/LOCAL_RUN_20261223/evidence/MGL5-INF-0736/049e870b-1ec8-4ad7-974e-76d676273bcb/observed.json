@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0736","exit_code":0,"run_id":"049e870b-1ec8-4ad7-974e-76d676273bcb","value":{"case_id":"MGL5-INF-0736","measurement_method":"perf_counter_ns+tracemalloc","measurements":[{"candidate_count":1,"evaluation_checksum":0,"evaluation_operations":1,"latency_ns":25350,"peak_memory_bytes":472}],"rejected":false,"scale_points":1,"variant":"boundary"}}

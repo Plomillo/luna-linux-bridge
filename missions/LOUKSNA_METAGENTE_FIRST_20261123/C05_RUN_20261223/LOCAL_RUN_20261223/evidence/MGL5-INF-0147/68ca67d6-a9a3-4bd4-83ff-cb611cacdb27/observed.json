@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0147","exit_code":0,"run_id":"68ca67d6-a9a3-4bd4-83ff-cb611cacdb27","value":{"contract_satisfied":true,"given":true,"rejected":false,"then":{"created":true,"email":"a@b.co","name":"A"},"when":true}}

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0731","exit_code":0,"run_id":"a1444c3a-d448-4e8d-813d-41f02e54de93","value":{"case_id":"MGL5-INF-0731","generalization_gap":0.010000000000000009,"overfit_detected":false,"rejected":false,"threshold":0.1,"training_mean":0.805,"unseen_family_count":2,"unseen_mean":0.795,"variant":"negative"}}

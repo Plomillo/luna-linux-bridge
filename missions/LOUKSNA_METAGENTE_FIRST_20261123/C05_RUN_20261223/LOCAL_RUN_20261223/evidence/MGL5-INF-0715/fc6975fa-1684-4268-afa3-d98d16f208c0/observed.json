@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0715","exit_code":0,"run_id":"fc6975fa-1684-4268-afa3-d98d16f208c0","value":{"case_id":"MGL5-INF-0715","locally_minimal":true,"rejected":false,"removed":["cache"],"selected":["input","normalize","model"],"variant":"normal"}}

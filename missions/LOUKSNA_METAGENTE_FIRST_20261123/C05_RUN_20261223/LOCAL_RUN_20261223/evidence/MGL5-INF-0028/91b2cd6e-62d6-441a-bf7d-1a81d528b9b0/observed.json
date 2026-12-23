@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0028","exit_code":0,"run_id":"91b2cd6e-62d6-441a-bf7d-1a81d528b9b0","value":{"rejected":["{a:1}","{\"a\":1,}"],"rejected_count":2}}

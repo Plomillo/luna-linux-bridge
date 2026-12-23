@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0116","exit_code":0,"run_id":"aeaadd7c-ac17-42d7-b9a7-137126174e6f","value":{"distance":4,"distances":{"A":0,"B":3,"C":1,"D":4},"path":["A","C","B","D"],"reachable":true,"rejected":false}}

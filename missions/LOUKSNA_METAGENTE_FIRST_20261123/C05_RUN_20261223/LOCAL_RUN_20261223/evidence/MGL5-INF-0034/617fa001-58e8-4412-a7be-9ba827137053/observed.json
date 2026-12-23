@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0034","exit_code":0,"run_id":"617fa001-58e8-4412-a7be-9ba827137053","value":{"parsed":{"date":"2026-01-02","flag":true},"rejected":false,"schema_version":"1.1","types":{"date":"date","flag":"bool"}}}

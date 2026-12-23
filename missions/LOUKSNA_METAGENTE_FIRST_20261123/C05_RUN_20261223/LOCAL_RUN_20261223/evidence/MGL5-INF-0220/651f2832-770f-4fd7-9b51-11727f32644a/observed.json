@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0220","exit_code":0,"run_id":"651f2832-770f-4fd7-9b51-11727f32644a","value":{"boundary":"read-only-namespace-identity","case_id":"MGL5-INF-0220","host_namespace":null,"host_namespace_known":false,"namespace_diff_verified":false,"proc_readable":true,"self_namespace":"mnt:[4026531841]","variant":"boundary"}}

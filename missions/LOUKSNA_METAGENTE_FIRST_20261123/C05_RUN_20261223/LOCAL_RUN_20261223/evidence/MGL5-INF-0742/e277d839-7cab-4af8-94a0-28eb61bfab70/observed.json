@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0742","exit_code":0,"run_id":"e277d839-7cab-4af8-94a0-28eb61bfab70","value":{"case_id":"MGL5-INF-0742","failure_id":"F","independently_validated":true,"operator_spec":{"id":"generated","rule":"reject_missing_type","version":"1"},"rejected":false,"test_outcomes":[true],"tests_passed":true,"variant":"boundary"}}

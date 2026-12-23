@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0764","exit_code":0,"run_id":"da931be4-e6f7-4a15-8205-cc77f8dffd36","value":{"reason":"precision and recall require non-negative counts and positive denominators","rejected":true}}

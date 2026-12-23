@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0670","exit_code":0,"run_id":"debf34b2-7944-4446-915f-9f8aa022e318","value":{"case_id":"MGL5-INF-0670","feasible":["exact"],"limit_mb":128,"memory_mb":128,"rejected":false,"selected":"exact","variant":"boundary"}}

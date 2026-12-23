@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0364","exit_code":0,"run_id":"b995baae-455a-4313-a82a-92db987c7c51","value":{"case_id":"MGL5-INF-0364","findings":[{"file":"one.txt","line":1,"redacted":true}],"secret_values_exposed":false,"variant":"boundary"}}

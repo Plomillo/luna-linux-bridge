@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0725","exit_code":0,"run_id":"4e08422e-5038-4dc5-9cd0-0140e0fa88d0","value":{"case_id":"MGL5-INF-0725","coverage_after":["x"],"coverage_before":["x"],"coverage_preserved":true,"duplicate_groups":[["A","B"]],"rejected":false,"removed_operators":["B"],"retained_operators":["A"],"variant":"boundary"}}

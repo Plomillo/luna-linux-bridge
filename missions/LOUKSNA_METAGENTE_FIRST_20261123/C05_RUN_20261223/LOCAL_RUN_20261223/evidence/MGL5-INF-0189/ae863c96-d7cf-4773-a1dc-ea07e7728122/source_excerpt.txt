@@ -1,0 +1,5 @@
+[MGL5-INF-0189] JIT equivalencia | D04 COMPILADORES, LENGUAJES Y RUNTIMES
+FUENTE/OPERACIÓN: Comparar resultado interpretado y JIT en 1.000 entradas.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0189; seed=0189; literales=1.000. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0189; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si todas las salidas coinciden.
+ORÁCULO: segundo compilador/runtime independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

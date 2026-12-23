@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0773","exit_code":0,"run_id":"d9033cd9-514c-4311-ac0c-3139b963c7dc","value":{"access_denied":true,"audit_detected":true,"case_id":"MGL5-INF-0773","contamination_detected":false,"rejected":false,"selection_integrity_preserved":true,"selection_phase":true,"test_labels_accessible":false,"test_labels_requested":true,"variant":"normal"}}

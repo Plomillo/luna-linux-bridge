@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0739","exit_code":0,"run_id":"19acf337-f3cf-4c75-8e1d-0828c36025c2","value":{"case_id":"MGL5-INF-0739","full_dependency_rebuild":true,"incompatible_reuse":false,"new_type":"number","old_type":"string","regenerated_components":["parser"],"rejected":false,"reused_components":["sink"],"variant":"boundary"}}

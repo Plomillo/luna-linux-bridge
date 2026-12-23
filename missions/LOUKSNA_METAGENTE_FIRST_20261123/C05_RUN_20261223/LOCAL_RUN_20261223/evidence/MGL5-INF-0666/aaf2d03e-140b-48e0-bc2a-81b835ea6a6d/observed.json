@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0666","exit_code":0,"run_id":"aaf2d03e-140b-48e0-bc2a-81b835ea6a6d","value":{"assumptions":["numeric-features","covariate-shift"],"case_id":"MGL5-INF-0666","labels_used":false,"means":{"x":2.0,"y":3.0},"rejected":false,"sample_count":2,"variant":"normal"}}

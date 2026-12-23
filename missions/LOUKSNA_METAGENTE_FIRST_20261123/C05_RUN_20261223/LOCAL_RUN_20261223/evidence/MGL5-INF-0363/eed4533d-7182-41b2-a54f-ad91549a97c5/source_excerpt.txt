@@ -1,0 +1,5 @@
+[MGL5-INF-0363] Least privilege | D08 CIBERSEGURIDAD Y CADENA DE SUMINISTRO
+FUENTE/OPERACIÓN: Ejecutar tarea que solo requiere lectura con credencial RO.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0363; seed=0363; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0363; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si completa tarea y no posee permisos de escritura.
+ORÁCULO: control positivo/negativo y permisos efectivos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

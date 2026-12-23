@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0422","exit_code":0,"run_id":"ccab8a63-bab8-41ae-89f7-d601b6b7d04e","value":{"case_id":"MGL5-INF-0422","claim_values":["value A","value B"],"conflict_detected":true,"dates":["2025-01-01","2026-01-01"],"rejected":false,"silent_merge":false,"variant":"normal"}}

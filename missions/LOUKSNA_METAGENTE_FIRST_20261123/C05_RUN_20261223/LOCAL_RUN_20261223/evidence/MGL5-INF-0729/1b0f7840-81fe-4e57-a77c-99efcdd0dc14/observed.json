@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0729","exit_code":0,"run_id":"1b0f7840-81fe-4e57-a77c-99efcdd0dc14","value":{"acyclic":true,"case_id":"MGL5-INF-0729","mutated_edges":[["A","B"],["B","C"],["C","D"]],"mutation_applied":true,"rejected":false,"variant":"normal"}}

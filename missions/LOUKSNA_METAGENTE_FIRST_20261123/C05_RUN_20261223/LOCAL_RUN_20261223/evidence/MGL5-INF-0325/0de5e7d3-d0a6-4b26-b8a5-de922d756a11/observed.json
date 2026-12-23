@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0325","exit_code":0,"run_id":"0de5e7d3-d0a6-4b26-b8a5-de922d756a11","value":{"case_id":"MGL5-INF-0325","cycle_detected":true,"deadlock_resolved":true,"released_locks":["row-A"],"survivor":"T2","variant":"boundary","victim":"T1","waits_remaining":{}}}

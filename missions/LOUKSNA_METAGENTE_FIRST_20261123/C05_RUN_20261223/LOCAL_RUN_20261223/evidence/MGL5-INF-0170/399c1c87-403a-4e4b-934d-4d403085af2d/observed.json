@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0170","exit_code":0,"run_id":"399c1c87-403a-4e4b-934d-4d403085af2d","value":{"case_id":"MGL5-INF-0170","input":[{"expr":"x*y","pure":true},{"expr":"x*y","pure":true}],"optimized":[{"compute":"t1","expr":"x*y"},{"expr":"x*y","reuse":"t1"}],"rejected":false,"reused_only_when_pure":true,"variant":"normal"}}

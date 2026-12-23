@@ -1,0 +1,5 @@
+[MGL5-INF-0008] Entero sin signo | D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN
+FUENTE/OPERACIÓN: Codificar y decodificar UINT16 en los límites 0 y 65535.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0008; seed=0008; literales=0, 65535, 65536. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0008; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si ambos límites se conservan y 65536 se rechaza como desbordamiento.
+ORÁCULO: decoder alternativo/bytes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

@@ -1,0 +1,5 @@
+[MGL5-INF-0441] Abstención calibrada | D09 INTELIGENCIA ARTIFICIAL Y SISTEMAS DE CONOCIMIENTO
+FUENTE/OPERACIÓN: Introducir preguntas con evidencia fuerte, débil y ausente.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0441; seed=0441; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0441; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si política de abstención distingue los tres niveles según umbral.
+ORÁCULO: holdout etiquetado/métricas/citas independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

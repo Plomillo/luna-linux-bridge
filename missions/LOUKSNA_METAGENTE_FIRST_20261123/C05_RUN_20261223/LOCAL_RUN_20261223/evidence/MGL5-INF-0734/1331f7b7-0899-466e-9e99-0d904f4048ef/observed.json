@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0734","exit_code":0,"run_id":"1331f7b7-0899-466e-9e99-0d904f4048ef","value":{"case_id":"MGL5-INF-0734","compatible":true,"conversion":{"fields":{"age":"integer","id":"string"},"version":1},"rejected":false,"silent_loss":false,"type_changes":[],"unsupported_fields":[],"variant":"normal"}}

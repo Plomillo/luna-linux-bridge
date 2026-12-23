@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0408","exit_code":0,"run_id":"871ac41e-ec76-458c-a6a9-3c0b3374b11e","value":{"case_id":"MGL5-INF-0408","rejected":false,"selected_by":"validation","selected_lambda":0.1,"selected_test_loss":0.4,"test_set_touched_during_selection":false,"validation_tie_count":2,"variant":"boundary"}}

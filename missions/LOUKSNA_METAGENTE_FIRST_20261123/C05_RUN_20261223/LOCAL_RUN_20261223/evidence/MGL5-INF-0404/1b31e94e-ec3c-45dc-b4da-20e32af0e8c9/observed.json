@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0404","exit_code":0,"run_id":"1b31e94e-ec3c-45dc-b4da-20e32af0e8c9","value":{"case_id":"MGL5-INF-0404","contaminated_model_valid":true,"leakage_detected":false,"leaked_features":[],"rejected":false,"valid_feature_names":["label"],"variant":"boundary"}}

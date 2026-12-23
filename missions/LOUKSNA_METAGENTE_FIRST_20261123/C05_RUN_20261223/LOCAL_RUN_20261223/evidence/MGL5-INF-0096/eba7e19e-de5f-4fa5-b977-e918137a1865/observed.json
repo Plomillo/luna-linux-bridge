@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0096","exit_code":0,"run_id":"eba7e19e-de5f-4fa5-b977-e918137a1865","value":{"overlaps":[{"left":".text","overlap_end":120,"overlap_start":115,"right":".data"}],"valid":false}}

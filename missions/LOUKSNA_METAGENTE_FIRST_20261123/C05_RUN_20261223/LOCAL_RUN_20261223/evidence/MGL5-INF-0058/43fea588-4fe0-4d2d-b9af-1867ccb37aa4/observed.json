@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0058","exit_code":0,"run_id":"43fea588-4fe0-4d2d-b9af-1867ccb37aa4","value":{"reason":"readelf: Error: /tmp/luna-c05-kbhxk6oi/tmp/c05-elf-dynamic-qn436di1/specimen.elf: Failed to read file header","rejected":true,"sha256":"54c6614b544fc836abbcc6a0dee5d1cc17e8d6ea0ab920517dadc3bee7883590"}}

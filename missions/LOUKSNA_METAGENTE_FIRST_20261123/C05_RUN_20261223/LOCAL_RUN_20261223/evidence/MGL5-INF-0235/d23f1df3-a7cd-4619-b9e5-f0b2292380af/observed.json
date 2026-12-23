@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0235","exit_code":0,"run_id":"d23f1df3-a7cd-4619-b9e5-f0b2292380af","value":{"case_id":"MGL5-INF-0235","exit_code":null,"found":[],"missing":["libc.so.6","libmgl5-absent.so"],"rejected":false,"resolved":{},"tool_available":false,"variant":"normal"}}

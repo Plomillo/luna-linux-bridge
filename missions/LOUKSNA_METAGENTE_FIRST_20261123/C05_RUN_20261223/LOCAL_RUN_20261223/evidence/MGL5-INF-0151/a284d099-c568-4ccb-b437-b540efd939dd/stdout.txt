@@ -1,0 +1,1 @@
+[{'kind': 'word', 'lexeme': 'x', 'start': 0, 'end': 1}]

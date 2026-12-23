@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0195","exit_code":0,"run_id":"89e6bad3-311f-445a-886e-9ad53a29aa66","value":{"blocked":true,"case_id":"MGL5-INF-0195","reason":"CROSS_ASSEMBLER_NOT_AVAILABLE","rejected":false,"target":"aarch64","toolchain_available":false,"variant":"negative"}}

@@ -1,0 +1,5 @@
+[MGL5-INF-0054] Tabla de secciones ELF | D02 INGENIERÍA INVERSA Y RECONSTRUCCIÓN
+FUENTE/OPERACIÓN: Extraer nombres y offsets de secciones de un ELF de laboratorio.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0054; seed=0054; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0054; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si todos los offsets quedan dentro del tamaño del archivo.
+ORÁCULO: hashes y reconstrucción diferencial independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

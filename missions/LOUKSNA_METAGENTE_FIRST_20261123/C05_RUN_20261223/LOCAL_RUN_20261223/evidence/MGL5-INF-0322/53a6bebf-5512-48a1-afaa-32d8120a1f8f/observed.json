@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0322","exit_code":0,"run_id":"53a6bebf-5512-48a1-afaa-32d8120a1f8f","value":{"case_id":"MGL5-INF-0322","dirty_read":false,"reader_value":20,"variant":"negative","writer_uncommitted_during_read":false}}

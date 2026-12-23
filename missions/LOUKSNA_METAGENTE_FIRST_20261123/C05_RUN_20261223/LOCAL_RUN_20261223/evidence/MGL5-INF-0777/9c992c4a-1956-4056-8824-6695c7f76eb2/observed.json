@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0777","exit_code":0,"run_id":"9c992c4a-1956-4056-8824-6695c7f76eb2","value":{"case_id":"MGL5-INF-0777","checked_claims":[{"claim_id":"missing","supported":false}],"rejected":false,"unsupported_claim_ids":["missing"],"unsupported_count":1,"variant":"negative"}}

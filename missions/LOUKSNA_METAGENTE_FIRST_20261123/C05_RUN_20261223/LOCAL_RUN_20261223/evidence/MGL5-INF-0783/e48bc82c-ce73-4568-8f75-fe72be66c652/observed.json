@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0783","exit_code":0,"run_id":"e48bc82c-ce73-4568-8f75-fe72be66c652","value":{"case_id":"MGL5-INF-0783","checked_cases":3,"counterexample":{"satisfies":false,"x":3},"counterexample_found":true,"property":"For every integer x in the supplied domain, x is even.","rejected":false,"universal_claim_refuted":true,"variant":"normal"}}

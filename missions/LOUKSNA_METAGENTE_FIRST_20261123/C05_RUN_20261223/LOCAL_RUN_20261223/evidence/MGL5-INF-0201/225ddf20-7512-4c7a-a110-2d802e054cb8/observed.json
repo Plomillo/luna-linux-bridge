@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0201","exit_code":0,"run_id":"225ddf20-7512-4c7a-a110-2d802e054cb8","value":{"architecture":"x86_64","case_id":"MGL5-INF-0201","distribution_has_id":true,"distribution_source":"os-release","kernel":"6.12.122+deb13-amd64","source_path":"/etc/os-release","source_readable":true,"system":"Linux","variant":"normal"}}

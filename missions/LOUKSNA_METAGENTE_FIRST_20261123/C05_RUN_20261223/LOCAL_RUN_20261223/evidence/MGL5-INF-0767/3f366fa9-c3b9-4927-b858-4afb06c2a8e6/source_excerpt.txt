@@ -1,0 +1,5 @@
+[MGL5-INF-0767] Métrica latencia | D16 EVALUADORES, VERIFICADORES Y CERTIFICACIÓN
+FUENTE/OPERACIÓN: Calcular p50, p95 y p99 de una muestra fija.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0767; seed=0767; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0767; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si percentiles corresponden al método declarado.
+ORÁCULO: validación cruzada independiente independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

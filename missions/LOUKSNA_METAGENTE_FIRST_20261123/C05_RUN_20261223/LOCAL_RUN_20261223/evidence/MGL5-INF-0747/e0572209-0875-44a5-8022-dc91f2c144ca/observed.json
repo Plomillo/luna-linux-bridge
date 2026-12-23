@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0747","exit_code":0,"run_id":"e0572209-0875-44a5-8022-dc91f2c144ca","value":{"baseline_score":0.5,"candidate_valid":true,"case_id":"MGL5-INF-0747","rejected":false,"target_domain":"new","transfer_passed":true,"transferred_score":0.51,"variant":"boundary"}}

@@ -1,0 +1,5 @@
+[MGL5-INF-0255] Subred IPv6 | D06 REDES Y SISTEMAS DISTRIBUIDOS
+FUENTE/OPERACIÓN: Calcular prefijo de 2001:db8:abcd:12::5/64.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0255; seed=0255; literales=2001, 12, 5, 64. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0255; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si identifica 2001:db8:abcd:12::/64.
+ORÁCULO: observador externo de eventos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0769","exit_code":0,"run_id":"948c3e03-3077-4965-9008-7552a5deaed0","value":{"case_id":"MGL5-INF-0769","clean_reference_score":1.0,"degradation_by_level":[0.19999999999999996],"rejected":false,"results":[{"degradation":0.19999999999999996,"level_percent":10,"score":0.8}],"variant":"boundary"}}

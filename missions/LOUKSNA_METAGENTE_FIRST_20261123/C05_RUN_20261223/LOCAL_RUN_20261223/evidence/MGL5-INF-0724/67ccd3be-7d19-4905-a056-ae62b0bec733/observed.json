@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0724","exit_code":0,"run_id":"67ccd3be-7d19-4905-a056-ae62b0bec733","value":{"case_id":"MGL5-INF-0724","disabled_operator":"composition","rejected":false,"removed_count":2,"removed_families":["composite","graph"],"retained_count":2,"retained_families":["linear","template"],"variant":"normal"}}

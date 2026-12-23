@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0200","exit_code":0,"run_id":"820a831b-a8fe-4799-b636-e34a4145c3dd","value":{"ast":null,"case_id":"MGL5-INF-0200","compiled_value":null,"equivalent":false,"interpreter_value":null,"ir":[],"rejected":false,"stages":["SOURCE","LEXER","PARSER"],"syntax_error":"unexpected token","variant":"negative"}}

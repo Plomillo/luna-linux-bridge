@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0119","exit_code":0,"run_id":"08947f18-8f99-4a6e-92ac-37269d2eb8fd","value":{"complexity":"LINEAR","growth_ratios":[2.0,2.0],"measurements":[{"comparisons":1000,"found":false,"index":null,"size":1000},{"comparisons":2000,"found":false,"index":null,"size":2000},{"comparisons":4000,"found":false,"index":null,"size":4000}],"rejected":false}}

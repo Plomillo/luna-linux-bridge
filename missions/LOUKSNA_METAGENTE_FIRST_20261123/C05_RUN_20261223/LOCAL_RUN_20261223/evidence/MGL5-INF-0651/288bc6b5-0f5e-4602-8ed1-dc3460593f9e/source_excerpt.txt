@@ -1,0 +1,5 @@
+[MGL5-INF-0651] Selector de algoritmos | D14 INGENIERÍA ADAPTATIVA Y METAAPRENDIZAJE
+FUENTE/OPERACIÓN: Presentar problemas con búsqueda ordenada y no ordenada.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0651; seed=0651; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0651; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si selector elige búsqueda binaria solo cuando se satisface precondición de orden y justifica alternativa cuando no.
+ORÁCULO: reproducción ciega independiente independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

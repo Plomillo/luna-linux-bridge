@@ -1,0 +1,5 @@
+[MGL5-INF-0031] XML entidades | D01 REPRESENTACIÓN, CODIFICACIÓN Y SERIALIZACIÓN
+FUENTE/OPERACIÓN: Procesar referencias de entidad predefinidas.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0031; seed=0031; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0031; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si se decodifican correctamente y se bloquea la expansión peligrosa de entidades externas.
+ORÁCULO: decoder alternativo/bytes independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

@@ -1,0 +1,5 @@
+[MGL5-INF-0222] OOM controlado | D05 SISTEMAS OPERATIVOS E INFRAESTRUCTURA
+FUENTE/OPERACIÓN: Aplicar límite de memoria a proceso de laboratorio.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0222; seed=0222; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0222; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si límite se detecta y terminación por OOM queda diferenciada de crash ordinario.
+ORÁCULO: telemetría independiente del SO independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

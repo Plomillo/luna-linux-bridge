@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0025","exit_code":0,"run_id":"2c2a0a92-f43a-409e-9049-5f106daa30da","value":{"parsed":{"child":{"ok":false},"count":1,"empty":null,"flag":true,"items":[1],"text":"ñ"},"raw":"{\"child\":{\"ok\":false},\"count\":1,\"empty\":null,\"flag\":true,\"items\":[1],\"text\":\"ñ\"}"}}

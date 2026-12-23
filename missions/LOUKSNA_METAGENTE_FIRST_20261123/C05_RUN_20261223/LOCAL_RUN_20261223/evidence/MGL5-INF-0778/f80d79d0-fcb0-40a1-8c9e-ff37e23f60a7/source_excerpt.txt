@@ -1,0 +1,5 @@
+[MGL5-INF-0778] Evaluación ciega | D16 EVALUADORES, VERIFICADORES Y CERTIFICACIÓN
+FUENTE/OPERACIÓN: Ocultar identidad del modelo candidato.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0778; seed=0778; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0778; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si puntuación no depende de identidad o marca observada.
+ORÁCULO: validación cruzada independiente independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

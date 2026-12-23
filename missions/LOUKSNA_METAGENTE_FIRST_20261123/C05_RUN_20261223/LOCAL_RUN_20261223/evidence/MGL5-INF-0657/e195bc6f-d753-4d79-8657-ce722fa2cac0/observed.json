@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0657","exit_code":0,"run_id":"e195bc6f-d753-4d79-8657-ce722fa2cac0","value":{"baseline_test_error":20,"case_id":"MGL5-INF-0657","improved":true,"rejected":false,"test_error":0,"test_used_for_fit":false,"threshold":45,"train_error":0,"variant":"normal"}}

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0369","exit_code":0,"run_id":"0e52628f-9b85-42fb-b1b3-aad458d564eb","value":{"case_id":"MGL5-INF-0369","comparison_primitive":"hmac.compare_digest","equal":false,"primitive_module":"_hashlib","variant":"negative"}}

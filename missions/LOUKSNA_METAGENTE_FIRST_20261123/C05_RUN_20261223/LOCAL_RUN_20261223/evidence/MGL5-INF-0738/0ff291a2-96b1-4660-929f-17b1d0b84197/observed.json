@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0738","exit_code":0,"run_id":"0ff291a2-96b1-4660-929f-17b1d0b84197","value":{"case_id":"MGL5-INF-0738","changed_constraints":["age_min"],"only_affected_components_regenerated":true,"regenerated_components":["validator-age"],"rejected":false,"reused_components":["renderer","validator-income"],"variant":"normal"}}

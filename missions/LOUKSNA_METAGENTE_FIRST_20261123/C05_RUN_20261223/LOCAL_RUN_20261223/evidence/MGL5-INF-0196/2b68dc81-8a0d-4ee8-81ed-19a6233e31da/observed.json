@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0196","exit_code":0,"run_id":"2b68dc81-8a0d-4ee8-81ed-19a6233e31da","value":{"available":false,"case_id":"MGL5-INF-0196","missing_reported":true,"rejected":false,"requested_toolchain":"mgl5-compiler-intentionally-absent","resolved_path":null,"variant":"normal"}}

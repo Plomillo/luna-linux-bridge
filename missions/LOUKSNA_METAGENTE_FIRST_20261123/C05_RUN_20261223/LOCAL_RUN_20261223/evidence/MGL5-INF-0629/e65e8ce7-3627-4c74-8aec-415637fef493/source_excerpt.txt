@@ -1,0 +1,5 @@
+[MGL5-INF-0629] Regresión lineal | D13 COMPUTACIÓN CIENTÍFICA, MATEMÁTICAS Y SISTEMAS COMPLEJOS
+FUENTE/OPERACIÓN: Ajustar y=2x+3 sin ruido.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0629; seed=0629; literales=2, 3. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0629; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si pendiente e intercepto se recuperan exactamente dentro de tolerancia.
+ORÁCULO: fuente primaria/revisión experta independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

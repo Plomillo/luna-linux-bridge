@@ -1,0 +1,5 @@
+[MGL5-INF-0326] Lock timeout | D07 BASES DE DATOS Y PERSISTENCIA
+FUENTE/OPERACIÓN: Mantener lock mientras otra sesión espera con límite.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0326; seed=0326; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0326; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si segunda sesión termina por timeout y registra recurso bloqueado.
+ORÁCULO: consulta de referencia y restricciones independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

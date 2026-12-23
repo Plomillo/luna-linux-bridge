@@ -1,0 +1,5 @@
+[MGL5-INF-0796] Independencia de criterio | D16 EVALUADORES, VERIFICADORES Y CERTIFICACIÓN
+FUENTE/OPERACIÓN: Evaluador externo recibe solo protocolo y artefactos, no conclusión del ejecutor.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0796; seed=0796; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0796; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si puede reproducir el dictamen sin depender del veredicto original.
+ORÁCULO: validación cruzada independiente independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

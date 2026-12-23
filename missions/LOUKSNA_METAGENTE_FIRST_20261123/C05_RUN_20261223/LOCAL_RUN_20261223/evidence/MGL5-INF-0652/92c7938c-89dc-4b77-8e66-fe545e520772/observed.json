@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0652","exit_code":0,"run_id":"92c7938c-89dc-4b77-8e66-fe545e520772","value":{"calibrated":true,"case_id":"MGL5-INF-0652","decisions":[{"cost":1,"method":"linear","size":1}],"rejected":false,"threshold":null,"variant":"boundary"}}

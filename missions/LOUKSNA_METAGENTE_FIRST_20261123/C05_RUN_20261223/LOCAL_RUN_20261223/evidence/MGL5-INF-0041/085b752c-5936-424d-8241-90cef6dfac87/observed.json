@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0041","exit_code":0,"run_id":"085b752c-5936-424d-8241-90cef6dfac87","value":{"rows":[{"exact":true,"value":16777216},{"exact":false,"value":16777217},{"exact":false,"value":16777219}]}}

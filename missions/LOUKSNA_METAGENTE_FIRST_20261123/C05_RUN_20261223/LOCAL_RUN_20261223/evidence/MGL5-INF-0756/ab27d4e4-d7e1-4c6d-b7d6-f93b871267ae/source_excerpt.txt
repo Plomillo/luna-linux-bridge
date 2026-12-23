@@ -1,0 +1,5 @@
+[MGL5-INF-0756] Evaluador diferencial | D16 EVALUADORES, VERIFICADORES Y CERTIFICACIÓN
+FUENTE/OPERACIÓN: Comparar dos implementaciones sobre 1.000 entradas deterministas.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0756; seed=0756; literales=1.000. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0756; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si detecta diferencias y guarda entradas que las reproducen.
+ORÁCULO: validación cruzada independiente independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

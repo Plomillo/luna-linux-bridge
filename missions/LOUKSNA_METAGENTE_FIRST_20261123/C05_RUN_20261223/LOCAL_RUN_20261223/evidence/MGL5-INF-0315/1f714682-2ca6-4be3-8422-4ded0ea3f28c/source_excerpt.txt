@@ -1,0 +1,5 @@
+[MGL5-INF-0315] LEFT JOIN | D07 BASES DE DATOS Y PERSISTENCIA
+FUENTE/OPERACIÓN: Cliente sin pedidos debe aparecer una vez con columnas de pedido NULL.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0315; seed=0315; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0315; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si no se convierte accidentalmente en INNER JOIN.
+ORÁCULO: consulta de referencia y restricciones independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

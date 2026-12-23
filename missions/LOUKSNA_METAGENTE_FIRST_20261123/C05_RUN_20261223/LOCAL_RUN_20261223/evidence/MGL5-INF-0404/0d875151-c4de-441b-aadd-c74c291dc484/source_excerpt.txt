@@ -1,0 +1,5 @@
+[MGL5-INF-0404] Leakage | D09 INTELIGENCIA ARTIFICIAL Y SISTEMAS DE CONOCIMIENTO
+FUENTE/OPERACIÓN: Introducir identificador derivado de etiqueta en predictor.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0404; seed=0404; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0404; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si análisis detecta fuga y separa resultado contaminado de válido.
+ORÁCULO: holdout etiquetado/métricas/citas independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

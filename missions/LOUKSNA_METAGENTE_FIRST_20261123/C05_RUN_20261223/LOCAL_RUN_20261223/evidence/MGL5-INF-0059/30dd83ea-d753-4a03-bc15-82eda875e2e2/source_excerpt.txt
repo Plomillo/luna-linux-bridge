@@ -1,0 +1,5 @@
+[MGL5-INF-0059] RPATH y RUNPATH | D02 INGENIERÍA INVERSA Y RECONSTRUCCIÓN
+FUENTE/OPERACIÓN: Examinar un binario con ambos atributos.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0059; seed=0059; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0059; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si identifica sus rutas y explica el alcance de cada una sin confundirlas.
+ORÁCULO: hashes y reconstrucción diferencial independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

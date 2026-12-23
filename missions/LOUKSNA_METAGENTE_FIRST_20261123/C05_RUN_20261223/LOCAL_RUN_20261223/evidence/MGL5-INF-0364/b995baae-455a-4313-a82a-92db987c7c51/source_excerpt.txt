@@ -1,0 +1,5 @@
+[MGL5-INF-0364] Secret scanning | D08 CIBERSEGURIDAD Y CADENA DE SUMINISTRO
+FUENTE/OPERACIÓN: Introducir clave ficticia marcada en repositorio de prueba.
+FIXTURE+EJECUCIÓN: FX-MGL5-INF-0364; seed=0364; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0364; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
+PASS: PASS si scanner la detecta y señala archivo y línea sin publicar el secreto.
+ORÁCULO: control positivo/negativo y permisos efectivos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.

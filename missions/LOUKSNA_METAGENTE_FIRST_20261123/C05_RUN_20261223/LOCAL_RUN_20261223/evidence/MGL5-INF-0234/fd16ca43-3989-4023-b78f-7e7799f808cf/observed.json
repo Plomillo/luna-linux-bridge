@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0234","exit_code":0,"run_id":"fd16ca43-3989-4023-b78f-7e7799f808cf","value":{"absolute_path_verified":true,"case_id":"MGL5-INF-0234","completed":true,"execution_stderr":"","expected":"first","return_code":0,"selected":"first","selected_executable":"mgl5-path-probe","variant":"normal"}}

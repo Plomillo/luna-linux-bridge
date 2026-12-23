@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0222","exit_code":0,"run_id":"715956fe-1be0-4cc9-8155-c7eb612a3ca9","value":{"case_id":"MGL5-INF-0222","event":"NORMAL_COMPLETION","limit_detected":false,"memory_limit_bytes":67108864,"ordinary_crash":false,"process_spawned":true,"rejected":false,"return_code":0,"signal":null,"stderr_nonempty":false,"variant":"boundary"}}

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0620","exit_code":0,"run_id":"642d222a-2002-4c98-8368-71e1b06085c6","value":{"method":"trapezoidal","panels":4,"points":[0.0,0.25,0.5,0.75,1.0],"rejected":false,"value":0.5,"weights":[1,2,2,2,1]}}

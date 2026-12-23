@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0663","exit_code":0,"run_id":"6a8dd6e5-bf59-4f82-9ac7-904aa912cf07","value":{"bias_detected":true,"case_id":"MGL5-INF-0663","counts":{"easy":3,"hard":0,"medium":0},"coverage":{"easy":1.0,"hard":0.0,"medium":0.0},"generalization":"LIMITED","missing_levels":["medium","hard"],"rejected":false,"variant":"normal"}}

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0098","exit_code":0,"run_id":"b9bdfc57-e0c8-4453-a554-7b6b24db03e6","value":{"nested_sha256":"d8a4c713a0f8c726297fb4d4296e8211c0418efc47f919916417e6a2690b3ba5","tree":{"children":[{"children":[{"data_hex":"6f6e65","name":"one.txt","size":3},{"data_hex":"0001","name":"two.bin","size":2}],"name":"inner.tar"}],"name":"outer.zip"}}}

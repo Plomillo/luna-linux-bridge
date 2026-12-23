@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0082","exit_code":0,"run_id":"9cd12b43-81d1-4e77-a03d-04682c4643e9","value":{"objects":[1,2],"references":[{"generation":0,"object":1,"resolved":true},{"generation":0,"object":2,"resolved":true},{"generation":0,"object":99,"resolved":false}],"sha256":"5b2baf4dd26ee51161f727d6d51331663ca63b2713ad7fff65ee0c1a66d19b9c"}}

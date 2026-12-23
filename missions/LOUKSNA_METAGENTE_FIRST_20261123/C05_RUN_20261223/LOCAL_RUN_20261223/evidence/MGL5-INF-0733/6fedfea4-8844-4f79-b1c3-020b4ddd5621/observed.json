@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0733","exit_code":0,"run_id":"6fedfea4-8844-4f79-b1c3-020b4ddd5621","value":{"ast":{"field":"age","type":"integer"},"case_id":"MGL5-INF-0733","generated":true,"rejected":false,"schema":{"properties":{"age":{"type":"integer"}},"required":["age"],"type":"object"},"validated":true,"variant":"normal"}}

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0754","exit_code":0,"run_id":"a181d3b7-64fc-40d6-8635-c0c9cc994004","value":{"case_id":"MGL5-INF-0754","incompatible_count":1,"rejected":false,"results":[{"compatible":false,"source":"boolean","target":"integer"}],"variant":"negative"}}

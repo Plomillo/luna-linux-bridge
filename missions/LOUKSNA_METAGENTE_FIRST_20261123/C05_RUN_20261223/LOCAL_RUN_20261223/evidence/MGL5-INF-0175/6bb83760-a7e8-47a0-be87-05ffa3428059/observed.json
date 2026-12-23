@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0175","exit_code":0,"run_id":"6bb83760-a7e8-47a0-be87-05ffa3428059","value":{"artifact_bytes":4672,"case_id":"MGL5-INF-0175","link_mode":"object_to_executable","link_succeeded":true,"objects":["caller.o","provider.o"],"rejected":false,"resolved":true,"symbol":"add_two","symbol_resolved":true,"variant":"normal"}}

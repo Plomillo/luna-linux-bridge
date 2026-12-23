@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0222","exit_code":0,"run_id":"fd3a8bfe-ed65-4493-9d31-fab862d19cdb","value":{"case_id":"MGL5-INF-0222","event":"MEMORY_LIMIT_EXHAUSTED","limit_detected":true,"memory_limit_bytes":67108864,"ordinary_crash":false,"process_spawned":true,"rejected":false,"return_code":86,"signal":null,"stderr_nonempty":false,"variant":"normal"}}

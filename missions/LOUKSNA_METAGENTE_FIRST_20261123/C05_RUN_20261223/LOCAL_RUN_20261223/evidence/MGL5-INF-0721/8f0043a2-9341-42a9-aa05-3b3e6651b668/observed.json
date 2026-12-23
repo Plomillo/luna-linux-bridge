@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0721","exit_code":0,"run_id":"8f0043a2-9341-42a9-aa05-3b3e6651b668","value":{"case_id":"MGL5-INF-0721","corrections":[{"field":"age","from":{"type":"string"},"to":{"type":"integer"}}],"defect_removed":true,"original_valid":false,"rejected":false,"repaired":{"active":{"type":"boolean"},"age":{"type":"integer"}},"validation_passed":true,"variant":"normal"}}

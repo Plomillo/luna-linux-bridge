@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0717","exit_code":0,"run_id":"68ca8888-85fc-4886-9688-9a1d8fb4aa0c","value":{"case_id":"MGL5-INF-0717","distances":[{"jaccard_distance":0.0,"left":0,"right":1}],"mean_distance":0.0,"metric":"JACCARD_DISTANCE_OVER_NODES_AND_EDGES","rejected":false,"variant":"boundary"}}

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0092","exit_code":0,"run_id":"3ed3e16c-1c31-4e14-8f9b-6c74305b2192","value":{"creation_time_proven":false,"timestamps":[{"source":"embedded_metadata","value":1700000000},{"source":"filesystem","value":1700000100}],"warning":"timestamps alone do not prove creation time"}}

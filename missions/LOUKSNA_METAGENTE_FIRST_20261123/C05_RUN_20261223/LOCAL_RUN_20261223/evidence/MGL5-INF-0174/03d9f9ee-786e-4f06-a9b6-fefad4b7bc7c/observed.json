@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0174","exit_code":0,"run_id":"03d9f9ee-786e-4f06-a9b6-fefad4b7bc7c","value":{"callee_abi":"sysv","caller_abi":"win64","case_id":"MGL5-INF-0174","compatible":false,"detected":true,"diagnostic":"ABI_CONVENTION_MISMATCH","link_allowed":false,"rejected":false,"variant":"normal"}}

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0747","exit_code":0,"run_id":"865dea53-8b48-4995-9782-50ca9f2e31dc","value":{"baseline_score":0.7,"candidate_valid":true,"case_id":"MGL5-INF-0747","rejected":false,"target_domain":"medical-records","transfer_passed":true,"transferred_score":0.82,"variant":"normal"}}

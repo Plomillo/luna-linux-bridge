@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0732","exit_code":0,"run_id":"385fc616-6eee-445d-8923-a8c33778946e","value":{"canonical_constraints":[{"field":"age","op":"max","value":99},{"field":"age","op":"min","value":18}],"case_id":"MGL5-INF-0732","input_order_preserved":false,"rejected":false,"semantic_digest":"fefc587b6416282327b8de803676f3213219576ebdb60788a3032fe4b8d3240b","variant":"boundary"}}

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0783","exit_code":0,"run_id":"e9251547-fa73-4231-aef9-9006f1f3c348","value":{"case_id":"MGL5-INF-0783","checked_cases":1,"counterexample":{"satisfies":false,"x":0},"counterexample_found":true,"property":"p","rejected":false,"universal_claim_refuted":true,"variant":"boundary"}}

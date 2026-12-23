@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0728","exit_code":0,"run_id":"2313b502-dad3-493e-bcbb-ca2a3845fe21","value":{"case_id":"MGL5-INF-0728","method_variation":{"random":1,"ranking":1,"tournament":1},"methods_compared":["tournament","ranking","random"],"rejected":false,"results":[{"random":"B","ranking":"B","seed":1,"tournament":"A"}],"seed_count":1,"variant":"boundary"}}
