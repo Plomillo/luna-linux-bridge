@@ -1,12 +1,18 @@
 {
   "schema": "c05.single-case-dispatch.v1",
-  "request_id": "C05-0239-20261223-RESUME-01",
+  "request_id": "C05-0239-20261223-RESUME-02",
+  "attempt_number": 2,
   "case_id": "MGL5-INF-0239",
   "dispatch_mode": "ONE_CASE_ONLY",
   "pending_manifest": "reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222_V3.json",
   "pending_manifest_sha256": "1bcbbe58069c4ca9f1aba4556bc4f7034fae3616469ed221aa963196e597a7f4",
   "previous_status": "NOT_RUN",
-  "reason": "Resume the exact original branch and V3 pending population. Dispatch the first pending ID only; preserve all previous results and do not issue C05 certification.",
+  "previous_attempt": {
+    "workflow_run_id": 51311289333,
+    "result": "NOT_A_PASS",
+    "evidence_preserved": true
+  },
+  "reason": "Retry the first ordered V3 pending case after the independent-validator namespace attestation defect was repaired. Preserve attempt 1 unchanged; do not advance this case or issue C05 certification until all independent checks pass.",
   "source_operation": "Ejecutar fixture con filesystem y red restringidos.",
-  "plan_requirement": "One source-bound plan; restricted filesystem and network; negative and boundary controls; three normal repetitions; independent OS telemetry oracle; preserve five isolated run evidence sets."
+  "plan_requirement": "One source-bound plan; restricted filesystem and network; three identical normal repetitions; distinct negative and boundary controls; outside-runner mount/network namespace captured before and after Docker execution and independently reconciled with worker observation; persist five run evidence sets and hashes."
 }
