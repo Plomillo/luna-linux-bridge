@@ -6,7 +6,7 @@ from metagente_luna_s4.independent_validator import _independent_control_accepts
 from metagente_luna_s4.runner import execute
 
 
-def test_d05_operating_system_cases_have_three_identical_normal_runs_and_independent_oracles():
+def test_d05_operating_system_cases_have_stable_semantics_resource_samples_and_independent_oracles():
     assert len(CASES) == 37
     for spec in CASES:
         case_id = spec["case_id"]
@@ -29,7 +29,19 @@ def test_d05_operating_system_cases_have_three_identical_normal_runs_and_indepen
             spec["case_id"],
             [(row["execution_status"], row.get("stderr")) for row in runs],
         )
-        assert runs[0]["observed"] == runs[1]["observed"] == runs[2]["observed"]
+        # RSS is a live procfs measurement and can vary by a few pages between
+        # clean processes. Compare the deterministic contract fields, while
+        # retaining and validating every per-run resource sample.
+        volatile_fields = {"rss_kib"}
+        stable_observations = [
+            {key: value for key, value in row["observed"].items() if key not in volatile_fields}
+            for row in runs
+        ]
+        assert stable_observations[0] == stable_observations[1] == stable_observations[2]
+        for row in runs:
+            if "rss_kib" in row["observed"]:
+                rss_kib = row["observed"]["rss_kib"]
+                assert isinstance(rss_kib, int) and rss_kib >= 0, (case_id, row["observed"])
         assert all(row["oracle_result"]["ok"] is True for row in runs), (
             spec["case_id"],
             [row["oracle_result"] for row in runs],

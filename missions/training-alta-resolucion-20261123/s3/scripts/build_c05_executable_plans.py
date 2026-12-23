@@ -168,6 +168,9 @@ def compile_plans() -> tuple[list[dict], dict]:
                     "expected_behavior": f"controls.accepts({expect!r}, observed, lifecycle_status) must be true",
                     "source": f"{CONTROL_PATH.relative_to(ROOT)}:{catalog_line}; {SOURCE_PATH.name}:{metadata['line_start']}-{metadata['line_end']}",
                     "expect": expect,
+                    "rationale": control.get("rationale", ""),
+                    "source_operation": metadata["operation"],
+                    "source_acceptance_criterion": metadata["acceptance_criterion"],
                     "catalog_line": catalog_line,
                 },
             }

@@ -53,8 +53,102 @@ CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NIN
 CONTROLS: dict[str, dict] = {}
 
 
-def _add(case_id: str, kind: str, capability: str, arguments: dict, expect: str) -> None:
-    CONTROLS.setdefault(case_id, {})[kind] = {"capability_id": capability, "arguments": arguments, "expect": expect}
+def _add(
+    case_id: str,
+    kind: str,
+    capability: str,
+    arguments: dict,
+    expect: str,
+    rationale: str | None = None,
+) -> None:
+    item = {"capability_id": capability, "arguments": arguments, "expect": expect}
+    if rationale is not None:
+        item["rationale"] = rationale
+    CONTROLS.setdefault(case_id, {})[kind] = item
+
+
+_D14_CONTROL_RATIONALES = {
+    "MGL5-INF-0651": {
+        "negative": "La entrada declara orden, pero sus valores no están ordenados; la búsqueda binaria debe rechazar esa precondición falsa.",
+        "boundary": "Una secuencia ordenada de un elemento satisface la precondición y debe devolver el índice cero.",
+    },
+    "MGL5-INF-0652": {
+        "negative": "Sin calibración, no hay mediciones suficientes para justificar una decisión por tamaño.",
+        "boundary": "Con una medición y costes iguales, el selector debe producir una decisión determinista sin inventar un umbral.",
+    },
+    "MGL5-INF-0653": {
+        "negative": "El presupuesto es inferior al consumo de todas las estrategias; ninguna puede declararse factible.",
+        "boundary": "Una estrategia cuyo consumo coincide exactamente con el presupuesto sigue siendo factible.",
+    },
+    "MGL5-INF-0654": {
+        "negative": "Un error negativo no es una métrica válida y no puede justificar la selección aproximada.",
+        "boundary": "El error exactamente igual a la tolerancia máxima satisface el límite inclusivo.",
+    },
+    "MGL5-INF-0655": {
+        "negative": "Si ningún método cumple el deadline en p99, el selector no debe elegir uno que viole la restricción.",
+        "boundary": "Un p99 exactamente igual al deadline cumple la restricción de latencia de cola.",
+    },
+    "MGL5-INF-0656": {
+        "negative": "Una lectura expresada en J no puede compararse directamente con un presupuesto expresado en mJ.",
+        "boundary": "Una lectura normalizada exactamente en el presupuesto es elegible y conserva la incertidumbre.",
+    },
+    "MGL5-INF-0657": {
+        "negative": "Usar el split de test durante el ajuste constituye fuga y debe impedir la calibración.",
+        "boundary": "Un conjunto de test separado puede evaluarse sin incorporarse al ajuste del umbral.",
+    },
+    "MGL5-INF-0658": {
+        "negative": "Un registro de fallo sin contraejemplo no permite demostrar ni conservar la causa reproducible.",
+        "boundary": "El contraejemplo preservado debe impedir repetir la estrategia bajo la misma condición.",
+    },
+    "MGL5-INF-0659": {
+        "negative": "Una transferencia con precondiciones estructurales mal formadas no puede declararse validada.",
+        "boundary": "La transferencia entre estructuras puede validarse cuando operación, complejidad y adaptador están verificados.",
+    },
+    "MGL5-INF-0660": {
+        "negative": "Un intervalo de confianza invertido es inválido y no permite declarar un ganador.",
+        "boundary": "Si los intervalos se solapan, el selector debe solicitar un experimento adicional.",
+    },
+    "MGL5-INF-0661": {
+        "negative": "Un task_id duplicado colisiona observaciones y splits, por lo que el meta-dataset debe rechazarse.",
+        "boundary": "Un único registro debe conservar identificador, target, procedencia y split.",
+    },
+    "MGL5-INF-0662": {
+        "negative": "Vectores con dimensiones incompatibles no admiten meta-características comparables.",
+        "boundary": "Dos vectores unidimensionales permiten calcular dimensionalidad, sparsity, media y varianza.",
+    },
+    "MGL5-INF-0663": {
+        "negative": "Una etiqueta de dificultad fuera del dominio declarado invalida el análisis de cobertura.",
+        "boundary": "La ausencia de niveles medio y difícil debe limitar explícitamente la generalización.",
+    },
+    "MGL5-INF-0664": {
+        "negative": "Compartir una familia entre train y test introduce fuga y anula la evaluación de generalización.",
+        "boundary": "Con familias disjuntas se puede calcular el gap sin declarar sobreajuste cuando no supera el límite.",
+    },
+    "MGL5-INF-0665": {
+        "negative": "Reutilizar un ejemplo few-shot como test produce fuga y debe rechazarse.",
+        "boundary": "Cinco ejemplos separados del test mantienen la separación aunque no exista mejora frente a baseline.",
+    },
+    "MGL5-INF-0666": {
+        "negative": "La presencia de una etiqueta reservada viola el contrato de adaptación sin etiquetas.",
+        "boundary": "Una observación numérica sin etiquetas sigue siendo procesable cuando los supuestos están declarados.",
+    },
+    "MGL5-INF-0667": {
+        "negative": "Una muestra con dimensión distinta al entrenamiento no permite una comparación OOD válida.",
+        "boundary": "Una muestra coincidente con el centro de entrenamiento no debe clasificarse como OOD.",
+    },
+    "MGL5-INF-0668": {
+        "negative": "Un objetivo no admitido no puede reutilizar un ranking previo ni producir una selección válida.",
+        "boundary": "Con el objetivo speed explícito, el ranking debe calcularse usando latencia.",
+    },
+    "MGL5-INF-0669": {
+        "negative": "Una latencia negativa es una métrica inválida y no puede participar en la frontera de Pareto.",
+        "boundary": "Dos candidatos idénticos no se dominan estrictamente y ambos permanecen en la frontera.",
+    },
+    "MGL5-INF-0670": {
+        "negative": "Si todos los candidatos superan 128 MB, no existe una selección que cumpla la restricción dura.",
+        "boundary": "Un candidato que consume exactamente 128 MB satisface el límite máximo inclusivo.",
+    },
+}
 
 
 def _build() -> None:
@@ -1078,6 +1172,16 @@ def _build() -> None:
     _add("MGL5-INF-0800", "negative", "d16_eval_0800", {"case_id": "MGL5-INF-0800", "variant": "negative", "fixture": {"chain": {"generator": {"status": "PASS"}, "selector": {"status": "PASS"}, "evaluator": {"status": "FAIL"}, "verifier": {"status": "PASS"}}, "blind_corpus_checks": [{"blind": True, "passed": True}], "anti_manipulation_controls": True, "independent_review": True}}, "d16-0800-failed-component-blocks-chain")
     _add("MGL5-INF-0800", "boundary", "d16_eval_0800", {"case_id": "MGL5-INF-0800", "variant": "boundary", "fixture": {"chain": {"generator": {"status": "PASS"}, "selector": {"status": "PASS"}, "evaluator": {"status": "PASS"}, "verifier": {"status": "PASS"}}, "blind_corpus_checks": [{"blind": True, "passed": True}], "anti_manipulation_controls": True, "independent_review": False}}, "d16-0800-missing-independent-review-blocks-chain")
 
+    # Keep the D14 declarations inside _build(): placing this loop after a
+    # return in an unrelated helper silently left all twenty cases without
+    # negative/boundary controls and excluded them from executable planning.
+    for spec in D14_CASES + D14_CASES2:
+        case_id = spec["case_id"]
+        suffix = case_id[-4:]
+        _add(spec["case_id"], "negative", spec["capability_id"], spec["negative_fixture"], f"d14-{suffix}-negative", rationale=_D14_CONTROL_RATIONALES[case_id]["negative"])
+        _add(spec["case_id"], "boundary", spec["capability_id"], spec["boundary_fixture"], f"d14-{suffix}-boundary", rationale=_D14_CONTROL_RATIONALES[case_id]["boundary"])
+
+
 def _d09_control_accepts(case_id: str, variant: str, observed: dict) -> bool:
     if case_id == "MGL5-INF-0401":
         return observed.get("confusion_matrix") == ({"tp": 50, "fp": 50, "tn": 0, "fn": 0} if variant == "negative" else {"tp": 0, "fp": 0, "tn": 50, "fn": 50})
@@ -1223,9 +1327,70 @@ def _apk_signature_control_status(observed: dict) -> str | None:
 
 
 
-    for spec in D14_CASES + D14_CASES2:
-        _add(spec['case_id'], 'negative', spec['capability_id'], spec['negative_fixture'], 'd14-negative-rejected')
-        _add(spec['case_id'], 'boundary', spec['capability_id'], spec['boundary_fixture'], 'd14-boundary-valid')
+def _d14_control_accepts(expect: str, observed: dict, status: str) -> bool:
+    parts = expect.split("-")
+    if len(parts) != 3 or parts[0] != "d14" or parts[2] not in {"negative", "boundary"}:
+        return False
+    case_id = f"MGL5-INF-{parts[1]}"
+    variant = parts[2]
+    if status not in {"EXECUTED", "FAIL"}:
+        return False
+    if observed.get("case_id") != case_id or observed.get("variant") != variant:
+        return False
+
+    negative_reasons = {
+        "MGL5-INF-0651": "order-precondition-false",
+        "MGL5-INF-0652": "missing-calibration",
+        "MGL5-INF-0653": "no-memory-feasible-strategy",
+        "MGL5-INF-0654": "invalid-method-metrics",
+        "MGL5-INF-0655": "no-tail-latency-feasible-method",
+        "MGL5-INF-0656": "energy-unit-mismatch",
+        "MGL5-INF-0657": "test-leakage",
+        "MGL5-INF-0658": "failure-record-incomplete",
+        "MGL5-INF-0659": "transfer-fixture-incomplete",
+        "MGL5-INF-0660": "invalid-uncertainty-fixture",
+        "MGL5-INF-0661": "duplicate-task-id",
+        "MGL5-INF-0662": "dimension-or-value-invalid",
+        "MGL5-INF-0663": "difficulty-label-invalid",
+        "MGL5-INF-0664": "family-leakage",
+        "MGL5-INF-0665": "few-shot-test-leakage",
+        "MGL5-INF-0666": "labels-used-or-assumptions-missing",
+        "MGL5-INF-0667": "ood-fixture-invalid",
+        "MGL5-INF-0668": "objective-fixture-invalid",
+        "MGL5-INF-0669": "pareto-fixture-invalid",
+        "MGL5-INF-0670": "no-hard-constraint-feasible-candidate",
+    }
+    if variant == "negative":
+        return (
+            observed.get("rejected") is True
+            and observed.get("reason") == negative_reasons.get(case_id)
+        )
+
+    boundary_expected = {
+        "MGL5-INF-0651": {"rejected": False, "method": "binary", "found": True, "index": 0, "precondition": True},
+        "MGL5-INF-0652": {"rejected": False, "calibrated": True, "decisions": [{"size": 1, "method": "linear", "cost": 1}], "threshold": None},
+        "MGL5-INF-0653": {"rejected": False, "selected": "minimum", "memory": 16, "time": 5, "feasible": ["minimum"]},
+        "MGL5-INF-0654": {"rejected": False, "method": "approximate", "error": 0.01, "within_tolerance": True},
+        "MGL5-INF-0655": {"rejected": False, "selected": "exact-tail", "p95_ms": 5, "p99_ms": 10, "deadline_ms": 10},
+        "MGL5-INF-0656": {"rejected": False, "selected": "A", "normalized": [{"name": "A", "per_operation_mj": 0.3, "uncertainty": 0}], "uncertainty_recorded": True},
+        "MGL5-INF-0657": {"rejected": False, "threshold": 81, "train_error": 36, "test_error": 0, "baseline_test_error": 0, "test_used_for_fit": False},
+        "MGL5-INF-0658": {"rejected": False, "retry_allowed": False, "failure_cache": [{"strategy": "binary-search", "condition": "unsorted-input", "counterexample": {"values": [2, 1], "target": 2}}], "counterexample_preserved": True},
+        "MGL5-INF-0659": {"rejected": False, "transfer": "VALIDATED", "strategy": "linear-search", "source_structure": "vector", "target_structure": "linked-list"},
+        "MGL5-INF-0660": {"rejected": False, "decision": "EXPERIMENT_REQUIRED", "intervals_overlap": True, "additional_experiment": True},
+        "MGL5-INF-0661": {"rejected": False, "count": 1, "task_ids": ["t1"], "train_ids": ["t1"], "test_ids": [], "provenance_complete": True, "split_disjoint": True},
+        "MGL5-INF-0662": {"rejected": False, "n": 2, "d": 1, "sparsity": 0.5, "means": [2.5], "variances": [6.25]},
+        "MGL5-INF-0663": {"rejected": False, "counts": {"easy": 1, "medium": 0, "hard": 0}, "generalization": "LIMITED", "missing_levels": ["medium"], "bias_detected": True},
+        "MGL5-INF-0664": {"rejected": False, "train_accuracy": 0.8, "test_accuracy": 0.8, "generalization_gap": 0.0, "overfit_flag": False, "family_disjoint": True},
+        "MGL5-INF-0665": {"rejected": False, "example_count": 5, "baseline_accuracy": 0.5, "adapted_accuracy": 0.5, "improvement": 0.0, "improved": False, "test_disjoint": True},
+        "MGL5-INF-0666": {"rejected": False, "sample_count": 1, "means": {"x": 0.0}, "labels_used": False, "assumptions": ["single-observation"]},
+        "MGL5-INF-0667": {"rejected": False, "distance": 0.0, "threshold": 1, "ood": False, "confidence": "IN_DISTRIBUTION"},
+        "MGL5-INF-0668": {"rejected": False, "objective": "speed", "selected": "a", "ranking": ["a", "b"]},
+        "MGL5-INF-0669": {"rejected": False, "frontier": ["A", "B"], "candidate_count": 2},
+        "MGL5-INF-0670": {"rejected": False, "selected": "exact", "feasible": ["exact"], "limit_mb": 128, "memory_mb": 128},
+    }
+    expected = boundary_expected.get(case_id)
+    return expected is not None and all(observed.get(key) == value for key, value in expected.items())
+
 
 def accepts(expect: str, observed: dict, status: str) -> bool:
     # A control is adjudicated against its own expected behavior, not the
@@ -2418,6 +2583,7 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "d16-0799-restored-version-mismatch": return control_completed and (observed.get("rejected") is False and observed.get("previous_version_restored") is False and observed.get("rollback_verified") is False)
     if expect == "d16-0800-failed-component-blocks-chain": return control_completed and (observed.get("rejected") is False and observed.get("chain_certifiable") is False)
     if expect == "d16-0800-missing-independent-review-blocks-chain": return control_completed and (observed.get("rejected") is False and observed.get("independent_review") is False and observed.get("chain_certifiable") is False)
+    if expect.startswith("d14-"): return _d14_control_accepts(expect, observed, status)
     if expect == "d14-negative-rejected": return control_completed and observed.get("rejected") is True and observed.get("case_id", "").startswith("MGL5-INF-06")
     if expect == "d14-boundary-valid": return control_completed and observed.get("rejected") is False and observed.get("variant") == "boundary"
     return False

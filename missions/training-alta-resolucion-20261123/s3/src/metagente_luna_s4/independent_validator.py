@@ -115,6 +115,73 @@ def _independent_apk_signature_control_status(observed: dict) -> str | None:
         return None
 
 
+def _independent_d14_control_accepts(expect: str, observed: dict | None, lifecycle_status: str | None) -> bool:
+    parts = expect.split("-")
+    if (
+        len(parts) != 3
+        or parts[0] != "d14"
+        or parts[2] not in {"negative", "boundary"}
+        or lifecycle_status not in {"EXECUTED", "FAIL"}
+        or not isinstance(observed, dict)
+    ):
+        return False
+    case_id = f"MGL5-INF-{parts[1]}"
+    variant = parts[2]
+    if observed.get("case_id") != case_id or observed.get("variant") != variant:
+        return False
+
+    rejection_by_case = {
+        "MGL5-INF-0651": "order-precondition-false",
+        "MGL5-INF-0652": "missing-calibration",
+        "MGL5-INF-0653": "no-memory-feasible-strategy",
+        "MGL5-INF-0654": "invalid-method-metrics",
+        "MGL5-INF-0655": "no-tail-latency-feasible-method",
+        "MGL5-INF-0656": "energy-unit-mismatch",
+        "MGL5-INF-0657": "test-leakage",
+        "MGL5-INF-0658": "failure-record-incomplete",
+        "MGL5-INF-0659": "transfer-fixture-incomplete",
+        "MGL5-INF-0660": "invalid-uncertainty-fixture",
+        "MGL5-INF-0661": "duplicate-task-id",
+        "MGL5-INF-0662": "dimension-or-value-invalid",
+        "MGL5-INF-0663": "difficulty-label-invalid",
+        "MGL5-INF-0664": "family-leakage",
+        "MGL5-INF-0665": "few-shot-test-leakage",
+        "MGL5-INF-0666": "labels-used-or-assumptions-missing",
+        "MGL5-INF-0667": "ood-fixture-invalid",
+        "MGL5-INF-0668": "objective-fixture-invalid",
+        "MGL5-INF-0669": "pareto-fixture-invalid",
+        "MGL5-INF-0670": "no-hard-constraint-feasible-candidate",
+    }
+    if variant == "negative":
+        return observed.get("rejected") is True and observed.get("reason") == rejection_by_case.get(case_id)
+
+    # Recompute boundary semantics here; do not call controls.accepts or either
+    # D14 executor/oracle implementation.
+    checks = {
+        "MGL5-INF-0651": observed.get("rejected") is False and observed.get("method") == "binary" and observed.get("found") is True and observed.get("index") == 0 and observed.get("precondition") is True,
+        "MGL5-INF-0652": observed.get("rejected") is False and observed.get("calibrated") is True and observed.get("decisions") == [{"size": 1, "method": "linear", "cost": 1}] and observed.get("threshold") is None,
+        "MGL5-INF-0653": observed.get("rejected") is False and observed.get("selected") == "minimum" and observed.get("memory") == 16 and observed.get("time") == 5 and observed.get("feasible") == ["minimum"],
+        "MGL5-INF-0654": observed.get("rejected") is False and observed.get("method") == "approximate" and observed.get("error") == 0.01 and observed.get("within_tolerance") is True,
+        "MGL5-INF-0655": observed.get("rejected") is False and observed.get("selected") == "exact-tail" and observed.get("p95_ms") == 5 and observed.get("p99_ms") == 10 and observed.get("deadline_ms") == 10,
+        "MGL5-INF-0656": observed.get("rejected") is False and observed.get("selected") == "A" and observed.get("normalized") == [{"name": "A", "per_operation_mj": 0.3, "uncertainty": 0}] and observed.get("uncertainty_recorded") is True,
+        "MGL5-INF-0657": observed.get("rejected") is False and observed.get("threshold") == 81 and observed.get("train_error") == 36 and observed.get("test_error") == 0 and observed.get("baseline_test_error") == 0 and observed.get("test_used_for_fit") is False,
+        "MGL5-INF-0658": observed.get("rejected") is False and observed.get("retry_allowed") is False and observed.get("failure_cache") == [{"strategy": "binary-search", "condition": "unsorted-input", "counterexample": {"values": [2, 1], "target": 2}}] and observed.get("counterexample_preserved") is True,
+        "MGL5-INF-0659": observed.get("rejected") is False and observed.get("transfer") == "VALIDATED" and observed.get("strategy") == "linear-search" and observed.get("source_structure") == "vector" and observed.get("target_structure") == "linked-list",
+        "MGL5-INF-0660": observed.get("rejected") is False and observed.get("decision") == "EXPERIMENT_REQUIRED" and observed.get("intervals_overlap") is True and observed.get("additional_experiment") is True,
+        "MGL5-INF-0661": observed.get("rejected") is False and observed.get("count") == 1 and observed.get("task_ids") == ["t1"] and observed.get("train_ids") == ["t1"] and observed.get("test_ids") == [] and observed.get("provenance_complete") is True and observed.get("split_disjoint") is True,
+        "MGL5-INF-0662": observed.get("rejected") is False and observed.get("n") == 2 and observed.get("d") == 1 and observed.get("sparsity") == 0.5 and observed.get("means") == [2.5] and observed.get("variances") == [6.25],
+        "MGL5-INF-0663": observed.get("rejected") is False and observed.get("counts") == {"easy": 1, "medium": 0, "hard": 0} and observed.get("generalization") == "LIMITED" and observed.get("missing_levels") == ["medium"] and observed.get("bias_detected") is True,
+        "MGL5-INF-0664": observed.get("rejected") is False and observed.get("train_accuracy") == 0.8 and observed.get("test_accuracy") == 0.8 and observed.get("generalization_gap") == 0.0 and observed.get("overfit_flag") is False and observed.get("family_disjoint") is True,
+        "MGL5-INF-0665": observed.get("rejected") is False and observed.get("example_count") == 5 and observed.get("baseline_accuracy") == 0.5 and observed.get("adapted_accuracy") == 0.5 and observed.get("improvement") == 0.0 and observed.get("improved") is False and observed.get("test_disjoint") is True,
+        "MGL5-INF-0666": observed.get("rejected") is False and observed.get("sample_count") == 1 and observed.get("means") == {"x": 0.0} and observed.get("labels_used") is False and observed.get("assumptions") == ["single-observation"],
+        "MGL5-INF-0667": observed.get("rejected") is False and observed.get("distance") == 0.0 and observed.get("threshold") == 1 and observed.get("ood") is False and observed.get("confidence") == "IN_DISTRIBUTION",
+        "MGL5-INF-0668": observed.get("rejected") is False and observed.get("objective") == "speed" and observed.get("selected") == "a" and observed.get("ranking") == ["a", "b"],
+        "MGL5-INF-0669": observed.get("rejected") is False and observed.get("frontier") == ["A", "B"] and observed.get("candidate_count") == 2,
+        "MGL5-INF-0670": observed.get("rejected") is False and observed.get("selected") == "exact" and observed.get("feasible") == ["exact"] and observed.get("limit_mb") == 128 and observed.get("memory_mb") == 128,
+    }
+    return checks.get(case_id, False)
+
+
 def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_status: str | None) -> bool:
     if expect in {
         "unique-keys-not-flagged",
@@ -1928,6 +1995,7 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     if expect == "d16-0799-restored-version-mismatch": return completed and (observed.get("rejected") is False and observed.get("previous_version_restored") is False and observed.get("rollback_verified") is False)
     if expect == "d16-0800-failed-component-blocks-chain": return completed and (observed.get("rejected") is False and observed.get("chain_certifiable") is False)
     if expect == "d16-0800-missing-independent-review-blocks-chain": return completed and (observed.get("rejected") is False and observed.get("independent_review") is False and observed.get("chain_certifiable") is False)
+    if expect.startswith("d14-"): return _independent_d14_control_accepts(expect, observed, lifecycle_status)
     if expect == "d14-negative-rejected": return lifecycle_status in {"EXECUTED", "FAIL"} and observed.get("rejected") is True and observed.get("case_id", "").startswith("MGL5-INF-06")
     if expect == "d14-boundary-valid": return lifecycle_status in {"EXECUTED", "FAIL"} and observed.get("rejected") is False and observed.get("variant") == "boundary"
     return False
