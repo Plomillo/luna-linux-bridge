@@ -1,0 +1,30 @@
+{
+  "schema": "c05.individual.case.attempt.v1",
+  "case_id": "MGL5-INF-0264",
+  "attempt": 1,
+  "workflow_run_id": 51316343103,
+  "workflow_run_url": "https://github.com/Plomillo/luna-linux-bridge/actions/runs/51316343103",
+  "commit": "5d0ee820ff06137b161803d8eeda3282444c64b0",
+  "previous_status": "NOT_RUN",
+  "execution_status": "NOT_RUN",
+  "contract_status": "NOT_A_PASS",
+  "case_status": "NOT_RUN",
+  "operation_invoked": false,
+  "blocker": "NO_COMPILED_SOURCE_GROUNDED_PLAN",
+  "runner_reason": "exactly one compiled source-grounded plan is required",
+  "matching_plans": 0,
+  "compiled_population": 649,
+  "compiled_case_count_for_pending_population": 1,
+  "pending_population_count": 352,
+  "pending_ids_without_plans": 351,
+  "missing_ids_sha256": "5280b5414f8a916430149200c32614972df202805ec6d00020827ebeabf8a47d",
+  "only_pending_id_with_plan": "MGL5-INF-0239",
+  "pending_manifest_sha256": "1bcbbe58069c4ca9f1aba4556bc4f7034fae3616469ed221aa963196e597a7f4",
+  "source_documents": {
+    "PROTODEFINITIVO.txt": "81752b5d837b69a0e50fbb1ec3a6c4f8701cbcad0cbfdb1ebd16ab1efddf06a5",
+    "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt": "f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf"
+  },
+  "evidence_files": 3,
+  "evidence_files_sha256": "1827fbd677a8c301bbec0122d3f53c9e11afe7542c76447ef585d8dfba99cec8",
+  "c05_certification": "NOT_CERTIFIED"
+}

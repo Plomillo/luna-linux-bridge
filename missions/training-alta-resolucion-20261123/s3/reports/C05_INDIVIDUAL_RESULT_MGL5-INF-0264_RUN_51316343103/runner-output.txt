@@ -1,0 +1,7 @@
+GitHub Actions workflow: https://github.com/Plomillo/luna-linux-bridge/actions/runs/51316343103
+Step: Execute exactly one case, sequentially, in the restricted container
+Command: python scripts/execute_c05_single_case.py ... CASE_ID=MGL5-INF-0264
+Observed runner output:
+{"case_id":"MGL5-INF-0264","status":"NOT_RUN","reason":"exactly one compiled source-grounded plan is required","matching_plans":0,"previous_status":"NOT_RUN"}
+Exit code: 2
+No operation was invoked. No test execution occurred. This is a missing-plan blocker, not a TCP result.

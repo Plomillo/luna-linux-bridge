@@ -15,10 +15,21 @@
       "evidence_index_sha256": "66e5278886637bd0f9fae6a517f782199dc0d34e2d4cd2f407a11ccd4e09f0ef"
     }
   ],
-  "status": "IN_PROGRESS",
+  "status": "BLOCKED_ON_NEXT_REQUIRED_CASE",
   "c05_certification": "NOT_CERTIFIED",
   "completed_count": 1,
   "pending_after_completed": 351,
   "next_case_id": "MGL5-INF-0264",
-  "last_updated_commit": "40eab6d48b5a963957511307700a3334497e82fd"
+  "last_updated_commit": "40eab6d48b5a963957511307700a3334497e82fd",
+  "blockers": [
+    {
+      "case_id": "MGL5-INF-0264",
+      "status": "BLOCKED_NO_COMPILED_PLAN",
+      "workflow_run_id": 51316343103,
+      "operation_invoked": false,
+      "reason": "NO_COMPILED_SOURCE_GROUNDED_PLAN",
+      "pending_population_without_plan_count": 351,
+      "pending_population_with_plan_count": 1
+    }
+  ]
 }
