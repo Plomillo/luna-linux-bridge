@@ -203,9 +203,20 @@ def execute_isolated(
             "TMPDIR": str(temporary),
             "LANG": "C.UTF-8",
         }
+        runner_namespace_attestation = None
         if sandbox_image is not None:
-            environment["MGL5_HOST_MNT_NS"] = os.readlink("/proc/self/ns/mnt")
-            environment["MGL5_HOST_NET_NS"] = os.readlink("/proc/self/ns/net")
+            # Capture the outer runner's namespaces before entering Docker.
+            # The independent verifier checks this persisted out-of-container
+            # attestation against the worker observation and the post-run readback.
+            mount_before = os.readlink("/proc/self/ns/mnt")
+            network_before = os.readlink("/proc/self/ns/net")
+            runner_namespace_attestation = {
+                "runner_pid": os.getpid(),
+                "mount_namespace_before": mount_before,
+                "network_namespace_before": network_before,
+            }
+            environment["MGL5_HOST_MNT_NS"] = mount_before
+            environment["MGL5_HOST_NET_NS"] = network_before
         try:
             if sandbox_image is not None:
                 if not re.fullmatch(r"sha256:[0-9a-f]{64}", sandbox_image):
@@ -267,6 +278,12 @@ def execute_isolated(
                 "execution_status": "INCONCLUSIVE", "contract_status": "NOT_A_PASS",
                 "started": started, "ended": time.time(),
             }
+        if runner_namespace_attestation is not None:
+            try:
+                runner_namespace_attestation["mount_namespace_after"] = os.readlink("/proc/self/ns/mnt")
+                runner_namespace_attestation["network_namespace_after"] = os.readlink("/proc/self/ns/net")
+            except OSError as exc:
+                runner_namespace_attestation["post_run_readback_error"] = type(exc).__name__
 
     capability = REGISTRY.get(capability_id)
     producer = EXECUTORS.get(capability_id)
@@ -303,6 +320,7 @@ def execute_isolated(
         "sandbox": False,
         "container_restrictions_verified": sandbox_image is not None,
         "kernel_isolation": "SHARED_HOST_KERNEL_NOT_VM",
+        "runner_namespace_attestation": runner_namespace_attestation,
     }
     lifecycle = record.get("execution_status")
     record["lifecycle_status"] = lifecycle

@@ -2544,23 +2544,29 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
     return False
 
 
-def _outside_runner_namespace_matches_0239(observed: dict) -> bool:
-    """Compare worker-reported host namespace IDs to procfs outside its container."""
-    import os
+def _outside_runner_namespace_matches_0239(observed: dict, attestation: dict) -> bool:
+    """Verify worker namespace claims against before/after snapshots from the outer Docker runner."""
     import re
 
-    if not isinstance(observed, dict):
+    if not isinstance(observed, dict) or not isinstance(attestation, dict):
         return False
-    try:
-        outside_mount = os.readlink("/proc/self/ns/mnt")
-        outside_network = os.readlink("/proc/self/ns/net")
-    except OSError:
-        return False
+    runner_pid = attestation.get("runner_pid")
+    mount_before = attestation.get("mount_namespace_before")
+    mount_after = attestation.get("mount_namespace_after")
+    network_before = attestation.get("network_namespace_before")
+    network_after = attestation.get("network_namespace_after")
     return (
-        observed.get("host_mount_namespace") == outside_mount
-        and observed.get("host_network_namespace") == outside_network
-        and re.fullmatch(r"mnt:\[[0-9]+\]", outside_mount) is not None
-        and re.fullmatch(r"net:\[[0-9]+\]", outside_network) is not None
+        isinstance(runner_pid, int) and not isinstance(runner_pid, bool) and runner_pid > 1
+        and isinstance(mount_before, str) and isinstance(mount_after, str)
+        and isinstance(network_before, str) and isinstance(network_after, str)
+        and re.fullmatch(r"mnt:\[[0-9]+\]", mount_before) is not None
+        and re.fullmatch(r"mnt:\[[0-9]+\]", mount_after) is not None
+        and re.fullmatch(r"net:\[[0-9]+\]", network_before) is not None
+        and re.fullmatch(r"net:\[[0-9]+\]", network_after) is not None
+        and mount_before == mount_after
+        and network_before == network_after
+        and observed.get("host_mount_namespace") == mount_before
+        and observed.get("host_network_namespace") == network_before
     )
 
 
@@ -2637,12 +2643,14 @@ def independently_validate_case(row: dict, evidence_root: str | Path) -> dict:
         procedure = _json(loaded.get("procedure"))
         control_spec = _json(loaded.get("control_spec"))
         observed = _json(loaded.get("observed"))
-        if (
-            case_id == "MGL5-INF-0239"
-            and kind in {"NORMAL", "BOUNDARY"}
-            and not _outside_runner_namespace_matches_0239(observed or {})
-        ):
-            findings.append("outside-runner-namespace-attestation-invalid")
+        if case_id == "MGL5-INF-0239" and kind in {"NORMAL", "BOUNDARY"}:
+            isolation = environment.get("isolation") if isinstance(environment, dict) else None
+            runner_attestation = (
+                isolation.get("runner_namespace_attestation")
+                if isinstance(isolation, dict) else None
+            )
+            if not _outside_runner_namespace_matches_0239(observed or {}, runner_attestation or {}):
+                findings.append("outside-runner-namespace-attestation-invalid")
         metrics = _json(loaded.get("metrics"))
         if not fixture or fixture.get("case_id") != case_id or fixture.get("run_id") != run_id or fixture.get("run_kind") != kind or "input" not in fixture:
             findings.append("fixture-identity-or-input-invalid")

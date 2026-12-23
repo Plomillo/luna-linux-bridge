@@ -81,9 +81,18 @@ def test_0239_normal_oracle_checks_inside_policy_and_runner_injected_outer_ids(m
     }
     verdict = os_probe_oracle(arguments, observed)
     assert verdict["ok"] is True
-    assert _outside_runner_namespace_matches_0239(observed) is True
+    attestation = {
+        "runner_pid": os.getpid(),
+        "mount_namespace_before": mount,
+        "mount_namespace_after": mount,
+        "network_namespace_before": network,
+        "network_namespace_after": network,
+    }
+    assert _outside_runner_namespace_matches_0239(observed, attestation) is True
     tampered = dict(observed, host_mount_namespace="mnt:[123]")
-    assert _outside_runner_namespace_matches_0239(tampered) is False
+    assert _outside_runner_namespace_matches_0239(tampered, attestation) is False
+    changed_runner = dict(attestation, network_namespace_after="net:[123]")
+    assert _outside_runner_namespace_matches_0239(observed, changed_runner) is False
     monkeypatch.setenv("MGL5_HOST_NET_NS", "net:[123]")
     assert os_probe_oracle(arguments, observed)["ok"] is False
 
