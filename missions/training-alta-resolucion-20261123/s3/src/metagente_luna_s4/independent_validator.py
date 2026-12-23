@@ -115,7 +115,7 @@ def _independent_apk_signature_control_status(observed: dict) -> str | None:
         return None
 
 
-def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_status: str | None) -> bool:
+def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_status: str | None, runner_attestation: dict | None = None) -> bool:
     if expect in {
         "unique-keys-not-flagged",
         "identical-duplicate-key-detected",
@@ -1250,18 +1250,8 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
                     and observed.get("external_network_used") is False
                 )
             if variant == "boundary":
-                import os
-                import re
-                try:
-                    outside_mount = os.readlink("/proc/self/ns/mnt")
-                    outside_network = os.readlink("/proc/self/ns/net")
-                except OSError:
-                    return False
-                ids_match_outside_runner = (
-                    observed.get("host_mount_namespace") == outside_mount
-                    and observed.get("host_network_namespace") == outside_network
-                    and re.fullmatch(r"mnt:\[[0-9]+\]", outside_mount) is not None
-                    and re.fullmatch(r"net:\[[0-9]+\]", outside_network) is not None
+                ids_match_outside_runner = _outside_runner_namespace_matches_0239(
+                    observed, runner_attestation or {}
                 )
                 return (
                     ids_match_outside_runner
@@ -2649,7 +2639,8 @@ def independently_validate_case(row: dict, evidence_root: str | Path) -> dict:
                 isolation.get("runner_namespace_attestation")
                 if isinstance(isolation, dict) else None
             )
-            if not _outside_runner_namespace_matches_0239(observed or {}, runner_attestation or {}):
+            worker_observation = (observed or {}).get("value") if isinstance(observed, dict) else None
+            if not _outside_runner_namespace_matches_0239(worker_observation or {}, runner_attestation or {}):
                 findings.append("outside-runner-namespace-attestation-invalid")
         metrics = _json(loaded.get("metrics"))
         if not fixture or fixture.get("case_id") != case_id or fixture.get("run_id") != run_id or fixture.get("run_kind") != kind or "input" not in fixture:
@@ -2735,7 +2726,7 @@ def independently_validate_case(row: dict, evidence_root: str | Path) -> dict:
                 try:
                     if not _independent_control_accepts(
                         control["expect"], (observed or {}).get("value"),
-                        fixture.get("lifecycle_status"),
+                        fixture.get("lifecycle_status"), runner_attestation,
                     ):
                         findings.append("control-semantic-expectation-not-met")
                 except (KeyError, TypeError, ValueError):

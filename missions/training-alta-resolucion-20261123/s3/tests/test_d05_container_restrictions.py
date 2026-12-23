@@ -115,6 +115,17 @@ def test_0239_boundary_control_is_checked_against_outside_runner_namespace():
         "empty_tmp_fixture_removed": True,
     })
     assert accepts("d05-0239-boundary", observed, "EXECUTED") is True
-    assert _independent_control_accepts("d05-0239-boundary", observed, "EXECUTED") is True
+    mount = os.readlink("/proc/self/ns/mnt")
+    network = os.readlink("/proc/self/ns/net")
+    attestation = {
+        "runner_pid": os.getpid(),
+        "mount_namespace_before": mount,
+        "mount_namespace_after": mount,
+        "network_namespace_before": network,
+        "network_namespace_after": network,
+    }
+    assert _independent_control_accepts("d05-0239-boundary", observed, "EXECUTED", attestation) is True
     tampered = dict(observed, host_network_namespace="net:[123]")
-    assert _independent_control_accepts("d05-0239-boundary", tampered, "EXECUTED") is False
+    assert _independent_control_accepts("d05-0239-boundary", tampered, "EXECUTED", attestation) is False
+    changed_runner = dict(attestation, mount_namespace_after="mnt:[123]")
+    assert _independent_control_accepts("d05-0239-boundary", observed, "EXECUTED", changed_runner) is False
