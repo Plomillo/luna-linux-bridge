@@ -1,0 +1,50 @@
+{
+  "schema": "c05.individual.case.evidence-index.v1",
+  "case_id": "MGL5-INF-0239",
+  "attempt": 3,
+  "workflow_run_id": 51315817551,
+  "workflow_run_url": "https://github.com/Plomillo/luna-linux-bridge/actions/runs/51315817551",
+  "commit": "40eab6d48b5a963957511307700a3334497e82fd",
+  "run_status": "PASS",
+  "execution_status": "PASS",
+  "contract_status": "PASS",
+  "independent_validation": {
+    "case_id": "MGL5-INF-0239",
+    "checked_artifact_count": 70,
+    "checked_run_count": 5,
+    "evidence_digest": "67366d958e1c639e337725e34798690d8509760ccf1dd7513230c11446cbe477",
+    "findings": [],
+    "method": "INDEPENDENT_RECOMPUTATION",
+    "status": "PASS",
+    "validator_id": "LUNA_C05_INDEPENDENT_VALIDATOR",
+    "validator_version": "1.3.0"
+  },
+  "normal_repetition_checks": [
+    true,
+    true,
+    true
+  ],
+  "control_checks": [
+    {
+      "accepted": true,
+      "expect": "d05-0239-negative",
+      "kind": "NEGATIVE",
+      "lifecycle_status": "FAIL"
+    },
+    {
+      "accepted": true,
+      "expect": "d05-0239-boundary",
+      "kind": "BOUNDARY",
+      "lifecycle_status": "EXECUTED"
+    }
+  ],
+  "verified_evidence_files": 70,
+  "verified_evidence_file_sha256": "6c6edae4dd148bd68acae2b5893e9abb065bc332ef3ef3fca5a8e0a7c36b121e",
+  "source_documents": {
+    "PROTODEFINITIVO.txt": "81752b5d837b69a0e50fbb1ec3a6c4f8701cbcad0cbfdb1ebd16ab1efddf06a5",
+    "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt": "f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf"
+  },
+  "pending_manifest_sha256": "1bcbbe58069c4ca9f1aba4556bc4f7034fae3616469ed221aa963196e597a7f4",
+  "c05_certification": "NOT_CERTIFIED",
+  "meaning": "One individual case passed. This does not certify C05."
+}

@@ -1,0 +1,403 @@
+{
+  "c05_certification": "NOT_PASSED",
+  "case_id": "MGL5-INF-0239",
+  "contract_evaluation": {
+    "adjudicator": "SOURCE_BOUND_PLAN_AND_REGISTERED_CONTROL_EXPECTATIONS",
+    "control_checks": [
+      {
+        "accepted": true,
+        "expect": "d05-0239-negative",
+        "kind": "NEGATIVE",
+        "lifecycle_status": "FAIL"
+      },
+      {
+        "accepted": true,
+        "expect": "d05-0239-boundary",
+        "kind": "BOUNDARY",
+        "lifecycle_status": "EXECUTED"
+      }
+    ],
+    "controls_pass": true,
+    "normal_repetition_checks": [
+      true,
+      true,
+      true
+    ],
+    "normal_repetitions_pass": true
+  },
+  "contract_status": "PASS",
+  "ended_at": 1798023751.0261452,
+  "evidence_inventory": [
+    {
+      "bytes": 1721,
+      "path": "MGL5-INF-0239/57db3a24-bdff-46d2-a58a-bac28120afb7/SHA256SUMS",
+      "sha256": "265db279edc0008e51a980ddb7abcd78c002a3885561624b4cd399fc2b1b4d80"
+    },
+    {
+      "bytes": 111,
+      "path": "MGL5-INF-0239/57db3a24-bdff-46d2-a58a-bac28120afb7/control_spec.json",
+      "sha256": "c7961f4ff05ea91c96587ba4c6978659406be0ff6ca164531ede9ed469ae4321"
+    },
+    {
+      "bytes": 1111,
+      "path": "MGL5-INF-0239/57db3a24-bdff-46d2-a58a-bac28120afb7/environment.json",
+      "sha256": "48fcf1cbf312ee263b088a2c55215ec3ed9463526b51a8432e0f1136c541b61f"
+    },
+    {
+      "bytes": 467,
+      "path": "MGL5-INF-0239/57db3a24-bdff-46d2-a58a-bac28120afb7/environment_lock.txt",
+      "sha256": "ac820a63deafe1aa1d281e51a3e1adc53d88fdfcde3e0c6eef1da27e737817e5"
+    },
+    {
+      "bytes": 1208,
+      "path": "MGL5-INF-0239/57db3a24-bdff-46d2-a58a-bac28120afb7/fixture.json",
+      "sha256": "a7c620e529eecce3d49a4650e5cd5dde89dec7a3963c2ea956890f5f42eeca99"
+    },
+    {
+      "bytes": 171,
+      "path": "MGL5-INF-0239/57db3a24-bdff-46d2-a58a-bac28120afb7/metrics.json",
+      "sha256": "3dea33310cbddae8b499a8661619a1c65e34dbe64e8ab3adb58bdb8d9c4b8d2b"
+    },
+    {
+      "bytes": 3029,
+      "path": "MGL5-INF-0239/57db3a24-bdff-46d2-a58a-bac28120afb7/observed.json",
+      "sha256": "7ad34ba4ae830465a8c451d82dc5642227ff3ecf56709b19d00331fb16f74242"
+    },
+    {
+      "bytes": 773,
+      "path": "MGL5-INF-0239/57db3a24-bdff-46d2-a58a-bac28120afb7/oracle.json",
+      "sha256": "4006e353565cce7fb0698298a802d964cc71defc9d74f9a491915b417b015a40"
+    },
+    {
+      "bytes": 44431,
+      "path": "MGL5-INF-0239/57db3a24-bdff-46d2-a58a-bac28120afb7/oracle_source.py",
+      "sha256": "26781bde1bf3baeed23c9c6256abb0f671591fb4a5e6718ce9151729fbe54fa6"
+    },
+    {
+      "bytes": 154,
+      "path": "MGL5-INF-0239/57db3a24-bdff-46d2-a58a-bac28120afb7/procedure.json",
+      "sha256": "bcb0cd8b86ba21519928674e3ceb9cb587b54f2c434259079339384f3208dcf0"
+    },
+    {
+      "bytes": 81967,
+      "path": "MGL5-INF-0239/57db3a24-bdff-46d2-a58a-bac28120afb7/producer_source.py",
+      "sha256": "2231d894f8bceb34bbfe47878c3301b389861a85c6c59657d0bf576359b75bc7"
+    },
+    {
+      "bytes": 813,
+      "path": "MGL5-INF-0239/57db3a24-bdff-46d2-a58a-bac28120afb7/source_excerpt.txt",
+      "sha256": "afcd2925f1f98eb5a2af7a655f4550ca0acee2df6560e44171cad4ce7d5202ad"
+    },
+    {
+      "bytes": 0,
+      "path": "MGL5-INF-0239/57db3a24-bdff-46d2-a58a-bac28120afb7/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "path": "MGL5-INF-0239/57db3a24-bdff-46d2-a58a-bac28120afb7/stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1721,
+      "path": "MGL5-INF-0239/6cc40167-9446-4c98-adca-971218709da4/SHA256SUMS",
+      "sha256": "ea2d4893cb77b0b1b01fd69228c93ec5af493b53ff2a194d7313a1050f7e153d"
+    },
+    {
+      "bytes": 470,
+      "path": "MGL5-INF-0239/6cc40167-9446-4c98-adca-971218709da4/control_spec.json",
+      "sha256": "0e3b8ae06fc032f3e3c36a5efcec7a39882f102fa0c8a7753c31798d45d8806c"
+    },
+    {
+      "bytes": 1111,
+      "path": "MGL5-INF-0239/6cc40167-9446-4c98-adca-971218709da4/environment.json",
+      "sha256": "52622c3cf9bcfbbd50106a273e2c6cef487d6e1b84d9814b265c365ce7d20285"
+    },
+    {
+      "bytes": 467,
+      "path": "MGL5-INF-0239/6cc40167-9446-4c98-adca-971218709da4/environment_lock.txt",
+      "sha256": "ac820a63deafe1aa1d281e51a3e1adc53d88fdfcde3e0c6eef1da27e737817e5"
+    },
+    {
+      "bytes": 1569,
+      "path": "MGL5-INF-0239/6cc40167-9446-4c98-adca-971218709da4/fixture.json",
+      "sha256": "5b41817b3c1c053115392680f6b2295fc65e693e7ecd7368e7c89a90b539d11d"
+    },
+    {
+      "bytes": 172,
+      "path": "MGL5-INF-0239/6cc40167-9446-4c98-adca-971218709da4/metrics.json",
+      "sha256": "0557b6f1d8237cc01c27c191e5557ba8b214d906d4bd3412a77c09ac1b9faa1b"
+    },
+    {
+      "bytes": 3164,
+      "path": "MGL5-INF-0239/6cc40167-9446-4c98-adca-971218709da4/observed.json",
+      "sha256": "ddd779af17ea37b5f185af77c4b45683d1b9dd0c928d6d3122d1e9239cd6155b"
+    },
+    {
+      "bytes": 504,
+      "path": "MGL5-INF-0239/6cc40167-9446-4c98-adca-971218709da4/oracle.json",
+      "sha256": "f557c930903e746e9a43fd5e1f76bbfc1dfb72d007dd80f0aa103ac165e701e7"
+    },
+    {
+      "bytes": 44431,
+      "path": "MGL5-INF-0239/6cc40167-9446-4c98-adca-971218709da4/oracle_source.py",
+      "sha256": "26781bde1bf3baeed23c9c6256abb0f671591fb4a5e6718ce9151729fbe54fa6"
+    },
+    {
+      "bytes": 154,
+      "path": "MGL5-INF-0239/6cc40167-9446-4c98-adca-971218709da4/procedure.json",
+      "sha256": "7c0c806a96bc52bead957b3bb0c6de1bbc32d4605e914a2f2c76d945ae78c37d"
+    },
+    {
+      "bytes": 81967,
+      "path": "MGL5-INF-0239/6cc40167-9446-4c98-adca-971218709da4/producer_source.py",
+      "sha256": "2231d894f8bceb34bbfe47878c3301b389861a85c6c59657d0bf576359b75bc7"
+    },
+    {
+      "bytes": 813,
+      "path": "MGL5-INF-0239/6cc40167-9446-4c98-adca-971218709da4/source_excerpt.txt",
+      "sha256": "afcd2925f1f98eb5a2af7a655f4550ca0acee2df6560e44171cad4ce7d5202ad"
+    },
+    {
+      "bytes": 0,
+      "path": "MGL5-INF-0239/6cc40167-9446-4c98-adca-971218709da4/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "path": "MGL5-INF-0239/6cc40167-9446-4c98-adca-971218709da4/stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1721,
+      "path": "MGL5-INF-0239/834367f9-7e59-43e2-a6f5-0e7cd2206905/SHA256SUMS",
+      "sha256": "abfe014750558519765882ba986e88c51d06b011fb9758a3675bdde4a0086721"
+    },
+    {
+      "bytes": 111,
+      "path": "MGL5-INF-0239/834367f9-7e59-43e2-a6f5-0e7cd2206905/control_spec.json",
+      "sha256": "66aad9191307796d70f2d2df1e0eea2408c341daeac030ae502e7fccde95eda3"
+    },
+    {
+      "bytes": 1111,
+      "path": "MGL5-INF-0239/834367f9-7e59-43e2-a6f5-0e7cd2206905/environment.json",
+      "sha256": "a8475c24b830f0f537fad5f2a089e6e2445286b9c0b09355ebcc565cc00df3bc"
+    },
+    {
+      "bytes": 467,
+      "path": "MGL5-INF-0239/834367f9-7e59-43e2-a6f5-0e7cd2206905/environment_lock.txt",
+      "sha256": "ac820a63deafe1aa1d281e51a3e1adc53d88fdfcde3e0c6eef1da27e737817e5"
+    },
+    {
+      "bytes": 1208,
+      "path": "MGL5-INF-0239/834367f9-7e59-43e2-a6f5-0e7cd2206905/fixture.json",
+      "sha256": "7a143b7b3beed25966687946cc51b059f5fa82e15b2654e2f722e198892d2792"
+    },
+    {
+      "bytes": 170,
+      "path": "MGL5-INF-0239/834367f9-7e59-43e2-a6f5-0e7cd2206905/metrics.json",
+      "sha256": "9c2d264353529bb03262ab45752d0fc3911be90833a272d156aee4b50ecd35de"
+    },
+    {
+      "bytes": 3029,
+      "path": "MGL5-INF-0239/834367f9-7e59-43e2-a6f5-0e7cd2206905/observed.json",
+      "sha256": "a982f64b7d0ee09315fa91bdc690abf892998a181d9905455df4b9b28ee4e533"
+    },
+    {
+      "bytes": 773,
+      "path": "MGL5-INF-0239/834367f9-7e59-43e2-a6f5-0e7cd2206905/oracle.json",
+      "sha256": "2baa151008f7f31cf7bbe9350d1c854fcb1984c0a3d36b84f7edc873cb291420"
+    },
+    {
+      "bytes": 44431,
+      "path": "MGL5-INF-0239/834367f9-7e59-43e2-a6f5-0e7cd2206905/oracle_source.py",
+      "sha256": "26781bde1bf3baeed23c9c6256abb0f671591fb4a5e6718ce9151729fbe54fa6"
+    },
+    {
+      "bytes": 154,
+      "path": "MGL5-INF-0239/834367f9-7e59-43e2-a6f5-0e7cd2206905/procedure.json",
+      "sha256": "619a2f986bc0a9b02de55ddde3a68b61839230d4633689fdd187159894a3c67b"
+    },
+    {
+      "bytes": 81967,
+      "path": "MGL5-INF-0239/834367f9-7e59-43e2-a6f5-0e7cd2206905/producer_source.py",
+      "sha256": "2231d894f8bceb34bbfe47878c3301b389861a85c6c59657d0bf576359b75bc7"
+    },
+    {
+      "bytes": 813,
+      "path": "MGL5-INF-0239/834367f9-7e59-43e2-a6f5-0e7cd2206905/source_excerpt.txt",
+      "sha256": "afcd2925f1f98eb5a2af7a655f4550ca0acee2df6560e44171cad4ce7d5202ad"
+    },
+    {
+      "bytes": 0,
+      "path": "MGL5-INF-0239/834367f9-7e59-43e2-a6f5-0e7cd2206905/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "path": "MGL5-INF-0239/834367f9-7e59-43e2-a6f5-0e7cd2206905/stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1721,
+      "path": "MGL5-INF-0239/c721a467-6a48-4483-bf0f-c824d3ee20d2/SHA256SUMS",
+      "sha256": "19e9500881d0ce0d070f2abee85a78358e20e3690f03966db580e8a5403da1eb"
+    },
+    {
+      "bytes": 111,
+      "path": "MGL5-INF-0239/c721a467-6a48-4483-bf0f-c824d3ee20d2/control_spec.json",
+      "sha256": "0d08edc906ae87a3611ef3ddffa363180917a9121e4587ceef4e27f6092005cb"
+    },
+    {
+      "bytes": 1111,
+      "path": "MGL5-INF-0239/c721a467-6a48-4483-bf0f-c824d3ee20d2/environment.json",
+      "sha256": "11817658db480a25689b23cd0aa20c0699b37f7fa3873949986d5a77f701aaa8"
+    },
+    {
+      "bytes": 467,
+      "path": "MGL5-INF-0239/c721a467-6a48-4483-bf0f-c824d3ee20d2/environment_lock.txt",
+      "sha256": "ac820a63deafe1aa1d281e51a3e1adc53d88fdfcde3e0c6eef1da27e737817e5"
+    },
+    {
+      "bytes": 1208,
+      "path": "MGL5-INF-0239/c721a467-6a48-4483-bf0f-c824d3ee20d2/fixture.json",
+      "sha256": "69f3df65fc1994b398108c02c9cbfeeee91ccf559b4e5a635de0f7d6d0c2e51d"
+    },
+    {
+      "bytes": 172,
+      "path": "MGL5-INF-0239/c721a467-6a48-4483-bf0f-c824d3ee20d2/metrics.json",
+      "sha256": "8ab21ac3fcab5a1b65bc676d781f030c47e2ee9885844369d403c706bd7c3178"
+    },
+    {
+      "bytes": 3029,
+      "path": "MGL5-INF-0239/c721a467-6a48-4483-bf0f-c824d3ee20d2/observed.json",
+      "sha256": "d06ce5cb6c46011e9b0d6c68eb933b6b76271a3d8aed042755dbb5e5e71e2106"
+    },
+    {
+      "bytes": 773,
+      "path": "MGL5-INF-0239/c721a467-6a48-4483-bf0f-c824d3ee20d2/oracle.json",
+      "sha256": "d1fca8955e46fdadfb960aa1ffdf909f7a3d2b38e865d017acdf17f39cb114ca"
+    },
+    {
+      "bytes": 44431,
+      "path": "MGL5-INF-0239/c721a467-6a48-4483-bf0f-c824d3ee20d2/oracle_source.py",
+      "sha256": "26781bde1bf3baeed23c9c6256abb0f671591fb4a5e6718ce9151729fbe54fa6"
+    },
+    {
+      "bytes": 154,
+      "path": "MGL5-INF-0239/c721a467-6a48-4483-bf0f-c824d3ee20d2/procedure.json",
+      "sha256": "17aeed1429d810a8e0b5dd2ff5e673f3bfe8ffe315c80ce451020e19ee00722a"
+    },
+    {
+      "bytes": 81967,
+      "path": "MGL5-INF-0239/c721a467-6a48-4483-bf0f-c824d3ee20d2/producer_source.py",
+      "sha256": "2231d894f8bceb34bbfe47878c3301b389861a85c6c59657d0bf576359b75bc7"
+    },
+    {
+      "bytes": 813,
+      "path": "MGL5-INF-0239/c721a467-6a48-4483-bf0f-c824d3ee20d2/source_excerpt.txt",
+      "sha256": "afcd2925f1f98eb5a2af7a655f4550ca0acee2df6560e44171cad4ce7d5202ad"
+    },
+    {
+      "bytes": 0,
+      "path": "MGL5-INF-0239/c721a467-6a48-4483-bf0f-c824d3ee20d2/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "path": "MGL5-INF-0239/c721a467-6a48-4483-bf0f-c824d3ee20d2/stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1721,
+      "path": "MGL5-INF-0239/ee28fe2d-f42d-48e3-8b6a-c4b87c9ccd3d/SHA256SUMS",
+      "sha256": "978868c19a39dc7006d1a24e6823b3d5a53699d2993179cee3d036547f0393f9"
+    },
+    {
+      "bytes": 470,
+      "path": "MGL5-INF-0239/ee28fe2d-f42d-48e3-8b6a-c4b87c9ccd3d/control_spec.json",
+      "sha256": "b89363263adcd985ae2101dc996cb18fdc3b9ce87ba02c2ec4a6da46d74617fb"
+    },
+    {
+      "bytes": 1111,
+      "path": "MGL5-INF-0239/ee28fe2d-f42d-48e3-8b6a-c4b87c9ccd3d/environment.json",
+      "sha256": "40d83051b000d071e8003e5a61c04cf895a743756cfe71cb87e629a29e14c695"
+    },
+    {
+      "bytes": 467,
+      "path": "MGL5-INF-0239/ee28fe2d-f42d-48e3-8b6a-c4b87c9ccd3d/environment_lock.txt",
+      "sha256": "ac820a63deafe1aa1d281e51a3e1adc53d88fdfcde3e0c6eef1da27e737817e5"
+    },
+    {
+      "bytes": 1512,
+      "path": "MGL5-INF-0239/ee28fe2d-f42d-48e3-8b6a-c4b87c9ccd3d/fixture.json",
+      "sha256": "16fda3e9cf168f23bf1f8deba56a7dff47697fef1f24fba607e3c60089ce2c74"
+    },
+    {
+      "bytes": 171,
+      "path": "MGL5-INF-0239/ee28fe2d-f42d-48e3-8b6a-c4b87c9ccd3d/metrics.json",
+      "sha256": "9edf1794bebc4130bcc767c887ac2e1657ed16a06539f45c5b6d812e0205bc17"
+    },
+    {
+      "bytes": 3158,
+      "path": "MGL5-INF-0239/ee28fe2d-f42d-48e3-8b6a-c4b87c9ccd3d/observed.json",
+      "sha256": "ed5ec2b2f87c85cddda77a89708fb584444c5f983bf4d17118c78f0ea97c570f"
+    },
+    {
+      "bytes": 773,
+      "path": "MGL5-INF-0239/ee28fe2d-f42d-48e3-8b6a-c4b87c9ccd3d/oracle.json",
+      "sha256": "9e76e7d0e8e0ccd741d32fee7e0b5bc4e91bee297d6bbc2b97c16bc6a238ffad"
+    },
+    {
+      "bytes": 44431,
+      "path": "MGL5-INF-0239/ee28fe2d-f42d-48e3-8b6a-c4b87c9ccd3d/oracle_source.py",
+      "sha256": "26781bde1bf3baeed23c9c6256abb0f671591fb4a5e6718ce9151729fbe54fa6"
+    },
+    {
+      "bytes": 154,
+      "path": "MGL5-INF-0239/ee28fe2d-f42d-48e3-8b6a-c4b87c9ccd3d/procedure.json",
+      "sha256": "d95d05e5ebb91eef93c579232c8f3461af7f7960a20fb0b63631742ec74e735c"
+    },
+    {
+      "bytes": 81967,
+      "path": "MGL5-INF-0239/ee28fe2d-f42d-48e3-8b6a-c4b87c9ccd3d/producer_source.py",
+      "sha256": "2231d894f8bceb34bbfe47878c3301b389861a85c6c59657d0bf576359b75bc7"
+    },
+    {
+      "bytes": 813,
+      "path": "MGL5-INF-0239/ee28fe2d-f42d-48e3-8b6a-c4b87c9ccd3d/source_excerpt.txt",
+      "sha256": "afcd2925f1f98eb5a2af7a655f4550ca0acee2df6560e44171cad4ce7d5202ad"
+    },
+    {
+      "bytes": 0,
+      "path": "MGL5-INF-0239/ee28fe2d-f42d-48e3-8b6a-c4b87c9ccd3d/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "path": "MGL5-INF-0239/ee28fe2d-f42d-48e3-8b6a-c4b87c9ccd3d/stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "evidence_root": "reports/C05_INDIVIDUAL_RUNS/MGL5-INF-0239/51315817551-1/evidence",
+  "execution_status": "PASS",
+  "independent_validation": {
+    "case_id": "MGL5-INF-0239",
+    "checked_artifact_count": 70,
+    "checked_run_count": 5,
+    "evidence_digest": "67366d958e1c639e337725e34798690d8509760ccf1dd7513230c11446cbe477",
+    "findings": [],
+    "method": "INDEPENDENT_RECOMPUTATION",
+    "status": "PASS",
+    "validator_id": "LUNA_C05_INDEPENDENT_VALIDATOR",
+    "validator_version": "1.3.0"
+  },
+  "ledger_path": "reports/C05_INDIVIDUAL_RUNS/MGL5-INF-0239/51315817551-1/ledger.json",
+  "ledger_sha256": "ac21c8ab286c6ad9a37df23a929aeccdf59c0d8869f3bad7db2d23ae376a9915",
+  "meaning": "This result accounts for one case only; it does not certify C05 or alter historical PASS records.",
+  "previous_status": "NOT_RUN",
+  "run_status": "PASS",
+  "sandbox_image_id": "sha256:8191913106876a6fb5a0fee4203e9a60275a82d986aa4d5c6285ef7803d43a65",
+  "schema": "c05.individual.case.result.v1",
+  "started_at": 1798023746.2256825
+}
