@@ -1,0 +1,86 @@
+{
+  "assembly_script": {
+    "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/assemble_repaired_local_c05.py",
+    "sha256": "cb712320e1222d35a6c7a64cb3306101e5445c7de499d09580c69792102f7770"
+  },
+  "certification": "NOT_PASSED",
+  "combined_validation_view": {
+    "case_directory_count": 521,
+    "file_count": 36470,
+    "method": "ephemeral same-filesystem hardlink view removed after validation",
+    "persisted": false
+  },
+  "expected_repaired_counts_hold": true,
+  "machinery": "LOCAL_SUBPROCESS_TEST_ONLY",
+  "original_evidence_roots": [
+    "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/evidence"
+  ],
+  "outputs": {
+    "blockers": {
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223/C05_REPAIRED_LOCAL_POPULATION_BLOCKERS.jsonl",
+      "sha256": "c68e437dabbfa00238e1cb03e7c7075a35d216b8afa22b40468c060f2a44bd55"
+    },
+    "ledger": {
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223/C05_REPAIRED_LOCAL_POPULATION_LEDGER.jsonl",
+      "sha256": "7e27ed6076b8396896d62def3ab8f00af0f2405bf2d60d6a230a4363a1c4ec29"
+    },
+    "report": {
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223/C05_REPAIRED_LOCAL_POPULATION_REPORT.json",
+      "sha256": "d67164c578e0e8e140decbc7ae24013b96c23f784dc866c4c82e9d32de3f7e3d"
+    },
+    "summary": {
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223/C05_REPAIRED_LOCAL_EXECUTION_SUMMARY.json",
+      "sha256": "288550014786888d72b751d0ebd042cbbdad2f4bd8367800ced7dc6621fc40be"
+    }
+  },
+  "recorded_at": "2026-12-23T04:43:25.688219+00:00",
+  "repair_evidence_root": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223/evidence",
+  "repair_profile": "LOCAL_NAMESPACED_READONLY_V1",
+  "repair_source_commit": "2ef3768841c2124edec214a3d50c3c150f9b5a12",
+  "repair_version": "s3-repair-v1",
+  "row_sources": {
+    "repaired_cases": {
+      "MGL5-INF-0218": {
+        "evidence_root": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223/evidence",
+        "row_sha256": "9595c598e8f224d6fc372d67768c71ab79830882030f712d9377818bce9c65fa"
+      },
+      "MGL5-INF-0220": {
+        "evidence_root": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223/evidence",
+        "row_sha256": "18634513379d80f39e46b2cacef7c1242c85d7bd75db51785ba81b2cd6e0dfbb"
+      },
+      "MGL5-INF-0235": {
+        "evidence_root": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223/evidence",
+        "row_sha256": "f05f40dba9f1a3426b66f6b77984b71d391641e1dbf05d3db26cef801de967e1"
+      },
+      "MGL5-INF-0248": {
+        "evidence_root": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223/evidence",
+        "row_sha256": "2b3d8f7a08ef3d54fa6099208fa404dfd32442cca5fbfb1ba83c4cd0c5937e75"
+      }
+    },
+    "retained_original_blockers": 479,
+    "retained_original_executed_cases": 517
+  },
+  "sandbox": false,
+  "schema": "LOUKSNA-C05-REPAIRED-LOCAL-ASSEMBLY-MANIFEST-v1",
+  "source_manifests": {
+    "original_execution_manifest": {
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/C05_LOCAL_EXECUTION_MANIFEST.json",
+      "sha256": "4001455f818efa17187ff6cbc2bf3e18413c7b2418eee4a0f5a2c691d447a9ee"
+    },
+    "repair_run_manifest": {
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223/C05_REPAIR_V1_RUN_MANIFEST.json",
+      "sha256": "0aefd0b6c78e1971d33ab77eb364d37fdbe66497e47a2f2033fc337f2d9336f5"
+    },
+    "repair_source_manifest_sha256": "fcb6b0dbcf3e96e0aabffe6f65fd280d20cae75f06553ead9fed61b7cc14b9b2"
+  },
+  "validation_counts": {
+    "authentic_results": 521,
+    "c05_passed": false,
+    "c05_status": "NOT_PASSED",
+    "contractual_pass": 521,
+    "not_run": 479,
+    "operation_passed": 521,
+    "rejected": 479,
+    "rows": 1000
+  }
+}

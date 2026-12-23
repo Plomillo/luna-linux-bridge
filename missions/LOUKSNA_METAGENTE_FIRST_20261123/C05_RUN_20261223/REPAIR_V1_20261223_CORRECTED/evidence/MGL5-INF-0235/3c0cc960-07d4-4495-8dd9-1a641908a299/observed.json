@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0235","exit_code":0,"run_id":"3c0cc960-07d4-4495-8dd9-1a641908a299","value":{"case_id":"MGL5-INF-0235","exit_code":0,"found":["libc.so.6"],"missing":["libmgl5-absent.so"],"rejected":false,"resolved":{"libc.so.6":"/lib/i386-linux-gnu/libc.so.6"},"tool":"ldconfig -p","tool_available":true,"variant":"normal"}}

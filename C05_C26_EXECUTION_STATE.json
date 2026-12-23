@@ -1,10 +1,10 @@
 {
   "schema": "LOUKSNA-C05-C26-EXECUTION-STATE-v1",
   "status": "active",
-  "phase": "C05_DEFECT_REPAIR_AND_BLOCKED_PLAN_MATERIALIZATION",
+  "phase": "C05_BLOCKED_PLAN_MATERIALIZATION",
   "current_condition": "C05",
   "last_completed_condition": "C04",
-  "next_case": "MGL5-INF-0218",
+  "next_case": "MGL5-INF-0210",
   "last_checkpoint": {
     "file": "missions/LOUKSNA_METAGENTE_FIRST_20261123/CP-C05.json",
     "commit": "1d37479975a91a95153f1bd486841c2046689b81",
@@ -98,7 +98,7 @@
   "session_persistence": "supervisor state + OpenCode session ID",
   "local_model_inference": false,
   "started_at": "2026-12-23T03:23:27.479904+00:00",
-  "updated_at": "2026-12-23T04:23:21.738578+00:00",
+  "updated_at": "2026-12-23T04:47:33.463207+00:00",
   "history": [
     {
       "event": "supervisor_bootstrap",
@@ -154,9 +154,41 @@
         ]
       },
       "note": "All 521 compiled plans have byte-verified persisted evidence; 4 failures preserved. C05 NOT_PASSED; no canonical checkpoint or COUNTER changed."
+    },
+    {
+      "event": "repair_v1_corrected_completed",
+      "recorded_at": "2026-12-23T04:47:33.463207+00:00",
+      "status": "active",
+      "phase": "C05_BLOCKED_PLAN_MATERIALIZATION",
+      "next_case": "MGL5-INF-0210",
+      "counts": {
+        "rows": 1000,
+        "authentic_results": 521,
+        "contractual_pass": 521,
+        "operation_passed": 521,
+        "not_run": 479,
+        "rejected": 479,
+        "c05_passed": false,
+        "c05_status": "NOT_PASSED",
+        "independent_validation_pass": 521
+      },
+      "repair_version": "s3-repair-v1",
+      "repair_source_commit": "2ef3768841c2124edec214a3d50c3c150f9b5a12",
+      "repair_run_attempt": 2,
+      "affected_case_ids": [
+        "MGL5-INF-0218",
+        "MGL5-INF-0220",
+        "MGL5-INF-0235",
+        "MGL5-INF-0248"
+      ],
+      "completion_record": {
+        "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/C05_REPAIR_V1_COMPLETION_RECORD.json",
+        "sha256": "a032a7764cd89368d7781f2146f3b6033fec89567fc154a6792371d46c71c07e"
+      },
+      "note": "Original four failures preserved; corrected repair-v1 evidence and assembly pass 521/1000 local namespaced aggregate while 479 remain NOT_RUN. No canonical checkpoint, COUNTER, G23/G24, or C05 PASS claimed."
     }
   ],
-  "note": "Supervisor bootstrap plus reconciliation and in-progress local evidence collection. No canonical checkpoint or COUNTER changed; no C05 PASS claimed.",
+  "note": "Repair-v1 corrected round complete for four preserved local failures; 521/1000 cases have local namespaced evidence, 479 remain blocked/NOT_RUN. C05 remains IN_PROGRESS; no canonical checkpoint, COUNTER, or certification changed.",
   "local_execution_result": {
     "task_id": "TASK-C05-LOCAL-EXEC-0001",
     "output_dir": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223",
@@ -209,8 +241,140 @@
     "note": "Persisted evidence exists for all 521 compiled plans (5 runs each); 4 authentic failures preserved for repair. 479 unplanned cases remain NOT_RUN. Local mode is not Docker sandbox certification."
   },
   "next_actions": [
-    "Repair environment/implementation defects for MGL5-INF-0218, 0220, 0235, 0248 preserving original failures and recording exact execution version.",
-    "Continue materializing source-bound plans and controls for 479 blocked cases starting with MGL5-INF-0210.",
-    "Do not change COUNTER or CP-C05 until all 1000 individual dossiers, independent validation, G23 and G24 evidence exist."
-  ]
+    "Materialize source-bound normal specifications plus negative and boundary controls for the 479 blocked cases under TASK-C05-BLOCKED-PLANS-0001, starting with MGL5-INF-0210 and domain groups rather than inventing evidence.",
+    "Keep original LOCAL_RUN_20261223 evidence and superseded attempt-1 repair records preserved; final repaired local aggregate is in REPAIR_V1_20261223_CORRECTED.",
+    "Do not change COUNTER or CP-C05 until 1000 individual dossiers are complete with independent validation and mandatory G23/G24 evidence; local namespaced evidence is not Docker sandbox certification."
+  ],
+  "repair_v1_result": {
+    "task_id": "TASK-C05-DEFECT-REPAIR-0001",
+    "status": "completed_local_repair_round",
+    "recorded_at": "2026-12-23T04:47:33.463207+00:00",
+    "repair_version": "s3-repair-v1",
+    "repair_source_commit": "2ef3768841c2124edec214a3d50c3c150f9b5a12",
+    "repair_profile": "LOCAL_NAMESPACED_READONLY_V1",
+    "repair_run_attempt": 2,
+    "affected_case_ids": [
+      "MGL5-INF-0218",
+      "MGL5-INF-0220",
+      "MGL5-INF-0235",
+      "MGL5-INF-0248"
+    ],
+    "completion_record": {
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/C05_REPAIR_V1_COMPLETION_RECORD.json",
+      "sha256": "a032a7764cd89368d7781f2146f3b6033fec89567fc154a6792371d46c71c07e"
+    },
+    "final_artifacts": {
+      "repair_run_manifest": {
+        "path": "/home/diegoignacionorambuenamiranda/openhands-projects/luna-linux-bridge-c05-c26/missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223_CORRECTED/C05_REPAIR_V1_RUN_MANIFEST.json",
+        "sha256": "07abba4a78a312f1f484f8e447fd29ac4a246868f2461cd847c763bd384973fa"
+      },
+      "repair_cases": {
+        "path": "/home/diegoignacionorambuenamiranda/openhands-projects/luna-linux-bridge-c05-c26/missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223_CORRECTED/C05_REPAIR_V1_CASES.jsonl",
+        "sha256": "ddc69b99afb3ccd361bf1d363ce9bba0e2ac426fa434a4b166d57ba716fa7249"
+      },
+      "repair_runs": {
+        "path": "/home/diegoignacionorambuenamiranda/openhands-projects/luna-linux-bridge-c05-c26/missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223_CORRECTED/C05_REPAIR_V1_RUNS.jsonl",
+        "sha256": "41f39d5246ca8ea8543beb61707c804fa5160831443c378e2d0940581c4c9211"
+      },
+      "assembly_manifest": {
+        "path": "/home/diegoignacionorambuenamiranda/openhands-projects/luna-linux-bridge-c05-c26/missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223_CORRECTED/C05_REPAIRED_LOCAL_ASSEMBLY_MANIFEST.json",
+        "sha256": "6bd1244c6565b286a658a7a324a0e6bee0ef8ba53f5395e35e077b40e524c7c5"
+      },
+      "execution_summary": {
+        "path": "/home/diegoignacionorambuenamiranda/openhands-projects/luna-linux-bridge-c05-c26/missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223_CORRECTED/C05_REPAIRED_LOCAL_EXECUTION_SUMMARY.json",
+        "sha256": "ee59559e3ae64564b75307f926feb0f69c814013aabf37bc80dab66a9b47c211"
+      },
+      "population_report": {
+        "path": "/home/diegoignacionorambuenamiranda/openhands-projects/luna-linux-bridge-c05-c26/missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223_CORRECTED/C05_REPAIRED_LOCAL_POPULATION_REPORT.json",
+        "sha256": "d67164c578e0e8e140decbc7ae24013b96c23f784dc866c4c82e9d32de3f7e3d"
+      },
+      "population_ledger": {
+        "path": "/home/diegoignacionorambuenamiranda/openhands-projects/luna-linux-bridge-c05-c26/missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223_CORRECTED/C05_REPAIRED_LOCAL_POPULATION_LEDGER.jsonl",
+        "sha256": "551260d1126ec6850ae17258b38ceef204291b59b63ab51b45285d43ed5b7955"
+      },
+      "population_blockers": {
+        "path": "/home/diegoignacionorambuenamiranda/openhands-projects/luna-linux-bridge-c05-c26/missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223_CORRECTED/C05_REPAIRED_LOCAL_POPULATION_BLOCKERS.jsonl",
+        "sha256": "c68e437dabbfa00238e1cb03e7c7075a35d216b8afa22b40468c060f2a44bd55"
+      },
+      "repair_execution_script": {
+        "path": "/home/diegoignacionorambuenamiranda/openhands-projects/luna-linux-bridge-c05-c26/missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/execute_c05_repair_v1_corrected.py",
+        "sha256": "13bf7b623ee5e91abd869365df1b47c8a558eba2e04a68cc4bf29cf02821f9ac"
+      },
+      "assembly_script": {
+        "path": "/home/diegoignacionorambuenamiranda/openhands-projects/luna-linux-bridge-c05-c26/missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/assemble_repaired_local_c05.py",
+        "sha256": "0bbee182bf5c22209c76477fabd2bd4c6cf91b7463f6288d9208bebb67a34ffa"
+      },
+      "repair_source_provenance": {
+        "path": "/home/diegoignacionorambuenamiranda/openhands-projects/luna-linux-bridge-c05-c26/missions/training-alta-resolucion-20261123/s3-repair-v1/REPAIR_V1_PROVENANCE.json",
+        "sha256": "1242edbcb444e5b06899bb72c9ca74c35e22b9c67c67892b293af23454d483cb"
+      },
+      "repair_regression_tests": {
+        "path": "/home/diegoignacionorambuenamiranda/openhands-projects/luna-linux-bridge-c05-c26/missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_c05_repair_v1.py",
+        "sha256": "3aa40337179b45842df36bd264fe4ace368c895cd8fd5b9bc98fb56923028146"
+      }
+    },
+    "original_evidence_root": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/evidence",
+    "original_failure_evidence_preserved": {
+      "C05_LOCAL_EXECUTION_MANIFEST.json": {
+        "bytes": 17607,
+        "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/C05_LOCAL_EXECUTION_MANIFEST.json",
+        "sha256": "4001455f818efa17187ff6cbc2bf3e18413c7b2418eee4a0f5a2c691d447a9ee"
+      },
+      "C05_LOCAL_EXECUTION_SUMMARY.json": {
+        "bytes": 22992,
+        "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/C05_LOCAL_EXECUTION_SUMMARY.json",
+        "sha256": "ce23a94733445bbab783e4e834a6d7e213aab6075ee387ed7a863ad1421b5cec"
+      },
+      "C05_LOCAL_POPULATION_BLOCKERS.jsonl": {
+        "bytes": 935560,
+        "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/C05_LOCAL_POPULATION_BLOCKERS.jsonl",
+        "sha256": "c68e437dabbfa00238e1cb03e7c7075a35d216b8afa22b40468c060f2a44bd55"
+      },
+      "C05_LOCAL_POPULATION_LEDGER.jsonl": {
+        "bytes": 8424916,
+        "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/C05_LOCAL_POPULATION_LEDGER.jsonl",
+        "sha256": "202a5427470ee282b09fdd6314d3e1b9cc5a881eaf7c7969c6542d3d4ab40c8a"
+      },
+      "C05_LOCAL_POPULATION_REPORT.json": {
+        "bytes": 50013,
+        "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/C05_LOCAL_POPULATION_REPORT.json",
+        "sha256": "b82e452dce65f4ff2c8c0a2abbe4ae3c76b59a10eec46c3f93e97ec094c79805"
+      }
+    },
+    "superseded_attempt_preserved": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223",
+    "aggregate_result": {
+      "rows": 1000,
+      "authentic_results": 521,
+      "contractual_pass": 521,
+      "operation_passed": 521,
+      "not_run": 479,
+      "rejected": 479,
+      "c05_passed": false,
+      "c05_status": "NOT_PASSED",
+      "execution_status_counts": {
+        "PASS": 521
+      },
+      "contract_status_counts": {
+        "PASS": 521
+      },
+      "independent_validation_status_counts": {
+        "PASS": 521
+      }
+    },
+    "verification": {
+      "repair_evidence_sha256sum_entries_checked": 260,
+      "repair_evidence_sha256sum_failures": 0,
+      "original_evidence_sha256sum_entries_rechecked": 33865,
+      "original_evidence_sha256sum_failures": 0,
+      "repair_source_manifest_scope": "git-tracked files under the versioned repair source tree at repair_source_commit",
+      "repair_source_tracked_file_count": 268,
+      "repair_source_manifest_sha256": "108fd29f94a66db367fb354325a9276cfafd73c190244f886255ebb9bfc7334e",
+      "repair_source_manifest_matches_git_tracked_files": true,
+      "original_aggregate_files_unchanged": true,
+      "targeted_repair_tests": "54 passed in 8.68s (test_c05_repair_v1.py, test_d05.py, test_c05_validator.py, test_independent_control_adjudication.py, test_c05_coverage_matrix.py, test_c05_control_source_lookup.py, test_c05_preflight.py)",
+      "pre_existing_unrelated_failures": "Full imported-tree tests reproduce identical failures for MGL5-INF-0055 and MGL5-INF-0063 in the unmodified imported s3 tree; not caused by repair-v1 patches."
+    },
+    "certification": "NOT_PASSED",
+    "remaining_blocked_case_count": 479
+  }
 }

@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0235","exit_code":0,"run_id":"a1a9e0f2-b6bb-4151-98a8-a8c1c7690620","value":{"case_id":"MGL5-INF-0235","exit_code":0,"found":["libc.so.6"],"missing":[],"rejected":false,"resolved":{"libc.so.6":"/lib/i386-linux-gnu/libc.so.6"},"tool":"ldconfig -p","tool_available":true,"variant":"boundary"}}

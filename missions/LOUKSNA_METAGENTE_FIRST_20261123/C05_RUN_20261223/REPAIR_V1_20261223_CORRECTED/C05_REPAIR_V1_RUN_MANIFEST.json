@@ -1,0 +1,2340 @@
+{
+  "affected_case_ids": [
+    "MGL5-INF-0218",
+    "MGL5-INF-0220",
+    "MGL5-INF-0235",
+    "MGL5-INF-0248"
+  ],
+  "all_cases_contract_pass": true,
+  "attempt": 2,
+  "attempt_note": "Corrected provenance manifest scopes source files to the exact committed repair source tree; attempt 1 evidence remains preserved under REPAIR_V1_20261223.",
+  "case_count": 4,
+  "certification": "NOT_PASSED",
+  "execution_script": {
+    "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/execute_c05_repair_v1_corrected.py",
+    "sha256": "13bf7b623ee5e91abd869365df1b47c8a558eba2e04a68cc4bf29cf02821f9ac"
+  },
+  "machinery": "LOCAL_SUBPROCESS_TEST_ONLY",
+  "original_evidence_preserved": {
+    "C05_LOCAL_EXECUTION_MANIFEST.json": {
+      "bytes": 17607,
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/C05_LOCAL_EXECUTION_MANIFEST.json",
+      "sha256": "4001455f818efa17187ff6cbc2bf3e18413c7b2418eee4a0f5a2c691d447a9ee"
+    },
+    "C05_LOCAL_EXECUTION_SUMMARY.json": {
+      "bytes": 22992,
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/C05_LOCAL_EXECUTION_SUMMARY.json",
+      "sha256": "ce23a94733445bbab783e4e834a6d7e213aab6075ee387ed7a863ad1421b5cec"
+    },
+    "C05_LOCAL_POPULATION_BLOCKERS.jsonl": {
+      "bytes": 935560,
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/C05_LOCAL_POPULATION_BLOCKERS.jsonl",
+      "sha256": "c68e437dabbfa00238e1cb03e7c7075a35d216b8afa22b40468c060f2a44bd55"
+    },
+    "C05_LOCAL_POPULATION_LEDGER.jsonl": {
+      "bytes": 8424916,
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/C05_LOCAL_POPULATION_LEDGER.jsonl",
+      "sha256": "202a5427470ee282b09fdd6314d3e1b9cc5a881eaf7c7969c6542d3d4ab40c8a"
+    },
+    "C05_LOCAL_POPULATION_REPORT.json": {
+      "bytes": 50013,
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/C05_LOCAL_POPULATION_REPORT.json",
+      "sha256": "b82e452dce65f4ff2c8c0a2abbe4ae3c76b59a10eec46c3f93e97ec094c79805"
+    }
+  },
+  "outputs": {
+    "cases": {
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223_CORRECTED/C05_REPAIR_V1_CASES.jsonl",
+      "sha256": "ddc69b99afb3ccd361bf1d363ce9bba0e2ac426fa434a4b166d57ba716fa7249"
+    },
+    "evidence_root": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223_CORRECTED/evidence",
+    "runs": {
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223_CORRECTED/C05_REPAIR_V1_RUNS.jsonl",
+      "sha256": "41f39d5246ca8ea8543beb61707c804fa5160831443c378e2d0940581c4c9211"
+    }
+  },
+  "plan_report": {
+    "authored_normal_specs": 521,
+    "certification": "NOT_PASSED",
+    "compiled_case_ids": [
+      "MGL5-INF-0001",
+      "MGL5-INF-0002",
+      "MGL5-INF-0003",
+      "MGL5-INF-0004",
+      "MGL5-INF-0005",
+      "MGL5-INF-0006",
+      "MGL5-INF-0007",
+      "MGL5-INF-0008",
+      "MGL5-INF-0009",
+      "MGL5-INF-0010",
+      "MGL5-INF-0011",
+      "MGL5-INF-0012",
+      "MGL5-INF-0013",
+      "MGL5-INF-0014",
+      "MGL5-INF-0015",
+      "MGL5-INF-0016",
+      "MGL5-INF-0017",
+      "MGL5-INF-0018",
+      "MGL5-INF-0019",
+      "MGL5-INF-0020",
+      "MGL5-INF-0021",
+      "MGL5-INF-0022",
+      "MGL5-INF-0023",
+      "MGL5-INF-0024",
+      "MGL5-INF-0025",
+      "MGL5-INF-0026",
+      "MGL5-INF-0027",
+      "MGL5-INF-0028",
+      "MGL5-INF-0029",
+      "MGL5-INF-0030",
+      "MGL5-INF-0031",
+      "MGL5-INF-0032",
+      "MGL5-INF-0033",
+      "MGL5-INF-0034",
+      "MGL5-INF-0035",
+      "MGL5-INF-0036",
+      "MGL5-INF-0037",
+      "MGL5-INF-0038",
+      "MGL5-INF-0039",
+      "MGL5-INF-0040",
+      "MGL5-INF-0041",
+      "MGL5-INF-0042",
+      "MGL5-INF-0043",
+      "MGL5-INF-0044",
+      "MGL5-INF-0045",
+      "MGL5-INF-0046",
+      "MGL5-INF-0047",
+      "MGL5-INF-0048",
+      "MGL5-INF-0049",
+      "MGL5-INF-0050",
+      "MGL5-INF-0051",
+      "MGL5-INF-0052",
+      "MGL5-INF-0053",
+      "MGL5-INF-0054",
+      "MGL5-INF-0055",
+      "MGL5-INF-0056",
+      "MGL5-INF-0057",
+      "MGL5-INF-0058",
+      "MGL5-INF-0059",
+      "MGL5-INF-0060",
+      "MGL5-INF-0061",
+      "MGL5-INF-0062",
+      "MGL5-INF-0063",
+      "MGL5-INF-0064",
+      "MGL5-INF-0065",
+      "MGL5-INF-0066",
+      "MGL5-INF-0067",
+      "MGL5-INF-0068",
+      "MGL5-INF-0069",
+      "MGL5-INF-0070",
+      "MGL5-INF-0071",
+      "MGL5-INF-0072",
+      "MGL5-INF-0073",
+      "MGL5-INF-0074",
+      "MGL5-INF-0075",
+      "MGL5-INF-0076",
+      "MGL5-INF-0077",
+      "MGL5-INF-0078",
+      "MGL5-INF-0079",
+      "MGL5-INF-0080",
+      "MGL5-INF-0081",
+      "MGL5-INF-0082",
+      "MGL5-INF-0083",
+      "MGL5-INF-0084",
+      "MGL5-INF-0085",
+      "MGL5-INF-0086",
+      "MGL5-INF-0087",
+      "MGL5-INF-0088",
+      "MGL5-INF-0089",
+      "MGL5-INF-0090",
+      "MGL5-INF-0091",
+      "MGL5-INF-0092",
+      "MGL5-INF-0093",
+      "MGL5-INF-0094",
+      "MGL5-INF-0095",
+      "MGL5-INF-0096",
+      "MGL5-INF-0097",
+      "MGL5-INF-0098",
+      "MGL5-INF-0099",
+      "MGL5-INF-0100",
+      "MGL5-INF-0101",
+      "MGL5-INF-0102",
+      "MGL5-INF-0103",
+      "MGL5-INF-0104",
+      "MGL5-INF-0105",
+      "MGL5-INF-0106",
+      "MGL5-INF-0107",
+      "MGL5-INF-0108",
+      "MGL5-INF-0109",
+      "MGL5-INF-0110",
+      "MGL5-INF-0111",
+      "MGL5-INF-0112",
+      "MGL5-INF-0113",
+      "MGL5-INF-0114",
+      "MGL5-INF-0115",
+      "MGL5-INF-0116",
+      "MGL5-INF-0117",
+      "MGL5-INF-0118",
+      "MGL5-INF-0119",
+      "MGL5-INF-0120",
+      "MGL5-INF-0121",
+      "MGL5-INF-0122",
+      "MGL5-INF-0123",
+      "MGL5-INF-0124",
+      "MGL5-INF-0125",
+      "MGL5-INF-0126",
+      "MGL5-INF-0127",
+      "MGL5-INF-0128",
+      "MGL5-INF-0129",
+      "MGL5-INF-0130",
+      "MGL5-INF-0131",
+      "MGL5-INF-0132",
+      "MGL5-INF-0133",
+      "MGL5-INF-0134",
+      "MGL5-INF-0135",
+      "MGL5-INF-0136",
+      "MGL5-INF-0137",
+      "MGL5-INF-0138",
+      "MGL5-INF-0139",
+      "MGL5-INF-0140",
+      "MGL5-INF-0141",
+      "MGL5-INF-0142",
+      "MGL5-INF-0143",
+      "MGL5-INF-0144",
+      "MGL5-INF-0145",
+      "MGL5-INF-0146",
+      "MGL5-INF-0147",
+      "MGL5-INF-0148",
+      "MGL5-INF-0149",
+      "MGL5-INF-0150",
+      "MGL5-INF-0151",
+      "MGL5-INF-0152",
+      "MGL5-INF-0153",
+      "MGL5-INF-0154",
+      "MGL5-INF-0155",
+      "MGL5-INF-0156",
+      "MGL5-INF-0157",
+      "MGL5-INF-0158",
+      "MGL5-INF-0159",
+      "MGL5-INF-0160",
+      "MGL5-INF-0161",
+      "MGL5-INF-0162",
+      "MGL5-INF-0163",
+      "MGL5-INF-0164",
+      "MGL5-INF-0165",
+      "MGL5-INF-0166",
+      "MGL5-INF-0167",
+      "MGL5-INF-0168",
+      "MGL5-INF-0169",
+      "MGL5-INF-0170",
+      "MGL5-INF-0171",
+      "MGL5-INF-0172",
+      "MGL5-INF-0173",
+      "MGL5-INF-0174",
+      "MGL5-INF-0175",
+      "MGL5-INF-0176",
+      "MGL5-INF-0177",
+      "MGL5-INF-0178",
+      "MGL5-INF-0179",
+      "MGL5-INF-0180",
+      "MGL5-INF-0181",
+      "MGL5-INF-0182",
+      "MGL5-INF-0183",
+      "MGL5-INF-0184",
+      "MGL5-INF-0185",
+      "MGL5-INF-0186",
+      "MGL5-INF-0187",
+      "MGL5-INF-0188",
+      "MGL5-INF-0189",
+      "MGL5-INF-0190",
+      "MGL5-INF-0191",
+      "MGL5-INF-0192",
+      "MGL5-INF-0193",
+      "MGL5-INF-0194",
+      "MGL5-INF-0195",
+      "MGL5-INF-0196",
+      "MGL5-INF-0197",
+      "MGL5-INF-0198",
+      "MGL5-INF-0199",
+      "MGL5-INF-0200",
+      "MGL5-INF-0201",
+      "MGL5-INF-0202",
+      "MGL5-INF-0203",
+      "MGL5-INF-0204",
+      "MGL5-INF-0205",
+      "MGL5-INF-0206",
+      "MGL5-INF-0207",
+      "MGL5-INF-0208",
+      "MGL5-INF-0209",
+      "MGL5-INF-0211",
+      "MGL5-INF-0212",
+      "MGL5-INF-0213",
+      "MGL5-INF-0214",
+      "MGL5-INF-0215",
+      "MGL5-INF-0216",
+      "MGL5-INF-0217",
+      "MGL5-INF-0218",
+      "MGL5-INF-0219",
+      "MGL5-INF-0220",
+      "MGL5-INF-0221",
+      "MGL5-INF-0222",
+      "MGL5-INF-0223",
+      "MGL5-INF-0226",
+      "MGL5-INF-0227",
+      "MGL5-INF-0228",
+      "MGL5-INF-0229",
+      "MGL5-INF-0230",
+      "MGL5-INF-0231",
+      "MGL5-INF-0233",
+      "MGL5-INF-0234",
+      "MGL5-INF-0235",
+      "MGL5-INF-0236",
+      "MGL5-INF-0237",
+      "MGL5-INF-0238",
+      "MGL5-INF-0243",
+      "MGL5-INF-0244",
+      "MGL5-INF-0246",
+      "MGL5-INF-0247",
+      "MGL5-INF-0248",
+      "MGL5-INF-0249",
+      "MGL5-INF-0250",
+      "MGL5-INF-0251",
+      "MGL5-INF-0252",
+      "MGL5-INF-0253",
+      "MGL5-INF-0254",
+      "MGL5-INF-0255",
+      "MGL5-INF-0256",
+      "MGL5-INF-0257",
+      "MGL5-INF-0258",
+      "MGL5-INF-0259",
+      "MGL5-INF-0260",
+      "MGL5-INF-0261",
+      "MGL5-INF-0262",
+      "MGL5-INF-0263",
+      "MGL5-INF-0265",
+      "MGL5-INF-0272",
+      "MGL5-INF-0273",
+      "MGL5-INF-0274",
+      "MGL5-INF-0275",
+      "MGL5-INF-0276",
+      "MGL5-INF-0277",
+      "MGL5-INF-0278",
+      "MGL5-INF-0279",
+      "MGL5-INF-0280",
+      "MGL5-INF-0281",
+      "MGL5-INF-0282",
+      "MGL5-INF-0283",
+      "MGL5-INF-0284",
+      "MGL5-INF-0285",
+      "MGL5-INF-0301",
+      "MGL5-INF-0302",
+      "MGL5-INF-0303",
+      "MGL5-INF-0304",
+      "MGL5-INF-0305",
+      "MGL5-INF-0306",
+      "MGL5-INF-0307",
+      "MGL5-INF-0308",
+      "MGL5-INF-0309",
+      "MGL5-INF-0310",
+      "MGL5-INF-0311",
+      "MGL5-INF-0312",
+      "MGL5-INF-0313",
+      "MGL5-INF-0314",
+      "MGL5-INF-0315",
+      "MGL5-INF-0316",
+      "MGL5-INF-0317",
+      "MGL5-INF-0318",
+      "MGL5-INF-0319",
+      "MGL5-INF-0320",
+      "MGL5-INF-0321",
+      "MGL5-INF-0322",
+      "MGL5-INF-0323",
+      "MGL5-INF-0324",
+      "MGL5-INF-0325",
+      "MGL5-INF-0326",
+      "MGL5-INF-0327",
+      "MGL5-INF-0328",
+      "MGL5-INF-0329",
+      "MGL5-INF-0330",
+      "MGL5-INF-0335",
+      "MGL5-INF-0339",
+      "MGL5-INF-0351",
+      "MGL5-INF-0352",
+      "MGL5-INF-0353",
+      "MGL5-INF-0354",
+      "MGL5-INF-0355",
+      "MGL5-INF-0356",
+      "MGL5-INF-0357",
+      "MGL5-INF-0358",
+      "MGL5-INF-0359",
+      "MGL5-INF-0360",
+      "MGL5-INF-0361",
+      "MGL5-INF-0362",
+      "MGL5-INF-0363",
+      "MGL5-INF-0364",
+      "MGL5-INF-0365",
+      "MGL5-INF-0366",
+      "MGL5-INF-0367",
+      "MGL5-INF-0368",
+      "MGL5-INF-0369",
+      "MGL5-INF-0370",
+      "MGL5-INF-0371",
+      "MGL5-INF-0372",
+      "MGL5-INF-0373",
+      "MGL5-INF-0374",
+      "MGL5-INF-0375",
+      "MGL5-INF-0376",
+      "MGL5-INF-0377",
+      "MGL5-INF-0378",
+      "MGL5-INF-0401",
+      "MGL5-INF-0402",
+      "MGL5-INF-0403",
+      "MGL5-INF-0404",
+      "MGL5-INF-0405",
+      "MGL5-INF-0406",
+      "MGL5-INF-0407",
+      "MGL5-INF-0408",
+      "MGL5-INF-0409",
+      "MGL5-INF-0410",
+      "MGL5-INF-0411",
+      "MGL5-INF-0412",
+      "MGL5-INF-0413",
+      "MGL5-INF-0414",
+      "MGL5-INF-0415",
+      "MGL5-INF-0416",
+      "MGL5-INF-0417",
+      "MGL5-INF-0418",
+      "MGL5-INF-0419",
+      "MGL5-INF-0420",
+      "MGL5-INF-0421",
+      "MGL5-INF-0422",
+      "MGL5-INF-0423",
+      "MGL5-INF-0424",
+      "MGL5-INF-0425",
+      "MGL5-INF-0426",
+      "MGL5-INF-0427",
+      "MGL5-INF-0428",
+      "MGL5-INF-0429",
+      "MGL5-INF-0430",
+      "MGL5-INF-0431",
+      "MGL5-INF-0432",
+      "MGL5-INF-0433",
+      "MGL5-INF-0434",
+      "MGL5-INF-0435",
+      "MGL5-INF-0436",
+      "MGL5-INF-0437",
+      "MGL5-INF-0438",
+      "MGL5-INF-0439",
+      "MGL5-INF-0440",
+      "MGL5-INF-0441",
+      "MGL5-INF-0442",
+      "MGL5-INF-0443",
+      "MGL5-INF-0444",
+      "MGL5-INF-0445",
+      "MGL5-INF-0446",
+      "MGL5-INF-0447",
+      "MGL5-INF-0448",
+      "MGL5-INF-0449",
+      "MGL5-INF-0450",
+      "MGL5-INF-0451",
+      "MGL5-INF-0503",
+      "MGL5-INF-0555",
+      "MGL5-INF-0561",
+      "MGL5-INF-0601",
+      "MGL5-INF-0602",
+      "MGL5-INF-0607",
+      "MGL5-INF-0608",
+      "MGL5-INF-0609",
+      "MGL5-INF-0611",
+      "MGL5-INF-0616",
+      "MGL5-INF-0618",
+      "MGL5-INF-0620",
+      "MGL5-INF-0621",
+      "MGL5-INF-0623",
+      "MGL5-INF-0626",
+      "MGL5-INF-0627",
+      "MGL5-INF-0629",
+      "MGL5-INF-0632",
+      "MGL5-INF-0633",
+      "MGL5-INF-0638",
+      "MGL5-INF-0639",
+      "MGL5-INF-0651",
+      "MGL5-INF-0652",
+      "MGL5-INF-0653",
+      "MGL5-INF-0654",
+      "MGL5-INF-0655",
+      "MGL5-INF-0656",
+      "MGL5-INF-0657",
+      "MGL5-INF-0658",
+      "MGL5-INF-0659",
+      "MGL5-INF-0660",
+      "MGL5-INF-0661",
+      "MGL5-INF-0662",
+      "MGL5-INF-0663",
+      "MGL5-INF-0664",
+      "MGL5-INF-0665",
+      "MGL5-INF-0666",
+      "MGL5-INF-0667",
+      "MGL5-INF-0668",
+      "MGL5-INF-0669",
+      "MGL5-INF-0670",
+      "MGL5-INF-0701",
+      "MGL5-INF-0702",
+      "MGL5-INF-0703",
+      "MGL5-INF-0704",
+      "MGL5-INF-0705",
+      "MGL5-INF-0706",
+      "MGL5-INF-0707",
+      "MGL5-INF-0708",
+      "MGL5-INF-0709",
+      "MGL5-INF-0710",
+      "MGL5-INF-0711",
+      "MGL5-INF-0712",
+      "MGL5-INF-0713",
+      "MGL5-INF-0714",
+      "MGL5-INF-0715",
+      "MGL5-INF-0716",
+      "MGL5-INF-0717",
+      "MGL5-INF-0718",
+      "MGL5-INF-0719",
+      "MGL5-INF-0720",
+      "MGL5-INF-0721",
+      "MGL5-INF-0722",
+      "MGL5-INF-0723",
+      "MGL5-INF-0724",
+      "MGL5-INF-0725",
+      "MGL5-INF-0726",
+      "MGL5-INF-0727",
+      "MGL5-INF-0728",
+      "MGL5-INF-0729",
+      "MGL5-INF-0730",
+      "MGL5-INF-0731",
+      "MGL5-INF-0732",
+      "MGL5-INF-0733",
+      "MGL5-INF-0734",
+      "MGL5-INF-0735",
+      "MGL5-INF-0736",
+      "MGL5-INF-0737",
+      "MGL5-INF-0738",
+      "MGL5-INF-0739",
+      "MGL5-INF-0740",
+      "MGL5-INF-0741",
+      "MGL5-INF-0742",
+      "MGL5-INF-0743",
+      "MGL5-INF-0744",
+      "MGL5-INF-0745",
+      "MGL5-INF-0746",
+      "MGL5-INF-0747",
+      "MGL5-INF-0748",
+      "MGL5-INF-0749",
+      "MGL5-INF-0750",
+      "MGL5-INF-0751",
+      "MGL5-INF-0752",
+      "MGL5-INF-0753",
+      "MGL5-INF-0754",
+      "MGL5-INF-0755",
+      "MGL5-INF-0756",
+      "MGL5-INF-0757",
+      "MGL5-INF-0758",
+      "MGL5-INF-0759",
+      "MGL5-INF-0760",
+      "MGL5-INF-0761",
+      "MGL5-INF-0762",
+      "MGL5-INF-0763",
+      "MGL5-INF-0764",
+      "MGL5-INF-0765",
+      "MGL5-INF-0766",
+      "MGL5-INF-0767",
+      "MGL5-INF-0768",
+      "MGL5-INF-0769",
+      "MGL5-INF-0770",
+      "MGL5-INF-0771",
+      "MGL5-INF-0772",
+      "MGL5-INF-0773",
+      "MGL5-INF-0774",
+      "MGL5-INF-0775",
+      "MGL5-INF-0776",
+      "MGL5-INF-0777",
+      "MGL5-INF-0778",
+      "MGL5-INF-0779",
+      "MGL5-INF-0780",
+      "MGL5-INF-0781",
+      "MGL5-INF-0782",
+      "MGL5-INF-0783",
+      "MGL5-INF-0784",
+      "MGL5-INF-0785",
+      "MGL5-INF-0786",
+      "MGL5-INF-0787",
+      "MGL5-INF-0788",
+      "MGL5-INF-0789",
+      "MGL5-INF-0790",
+      "MGL5-INF-0791",
+      "MGL5-INF-0792",
+      "MGL5-INF-0793",
+      "MGL5-INF-0794",
+      "MGL5-INF-0795",
+      "MGL5-INF-0796",
+      "MGL5-INF-0797",
+      "MGL5-INF-0798",
+      "MGL5-INF-0799",
+      "MGL5-INF-0800"
+    ],
+    "compiled_executable_plans": 521,
+    "interpreter_blocked": 0,
+    "interpreter_candidate_status": [
+      {
+        "case_id": "MGL5-INF-0105",
+        "intent": "stable_ages",
+        "missing": [],
+        "registered": true,
+        "status": "READY"
+      },
+      {
+        "case_id": "MGL5-INF-0106",
+        "intent": "descending_seed",
+        "missing": [],
+        "registered": true,
+        "status": "READY"
+      },
+      {
+        "case_id": "MGL5-INF-0109",
+        "intent": "stack_sequence",
+        "missing": [],
+        "registered": true,
+        "status": "READY"
+      },
+      {
+        "case_id": "MGL5-INF-0110",
+        "intent": "fifo_queue",
+        "missing": [],
+        "registered": true,
+        "status": "READY"
+      },
+      {
+        "case_id": "MGL5-INF-0111",
+        "intent": "linked_list",
+        "missing": [],
+        "registered": true,
+        "status": "READY"
+      },
+      {
+        "case_id": "MGL5-INF-0112",
+        "intent": "bst_inorder",
+        "missing": [],
+        "registered": true,
+        "status": "READY"
+      },
+      {
+        "case_id": "MGL5-INF-0115",
+        "intent": "dfs_graph",
+        "missing": [],
+        "registered": true,
+        "status": "READY"
+      },
+      {
+        "case_id": "MGL5-INF-0113",
+        "intent": "avl_tree",
+        "missing": [],
+        "registered": true,
+        "status": "READY"
+      },
+      {
+        "case_id": "MGL5-INF-0116",
+        "intent": "dijkstra",
+        "missing": [],
+        "registered": true,
+        "status": "READY"
+      },
+      {
+        "case_id": "MGL5-INF-0117",
+        "intent": "dijkstra",
+        "missing": [],
+        "registered": true,
+        "status": "READY"
+      },
+      {
+        "case_id": "MGL5-INF-0118",
+        "intent": "bellman_ford_cycle",
+        "missing": [],
+        "registered": true,
+        "status": "READY"
+      },
+      {
+        "case_id": "MGL5-INF-0119",
+        "intent": "linear_search_complexity",
+        "missing": [],
+        "registered": true,
+        "status": "READY"
+      },
+      {
+        "case_id": "MGL5-INF-0114",
+        "intent": "shortest_path",
+        "missing": [],
+        "registered": true,
+        "status": "READY"
+      },
+      {
+        "case_id": "MGL5-INF-0609",
+        "intent": "matrix_multiply",
+        "missing": [],
+        "registered": true,
+        "status": "READY"
+      },
+      {
+        "case_id": "MGL5-INF-0611",
+        "intent": "determinant_3x3",
+        "missing": [],
+        "registered": true,
+        "status": "READY"
+      },
+      {
+        "case_id": "MGL5-INF-0632",
+        "intent": "moving_average_c05",
+        "missing": [],
+        "registered": true,
+        "status": "READY"
+      }
+    ],
+    "interpreter_candidates": 16,
+    "interpreter_ready": 16,
+    "interpreter_registered": 16,
+    "not_in_plan_set": 479,
+    "skipped": [],
+    "skipped_specs": 0,
+    "source_git_blob": "c259b6bca37fdfc9711ffda07b3e388e3b9774ff",
+    "source_sha256": "f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf",
+    "status": "SOURCE_BOUND_PARTIAL_PLAN_SET_NOT_CERTIFICATION",
+    "unique_source_plan_candidates": 521
+  },
+  "program": {
+    "git_blob": "c259b6bca37fdfc9711ffda07b3e388e3b9774ff",
+    "path": "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt",
+    "sha256": "f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf"
+  },
+  "recorded_at": "2026-12-23T04:44:48.726880+00:00",
+  "repair_profile": "LOCAL_NAMESPACED_READONLY_V1",
+  "repair_source_commit": "2ef3768841c2124edec214a3d50c3c150f9b5a12",
+  "repair_source_manifest": {
+    "file_count": 268,
+    "files": [
+      {
+        "bytes": 8,
+        "git_blob": "bb4470a22f326132575125209a0936accbec9651",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/.python-version",
+        "sha256": "845c494b4a7e1a741db19fd42eda239d3ee03b65f08276008943349a3055c9cc"
+      },
+      {
+        "bytes": 20236,
+        "git_blob": "be688df7f8d806ad60c06316d798b88172d6ebc3",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/C05_FORENSIC_AUDIT_LOG.md",
+        "sha256": "6c129f2b7c581426a8f2a76aafe9f395d643e37af83f7bbe325ff942de11277e"
+      },
+      {
+        "bytes": 388,
+        "git_blob": "1d6e834aededdb3808eef7e630a6073b1f1587ac",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/Dockerfile.c05-sandbox",
+        "sha256": "7a82e7a567e5dc6980aeeef3fefc54a8d554466a91e2903eac8305e6c5a3c9a1"
+      },
+      {
+        "bytes": 6382,
+        "git_blob": "1901990a3c95708cd0841ded597728dfbbc6ddd4",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/REPAIR_V1_PROVENANCE.json",
+        "sha256": "1242edbcb444e5b06899bb72c9ca74c35e22b9c67c67892b293af23454d483cb"
+      },
+      {
+        "bytes": 474,
+        "git_blob": "eb00db7ee382e368975b24fd9f65a820218fdf56",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/evidence/MGL5-INF-0254/run-1/SHA256SUMS",
+        "sha256": "03d6b105ae493e649bcc5a4ba105789f7396e1ecb01aa43be90b31c4affbf5ab"
+      },
+      {
+        "bytes": 61,
+        "git_blob": "12baadf8073fea22ce508934e9980b9e4950d486",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/evidence/MGL5-INF-0254/run-1/environment.json",
+        "sha256": "2345041153376d06f0c2c15d3e0f278128c35e8b79751ec16f0520b68249d1b0"
+      },
+      {
+        "bytes": 56,
+        "git_blob": "8129a057d0f0017a48fd6a3cc73b6e60109696d4",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/evidence/MGL5-INF-0254/run-1/instruction.json",
+        "sha256": "dc137e75b21dd8ee3f7cc86f67689758216ac495de36339902c0cd9412f696b8"
+      },
+      {
+        "bytes": 346,
+        "git_blob": "85b985084a63cbcec3f436afd51bb4d4e59580d4",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/evidence/MGL5-INF-0254/run-1/ir.json",
+        "sha256": "93d997a2be0e0b407d92d50120c15e12a86e46921f925de025f715c7e81ca5c8"
+      },
+      {
+        "bytes": 55,
+        "git_blob": "2029f6c4b8160bc776e3b4f662bbb9bdde690540",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/evidence/MGL5-INF-0254/run-1/observed.json",
+        "sha256": "f6269483e3a2cec634b00a30cbd2eb91a6fc91043545c2890754417e9369ccd3"
+      },
+      {
+        "bytes": 58,
+        "git_blob": "2ad3ad5e1a633abbc301c2186f88664f54889dfd",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/evidence/MGL5-INF-0254/run-1/oracle.json",
+        "sha256": "0b786e95b604bdf912b6bc632a4bf8fbbb09d29f2fe3b14bea1f67c56e1d6c34"
+      },
+      {
+        "bytes": 153,
+        "git_blob": "d37b03a08fdbf9769975bd6791c6adbd647a291f",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/evidence/MGL5-INF-0254/run-1/plan.json",
+        "sha256": "45c8f4cbd1f1fc76fdba013cf4fa18096fec0980b46e61d8488e14bbb821e2fb"
+      },
+      {
+        "bytes": 474,
+        "git_blob": "b49a845d8b6d291f8b7e5c2f3d343d590cd5669b",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/evidence/MGL5-INF-0254/run-2/SHA256SUMS",
+        "sha256": "3bfa10929629f6c21324675e1676d7568738cb5a80766a20a9e6f4e6618e2b0c"
+      },
+      {
+        "bytes": 61,
+        "git_blob": "12baadf8073fea22ce508934e9980b9e4950d486",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/evidence/MGL5-INF-0254/run-2/environment.json",
+        "sha256": "2345041153376d06f0c2c15d3e0f278128c35e8b79751ec16f0520b68249d1b0"
+      },
+      {
+        "bytes": 56,
+        "git_blob": "8129a057d0f0017a48fd6a3cc73b6e60109696d4",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/evidence/MGL5-INF-0254/run-2/instruction.json",
+        "sha256": "dc137e75b21dd8ee3f7cc86f67689758216ac495de36339902c0cd9412f696b8"
+      },
+      {
+        "bytes": 346,
+        "git_blob": "85b985084a63cbcec3f436afd51bb4d4e59580d4",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/evidence/MGL5-INF-0254/run-2/ir.json",
+        "sha256": "93d997a2be0e0b407d92d50120c15e12a86e46921f925de025f715c7e81ca5c8"
+      },
+      {
+        "bytes": 55,
+        "git_blob": "2029f6c4b8160bc776e3b4f662bbb9bdde690540",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/evidence/MGL5-INF-0254/run-2/observed.json",
+        "sha256": "f6269483e3a2cec634b00a30cbd2eb91a6fc91043545c2890754417e9369ccd3"
+      },
+      {
+        "bytes": 58,
+        "git_blob": "2ad3ad5e1a633abbc301c2186f88664f54889dfd",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/evidence/MGL5-INF-0254/run-2/oracle.json",
+        "sha256": "0b786e95b604bdf912b6bc632a4bf8fbbb09d29f2fe3b14bea1f67c56e1d6c34"
+      },
+      {
+        "bytes": 153,
+        "git_blob": "452906550e646a260246796f3824f041fbf095e4",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/evidence/MGL5-INF-0254/run-2/plan.json",
+        "sha256": "1c28d106d9849bb358565a7ba781bcef1491ba52a8fe43f22bd26454a4e61198"
+      },
+      {
+        "bytes": 474,
+        "git_blob": "997337b26e2d211e2c2f408e7fd5450d7e9baffd",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/evidence/MGL5-INF-0254/run-3/SHA256SUMS",
+        "sha256": "89aea74cd4f340f16b2e5e583016d5a569a654dcab5fe2a3f0e560e44eb99f22"
+      },
+      {
+        "bytes": 61,
+        "git_blob": "12baadf8073fea22ce508934e9980b9e4950d486",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/evidence/MGL5-INF-0254/run-3/environment.json",
+        "sha256": "2345041153376d06f0c2c15d3e0f278128c35e8b79751ec16f0520b68249d1b0"
+      },
+      {
+        "bytes": 56,
+        "git_blob": "8129a057d0f0017a48fd6a3cc73b6e60109696d4",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/evidence/MGL5-INF-0254/run-3/instruction.json",
+        "sha256": "dc137e75b21dd8ee3f7cc86f67689758216ac495de36339902c0cd9412f696b8"
+      },
+      {
+        "bytes": 346,
+        "git_blob": "85b985084a63cbcec3f436afd51bb4d4e59580d4",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/evidence/MGL5-INF-0254/run-3/ir.json",
+        "sha256": "93d997a2be0e0b407d92d50120c15e12a86e46921f925de025f715c7e81ca5c8"
+      },
+      {
+        "bytes": 55,
+        "git_blob": "2029f6c4b8160bc776e3b4f662bbb9bdde690540",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/evidence/MGL5-INF-0254/run-3/observed.json",
+        "sha256": "f6269483e3a2cec634b00a30cbd2eb91a6fc91043545c2890754417e9369ccd3"
+      },
+      {
+        "bytes": 58,
+        "git_blob": "2ad3ad5e1a633abbc301c2186f88664f54889dfd",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/evidence/MGL5-INF-0254/run-3/oracle.json",
+        "sha256": "0b786e95b604bdf912b6bc632a4bf8fbbb09d29f2fe3b14bea1f67c56e1d6c34"
+      },
+      {
+        "bytes": 153,
+        "git_blob": "9350054832302c666f7454ec829bb98a0dd21e5d",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/evidence/MGL5-INF-0254/run-3/plan.json",
+        "sha256": "41b4978142c69b232e837e83dc712883eba48c7d350d0d97625122181d1092e5"
+      },
+      {
+        "bytes": 15600,
+        "git_blob": "d7773b02625aed572644e978041172fe0a8b671d",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/fixtures/FX-MGL5-INF-0054-0095.elf",
+        "sha256": "73dfd15b920dbc069830e413dfe79bfcc24f9999ceffb3e4da4dec45cf7dbfca"
+      },
+      {
+        "bytes": 14176,
+        "git_blob": "424763669ba1205de221f6853ee5cede58b6f854",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/fixtures/FX-MGL5-INF-0057-boundary-stripped.elf",
+        "sha256": "42acba7b1ced0fdc13c9b51fd42630ec17ff91b4bdbc384ac6c5e9dd5f21481b"
+      },
+      {
+        "bytes": 14176,
+        "git_blob": "bf5777fec1929143099f79851a804d1a77b46432",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/fixtures/FX-MGL5-INF-0057-stripped.elf",
+        "sha256": "facf8c3cd0a68549a94301f4c6d94f907a44cccb646f4f76b5f01db7bfb77f0f"
+      },
+      {
+        "bytes": 15600,
+        "git_blob": "db6c610f01adccbd44ffc5382106fc2229351062",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/fixtures/FX-MGL5-INF-0059-boundary-rpath-runpath.elf",
+        "sha256": "7f76f4cdd07605b1544cfe0ec540602732bcfde5dfc05800338c2d881edd04c5"
+      },
+      {
+        "bytes": 15600,
+        "git_blob": "50cfb6e34a786a09570cf43980babb056c6e889c",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/fixtures/FX-MGL5-INF-0059-rpath-runpath.elf",
+        "sha256": "c4a5b031dc726b9c7361e4cd6dff3450ce07ee6547ef0fb3d5ffe6138d6d4f66"
+      },
+      {
+        "bytes": 15600,
+        "git_blob": "81c32a35f73fefa5e786c04bc95a7cfdb9d25669",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/fixtures/FX-MGL5-INF-0060-arm.elf",
+        "sha256": "57252a6def548731d3a9078254d02803630e293536200fa8bf7220490134be97"
+      },
+      {
+        "bytes": 2560,
+        "git_blob": "13e4dfc507d885953328414bbf86357b7aa7c83f",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/fixtures/FX-MGL5-INF-0061-0064-pe64.bin",
+        "sha256": "0cc281fff4dea58354c0fb27fc2c8fc4e003617f62480123fabf4a78c2963507"
+      },
+      {
+        "bytes": 567,
+        "git_blob": "1c1666619d05d024950939cd76d9c1faf053d659",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/fixtures/FX-MGL5-INF-0084-boundary.pdf",
+        "sha256": "c0d244e4f6105f7a9e22efcc10d9e7a5fbe34a095711b622ae5c8532f4b22fb5"
+      },
+      {
+        "bytes": 671,
+        "git_blob": "d61d88cb1d261310f5af6e938db6e5d1d3cb1432",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/fixtures/FX-MGL5-INF-0084.pdf",
+        "sha256": "3ed2abadc29b409e6b7281acd5cda87b3992e198242f2569f1d1a8768dabf7ab"
+      },
+      {
+        "bytes": 15600,
+        "git_blob": "6c449119190e8985c22fea9532a18d055636e8cb",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/fixtures/FX-MGL5-INF-0095-boundary.elf",
+        "sha256": "1003715dcd699bf98061167a830d5fdb5bcefc107952ac584476bd45688da985"
+      },
+      {
+        "bytes": 16881,
+        "git_blob": "17d148364a263bafbd94eed972c5bc4a9b2a3ef3",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/fixtures/derived_parameters.json",
+        "sha256": "ebe94cea8c1a3a3a62f0e5862d74fafcd8eee50c374ed4110ce4b3a5ee7b9c4c"
+      },
+      {
+        "bytes": 611,
+        "git_blob": "ccb3b2096b16f7700c6bd6181ef9537c921a458b",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/pyproject.toml",
+        "sha256": "1d73cd426a00d3cebfd7a1a62f9ffa520d11aef4e7675e5bcb6105256621ce1e"
+      },
+      {
+        "bytes": 12341,
+        "git_blob": "9b17b0c9c1bfd5fd530d4b407200219b186059d5",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/C05_738_ROOT_CAUSE_AUDIT_20261128.md",
+        "sha256": "24d206cae3b705c1db9e1b497bc7521b22e01854aaffa90eced3a473ed472d46"
+      },
+      {
+        "bytes": 4459,
+        "git_blob": "0a57e676155e3bb178bb5ff97b1ea68f365cf643",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/C05_AUTOMATED_GATE_REMEDIATION_20261126.md",
+        "sha256": "fc1487efba742ae2b061eda094685d46f760fcf79a7ad52503ee03eaffbed277"
+      },
+      {
+        "bytes": 5785,
+        "git_blob": "739137e1fdee17aa037074a0096bd333f8d0a37b",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/C05_BATCH6_AND_CONTRACT_ADJUDICATION_REPAIR_20261127.md",
+        "sha256": "de2724d652be72098328322d2d8162d30ef8e0f73603ca74a55fb91f056d8ea8"
+      },
+      {
+        "bytes": 4899,
+        "git_blob": "c2eefa99d339ad0f3be1af6f7e08cba18203b44a",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/C05_CASE_BACKLOG_DELTA_20261129.json",
+        "sha256": "afd829ef7243bdfb21255c6209fc7f2dff75fb6442a744a49e96f939decb37a9"
+      },
+      {
+        "bytes": 1513,
+        "git_blob": "9a6b59858c90e4120d85cd08e90644022f134c8b",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/C05_CASE_BACKLOG_DELTA_20261129_TLS.json",
+        "sha256": "9e79080309860cf4cb2ccc9e18819a6b288f7824eea34cb4fd31ff6ee35f207a"
+      },
+      {
+        "bytes": 1424,
+        "git_blob": "5974dbb6c9ba8709a1ab979a463a316848fc8606",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/C05_CASE_BACKLOG_DELTA_20261201_INF0066.jsonl",
+        "sha256": "a01ac81ae0d5b847e32009b67559622f6361654a7efc36664731398f0efe6913"
+      },
+      {
+        "bytes": 1970,
+        "git_blob": "0eefeefa6c3b64dfff3cb37706bda113b6141659",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/C05_EXECUTION_CHECKPOINT_20261129_46320689994.json",
+        "sha256": "0a14de9b08a44946c5a40991787cba6dac1e501c51c24bd3a18fc3c21123f742"
+      },
+      {
+        "bytes": 7258,
+        "git_blob": "903c82d90c5c9714ec7104fd6586ef9e6aa3cac4",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/C05_FORENSIC_AUDIT_20261126.md",
+        "sha256": "db9f026d40d75646a79c5c4a2fe832fd2f76e363de65229b0474ccc0a7d10f65"
+      },
+      {
+        "bytes": 4880,
+        "git_blob": "507cb677692c01b8ef8e67c7855a0e97c889cb23",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/C05_FORENSIC_AUDIT_ADDENDUM_20261126.md",
+        "sha256": "26c83561c853ede1b52e81240843484cb78a292e610f20d1298282aaf307a5a9"
+      },
+      {
+        "bytes": 2485,
+        "git_blob": "582b9744d24e33e51b663e3352c0a80c54242250",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/C05_FORENSIC_AUDIT_ADDENDUM_20261201_INF0066.md",
+        "sha256": "4350fc3f8b163cf50e97f473e012b9ed5a25bfee9159ea4a8d60dce86ee1cde4"
+      },
+      {
+        "bytes": 5531,
+        "git_blob": "d511004cbe60d17e142f98bc9b0de9ec3ea48525",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/C05_NEXT_EXECUTION_HANDOFF_20261129.md",
+        "sha256": "b5da61797d91f5fd8f1c7b35241ded4d51428724bef7f1c6e68b44a1d1bb16c3"
+      },
+      {
+        "bytes": 7204,
+        "git_blob": "3d9e4e086ccdef2ee380c0fa8d2a46fed3962653",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/C05_SEED_0254_REMEDIATION_20261127.md",
+        "sha256": "2418073c95f7b693082eed3cb176b99133e5b19c50be59abf558c6ebf65f4f2b"
+      },
+      {
+        "bytes": 6612,
+        "git_blob": "ec78196aabcacbf77c96b2a6f72232490d2f3071",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/C05_SOURCE_BACKLOG_EXECUTION_20261127.md",
+        "sha256": "5462d70acc723f956700eb51a73389f194311e7a2d86f5fe2da34814d3f915e1"
+      },
+      {
+        "bytes": 3940,
+        "git_blob": "5cc18b2548d5848fa2a38c81391d0d100de9fc45",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/C05_SOURCE_GROUNDED_PLAN_EXPANSION_20261127.md",
+        "sha256": "83c5ed3bfcbfe4b21c22fa67e34bf8feb7b2da490280f68d5bec3583076e8b18"
+      },
+      {
+        "bytes": 5270,
+        "git_blob": "58fd4d4d0dabeacb25c931858f3c5a96bf8e37b9",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/C05_SOURCE_PLAN_BACKLOG_ADDENDUM_20261129_TLS.jsonl",
+        "sha256": "0ef82de064a460ffdfd9a2e020943c9e6af593e82d5104909c3dffa57e282752"
+      },
+      {
+        "bytes": 218666,
+        "git_blob": "cf8ed3f0029beb51c889ae3538b8acc617705350",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/C05_V4_PENDING_ID_INDEX_20261201.json",
+        "sha256": "23122e40f04b89c39bca9789636f2f1fa1255c7d8a9f2a4f072f080a33f4871b"
+      },
+      {
+        "bytes": 383194,
+        "git_blob": "84e68ceb70ce5f11366d98e582aef383eea8fa68",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/C05_V4_PENDING_ID_INDEX_20261201_V2.json",
+        "sha256": "3b89a19e88d07f3c35cdf52c854f7db55d2fc06b4a00df93d861f126895e84d1"
+      },
+      {
+        "bytes": 545,
+        "git_blob": "2abe62e57fdbb315f60228870c812f3b82c6f68c",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/C05_V4_PENDING_ID_INDEX_ERRATUM_20261201.json",
+        "sha256": "3fa6a5ca999784923a439b0a83956acc54e4e83d6de65ad9f7a9acdc47945cd8"
+      },
+      {
+        "bytes": 2572,
+        "git_blob": "c8801112cd05c882592a72f9d0be163321f44e7e",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/C05_VALIDATOR_DESIGN_CORRECTION_20261126.md",
+        "sha256": "f30f0fe93e553a06ebb2cb0daa56517e62f8980bc8dbfa1eb916a883e782653d"
+      },
+      {
+        "bytes": 278348,
+        "git_blob": "978b29cc7567dedc07e960cf4b31bb957d3d5a77",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/CASE_ROOT_CAUSE_REGISTER.jsonl",
+        "sha256": "330a80c9b7ed7c11b376683f7860c434c838aff78f57e65ffc91b597f5ef7ed2"
+      },
+      {
+        "bytes": 6650,
+        "git_blob": "11907ae7188386ff234d20ee31d8a3e3d07e69dc",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/CONTRACT_REQUIREMENTS_MATRIX.json",
+        "sha256": "5b91d7c224522661094a5f44b7f0ceef381dad0e14cd3b53d836cc2ffd141636"
+      },
+      {
+        "bytes": 12427,
+        "git_blob": "72e7028dff5fc05c393e99951af78ae784721472",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/FORENSIC_RECONCILIATION_26_CONDITIONS_20261127.md",
+        "sha256": "a8bd1068b782a224bbc5a93f5c1c2691114f9ce162d92d662d291fef1f06c063"
+      },
+      {
+        "bytes": 1157,
+        "git_blob": "cad378f9e9daf110677796b74d37a7316a3051b0",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/INFRASTRUCTURE_INSTALLATION_REPORT.json",
+        "sha256": "4050e137f85d753ea91c84997c849f06ce6488effccc0d13d4bfeef40b784a81"
+      },
+      {
+        "bytes": 212,
+        "git_blob": "bfa0239ac422a12245ea223db565a9201110ce85",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/JOHNSON_INTEGRATION_AUDIT.json",
+        "sha256": "07496d80b5c25973bed8c3aea1f4f1a45d979db123287bdf788d9fdd0bfcebf2"
+      },
+      {
+        "bytes": 532,
+        "git_blob": "dd2ec463c006af20f2a31b451cd537d72b47150d",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/KESTRA_TRAINING_INTEGRATION_AUDIT.json",
+        "sha256": "563e1712cc0fac7cb4cf4cd85abc9b11a468c1970d715258c31050c49f97026a"
+      },
+      {
+        "bytes": 298,
+        "git_blob": "e4dae71f63cd3aac08b11a21e22f244e17657d10",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/LEARNING_VALIDATION_REPORT.json",
+        "sha256": "6213988313b1738987be523ff8e3c50bb73e42c7e5d95077a24c1a2de0adaec8"
+      },
+      {
+        "bytes": 6175,
+        "git_blob": "c97262ff3171d44ae9c0b56919776ad41f41eb7b",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/OWNER_RESOLUTION_HUMAN_REVIEW.json",
+        "sha256": "e4ba95999a8e9de1e22c00e2dad7462bda43ab41f0d52504258899d2479d7333"
+      },
+      {
+        "bytes": 264,
+        "git_blob": "32c424c16cef9d78204740cd5eb5ea0ad9eaed4a",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S3_PILOT.json",
+        "sha256": "4aa1dfdddcb16789dbfe886899b18c37c3f1c354f480a167aa274a513ac20a8f"
+      },
+      {
+        "bytes": 14856,
+        "git_blob": "ce04b55a7170498832b5098ea26da978c4e2364b",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_1_50_TEO_FORENSIC_AUDIT.jsonl",
+        "sha256": "4f4ac93e5ab16b411998b63d0ebaf62d4ff6ee8863fc8779ae764f758fe72afd"
+      },
+      {
+        "bytes": 907,
+        "git_blob": "8a9dd6bbc778e873cf79e8f5c26dee3e2c4a2aa4",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_1_HASH_PROVENANCE_REPORT.json",
+        "sha256": "187ebb7e713e9aa3f156de82d933396d63133bae2eb0f1393158668098b6424b"
+      },
+      {
+        "bytes": 476922,
+        "git_blob": "eabd13f9673c568dfd59a95f306bed1c9202ef19",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_1_PROTOCOL_LINE_AUDIT.jsonl",
+        "sha256": "8613dc1ada50924ba383d9c2555206065f319006be7c81f2c96c77f0b0024fda"
+      },
+      {
+        "bytes": 1307,
+        "git_blob": "17e2d5d225f5aa6ec0974aa81c2cf0b4f0d1eff3",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_1_RUNNER_INTEGRATION_AUDIT.json",
+        "sha256": "2607215cb25adf8a62c0d6e7bf35bf53df67d5d5612dbdff9527c012a2c2292d"
+      },
+      {
+        "bytes": 1163945,
+        "git_blob": "d01da7738908b25c20c0d578ae48adee5cd7ec01",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_1_TRAINING_PROGRAM_LINE_AUDIT.jsonl",
+        "sha256": "3031aa1f1f793ea52ecab3cd646fb65c40c7eb46f3a5331287ea5749ce6db99b"
+      },
+      {
+        "bytes": 22100,
+        "git_blob": "e7ff82f1ae29e40f4847601c3fbe1ff5fcc38088",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_2_42_INDIVIDUAL_INVESTIGATION.jsonl",
+        "sha256": "6cfd87aea52ccde650703c992a000f463507b33c10bb4bd4bf5c060ad5715370"
+      },
+      {
+        "bytes": 13721,
+        "git_blob": "44e9c79c7955e2fc2dd3b99e4fcba611c4b705ff",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_2_50_TEO_STATUS.jsonl",
+        "sha256": "d2a675a0dae082b77f6e8200f90a66e529fd8f2e1a7d9d4daf024ecb3c526839"
+      },
+      {
+        "bytes": 371340,
+        "git_blob": "cc776be20e345581148275d6b336c2e0e379d8cf",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_2_914_INDIVIDUAL_INVESTIGATION.jsonl",
+        "sha256": "cb5d1515986402b6c7cae004d7eb144bada7ad269af7dd6c9d5b6fb15a67965d"
+      },
+      {
+        "bytes": 3442,
+        "git_blob": "679f7a506d73e8188c58692203cc06630f7a8da1",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_2_BATCH4_CORRECTION_RESULTS.jsonl",
+        "sha256": "7448ad3dcfa2d8e0f1769edd87c7108de6fde82380f311e64d1ae6aed6b46360"
+      },
+      {
+        "bytes": 4137,
+        "git_blob": "7c1a342b57814fbf64c1d97896c08d0f6ad47dc1",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_2_BATCH4_OPERATION_REPAIR.jsonl",
+        "sha256": "9cb6e63cd7ab47e263424e25dc1971bc5594663ff9a7835b4b78cc79067cdf40"
+      },
+      {
+        "bytes": 444,
+        "git_blob": "3bf151d37c3e8c8024c768923fd579feef577468",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_2_C05_ACCEPTANCE_AFTER_BATCH2.json",
+        "sha256": "24ea2561bcd82c435a2ce5b920f9793444bcdc24cf97bf67f755ffc534cd103a"
+      },
+      {
+        "bytes": 688,
+        "git_blob": "17a0ded03f6a0294dec788152791b622e659ad98",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_2_C05_ACCEPTANCE_VALIDATION.json",
+        "sha256": "e7c0b47ed3f3482e75f305b8eba44b8693feeba2fb9aea7476d3f90b8aba8b72"
+      },
+      {
+        "bytes": 956861,
+        "git_blob": "2cdab1a3357c20f69e7ffc888acc6e0eb4b8fd1b",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_2_C05_DOSSIERS.jsonl",
+        "sha256": "32f2025c1570aed871933821fd404fd9c0568eb8e84de338838a01bba3956bb6"
+      },
+      {
+        "bytes": 258828,
+        "git_blob": "439c46ad5beaf8bedbd4fa4431322487a0751bf0",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_2_C05_DOSSIERS_RECONCILED.jsonl",
+        "sha256": "e248ef255e08ec502d605554fd67fb3753bb0dbe7e25c98cfc0b7a940190bb61"
+      },
+      {
+        "bytes": 41296,
+        "git_blob": "87aca5c7ca4324b0e54b19aeb938830a8c9b48a4",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_2_C05_DOSSIER_AMENDMENTS.jsonl",
+        "sha256": "731a20edd5f20eade87085f6d8d4cfa1cee8784a3a528ce2a8deb1be27dd3e44"
+      },
+      {
+        "bytes": 724,
+        "git_blob": "7e6e0892018e9aa0d20dc256dcbdbb16d6a6fed7",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_2_C05_RECONCILIATION_MANIFEST.json",
+        "sha256": "affd277cd8a10639ac1aeae9ba74af89ed9554b158656f9311e44de9fc5a7644"
+      },
+      {
+        "bytes": 17734,
+        "git_blob": "e39ab4ce29389b978016f8eeb966bffc23626bfd",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_2_CASE_EXECUTION_RESULTS.jsonl",
+        "sha256": "ef6eb9c33577229c32beaf54405c6910243baace929ca108ecf71b657f9f0356"
+      },
+      {
+        "bytes": 19141,
+        "git_blob": "047477f640fa669272fb7effeac9a76c41072fdc",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_2_CASE_EXECUTION_RESULTS_BATCH2.jsonl",
+        "sha256": "fc038bcf539d5d15c97cb3fc6d5e28377352e976aa51512cab6e059b50c83452"
+      },
+      {
+        "bytes": 5510,
+        "git_blob": "a3e6c3160098f5c8d7d48631007c12ff1532f53d",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_2_CASE_EXECUTION_RESULTS_BATCH3.jsonl",
+        "sha256": "8d7fd0d53c3aa281ddcc95c033a9bbd1776c7ee0d6c85ce8210ef9264043c32e"
+      },
+      {
+        "bytes": 2792,
+        "git_blob": "00afca381f9e3c4052b853ac4e55c4da5bc6789e",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_2_CASE_EXECUTION_RESULTS_BATCH4.jsonl",
+        "sha256": "dd854db88e532939625a4e5bf102eeb4efeb4b9459ce47d336f1e5f6ad808b2c"
+      },
+      {
+        "bytes": 8515,
+        "git_blob": "3be6f5a3d642d15a9b4137b8cae9ba0b75721e62",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_2_CASE_EXECUTION_RESULTS_BATCH5.jsonl",
+        "sha256": "24aa1711e1f97a3a7072db04e3dbbfabd5b9b4bc74b7f65d8216fe1d65ee5cac"
+      },
+      {
+        "bytes": 2627,
+        "git_blob": "50847c50545389f7b7b26d6d421a5ec35338834e",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_2_CASE_EXECUTION_RESULTS_BATCH6.jsonl",
+        "sha256": "d2cc2008d3a9655162036aafdab7767e63462c193d2c99cd720c6e16b3d8fde6"
+      },
+      {
+        "bytes": 387,
+        "git_blob": "8d4ad4280e8afd42db33e9f858fbf4e621d31a6a",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_2_CONTROL_SUMMARY.json",
+        "sha256": "f99c74f1db467586b35c47e36a6cc667b4a490e07d3b1bbe25e62ac9e3e40e24"
+      },
+      {
+        "bytes": 953,
+        "git_blob": "392097fbd0f4dee0511866a4194314304b5e5549",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_2_CONTROL_SUMMARY_AMENDMENT.json",
+        "sha256": "54fe7600ac8b55042c4915331d33dab350b6d5bf1e7d78d97284796eb3aecfe6"
+      },
+      {
+        "bytes": 396,
+        "git_blob": "f0162f2707c5e58806b1400f04e90bbaa58ea6e4",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_2_POPULATION_INTERSECTION.json",
+        "sha256": "1b8dc4cc15dbba5b05d1abe2cf4090ebd92f173a6910bda59f39d4373963661f"
+      },
+      {
+        "bytes": 12761,
+        "git_blob": "05ab33666aa7b1ba68dd35b90ab05e0d24fa9d33",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_42_BLOCKED_ANALYSIS.jsonl",
+        "sha256": "b1b5ad0f8f596e88943216dc933fab9ccd1d9c958b735f10504996b867f8ad59"
+      },
+      {
+        "bytes": 281582,
+        "git_blob": "b42d5d77c30872d88465c253b9013df605331a24",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_914_CASE_ANALYSIS.jsonl",
+        "sha256": "e89b7771a26fba7b686b69c393062c91c20a4e1d4365cc7ee70bcd564dc37d94"
+      },
+      {
+        "bytes": 611,
+        "git_blob": "c028935d282577b6b7ca71619b831471760a7d74",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_CI_FAILURE_ROOT_CAUSE.json",
+        "sha256": "11c4ebaa004475694284269bed638769bf2530be45e5c984f89f854f791166a5"
+      },
+      {
+        "bytes": 572,
+        "git_blob": "0ddc7ee926ebce9b9b4c9baad716759f0dd39e9f",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_CI_REPAIR_REPORT.md",
+        "sha256": "86fd78b6ab466f1106bbbddb5d0c257f40a2865738903ce0c4f305f00676842c"
+      },
+      {
+        "bytes": 143,
+        "git_blob": "a5c4b2232d07a160a9cc0a391e8c6f462b1bfb3a",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_DOCKER_ISOLATION_REPORT.json",
+        "sha256": "1c757f41b8ab1b18046a650b845a767967423a889499a013e4f6f640d5631314"
+      },
+      {
+        "bytes": 202,
+        "git_blob": "4f1b39552a632ebb58d14f5e04ecd6830c83fc45",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_JOHNSON_RESEARCH_REPORT.json",
+        "sha256": "c641116dbd33f5bdb5f377c9dcdc7bfa3d7c66f791890d9762e8147908b52ee9"
+      },
+      {
+        "bytes": 130,
+        "git_blob": "8f3946aaa67833e7de405c81711e5e17947adf01",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/reports/S4_LEARNING_VALIDATION_REPORT.json",
+        "sha256": "9e2745313eccc08be119524e14158baef7cc5bb96e7325598cdf8507ef41286d"
+      },
+      {
+        "bytes": 12509,
+        "git_blob": "fb914979c257d3278dfd8d28df13d6c561cddacd",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/scripts/build_c05_coverage_matrix.py",
+        "sha256": "c9ce82453719863a8a7399f8eade1114de103c93303dd897a5693da11cc6bc77"
+      },
+      {
+        "bytes": 11307,
+        "git_blob": "a94989aa00ab2aca0dea752424c81a394c0e08e7",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/scripts/build_c05_executable_plans.py",
+        "sha256": "f2b5c219e8a3a5d326ed0e07a7b63ecbed07f8390ef44712fd54d7feeb8b3cdb"
+      },
+      {
+        "bytes": 3846,
+        "git_blob": "b310a3e3b2c4902b7ffef7de8bd015bee1619476",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/scripts/build_c05_source_backlog.py",
+        "sha256": "6ee68ea71ab2e6ded028bef0ff6ea9b13a22f4b0e6d7f8952172b63df0bdb0d9"
+      },
+      {
+        "bytes": 4348,
+        "git_blob": "3e1fa9ebef16801afb4fb3428c60a3f0733456ef",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/scripts/build_c05_teo_dossiers.py",
+        "sha256": "ef2564bd0a34956b3f15247a3d33edcb5fc0f8cd0905667d9b6d99527af6cbb5"
+      },
+      {
+        "bytes": 20191,
+        "git_blob": "7d0b57b299e970ebe0e279dbf098442826d435c8",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/scripts/execute_c05_population.py",
+        "sha256": "88b71c6645d9be28f3e73d2e6b2260828d40a6e669456bc88606bc6373561807"
+      },
+      {
+        "bytes": 3718,
+        "git_blob": "2eed33580f2765df8ce01d613b0980d5b2b38448",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/scripts/execute_c05_seed_0254.py",
+        "sha256": "812112d7dddbcc1e63ed0b7890d5e520b870aced36f0b529d9bc9ea88b818651"
+      },
+      {
+        "bytes": 4702,
+        "git_blob": "22f8b6ad3e6bafbf44238981ab9ca70e3857b5fe",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/scripts/generate_c05_elf_fixtures.py",
+        "sha256": "010eb2cae842dfff85e1ecbf80410366806137fd6cd47c8db77becce6c819db9"
+      },
+      {
+        "bytes": 2806,
+        "git_blob": "855cca4c4a9054195747c06e59bdbcdd47fe3c96",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/scripts/generate_c05_pdf_encryption_fixture.py",
+        "sha256": "8251757c417272a74c871ed946b5832b1e8ea4172c334a616832052ae689a98b"
+      },
+      {
+        "bytes": 1657,
+        "git_blob": "ac300eee54ac1abac89e6f10f5380fe9cb735b2d",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/scripts/generate_c05_pe_fixture.py",
+        "sha256": "1720e4bb0d532b0601d557eea9adc90a7e4cc9442515c55b29964a2df3c6fe40"
+      },
+      {
+        "bytes": 2148,
+        "git_blob": "731de27d6dac6304ec950767b29511e5b1f36ea4",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/scripts/validate_c05_population.py",
+        "sha256": "bac5f4e8f0ecbeb8b8d2687a2eb687dacc84796b7d894b9ae2d55cbc05e7a188"
+      },
+      {
+        "bytes": 22,
+        "git_blob": "3dc1f76bc69e3f559bee6253b24fc93acee9e1f9",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/__init__.py",
+        "sha256": "91447944015cec709e8aa7655f7e9d64e1e4508e7023a57fe3746911c0fc6fed"
+      },
+      {
+        "bytes": 1745,
+        "git_blob": "9d7b302ecd442157c660e9fccfe5999c12ac7e9b",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/apk_inventory_exec.py",
+        "sha256": "89fa99cc670af6b48b68252e163d46ea5dc5c2986e3fde9cfe1eb8c303db9a73"
+      },
+      {
+        "bytes": 2031,
+        "git_blob": "6ca2e62183eb4c714e5d152097340e212f982193",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/apk_inventory_oracle.py",
+        "sha256": "07916fc7c657e3782f3a3513cd7e3a90068ec709ef8ba86fac8175da580c0cfe"
+      },
+      {
+        "bytes": 5005,
+        "git_blob": "15d207d539012d9fb6d188ef0b42b3210be9faab",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/apk_signature_exec.py",
+        "sha256": "42178a66b09b7f7ee81e423e1bd8f5e7a5dde83592d84ee2e6391c79653a32fe"
+      },
+      {
+        "bytes": 4332,
+        "git_blob": "962030ccc579ce148bcf18c217292224f56738ab",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/apk_signature_oracle.py",
+        "sha256": "e1dd85c70409461082b9e333668d2ed4cebf2b8a7aa9b81925326da41fffc142"
+      },
+      {
+        "bytes": 10067,
+        "git_blob": "8ac254e8f99a9deb846139766b12cf9f177c771e",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/archive_exec.py",
+        "sha256": "b41d6470a9639d8e3ee092105196f4643f7287d4509b64e4dc5d844a127da28e"
+      },
+      {
+        "bytes": 4610,
+        "git_blob": "557d068950b80845978d77c12a3f9f3ad83e322c",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/archive_oracle.py",
+        "sha256": "9d65c4a5a6523eb0dab0c5d70b23bc449363826f580cb5f8f8a55625373efbe3"
+      },
+      {
+        "bytes": 5680,
+        "git_blob": "a1c1417abc342b680bc77a35cb2f06e6a6b56b8e",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/batch3_exec.py",
+        "sha256": "3b11d7597b050ace297b5b592994425c012c89af55cd9319aa6a1044c9c27870"
+      },
+      {
+        "bytes": 4988,
+        "git_blob": "575c2039eb0fc4a107e34599bc4af79b98530da7",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/batch3_oracle.py",
+        "sha256": "b7669c4657f2de163cf225607980dc2092d605e63e25c8def60672bcee96b557"
+      },
+      {
+        "bytes": 7568,
+        "git_blob": "d192aba1bc875b61fb45db11290faa6ae2cea2f0",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/batch4_exec.py",
+        "sha256": "f0e4e349d967340b79005e129ea924ca193913186dcd616377e78308228203e0"
+      },
+      {
+        "bytes": 6206,
+        "git_blob": "e3dda52ec6ed21b17e845cce7c7226f2675f72bc",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/batch4_oracle.py",
+        "sha256": "d2e45d7b467db1a480e8fc02831eaaea28767baa40f6506b705d9cea31d47659"
+      },
+      {
+        "bytes": 24765,
+        "git_blob": "109b2ccce85f0fd75498577dbb1567fe6a32f038",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/batch5_exec.py",
+        "sha256": "91faf949837f1f42df5b0b23fdda1cb56b15b6d53dc1632551d4ff0ac4f44d99"
+      },
+      {
+        "bytes": 16364,
+        "git_blob": "6e7fce2eaabfc89844f0dafbb68b9b042fa755c1",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/batch5_oracle.py",
+        "sha256": "348df3221d54959c0c25a460a175c826fb6c9796b289d125e354146e3b3062b2"
+      },
+      {
+        "bytes": 17377,
+        "git_blob": "0450151c3d0b438c5e0d55b4e71290bae5566bba",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/batch6_exec.py",
+        "sha256": "c03e641de3ac37a4e1e40c2e2a72a1fffc6c6738bf1ec7c5bcb32883eef53c78"
+      },
+      {
+        "bytes": 18786,
+        "git_blob": "e24df64e8383119e2f7df294028ca0e1f6a476f0",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/batch6_oracle.py",
+        "sha256": "e2136a49a37810f7d173e7cc9e8310f7572791af713f0987c488a3d72fc48ffd"
+      },
+      {
+        "bytes": 7890,
+        "git_blob": "ab11ec0ccd462993a33d9f91f09997b48f77629e",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d01_exec.py",
+        "sha256": "f2ac063a05da9136023deb939a11f51f2c1a7c64729dd1c931bb4da6a7d7543c"
+      },
+      {
+        "bytes": 10117,
+        "git_blob": "45a7a83921ce7f9bac0769cd5227e7ff00e77219",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d01_oracle.py",
+        "sha256": "b84c8468b50a240b04eddc50e126c8aa71727387012a47b4e61d23e9e4c894dd"
+      },
+      {
+        "bytes": 19374,
+        "git_blob": "c04cf48b6e7ac52f9214aa11685c31601e740375",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d03_engineering_exec.py",
+        "sha256": "5cd437d5ff145b5fdea0153958dd786fc195d57dcd4d7475fb81ba17e9f0ffe5"
+      },
+      {
+        "bytes": 13369,
+        "git_blob": "33224ba6245470accbc34f9f52e9372df6a4e44b",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d03_engineering_oracle.py",
+        "sha256": "b1d62c5a1fd8a5cf933fc2661f18ba89d3391d4741b1de0613bf60778d701bd0"
+      },
+      {
+        "bytes": 8698,
+        "git_blob": "34b5e31b8e039e33167596ff27a09a293bc4103f",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d03_exec.py",
+        "sha256": "e9a16441ccac3fa6865e87e77b29d0a08fa3b440238da4dc8caad011a2ae6ad6"
+      },
+      {
+        "bytes": 9391,
+        "git_blob": "9d709d3fc34cd803a0d72c6fcfa0f593c20f2992",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d03_oracle.py",
+        "sha256": "dee9060e6e60a6c94455b31b48c62871332fd16022a037be8c7c0bb2f2d48f30"
+      },
+      {
+        "bytes": 14630,
+        "git_blob": "04187fb269121514f946982f66dc90ddcdafdd26",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d04_backend_exec.py",
+        "sha256": "c63c90601c67d742ff9a8ee47901ce085ace1a52e85ef5103084987b6c037eee"
+      },
+      {
+        "bytes": 4195,
+        "git_blob": "e856d2cf30db13bf064a6459113fcfcb8273cc04",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d04_backend_oracle.py",
+        "sha256": "7d52574bc66dab061a1841abfb307b03f71c8905732542b50789946a798f58e6"
+      },
+      {
+        "bytes": 15413,
+        "git_blob": "d8b909dd8bd52884931c9ccfc83ea36afb69bf17",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d04_compiler_exec.py",
+        "sha256": "3e382beb0be2e633fec83abc5d10b9259ad4a857df4624798a1c2060712c1e9b"
+      },
+      {
+        "bytes": 7341,
+        "git_blob": "8278ffdf2ebbe38955444cf43ea5dc8a2f3853d6",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d04_compiler_oracle.py",
+        "sha256": "726f4470d5ca4d8f62f7d17c8270ac5109739a039a2ce181af2f608fc5fc1afb"
+      },
+      {
+        "bytes": 17360,
+        "git_blob": "0fbce2a3b19e85379a6b6cfb83eabcc3b2275f55",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d04_runtime_exec.py",
+        "sha256": "c3d1a6ac6556474db175c0f462acd078e83d62d7cbdf73363e7e71492d5ba7ac"
+      },
+      {
+        "bytes": 7267,
+        "git_blob": "6e7819e2df49c2d817009e01d0ac55d9ff9e99c4",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d04_runtime_oracle.py",
+        "sha256": "352e5be765da3ac1a82e00879e0b8ebe49924bf0ccdcac2a4192b405da02b871"
+      },
+      {
+        "bytes": 58927,
+        "git_blob": "124ccbcbfaf9cddfaef3f17687f1943477decb9e",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d05_exec.py",
+        "sha256": "b53b71f1ab488f6eede1dfcd8585d330c9a06b100bc8182527a019815e768afc"
+      },
+      {
+        "bytes": 32575,
+        "git_blob": "1bd6b180695e06603aa89021f59c5c1b733ea374",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d05_oracle.py",
+        "sha256": "2581d8907df50715e12acd484bfa3452a89b567b20c43a5894cac98e54d32b36"
+      },
+      {
+        "bytes": 9993,
+        "git_blob": "095aad29b6ddd2f56f81093163ead5614dce0761",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d06_dns_exec.py",
+        "sha256": "5917a86eebcfeddb86f19cbbb424fb81b203bba2031976a439099ac7b5964c3e"
+      },
+      {
+        "bytes": 7223,
+        "git_blob": "0739ff48f4bfc2a568e7910821822f35024a8dcb",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d06_dns_oracle.py",
+        "sha256": "2bc115cde8ce4755b59a154177a788fd627b7f7312d31b507f27aee27dfb4f8b"
+      },
+      {
+        "bytes": 18368,
+        "git_blob": "04bae2b6dc5abef719b1a60f808e333fd8966c33",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d06_http_exec.py",
+        "sha256": "46106627232ac601638c750844a2d6d61f04fb3d11daea3e30d7dbe8a944b214"
+      },
+      {
+        "bytes": 7785,
+        "git_blob": "bdbd1ad1a1ff4cf4f7fd3b2fe69dda208da7ae15",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d06_http_oracle.py",
+        "sha256": "bad8e0e09bd5bc62637d1dff093f7a66b80b8d5d619974cac36608ba28b87b85"
+      },
+      {
+        "bytes": 1480,
+        "git_blob": "cf87e29626879edc417eb2e327301621a520fcb0",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d06_tcp_exec.py",
+        "sha256": "c5a3d2244dec29497d03843ceb1e97f06d9f1c77b89e42792318d08e10368ac3"
+      },
+      {
+        "bytes": 1181,
+        "git_blob": "2c9e6700dfdf6fc4cb11217a569182433f283cff",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d06_tcp_oracle.py",
+        "sha256": "d3200266cc8a6998df50c483a0dd4c400a5ccdf2c9bf0ba47ed9858b5cc49e03"
+      },
+      {
+        "bytes": 6129,
+        "git_blob": "a588710235873f172f83e0778af742da232077eb",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d06_tls_exec.py",
+        "sha256": "c027460f5c08b891f044aecdb9cacfe5d363e206de1a71f6214eeb3acbd835b2"
+      },
+      {
+        "bytes": 8397,
+        "git_blob": "1fe3f58e70332057527cd814d49d8985343c1e7b",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d06_tls_fixtures.py",
+        "sha256": "a0709b0ca3a8118e1a25f8e5224316a322d47ed216b9f011e5cb6de1aba948db"
+      },
+      {
+        "bytes": 5027,
+        "git_blob": "85a7fcb04ce5b7b8e31fd9516360dcf26bc72196",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d06_tls_oracle.py",
+        "sha256": "0f6c83dc2e69771d89281bdfb83121be747bb1a086f91b9a71c2d4384d700425"
+      },
+      {
+        "bytes": 11670,
+        "git_blob": "685a6a385e107e4924612b304e64a8f798159ab2",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d07_advanced_exec.py",
+        "sha256": "d16553320ef4a4f83947c585fe2dc055ec7bc0a51d1b4e976592ab66731c34eb"
+      },
+      {
+        "bytes": 3939,
+        "git_blob": "d5030c086534fc32a8e3a64a467a3643c102e035",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d07_advanced_oracle.py",
+        "sha256": "455110e67016e209041c6d6a0563e8d961673126b9e63abff19a1dc55b4ae5f4"
+      },
+      {
+        "bytes": 20677,
+        "git_blob": "7e4a565c3c8a805f214f61c31b99107ea4a41074",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d07_database_exec.py",
+        "sha256": "b4f6c6ad8703af0f8b714955e6fbd14a811fbf350de9767d2f590b39a2faffc1"
+      },
+      {
+        "bytes": 3811,
+        "git_blob": "bd3f3534e6eb41c7bc2fd19a7776bf13d856db1e",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d07_database_oracle.py",
+        "sha256": "cfa7c410470af6b19aba2f2a5d7dc1dc8e3e4227c3db2cd5f3b6184fec76284a"
+      },
+      {
+        "bytes": 18334,
+        "git_blob": "92236646d6bfdc51640964fc1984d0cf2de61cfe",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d07_storage_exec.py",
+        "sha256": "728f109a903adbb6239c83f87920954d9765c38393b02535eed2d36b65d7a252"
+      },
+      {
+        "bytes": 6219,
+        "git_blob": "644507268227374aac684974355c44c37773ea60",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d07_storage_oracle.py",
+        "sha256": "e77c2ed1d3149afbdd3b363f8f403d27a29152db0f249f4b06822410ebc7082b"
+      },
+      {
+        "bytes": 24225,
+        "git_blob": "ffb524eae133ab630b73c91632751e7843977326",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d08_security_exec.py",
+        "sha256": "57c434752d7d4ff99972d29d266464866091ddfdc095187622b065ccf821c582"
+      },
+      {
+        "bytes": 19555,
+        "git_blob": "42680b34c9a14e3af19ef750d579983ce167350e",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d08_security_oracle.py",
+        "sha256": "9d4a56eb7bdfe8914abbd220d107b228faf530ca059836424c07ba88a1a29eb4"
+      },
+      {
+        "bytes": 30619,
+        "git_blob": "0806a1dba030066127df3e7fdcea0cc2e36fadbb",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d09_ml_exec.py",
+        "sha256": "9df87cd6f6031ae3efe1a3b5302709391af8b799d2e6b93f6fd521205b50eb76"
+      },
+      {
+        "bytes": 27337,
+        "git_blob": "7907e7a9d908b57c030fb7ec4b3f4007df16ffb3",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d09_ml_oracle.py",
+        "sha256": "4774571aa30de56a4461a0ea22f25dcdd76c9c9b3ce3e35e543edcf0cb9b4f3f"
+      },
+      {
+        "bytes": 5103,
+        "git_blob": "b700620c5a60e4ee7dc3ff24824b0fac76e4c9d0",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d10_git_exec.py",
+        "sha256": "bb5c926b7964222155852de6e04efdcd2c5ed1617d174639c14ae77ff61c20d8"
+      },
+      {
+        "bytes": 3901,
+        "git_blob": "f6d7dad35c230448bae114596c10eafbbb6f091a",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d10_git_oracle.py",
+        "sha256": "a2f5fd5f1d85f7f2805827d8efda2bea425de5f3e1c0a7944568f890e96e8ab6"
+      },
+      {
+        "bytes": 11725,
+        "git_blob": "27202d9dcd5c1758c1a95dafa96c7167d8eeb042",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d14_adaptive_exec.py",
+        "sha256": "b8402ce04c387e7d692ff8fed302af0141012a4dc6810a81c9646704d02809e9"
+      },
+      {
+        "bytes": 11903,
+        "git_blob": "f61125e6dd2eedfcc70a9ce00aca842f54cb7082",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d14_adaptive_exec2.py",
+        "sha256": "9e54467b741cc8c38ec3cabc99e01cbba3d2dccfe01d1d40dd064f5d19f83b45"
+      },
+      {
+        "bytes": 5736,
+        "git_blob": "c900b337f1d7f683b14f111180d3eb7104fadf6c",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d14_adaptive_oracle.py",
+        "sha256": "ca10870a04c7a13b75451006d3fc54269ca506c9d8150d29a41865238ea9428d"
+      },
+      {
+        "bytes": 5290,
+        "git_blob": "40fea1cd14d7e06ebacc24fae1d507ab2b8aa5e6",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d14_adaptive_oracle2.py",
+        "sha256": "d77dcd27a8e13fb40535a8b8b345634fcafa423f5e29059c0e15f2fdbbf30dae"
+      },
+      {
+        "bytes": 16811,
+        "git_blob": "ed873bd5eb6b9f433cfdbd42fe7bb3c03035da28",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d14_meta_evidence_exec.py",
+        "sha256": "62e30711456b92f24635bdc203602675a0945beb4ba52da07dd0a4e063bdfff2"
+      },
+      {
+        "bytes": 12901,
+        "git_blob": "2ab68cf8081c594c19c3b27066d346d033f38a6d",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d14_meta_evidence_oracle.py",
+        "sha256": "66a8019932af8a67eee028a603bffdd0df991f69cdf71229132e08d12878e761"
+      },
+      {
+        "bytes": 62692,
+        "git_blob": "3e8d2f447c522cb765e73481f804f209817bb72e",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d15_meta_exec.py",
+        "sha256": "f2e459401c74ea198276d9f30124a4c6bef89c2f68cf293ab87ee1aec7e6caa3"
+      },
+      {
+        "bytes": 49207,
+        "git_blob": "b8977911f866792021a7eca8182ec1a4223433b8",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d15_meta_oracle.py",
+        "sha256": "2e89973d91db63d94577d3be4dd5e488b64bbc038b41650c11befdd6ee193e6b"
+      },
+      {
+        "bytes": 57577,
+        "git_blob": "3922e6442bb88c5e8d6ff61ebbd7b978f13fd672",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d16_eval_exec.py",
+        "sha256": "f1b0812e89f57e208fef46789deab2ee209c0092105fb98a2b0bc8fc2897c579"
+      },
+      {
+        "bytes": 62669,
+        "git_blob": "3aa55d7936e84d6a29e74fbf506d8bd6220940e3",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/d16_eval_oracle.py",
+        "sha256": "ad769e62d175fd1b0b216ee433f25542690c625d91e8bfad41c274f8bab24308"
+      },
+      {
+        "bytes": 761,
+        "git_blob": "959a0448df864cc25766c2a80ab0d29bba80c845",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/discover.py",
+        "sha256": "05eb84fc4b6a55657d0c5fc07ccd8f5b3be0495a350219fc533a55a405b1ab38"
+      },
+      {
+        "bytes": 3052,
+        "git_blob": "d6d1563b1d73223ba1db890190e1c13b39877455",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/evidence.py",
+        "sha256": "9aa71d4fb99375aca0aaf6735e25cde9641c2b8e9a6dee0c9618316580ece676"
+      },
+      {
+        "bytes": 40471,
+        "git_blob": "1237e42b3feadafb567e7d452ecc1c0a21a53f6e",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/format_exec.py",
+        "sha256": "a50eabf0f5cbc21d6bda24ccb282f769b76f4f30871cc881bcb5e722af0a3400"
+      },
+      {
+        "bytes": 41337,
+        "git_blob": "13f50dfc3b5d620f9b90d07cfd6479f809c001a1",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/format_oracle.py",
+        "sha256": "f0291aabb592dd46c59ce4680d99b3f4c3519e55849a81035acb39502f6fcf9b"
+      },
+      {
+        "bytes": 245,
+        "git_blob": "5a917984b586ceb2ce172c9ebcbf465e1209756c",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/grammar.lark",
+        "sha256": "6e177454f99dccb57392dbfa854197359b3a6456e8e919421f9d8af790e48037"
+      },
+      {
+        "bytes": 1031,
+        "git_blob": "88f33c3620aa83c65e93e21e44d3fcdf4839e74c",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/independent_oracles.py",
+        "sha256": "582c12c52a96fe93f7fceedc07b3ba417244c8832a44431f5d34134264422a83"
+      },
+      {
+        "bytes": 9556,
+        "git_blob": "bfe90850d4d0a9fbc80c55837d59e8ec1a70e801",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/interpret.py",
+        "sha256": "d56be7eeab26198a4f108662f5e2b23fcdfa8fc93b7ffdb2ac848d73f4754e5e"
+      },
+      {
+        "bytes": 1257,
+        "git_blob": "c7a4ae278d2c62f2e2f9c90eed89ab59f1961ed2",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/ir.py",
+        "sha256": "8fa964f76d5ff17e2c9412498db9cc178c24243f9e5a6dd0475d1d071baffdab"
+      },
+      {
+        "bytes": 19780,
+        "git_blob": "78b371e203c9a232b32a1080d765535eb77efb9d",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/more_exec.py",
+        "sha256": "ee9c04c09fd210d124809383402c6ad46694656e97f14ce4bcfd298ce0a32cf2"
+      },
+      {
+        "bytes": 14104,
+        "git_blob": "70fbacd35d54f8cea686924a72f6e5b9022759af",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/more_oracle.py",
+        "sha256": "2144a5d1c9baf24dccf175e7152a92ba3869daf862d5afb6bbf94ec82d0945b9"
+      },
+      {
+        "bytes": 1432,
+        "git_blob": "c6948abcd936afaff5586565800ce40211d43dd7",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/planner.py",
+        "sha256": "26984e75f7166e11a2159c877602bd8ede5db6e325bde8685bbf5f4d1801912a"
+      },
+      {
+        "bytes": 76662,
+        "git_blob": "0d8780852754bc11f3a9369ca97bc1e0bf003730",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/registry.py",
+        "sha256": "1ffe6cf4d7c1ef64d7cb7d4f8da120b384948ea6f474a905ad0acbcf701ce101"
+      },
+      {
+        "bytes": 3661,
+        "git_blob": "5966bb710128c9dfa6838dc4fb038e2d71213c17",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/zip_central_exec.py",
+        "sha256": "5234539b2f4986aa9138088447e2a2c2ae8294f4efcaa276d0ac84dccfce36c2"
+      },
+      {
+        "bytes": 1417,
+        "git_blob": "5de2ddb4663ba2d6c6a398747ff9c45339c4bcde",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s3/zip_central_oracle.py",
+        "sha256": "c0753b827a26a9058401dfe02faf99493b8369fcead61ce98304010c9bf28bff"
+      },
+      {
+        "bytes": 22,
+        "git_blob": "3dc1f76bc69e3f559bee6253b24fc93acee9e1f9",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/__init__.py",
+        "sha256": "91447944015cec709e8aa7655f7e9d64e1e4508e7023a57fe3746911c0fc6fed"
+      },
+      {
+        "bytes": 850,
+        "git_blob": "80a450cb1959bf514cffac8b5159c79870954338",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/apk_batch.py",
+        "sha256": "0aa44a2c4dfac8f9698d719cf3e6ddb8ef2e8b1dc8428d46b69a4bace804db11"
+      },
+      {
+        "bytes": 24092,
+        "git_blob": "1f4879f96831741a6d74224583a5c529eea9ecc6",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/batch2.py",
+        "sha256": "566d684aa7cf449011e93b9675835cd8a4e8967759867a50857dee7311a9b87f"
+      },
+      {
+        "bytes": 2861,
+        "git_blob": "517ecbb4b86f6eee6f3012d3e0ebc7673441d6bc",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/batch3.py",
+        "sha256": "73e9734c7ce8cf295fb01521fcf9ca9fe0c902b0ff3507bbd8e3161840282a9f"
+      },
+      {
+        "bytes": 1880,
+        "git_blob": "5a50f0f856561d4190adaaf1cb2ff478fae5aa27",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/batch4.py",
+        "sha256": "01efccc0f12f8f33e50f1555a00021d41bb3e6e63b58712ac8c1beb5aec6056f"
+      },
+      {
+        "bytes": 4266,
+        "git_blob": "315f03506035c9c9da38a04386713f00f4348f9d",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/batch5.py",
+        "sha256": "35254560d7555ce4cf816125871f06d60e4c081b181fab2726c0d082bdcfbfc0"
+      },
+      {
+        "bytes": 7476,
+        "git_blob": "7da1d1e24d4410d6084e96496dacef7ddbd98929",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/batch6.py",
+        "sha256": "1f18e493d360a37e3010b9141d85dc7cc39b5c1afacda56c250e474c0c419052"
+      },
+      {
+        "bytes": 946,
+        "git_blob": "e1fc91991ea4e37746c500f4359f5f566b222ae1",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/c05_preflight.py",
+        "sha256": "84da751da562b55a632d579e721ae1e25776dad38e4ec0bf5da63c127aea9138"
+      },
+      {
+        "bytes": 848,
+        "git_blob": "7e411ea91f7f06b34b7ce19f8bb8ca2e65ce3181",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/c05_preflight_oracle.py",
+        "sha256": "730f4d3c90a5708dc1418b99296a0a1614cb95650bca960620c844a3576fb845"
+      },
+      {
+        "bytes": 26326,
+        "git_blob": "ad4956f0368a64aead6f1bef1de3142c713ea40f",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/c05_validator.py",
+        "sha256": "02b2d806bc94c6844f7f62a17a9c9d369a3c2f275561a110dfe7529cbebd4ae0"
+      },
+      {
+        "bytes": 17851,
+        "git_blob": "8484dcf42164549a1c8c3a996d1bbd27c71cb661",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/catalog.json",
+        "sha256": "7223d08c14712a16dc83c4a2a325d8e9876a6a87a3856d5efcf871a10945809b"
+      },
+      {
+        "bytes": 323840,
+        "git_blob": "71dd4f21393da9daf75079cafe38d17da073a55d",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/controls.py",
+        "sha256": "3b99d8de061bae9cdaa0cb94204e9725b4d6f696564b695da3ebc7ea2c1d35fc"
+      },
+      {
+        "bytes": 5245,
+        "git_blob": "66d74aeb18c2a81740c0681a6c854e537e05abbf",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/d01_batch.py",
+        "sha256": "b3c600e01b52ea152e974f150c5e9da12d2d9b0c656dccb85341f0167396af71"
+      },
+      {
+        "bytes": 3117,
+        "git_blob": "a21c7da8f42acf41b71d518af9b4c6215b879683",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/d03_batch.py",
+        "sha256": "c9d5a365a36b5f28864feb038518d75087fd405b1e7c08db2d766d9c5d2e7e9e"
+      },
+      {
+        "bytes": 4554,
+        "git_blob": "63a2a8f1aa2134286a62604844b77c1d8af85bd0",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/d03_engineering_batch.py",
+        "sha256": "17ded28eb2bb4c3a29761009227281faeecfa07aacd6662e1d49d98940b49b5f"
+      },
+      {
+        "bytes": 2684,
+        "git_blob": "71291be00186a30a20494170bd77892298ba0ad0",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/d04_backend_batch.py",
+        "sha256": "620ebb43286c74359755028ee6a10d5cea06baea2907022dd02e61c4da443aa9"
+      },
+      {
+        "bytes": 4718,
+        "git_blob": "9e13334506259eec1f540b3538b0e4c952ec3384",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/d04_compiler_batch.py",
+        "sha256": "4aa9befcb3045493318ebf4917b00e4e61e9e6d276afa04ee2e67c3d43ae66c9"
+      },
+      {
+        "bytes": 5500,
+        "git_blob": "74d3484a40636d6a5f2631f96f8fc2b82f7c0013",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/d04_runtime_batch.py",
+        "sha256": "4e3bc78187176e1b6184e6eb2468216a4dde06e96c624e6356bf5ba891f87801"
+      },
+      {
+        "bytes": 13311,
+        "git_blob": "14d7f93aecb863f287af1b80ec0059cecdbdba68",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/d05_batch.py",
+        "sha256": "3f16a71df86cc7eabff7b8015651d742e67cec9bea10c59184ff7bfda4d26b60"
+      },
+      {
+        "bytes": 603,
+        "git_blob": "d83ad6d6c79727500b927a8e890346a8377d143e",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/d06_dns_batch.py",
+        "sha256": "c449ec7de354d93fdf790a52fcfb6aa746bd2139c399e44ac744f340195000d0"
+      },
+      {
+        "bytes": 686,
+        "git_blob": "eb38332d9b482a4d43c66ab4db690c0cf7087100",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/d06_http_batch.py",
+        "sha256": "075abb2a1298622d1963000104917511da84967c0ebcb4754008b65ea50e3f08"
+      },
+      {
+        "bytes": 518,
+        "git_blob": "341fa8bc87cc52ced0ba22e2a080153a4fdce7f0",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/d06_tcp_batch.py",
+        "sha256": "47212d06d118743f4d7b14a16f942f060ca27979bf6b791363251f32d090eefb"
+      },
+      {
+        "bytes": 1946,
+        "git_blob": "9a984da38747bcce95961eb9300fcc67d63246a7",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/d06_tls_batch.py",
+        "sha256": "bef4f14546ce8aa7063c14d25173e650271a865b3aced50d18bec3eb08ec2174"
+      },
+      {
+        "bytes": 9773,
+        "git_blob": "5c0bb540d3d442ff1047d1197914c91be211ff8b",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/d07_database_batch.py",
+        "sha256": "b379b42c478b6154a6d4b25acc3b0e1f6f70f275d265954aab8ffa8f0cd6798e"
+      },
+      {
+        "bytes": 3743,
+        "git_blob": "a6890606f84dbcb6d7e680f20138555d611bc560",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/d08_batch.py",
+        "sha256": "4e9634433f637d5a5da336faba03d22d54127baf94ebd5a59ec5d5e53bf84e03"
+      },
+      {
+        "bytes": 21809,
+        "git_blob": "745636c63aac2af2da48088f1a617bd7f7539274",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/d09_ml_batch.py",
+        "sha256": "c84734b32d4a28eaacb472446306b9637be3d57dcb8bda1fe11affedd3a34643"
+      },
+      {
+        "bytes": 608,
+        "git_blob": "2a157c38a9554551c201b3eed1eeb47920e71820",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/d10_git_batch.py",
+        "sha256": "573ecedddf38ee81b60021be4f8bed6ecfe0dade1de07e338001aa75fe8e7542"
+      },
+      {
+        "bytes": 8193,
+        "git_blob": "3193869385acbaf2c64667279b55ed3c4fa6c02a",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/d14_adaptive_batch.py",
+        "sha256": "000f044fc32fabd1f2ae5dd74bbbe1461fd5667f077da01b89af01f0f98b6d6b"
+      },
+      {
+        "bytes": 6668,
+        "git_blob": "1666bb1dda338369245ac178cc10e69cf04db6c4",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/d14_adaptive_batch2.py",
+        "sha256": "9c756481d6161daed678373680bf2f915f2efe8572fa3b4d016b35df5e936ce9"
+      },
+      {
+        "bytes": 5768,
+        "git_blob": "fb20548b6251385db136ffb6bdd5f05b068c10c9",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/d14_meta_evidence_batch.py",
+        "sha256": "09ac40edc6bdf5e6923a2f6f40a18874df94a2364f0414e2aa6f6e08ae8f2566"
+      },
+      {
+        "bytes": 26369,
+        "git_blob": "5c939b88ba8335c2b48469904bca8c3ae3c48932",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/d15_meta_batch.py",
+        "sha256": "ce6dd430c81091803d30204e6c54cd421a0da701dac7484dc36c5d8e17c8101e"
+      },
+      {
+        "bytes": 6756,
+        "git_blob": "60c34b7ae545873f7c4e1f062fb0e50941a38f20",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/d16_eval_batch.py",
+        "sha256": "2ea4c87048d60658723b796d29a80a5c89a35b17978f159774ad709c82c3c00a"
+      },
+      {
+        "bytes": 17591,
+        "git_blob": "24066996d86467d63bebbea443502b57205f1efa",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/d16_eval_continuation_batch.py",
+        "sha256": "596ff401549f8a9d68def99bad32a1e0e6677687a202757b1f1689f61e231ed5"
+      },
+      {
+        "bytes": 9384,
+        "git_blob": "3f7e6de67b97fe0380dc11d7ac2fa04d0ee3ea48",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/evidence.py",
+        "sha256": "124c79c4d3c8448aa7a7392c9d21c0ce5a0ddf6652bfc56553551b23b81f4831"
+      },
+      {
+        "bytes": 1428,
+        "git_blob": "6174a6328d3c3ad874e5498bde5740f4ecf24bf0",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/guard.py",
+        "sha256": "a2a45c4832dc7e4d9d5fef5e98b607ec7c86832336546119d7360a2031fa240c"
+      },
+      {
+        "bytes": 190982,
+        "git_blob": "a29bc44568734747d1ef2f7816d8efaefff2b6f4",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/independent_validator.py",
+        "sha256": "85a0004016748bb981ad4558d51f8f596dee3761fc5acdccb62bb9922a360185"
+      },
+      {
+        "bytes": 2068,
+        "git_blob": "888d54e19d457173d98990c5e8582c0bf26b6e8d",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/isolated.py",
+        "sha256": "e3a0a4915bb9610fa5325661c02f54e34cb380c3e6c748267892f4b98b167316"
+      },
+      {
+        "bytes": 2920,
+        "git_blob": "5ce6248a482337b8d6cae3ff18520fe702fbaeab",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/isolation.py",
+        "sha256": "31c5404e030bed740a8b7a567c4f492dc5bd80bbd2157357b48e5cc3e13d8e12"
+      },
+      {
+        "bytes": 1607,
+        "git_blob": "a83c6f8de598990741a45071bea58cae0e582599",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/pipeline.py",
+        "sha256": "1576c93a956b8f999499cb8c27bfc51ed917239613bf349d52f2030247f21275"
+      },
+      {
+        "bytes": 444,
+        "git_blob": "66a82f62c2bd2692acfe5cace6f3757a45a850f0",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/provider.py",
+        "sha256": "18168d6ea58e382b6bae5771a002b390e511994cd107bf7bb2a51f8057fdcdfa"
+      },
+      {
+        "bytes": 5218,
+        "git_blob": "eeb26c443b5dde6fe4657188acbfa7f72a7a2d07",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/reconcile.py",
+        "sha256": "ba320f5cf0bdca4a8db95dafd953c181f52e944ba879bc3519e5821e834ff5f0"
+      },
+      {
+        "bytes": 2258,
+        "git_blob": "ea1caed7c1c5ca2ecca8889ea0092f4ec883e7e6",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/repair_worker_namespaced.py",
+        "sha256": "dc1eb4cc641d675654a91b7ca43713317fddca176bef2bcbda1cc11dcedbc3a8"
+      },
+      {
+        "bytes": 18998,
+        "git_blob": "a763704675ea4354474bd26522c16f704cba42a3",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/runner.py",
+        "sha256": "d298d2a172ef7efad35352d1e35bc6054b2dd6ba116a4e6d061333f5b5de2347"
+      },
+      {
+        "bytes": 161,
+        "git_blob": "2a5f6285fe5fdb6ee8f95433e2d7cef22afb39c3",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/semantic.py",
+        "sha256": "91cecab4c4961c86e487651cc8559590fe9e713fb641cc883eb72ac866752e3a"
+      },
+      {
+        "bytes": 863,
+        "git_blob": "b15548dbba99900fca2623bbca414039ff8100a6",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/src/metagente_luna_s4/worker.py",
+        "sha256": "08333d42443c24bca70d3d6f5031662c966f4993352179bbe8d43f8381517cd1"
+      },
+      {
+        "bytes": 1622,
+        "git_blob": "33538da7ab3fbf0e085c8780fa435c5a22cea16a",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_apk_batch.py",
+        "sha256": "92d196ee13d215bd21ceeb5d2d8a8c746ac1c9a622c3669d6e27ee52ccded275"
+      },
+      {
+        "bytes": 2730,
+        "git_blob": "06b2cca9880e139366920b792482009ef6ea69f7",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_apk_inventory.py",
+        "sha256": "484ad837206b95359b18d1a3b9f840ba2a9054c319833e12196c8e1cf131e042"
+      },
+      {
+        "bytes": 4226,
+        "git_blob": "aa943b15b0a6aacbe7fda760c3629fe732fe9e47",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_apk_signature.py",
+        "sha256": "741f663be5eb39218003f8788d3d93f77ee448c184aaa99f857dc84068b60d49"
+      },
+      {
+        "bytes": 7874,
+        "git_blob": "a4785f4e6173d78773d6eb3efcd5b6f44959d028",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_archive_forensics.py",
+        "sha256": "fe76cfab12d744fe71ad41701efe9ce30632ac5387d0d663cd044dec2ff71a77"
+      },
+      {
+        "bytes": 1145,
+        "git_blob": "cbdafe97944cb867e4763491ef74f489f3e0a069",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_batch2.py",
+        "sha256": "ee60089d7f7a70613e81d5e310fa0c4a5e31999ac3baad2c31f4a1c264e5c302"
+      },
+      {
+        "bytes": 1532,
+        "git_blob": "7f8f0e469741a9554738b37a807fa4b325a7a187",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_batch3.py",
+        "sha256": "04ef2777dfc522182ded1d672ee0f9ee83291020b8fed969a9d6a7800bae23e9"
+      },
+      {
+        "bytes": 3162,
+        "git_blob": "b622998fc1916343e412aace0763fd3fb3086a1a",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_batch4.py",
+        "sha256": "464cda921e2d05af4b5d651d099e4bc78b216a90887be017da43174fc7fa7b71"
+      },
+      {
+        "bytes": 1051,
+        "git_blob": "765a5e40a686504956e5125b31b8f81412c9a342",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_batch5.py",
+        "sha256": "7b7e3d46e5f032a6d75fd2e84d06496434b6f3930b33075760084c381df5a4d2"
+      },
+      {
+        "bytes": 3871,
+        "git_blob": "36e6af85452fef28136b1ece5a01aaf43d22ea98",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_batch5_normal_contracts.py",
+        "sha256": "b36ad090ab34329a793199daf1df68347f1a14dfd1449f438a020da2390d059a"
+      },
+      {
+        "bytes": 9985,
+        "git_blob": "87fd170af7ad9cbe3d14aaa01a54d4bddee5a072",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_batch6.py",
+        "sha256": "dfc9158ba47687b46f043807fba107803c9e6616cec1946aee32f51e9ea39b84"
+      },
+      {
+        "bytes": 1159,
+        "git_blob": "8e5689753ab8283886540009d67376568ac78ca5",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_c05_control_source_lookup.py",
+        "sha256": "d5bc8c1d7ad96f377b20b6fc9e742cc64abaf8fa4e7ecda02f360f5a2df9c8c9"
+      },
+      {
+        "bytes": 7737,
+        "git_blob": "ded91a8c4743a58f00eec49bcd18195cf5de1d6c",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_c05_coverage_matrix.py",
+        "sha256": "07d0289ba52877884ae2fdd889b25adf489acf0e14d7f00cbc27a0ec4d6bcf80"
+      },
+      {
+        "bytes": 2463,
+        "git_blob": "ba98a04ee2e481e8d2ab56527aa83dfa852f565c",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_c05_preflight.py",
+        "sha256": "67ee672aed9e80cc525d8a846455fcedbec48699509d22766b840689bb852622"
+      },
+      {
+        "bytes": 4969,
+        "git_blob": "5a8617b7f9e35812eb4bece655f7e58f2a2fcab6",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_c05_repair_v1.py",
+        "sha256": "3aa40337179b45842df36bd264fe4ace368c895cd8fd5b9bc98fb56923028146"
+      },
+      {
+        "bytes": 17104,
+        "git_blob": "c4fd780b99c7d1dbfb93723f0dea8f3a1b0397ec",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_c05_validator.py",
+        "sha256": "043db17fc65c6c609933f3245434a51fa690867190decd4a6283b94188308011"
+      },
+      {
+        "bytes": 32034,
+        "git_blob": "1e8a29daf93008a6f4ebebaf7dff821350748f37",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_controls.py",
+        "sha256": "e9b687e69885022b1c66d25b4853ff26bfaaeea9d41bbe524130d40178944f0e"
+      },
+      {
+        "bytes": 1390,
+        "git_blob": "ea248a9dc82b9f69948f7d746ff000fe1a0a079b",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_d01.py",
+        "sha256": "cb9b349385c141c681e34f6b63bd838986249500b44143ce4cab983244eb225e"
+      },
+      {
+        "bytes": 5345,
+        "git_blob": "22c6ea427de2f3a976bae76f32bb2a77be2bac87",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_d03.py",
+        "sha256": "0aef8ab9c3f4743ff7d88a8da6141caa3d1abf7e22b6188e47a521e8b4fe69eb"
+      },
+      {
+        "bytes": 3278,
+        "git_blob": "a22bbd2eb1a963674ee903b9deac688cc5681bc3",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_d04.py",
+        "sha256": "53e36cfbffe64198bd3eb62e1447b42ee0116a809594fd8785c9eaa19241ef99"
+      },
+      {
+        "bytes": 2154,
+        "git_blob": "ca0437bfd16ec3fd216de9b8c4f73e9473399033",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_d04_backend.py",
+        "sha256": "5671c41404bf4c993694b05c48af01ea2033a6fbd45925b95a5c47bc53bca2a6"
+      },
+      {
+        "bytes": 2045,
+        "git_blob": "25a4215a61c63f8b0bcae99f3fd957da90273514",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_d04_runtime.py",
+        "sha256": "918316b51fa90609852ad0e221b107b4d341753504629e6ca57128a60fa05068"
+      },
+      {
+        "bytes": 10132,
+        "git_blob": "102af736d34ae6775b42c3487c9ada9796b541fc",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_d05.py",
+        "sha256": "b146c4b7ba1afc528ab1a3a4e7119f9bb1f46fd544c3acc64daa2e7ea0e40f2c"
+      },
+      {
+        "bytes": 3191,
+        "git_blob": "0551d305143f33b37c5847ce1e2798a57d4ec008",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_d06_dns.py",
+        "sha256": "203664f5e2c23a329c202e6b0f934c86597dfe48d9e51df05fff0dde12e871cb"
+      },
+      {
+        "bytes": 3778,
+        "git_blob": "cb706e60844d6aafe38a0a817657df10aa7e853d",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_d06_http.py",
+        "sha256": "d195135f385f2658dc079950512cc8bad4d6c5d7917c22ecf58a57cf2149ac1a"
+      },
+      {
+        "bytes": 2177,
+        "git_blob": "2da4651fa678b6058ac4ee8d3d96c8cd2b3a4501",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_d06_tcp.py",
+        "sha256": "0ff27a8ff2927806c3be2bb542e51f4b31b723801dddfb3dea6d3548075a0c66"
+      },
+      {
+        "bytes": 2696,
+        "git_blob": "27ae540d11494c4ccf07357a281b60e332ad1f48",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_d06_tls.py",
+        "sha256": "629bdd3fdbe25e8457d09ec79cfad41711fe939713b7faa2e2cea73b26fdfc88"
+      },
+      {
+        "bytes": 9809,
+        "git_blob": "e248aa34790bb018b46704a1527f4406aeae6bdd",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_d07_database.py",
+        "sha256": "097693112de1607b123b47ec5dd6f393acdd1a21bda2b8146e03ad9d97e69a6c"
+      },
+      {
+        "bytes": 3503,
+        "git_blob": "c743fdd9e58902a0f4ff1e84e9baaa45c8b296cd",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_d08_security.py",
+        "sha256": "410e3ad2e35bc933e0c6c96ab6087a5cfd70a5487e6b5d34899df86878d97929"
+      },
+      {
+        "bytes": 3184,
+        "git_blob": "562a4dfa873d7aeb13f18995be82c588947e950e",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_d09_ml.py",
+        "sha256": "9df54d273245a0d058cc92ee68f04c6a610473dfae0322f741dba36e2049041a"
+      },
+      {
+        "bytes": 2548,
+        "git_blob": "4221fb6bfb4f84829c05521a6c29ab2216a4145b",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_d10_git.py",
+        "sha256": "e60bd901055a8bb8fe5ac52c5717f9811d8fc919710d3becb41cd2742a9399da"
+      },
+      {
+        "bytes": 1757,
+        "git_blob": "b91a6b3691cb0ebbb50bfc357433a3006c399ad8",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_d14_adaptive.py",
+        "sha256": "49531a92bf23e5fcb51692ccf549e6bb02e028823cafa5c399e50d9829a7fbaa"
+      },
+      {
+        "bytes": 1284,
+        "git_blob": "1ca7c9b4cd175443091c14ff2e5e9b4448462ea9",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_d14_adaptive2.py",
+        "sha256": "89efc06e4a45777dce328a054268c2e1e2f3f073dbf06a2de743074cc851cbef"
+      },
+      {
+        "bytes": 4947,
+        "git_blob": "094f82f7c2457dcadabcfa6f0e1aa109cbbdc41f",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_d15_meta.py",
+        "sha256": "cf44c6eba7b1cf07c20c838844ef9d9904f8840855ebfe5f4113e59192e07e74"
+      },
+      {
+        "bytes": 8964,
+        "git_blob": "aefed0ad4bedca3e5632677e2213efc9887a7432",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_d16_eval.py",
+        "sha256": "210cdee1b03efbff4924528aa49a528edde0fd337c852df61281fe54c567c935"
+      },
+      {
+        "bytes": 2795,
+        "git_blob": "d9546bb5066bf00d070b3ed2cbd08a3928ae3745",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_engine.py",
+        "sha256": "965b061432f4497dd253d70c5df8fa4b34698ebc0194311514d3424d55b887b4"
+      },
+      {
+        "bytes": 7868,
+        "git_blob": "8976160c6f6ced9006f2bfea8ca925f71b7b2b43",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_evidence.py",
+        "sha256": "d113aa74a67462b5b9fd70e960b19a7017d22c31575834710217f33ba744dea4"
+      },
+      {
+        "bytes": 8561,
+        "git_blob": "3ef2e6d7c9aa18fdcf1b305230cbc6b47390b673",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_independent_control_adjudication.py",
+        "sha256": "d6cbb7d40ff9a8ff956ebeecbd862388e48e37620ff62539373c7bb94a7b2481"
+      },
+      {
+        "bytes": 12823,
+        "git_blob": "b4a64fe4fe69822a5084f345435e5f7fb4606768",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_population_runner.py",
+        "sha256": "d45f82085a5f3c69880dd5be9dccbe4f38e8a77b49903262aaa6c5a95133ea51"
+      },
+      {
+        "bytes": 7549,
+        "git_blob": "3ce94230655b1caf5c99c8b941d93a8d85d8e167",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_s4.py",
+        "sha256": "c0b4d05428554a733e806428eccdeee27ad62929d063d4573cd5c68a5815d003"
+      },
+      {
+        "bytes": 5160,
+        "git_blob": "16c916a1624da5681aea2449b3546cc3eeeeb7c3",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_semantic.py",
+        "sha256": "f48d14b8ff356fca0e7946ef636409838fce3e61f5eee6da5c936fbeffa0a2f8"
+      },
+      {
+        "bytes": 1815,
+        "git_blob": "649ae2e0e5c6500334efdb7e091e041a495179fc",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/tests/test_zip_central.py",
+        "sha256": "3d577f2666122954f0eb3381eefd17e8f2f69646bd8460a53387e2e95513f01b"
+      },
+      {
+        "bytes": 107623,
+        "git_blob": "8109ee781e5b1f591420889712ffa8e418e309d9",
+        "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/uv.lock",
+        "sha256": "27f25e44e7c0e2a849d898c940d3dcb1b0560df62a451d7a59cb5750388b4ce9"
+      }
+    ],
+    "manifest_sha256": "108fd29f94a66db367fb354325a9276cfafd73c190244f886255ebb9bfc7334e",
+    "scope": "git-tracked files under the versioned repair source tree at repair_source_commit"
+  },
+  "repair_version": "s3-repair-v1",
+  "run_count": 20,
+  "sandbox": false,
+  "schema": "LOUKSNA-C05-REPAIR-V1-RUN-MANIFEST",
+  "source_provenance": {
+    "path": "missions/training-alta-resolucion-20261123/s3-repair-v1/REPAIR_V1_PROVENANCE.json",
+    "sha256": "1242edbcb444e5b06899bb72c9ca74c35e22b9c67c67892b293af23454d483cb"
+  }
+}

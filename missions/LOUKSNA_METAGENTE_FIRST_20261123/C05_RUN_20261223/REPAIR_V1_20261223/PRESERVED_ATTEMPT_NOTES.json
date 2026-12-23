@@ -1,0 +1,18 @@
+{
+  "also_preserved": "ASSEMBLY_ATTEMPT_1_BUGGY_COUNT_CHECK contains the earlier assembly output whose expected_repaired_counts_hold check compared the rejected list to an integer; the buggy script is preserved there as assemble_repaired_local_c05.py.buggy. Top-level assembly files here were generated after the count-check fix but still referenced the overinclusive attempt-1 source manifest and are also superseded.",
+  "final_directory": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223_CORRECTED",
+  "final_repair_run_manifest": {
+    "bytes": 100004,
+    "path": "/home/diegoignacionorambuenamiranda/openhands-projects/luna-linux-bridge-c05-c26/missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223_CORRECTED/C05_REPAIR_V1_RUN_MANIFEST.json",
+    "sha256": "07abba4a78a312f1f484f8e447fd29ac4a246868f2461cd847c763bd384973fa"
+  },
+  "old_repair_run_manifest": {
+    "bytes": 133544,
+    "path": "/home/diegoignacionorambuenamiranda/openhands-projects/luna-linux-bridge-c05-c26/missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223/C05_REPAIR_V1_RUN_MANIFEST.json",
+    "sha256": "0aefd0b6c78e1971d33ab77eb364d37fdbe66497e47a2f2033fc337f2d9336f5"
+  },
+  "reason": "First repair execution attempt used a filesystem traversal that included ignored .hypothesis cache files in repair_source_manifest (380 files instead of 268 git-tracked source files). Its evidence remains preserved here, but final verified evidence is under REPAIR_V1_20261223_CORRECTED.",
+  "recorded_at": "2026-12-23T04:47:33.463207+00:00",
+  "schema": "LOUKSNA-C05-REPAIR-PRESERVED-ATTEMPT-NOTES-v1",
+  "status": "SUPERSEDED_NOT_FINAL"
+}

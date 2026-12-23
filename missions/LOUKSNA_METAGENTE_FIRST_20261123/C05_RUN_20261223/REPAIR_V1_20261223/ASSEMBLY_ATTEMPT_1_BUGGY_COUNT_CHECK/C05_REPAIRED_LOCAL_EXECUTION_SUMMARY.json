@@ -1,0 +1,81 @@
+{
+  "certification": "NOT_PASSED",
+  "contract_status_counts": {
+    "PASS": 521
+  },
+  "executed_count": 521,
+  "execution_status_counts": {
+    "PASS": 521
+  },
+  "expected_repaired_counts_hold": false,
+  "independent_validation_status_counts": {
+    "PASS": 521
+  },
+  "mode": "LOCAL_SUBPROCESS_TEST_ONLY",
+  "original_evidence_preserved": {
+    "C05_LOCAL_EXECUTION_MANIFEST.json": {
+      "bytes": 17607,
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/C05_LOCAL_EXECUTION_MANIFEST.json",
+      "sha256": "4001455f818efa17187ff6cbc2bf3e18413c7b2418eee4a0f5a2c691d447a9ee"
+    },
+    "C05_LOCAL_EXECUTION_SUMMARY.json": {
+      "bytes": 22992,
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/C05_LOCAL_EXECUTION_SUMMARY.json",
+      "sha256": "ce23a94733445bbab783e4e834a6d7e213aab6075ee387ed7a863ad1421b5cec"
+    },
+    "C05_LOCAL_POPULATION_BLOCKERS.jsonl": {
+      "bytes": 935560,
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/C05_LOCAL_POPULATION_BLOCKERS.jsonl",
+      "sha256": "c68e437dabbfa00238e1cb03e7c7075a35d216b8afa22b40468c060f2a44bd55"
+    },
+    "C05_LOCAL_POPULATION_LEDGER.jsonl": {
+      "bytes": 8424916,
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/C05_LOCAL_POPULATION_LEDGER.jsonl",
+      "sha256": "202a5427470ee282b09fdd6314d3e1b9cc5a881eaf7c7969c6542d3d4ab40c8a"
+    },
+    "C05_LOCAL_POPULATION_REPORT.json": {
+      "bytes": 50013,
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/C05_LOCAL_POPULATION_REPORT.json",
+      "sha256": "b82e452dce65f4ff2c8c0a2abbe4ae3c76b59a10eec46c3f93e97ec094c79805"
+    }
+  },
+  "outputs": {
+    "blockers": {
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223/C05_REPAIRED_LOCAL_POPULATION_BLOCKERS.jsonl",
+      "sha256": "c68e437dabbfa00238e1cb03e7c7075a35d216b8afa22b40468c060f2a44bd55"
+    },
+    "ledger": {
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223/C05_REPAIRED_LOCAL_POPULATION_LEDGER.jsonl",
+      "sha256": "7e27ed6076b8396896d62def3ab8f00af0f2405bf2d60d6a230a4363a1c4ec29"
+    },
+    "report": {
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223/C05_REPAIRED_LOCAL_POPULATION_REPORT.json",
+      "sha256": "d67164c578e0e8e140decbc7ae24013b96c23f784dc866c4c82e9d32de3f7e3d"
+    }
+  },
+  "recorded_at": "2026-12-23T04:42:02.604723+00:00",
+  "remaining_blockers_count": 479,
+  "remaining_blockers_note": "Source-bound plans, controls, execution evidence, and independent validation remain missing for 479 cases.",
+  "repair_manifest": {
+    "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223/C05_REPAIR_V1_RUN_MANIFEST.json",
+    "sha256": "0aefd0b6c78e1971d33ab77eb364d37fdbe66497e47a2f2033fc337f2d9336f5"
+  },
+  "repaired_case_ids": [
+    "MGL5-INF-0218",
+    "MGL5-INF-0220",
+    "MGL5-INF-0235",
+    "MGL5-INF-0248"
+  ],
+  "report_counts": {
+    "authentic_results": 521,
+    "c05_passed": false,
+    "c05_status": "NOT_PASSED",
+    "contractual_pass": 521,
+    "not_run": 479,
+    "operation_passed": 521,
+    "rejected": 479,
+    "rows": 1000
+  },
+  "sandbox": false,
+  "schema": "LOUKSNA-C05-REPAIRED-LOCAL-EXECUTION-SUMMARY-v1"
+}

@@ -1,0 +1,13 @@
+{
+  "attempt": 1,
+  "evidence_and_repair_runs_untouched": true,
+  "failure": "assemble_repaired_local_c05.py compared report[\"rejected\"] list directly to integer 479 instead of len(report[\"rejected\"]), so expected_repaired_counts_hold was false despite correct report counts.",
+  "preserved_files": [
+    "C05_REPAIRED_LOCAL_ASSEMBLY_MANIFEST.json",
+    "C05_REPAIRED_LOCAL_EXECUTION_SUMMARY.json",
+    "C05_REPAIRED_LOCAL_POPULATION_BLOCKERS.jsonl",
+    "C05_REPAIRED_LOCAL_POPULATION_LEDGER.jsonl",
+    "C05_REPAIRED_LOCAL_POPULATION_REPORT.json",
+    "assemble_repaired_local_c05.py.buggy"
+  ]
+}

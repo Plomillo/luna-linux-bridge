@@ -1,0 +1,87 @@
+{
+  "assembly_script": {
+    "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/assemble_repaired_local_c05.py",
+    "sha256": "0bbee182bf5c22209c76477fabd2bd4c6cf91b7463f6288d9208bebb67a34ffa"
+  },
+  "certification": "NOT_PASSED",
+  "combined_validation_view": {
+    "case_directory_count": 521,
+    "file_count": 36470,
+    "method": "ephemeral same-filesystem hardlink view removed after validation",
+    "persisted": false
+  },
+  "expected_repaired_counts_hold": true,
+  "machinery": "LOCAL_SUBPROCESS_TEST_ONLY",
+  "original_evidence_roots": [
+    "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/evidence"
+  ],
+  "outputs": {
+    "blockers": {
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223_CORRECTED/C05_REPAIRED_LOCAL_POPULATION_BLOCKERS.jsonl",
+      "sha256": "c68e437dabbfa00238e1cb03e7c7075a35d216b8afa22b40468c060f2a44bd55"
+    },
+    "ledger": {
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223_CORRECTED/C05_REPAIRED_LOCAL_POPULATION_LEDGER.jsonl",
+      "sha256": "551260d1126ec6850ae17258b38ceef204291b59b63ab51b45285d43ed5b7955"
+    },
+    "report": {
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223_CORRECTED/C05_REPAIRED_LOCAL_POPULATION_REPORT.json",
+      "sha256": "d67164c578e0e8e140decbc7ae24013b96c23f784dc866c4c82e9d32de3f7e3d"
+    },
+    "summary": {
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223_CORRECTED/C05_REPAIRED_LOCAL_EXECUTION_SUMMARY.json",
+      "sha256": "ee59559e3ae64564b75307f926feb0f69c814013aabf37bc80dab66a9b47c211"
+    }
+  },
+  "recorded_at": "2026-12-23T04:45:41.571936+00:00",
+  "repair_evidence_root": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223_CORRECTED/evidence",
+  "repair_profile": "LOCAL_NAMESPACED_READONLY_V1",
+  "repair_run_attempt": 2,
+  "repair_source_commit": "2ef3768841c2124edec214a3d50c3c150f9b5a12",
+  "repair_version": "s3-repair-v1",
+  "row_sources": {
+    "repaired_cases": {
+      "MGL5-INF-0218": {
+        "evidence_root": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223_CORRECTED/evidence",
+        "row_sha256": "42c0f4f31f6146469864c63f8beb7b7de4a8a6685b73f8a7fb0bd2ee8ac1b88a"
+      },
+      "MGL5-INF-0220": {
+        "evidence_root": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223_CORRECTED/evidence",
+        "row_sha256": "e5e7e11101c932c204c43b9e0c02c92d78cdbea05eccdbad58d6520eb08945cd"
+      },
+      "MGL5-INF-0235": {
+        "evidence_root": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223_CORRECTED/evidence",
+        "row_sha256": "6eb9163e5fe73e7929a41b9b18a611657382094db643ca5eee5c3ab571d37944"
+      },
+      "MGL5-INF-0248": {
+        "evidence_root": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223_CORRECTED/evidence",
+        "row_sha256": "0c977336eeece603117da2ae158b461b7c9e92c8eb88c2505a2e90f93efa47e9"
+      }
+    },
+    "retained_original_blockers": 479,
+    "retained_original_executed_cases": 517
+  },
+  "sandbox": false,
+  "schema": "LOUKSNA-C05-REPAIRED-LOCAL-ASSEMBLY-MANIFEST-v1",
+  "source_manifests": {
+    "original_execution_manifest": {
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223/C05_LOCAL_EXECUTION_MANIFEST.json",
+      "sha256": "4001455f818efa17187ff6cbc2bf3e18413c7b2418eee4a0f5a2c691d447a9ee"
+    },
+    "repair_run_manifest": {
+      "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/REPAIR_V1_20261223_CORRECTED/C05_REPAIR_V1_RUN_MANIFEST.json",
+      "sha256": "07abba4a78a312f1f484f8e447fd29ac4a246868f2461cd847c763bd384973fa"
+    },
+    "repair_source_manifest_sha256": "108fd29f94a66db367fb354325a9276cfafd73c190244f886255ebb9bfc7334e"
+  },
+  "validation_counts": {
+    "authentic_results": 521,
+    "c05_passed": false,
+    "c05_status": "NOT_PASSED",
+    "contractual_pass": 521,
+    "not_run": 479,
+    "operation_passed": 521,
+    "rejected": 479,
+    "rows": 1000
+  }
+}

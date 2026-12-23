@@ -1,0 +1,1 @@
+{"case_id":"MGL5-INF-0248","exit_code":0,"run_id":"ad7c88a4-b7e4-4fcf-94a3-f82af6e34ae7","value":{"case_id":"MGL5-INF-0248","exit_code":1,"missing_packages":["mgl5-no-such-package"],"package_manager":"dpkg","records":[],"rejected":false,"stderr_nonempty":true,"tool_available":true,"variant":"negative"}}
