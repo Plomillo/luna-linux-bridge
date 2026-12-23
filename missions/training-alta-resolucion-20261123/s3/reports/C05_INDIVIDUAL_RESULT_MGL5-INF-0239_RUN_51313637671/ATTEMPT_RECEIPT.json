@@ -1,0 +1,21 @@
+{
+  "schema": "c05.individual.case.attempt.v1",
+  "case_id": "MGL5-INF-0239",
+  "attempt": 2,
+  "workflow_run_id": 51313637671,
+  "workflow_run_url": "https://github.com/Plomillo/luna-linux-bridge/actions/runs/51313637671",
+  "commit": "267d75f394bb43e08562eb2645bbc982193a6caa",
+  "previous_status": "NOT_RUN",
+  "execution_status": "PASS",
+  "contract_status": "NOT_A_PASS",
+  "independent_validation_status": "FAIL",
+  "independent_validation_findings": [
+    "outside-runner-namespace-attestation-invalid"
+  ],
+  "evidence_index_sha256": "c446319add62bbcce0c16b9e6d305b440ea49cae22141f444769aabab5b72156",
+  "report_sha256": "93b2febc14814943dd9005aa366369955f06c355e025c55b8c161dfa979b84a8",
+  "ledger_sha256": "70cb08f29747cd9c8442d6cecd23106e736d7ee0cef9ea67281c8fc7de65439a",
+  "verified_evidence_files": 69,
+  "case_status": "NOT_A_PASS",
+  "c05_certification": "NOT_PASSED"
+}
