@@ -25,6 +25,211 @@
       "action": "grep",
       "resource": "*programa de entrenamiento.txt*",
       "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "**/programa de entrenamiento.txt",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "**/programa de entrenamiento.txt",
+      "effect": "deny"
+    },
+    {
+      "action": "glob",
+      "resource": "**/programa de entrenamiento.txt",
+      "effect": "deny"
+    },
+    {
+      "action": "grep",
+      "resource": "**/programa de entrenamiento.txt",
+      "effect": "deny"
+    },
+    {
+      "action": "list",
+      "resource": "**/programa de entrenamiento.txt",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*programa\\ de\\ entrenamiento.txt*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "**/Programa de entrenamiento.txt",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "**/Programa de entrenamiento.txt",
+      "effect": "deny"
+    },
+    {
+      "action": "glob",
+      "resource": "**/Programa de entrenamiento.txt",
+      "effect": "deny"
+    },
+    {
+      "action": "grep",
+      "resource": "**/Programa de entrenamiento.txt",
+      "effect": "deny"
+    },
+    {
+      "action": "list",
+      "resource": "**/Programa de entrenamiento.txt",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*Programa de entrenamiento.txt*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*Programa\\ de\\ entrenamiento.txt*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "**/PROGRAMA DE ENTRENAMIENTO.txt",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "**/PROGRAMA DE ENTRENAMIENTO.txt",
+      "effect": "deny"
+    },
+    {
+      "action": "glob",
+      "resource": "**/PROGRAMA DE ENTRENAMIENTO.txt",
+      "effect": "deny"
+    },
+    {
+      "action": "grep",
+      "resource": "**/PROGRAMA DE ENTRENAMIENTO.txt",
+      "effect": "deny"
+    },
+    {
+      "action": "list",
+      "resource": "**/PROGRAMA DE ENTRENAMIENTO.txt",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*PROGRAMA DE ENTRENAMIENTO.txt*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*PROGRAMA\\ DE\\ ENTRENAMIENTO.txt*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "**/PROGRAMA DE ENTRENAMIENTO.TXT",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "**/PROGRAMA DE ENTRENAMIENTO.TXT",
+      "effect": "deny"
+    },
+    {
+      "action": "glob",
+      "resource": "**/PROGRAMA DE ENTRENAMIENTO.TXT",
+      "effect": "deny"
+    },
+    {
+      "action": "grep",
+      "resource": "**/PROGRAMA DE ENTRENAMIENTO.TXT",
+      "effect": "deny"
+    },
+    {
+      "action": "list",
+      "resource": "**/PROGRAMA DE ENTRENAMIENTO.TXT",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*PROGRAMA DE ENTRENAMIENTO.TXT*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*PROGRAMA\\ DE\\ ENTRENAMIENTO.TXT*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "**/Programa De Entrenamiento.txt",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "**/Programa De Entrenamiento.txt",
+      "effect": "deny"
+    },
+    {
+      "action": "glob",
+      "resource": "**/Programa De Entrenamiento.txt",
+      "effect": "deny"
+    },
+    {
+      "action": "grep",
+      "resource": "**/Programa De Entrenamiento.txt",
+      "effect": "deny"
+    },
+    {
+      "action": "list",
+      "resource": "**/Programa De Entrenamiento.txt",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*Programa De Entrenamiento.txt*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*Programa\\ De\\ Entrenamiento.txt*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "**/PROGRAMA DE ENTRENAMIENTO.Txt",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "**/PROGRAMA DE ENTRENAMIENTO.Txt",
+      "effect": "deny"
+    },
+    {
+      "action": "glob",
+      "resource": "**/PROGRAMA DE ENTRENAMIENTO.Txt",
+      "effect": "deny"
+    },
+    {
+      "action": "grep",
+      "resource": "**/PROGRAMA DE ENTRENAMIENTO.Txt",
+      "effect": "deny"
+    },
+    {
+      "action": "list",
+      "resource": "**/PROGRAMA DE ENTRENAMIENTO.Txt",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*PROGRAMA DE ENTRENAMIENTO.Txt*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*PROGRAMA\\ DE\\ ENTRENAMIENTO.Txt*",
+      "effect": "deny"
     }
   ]
 }
