@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 import os
+from pathlib import Path
 
 from metagente_luna_s3.d05_oracle import os_probe_oracle
 from metagente_luna_s3.registry import REGISTRY
@@ -9,6 +11,7 @@ from metagente_luna_s4.d05_batch import CASES as D05_CASES
 from metagente_luna_s4.independent_validator import (
     _independent_control_accepts,
     _outside_runner_namespace_matches_0239,
+    independently_validate_case,
 )
 
 
@@ -129,3 +132,18 @@ def test_0239_boundary_control_is_checked_against_outside_runner_namespace():
     assert _independent_control_accepts("d05-0239-boundary", tampered, "EXECUTED", attestation) is False
     changed_runner = dict(attestation, mount_namespace_after="mnt:[123]")
     assert _independent_control_accepts("d05-0239-boundary", observed, "EXECUTED", changed_runner) is False
+
+
+def test_0239_independent_validator_recomputes_preserved_attempt_2_evidence():
+    repository_root = Path(__file__).resolve().parents[4]
+    attempt = (
+        repository_root
+        / "missions/training-alta-resolucion-20261123/s3/reports/"
+        / "C05_INDIVIDUAL_RESULT_MGL5-INF-0239_RUN_51313637671"
+    )
+    row = json.loads((attempt / "ledger.json").read_text(encoding="utf-8"))
+    result = independently_validate_case(row, attempt / "evidence")
+    assert result["status"] == "PASS", result
+    assert result["checked_run_count"] == 5
+    assert result["checked_artifact_count"] == 70
+    assert result["findings"] == []
