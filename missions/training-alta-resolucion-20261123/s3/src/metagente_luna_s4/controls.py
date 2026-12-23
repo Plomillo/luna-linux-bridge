@@ -3233,6 +3233,14 @@ def run_controls() -> list[dict]:
                     "reason": "requires the restricted Docker runner and independently injected host namespace identities",
                 })
                 continue
+        if case_id == "MGL5-INF-0264":
+            rows.append({
+                "case_id": case_id,
+                "controls": {},
+                "control_status": "BLOCKED_ENVIRONMENT",
+                "reason": "TCP handshake controls require the dedicated two-container Docker runner and independently captured host packet traces; the generic in-process control smoke runner is not an admissible execution path",
+            })
+            continue
         if case_id == "MGL5-INF-0467":
             rows.append({
                 "case_id": case_id,

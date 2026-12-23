@@ -16,7 +16,7 @@ def test_independent_validator_covers_every_authored_control_expectation():
     source = inspect.getsource(_independent_control_accepts)
     # Prefix dispatchers adjudicate these families. The behavioral tests
     # cover the variants; the source scan does not require each literal.
-    dynamic_tcp = {"d06-tcp-0265-negative", "d06-tcp-0265-boundary"}
+    dynamic_tcp = {"d06-tcp-0265-negative", "d06-tcp-0265-boundary", "d06-tcp-0264-negative", "d06-tcp-0264-boundary"}
     dynamic_d06_ip = {item for item in expectations if item.startswith("d06-ip-")}
     dynamic_d06_queue = {item for item in expectations if item.startswith("d06-queue-")}
     dynamic_d07_doc = {item for item in expectations if item.startswith("d07-doc-")}
