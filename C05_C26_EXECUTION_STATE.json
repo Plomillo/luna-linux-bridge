@@ -1,0 +1,126 @@
+{
+  "schema": "LOUKSNA-C05-C26-EXECUTION-STATE-v1",
+  "status": "active",
+  "phase": "C05_LOCAL_EVIDENCE_EXECUTION",
+  "current_condition": "C05",
+  "last_completed_condition": "C04",
+  "next_case": "MGL5-INF-0001",
+  "last_checkpoint": {
+    "file": "missions/LOUKSNA_METAGENTE_FIRST_20261123/CP-C05.json",
+    "commit": "1d37479975a91a95153f1bd486841c2046689b81",
+    "counts": {
+      "PASS": 14,
+      "BLOCKED": 2,
+      "FAIL": 0,
+      "NOT_RUN": 984
+    }
+  },
+  "baseline_counter": "4/26",
+  "source_population": {
+    "contractual_ids": 1000,
+    "normal_executable_plans": 521,
+    "blocked_candidates": 479,
+    "interpreter_candidates": 16,
+    "reconciliation_required": false,
+    "reconciled_at": "2026-12-23T04:06:31.115642+00:00",
+    "historical_blocked_ids": [
+      "MGL5-INF-0009",
+      "MGL5-INF-0016"
+    ],
+    "historical_first_not_run": "MGL5-INF-0017",
+    "unplanned_blocker_reasons": {
+      "NORMAL_EXECUTION_SPEC_MISSING": 479,
+      "NEGATIVE_CONTROL_MISSING": 479,
+      "BOUNDARY_CONTROL_MISSING": 479
+    }
+  },
+  "source_reconciliation": {
+    "technical_branch": "openhands/c05-source-fix",
+    "technical_commit": "af12fc0f83c310286e8e06b4232ef8c68e8838ec",
+    "imported_files_verified_against_git_blobs": 356,
+    "imported_file_breakdown": {
+      "missions/training-alta-resolucion-20261123_total": 356,
+      "s3_tree": 265,
+      "outside_s3": 91
+    },
+    "source_program_sha256": "f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf",
+    "source_program_git_blob": "c259b6bca37fdfc9711ffda07b3e388e3b9774ff",
+    "artifacts": {
+      "reconciliation": {
+        "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/C05_RECONCILIATION_20261223.json",
+        "sha256": "14c6e4d809e6d57cef31c21ae2e93f374862bf5efbba3add979566ef06bd6c01"
+      },
+      "plan_coverage": {
+        "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/C05_PLAN_COVERAGE_20261223.jsonl",
+        "sha256": "a0d28f688f9bcab029fa3f0ecfdd01b0a7357e043241a4e297c848fed785413e"
+      },
+      "plan_report": {
+        "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/C05_PLAN_REPORT_af12fc0f.json",
+        "sha256": "7df34313c7682a9dc7bb8c216e108c0dc674de91abb035fda738729c5c27be18"
+      },
+      "journal": {
+        "path": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/JOURNAL.jsonl",
+        "note": "Append-only event log."
+      }
+    }
+  },
+  "active_execution": {
+    "task_id": "TASK-C05-LOCAL-EXEC-0001",
+    "mode": "LOCAL_SUBPROCESS_TEST_ONLY",
+    "sandbox": false,
+    "isolation_mode": "FRESH_PROCESS_TEMPORARY_WORKSPACE",
+    "runner": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/execute_local_c05_population.py",
+    "runner_sha256": "055f5817d3b4f2adcb7a1e03d0eb56cff77ac20eac615d0fe4f5df4e64a91d6f",
+    "output_dir": "missions/LOUKSNA_METAGENTE_FIRST_20261123/C05_RUN_20261223/LOCAL_RUN_20261223",
+    "state": "running",
+    "started_at": "2026-12-23T04:08:39Z",
+    "selected_planned_cases": 521,
+    "expected_unplanned_not_run": 479,
+    "certification": "NOT_PASSED",
+    "note": "Supplemental local fresh-process evidence only. Not container sandbox evidence and not a C05 PASS."
+  },
+  "executor": "OpenCode CLI 2.6.7",
+  "model": "opencode/deepseek-v4.1-flash-free",
+  "session_persistence": "supervisor state + OpenCode session ID",
+  "local_model_inference": false,
+  "started_at": "2026-12-23T03:23:27.479904+00:00",
+  "updated_at": "2026-12-23T04:08:39Z",
+  "history": [
+    {
+      "event": "supervisor_bootstrap",
+      "recorded_at": "2026-12-23T03:23:27.479904+00:00",
+      "status": "active",
+      "phase": "C05_SOURCE_RECONCILIATION",
+      "next_case": null,
+      "note": "Supervisor bootstrap only. No new C05 case is represented as executed by this initialization."
+    },
+    {
+      "event": "reconciliation_completed",
+      "recorded_at": "2026-12-23T04:06:31.115642+00:00",
+      "status": "active",
+      "phase": "C05_LOCAL_EVIDENCE_EXECUTION",
+      "next_case": "MGL5-INF-0001",
+      "counts": {
+        "source_defined": 1000,
+        "compiled_executable_plans": 521,
+        "not_in_plan_set": 479,
+        "interpreter_candidates": 16
+      },
+      "note": "Reconciled contractual IDs and technical plan coverage. Planning is not execution; C05 remains IN_PROGRESS."
+    },
+    {
+      "event": "technical_snapshot_import_completed",
+      "recorded_at": "2026-12-23T04:10:36Z",
+      "technical_branch": "openhands/c05-source-fix",
+      "technical_commit": "af12fc0f83c310286e8e06b4232ef8c68e8838ec",
+      "verified_files": 356,
+      "breakdown": {
+        "s3_tree": 265,
+        "outside_s3": 91
+      },
+      "verification": "Every file byte-matched its Git blob in af12fc0f; 150 additional snapshot files imported to complete the technical tree and validator fixtures.",
+      "note": "Imported implementation and historical technical records are provenance inputs, not C05 PASS evidence. Contractual reconciliation remains authoritative."
+    }
+  ],
+  "note": "Supervisor bootstrap plus reconciliation and in-progress local evidence collection. No canonical checkpoint or COUNTER changed; no C05 PASS claimed."
+}
