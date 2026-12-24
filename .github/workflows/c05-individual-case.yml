@@ -129,6 +129,58 @@ jobs:
             echo "- This workflow cannot issue C05 PASS."
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Emit bounded per-case adjudication diagnostics
+        if: always()
+        run: |
+          set -euo pipefail
+          python - "$C05_INDIVIDUAL_OUT" <<'PY_DIAG'
+          import json, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          def pick(value):
+              if isinstance(value, list):
+                  return [pick(item) for item in value[:8]]
+              if not isinstance(value, dict):
+                  return value
+              keys = (
+                  "case_id", "run_id", "capability_id", "run_kind", "variant",
+                  "execution_status", "lifecycle_status", "result_status",
+                  "contract_status", "exit_code", "reason", "stderr",
+                  "independent_validation", "oracle_result", "contract_evaluation",
+                  "normal_repetitions_pass", "normal_repetition_checks", "controls_pass",
+                  "control_checks", "findings", "errors", "reason_code", "message",
+                  "timeout_budget", "timeout_mode", "application_timeout_applied",
+                  "socket_timeout_seconds", "socket_blocking", "connected",
+                  "connection_completed", "connect_error", "connect_errno",
+                  "kernel_tcp_timeout", "connection_refused", "explicit_close_requested",
+                  "socket_close_reason", "payload_echoed", "packet_observer",
+                  "container_topology", "status", "validator", "validator_id",
+              )
+              out = {key: pick(value[key]) for key in keys if key in value}
+              if not out:
+                  out = {"keys": sorted(value)[:80]}
+              return out
+          for name in ("report.json", "ledger.json"):
+              path = root / name
+              if path.is_file():
+                  data = json.loads(path.read_text(encoding="utf-8"))
+                  print("C05_DIAGNOSTIC_" + name.upper().replace(".", "_") + "=" + json.dumps(pick(data), ensure_ascii=False, sort_keys=True))
+          PY_DIAG
+
+      - name: Normalize ownership of this attempt's evidence only
+        if: always() && env.C05_INDIVIDUAL_OUT != ''
+        run: |
+          set -euo pipefail
+          python - "$C05_INDIVIDUAL_OUT" <<'PY_PATH'
+          import re, sys
+          path = sys.argv[1]
+          if not re.fullmatch(r"reports/C05_INDIVIDUAL_RUNS/MGL5-INF-[0-9]{4}/[0-9]+-[0-9]+", path):
+              raise SystemExit("refusing ownership change outside the exact per-attempt evidence directory")
+          PY_PATH
+          if [ -d "$C05_INDIVIDUAL_OUT" ]; then
+            sudo chown -R "$(id -u):$(id -g)" -- "$C05_INDIVIDUAL_OUT"
+          fi
+
       - name: Upload immutable per-case evidence
         if: always()
         uses: actions/upload-artifact@v4
