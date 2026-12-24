@@ -1,12 +1,12 @@
 {
   "schema": "c05.single-case-dispatch.v1",
-  "request_id": "C05-0266-20261224-START-01",
-  "attempt_number": 1,
+  "request_id": "C05-0266-20261224-START-02",
+  "attempt_number": 2,
   "case_id": "MGL5-INF-0266",
   "dispatch_mode": "ONE_CASE_ONLY",
   "pending_manifest": "missions/training-alta-resolucion-20261123/s3/reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222_V3.json",
   "pending_manifest_sha256": "1bcbbe58069c4ca9f1aba4556bc4f7034fae3616469ed221aa963196e597a7f4",
-  "previous_status": "NOT_RUN",
+  "previous_status": "FAIL",
   "previous_attempts": [
     {
       "attempt_number": 1,
@@ -34,6 +34,17 @@
       "registration_result": "ALREADY_REGISTERED",
       "terminal_status": "ALREADY_REGISTERED_NO_PROGRESS",
       "reason": "Workflow 51393612172 completed PASS for MGL5-INF-0264 and is already present in the official cursor. A later duplicate registrar invocation returned ALREADY_REGISTERED and did not advance the cursor; no new progress is credited."
+    },
+    {
+      "attempt_number": 1,
+      "case_id": "MGL5-INF-0266",
+      "request_id": "C05-0266-20261224-START-01",
+      "workflow_run_id": 51544978676,
+      "operation_invoked": false,
+      "workflow_terminal_status": "failure",
+      "registration_result": "NOT_ATTEMPTED",
+      "terminal_status": "FAIL",
+      "reason": "Workflow ended without terminal PASS; operation evidence is not assumed and cursor is unchanged."
     }
   ],
   "previous_ordered_case": {
@@ -44,6 +55,9 @@
   "source_operation": "Conectar a puerto filtrado de una red propia de prueba.",
   "plan_requirement": "[MGL5-INF-0266] TCP timeout | D06 REDES Y SISTEMAS DISTRIBUIDOS FUENTE/OPERACIÓN: Conectar a puerto filtrado de una red propia de prueba. FIXTURE+EJECUCIÓN: FX-MGL5-INF-0266; seed=0266; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0266; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces. PASS: PASS si registra timeout conforme al presupuesto establecido. ORÁCULO: observador externo de eventos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN. ACLARACIÓN NORMATIVA DEL PRESUPUESTO TCP — 2026-12-24 Autoridad: aclaración expresa del titular de la misión, recibida el 2026-12-24. PRESUPUESTO: ILIMITADO (0 / none / sin límite de espera). La operación debe esperar de forma indefinida hasta completar la conexión o recibir cierre explícito del socket. No se debe aplicar timeout de aplicación, deadline por intento ni heredar valores de MGL5-INF-0264 o MGL5-INF-0265. REPRESENTACIÓN: el valor contractual 0 es un sentinel de “sin límite”; la representación efectiva del socket Python es modo bloqueante (`settimeout(None)` o `setblocking(True)`). Nunca pasar 0 a `socket.settimeout`, porque 0 activa modo no bloqueante. OBSERVACIÓN: el executor debe dejar el socket pendiente mientras el puerto permanece filtrado y conservar evidencia del observador externo. El cierre anticipado para completar una repetición solo puede ser una orden explícita y registrada del controlador externo; debe distinguirse de `ECONNREFUSED`, handshake exitoso y error del stack TCP. RESULTADO: registrar por separado `timeout_budget=UNLIMITED`, `socket_mode=BLOCKING`, `socket_close_reason` y cualquier error de red originado por el kernel. No etiquetar el cierre explícito como timeout vencido. Si el wrapper/runner/CI alcanza su propio límite antes de completar la observación, el resultado es BLOCKED/INCONCLUSIVE, nunca PASS. El watchdog externo no constituye el presupuesto TCP de esta operación. CONTROLES: el negativo debe provocar una respuesta TCP distinta (por ejemplo RST/ECONNREFUSED) y ser rechazado como timeout; el boundary debe demostrar que la conexión puede completarse mientras el socket sigue bloqueante y sin deadline, o registrar cierre explícito según el fixture tipado. El oráculo independiente debe adjudicar exclusivamente a partir de captura externa y evidencia original.",
   "source_section_excerpt": "[MGL5-INF-0266] TCP timeout | D06 REDES Y SISTEMAS DISTRIBUIDOS\nFUENTE/OPERACIÓN: Conectar a puerto filtrado de una red propia de prueba.\nFIXTURE+EJECUCIÓN: FX-MGL5-INF-0266; seed=0266; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0266; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.\nPASS: PASS si registra timeout conforme al presupuesto establecido.\nORÁCULO: observador externo de eventos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.\n\nACLARACIÓN NORMATIVA DEL PRESUPUESTO TCP — 2026-12-24\nAutoridad: aclaración expresa del titular de la misión, recibida el 2026-12-24.\nPRESUPUESTO: ILIMITADO (0 / none / sin límite de espera). La operación debe esperar de forma indefinida hasta completar la conexión o recibir cierre explícito del socket. No se debe aplicar timeout de aplicación, deadline por intento ni heredar valores de MGL5-INF-0264 o MGL5-INF-0265.\nREPRESENTACIÓN: el valor contractual 0 es un sentinel de “sin límite”; la representación efectiva del socket Python es modo bloqueante (`settimeout(None)` o `setblocking(True)`). Nunca pasar 0 a `socket.settimeout`, porque 0 activa modo no bloqueante.\nOBSERVACIÓN: el executor debe dejar el socket pendiente mientras el puerto permanece filtrado y conservar evidencia del observador externo. El cierre anticipado para completar una repetición solo puede ser una orden explícita y registrada del controlador externo; debe distinguirse de `ECONNREFUSED`, handshake exitoso y error del stack TCP.\nRESULTADO: registrar por separado `timeout_budget=UNLIMITED`, `socket_mode=BLOCKING`, `socket_close_reason` y cualquier error de red originado por el kernel. No etiquetar el cierre explícito como timeout vencido. Si el wrapper/runner/CI alcanza su propio límite antes de completar la observación, el resultado es BLOCKED/INCONCLUSIVE, nunca PASS. El watchdog externo no constituye el presupuesto TCP de esta operación.\nCONTROLES: el negativo debe provocar una respuesta TCP distinta (por ejemplo RST/ECONNREFUSED) y ser rechazado como timeout; el boundary debe demostrar que la conexión puede completarse mientras el socket sigue bloqueante y sin deadline, o registrar cierre explícito según el fixture tipado. El oráculo independiente debe adjudicar exclusivamente a partir de captura externa y evidencia original.",
+  "source_locator": "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt:1342-1354",
+  "source_line_start": 1342,
+  "source_line_end": 1354,
   "source_documents": [
     "PROTODEFINITIVO.txt",
     "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
@@ -53,15 +67,15 @@
     "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt": "c2416b992791749020acb7bf8bee64aac2a94b7f3773c70902b50f1fccc64626"
   },
   "source_excerpt_sha256": "82590582d4e3977e830282441fb2bc5973f16333480bfde29aa3a199f0fd4498",
-  "reason": "Supervisor-owned dispatch generated from the validated official cursor. Historical duplicate registration 51393612172 is recorded as ALREADY_REGISTERED_NO_PROGRESS; it does not alter the cursor.",
-  "created_at": "2026-12-24T05:39:58.275250+00:00",
+  "reason": "Supervisor-owned retry dispatch for the same pending case after a non-PASS workflow. Historical duplicate registration 51393612172 is recorded as ALREADY_REGISTERED_NO_PROGRESS; it does not alter the cursor.",
+  "created_at": "2026-12-24T08:26:04.574811+00:00",
   "previous_dispatch": {
     "schema": "c05.single-case-dispatch.v1",
-    "request_id": "C05-0264-20261223-START-03",
-    "attempt_number": 3,
-    "case_id": "MGL5-INF-0264",
+    "request_id": "C05-0266-20261224-START-01",
+    "attempt_number": 1,
+    "case_id": "MGL5-INF-0266",
     "dispatch_mode": "ONE_CASE_ONLY",
-    "pending_manifest": "reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222_V3.json",
+    "pending_manifest": "missions/training-alta-resolucion-20261123/s3/reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222_V3.json",
     "pending_manifest_sha256": "1bcbbe58069c4ca9f1aba4556bc4f7034fae3616469ed221aa963196e597a7f4",
     "previous_status": "NOT_RUN",
     "previous_attempts": [
@@ -80,21 +94,125 @@
         "operation_invoked": true,
         "terminal_status": "NOT_A_PASS",
         "reason": "GitHub operation ran; three normal runs and boundary passed, but negative-control tcpdump pcap was empty (4 packets received by filter, 0 captured); independent validator rejected the five-run aggregate."
+      },
+      {
+        "attempt_number": 3,
+        "case_id": "MGL5-INF-0264",
+        "request_id": "C05-0264-20261223-START-03",
+        "workflow_run_id": 51393612172,
+        "operation_invoked": true,
+        "workflow_terminal_status": "PASS",
+        "registration_result": "ALREADY_REGISTERED",
+        "terminal_status": "ALREADY_REGISTERED_NO_PROGRESS",
+        "reason": "Workflow 51393612172 completed PASS for MGL5-INF-0264 and is already present in the official cursor. A later duplicate registrar invocation returned ALREADY_REGISTERED and did not advance the cursor; no new progress is credited."
       }
     ],
     "previous_ordered_case": {
-      "case_id": "MGL5-INF-0239",
+      "case_id": "MGL5-INF-0264",
       "status": "PASS",
-      "workflow_run_id": 51315817551
+      "workflow_run_id": 51393612172
     },
-    "source_operation": "Establecer TCP entre dos contenedores de laboratorio.",
-    "plan_requirement": "FX-MGL5-INF-0264; seed=0264; no explicit literals. Build a typed minimal fixture, prefixed identifiers, freeze fixture hash, validate environment, perform exact TCP operation, capture output and side effects, run negative and boundary controls, and perform three clean-state repetitions. PASS requires observing SYN, SYN-ACK, ACK and a completed connection; use an external event observer independent of the tested system.",
-    "source_section_excerpt": "[MGL5-INF-0264] TCP handshake | D06 REDES Y SISTEMAS DISTRIBUIDOS\nFUENTE/OPERACIÓN: Establecer TCP entre dos contenedores de laboratorio.\nFIXTURE+EJECUCIÓN: FX-MGL5-INF-0264; seed=0264; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0264; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.\nPASS: PASS si se observan SYN, SYN-ACK y ACK y se completa la conexión.\nORÁCULO: observador externo de eventos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.",
+    "source_operation": "Conectar a puerto filtrado de una red propia de prueba.",
+    "plan_requirement": "[MGL5-INF-0266] TCP timeout | D06 REDES Y SISTEMAS DISTRIBUIDOS FUENTE/OPERACIÓN: Conectar a puerto filtrado de una red propia de prueba. FIXTURE+EJECUCIÓN: FX-MGL5-INF-0266; seed=0266; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0266; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces. PASS: PASS si registra timeout conforme al presupuesto establecido. ORÁCULO: observador externo de eventos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN. ACLARACIÓN NORMATIVA DEL PRESUPUESTO TCP — 2026-12-24 Autoridad: aclaración expresa del titular de la misión, recibida el 2026-12-24. PRESUPUESTO: ILIMITADO (0 / none / sin límite de espera). La operación debe esperar de forma indefinida hasta completar la conexión o recibir cierre explícito del socket. No se debe aplicar timeout de aplicación, deadline por intento ni heredar valores de MGL5-INF-0264 o MGL5-INF-0265. REPRESENTACIÓN: el valor contractual 0 es un sentinel de “sin límite”; la representación efectiva del socket Python es modo bloqueante (`settimeout(None)` o `setblocking(True)`). Nunca pasar 0 a `socket.settimeout`, porque 0 activa modo no bloqueante. OBSERVACIÓN: el executor debe dejar el socket pendiente mientras el puerto permanece filtrado y conservar evidencia del observador externo. El cierre anticipado para completar una repetición solo puede ser una orden explícita y registrada del controlador externo; debe distinguirse de `ECONNREFUSED`, handshake exitoso y error del stack TCP. RESULTADO: registrar por separado `timeout_budget=UNLIMITED`, `socket_mode=BLOCKING`, `socket_close_reason` y cualquier error de red originado por el kernel. No etiquetar el cierre explícito como timeout vencido. Si el wrapper/runner/CI alcanza su propio límite antes de completar la observación, el resultado es BLOCKED/INCONCLUSIVE, nunca PASS. El watchdog externo no constituye el presupuesto TCP de esta operación. CONTROLES: el negativo debe provocar una respuesta TCP distinta (por ejemplo RST/ECONNREFUSED) y ser rechazado como timeout; el boundary debe demostrar que la conexión puede completarse mientras el socket sigue bloqueante y sin deadline, o registrar cierre explícito según el fixture tipado. El oráculo independiente debe adjudicar exclusivamente a partir de captura externa y evidencia original.",
+    "source_section_excerpt": "[MGL5-INF-0266] TCP timeout | D06 REDES Y SISTEMAS DISTRIBUIDOS\nFUENTE/OPERACIÓN: Conectar a puerto filtrado de una red propia de prueba.\nFIXTURE+EJECUCIÓN: FX-MGL5-INF-0266; seed=0266; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0266; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.\nPASS: PASS si registra timeout conforme al presupuesto establecido.\nORÁCULO: observador externo de eventos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.\n\nACLARACIÓN NORMATIVA DEL PRESUPUESTO TCP — 2026-12-24\nAutoridad: aclaración expresa del titular de la misión, recibida el 2026-12-24.\nPRESUPUESTO: ILIMITADO (0 / none / sin límite de espera). La operación debe esperar de forma indefinida hasta completar la conexión o recibir cierre explícito del socket. No se debe aplicar timeout de aplicación, deadline por intento ni heredar valores de MGL5-INF-0264 o MGL5-INF-0265.\nREPRESENTACIÓN: el valor contractual 0 es un sentinel de “sin límite”; la representación efectiva del socket Python es modo bloqueante (`settimeout(None)` o `setblocking(True)`). Nunca pasar 0 a `socket.settimeout`, porque 0 activa modo no bloqueante.\nOBSERVACIÓN: el executor debe dejar el socket pendiente mientras el puerto permanece filtrado y conservar evidencia del observador externo. El cierre anticipado para completar una repetición solo puede ser una orden explícita y registrada del controlador externo; debe distinguirse de `ECONNREFUSED`, handshake exitoso y error del stack TCP.\nRESULTADO: registrar por separado `timeout_budget=UNLIMITED`, `socket_mode=BLOCKING`, `socket_close_reason` y cualquier error de red originado por el kernel. No etiquetar el cierre explícito como timeout vencido. Si el wrapper/runner/CI alcanza su propio límite antes de completar la observación, el resultado es BLOCKED/INCONCLUSIVE, nunca PASS. El watchdog externo no constituye el presupuesto TCP de esta operación.\nCONTROLES: el negativo debe provocar una respuesta TCP distinta (por ejemplo RST/ECONNREFUSED) y ser rechazado como timeout; el boundary debe demostrar que la conexión puede completarse mientras el socket sigue bloqueante y sin deadline, o registrar cierre explícito según el fixture tipado. El oráculo independiente debe adjudicar exclusivamente a partir de captura externa y evidencia original.",
     "source_documents": [
       "PROTODEFINITIVO.txt",
       "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
     ],
-    "reason": "Third dispatch for MGL5-INF-0264 after correcting negative-control packet capture to wait for tcpdump packet-count termination. Fresh local run passed all three normal repetitions, negative SYN/RST, one-byte boundary, and independent pcap recount; Ruff and focused TCP tests pass. Execute only this ID."
+    "source_hashes": {
+      "PROTODEFINITIVO.txt": "81752b5d837b69a0e50fbb1ec3a6c4f8701cbcad0cbfdb1ebd16ab1efddf06a5",
+      "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt": "c2416b992791749020acb7bf8bee64aac2a94b7f3773c70902b50f1fccc64626"
+    },
+    "source_excerpt_sha256": "82590582d4e3977e830282441fb2bc5973f16333480bfde29aa3a199f0fd4498",
+    "reason": "Supervisor-owned dispatch generated from the validated official cursor. Historical duplicate registration 51393612172 is recorded as ALREADY_REGISTERED_NO_PROGRESS; it does not alter the cursor.",
+    "created_at": "2026-12-24T05:39:58.275250+00:00",
+    "previous_dispatch": {
+      "schema": "c05.single-case-dispatch.v1",
+      "request_id": "C05-0264-20261223-START-03",
+      "attempt_number": 3,
+      "case_id": "MGL5-INF-0264",
+      "dispatch_mode": "ONE_CASE_ONLY",
+      "pending_manifest": "reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222_V3.json",
+      "pending_manifest_sha256": "1bcbbe58069c4ca9f1aba4556bc4f7034fae3616469ed221aa963196e597a7f4",
+      "previous_status": "NOT_RUN",
+      "previous_attempts": [
+        {
+          "attempt_number": 1,
+          "request_id": "C05-0264-20261223-START-01",
+          "workflow_run_id": 51316343103,
+          "operation_invoked": false,
+          "terminal_status": "BLOCKED_NO_COMPILED_PLAN",
+          "reason": "NO_COMPILED_SOURCE_GROUNDED_PLAN"
+        },
+        {
+          "attempt_number": 2,
+          "request_id": "C05-0264-20261223-START-02",
+          "workflow_run_id": 51389758697,
+          "operation_invoked": true,
+          "terminal_status": "NOT_A_PASS",
+          "reason": "GitHub operation ran; three normal runs and boundary passed, but negative-control tcpdump pcap was empty (4 packets received by filter, 0 captured); independent validator rejected the five-run aggregate."
+        }
+      ],
+      "previous_ordered_case": {
+        "case_id": "MGL5-INF-0239",
+        "status": "PASS",
+        "workflow_run_id": 51315817551
+      },
+      "source_operation": "Establecer TCP entre dos contenedores de laboratorio.",
+      "plan_requirement": "FX-MGL5-INF-0264; seed=0264; no explicit literals. Build a typed minimal fixture, prefixed identifiers, freeze fixture hash, validate environment, perform exact TCP operation, capture output and side effects, run negative and boundary controls, and perform three clean-state repetitions. PASS requires observing SYN, SYN-ACK, ACK and a completed connection; use an external event observer independent of the tested system.",
+      "source_section_excerpt": "[MGL5-INF-0264] TCP handshake | D06 REDES Y SISTEMAS DISTRIBUIDOS\nFUENTE/OPERACIÓN: Establecer TCP entre dos contenedores de laboratorio.\nFIXTURE+EJECUCIÓN: FX-MGL5-INF-0264; seed=0264; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0264; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.\nPASS: PASS si se observan SYN, SYN-ACK y ACK y se completa la conexión.\nORÁCULO: observador externo de eventos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.",
+      "source_documents": [
+        "PROTODEFINITIVO.txt",
+        "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
+      ],
+      "reason": "Third dispatch for MGL5-INF-0264 after correcting negative-control packet capture to wait for tcpdump packet-count termination. Fresh local run passed all three normal repetitions, negative SYN/RST, one-byte boundary, and independent pcap recount; Ruff and focused TCP tests pass. Execute only this ID."
+    },
+    "previous_dispatch_history": [
+      {
+        "schema": "c05.single-case-dispatch.v1",
+        "request_id": "C05-0264-20261223-START-03",
+        "attempt_number": 3,
+        "case_id": "MGL5-INF-0264",
+        "dispatch_mode": "ONE_CASE_ONLY",
+        "pending_manifest": "reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222_V3.json",
+        "pending_manifest_sha256": "1bcbbe58069c4ca9f1aba4556bc4f7034fae3616469ed221aa963196e597a7f4",
+        "previous_status": "NOT_RUN",
+        "previous_attempts": [
+          {
+            "attempt_number": 1,
+            "request_id": "C05-0264-20261223-START-01",
+            "workflow_run_id": 51316343103,
+            "operation_invoked": false,
+            "terminal_status": "BLOCKED_NO_COMPILED_PLAN",
+            "reason": "NO_COMPILED_SOURCE_GROUNDED_PLAN"
+          },
+          {
+            "attempt_number": 2,
+            "request_id": "C05-0264-20261223-START-02",
+            "workflow_run_id": 51389758697,
+            "operation_invoked": true,
+            "terminal_status": "NOT_A_PASS",
+            "reason": "GitHub operation ran; three normal runs and boundary passed, but negative-control tcpdump pcap was empty (4 packets received by filter, 0 captured); independent validator rejected the five-run aggregate."
+          }
+        ],
+        "previous_ordered_case": {
+          "case_id": "MGL5-INF-0239",
+          "status": "PASS",
+          "workflow_run_id": 51315817551
+        },
+        "source_operation": "Establecer TCP entre dos contenedores de laboratorio.",
+        "plan_requirement": "FX-MGL5-INF-0264; seed=0264; no explicit literals. Build a typed minimal fixture, prefixed identifiers, freeze fixture hash, validate environment, perform exact TCP operation, capture output and side effects, run negative and boundary controls, and perform three clean-state repetitions. PASS requires observing SYN, SYN-ACK, ACK and a completed connection; use an external event observer independent of the tested system.",
+        "source_section_excerpt": "[MGL5-INF-0264] TCP handshake | D06 REDES Y SISTEMAS DISTRIBUIDOS\nFUENTE/OPERACIÓN: Establecer TCP entre dos contenedores de laboratorio.\nFIXTURE+EJECUCIÓN: FX-MGL5-INF-0264; seed=0264; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0264; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.\nPASS: PASS si se observan SYN, SYN-ACK y ACK y se completa la conexión.\nORÁCULO: observador externo de eventos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.",
+        "source_documents": [
+          "PROTODEFINITIVO.txt",
+          "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
+        ],
+        "reason": "Third dispatch for MGL5-INF-0264 after correcting negative-control packet capture to wait for tcpdump packet-count termination. Fresh local run passed all three normal repetitions, negative SYN/RST, one-byte boundary, and independent pcap recount; Ruff and focused TCP tests pass. Execute only this ID."
+      }
+    ],
+    "source_locator": "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt:1342-1354",
+    "source_line_start": 1342,
+    "source_line_end": 1354
   },
   "previous_dispatch_history": [
     {
@@ -137,9 +255,151 @@
         "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
       ],
       "reason": "Third dispatch for MGL5-INF-0264 after correcting negative-control packet capture to wait for tcpdump packet-count termination. Fresh local run passed all three normal repetitions, negative SYN/RST, one-byte boundary, and independent pcap recount; Ruff and focused TCP tests pass. Execute only this ID."
+    },
+    {
+      "schema": "c05.single-case-dispatch.v1",
+      "request_id": "C05-0266-20261224-START-01",
+      "attempt_number": 1,
+      "case_id": "MGL5-INF-0266",
+      "dispatch_mode": "ONE_CASE_ONLY",
+      "pending_manifest": "missions/training-alta-resolucion-20261123/s3/reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222_V3.json",
+      "pending_manifest_sha256": "1bcbbe58069c4ca9f1aba4556bc4f7034fae3616469ed221aa963196e597a7f4",
+      "previous_status": "NOT_RUN",
+      "previous_attempts": [
+        {
+          "attempt_number": 1,
+          "request_id": "C05-0264-20261223-START-01",
+          "workflow_run_id": 51316343103,
+          "operation_invoked": false,
+          "terminal_status": "BLOCKED_NO_COMPILED_PLAN",
+          "reason": "NO_COMPILED_SOURCE_GROUNDED_PLAN"
+        },
+        {
+          "attempt_number": 2,
+          "request_id": "C05-0264-20261223-START-02",
+          "workflow_run_id": 51389758697,
+          "operation_invoked": true,
+          "terminal_status": "NOT_A_PASS",
+          "reason": "GitHub operation ran; three normal runs and boundary passed, but negative-control tcpdump pcap was empty (4 packets received by filter, 0 captured); independent validator rejected the five-run aggregate."
+        },
+        {
+          "attempt_number": 3,
+          "case_id": "MGL5-INF-0264",
+          "request_id": "C05-0264-20261223-START-03",
+          "workflow_run_id": 51393612172,
+          "operation_invoked": true,
+          "workflow_terminal_status": "PASS",
+          "registration_result": "ALREADY_REGISTERED",
+          "terminal_status": "ALREADY_REGISTERED_NO_PROGRESS",
+          "reason": "Workflow 51393612172 completed PASS for MGL5-INF-0264 and is already present in the official cursor. A later duplicate registrar invocation returned ALREADY_REGISTERED and did not advance the cursor; no new progress is credited."
+        }
+      ],
+      "previous_ordered_case": {
+        "case_id": "MGL5-INF-0264",
+        "status": "PASS",
+        "workflow_run_id": 51393612172
+      },
+      "source_operation": "Conectar a puerto filtrado de una red propia de prueba.",
+      "plan_requirement": "[MGL5-INF-0266] TCP timeout | D06 REDES Y SISTEMAS DISTRIBUIDOS FUENTE/OPERACIÓN: Conectar a puerto filtrado de una red propia de prueba. FIXTURE+EJECUCIÓN: FX-MGL5-INF-0266; seed=0266; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0266; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces. PASS: PASS si registra timeout conforme al presupuesto establecido. ORÁCULO: observador externo de eventos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN. ACLARACIÓN NORMATIVA DEL PRESUPUESTO TCP — 2026-12-24 Autoridad: aclaración expresa del titular de la misión, recibida el 2026-12-24. PRESUPUESTO: ILIMITADO (0 / none / sin límite de espera). La operación debe esperar de forma indefinida hasta completar la conexión o recibir cierre explícito del socket. No se debe aplicar timeout de aplicación, deadline por intento ni heredar valores de MGL5-INF-0264 o MGL5-INF-0265. REPRESENTACIÓN: el valor contractual 0 es un sentinel de “sin límite”; la representación efectiva del socket Python es modo bloqueante (`settimeout(None)` o `setblocking(True)`). Nunca pasar 0 a `socket.settimeout`, porque 0 activa modo no bloqueante. OBSERVACIÓN: el executor debe dejar el socket pendiente mientras el puerto permanece filtrado y conservar evidencia del observador externo. El cierre anticipado para completar una repetición solo puede ser una orden explícita y registrada del controlador externo; debe distinguirse de `ECONNREFUSED`, handshake exitoso y error del stack TCP. RESULTADO: registrar por separado `timeout_budget=UNLIMITED`, `socket_mode=BLOCKING`, `socket_close_reason` y cualquier error de red originado por el kernel. No etiquetar el cierre explícito como timeout vencido. Si el wrapper/runner/CI alcanza su propio límite antes de completar la observación, el resultado es BLOCKED/INCONCLUSIVE, nunca PASS. El watchdog externo no constituye el presupuesto TCP de esta operación. CONTROLES: el negativo debe provocar una respuesta TCP distinta (por ejemplo RST/ECONNREFUSED) y ser rechazado como timeout; el boundary debe demostrar que la conexión puede completarse mientras el socket sigue bloqueante y sin deadline, o registrar cierre explícito según el fixture tipado. El oráculo independiente debe adjudicar exclusivamente a partir de captura externa y evidencia original.",
+      "source_section_excerpt": "[MGL5-INF-0266] TCP timeout | D06 REDES Y SISTEMAS DISTRIBUIDOS\nFUENTE/OPERACIÓN: Conectar a puerto filtrado de una red propia de prueba.\nFIXTURE+EJECUCIÓN: FX-MGL5-INF-0266; seed=0266; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0266; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.\nPASS: PASS si registra timeout conforme al presupuesto establecido.\nORÁCULO: observador externo de eventos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.\n\nACLARACIÓN NORMATIVA DEL PRESUPUESTO TCP — 2026-12-24\nAutoridad: aclaración expresa del titular de la misión, recibida el 2026-12-24.\nPRESUPUESTO: ILIMITADO (0 / none / sin límite de espera). La operación debe esperar de forma indefinida hasta completar la conexión o recibir cierre explícito del socket. No se debe aplicar timeout de aplicación, deadline por intento ni heredar valores de MGL5-INF-0264 o MGL5-INF-0265.\nREPRESENTACIÓN: el valor contractual 0 es un sentinel de “sin límite”; la representación efectiva del socket Python es modo bloqueante (`settimeout(None)` o `setblocking(True)`). Nunca pasar 0 a `socket.settimeout`, porque 0 activa modo no bloqueante.\nOBSERVACIÓN: el executor debe dejar el socket pendiente mientras el puerto permanece filtrado y conservar evidencia del observador externo. El cierre anticipado para completar una repetición solo puede ser una orden explícita y registrada del controlador externo; debe distinguirse de `ECONNREFUSED`, handshake exitoso y error del stack TCP.\nRESULTADO: registrar por separado `timeout_budget=UNLIMITED`, `socket_mode=BLOCKING`, `socket_close_reason` y cualquier error de red originado por el kernel. No etiquetar el cierre explícito como timeout vencido. Si el wrapper/runner/CI alcanza su propio límite antes de completar la observación, el resultado es BLOCKED/INCONCLUSIVE, nunca PASS. El watchdog externo no constituye el presupuesto TCP de esta operación.\nCONTROLES: el negativo debe provocar una respuesta TCP distinta (por ejemplo RST/ECONNREFUSED) y ser rechazado como timeout; el boundary debe demostrar que la conexión puede completarse mientras el socket sigue bloqueante y sin deadline, o registrar cierre explícito según el fixture tipado. El oráculo independiente debe adjudicar exclusivamente a partir de captura externa y evidencia original.",
+      "source_documents": [
+        "PROTODEFINITIVO.txt",
+        "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
+      ],
+      "source_hashes": {
+        "PROTODEFINITIVO.txt": "81752b5d837b69a0e50fbb1ec3a6c4f8701cbcad0cbfdb1ebd16ab1efddf06a5",
+        "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt": "c2416b992791749020acb7bf8bee64aac2a94b7f3773c70902b50f1fccc64626"
+      },
+      "source_excerpt_sha256": "82590582d4e3977e830282441fb2bc5973f16333480bfde29aa3a199f0fd4498",
+      "reason": "Supervisor-owned dispatch generated from the validated official cursor. Historical duplicate registration 51393612172 is recorded as ALREADY_REGISTERED_NO_PROGRESS; it does not alter the cursor.",
+      "created_at": "2026-12-24T05:39:58.275250+00:00",
+      "previous_dispatch": {
+        "schema": "c05.single-case-dispatch.v1",
+        "request_id": "C05-0264-20261223-START-03",
+        "attempt_number": 3,
+        "case_id": "MGL5-INF-0264",
+        "dispatch_mode": "ONE_CASE_ONLY",
+        "pending_manifest": "reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222_V3.json",
+        "pending_manifest_sha256": "1bcbbe58069c4ca9f1aba4556bc4f7034fae3616469ed221aa963196e597a7f4",
+        "previous_status": "NOT_RUN",
+        "previous_attempts": [
+          {
+            "attempt_number": 1,
+            "request_id": "C05-0264-20261223-START-01",
+            "workflow_run_id": 51316343103,
+            "operation_invoked": false,
+            "terminal_status": "BLOCKED_NO_COMPILED_PLAN",
+            "reason": "NO_COMPILED_SOURCE_GROUNDED_PLAN"
+          },
+          {
+            "attempt_number": 2,
+            "request_id": "C05-0264-20261223-START-02",
+            "workflow_run_id": 51389758697,
+            "operation_invoked": true,
+            "terminal_status": "NOT_A_PASS",
+            "reason": "GitHub operation ran; three normal runs and boundary passed, but negative-control tcpdump pcap was empty (4 packets received by filter, 0 captured); independent validator rejected the five-run aggregate."
+          }
+        ],
+        "previous_ordered_case": {
+          "case_id": "MGL5-INF-0239",
+          "status": "PASS",
+          "workflow_run_id": 51315817551
+        },
+        "source_operation": "Establecer TCP entre dos contenedores de laboratorio.",
+        "plan_requirement": "FX-MGL5-INF-0264; seed=0264; no explicit literals. Build a typed minimal fixture, prefixed identifiers, freeze fixture hash, validate environment, perform exact TCP operation, capture output and side effects, run negative and boundary controls, and perform three clean-state repetitions. PASS requires observing SYN, SYN-ACK, ACK and a completed connection; use an external event observer independent of the tested system.",
+        "source_section_excerpt": "[MGL5-INF-0264] TCP handshake | D06 REDES Y SISTEMAS DISTRIBUIDOS\nFUENTE/OPERACIÓN: Establecer TCP entre dos contenedores de laboratorio.\nFIXTURE+EJECUCIÓN: FX-MGL5-INF-0264; seed=0264; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0264; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.\nPASS: PASS si se observan SYN, SYN-ACK y ACK y se completa la conexión.\nORÁCULO: observador externo de eventos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.",
+        "source_documents": [
+          "PROTODEFINITIVO.txt",
+          "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
+        ],
+        "reason": "Third dispatch for MGL5-INF-0264 after correcting negative-control packet capture to wait for tcpdump packet-count termination. Fresh local run passed all three normal repetitions, negative SYN/RST, one-byte boundary, and independent pcap recount; Ruff and focused TCP tests pass. Execute only this ID."
+      },
+      "previous_dispatch_history": [
+        {
+          "schema": "c05.single-case-dispatch.v1",
+          "request_id": "C05-0264-20261223-START-03",
+          "attempt_number": 3,
+          "case_id": "MGL5-INF-0264",
+          "dispatch_mode": "ONE_CASE_ONLY",
+          "pending_manifest": "reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222_V3.json",
+          "pending_manifest_sha256": "1bcbbe58069c4ca9f1aba4556bc4f7034fae3616469ed221aa963196e597a7f4",
+          "previous_status": "NOT_RUN",
+          "previous_attempts": [
+            {
+              "attempt_number": 1,
+              "request_id": "C05-0264-20261223-START-01",
+              "workflow_run_id": 51316343103,
+              "operation_invoked": false,
+              "terminal_status": "BLOCKED_NO_COMPILED_PLAN",
+              "reason": "NO_COMPILED_SOURCE_GROUNDED_PLAN"
+            },
+            {
+              "attempt_number": 2,
+              "request_id": "C05-0264-20261223-START-02",
+              "workflow_run_id": 51389758697,
+              "operation_invoked": true,
+              "terminal_status": "NOT_A_PASS",
+              "reason": "GitHub operation ran; three normal runs and boundary passed, but negative-control tcpdump pcap was empty (4 packets received by filter, 0 captured); independent validator rejected the five-run aggregate."
+            }
+          ],
+          "previous_ordered_case": {
+            "case_id": "MGL5-INF-0239",
+            "status": "PASS",
+            "workflow_run_id": 51315817551
+          },
+          "source_operation": "Establecer TCP entre dos contenedores de laboratorio.",
+          "plan_requirement": "FX-MGL5-INF-0264; seed=0264; no explicit literals. Build a typed minimal fixture, prefixed identifiers, freeze fixture hash, validate environment, perform exact TCP operation, capture output and side effects, run negative and boundary controls, and perform three clean-state repetitions. PASS requires observing SYN, SYN-ACK, ACK and a completed connection; use an external event observer independent of the tested system.",
+          "source_section_excerpt": "[MGL5-INF-0264] TCP handshake | D06 REDES Y SISTEMAS DISTRIBUIDOS\nFUENTE/OPERACIÓN: Establecer TCP entre dos contenedores de laboratorio.\nFIXTURE+EJECUCIÓN: FX-MGL5-INF-0264; seed=0264; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0264; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.\nPASS: PASS si se observan SYN, SYN-ACK y ACK y se completa la conexión.\nORÁCULO: observador externo de eventos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.",
+          "source_documents": [
+            "PROTODEFINITIVO.txt",
+            "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
+          ],
+          "reason": "Third dispatch for MGL5-INF-0264 after correcting negative-control packet capture to wait for tcpdump packet-count termination. Fresh local run passed all three normal repetitions, negative SYN/RST, one-byte boundary, and independent pcap recount; Ruff and focused TCP tests pass. Execute only this ID."
+        }
+      ],
+      "source_locator": "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt:1342-1354",
+      "source_line_start": 1342,
+      "source_line_end": 1354
     }
-  ],
-  "source_locator": "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt:1342-1354",
-  "source_line_start": 1342,
-  "source_line_end": 1354
+  ]
 }

@@ -37,11 +37,14 @@ jobs:
           assert re.fullmatch(r"MGL5-INF-[0-9]{4}", case_id)
           import hashlib
           manifest_path=request["pending_manifest"]
-          assert re.fullmatch(
-              r"reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222_V[1-9][0-9]*\.json",
-              manifest_path,
-          )
-          manifest_file=Path(manifest_path)
+          manifest_root_prefix="missions/training-alta-resolucion-20261123/s3/"
+          manifest_pattern=r"reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222_V[1-9][0-9]*\.json"
+          if re.fullmatch(re.escape(manifest_root_prefix)+manifest_pattern, manifest_path):
+              manifest_local=manifest_path[len(manifest_root_prefix):]
+          else:
+              assert re.fullmatch(manifest_pattern, manifest_path), "pending manifest path is outside the allowlist"
+              manifest_local=manifest_path
+          manifest_file=Path(manifest_local)
           raw=manifest_file.read_bytes()
           assert hashlib.sha256(raw).hexdigest()==request["pending_manifest_sha256"]
           data=json.loads(raw)
@@ -55,7 +58,7 @@ jobs:
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
               env.write("CASE_ID="+case_id+"\n")
               env.write("C05_PREVIOUS_STATUS="+previous+"\n")
-              env.write("C05_PENDING_MANIFEST="+manifest_path+"\n")
+              env.write("C05_PENDING_MANIFEST="+manifest_local+"\n")
           print(json.dumps({"request_id":request["request_id"],"case_id":case_id,"previous_status":previous,"pending_count":len(ids)}))
           PY
 
