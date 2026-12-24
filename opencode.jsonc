@@ -7,11 +7,6 @@
       "effect": "deny"
     },
     {
-      "action": "edit",
-      "resource": "*programa de entrenamiento.txt",
-      "effect": "deny"
-    },
-    {
       "action": "glob",
       "resource": "*programa de entrenamiento.txt",
       "effect": "deny"
@@ -28,11 +23,6 @@
     },
     {
       "action": "read",
-      "resource": "**/programa de entrenamiento.txt",
-      "effect": "deny"
-    },
-    {
-      "action": "edit",
       "resource": "**/programa de entrenamiento.txt",
       "effect": "deny"
     },
@@ -58,11 +48,6 @@
     },
     {
       "action": "read",
-      "resource": "**/Programa de entrenamiento.txt",
-      "effect": "deny"
-    },
-    {
-      "action": "edit",
       "resource": "**/Programa de entrenamiento.txt",
       "effect": "deny"
     },
@@ -97,11 +82,6 @@
       "effect": "deny"
     },
     {
-      "action": "edit",
-      "resource": "**/PROGRAMA DE ENTRENAMIENTO.txt",
-      "effect": "deny"
-    },
-    {
       "action": "glob",
       "resource": "**/PROGRAMA DE ENTRENAMIENTO.txt",
       "effect": "deny"
@@ -128,11 +108,6 @@
     },
     {
       "action": "read",
-      "resource": "**/PROGRAMA DE ENTRENAMIENTO.TXT",
-      "effect": "deny"
-    },
-    {
-      "action": "edit",
       "resource": "**/PROGRAMA DE ENTRENAMIENTO.TXT",
       "effect": "deny"
     },
@@ -167,11 +142,6 @@
       "effect": "deny"
     },
     {
-      "action": "edit",
-      "resource": "**/Programa De Entrenamiento.txt",
-      "effect": "deny"
-    },
-    {
       "action": "glob",
       "resource": "**/Programa De Entrenamiento.txt",
       "effect": "deny"
@@ -198,11 +168,6 @@
     },
     {
       "action": "read",
-      "resource": "**/PROGRAMA DE ENTRENAMIENTO.Txt",
-      "effect": "deny"
-    },
-    {
-      "action": "edit",
       "resource": "**/PROGRAMA DE ENTRENAMIENTO.Txt",
       "effect": "deny"
     },

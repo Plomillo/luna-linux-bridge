@@ -159,6 +159,8 @@ def execute_tcp_timeout_docker(
     packet_stream_log = []
     firewall_counters = ""
     firewall_packet_count = 0
+    firewall_counter_valid = True
+    firewall_counter_error = ""
     try:
         network_id = _run([docker, "network", "create", "--driver", "bridge", "--internal", network_name]).stdout.strip()
         if not re.fullmatch(r"[0-9a-f]{64}", network_id):
@@ -326,8 +328,15 @@ def execute_tcp_timeout_docker(
                 fields = counter_lines[0].split()
                 if len(fields) >= 4 and fields[1].isdecimal():
                     firewall_packet_count = int(fields[1])
-            if firewall_packet_count < 2:
-                raise RuntimeError("normal TCP SYN drop counter did not confirm at least two packets")
+            firewall_counter_valid = firewall_packet_count >= 2
+            if not firewall_counter_valid:
+                firewall_counter_error = (
+                    "normal TCP SYN drop counter did not confirm at least two packets; "
+                    f"observed_count={firewall_packet_count}; "
+                    f"counter_output={firewall_counters[-1600:]!r}; "
+                    f"live_packet_lines={packet_stream_log[-40:]!r}; "
+                    f"worker_record={json.dumps(worker_record, sort_keys=True)[:2200]!r}"
+                )
             _run([iptables, "-w", "-D", "DOCKER-USER", *firewall_rule])
             firewall_inserted = False
 
@@ -357,7 +366,8 @@ def execute_tcp_timeout_docker(
                 "host packet observer produced no non-empty temporary PCAP; "
                 f"worker_record={json.dumps(worker_record, sort_keys=True)[:2500]}; "
                 f"server_logs={server_logs[-1000:]!r}; pcap_returncode={None if pcap_capture is None else pcap_capture.returncode}; "
-                f"pcap_log={empty_capture_log[-1200:]!r}; live_stream={stream_out[-2000:]!r}; live_stream_err={stream_err[-1000:]!r}"
+                f"pcap_log={capture_err[-1200:]!r}; live_stream={stream_out[-2000:]!r}; live_stream_err={stream_err[-1000:]!r}; "
+                f"capture_filter={capture_filter!r}; interface={bridge!r}; endpoints={client_ip!r}->{server_ip!r}"
             )
         counts, packet_listing = _packet_counts(tcpdump, pcap_temp, server_ip, client_ip, server_port, target_port)
         pcap.write_bytes(pcap_temp.read_bytes())
@@ -442,6 +452,17 @@ def execute_tcp_timeout_docker(
             "machinery": "DOCKER_SHARED_INTERNAL_BRIDGE_HOST_TCPDUMP_EXPLICIT_CLOSE",
             "clean_state_verified": True,
         })
+        if not firewall_counter_valid:
+            record["execution_status"] = "INCONCLUSIVE"
+            record["lifecycle_status"] = "INCONCLUSIVE"
+            record["contract_status"] = "NOT_A_PASS"
+            record["oracle_result"] = {
+                "ok": False,
+                "result": "INCONCLUSIVE",
+                "method": "host firewall counter and independent packet observer",
+                "reason": firewall_counter_error,
+            }
+            record["stderr"] = (record.get("stderr", "") + "\n" + firewall_counter_error).strip()
         isolation = {
             "mode": "DOCKER_INTERNAL_BRIDGE_TWO_CONTAINERS_WITH_HOST_OBSERVER",
             "process_isolated": True, "containerized": True, "network_disabled": False,
