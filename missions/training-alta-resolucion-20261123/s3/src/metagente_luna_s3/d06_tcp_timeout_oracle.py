@@ -52,8 +52,9 @@ def tcp_timeout_oracle(arguments: dict, observed: dict) -> dict:
     )
     observer_ok = (
         isinstance(observer, dict)
-        and observer.get("observer_type") == "HOST_TCPDUMP_ANY_INTERFACE_ENDPOINT_FILTERED"
+        and observer.get("observer_type") == "HOST_TCPDUMP_DOCKER_BRIDGE_ENDPOINT_FILTERED"
         and observer.get("observer_outside_containers") is True
+        and observer.get("interface") == (topology.get("client_network_bridge") if isinstance(topology, dict) else None)
         and observer.get("capture_exit_code") == 0
         and isinstance(observer.get("capture_sha256"), str)
         and re.fullmatch(r"[0-9a-f]{64}", observer.get("capture_sha256", "")) is not None
@@ -79,6 +80,10 @@ def tcp_timeout_oracle(arguments: dict, observed: dict) -> dict:
             and observer.get("filter_rule_removed") is True
             and observer.get("filter_rule_packet_count", 0) >= 2
             and observer.get("external_close_signal_sent") is True
+            and isinstance(observer.get("external_close_host_pid"), int)
+            and observer.get("external_close_host_pid", 0) > 0
+            and isinstance(observer.get("external_close_container_pid"), int)
+            and observer.get("external_close_container_pid", 0) > 0
         )
         reason = "pending_filtered_TCP_socket_explicitly_closed_after_observed_retransmission" if ok else "filtered_TCP_connection_did_not_meet_explicit_close_contract"
     elif variant == "negative":

@@ -2639,11 +2639,11 @@ def _independent_tcp_timeout_capture_valid(observed: dict | None, evidence_root:
         and topology.get("client_image_id") == image_id and topology.get("server_image_id") == image_id
     ):
         return False, "tcp-timeout-container-topology-invalid"
-    if (observer.get("observer_type") != "HOST_TCPDUMP_ANY_INTERFACE_ENDPOINT_FILTERED"
+    if (observer.get("observer_type") != "HOST_TCPDUMP_DOCKER_BRIDGE_ENDPOINT_FILTERED"
             or observer.get("observer_outside_containers") is not True
             or observer.get("capture_exit_code") != 0
             or not isinstance(observer.get("observer_pid"), int) or observer.get("observer_pid") <= 0
-            or observer.get("interface") != "any"):
+            or observer.get("interface") != topology.get("client_network_bridge")):
         return False, "tcp-timeout-host-observer-invalid"
     server_ip, client_ip = topology.get("server_ip"), topology.get("client_ip")
     server_port, target_port = observer.get("server_port"), observer.get("target_port")
@@ -2663,7 +2663,10 @@ def _independent_tcp_timeout_capture_valid(observed: dict | None, evidence_root:
                 or observer["filter_rule_packet_count"] < 2
                 or observer.get("external_close_signal_sent") is not True
                 or observer.get("external_close_signal") != "SIGUSR1"
-                or not isinstance(observer.get("external_close_host_pid"), int)):
+                or not isinstance(observer.get("external_close_host_pid"), int)
+                or observer.get("external_close_host_pid", 0) <= 0
+                or not isinstance(observer.get("external_close_container_pid"), int)
+                or observer.get("external_close_container_pid", 0) <= 0):
             return False, "tcp-timeout-filter-counter-or-explicit-close-missing"
     elif observer.get("filter_rule_applied") is not False:
         return False, "tcp-timeout-control-unexpected-filter-rule"

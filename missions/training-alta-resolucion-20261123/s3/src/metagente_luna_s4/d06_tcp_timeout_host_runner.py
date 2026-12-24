@@ -13,9 +13,9 @@ import hashlib
 import json
 import os
 import re
+import select
 import shutil
 import signal
-import select
 import subprocess
 import tempfile
 import time
@@ -56,14 +56,37 @@ def _packet_counts(tcpdump: str, pcap: Path, server_ip: str, client_ip: str, ser
     return counts, decoded.stdout
 
 
-def _worker_host_pid(docker: str, client_id: str) -> int:
-    top = _run([docker, "top", client_id, "-eo", "pid,args"], timeout=10)
-    for line in top.stdout.splitlines()[1:]:
-        if "metagente_luna_s4.worker" in line:
-            fields = line.strip().split(None, 1)
-            if fields and fields[0].isdecimal():
-                return int(fields[0])
-    raise RuntimeError("cannot identify the active isolated worker PID for explicit socket close")
+def _signal_worker_in_container(docker: str, client_id: str) -> int:
+    """Signal exactly one worker process inside its PID namespace via host control plane."""
+    controller = "\n".join((
+        "import os, signal",
+        "matches = []",
+        "for name in os.listdir('/proc'):",
+        "    if not name.isdecimal():",
+        "        continue",
+        "    pid = int(name)",
+        "    if pid == os.getpid():",
+        "        continue",
+        "    try:",
+        "        raw = open(f'/proc/{pid}/cmdline', 'rb').read()",
+        "    except (OSError, PermissionError):",
+        "        continue",
+        "    args = [part.decode('utf-8', 'replace') for part in raw.split(bytes([0])) if part]",
+        "    if len(args) >= 3 and args[1:3] == ['-m', 'metagente_luna_s4.worker']:",
+        "        matches.append(pid)",
+        "if len(matches) != 1:",
+        "    raise SystemExit(f'exactly one active worker required; found {matches!r}')",
+        "os.kill(matches[0], signal.SIGUSR1)",
+        "print(matches[0])",
+    ))
+    result = _run(
+        [docker, "exec", "--user", "65534:65534", client_id, "python", "-c", controller],
+        timeout=10,
+    )
+    value = result.stdout.strip()
+    if not value.isdecimal():
+        raise RuntimeError(f"container worker controller returned invalid PID: {value!r}")
+    return int(value)
 
 
 def execute_tcp_timeout_docker(
@@ -130,6 +153,7 @@ def execute_tcp_timeout_docker(
     firewall_inserted = False
     external_close_signal_sent = False
     external_close_host_pid = None
+    external_close_container_pid = None
     server_logs = ""
     worker_record = None
     packet_stream_log = []
@@ -143,6 +167,8 @@ def execute_tcp_timeout_docker(
         if net_info.get("Internal") is not True:
             raise RuntimeError("the shared client/server fixture network is not Docker-internal")
         bridge = (net_info.get("Options") or {}).get("com.docker.network.bridge.name") or f"br-{network_id[:12]}"
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,15}", bridge) or not (Path("/sys/class/net") / bridge).is_dir():
+            raise RuntimeError(f"Docker internal bridge interface is absent or invalid: {bridge!r}")
 
         snapshot_dir = tempfile.mkdtemp(prefix="c05-0266-package-")
         package_snapshot = Path(snapshot_dir) / "src"
@@ -208,7 +234,7 @@ def execute_tcp_timeout_docker(
 
         capture_filter = f"tcp and host {server_ip} and host {client_ip} and (port {server_port} or port {target_port})"
         pcap_capture = subprocess.Popen(
-            [tcpdump, "-i", "any", "-nn", "-U", "-s", "128", "-Z", "root", "-w", str(pcap_temp), capture_filter],
+            [tcpdump, "-i", bridge, "-nn", "-U", "-s", "128", "-Z", "root", "-w", str(pcap_temp), capture_filter],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
         )
         time.sleep(0.25)
@@ -231,7 +257,7 @@ def execute_tcp_timeout_docker(
             if _run([iptables, "-w", "-C", "DOCKER-USER", *firewall_rule], check=False).returncode != 0:
                 raise RuntimeError("host firewall did not retain the exact TCP SYN drop rule")
         packet_stream = subprocess.Popen(
-            [tcpdump, "-i", "any", "-nn", "-tt", "-l", capture_filter],
+            [tcpdump, "-i", bridge, "-nn", "-tt", "-l", capture_filter],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1,
         )
         time.sleep(0.15)
@@ -270,8 +296,8 @@ def execute_tcp_timeout_docker(
                         if not times or stamp != times[-1]:
                             times.append(stamp)
                         if len(times) >= 2 and times[-1] > times[0]:
-                            external_close_host_pid = _worker_host_pid(docker, client_id)
-                            os.kill(external_close_host_pid, signal.SIGUSR1)
+                            external_close_container_pid = _signal_worker_in_container(docker, client_id)
+                            external_close_host_pid = os.getpid()
                             external_close_signal_sent = True
                             break
                 if worker.poll() is not None:
@@ -366,10 +392,10 @@ def execute_tcp_timeout_docker(
             "server_image_id": server_inspect.get("Image"),
         }
         observer = {
-            "observer_type": "HOST_TCPDUMP_ANY_INTERFACE_ENDPOINT_FILTERED",
+            "observer_type": "HOST_TCPDUMP_DOCKER_BRIDGE_ENDPOINT_FILTERED",
             "observer_outside_containers": True,
             "observer_pid": pcap_capture.pid,
-            "interface": "any",
+            "interface": bridge,
             "capture_filter": capture_filter,
             "server_port": server_port,
             "target_port": target_port,
@@ -386,6 +412,7 @@ def execute_tcp_timeout_docker(
             "filter_rule_packet_count": firewall_packet_count,
             "external_close_signal_sent": external_close_signal_sent,
             "external_close_host_pid": external_close_host_pid,
+            "external_close_container_pid": external_close_container_pid,
             "external_close_signal": "SIGUSR1" if external_close_signal_sent else None,
             "live_observer_lines": packet_stream_log[-80:],
             "live_observer_log": stream_err[-1200:],

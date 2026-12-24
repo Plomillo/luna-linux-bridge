@@ -223,7 +223,9 @@ def execute_isolated(
             timeout_seconds = max(timeout_seconds, 300)
         try:
             if capability_id == "d06_tcp_timeout":
-                from metagente_luna_s4.d06_tcp_timeout_host_runner import execute_tcp_timeout_docker
+                from metagente_luna_s4.d06_tcp_timeout_host_runner import (
+                    execute_tcp_timeout_docker,
+                )
                 record, tcp_timeout_isolation = execute_tcp_timeout_docker(
                     capability_id=capability_id, arguments=arguments, case_id=case_id,
                     source_metadata=source_metadata, source_excerpt=source_excerpt,

@@ -152,7 +152,6 @@ def _tcp_timeout_observation(variant):
         "boundary": {"syn": 1, "syn_ack": 1, "ack": 1, "rst": 0},
     }[variant]
     import hashlib
-    import json
     return {
         "case_id": CASE_ID,
         "variant": variant,
@@ -189,14 +188,17 @@ def _tcp_timeout_observation(variant):
             "client_container_id": "c" * 64, "server_container_id": "s" * 64,
         },
         "packet_observer": {
-            "observer_type": "HOST_TCPDUMP_ANY_INTERFACE_ENDPOINT_FILTERED",
+            "observer_type": "HOST_TCPDUMP_DOCKER_BRIDGE_ENDPOINT_FILTERED",
             "observer_outside_containers": True, "capture_exit_code": 0,
-            "observer_pid": 1234, "capture_sha256": hashlib.sha256(b"pcap-bytes").hexdigest(),
+            "observer_pid": 1234, "interface": "br-c05-0266",
+            "capture_sha256": hashlib.sha256(b"pcap-bytes").hexdigest(),
             "capture_bytes": 64, "packet_counts": counts,
             "filter_rule_applied": variant == "normal",
             "filter_rule_removed": True,
             "filter_rule_packet_count": 6 if variant == "normal" else 0,
             "external_close_signal_sent": variant == "normal",
+            "external_close_host_pid": 4321 if variant == "normal" else None,
+            "external_close_container_pid": 17 if variant == "normal" else None,
         },
     }
 
@@ -236,6 +238,7 @@ def test_tcp_timeout_boundary_requires_completed_handshake_and_echo():
 
 def test_tcp_timeout_registry_rejects_finite_application_budget():
     import jsonschema
+
     from metagente_luna_s3.registry import REGISTRY
     capability = REGISTRY["d06_tcp_timeout"]
     valid = {"case_id": "MGL5-INF-0266", "variant": "normal", "fixture": {

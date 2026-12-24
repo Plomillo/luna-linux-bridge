@@ -10,8 +10,8 @@ from __future__ import annotations
 import errno
 import hashlib
 import os
-import socket
 import signal
+import socket
 import time
 
 CASE_ID = "MGL5-INF-0266"
