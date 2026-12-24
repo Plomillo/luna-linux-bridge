@@ -1,7 +1,7 @@
 {
   "schema": "c05.single-case-dispatch.v1",
-  "request_id": "C05-0266-20261224-START-08",
-  "attempt_number": 8,
+  "request_id": "C05-0266-20261224-START-09",
+  "attempt_number": 9,
   "case_id": "MGL5-INF-0266",
   "dispatch_mode": "ONE_CASE_ONLY",
   "pending_manifest": "missions/training-alta-resolucion-20261123/s3/reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222_V3.json",
@@ -111,6 +111,17 @@
       "registration_result": "NOT_ATTEMPTED",
       "terminal_status": "FAIL",
       "reason": "Workflow ended without terminal PASS; operation evidence is not assumed and cursor is unchanged."
+    },
+    {
+      "attempt_number": 8,
+      "case_id": "MGL5-INF-0266",
+      "request_id": "C05-0266-20261224-START-08",
+      "workflow_run_id": 51568347458,
+      "operation_invoked": false,
+      "workflow_terminal_status": "failure",
+      "registration_result": "NOT_ATTEMPTED",
+      "terminal_status": "FAIL",
+      "reason": "Workflow ended without terminal PASS; operation evidence is not assumed and cursor is unchanged."
     }
   ],
   "previous_ordered_case": {
@@ -134,11 +145,11 @@
   },
   "source_excerpt_sha256": "82590582d4e3977e830282441fb2bc5973f16333480bfde29aa3a199f0fd4498",
   "reason": "Supervisor-owned retry dispatch for the same pending case after a non-PASS workflow. Historical duplicate registration 51393612172 is recorded as ALREADY_REGISTERED_NO_PROGRESS; it does not alter the cursor.",
-  "created_at": "2026-12-24T10:05:22.497383+00:00",
+  "created_at": "2026-12-24T10:45:50.952417+00:00",
   "previous_dispatch": {
     "schema": "c05.single-case-dispatch.v1",
-    "request_id": "C05-0266-20261224-START-07",
-    "attempt_number": 7,
+    "request_id": "C05-0266-20261224-START-08",
+    "attempt_number": 8,
     "case_id": "MGL5-INF-0266",
     "dispatch_mode": "ONE_CASE_ONLY",
     "pending_manifest": "missions/training-alta-resolucion-20261123/s3/reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222_V3.json",
@@ -153,7 +164,7 @@
       "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt": "c2416b992791749020acb7bf8bee64aac2a94b7f3773c70902b50f1fccc64626"
     },
     "source_excerpt_sha256": "82590582d4e3977e830282441fb2bc5973f16333480bfde29aa3a199f0fd4498",
-    "created_at": "2026-12-24T09:49:01.627963+00:00"
+    "created_at": "2026-12-24T10:05:22.497383+00:00"
   },
   "previous_dispatch_history": [
     {
@@ -306,77 +317,26 @@
       },
       "source_excerpt_sha256": "82590582d4e3977e830282441fb2bc5973f16333480bfde29aa3a199f0fd4498",
       "created_at": "2026-12-24T09:49:01.627963+00:00"
+    },
+    {
+      "schema": "c05.single-case-dispatch.v1",
+      "request_id": "C05-0266-20261224-START-08",
+      "attempt_number": 8,
+      "case_id": "MGL5-INF-0266",
+      "dispatch_mode": "ONE_CASE_ONLY",
+      "pending_manifest": "missions/training-alta-resolucion-20261123/s3/reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222_V3.json",
+      "pending_manifest_sha256": "1bcbbe58069c4ca9f1aba4556bc4f7034fae3616469ed221aa963196e597a7f4",
+      "previous_status": "FAIL",
+      "source_operation": "Conectar a puerto filtrado de una red propia de prueba.",
+      "source_locator": "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt:1342-1354",
+      "source_line_start": 1342,
+      "source_line_end": 1354,
+      "source_hashes": {
+        "PROTODEFINITIVO.txt": "81752b5d837b69a0e50fbb1ec3a6c4f8701cbcad0cbfdb1ebd16ab1efddf06a5",
+        "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt": "c2416b992791749020acb7bf8bee64aac2a94b7f3773c70902b50f1fccc64626"
+      },
+      "source_excerpt_sha256": "82590582d4e3977e830282441fb2bc5973f16333480bfde29aa3a199f0fd4498",
+      "created_at": "2026-12-24T10:05:22.497383+00:00"
     }
-  ],
-  "previous_dispatch_archive_refs": [
-    {
-      "request_id": "C05-0264-20261223-START-03",
-      "case_id": "MGL5-INF-0264",
-      "attempt_number": 3,
-      "archive_file": "/home/diegoignacionorambuenamiranda/.local/state/luna-c05-c26/dispatch-history/previous_MGL5-INF-0264_C05-0264-20261223-START-03_20261224T023958275674.json",
-      "archive_bytes": 3026,
-      "archive_sha256": "23cf151d6c0674a23cc6dd774885bb77e5527f64a46622f1629659df049f2c9e"
-    },
-    {
-      "request_id": "C05-0266-20261224-START-01",
-      "case_id": "MGL5-INF-0266",
-      "attempt_number": 1,
-      "archive_file": "/home/diegoignacionorambuenamiranda/.local/state/luna-c05-c26/dispatch-history/MGL5-INF-0266_C05-0266-20261224-START-01.json",
-      "archive_bytes": 14406,
-      "archive_sha256": "112a37798319492626234b0423c6ba5ddbf47b2b5e8c5dadf5c8b43fd7d81b20"
-    },
-    {
-      "request_id": "C05-0266-20261224-START-02",
-      "case_id": "MGL5-INF-0266",
-      "attempt_number": 2,
-      "archive_file": "/home/diegoignacionorambuenamiranda/.local/state/luna-c05-c26/dispatch-history/MGL5-INF-0266_C05-0266-20261224-START-02.json",
-      "archive_bytes": 41840,
-      "archive_sha256": "682ae3fabb3ed861c116570face018a7ea5d28072daa3e2efcc16cdfe2e1080d"
-    },
-    {
-      "request_id": "C05-0266-20261224-START-03",
-      "case_id": "MGL5-INF-0266",
-      "attempt_number": 3,
-      "archive_file": "/home/diegoignacionorambuenamiranda/.local/state/luna-c05-c26/dispatch-history/MGL5-INF-0266_C05-0266-20261224-START-03.json",
-      "archive_bytes": 113552,
-      "archive_sha256": "f2a56c1c13df2aab48509efbed04ea872f3005cb6e18c7ab4e55a2bce3241b73"
-    },
-    {
-      "request_id": "C05-0266-20261224-START-04",
-      "case_id": "MGL5-INF-0266",
-      "attempt_number": 4,
-      "archive_file": "/home/diegoignacionorambuenamiranda/.local/state/luna-c05-c26/dispatch-history/MGL5-INF-0266_C05-0266-20261224-START-04.json",
-      "archive_bytes": 304928,
-      "archive_sha256": "c1cf048c079d99fa24018a5c593bf13c583a837d97616b19436818a6306b1ad3"
-    },
-    {
-      "request_id": "C05-0266-20261224-START-05",
-      "case_id": "MGL5-INF-0266",
-      "attempt_number": 5,
-      "archive_file": "/home/diegoignacionorambuenamiranda/.local/state/luna-c05-c26/dispatch-history/MGL5-INF-0266_C05-0266-20261224-START-05.json",
-      "archive_bytes": 816600,
-      "archive_sha256": "e447c5b5c03769a7cb74ec516f36fa1151562ff7315820089f0210ddf9b5d934"
-    },
-    {
-      "request_id": "C05-0266-20261224-START-06",
-      "case_id": "MGL5-INF-0266",
-      "attempt_number": 6,
-      "archive_file": "/home/diegoignacionorambuenamiranda/.local/state/luna-c05-c26/dispatch-history/MGL5-INF-0266_C05-0266-20261224-START-06.json",
-      "archive_bytes": 2184472,
-      "archive_sha256": "8efeb073357629c51215162a81936887979cab7a544e5f7be08b839e0b48720e"
-    },
-    {
-      "request_id": "C05-0266-20261224-START-07",
-      "case_id": "MGL5-INF-0266",
-      "attempt_number": 7,
-      "archive_file": "/home/diegoignacionorambuenamiranda/.local/state/luna-c05-c26/dispatch-history/MGL5-INF-0266_C05-0266-20261224-START-07.json",
-      "archive_bytes": 5839856,
-      "archive_sha256": "7fb6cfb48f1fa5ad9bf2218d3d88e776995b808238bbcecdb1dd2ee7632446c0"
-    }
-  ],
-  "current_dispatch_archive": {
-    "archive_file": "/home/diegoignacionorambuenamiranda/.local/state/luna-c05-c26/dispatch-history/MGL5-INF-0266_C05-0266-20261224-START-08.json",
-    "archive_bytes": 15604224,
-    "archive_sha256": "7dd9befc05660c2642cdb175f0f290f5d7326b134d6b6ab5d5715091d71ec067"
-  }
+  ]
 }

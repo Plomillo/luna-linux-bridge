@@ -41,6 +41,28 @@ def _network(docker: str, name: str) -> dict:
     return json.loads(_run([docker, "network", "inspect", name]).stdout)[0]
 
 
+def _host_veth_name(docker: str, container_id: str) -> str:
+    """Resolve the host-side veth peer for eth0 of one isolated container."""
+    result = _run([docker, "exec", "--user", "65534:65534", container_id,
+                   "cat", "/sys/class/net/eth0/iflink"], timeout=10)
+    value = result.stdout.strip()
+    if not value.isdecimal():
+        raise RuntimeError(f"container eth0 iflink is not numeric: {value!r}")
+    host_ifindex = int(value)
+    links = _run(["ip", "-o", "link", "show"], timeout=10).stdout
+    for line in links.splitlines():
+        match = re.match(r"^(\d+):\s+([^:@]+)", line)
+        if match and int(match.group(1)) == host_ifindex:
+            name = match.group(2)
+            if not re.fullmatch(r"[A-Za-z0-9_.-]{1,15}", name):
+                break
+            path = Path("/sys/class/net") / name
+            if not path.is_dir():
+                break
+            return name
+    raise RuntimeError(f"host veth peer not found for container eth0 ifindex {host_ifindex}")
+
+
 def _packet_counts(tcpdump: str, pcap: Path, server_ip: str, client_ip: str, server_port: int, target_port: int) -> tuple[dict, str]:
     filt = f"tcp and host {server_ip} and host {client_ip} and (port {server_port} or port {target_port})"
     decoded = _run([tcpdump, "-nn", "-tt", "-r", str(pcap), filt], timeout=25, check=False)
@@ -96,7 +118,8 @@ def execute_tcp_timeout_docker(
 ) -> tuple[dict, dict]:
     started = time.time()
     run_id = str(uuid.uuid4())
-    docker, tcpdump, iptables = shutil.which("docker"), shutil.which("tcpdump"), shutil.which("iptables")
+    docker, tcpdump, nft, ip = (shutil.which("docker"), shutil.which("tcpdump"),
+                                  shutil.which("nft"), shutil.which("ip"))
     record = {
         "run_id": run_id, "case_id": case_id, "capability_id": capability_id,
         "exit_code": 125, "stdout": "", "stderr": "", "observed": None,
@@ -111,12 +134,12 @@ def execute_tcp_timeout_docker(
         record["stderr"] = "immutable_sandbox_image_required"
         record["ended"] = time.time()
         return record, {}
-    if docker is None or tcpdump is None or iptables is None:
-        record["stderr"] = "Docker, tcpdump and iptables are required; refusing unobserved TCP timeout execution"
+    if docker is None or tcpdump is None or nft is None or ip is None:
+        record["stderr"] = "Docker, tcpdump, nftables and iproute2 are required; refusing unobserved TCP timeout execution"
         record["ended"] = time.time()
         return record, {}
     if os.geteuid() != 0:
-        record["stderr"] = "host root privileges required for isolated DOCKER-USER filter rule and packet observation"
+        record["stderr"] = "host root privileges required for isolated bridge-family nftables filter and packet observation"
         record["ended"] = time.time()
         return record, {}
 
@@ -146,11 +169,13 @@ def execute_tcp_timeout_docker(
     server_port = 26000 + int(run_id.replace("-", "")[:6], 16) % 24000
     target_port = server_port + 1 if variant == "negative" else server_port
     client_id = server_id = network_id = None
-    client_ip = server_ip = bridge = None
+    client_ip = server_ip = bridge = client_veth = server_veth = None
     pcap_capture = packet_stream = worker = None
     snapshot_dir = None
-    firewall_rule: list[str] | None = None
-    firewall_inserted = False
+    nft_table_name = None
+    nft_comment = None
+    nft_table_created = False
+    nft_table_removed = False
     external_close_signal_sent = False
     external_close_host_pid = None
     external_close_container_pid = None
@@ -234,32 +259,43 @@ def execute_tcp_timeout_docker(
         if attached_ids != {server_id, client_id}:
             raise RuntimeError("shared internal network does not contain exactly the client and server")
 
+        client_veth = _host_veth_name(docker, client_id)
+        server_veth = _host_veth_name(docker, server_id)
+        if client_veth == server_veth:
+            raise RuntimeError("client and server resolved to the same host veth")
+        for veth in (client_veth, server_veth):
+            master = Path("/sys/class/net") / veth / "master"
+            if not master.is_symlink() or master.resolve().name != bridge:
+                raise RuntimeError(f"container veth {veth} is not attached to the expected bridge {bridge}")
+
         capture_filter = f"tcp and host {server_ip} and host {client_ip} and (port {server_port} or port {target_port})"
         pcap_capture = subprocess.Popen(
-            [tcpdump, "-i", bridge, "-nn", "-U", "-s", "128", "-Z", "root", "-w", str(pcap_temp), capture_filter],
+            [tcpdump, "-i", client_veth, "-nn", "-U", "-s", "128", "-w", str(pcap_temp), capture_filter],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
         )
-        time.sleep(0.25)
+        time.sleep(0.5)
         if pcap_capture.poll() is not None:
             raise RuntimeError(f"host PCAP observer exited before client: {pcap_capture.stderr.read()[-1000:]}")
 
         if variant == "normal":
-            chain = _run([iptables, "-S", "DOCKER-USER"], check=False)
-            if chain.returncode != 0:
-                raise RuntimeError("DOCKER-USER firewall chain unavailable; refusing an unfiltered normal run")
-            firewall_rule = [
-                "-i", bridge, "-o", bridge,
-                "-s", client_ip, "-d", server_ip,
-                "-p", "tcp", "--dport", str(server_port),
-                "--tcp-flags", "SYN", "SYN", "-m", "comment",
-                "--comment", f"mgl5-0266-{run_id}", "-j", "DROP",
-            ]
-            _run([iptables, "-w", "-I", "DOCKER-USER", "1", *firewall_rule])
-            firewall_inserted = True
-            if _run([iptables, "-w", "-C", "DOCKER-USER", *firewall_rule], check=False).returncode != 0:
-                raise RuntimeError("host firewall did not retain the exact TCP SYN drop rule")
+            nft_table_name = f"mgl5_0266_{suffix}"
+            nft_comment = f"mgl5-0266-{run_id}"
+            _run([nft, "add", "table", "bridge", nft_table_name])
+            nft_table_created = True
+            _run([nft, "add", "chain", "bridge", nft_table_name, "forward",
+                  "{ type filter hook forward priority 0; policy accept; }"])
+            _run([
+                nft, "add", "rule", "bridge", nft_table_name, "forward",
+                "iifname", client_veth, "oifname", server_veth,
+                "ip", "saddr", client_ip, "ip", "daddr", server_ip,
+                "tcp", "dport", str(server_port), "tcp", "flags", "&", "0x12", "==", "0x02",
+                "counter", "drop", "comment", f'"{nft_comment}"',
+            ])
+            nft_rules = _run([nft, "list", "chain", "bridge", nft_table_name, "forward"]).stdout
+            if nft_comment not in nft_rules:
+                raise RuntimeError("bridge-family nftables did not retain the exact TCP SYN drop rule")
         packet_stream = subprocess.Popen(
-            [tcpdump, "-i", bridge, "-nn", "-tt", "-l", capture_filter],
+            [tcpdump, "-i", client_veth, "-nn", "-tt", "-l", capture_filter],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1,
         )
         time.sleep(0.15)
@@ -313,32 +349,32 @@ def execute_tcp_timeout_docker(
         worker_out, worker_err = worker.communicate(timeout=timeout_seconds)
         # Drain the host capture ring after the worker completes. This is a
         # capture-finalization interval, not a TCP socket/application timeout.
-        time.sleep(0.35)
+        time.sleep(0.75)
         if worker.returncode != 0:
             raise RuntimeError(f"TCP timeout worker rc={worker.returncode}: {worker_err[-1400:]} {worker_out[-1400:]}")
         worker_record = json.loads(worker_out)
         if "worker_error" in worker_record:
             raise RuntimeError(str(worker_record["worker_error"]))
 
-        if firewall_inserted and firewall_rule is not None:
-            firewall_counters = _run([iptables, "-w", "-L", "DOCKER-USER", "-v", "-n", "-x", "--line-numbers"], check=False).stdout
-            comment = f"mgl5-0266-{run_id}"
-            counter_lines = [line for line in firewall_counters.splitlines() if comment in line]
+        if nft_table_created and nft_table_name:
+            firewall_counters = _run([nft, "list", "chain", "bridge", nft_table_name, "forward"]).stdout
+            counter_lines = [line for line in firewall_counters.splitlines() if nft_comment and nft_comment in line]
             if counter_lines:
-                fields = counter_lines[0].split()
-                if len(fields) >= 4 and fields[1].isdecimal():
-                    firewall_packet_count = int(fields[1])
+                counter_match = re.search(r"counter packets (\d+)", counter_lines[0])
+                if counter_match:
+                    firewall_packet_count = int(counter_match.group(1))
             firewall_counter_valid = firewall_packet_count >= 2
             if not firewall_counter_valid:
                 firewall_counter_error = (
-                    "normal TCP SYN drop counter did not confirm at least two packets; "
+                    "normal bridge-family nftables SYN-drop counter did not confirm at least two packets; "
                     f"observed_count={firewall_packet_count}; "
                     f"counter_output={firewall_counters[-1600:]!r}; "
                     f"live_packet_lines={packet_stream_log[-40:]!r}; "
                     f"worker_record={json.dumps(worker_record, sort_keys=True)[:2200]!r}"
                 )
-            _run([iptables, "-w", "-D", "DOCKER-USER", *firewall_rule])
-            firewall_inserted = False
+            _run([nft, "delete", "table", "bridge", nft_table_name])
+            nft_table_created = False
+            nft_table_removed = True
 
         stream_out = ""
         stream_err = ""
@@ -367,7 +403,9 @@ def execute_tcp_timeout_docker(
                 f"worker_record={json.dumps(worker_record, sort_keys=True)[:2500]}; "
                 f"server_logs={server_logs[-1000:]!r}; pcap_returncode={None if pcap_capture is None else pcap_capture.returncode}; "
                 f"pcap_log={capture_err[-1200:]!r}; live_stream={stream_out[-2000:]!r}; live_stream_err={stream_err[-1000:]!r}; "
-                f"capture_filter={capture_filter!r}; interface={bridge!r}; endpoints={client_ip!r}->{server_ip!r}"
+                f"capture_filter={capture_filter!r}; interface={client_veth!r}; server_veth={server_veth!r}; bridge={bridge!r}; endpoints={client_ip!r}->{server_ip!r}; "
+                f"firewall_counter_valid={firewall_counter_valid}; firewall_packet_count={firewall_packet_count}; "
+                f"firewall_counters={firewall_counters[-1200:]!r}; firewall_counter_error={firewall_counter_error!r}"
             )
         counts, packet_listing = _packet_counts(tcpdump, pcap_temp, server_ip, client_ip, server_port, target_port)
         pcap.write_bytes(pcap_temp.read_bytes())
@@ -387,6 +425,10 @@ def execute_tcp_timeout_docker(
             "external_egress_disabled": network_after.get("Internal") is True,
             "client_network_bridge": bridge,
             "server_network_bridge": bridge,
+            "client_veth": client_veth,
+            "server_veth": server_veth,
+            "client_veth_bridge_master": (Path("/sys/class/net") / client_veth / "master").resolve().name == bridge,
+            "server_veth_bridge_master": (Path("/sys/class/net") / server_veth / "master").resolve().name == bridge,
             "client_container_id": client_id,
             "server_container_id": server_id,
             "client_ip": client_ip,
@@ -402,10 +444,12 @@ def execute_tcp_timeout_docker(
             "server_image_id": server_inspect.get("Image"),
         }
         observer = {
-            "observer_type": "HOST_TCPDUMP_DOCKER_BRIDGE_ENDPOINT_FILTERED",
+            "observer_type": "HOST_TCPDUMP_CLIENT_VETH_ENDPOINT_FILTERED",
             "observer_outside_containers": True,
             "observer_pid": pcap_capture.pid,
-            "interface": bridge,
+            "interface": client_veth,
+            "interface_role": "CLIENT_CONTAINER_HOST_VETH_PEER",
+            "bridge_interface": bridge,
             "capture_filter": capture_filter,
             "server_port": server_port,
             "target_port": target_port,
@@ -415,9 +459,11 @@ def execute_tcp_timeout_docker(
             "capture_exit_code": pcap_capture.returncode,
             "packet_counts": counts,
             "packet_counts_sha256": hashlib.sha256(json.dumps(counts, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
-            "filter_rule_applied": variant == "normal",
-            "filter_rule_removed": not firewall_inserted,
-            "filter_rule_comment": f"mgl5-0266-{run_id}" if variant == "normal" else None,
+            "filter_rule_applied": variant == "normal" and nft_comment is not None,
+            "filter_rule_removed": nft_table_removed or not nft_table_created,
+            "filter_rule_family": "bridge" if variant == "normal" else None,
+            "filter_rule_table": nft_table_name if variant == "normal" else None,
+            "filter_rule_comment": nft_comment,
             "filter_rule_counter_output": firewall_counters[-1200:] if firewall_counters else "",
             "filter_rule_packet_count": firewall_packet_count,
             "external_close_signal_sent": external_close_signal_sent,
@@ -448,8 +494,8 @@ def execute_tcp_timeout_docker(
             "lifecycle_status": "EXECUTED",
             "started": started,
             "ended": time.time(),
-            "backend": "DOCKER_SHARED_INTERNAL_BRIDGE_HOST_TCPDUMP_EXPLICIT_CLOSE",
-            "machinery": "DOCKER_SHARED_INTERNAL_BRIDGE_HOST_TCPDUMP_EXPLICIT_CLOSE",
+            "backend": "DOCKER_INTERNAL_BRIDGE_NFTABLES_VETH_TCPDUMP_EXPLICIT_CLOSE",
+            "machinery": "DOCKER_INTERNAL_BRIDGE_NFTABLES_VETH_TCPDUMP_EXPLICIT_CLOSE",
             "clean_state_verified": True,
         })
         if not firewall_counter_valid:
@@ -498,8 +544,9 @@ def execute_tcp_timeout_docker(
         record["stderr"] = f"{type(exc).__name__}: {exc}"
         record["oracle_result"] = {"ok": False, "result": "INCONCLUSIVE", "method": "fail-closed host TCP observer orchestration"}
     finally:
-        if firewall_inserted and firewall_rule is not None:
-            _run([iptables, "-w", "-D", "DOCKER-USER", *firewall_rule], check=False)
+        if nft_table_created and nft_table_name:
+            _run([nft, "delete", "table", "bridge", nft_table_name], check=False)
+            nft_table_created = False
         for process in (worker, packet_stream, pcap_capture):
             if process is not None and process.poll() is None:
                 try:

@@ -2637,13 +2637,19 @@ def _independent_tcp_timeout_capture_valid(observed: dict | None, evidence_root:
         and topology.get("client_cap_drop_all") is True and topology.get("server_cap_drop_all") is True
         and topology.get("client_read_only_root") is True and topology.get("server_read_only_root") is True
         and topology.get("client_image_id") == image_id and topology.get("server_image_id") == image_id
+        and isinstance(topology.get("client_veth"), str)
+        and isinstance(topology.get("server_veth"), str)
+        and topology.get("client_veth") != topology.get("server_veth")
+        and topology.get("client_veth_bridge_master") is True
+        and topology.get("server_veth_bridge_master") is True
     ):
         return False, "tcp-timeout-container-topology-invalid"
-    if (observer.get("observer_type") != "HOST_TCPDUMP_DOCKER_BRIDGE_ENDPOINT_FILTERED"
+    if (observer.get("observer_type") != "HOST_TCPDUMP_CLIENT_VETH_ENDPOINT_FILTERED"
             or observer.get("observer_outside_containers") is not True
             or observer.get("capture_exit_code") != 0
             or not isinstance(observer.get("observer_pid"), int) or observer.get("observer_pid") <= 0
-            or observer.get("interface") != topology.get("client_network_bridge")):
+            or observer.get("interface") != topology.get("client_veth")
+            or observer.get("bridge_interface") != topology.get("client_network_bridge")):
         return False, "tcp-timeout-host-observer-invalid"
     server_ip, client_ip = topology.get("server_ip"), topology.get("client_ip")
     server_port, target_port = observer.get("server_port"), observer.get("target_port")
@@ -2655,7 +2661,10 @@ def _independent_tcp_timeout_capture_valid(observed: dict | None, evidence_root:
     if observer.get("capture_filter") != expected_filter:
         return False, "tcp-timeout-capture-filter-mismatch"
     if kind == "NORMAL":
-        if observer.get("filter_rule_applied") is not True or observer.get("filter_rule_removed") is not True:
+        if (observer.get("filter_rule_applied") is not True or observer.get("filter_rule_removed") is not True
+                or observer.get("filter_rule_family") != "bridge"
+                or not isinstance(observer.get("filter_rule_table"), str)
+                or not isinstance(observer.get("filter_rule_comment"), str)):
             return False, "tcp-timeout-filter-rule-lifecycle-invalid"
         if (not isinstance(observer.get("filter_rule_counter_output"), str)
                 or not observer["filter_rule_counter_output"]

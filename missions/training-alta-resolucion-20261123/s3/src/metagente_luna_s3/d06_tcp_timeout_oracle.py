@@ -48,13 +48,19 @@ def tcp_timeout_oracle(arguments: dict, observed: dict) -> dict:
         and re.fullmatch(r"[0-9a-f]{64}", topology.get("network_id", "")) is not None
         and topology.get("client_network_id") == topology.get("server_network_id") == topology.get("network_id")
         and topology.get("client_network_bridge") == topology.get("server_network_bridge")
+        and isinstance(topology.get("client_veth"), str)
+        and isinstance(topology.get("server_veth"), str)
+        and topology.get("client_veth") != topology.get("server_veth")
+        and topology.get("client_veth_bridge_master") is True
+        and topology.get("server_veth_bridge_master") is True
         and topology.get("client_container_id") != topology.get("server_container_id")
     )
     observer_ok = (
         isinstance(observer, dict)
-        and observer.get("observer_type") == "HOST_TCPDUMP_DOCKER_BRIDGE_ENDPOINT_FILTERED"
+        and observer.get("observer_type") == "HOST_TCPDUMP_CLIENT_VETH_ENDPOINT_FILTERED"
         and observer.get("observer_outside_containers") is True
-        and observer.get("interface") == (topology.get("client_network_bridge") if isinstance(topology, dict) else None)
+        and observer.get("interface") == (topology.get("client_veth") if isinstance(topology, dict) else None)
+        and observer.get("bridge_interface") == (topology.get("client_network_bridge") if isinstance(topology, dict) else None)
         and observer.get("capture_exit_code") == 0
         and isinstance(observer.get("capture_sha256"), str)
         and re.fullmatch(r"[0-9a-f]{64}", observer.get("capture_sha256", "")) is not None
@@ -78,6 +84,9 @@ def tcp_timeout_oracle(arguments: dict, observed: dict) -> dict:
             and syn >= 2 and syn_ack == 0 and ack == 0 and rst == 0
             and observer.get("filter_rule_applied") is True
             and observer.get("filter_rule_removed") is True
+            and observer.get("filter_rule_family") == "bridge"
+            and isinstance(observer.get("filter_rule_table"), str)
+            and isinstance(observer.get("filter_rule_comment"), str)
             and observer.get("filter_rule_packet_count", 0) >= 2
             and observer.get("external_close_signal_sent") is True
             and isinstance(observer.get("external_close_host_pid"), int)
