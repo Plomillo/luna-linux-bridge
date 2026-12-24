@@ -17,3 +17,15 @@ CASES.append({
     },
     "fixture_provenance": "FX-MGL5-INF-0264 generated from seed 0264; client/server run in separate containers on an internal-only bridge; host tcpdump independently captures the TCP handshake.",
 })
+
+# Source-bound TCP timeout case; blocking connect has no application deadline.
+CASES.append({
+    "case_id": "MGL5-INF-0266",
+    "capability_id": "d06_tcp_timeout",
+    "arguments": {
+        "case_id": "MGL5-INF-0266",
+        "variant": "normal",
+        "fixture": {"seed": 266, "timeout_budget": 0, "timeout_mode": "UNLIMITED", "target_mode": "FILTERED"},
+    },
+    "fixture_provenance": "FX-MGL5-INF-0266 source-bound filtered-port TCP timeout fixture; seed 0266; blocking connect has no application deadline; host observer closes explicitly.",
+})
