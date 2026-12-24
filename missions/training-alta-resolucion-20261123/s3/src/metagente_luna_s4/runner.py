@@ -218,8 +218,19 @@ def execute_isolated(
             environment["MGL5_HOST_MNT_NS"] = mount_before
             environment["MGL5_HOST_NET_NS"] = network_before
         tcp_handshake_isolation = None
+        tcp_timeout_isolation = None
+        if capability_id == "d06_tcp_timeout":
+            timeout_seconds = max(timeout_seconds, 300)
         try:
-            if capability_id == "d06_tcp_handshake":
+            if capability_id == "d06_tcp_timeout":
+                from metagente_luna_s4.d06_tcp_timeout_host_runner import execute_tcp_timeout_docker
+                record, tcp_timeout_isolation = execute_tcp_timeout_docker(
+                    capability_id=capability_id, arguments=arguments, case_id=case_id,
+                    source_metadata=source_metadata, source_excerpt=source_excerpt,
+                    evidence_root=evidence_root, sandbox_image=sandbox_image,
+                    package_root=package_root, timeout_seconds=timeout_seconds,
+                )
+            elif capability_id == "d06_tcp_handshake":
                 from metagente_luna_s4.d06_tcp_host_runner import (
                     execute_tcp_handshake_docker,
                 )
@@ -256,7 +267,7 @@ def execute_isolated(
                 ]
             else:
                 command = [sys.executable, "-m", "metagente_luna_s4.worker"]
-            if capability_id != "d06_tcp_handshake":
+            if capability_id not in {"d06_tcp_handshake", "d06_tcp_timeout"}:
                 completed = subprocess.run(
                     command, input=request, capture_output=True, text=True,
                     cwd=workspace, env=environment, timeout=timeout_seconds, check=False,
@@ -344,6 +355,10 @@ def execute_isolated(
         record["isolation_metadata"] = tcp_handshake_isolation
         record["machinery"] = "DOCKER_INTERNAL_BRIDGE_TWO_CONTAINERS_HOST_OBSERVER"
         record["backend"] = "DOCKER_INTERNAL_BRIDGE_TWO_CONTAINERS_HOST_OBSERVER"
+    if tcp_timeout_isolation is not None:
+        record["isolation_metadata"] = tcp_timeout_isolation
+        record["machinery"] = "DOCKER_SHARED_INTERNAL_BRIDGE_HOST_TCPDUMP_EXPLICIT_CLOSE"
+        record["backend"] = "DOCKER_SHARED_INTERNAL_BRIDGE_HOST_TCPDUMP_EXPLICIT_CLOSE"
     lifecycle = record.get("execution_status")
     record["lifecycle_status"] = lifecycle
     if lifecycle == "EXECUTED":

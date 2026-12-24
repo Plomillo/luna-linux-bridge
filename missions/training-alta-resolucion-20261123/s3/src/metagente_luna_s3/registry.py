@@ -44,6 +44,8 @@ from metagente_luna_s3 import (
     d06_queue_exec,
     d06_queue_oracle,
     d06_tcp_exec,
+    d06_tcp_timeout_exec,
+    d06_tcp_timeout_oracle,
     d06_tcp_handshake_exec,
     d06_tcp_handshake_oracle,
     d06_tcp_oracle,
@@ -875,6 +877,33 @@ REGISTRY["d06_tcp_refused"] = _cap(
 EXECUTORS["d06_tcp_refused"] = d06_tcp_exec.tcp_refused_probe
 ORACLES["d06_tcp_refused_independent"] = d06_tcp_oracle.tcp_refused_oracle
 ORACLES["d06_tcp_refused"] = d06_tcp_oracle.tcp_refused_oracle
+
+_D06_TCP_TIMEOUT_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "const": "MGL5-INF-0266"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {
+            "type": "object",
+            "required": ["seed", "timeout_budget", "timeout_mode", "target_mode"],
+            "properties": {
+                "seed": {"type": "integer", "const": 266},
+                "timeout_budget": {"type": "integer", "const": 0},
+                "timeout_mode": {"type": "string", "const": "UNLIMITED"},
+                "target_mode": {"type": "string", "enum": ["FILTERED", "CLOSED", "LISTENING"]},
+            },
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d06_tcp_timeout"] = _cap(
+    "d06_tcp_timeout", "d06_tcp_timeout_independent", _D06_TCP_TIMEOUT_SCHEMA
+)
+EXECUTORS["d06_tcp_timeout"] = d06_tcp_timeout_exec.tcp_timeout_probe
+ORACLES["d06_tcp_timeout_independent"] = d06_tcp_timeout_oracle.tcp_timeout_oracle
+ORACLES["d06_tcp_timeout"] = d06_tcp_timeout_oracle.tcp_timeout_oracle
 
 _D06_TCP_HANDSHAKE_SCHEMA = {
     "type": "object",

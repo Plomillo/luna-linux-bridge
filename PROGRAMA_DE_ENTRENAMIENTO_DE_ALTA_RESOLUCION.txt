@@ -1344,6 +1344,14 @@ FUENTE/OPERACIÓN: Conectar a puerto filtrado de una red propia de prueba.
 FIXTURE+EJECUCIÓN: FX-MGL5-INF-0266; seed=0266; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0266; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.
 PASS: PASS si registra timeout conforme al presupuesto establecido.
 ORÁCULO: observador externo de eventos independiente del sistema probado. FAIL si el criterio no se cumple, el negativo se acepta, hay efecto no autorizado, pérdida de evidencia o divergencia no explicada. EVIDENCIA: fixture, entorno, acción, logs, exit code, métricas, hashes, resultado oracle y RUN_ID. ESTADO=NOT_RUN.
+
+ACLARACIÓN NORMATIVA DEL PRESUPUESTO TCP — 2026-12-24
+Autoridad: aclaración expresa del titular de la misión, recibida el 2026-12-24.
+PRESUPUESTO: ILIMITADO (0 / none / sin límite de espera). La operación debe esperar de forma indefinida hasta completar la conexión o recibir cierre explícito del socket. No se debe aplicar timeout de aplicación, deadline por intento ni heredar valores de MGL5-INF-0264 o MGL5-INF-0265.
+REPRESENTACIÓN: el valor contractual 0 es un sentinel de “sin límite”; la representación efectiva del socket Python es modo bloqueante (`settimeout(None)` o `setblocking(True)`). Nunca pasar 0 a `socket.settimeout`, porque 0 activa modo no bloqueante.
+OBSERVACIÓN: el executor debe dejar el socket pendiente mientras el puerto permanece filtrado y conservar evidencia del observador externo. El cierre anticipado para completar una repetición solo puede ser una orden explícita y registrada del controlador externo; debe distinguirse de `ECONNREFUSED`, handshake exitoso y error del stack TCP.
+RESULTADO: registrar por separado `timeout_budget=UNLIMITED`, `socket_mode=BLOCKING`, `socket_close_reason` y cualquier error de red originado por el kernel. No etiquetar el cierre explícito como timeout vencido. Si el wrapper/runner/CI alcanza su propio límite antes de completar la observación, el resultado es BLOCKED/INCONCLUSIVE, nunca PASS. El watchdog externo no constituye el presupuesto TCP de esta operación.
+CONTROLES: el negativo debe provocar una respuesta TCP distinta (por ejemplo RST/ECONNREFUSED) y ser rechazado como timeout; el boundary debe demostrar que la conexión puede completarse mientras el socket sigue bloqueante y sin deadline, o registrar cierre explícito según el fixture tipado. El oráculo independiente debe adjudicar exclusivamente a partir de captura externa y evidencia original.
 [MGL5-INF-0267] TCP retransmisión | D06 REDES Y SISTEMAS DISTRIBUIDOS
 FUENTE/OPERACIÓN: Introducir pérdida controlada de paquetes.
 FIXTURE+EJECUCIÓN: FX-MGL5-INF-0267; seed=0267; literales=ninguno explícito. Crear fixture tipado mínimo, IDs prefijados MGL5-INF-0267; congelar hash; validar entorno; ejecutar operación exacta; capturar salida/efectos; aplicar negativo/borde y repetir 3 veces.

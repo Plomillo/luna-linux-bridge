@@ -102,7 +102,9 @@ jobs:
       - name: Execute exactly one case, sequentially, in the restricted container
         run: |
           set -euo pipefail
-          python scripts/execute_c05_single_case.py \
+          PYTHON="$(command -v python)"
+          test -x "$PYTHON"
+          sudo -E "$PYTHON" scripts/execute_c05_single_case.py \
             "$C05_INDIVIDUAL_OUT/C05_EXECUTABLE_PLANS.jsonl" \
             "$C05_PENDING_MANIFEST" \
             "$CASE_ID" \

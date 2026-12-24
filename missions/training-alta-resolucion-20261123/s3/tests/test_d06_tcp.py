@@ -142,3 +142,110 @@ def test_tcp_handshake_independent_verifier_rejects_forged_pcap(tmp_path):
     )
     assert ok is False
     assert reason == "independent-pcap-decode-failed"
+
+
+def _tcp_timeout_observation(variant):
+    from metagente_luna_s3.d06_tcp_timeout_oracle import CASE_ID
+    counts = {
+        "normal": {"syn": 6, "syn_ack": 0, "ack": 0, "rst": 0},
+        "negative": {"syn": 1, "syn_ack": 0, "ack": 0, "rst": 1},
+        "boundary": {"syn": 1, "syn_ack": 1, "ack": 1, "rst": 0},
+    }[variant]
+    import hashlib
+    import json
+    return {
+        "case_id": CASE_ID,
+        "variant": variant,
+        "seed": 266,
+        "timeout_budget": 0,
+        "timeout_mode": "UNLIMITED",
+        "application_timeout_applied": False,
+        "socket_timeout_seconds": None,
+        "socket_blocking": True,
+        "application_deadline": None,
+        "connected": variant == "boundary",
+        "connection_completed": variant == "boundary",
+        "connect_error": "ConnectionRefusedError" if variant == "negative" else None,
+        "connect_errno": 111 if variant == "negative" else None,
+        "kernel_tcp_timeout": False,
+        "connection_refused": variant == "negative",
+        "explicit_close_requested": variant == "normal",
+        "socket_close_reason": "EXPLICIT_EXTERNAL_CONTROLLER_SIGUSR1" if variant == "normal" else None,
+        "payload_echoed": variant == "boundary",
+        "external_network_used": False,
+        "server_host": "server",
+        "server_port": 26600,
+        "target_port": 26601 if variant == "negative" else 26600,
+        "container_topology": {
+            "network_id": "a" * 64,
+            "client_network_id": "a" * 64, "server_network_id": "a" * 64,
+            "network_internal": True,
+            "client_network_internal": True, "server_network_internal": True,
+            "client_network_bridge": "br-c05-0266", "server_network_bridge": "br-c05-0266",
+            "external_egress_disabled": True, "only_network_attached": True,
+            "client_uid": 65534, "server_uid": 65534,
+            "client_cap_drop_all": True, "server_cap_drop_all": True,
+            "client_read_only_root": True, "server_read_only_root": True,
+            "client_container_id": "c" * 64, "server_container_id": "s" * 64,
+        },
+        "packet_observer": {
+            "observer_type": "HOST_TCPDUMP_ANY_INTERFACE_ENDPOINT_FILTERED",
+            "observer_outside_containers": True, "capture_exit_code": 0,
+            "observer_pid": 1234, "capture_sha256": hashlib.sha256(b"pcap-bytes").hexdigest(),
+            "capture_bytes": 64, "packet_counts": counts,
+            "filter_rule_applied": variant == "normal",
+            "filter_rule_removed": True,
+            "filter_rule_packet_count": 6 if variant == "normal" else 0,
+            "external_close_signal_sent": variant == "normal",
+        },
+    }
+
+
+def test_tcp_timeout_normal_requires_explicit_close_and_unlimited_blocking_socket():
+    from metagente_luna_s3.d06_tcp_timeout_oracle import tcp_timeout_oracle
+    arguments = {"case_id": "MGL5-INF-0266", "variant": "normal", "fixture": {
+        "seed": 266, "timeout_budget": 0, "timeout_mode": "UNLIMITED", "target_mode": "FILTERED",
+    }}
+    observed = _tcp_timeout_observation("normal")
+    assert tcp_timeout_oracle(arguments, observed)["ok"] is True
+    observed["application_timeout_applied"] = True
+    assert tcp_timeout_oracle(arguments, observed)["ok"] is False
+    observed["application_timeout_applied"] = False
+    observed["kernel_tcp_timeout"] = True
+    assert tcp_timeout_oracle(arguments, observed)["ok"] is False
+
+
+def test_tcp_timeout_negative_refused_is_not_timeout():
+    from metagente_luna_s3.d06_tcp_timeout_oracle import tcp_timeout_oracle
+    arguments = {"case_id": "MGL5-INF-0266", "variant": "negative", "fixture": {
+        "seed": 266, "timeout_budget": 0, "timeout_mode": "UNLIMITED", "target_mode": "CLOSED",
+    }}
+    assert tcp_timeout_oracle(arguments, _tcp_timeout_observation("negative"))["ok"] is True
+
+
+def test_tcp_timeout_boundary_requires_completed_handshake_and_echo():
+    from metagente_luna_s3.d06_tcp_timeout_oracle import tcp_timeout_oracle
+    arguments = {"case_id": "MGL5-INF-0266", "variant": "boundary", "fixture": {
+        "seed": 266, "timeout_budget": 0, "timeout_mode": "UNLIMITED", "target_mode": "LISTENING",
+    }}
+    observed = _tcp_timeout_observation("boundary")
+    assert tcp_timeout_oracle(arguments, observed)["ok"] is True
+    observed["payload_echoed"] = False
+    assert tcp_timeout_oracle(arguments, observed)["ok"] is False
+
+
+def test_tcp_timeout_registry_rejects_finite_application_budget():
+    import jsonschema
+    from metagente_luna_s3.registry import REGISTRY
+    capability = REGISTRY["d06_tcp_timeout"]
+    valid = {"case_id": "MGL5-INF-0266", "variant": "normal", "fixture": {
+        "seed": 266, "timeout_budget": 0, "timeout_mode": "UNLIMITED", "target_mode": "FILTERED",
+    }}
+    jsonschema.validate(valid, capability.input_schema)
+    invalid = {**valid, "fixture": {**valid["fixture"], "timeout_budget": 0.2}}
+    try:
+        jsonschema.validate(invalid, capability.input_schema)
+    except jsonschema.ValidationError:
+        pass
+    else:
+        raise AssertionError("finite application timeout must be rejected by the 0266 schema")

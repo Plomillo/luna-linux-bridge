@@ -837,6 +837,8 @@ def _build() -> None:
     _add("MGL5-INF-0400", "boundary", "d08_guard_probe", {"case_id":"MGL5-INF-0400","variant":"boundary","fixture":{"seed":400,"links":[{"name":"source","evidence":"src-0400"},{"name":"commit","evidence":"commit-0400"},{"name":"dependency","evidence":"dep-0400"},{"name":"build","evidence":"build-0400"},{"name":"signature","evidence":"commit-0400"},{"name":"artifact","evidence":"artifact-0400"}]}}, "d08-guard-0400-boundary")
     _add("MGL5-INF-0265", "negative", "d06_tcp_refused", {"case_id":"MGL5-INF-0265","variant":"negative","fixture":{"timeout_seconds":0.2}}, "d06-tcp-0265-negative")
     _add("MGL5-INF-0265", "boundary", "d06_tcp_refused", {"case_id":"MGL5-INF-0265","variant":"boundary","fixture":{"timeout_seconds":0.2}}, "d06-tcp-0265-boundary")
+    _add("MGL5-INF-0266", "negative", "d06_tcp_timeout", {"case_id":"MGL5-INF-0266","variant":"negative","fixture":{"seed":266,"timeout_budget":0,"timeout_mode":"UNLIMITED","target_mode":"CLOSED"}}, "d06-tcp-0266-negative")
+    _add("MGL5-INF-0266", "boundary", "d06_tcp_timeout", {"case_id":"MGL5-INF-0266","variant":"boundary","fixture":{"seed":266,"timeout_budget":0,"timeout_mode":"UNLIMITED","target_mode":"LISTENING"}}, "d06-tcp-0266-boundary")
     _add("MGL5-INF-0264", "negative", "d06_tcp_handshake", {"case_id":"MGL5-INF-0264","variant":"negative","fixture":{"seed":264,"timeout_seconds":3.0}}, "d06-tcp-0264-negative")
     _add("MGL5-INF-0264", "boundary", "d06_tcp_handshake", {"case_id":"MGL5-INF-0264","variant":"boundary","fixture":{"seed":264,"timeout_seconds":3.0}}, "d06-tcp-0264-boundary")
     _add("MGL5-INF-0257", "negative", "d06_dns_probe", {"case_id":"MGL5-INF-0257","variant":"negative","fixture":{"timeout_seconds":0.15}}, "d06-dns-0257-negative")
@@ -1736,6 +1738,17 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         arguments = {"case_id": case_id, "variant": variant, "fixture": observed.get("fixture", {})}
         return git_operations_oracle(arguments, observed).get("ok") is True
 
+
+    if expect.startswith("d06-tcp-0266-"):
+        if not control_completed or not isinstance(observed, dict):
+            return False
+        variant = expect.rsplit("-", 1)[-1]
+        if variant not in {"negative", "boundary"} or observed.get("case_id") != "MGL5-INF-0266" or observed.get("variant") != variant:
+            return False
+        from metagente_luna_s3.d06_tcp_timeout_oracle import tcp_timeout_oracle
+        target_mode = "CLOSED" if variant == "negative" else "LISTENING"
+        arguments = {"case_id":"MGL5-INF-0266","variant":variant,"fixture":{"seed":266,"timeout_budget":0,"timeout_mode":"UNLIMITED","target_mode":target_mode}}
+        return tcp_timeout_oracle(arguments, observed).get("ok") is True
 
     if expect.startswith("d06-tcp-0264-"):
         if not control_completed or not isinstance(observed, dict):

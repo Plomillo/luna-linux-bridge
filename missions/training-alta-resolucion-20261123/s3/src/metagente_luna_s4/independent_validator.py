@@ -324,6 +324,27 @@ def _independent_control_accepts(expect: str, observed: dict | None, lifecycle_s
         arguments = {"case_id": case_id, "variant": variant, "fixture": {"seed": int(parts[2])}}
         return database_probe_oracle(arguments, observed).get("ok") is True
 
+    if expect.startswith("d06-tcp-0266-"):
+        if lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
+            return False
+        variant = expect.rsplit("-", 1)[-1]
+        if variant not in {"negative", "boundary"}:
+            return False
+        identity = observed.get("case_id") == "MGL5-INF-0266" and observed.get("variant") == variant
+        blocking = (observed.get("timeout_budget") == 0 and observed.get("timeout_mode") == "UNLIMITED"
+                    and observed.get("application_timeout_applied") is False
+                    and observed.get("socket_timeout_seconds") is None and observed.get("socket_blocking") is True)
+        counts = (observed.get("packet_observer") or {}).get("packet_counts")
+        if not identity or not blocking or not isinstance(counts, dict):
+            return False
+        if variant == "negative":
+            return (observed.get("connection_refused") is True and observed.get("connect_errno") == 111
+                    and observed.get("kernel_tcp_timeout") is False
+                    and counts.get("syn", 0) >= 1 and counts.get("syn_ack", 0) == 0 and counts.get("rst", 0) >= 1)
+        return (observed.get("connected") is True and observed.get("connection_completed") is True
+                and observed.get("payload_echoed") is True and counts.get("syn", 0) >= 1
+                and counts.get("syn_ack", 0) >= 1 and counts.get("ack", 0) >= 1 and counts.get("rst", 0) == 0)
+
     if expect.startswith("d06-tcp-0264-"):
         if lifecycle_status not in {"EXECUTED", "FAIL"} or not isinstance(observed, dict):
             return False
@@ -2599,6 +2620,135 @@ def _outside_runner_namespace_matches_0239(observed: dict, attestation: dict) ->
     )
 
 
+def _independent_tcp_timeout_capture_valid(observed: dict | None, evidence_root: str | Path, run_id: str, image_id: str, kind: str) -> tuple[bool, str]:
+    """Independently re-open and decode the 0266 host capture and isolation metadata."""
+    if not isinstance(observed, dict):
+        return False, "tcp-timeout-observation-missing"
+    topology, observer = observed.get("container_topology"), observed.get("packet_observer")
+    if not isinstance(topology, dict) or not isinstance(observer, dict):
+        return False, "tcp-timeout-topology-or-observer-missing"
+    if not (
+        topology.get("client_network_internal") is True
+        and topology.get("server_network_internal") is True
+        and topology.get("external_egress_disabled") is True
+        and topology.get("only_network_attached") is True
+        and topology.get("client_container_id") != topology.get("server_container_id")
+        and topology.get("client_uid") == 65534 and topology.get("server_uid") == 65534
+        and topology.get("client_cap_drop_all") is True and topology.get("server_cap_drop_all") is True
+        and topology.get("client_read_only_root") is True and topology.get("server_read_only_root") is True
+        and topology.get("client_image_id") == image_id and topology.get("server_image_id") == image_id
+    ):
+        return False, "tcp-timeout-container-topology-invalid"
+    if (observer.get("observer_type") != "HOST_TCPDUMP_ANY_INTERFACE_ENDPOINT_FILTERED"
+            or observer.get("observer_outside_containers") is not True
+            or observer.get("capture_exit_code") != 0
+            or not isinstance(observer.get("observer_pid"), int) or observer.get("observer_pid") <= 0
+            or observer.get("interface") != "any"):
+        return False, "tcp-timeout-host-observer-invalid"
+    server_ip, client_ip = topology.get("server_ip"), topology.get("client_ip")
+    server_port, target_port = observer.get("server_port"), observer.get("target_port")
+    if not isinstance(server_ip, str) or not server_ip or not isinstance(client_ip, str) or not client_ip:
+        return False, "tcp-timeout-endpoints-invalid"
+    if not isinstance(server_port, int) or not isinstance(target_port, int):
+        return False, "tcp-timeout-ports-invalid"
+    expected_filter = f"tcp and host {server_ip} and host {client_ip} and (port {server_port} or port {target_port})"
+    if observer.get("capture_filter") != expected_filter:
+        return False, "tcp-timeout-capture-filter-mismatch"
+    if kind == "NORMAL":
+        if observer.get("filter_rule_applied") is not True or observer.get("filter_rule_removed") is not True:
+            return False, "tcp-timeout-filter-rule-lifecycle-invalid"
+        if (not isinstance(observer.get("filter_rule_counter_output"), str)
+                or not observer["filter_rule_counter_output"]
+                or not isinstance(observer.get("filter_rule_packet_count"), int)
+                or observer["filter_rule_packet_count"] < 2
+                or observer.get("external_close_signal_sent") is not True
+                or observer.get("external_close_signal") != "SIGUSR1"
+                or not isinstance(observer.get("external_close_host_pid"), int)):
+            return False, "tcp-timeout-filter-counter-or-explicit-close-missing"
+    elif observer.get("filter_rule_applied") is not False:
+        return False, "tcp-timeout-control-unexpected-filter-rule"
+    relative = observer.get("capture_path")
+    if not isinstance(relative, str) or not relative.endswith(f"captures/{run_id}.pcap"):
+        return False, "tcp-timeout-capture-path-invalid"
+    root = Path(evidence_root).resolve()
+    capture = (root / relative).resolve()
+    try:
+        capture.relative_to(root)
+        payload = capture.read_bytes()
+    except (OSError, ValueError):
+        return False, "tcp-timeout-capture-unreadable-or-escaped"
+    if len(payload) <= 24 or len(payload) != observer.get("capture_bytes") or _digest(payload) != observer.get("capture_sha256"):
+        return False, "tcp-timeout-capture-size-or-hash-mismatch"
+    tcpdump = shutil.which("tcpdump")
+    if tcpdump is None:
+        return False, "independent-tcpdump-unavailable"
+    import tempfile
+    try:
+        with tempfile.TemporaryDirectory(prefix="c05-0266-independent-pcap-", dir="/tmp") as temporary:
+            temporary_capture = Path(temporary) / f"{run_id}.pcap"
+            temporary_capture.write_bytes(payload)
+            decoded = subprocess.run([tcpdump, "-nn", "-tt", "-r", str(temporary_capture), expected_filter],
+                                     text=True, capture_output=True, timeout=25, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return False, "independent-tcp-timeout-pcap-copy-or-decode-failed"
+    if decoded.returncode != 0:
+        return False, "independent-tcp-timeout-pcap-decode-failed"
+    lines = decoded.stdout.splitlines()
+    counts = {
+        "syn": sum(bool(re.search(r"Flags \[S\](?:,|$)", line)) for line in lines),
+        "syn_ack": sum(bool(re.search(r"Flags \[S\.\]", line)) for line in lines),
+        "ack": sum(bool(re.search(r"Flags \[\.\]", line)) for line in lines),
+        "rst": sum(bool(re.search(r"Flags \[R", line)) for line in lines),
+    }
+    recorded = observer.get("packet_counts")
+    if not isinstance(recorded, dict) or counts != {key: recorded.get(key) for key in counts}:
+        return False, "tcp-timeout-packet-counts-do-not-match-pcap"
+    counts_hash = _digest(json.dumps(counts, sort_keys=True, separators=(",", ":")).encode())
+    if counts_hash != observer.get("packet_counts_sha256"):
+        return False, "tcp-timeout-packet-count-hash-mismatch"
+    if kind == "NORMAL":
+        syn_events = []
+        for line in lines:
+            match = re.match(r"^([0-9]+(?:\.[0-9]+)?)\s+.*Flags \[S\].*\bseq\s+([0-9]+)", line)
+            if match:
+                syn_events.append((float(match.group(1)), match.group(2)))
+        repeated_sequence = any(
+            later > earlier
+            for earlier, sequence in syn_events
+            for later, other_sequence in syn_events
+            if other_sequence == sequence
+        )
+        valid_flags = (counts["syn"] >= 2 and counts["syn_ack"] == 0 and counts["ack"] == 0
+                       and counts["rst"] == 0 and repeated_sequence)
+        semantic = (observed.get("kernel_tcp_timeout") is False
+                    and observed.get("connect_errno") is None
+                    and observed.get("explicit_close_requested") is True
+                    and observed.get("socket_close_reason") == "EXPLICIT_EXTERNAL_CONTROLLER_SIGUSR1"
+                    and observed.get("application_timeout_applied") is False
+                    and observed.get("socket_timeout_seconds") is None
+                    and observed.get("socket_blocking") is True
+                    and observed.get("application_deadline") is None)
+    elif kind == "NEGATIVE":
+        valid_flags = counts["syn"] >= 1 and counts["syn_ack"] == 0 and counts["rst"] >= 1
+        semantic = (observed.get("connection_refused") is True and observed.get("connect_errno") == 111
+                    and observed.get("kernel_tcp_timeout") is False
+                    and observed.get("application_timeout_applied") is False
+                    and observed.get("socket_timeout_seconds") is None
+                    and observed.get("socket_blocking") is True)
+    elif kind == "BOUNDARY":
+        valid_flags = counts["syn"] >= 1 and counts["syn_ack"] >= 1 and counts["ack"] >= 1 and counts["rst"] == 0
+        semantic = (observed.get("connected") is True and observed.get("connection_completed") is True
+                    and observed.get("payload_echoed") is True
+                    and observed.get("application_timeout_applied") is False
+                    and observed.get("socket_timeout_seconds") is None
+                    and observed.get("socket_blocking") is True)
+    else:
+        return False, "tcp-timeout-run-kind-invalid"
+    if not valid_flags or not semantic:
+        return False, "tcp-timeout-independent-semantics-or-flags-invalid"
+    return True, "independent-host-pcap-recount-and-blocking-socket-proof-passed"
+
+
 def _independent_tcp_handshake_capture_valid(observed: dict | None, evidence_root: str | Path, run_id: str, image_id: str) -> tuple[bool, str]:
     """Re-open the host pcap and independently recount the TCP flags."""
     if not isinstance(observed, dict):
@@ -2780,6 +2930,15 @@ def independently_validate_case(row: dict, evidence_root: str | Path) -> dict:
             worker_observation = (observed or {}).get("value") if isinstance(observed, dict) else None
             if not _outside_runner_namespace_matches_0239(worker_observation or {}, runner_attestation or {}):
                 findings.append("outside-runner-namespace-attestation-invalid")
+        if case_id == "MGL5-INF-0266":
+            observation_value = (observed or {}).get("value") if isinstance(observed, dict) else None
+            environment_isolation = environment.get("isolation") if isinstance(environment, dict) else {}
+            image_id = environment_isolation.get("image_id") if isinstance(environment_isolation, dict) else None
+            capture_ok, capture_reason = _independent_tcp_timeout_capture_valid(
+                observation_value, root, run_id, image_id, kind,
+            )
+            if not capture_ok:
+                findings.append(capture_reason)
         if case_id == "MGL5-INF-0264":
             observation_value = (observed or {}).get("value") if isinstance(observed, dict) else None
             environment_isolation = environment.get("isolation") if isinstance(environment, dict) else {}
