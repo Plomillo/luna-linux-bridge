@@ -139,7 +139,7 @@ def g23(a):
   cert=z.read("custoszv12/data/CUSTOSZV11_CERTIFICATE.json")
   g24=z.read("custoszv12/data/CUSTOSZV11_G24_ATTESTATION_VERIFICATION.json")
  finally: z.close()
- temp=Path(a.work_dir); outputs=[]
+ temp=Path(a.work_dir); temp.mkdir(parents=True,exist_ok=True); outputs=[]
  for n in (1,2):
   d=temp/f"v12-rebuild-{n}"; d.mkdir(parents=True,exist_ok=True)
   pp=d/"CUSTOSZV11.pyz"; cp=d/"CUSTOSZV11_CERTIFICATE.json"; gp=d/"G24_ATTESTATION_VERIFICATION.json"
@@ -152,7 +152,7 @@ def g23(a):
   outputs.append(fsha(out) if out.is_file() else None)
  if outputs[0]!=fsha(package) or outputs[1]!=fsha(package) or outputs[0]!=outputs[1]:
   failures.append("V12_REPRODUCIBILITY_MISMATCH")
- cli=subprocess.run([str(package),"--version"],cwd=source,env=env,capture_output=True,text=True,timeout=60)
+ cli=subprocess.run([sys.executable,str(package),"--version"],cwd=source,env=env,capture_output=True,text=True,timeout=60)
  if cli.returncode!=0 or "CUSTOSZV12" not in cli.stdout: failures.append("V12_CLI_VERSION_FAILED")
  value={"schema":G23_SCHEMA,"status":"PASS" if not failures else "FAIL",
   "tested_scope_result":"PASS" if not failures else "FAIL","candidate_commit_sha":a.candidate_sha,
