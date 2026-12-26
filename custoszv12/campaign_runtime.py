@@ -480,7 +480,7 @@ class AttemptRegistry:
             aid=str(uuid.uuid4())
             db.execute("INSERT INTO v12_attempts(attempt_id,campaign_id,condition_id,case_id,attempt_no,state,executor_id,input_sha256,result_sha256,created_at,updated_at,execution_kind,repetition_index,oracle_sha256,supersedes_attempt_id,case_manifest_json,case_manifest_sha256,result_manifest_json,result_manifest_sha256) VALUES(?,?,?,?,?,'CREATED',?,?,NULL,?,?,?,?,NULL,?,?,?,NULL,NULL)",
                 (aid,self.c.campaign_id,cid,case_id,attempt_no,executor_id,input_sha256,now(),now(),execution_kind,repetition_index,supersedes_attempt_id,case_manifest_json,case_manifest_sha256))
-            self.c.store._insert_event(db,self.c.mission_id,"V12_ATTEMPT_CREATED",None,"CREATED",{"attempt_id":aid,"condition_id":cid,"case_id":case_id,"attempt_no":attempt_no,"execution_kind":execution_kind,"repetition_index":repetition_index,"supersedes_attempt_id":supersedes_attempt_id,"input_sha256":input_sha256})
+            self.c.store._insert_event(db,self.c.mission_id,"V12_ATTEMPT_CREATED",None,"CREATED",{"attempt_id":aid,"condition_id":cid,"case_id":case_id,"attempt_no":attempt_no,"execution_kind":execution_kind,"repetition_index":repetition_index,"supersedes_attempt_id":supersedes_attempt_id,"input_sha256":input_sha256,"case_manifest_sha256":case_manifest_sha256})
             db.commit(); return aid
         except sqlite3.IntegrityError as e: db.rollback(); raise DurableStoreError("ATTEMPT_ALREADY_EXISTS_OR_DUPLICATE_RERUN") from e
         except Exception: db.rollback(); raise
@@ -561,6 +561,16 @@ class AttemptRegistry:
                 "SELECT attempt_id,case_id,attempt_no,state,execution_kind,repetition_index,oracle_sha256,result_sha256,supersedes_attempt_id,case_manifest_json,case_manifest_sha256,result_manifest_json,result_manifest_sha256 "
                 "FROM v12_attempts WHERE campaign_id=? AND condition_id='C05' ORDER BY case_id,attempt_no",
                 (self.c.campaign_id,))]
+            event_rows=[dict(x) for x in db.execute(
+                "SELECT event_type,payload_json FROM v11_events WHERE mission_id=? AND event_type IN ('V12_ATTEMPT_CREATED','V12_ATTEMPT_RESULT') ORDER BY sequence",
+                (self.c.mission_id,))]
+        events={}
+        for event in event_rows:
+            try:
+                payload=json.loads(event["payload_json"])
+                events.setdefault(payload.get("attempt_id"),{})[event["event_type"]]=payload
+            except (TypeError,json.JSONDecodeError):
+                continue
         by_case={}
         for row in rows: by_case.setdefault(row["case_id"],[]).append(row)
         observed=set(by_case); incomplete=[]; repaired=0; unresolved=0; historical_failures=0
@@ -580,6 +590,12 @@ class AttemptRegistry:
                 if not row["oracle_sha256"]:
                     problems.append("ATTEMPT_ORACLE_EVIDENCE_MISSING")
                 case=row["case_manifest_json"]; result=row["result_manifest_json"]
+                create_event=events.get(row["attempt_id"],{}).get("V12_ATTEMPT_CREATED")
+                result_event=events.get(row["attempt_id"],{}).get("V12_ATTEMPT_RESULT")
+                if not create_event or create_event.get("case_manifest_sha256")!=row["case_manifest_sha256"]:
+                    problems.append("CASE_MANIFEST_EVENT_BINDING_MISMATCH")
+                if not result_event or result_event.get("result_manifest_sha256")!=row["result_manifest_sha256"]:
+                    problems.append("RESULT_MANIFEST_EVENT_BINDING_MISMATCH")
                 if not case or not row["case_manifest_sha256"] or sha(case.encode("utf-8"))!=row["case_manifest_sha256"]:
                     problems.append("CASE_MANIFEST_MISSING_OR_TAMPERED")
                 else:
