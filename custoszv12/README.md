@@ -20,3 +20,16 @@ V12 is an additive layer over the exact CUSTOSZ V11 baseline. It does not modify
 This layer is orchestration infrastructure, not the domain implementation of all C05-C26 capabilities. The contract-specific executors, per-condition validators, actual GitHub/App/webhook adapters, GUI, tokenizer, voice, model routing, installer builds, clean-VM functional tests, and independent G23/G24 certification remain separately required. A green V12 unit suite does not make any C05-C26 condition PASS and does not grant production dispatch or release authorization.
 
 All writes use the V11 SQLite database and its fenced mission/event/outbox path. V11 remains immutable and its certificate does not propagate to V12.
+
+
+## Exact parent and source material
+
+The V12 builder requires the certified V11 package (SHA-256 `675cf73f5ab2feed0dc19c2cc2581cb8e769400b74e4eb4b93b3b4f08b2f8057`, 1,047,830 bytes), its G24 certificate and its Sigstore verification record. It embeds the original V11 ZIPAPP byte-for-byte as `custoszv12/data/CUSTOSZV11-CERTIFIED.pyz`; it also embeds the V11 certificate and verification record. The V11 source directory is checked against source commit `f431b0a8ba25bd62771e45f066134b7c01daf287` before packaging.
+
+The exact `PROTODEFINITIVO.txt` and `PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt` source files are vendored under `custoszv12/contracts/`. The build refuses to package unless it parses exactly 26 contract sections and finds the complete canonical `MGL5-INF-0001..MGL5-INF-1000` case population.
+
+C05 attempt records distinguish three numbered normal repetitions, negative controls, boundary controls and independent-oracle evidence. The population audit reports missing IDs and cases lacking any of those required elements. It does not mark C05 PASS merely because the registry is complete.
+
+## Current implementation boundary
+
+The boot-time systemd unit is a fail-closed recovery inventory and integrity gate. It does not execute an unregistered task adapter. The runtime deliberately returns HOLD when semantic checkpoints are missing or remote effects cannot be reconciled. A separate, registered condition executor and remote reconciler are required before a task can be resumed or dispatched.
