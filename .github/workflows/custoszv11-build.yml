@@ -111,7 +111,20 @@ jobs:
             --v10-certificate "$RUNNER_TEMP/v10-certified/CUSTOSZV10_CERTIFICATE.json" \
             --output "$RUNNER_TEMP/CUSTOSZV11-second.pyz"
           cmp "$RUNNER_TEMP/CUSTOSZV11-first.pyz" "$RUNNER_TEMP/CUSTOSZV11-second.pyz"
-          sha256sum "$RUNNER_TEMP/CUSTOSZV11-first.pyz" "$RUNNER_TEMP/CUSTOSZV11-second.pyz"
+          first="$(sha256sum "$RUNNER_TEMP/CUSTOSZV11-first.pyz" | awk '{print $1}')"
+          second="$(sha256sum "$RUNNER_TEMP/CUSTOSZV11-second.pyz" | awk '{print $1}')"
+          python3 - "$first" "$second" "${CUSTOSZV11_SOURCE_COMMIT}" <<'PY'
+          import json,sys
+          from pathlib import Path
+          first,second,commit=sys.argv[1:]
+          assert first==second
+          record={"schema":"CUSTOSZV11_REPRODUCIBILITY/1.0","status":"PASS",
+                  "source_commit":commit,"first_sha256":first,"second_sha256":second,
+                  "same_source_commit_two_builds":True}
+          Path("evidence/custoszv11-reproducibility.json").write_text(
+              json.dumps(record,sort_keys=True,indent=2)+"\\n",encoding="utf-8")
+          print(json.dumps(record,sort_keys=True,indent=2))
+          PY
       - name: Verify V11 CLI and certification state
         run: |
           python3 dist/CUSTOSZV11.pyz --version
@@ -132,6 +145,7 @@ jobs:
           path: |
             dist/CUSTOSZV11.pyz
             evidence/custoszv11-build-report.json
+            evidence/custoszv11-reproducibility.json
             ${{ runner.temp }}/v10-baseline-tests.log
             ${{ runner.temp }}/v10-baseline-characterization.json
             ${{ runner.temp }}/github-repository-readonly.json
