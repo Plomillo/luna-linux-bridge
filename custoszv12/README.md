@@ -33,3 +33,16 @@ C05 attempt records distinguish three numbered normal repetitions, negative cont
 ## Current implementation boundary
 
 The boot-time systemd unit is a fail-closed recovery inventory and integrity gate. It does not execute an unregistered task adapter. The runtime deliberately returns HOLD when semantic checkpoints are missing or remote effects cannot be reconciled. A separate, registered condition executor and remote reconciler are required before a task can be resumed or dispatched.
+
+
+## Fail-closed adapter and C05 controls
+
+A campaign cannot be bootstrapped until all 26 conditions have explicit executor and distinct validator keys. Bindings are persisted per condition; a changed binding is treated as source/adapter drift and rejected. Condition start, attempt creation and acceptance must use those exact identities.
+
+C05 attempts have immutable roots for repetitions 1, 2 and 3, negative controls and boundary controls. `REPAIR_RERUN` and `REEXECUTION` records must point to an earlier attempt in the same case; the parent is never overwritten. The population audit follows each attempt lineage to its latest result, requires all final chains to PASS, requires oracle evidence for each normal repetition, and checks all 1,000 canonical case IDs. The C05 AcceptanceGate invokes this audit itself, so a signed receipt cannot bypass an incomplete population.
+
+Failure closure is also gated: the failure must have repair evidence, a linked passing rerun, and a distinct validator receipt accepted by the independent validation adapter. The scheduler allows ordinary tasks without consuming intensive slots while keeping the global intensive limit at two.
+
+## Startup resume contract
+
+`StartupService` accepts an optional registered resume handler. It invokes that handler only after integrity, semantic checkpoint, adapter and remote reconciliation gates pass; the handler must return an owner ID and fencing token that V11 verifies against the live lease. Unknown remote outcomes remain HOLD and are never redispatched blindly. The supplied systemd unit intentionally runs inventory only; without registered product executors and a resume handler it exits HOLD rather than pretending to resume work.
