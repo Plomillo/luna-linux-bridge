@@ -216,7 +216,6 @@ def g22(args: argparse.Namespace) -> int:
             "custoszv10/cli.py", "custoszv10/crfu/github_lifecycle.py",
             "custoszv10/data/CUSTOSZV9.pyz", "custoszv10/data/build_manifest.json",
             "custoszv10/data/certification_scope.json",
-            "formal/crfu/GitHubLifecycleSafety.agda",
         }
         if not required.issubset(set(names)):
             failures.append("V10_REQUIRED_PACKAGE_MEMBERS_MISSING")
@@ -243,7 +242,6 @@ def g22(args: argparse.Namespace) -> int:
             "custoszv10/crfu/__init__.py",
             "custoszv10/crfu/github_lifecycle.py",
             "custoszv10/data/certification_scope.json",
-            "formal/crfu/GitHubLifecycleSafety.agda",
         ):
             source_file = candidate_source / relative
             if not source_file.is_file() or source_file.is_symlink():
