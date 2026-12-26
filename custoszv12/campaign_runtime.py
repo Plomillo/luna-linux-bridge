@@ -476,8 +476,10 @@ class StartupService:
                 report["reason"]="REGISTERED_RESUME_HANDLER_REQUIRED"
                 return report
             result=resume_handler(report)
-            if not isinstance(result,dict) or result.get("lease_valid") is not True or isinstance(result.get("fencing_token"),bool) or not isinstance(result.get("fencing_token"),int) or result["fencing_token"]<1 or result.get("status") not in {"RESUMED","WAITING_EXTERNAL","COMPLETED","HOLD"}:
+            if not isinstance(result,dict) or not isinstance(result.get("owner_id"),str) or not result["owner_id"].strip() or isinstance(result.get("fencing_token"),bool) or not isinstance(result.get("fencing_token"),int) or result["fencing_token"]<1 or result.get("status") not in {"RESUMED","WAITING_EXTERNAL","COMPLETED","HOLD"}:
                 raise DurableStoreError("RESUME_HANDLER_DID_NOT_RETURN_FENCED_RESULT")
+            with self.store._connect() as lease_db:
+                self.store._assert_fence(lease_db,c["mission_id"],result["owner_id"],result["fencing_token"])
             report["resume_result"]=result
             report["execution_resumed"]=result["status"] in {"RESUMED","COMPLETED"}
             report["status"]=result["status"]
