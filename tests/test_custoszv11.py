@@ -25,6 +25,15 @@ def _claim_and_checkpoint(db_path: str, index: int) -> None:
     store.release_lease("m-26", lease["owner_id"], lease["fencing_token"])
 
 
+def _crash_after_checkpoint(db_path: str, ready) -> None:
+    store = DurableMissionStore(db_path)
+    lease = store.claim_lease("m-26", "sigkill-worker", lease_seconds=1)
+    store.save_checkpoint("m-26", 1, b"durable-before-sigkill",
+                          owner_id=lease["owner_id"], fencing_token=lease["fencing_token"])
+    ready.set()
+    time.sleep(60)
+
+
 class V11DurabilityTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -53,16 +62,17 @@ class V11DurabilityTests(unittest.TestCase):
         self.assertEqual(self.store.verify_integrity()["status"], "PASS")
 
     def test_P02_sigkill_after_durable_checkpoint_and_lease_expiry(self):
-        lease = self.lease("crash-worker", 1)
-        self.store.save_checkpoint("m-26", 1, b"durable-before-sigkill",
-                                   owner_id=lease["owner_id"], fencing_token=lease["fencing_token"])
-        child = subprocess.Popen([sys.executable, "-c", "import os,time; time.sleep(60)"])
+        ready = multiprocessing.Event()
+        child = multiprocessing.Process(target=_crash_after_checkpoint, args=(str(self.db), ready))
+        child.start()
+        self.assertTrue(ready.wait(10), "worker did not persist checkpoint")
         child.kill()
-        child.wait(timeout=5)
+        child.join(5)
+        self.assertEqual(child.exitcode, -9)
         time.sleep(1.05)
         recovered = self.store.claim_lease("m-26", "recovery-worker", 30)
         self.assertIsNotNone(recovered)
-        self.assertGreater(recovered["fencing_token"], lease["fencing_token"])
+        self.assertGreater(recovered["fencing_token"], 1)
         self.assertEqual(self.store.latest_checkpoint("m-26")["payload"], b"durable-before-sigkill")
 
     def test_P03_transaction_rollback_leaves_no_partial_event(self):
@@ -175,7 +185,8 @@ class V11DurabilityTests(unittest.TestCase):
     def test_P13_real_github_integration_is_read_only_and_explicitly_scoped(self):
         # The independent workflow performs the live GitHub REST GET. This local test
         # guards against accidentally adding a production dispatch to the test harness.
-        workflow = Path(".github/workflows/custoszv11-build.yml")
+        workspace = Path(os.environ.get("CUSTOSZV11_WORKSPACE", "."))
+        workflow = workspace / ".github/workflows/custoszv11-build.yml"
         if workflow.exists():
             text = workflow.read_text()
             self.assertNotIn("workflow_dispatch:", text)
