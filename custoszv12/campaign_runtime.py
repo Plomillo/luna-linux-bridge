@@ -183,7 +183,10 @@ class CampaignController:
             if isinstance(sequence,bool) or sequence<1 or (prior is not None and sequence<=prior): raise DurableStoreError("CHECKPOINT_SEQUENCE_NOT_MONOTONIC")
             db.execute("INSERT INTO v12_checkpoints VALUES(?,?,?,?,?,?,?)",(self.campaign_id,cid,sequence,SCHEMA_VERSION,raw,h,now()))
             db.execute("UPDATE v12_conditions SET latest_checkpoint_sha256=?,updated_at=? WHERE campaign_id=? AND condition_id=?",(h,now(),self.campaign_id,cid))
-            self.store._insert_event(db,self.mission_id,"V12_SEMANTIC_CHECKPOINT",None,"CHECKPOINTED",{"condition_id":cid,"sequence":sequence,"sha256":h})
+            event_id=self.store._insert_event(db,self.mission_id,"V12_SEMANTIC_CHECKPOINT",None,"CHECKPOINTED",{"condition_id":cid,"sequence":sequence,"sha256":h})
+            global_seq=db.execute("SELECT MAX(sequence) n FROM v11_checkpoints WHERE mission_id=?",(self.mission_id,)).fetchone()["n"]
+            global_seq=1 if global_seq is None else int(global_seq)+1
+            db.execute("INSERT INTO v11_checkpoints VALUES(?,?,?,?,?,?)",(self.mission_id,global_seq,raw,h,event_id,now()))
             db.commit(); return h
         except Exception: db.rollback(); raise
         finally: db.close()
@@ -367,6 +370,7 @@ class RecoverySupervisor:
             if not c: raise DurableStoreError("CAMPAIGN_NOT_FOUND")
             conditions=[dict(x) for x in db.execute("SELECT * FROM v12_conditions WHERE campaign_id=? AND state IN ('IN_PROGRESS','BLOCKED','FAILED','AWAITING_VALIDATION','REOPENED') ORDER BY ordinal",(campaign_id,))]
             tasks=[dict(x) for x in db.execute("SELECT * FROM v12_tasks WHERE campaign_id=? AND state IN ('ACTIVE','PENDING','PAUSED') ORDER BY created_at",(campaign_id,))]
+            effects=[dict(x) for x in db.execute("SELECT * FROM v11_effects WHERE mission_id=? AND state='PREPARED' ORDER BY created_at",(c["mission_id"],))]
             checkpoints=[]
             missing_checkpoints=[]
             for x in conditions:
@@ -379,11 +383,11 @@ class RecoverySupervisor:
                     missing_checkpoints.append(x["condition_id"])
         remote=[]
         if remote_reconciler:
-            for task in tasks:
-                outcome=remote_reconciler(task)
+            for effect in effects:
+                outcome=remote_reconciler(effect)
                 if outcome not in {"FOUND","ABSENT_CONFIRMED","UNKNOWN"}: raise DurableStoreError("REMOTE_RECONCILIATION_RESULT_INVALID")
-                remote.append({"task_id":task["task_id"],"outcome":outcome,"action":{"FOUND":"ADOPT","ABSENT_CONFIRMED":"SAFE_TO_RETRY","UNKNOWN":"HOLD"}[outcome]})
-        return {"status":"PASS" if not missing_checkpoints else "HOLD_MISSING_SEMANTIC_CHECKPOINT","campaign_id":campaign_id,"integrity":integrity,"conditions":conditions,"tasks":tasks,"checkpoints":checkpoints,"missing_checkpoints":missing_checkpoints,"remote":remote,"blind_redispatch":False}
+                remote.append({"idempotency_key":effect["idempotency_key"],"effect_id":effect["effect_id"],"outcome":outcome,"action":{"FOUND":"ADOPT_WITH_FENCED_RECEIPT","ABSENT_CONFIRMED":"SAFE_TO_RETRY_AFTER_FENCE","UNKNOWN":"HOLD"}[outcome]})
+        return {"status":"PASS" if not missing_checkpoints else "HOLD_MISSING_SEMANTIC_CHECKPOINT","campaign_id":campaign_id,"integrity":integrity,"conditions":conditions,"tasks":tasks,"effects_prepared":effects,"checkpoints":checkpoints,"missing_checkpoints":missing_checkpoints,"remote":remote,"blind_redispatch":False}
 
 class StartupService:
     def __init__(self,store): self.store=store
