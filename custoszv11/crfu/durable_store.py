@@ -144,6 +144,10 @@ class DurableMissionStore:
         if _time(row["lease_until"]) <= datetime.now(timezone.utc):
             raise StaleFencingToken("FENCING_LEASE_EXPIRED")
 
+    def assert_fence(self, mission_id: str, owner_id: str, fencing_token: int) -> None:
+        with closing(self._connect()) as db:
+            self._assert_fence(db, mission_id, owner_id, fencing_token)
+
     def _insert_event(self, db: sqlite3.Connection, mission_id: str, event_type: str,
                       from_state: str | None, to_state: str, payload: dict[str, Any]) -> int:
         previous = db.execute(
