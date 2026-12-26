@@ -1,0 +1,103 @@
+name: CUSTOSZ V12 campaign runtime validation
+# Re-run trusted assurance against the merged G23 discovery runner (main trust-root 72878767).
+# Re-run after exact custom-predicate verification was merged to trust-root (bf100e725ae4987a746a4215bdd61b330b34feaf).
+on:
+  push:
+    branches:
+      - "feature/custoszv12-*"
+  pull_request:
+    branches:
+      - "feature/custoszv11-durable-persistence-20261226"
+    paths:
+      - "custoszv12/**"
+      - "build_custoszv12.py"
+      - "tests/test_custoszv12_campaign_runtime.py"
+      - ".github/workflows/custoszv12-campaign-runtime.yml"
+      - "packaging/systemd/custoszv12-recovery.service"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download exact certified V11 parent artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: custoszv11-certified-scope-f431b0a8ba25bd62771e45f066134b7c01daf287
+          run-id: 51983291662
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: v11-parent
+      - name: Build V12 with byte-exact V11 parent
+        shell: bash
+        run: |
+          V11_PACKAGE="$(find v11-parent -name CUSTOSZV11.pyz -print -quit)"
+          V11_CERT="$(find v11-parent -name CUSTOSZV11_CERTIFICATE.json -print -quit)"
+          V11_G24="$(find v11-parent -name G24_ATTESTATION_VERIFICATION.json -print -quit)"
+          test -n "$V11_PACKAGE" && test -n "$V11_CERT" && test -n "$V11_G24"
+          python build_custoszv12.py --v11-package "$V11_PACKAGE" --v11-certificate "$V11_CERT" --v11-g24-verification "$V11_G24"
+      - name: Compile V11 and V12
+        run: python -m compileall -q custoszv11 custoszv12 build_custoszv12.py
+      - name: V12 campaign and source-contract tests
+        run: python -m unittest discover -s tests -p 'test_custoszv12*.py' -v
+      - name: Verify V12 CLI and embedded parent identity
+        run: |
+          ./dist/CUSTOSZV12.pyz --version
+          ./dist/CUSTOSZV12.pyz status
+      - name: Upload exact V12 candidate and build evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: custoszv12-candidate-${{ github.run_id }}
+          path: |
+            dist/CUSTOSZV12.pyz
+            dist/CUSTOSZV12-build-report.json
+          if-no-files-found: error
+          retention-days: 90
+
+  trust-root-static-validation:
+    if: ${{ github.event_name == 'pull_request' }}
+    needs: validate
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository }}
+          ref: main
+          path: trust-root
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate trust-root Python, JSON, YAML and scope binding
+        run: |
+          python -m py_compile trust-root/scripts/custoszv12_gate_trust_root.py
+          python -m json.tool trust-root/scripts/custoszv12_scope_policy.json > /dev/null
+          ruby -e 'require "yaml"; YAML.load_file("trust-root/.github/workflows/custoszv12-independent-g22-g23-g24.yml"); puts "TRUST_WORKFLOW_YAML_PASS"'
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          trusted=json.loads(Path("trust-root/scripts/custoszv12_scope_policy.json").read_text(encoding="utf-8"))
+          candidate=json.loads(Path("custoszv12/data/certification_scope.json").read_text(encoding="utf-8"))
+          assert trusted == candidate, "TRUSTED_SCOPE_POLICY_MISMATCH"
+          script=Path("trust-root/scripts/custoszv12_gate_trust_root.py").read_text(encoding="utf-8")
+          assert "custoszv12/data/custoszv12-recovery.service" in script
+          assert "test_runner=" in script and "build_runner=" in script
+          workflow=Path("trust-root/.github/workflows/custoszv12-independent-g22-g23-g24.yml").read_text(encoding="utf-8")
+          repo_expr=chr(36) + "{{ github.repository }}"
+          assert f'--signer-workflow "{repo_expr}/.github/workflows/custoszv11-independent-g22-g23-g24.yml"' in workflow
+          assert workflow.count(f'--signer-workflow "{repo_expr}/.github/workflows/custoszv12-independent-g22-g23-g24.yml"') == 2
+          print("V12_TRUST_ROOT_STATIC_VALIDATION_PASS")
+          PY
