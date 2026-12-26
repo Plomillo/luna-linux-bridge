@@ -8,10 +8,10 @@ V12 is an additive layer over the exact CUSTOSZ V11 baseline. It does not modify
 2. ConditionRegistry — parses all 26 contract sections and binds section/acceptance hashes to the exact contract.
 3. AttemptRegistry — immutable per-case/per-attempt identities and result history.
 4. CheckpointSchema — versioned semantic resume envelope with required identity, plan, source, remote-effect, artifact and evidence fields.
-5. RecoverySupervisor — verifies V11 store integrity, inventories nonterminal work, validates checkpoints and classifies remote reconciliation as ADOPT / SAFE_TO_RETRY / HOLD.
+5. RecoverySupervisor — verifies V11 store integrity, inventories nonterminal conditions, tasks and interrupted attempts, validates checkpoints and classifies remote reconciliation as ADOPT / SAFE_TO_RETRY / HOLD.
 6. BoundedMissionScheduler — persistent approved-task queue with two intensive slots.
 7. FailureRegistry — immutable failure and repair records linked to evidence, diff, commit and test report.
-8. AcceptanceGate — blocks PASS unless the contract section and acceptance hashes match and a distinct independent validator receipt is verified.
+8. AcceptanceGate — blocks PASS unless the contract section and acceptance hashes match, the exact acceptance criterion is attested, a distinct validator receipt is verified, the V11 event/outbox chain is intact, and a semantic checkpoint exists.
 9. IndependentValidationAdapter — requires a separate validator identity and caller-supplied signature verification.
 10. StartupService — verifies V11 storage and inventories recoverable campaign work at system startup; it does not invent executors or blindly dispatch ambiguous remote operations.
 
@@ -28,7 +28,7 @@ The V12 builder requires the certified V11 package (SHA-256 `675cf73f5ab2feed0dc
 
 The exact `PROTODEFINITIVO.txt` and `PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt` source files are vendored under `custoszv12/contracts/`. The build refuses to package unless it parses exactly 26 contract sections and finds the complete canonical `MGL5-INF-0001..MGL5-INF-1000` case population.
 
-C05 attempt records distinguish three numbered normal repetitions, negative controls, boundary controls and independent-oracle evidence. The population audit reports missing IDs and cases lacking any of those required elements. It does not mark C05 PASS merely because the registry is complete.
+C05 attempt records persist a source-bound case manifest and a result manifest for every attempt. Each result manifest binds the fixture, environment, action, logs, exit code, metrics, evidence hashes, independent-oracle verdict and run ID. The population audit checks all 1,000 canonical IDs, exactly three normal repetitions, one negative control and one boundary control per case, attempt lineage, manifest digests and V11 journal bindings. C05 preserves authentic FAIL, BLOCKED and INCONCLUSIVE results; it does not require all cases to pass.
 
 ## Current implementation boundary
 
@@ -41,7 +41,7 @@ A campaign cannot be bootstrapped until all 26 conditions have explicit executor
 
 C05 attempts have immutable roots for repetitions 1, 2 and 3, negative controls and boundary controls. `REPAIR_RERUN` and `REEXECUTION` records must point to an earlier attempt in the same case; the parent is never overwritten. The population audit follows each attempt lineage to its latest result, requires all final chains to PASS, requires oracle evidence for each normal repetition, and checks all 1,000 canonical case IDs. The C05 AcceptanceGate invokes this audit itself, so a signed receipt cannot bypass an incomplete population.
 
-Failure closure is also gated: the failure must have repair evidence, a linked passing rerun, and a distinct validator receipt accepted by the independent validation adapter. The scheduler allows ordinary tasks without consuming intensive slots while keeping the global intensive limit at two.
+Failure closure is also gated: the failure must have repair evidence, a linked passing rerun, and a distinct validator receipt accepted by the independent validation adapter. Every condition acceptance also requires its own verified semantic checkpoint. The scheduler allows ordinary tasks without consuming intensive slots while keeping the global intensive limit at two.
 
 ## Startup resume contract
 
