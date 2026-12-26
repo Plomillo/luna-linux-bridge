@@ -1,4 +1,4 @@
-name: CUSTOSZV11 legacy assurance probe (manual only; not authoritative)
+name: CUSTOSZV11 pre-merge G22/G23 diagnostic (not authoritative)
 
 on:
   push:
@@ -24,18 +24,18 @@ jobs:
       - name: Checkout exact V11 candidate source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: c45f16cc87b6ae7a5ed68d14c6c78326f3300f6c
+          ref: f431b0a8ba25bd62771e45f066134b7c01daf287
           path: candidate-source
           fetch-depth: 0
           persist-credentials: false
       - name: Download exact V11 candidate artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: CUSTOSZV11-candidate-c45f16cc87b6ae7a5ed68d14c6c78326f3300f6c
+          name: CUSTOSZV11-candidate-f431b0a8ba25bd62771e45f066134b7c01daf287
           path: ${{ runner.temp }}/candidate
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
-          run-id: 51980953660
+          run-id: 51981793339
       - name: Download exact V10 certified parent artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -59,7 +59,7 @@ jobs:
             --candidate-dir "$RUNNER_TEMP/candidate" \
             --candidate-source "$GITHUB_WORKSPACE/candidate-source" \
             --trusted-source "$GITHUB_WORKSPACE/trust-root" \
-            --candidate-sha c45f16cc87b6ae7a5ed68d14c6c78326f3300f6c \
+            --candidate-sha f431b0a8ba25bd62771e45f066134b7c01daf287 \
             --trusted-workflow-sha "$GITHUB_SHA" \
             --parent-dir "$RUNNER_TEMP/parent-v10" \
             --parent-attestation-verification "$RUNNER_TEMP/PARENT_V10_G24_ATTESTATION_VERIFICATION.json" \
@@ -80,7 +80,7 @@ jobs:
           python3 -I trust-root/scripts/custoszv11_gate_trust_root.py g23 \
             --candidate-dir "$RUNNER_TEMP/candidate" \
             --candidate-source "$GITHUB_WORKSPACE/candidate-source" \
-            --candidate-sha c45f16cc87b6ae7a5ed68d14c6c78326f3300f6c \
+            --candidate-sha f431b0a8ba25bd62771e45f066134b7c01daf287 \
             --trusted-workflow-sha "$GITHUB_SHA" \
             --g22 "$RUNNER_TEMP/G22.json" \
             --agda "$RUNNER_TEMP/agda-bin/agda" \
