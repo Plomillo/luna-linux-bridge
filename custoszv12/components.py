@@ -149,8 +149,8 @@ def _initialize(store: DurableMissionStore) -> None:
           case_id TEXT NOT NULL, run_type TEXT NOT NULL, repetition INTEGER NOT NULL,
           clean_state INTEGER NOT NULL, result TEXT NOT NULL, run_id TEXT NOT NULL,
           fixture_sha256 TEXT NOT NULL, evidence_sha256 TEXT NOT NULL,
-          oracle_id TEXT NOT NULL, oracle_verdict TEXT NOT NULL, created_at TEXT NOT NULL,
-          UNIQUE(campaign_id, case_id, run_type, repetition, attempt_id)
+          executor_id TEXT NOT NULL, oracle_id TEXT NOT NULL, oracle_verdict TEXT NOT NULL, created_at TEXT NOT NULL,
+          UNIQUE(campaign_id, case_id, run_type, repetition, attempt_id), UNIQUE(campaign_id, run_id)
         );
         CREATE INDEX IF NOT EXISTS v12_attempt_case
           ON v12_attempts(campaign_id, case_id, run_type, repetition);
@@ -345,18 +345,20 @@ class AttemptRegistry:
 
     def record(self, campaign_id: str, case_id: str, run_type: str, repetition: int,
                clean_state: bool, result: str, run_id: str, fixture_sha256: str,
-               evidence_sha256: str, oracle_id: str, oracle_verdict: str) -> str:
+               evidence_sha256: str, executor_id: str, oracle_id: str, oracle_verdict: str) -> str:
         match = CASE_RE.fullmatch(case_id)
         if not match or not 1 <= int(match.group(1)) <= 1000:
             raise ValueError("CASE_ID_OUTSIDE_INF_POPULATION")
-        if run_type not in RUN_TYPES or result not in RESULT_STATES:
+        if run_type not in RUN_TYPES or result not in {"PASS", "FAIL", "BLOCKED", "INCONCLUSIVE"}:
             raise ValueError("ATTEMPT_STATE_INVALID")
         if run_type == "NORMAL" and repetition not in {1, 2, 3}:
             raise ValueError("NORMAL_REPETITION_MUST_BE_1_TO_3")
         if run_type != "NORMAL" and repetition != 1:
             raise ValueError("CONTROL_REPETITION_MUST_BE_ONE")
-        if not clean_state and run_type == "NORMAL":
-            raise ValueError("NORMAL_RUN_MUST_START_FROM_CLEAN_STATE")
+        if not clean_state:
+            raise ValueError("EVERY_CASE_RUN_MUST_START_FROM_CLEAN_STATE")
+        if not executor_id.strip() or not oracle_id.strip() or executor_id == oracle_id:
+            raise ValueError("INDEPENDENT_ORACLE_ID_REQUIRED")
         for value in (fixture_sha256, evidence_sha256):
             if not re.fullmatch(r"[0-9a-f]{64}", value):
                 raise ValueError("ATTEMPT_DIGEST_INVALID")
@@ -368,14 +370,14 @@ class AttemptRegistry:
                 "INSERT INTO v12_attempts VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (attempt_id, campaign_id, "C05", case_id, run_type, repetition,
                  int(clean_state), result, run_id, fixture_sha256, evidence_sha256,
-                 oracle_id, oracle_verdict, _now()),
+                 executor_id, oracle_id, oracle_verdict, _now()),
             )
         return attempt_id
 
     def validate_case(self, campaign_id: str, case_id: str) -> dict[str, Any]:
         with closing(_connect(self.store)) as db:
             rows = db.execute(
-                "SELECT run_type,repetition,clean_state,result,run_id,oracle_id,oracle_verdict "
+                "SELECT run_type,repetition,clean_state,result,run_id,executor_id,oracle_id,oracle_verdict "
                 "FROM v12_attempts WHERE campaign_id=? AND case_id=?",
                 (campaign_id, case_id),
             ).fetchall()
@@ -392,6 +394,10 @@ class AttemptRegistry:
         for row in rows:
             if row["result"] != "PASS" or row["oracle_verdict"] != "PASS":
                 failures.append("ATTEMPT_OR_ORACLE_NOT_PASS")
+            if row["executor_id"] == row["oracle_id"]:
+                failures.append("ORACLE_NOT_INDEPENDENT_FROM_EXECUTOR")
+            if not row["clean_state"]:
+                failures.append("ATTEMPT_NOT_FROM_CLEAN_STATE")
             if not row["run_id"] or not row["oracle_id"]:
                 failures.append("RUN_OR_ORACLE_ID_MISSING")
         if len({r["run_id"] for r in rows}) != len(rows):
@@ -591,9 +597,12 @@ class CampaignController:
             if not row or row["state"] != "PASS":
                 db.rollback()
                 raise DurableStoreError("ONLY_PASSED_CONDITION_CAN_BE_REOPENED")
-            db.execute("UPDATE v12_conditions SET state='REOPENED',updated_at=? "
+            db.execute("UPDATE v12_conditions SET state=CASE "
+                       "WHEN condition_no=? OR state='PASS' THEN 'REOPENED' "
+                       "WHEN state IN ('IN_PROGRESS','AWAITING_VALIDATION') THEN 'BLOCKED' "
+                       "ELSE state END,updated_at=? "
                        "WHERE campaign_id=? AND condition_no>=?",
-                       (_now(), campaign_id, number))
+                       (number, _now(), campaign_id, number))
             self._event(db, campaign_id, condition_id, "CONDITION_REOPENED",
                         {"regression_evidence_id": regression_evidence_id, "reason": reason,
                          "downstream_reopened_from": condition_id})
@@ -713,15 +722,23 @@ class BoundedMissionScheduler:
             raise ValueError("TASK_TERMINAL_STATE_INVALID")
         with closing(_connect(self.store)) as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT owner_id,fencing_token,state FROM v12_tasks WHERE task_id=?",
+            row = db.execute("SELECT owner_id,fencing_token,state,lease_until FROM v12_tasks WHERE task_id=?",
                              (task_id,)).fetchone()
             if not row or row["state"] != "RUNNING" or row["owner_id"] != owner_id \
-                    or row["fencing_token"] != fencing_token:
+                    or row["fencing_token"] != fencing_token or not row["lease_until"] or row["lease_until"] <= _now():
                 db.rollback()
                 raise DurableStoreError("STALE_TASK_FENCE")
             db.execute("UPDATE v12_tasks SET state=?,owner_id=NULL,lease_until=NULL,slot=NULL,updated_at=? "
                        "WHERE task_id=?", (terminal_state, _now(), task_id))
             db.commit()
+
+    def assert_task_fence(self, task_id: str, owner_id: str, fencing_token: int) -> None:
+        with closing(_connect(self.store)) as db:
+            row = db.execute("SELECT owner_id,fencing_token,state,lease_until FROM v12_tasks WHERE task_id=?",
+                             (task_id,)).fetchone()
+        if not row or row["state"] != "RUNNING" or row["owner_id"] != owner_id \
+                or row["fencing_token"] != fencing_token or not row["lease_until"] or row["lease_until"] <= _now():
+            raise DurableStoreError("STALE_TASK_FENCE")
 
     def queue_status(self) -> dict[str, Any]:
         with closing(_connect(self.store)) as db:
@@ -772,12 +789,16 @@ class RecoverySupervisor:
 class IndependentValidationAdapter:
     """Runs a separately identified evaluator process over hash-bound evidence."""
 
-    def __init__(self, evaluator_id: str, evaluator_sha256: str, command: list[str],
-                 timeout_seconds: int = 120):
+    def __init__(self, evaluator_id: str, evaluator_sha256: str, evaluator_path: str | Path,
+                 command: list[str], timeout_seconds: int = 120):
         if not evaluator_id or not re.fullmatch(r"[0-9a-f]{64}", evaluator_sha256):
             raise ValueError("PINNED_EVALUATOR_ID_AND_DIGEST_REQUIRED")
         if not command or not all(isinstance(x, str) for x in command):
             raise ValueError("EVALUATOR_COMMAND_REQUIRED")
+        self.evaluator_path = Path(evaluator_path)
+        if self.evaluator_path.is_symlink() or not self.evaluator_path.is_file() \
+                or _sha(self.evaluator_path.read_bytes()) != evaluator_sha256:
+            raise ValueError("EVALUATOR_BINARY_DIGEST_MISMATCH")
         self.evaluator_id = evaluator_id
         self.evaluator_sha256 = evaluator_sha256
         self.command = command
@@ -790,16 +811,21 @@ class IndependentValidationAdapter:
         if executor_id == self.evaluator_id:
             raise ValueError("EXECUTOR_CANNOT_VALIDATE_OWN_RESULT")
         digest = _sha(path.read_bytes())
-        completed = subprocess.run(
-            [*self.command, str(path), digest], capture_output=True, text=True,
-            timeout=self.timeout_seconds, check=False,
-            env={"PATH": os.environ.get("PATH", ""), "LANG": "C.UTF-8"},
+        process = subprocess.Popen(
+            [*self.command, str(path), digest], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, env={"PATH": os.environ.get("PATH", ""), "LANG": "C.UTF-8"},
         )
-        if completed.returncode != 0:
-            return {"verdict": "BLOCKED", "reason": "EVALUATOR_PROCESS_FAILED",
-                    "exit_code": completed.returncode, "stderr": completed.stderr[-4000:]}
         try:
-            report = json.loads(completed.stdout)
+            stdout, stderr = process.communicate(timeout=self.timeout_seconds)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            stdout, stderr = process.communicate()
+            return {"verdict": "BLOCKED", "reason": "EVALUATOR_TIMEOUT", "process_id": process.pid}
+        if process.returncode != 0:
+            return {"verdict": "BLOCKED", "reason": "EVALUATOR_PROCESS_FAILED",
+                    "exit_code": process.returncode, "process_id": process.pid, "stderr": stderr[-4000:]}
+        try:
+            report = json.loads(stdout)
         except json.JSONDecodeError:
             return {"verdict": "BLOCKED", "reason": "EVALUATOR_OUTPUT_NOT_JSON"}
         if report.get("evidence_sha256") != digest or report.get("evaluator_id") != self.evaluator_id:
@@ -808,7 +834,19 @@ class IndependentValidationAdapter:
             return {"verdict": "BLOCKED", "reason": "EVALUATOR_VERDICT_INVALID"}
         return {"verdict": report["verdict"], "evidence_sha256": digest,
                 "evaluator_id": self.evaluator_id, "evaluator_sha256": self.evaluator_sha256,
-                "process_id": completed.pid, "report": report}
+                "process_id": process.pid, "report": report}
+
+    def validate_and_record(self, gate: AcceptanceGate, campaign_id: str, condition_id: str,
+                            evidence_path: str | Path, executor_id: str) -> dict[str, Any]:
+        result = self.validate(evidence_path, executor_id)
+        if result.get("verdict") not in {"PASS", "FAIL", "BLOCKED", "INCONCLUSIVE"}:
+            return result
+        validation_id = gate.record_validation(
+            campaign_id, condition_id, self.evaluator_id, executor_id, result["verdict"],
+            result["evidence_sha256"], self.evaluator_sha256, result["process_id"],
+            result.get("report", result),
+        )
+        return {**result, "validation_id": validation_id}
 
 
 class StartupService:
@@ -831,20 +869,36 @@ class StartupService:
                 "note": "No task is cancelled by service stop; explicit task cancellation requires user authorization."}
 
 
+def _unresolved_defects(store: DurableMissionStore, campaign_id: str) -> int:
+    with closing(_connect(store)) as db:
+        row = db.execute("SELECT COUNT(*) AS n FROM v12_defects WHERE campaign_id=? AND status!='REPAIRED'",
+                         (campaign_id,)).fetchone()
+    return int(row["n"])
+
+
 def open_runtime(database_path: str | Path) -> dict[str, Any]:
     """Public constructor used by the V12 CLI and integration tests."""
     store = DurableMissionStore(database_path)
     _initialize(store)
+    attempts = AttemptRegistry(store)
+    failures = FailureRegistry(store)
+    acceptance = AcceptanceGate(store)
+    acceptance.register_validator("C05", lambda campaign_id, _cid: attempts.validate_population(campaign_id))
+    acceptance.register_validator("C08", lambda campaign_id, _cid: attempts.validate_population(campaign_id))
+    acceptance.register_validator("C07", lambda campaign_id, _cid: {
+        "verdict": "PASS" if _unresolved_defects(store, campaign_id) == 0 else "BLOCKED",
+        "unresolved_defects": _unresolved_defects(store, campaign_id),
+    })
     return {
         "store": store,
-        "campaigns": CampaignController(store),
+        "campaigns": CampaignController(store, acceptance),
         "conditions": ConditionRegistry(),
-        "attempts": AttemptRegistry(store),
+        "attempts": attempts,
         "checkpoints": CheckpointSchema,
         "recovery": RecoverySupervisor(store),
         "scheduler": BoundedMissionScheduler(store),
-        "failures": FailureRegistry(store),
-        "acceptance": AcceptanceGate(store),
+        "failures": failures,
+        "acceptance": acceptance,
         "independent_validation": IndependentValidationAdapter,
         "startup": StartupService(store),
     }
