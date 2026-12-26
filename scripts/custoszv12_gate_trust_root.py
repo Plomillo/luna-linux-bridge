@@ -83,6 +83,11 @@ def g22(a):
   if scope.get("schema")!=V12_SCOPE or scope.get("artifact_id")!="CUSTOSZV12": failures.append("V12_SCOPE_IDENTITY_INVALID")
   if sha(contract)!=manifest.get("contract",{}).get("sha256"): failures.append("V12_CONTRACT_HASH_MISMATCH")
   if sha(program)!=manifest.get("training_program",{}).get("sha256"): failures.append("V12_TRAINING_PROGRAM_HASH_MISMATCH")
+  if manifest.get("contract",{}).get("git_blob_sha")!="c40ca28ef8e515b25c8d8c6b035d4e0a8eebe2bf": failures.append("V12_CONTRACT_SOURCE_BLOB_MISMATCH")
+  if manifest.get("training_program",{}).get("git_blob_sha")!="c259b6bca37fdfc9711ffda07b3e388e3b9774ff": failures.append("V12_TRAINING_SOURCE_BLOB_MISMATCH")
+  if manifest.get("parent",{}).get("g24_verification_sha256")!=sha(z.read("custoszv12/data/CUSTOSZV11_G24_ATTESTATION_VERIFICATION.json")): failures.append("V11_G24_EVIDENCE_HASH_MISMATCH")
+  expected_components={"CampaignController","ConditionRegistry","AttemptRegistry","CheckpointSchema","RecoverySupervisor","BoundedMissionScheduler","FailureRegistry","AcceptanceGate","IndependentValidationAdapter","StartupService"}
+  if set(scope.get("components",[]))!=expected_components: failures.append("V12_COMPONENT_REGISTRY_MISMATCH")
   if manifest.get("condition_count")!=26 or manifest.get("training_program",{}).get("case_count")!=1000: failures.append("V12_MANIFEST_POPULATION_INVALID")
   if manifest.get("parent",{}).get("package_sha256")!=V11_SHA or manifest.get("parent",{}).get("embedded_byte_exact") is not True: failures.append("V12_PARENT_MANIFEST_INVALID")
   if report.get("status")!="PASS" or report.get("artifact_sha256")!=fsha(package) or report.get("source_commit")!=manifest.get("source_commit"): failures.append("V12_BUILD_REPORT_BINDING_INVALID")
