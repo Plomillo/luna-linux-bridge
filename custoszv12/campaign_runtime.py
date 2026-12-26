@@ -1,0 +1,377 @@
+"""CUSTOSZ V12: durable campaign control added over the certified V11 store."""
+from __future__ import annotations
+import hashlib, json, re, sqlite3, uuid
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Any, Callable, Iterable
+from custoszv11.crfu.durable_store import DurableMissionStore, DurableStoreError, canonical
+
+SCHEMA_VERSION = "1.0"
+N_CONDITIONS = 26
+SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+
+def sha(data: bytes) -> str: return hashlib.sha256(data).hexdigest()
+def now() -> str: return datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00","Z")
+def require_sha(value: str, field: str) -> str:
+    if not isinstance(value,str) or not SHA256_RE.fullmatch(value): raise ValueError(f"{field}_MUST_BE_SHA256")
+    return value
+
+@dataclass(frozen=True)
+class ConditionDefinition:
+    condition_id: str
+    ordinal: int
+    title: str
+    section_text: str
+    section_sha256: str
+    acceptance_sha256: str
+    dependencies: tuple[str,...]
+
+class ConditionRegistry:
+    """Parses and hash-binds all 26 canonical sections; never invents criteria."""
+    def __init__(self, definitions: Iterable[ConditionDefinition], contract_sha256: str):
+        self.contract_sha256=require_sha(contract_sha256,"CONTRACT_SHA256")
+        self.items=tuple(definitions)
+        expected=tuple(f"C{i:02d}" for i in range(1,N_CONDITIONS+1))
+        if tuple(x.condition_id for x in self.items)!=expected: raise ValueError("REGISTRY_MUST_BE_EXACT_C01_C26")
+        for i,x in enumerate(self.items):
+            deps=() if i==0 else (expected[i-1],)
+            if x.ordinal!=i+1 or x.dependencies!=deps or not x.title or not x.section_text:
+                raise ValueError("CONDITION_ID_ORDER_DEPENDENCY_OR_SOURCE_INVALID")
+            require_sha(x.section_sha256,"SECTION_SHA256"); require_sha(x.acceptance_sha256,"ACCEPTANCE_SHA256")
+        self.by_id={x.condition_id:x for x in self.items}
+    @classmethod
+    def from_contract(cls, text: str, contract_sha256: str):
+        matches=list(re.finditer(r"(?m)^##\s+(C\d{2})\s*[—-]\s*(.+?)\s*$",text))
+        items=[]
+        for i,m in enumerate(matches):
+            section=text[m.start():matches[i+1].start() if i+1<len(matches) else len(text)].strip()
+            a=re.search(r"(?ms)^\*\*Aceptación:\*\*\s*(.+?)(?=^\*\*Checkpoint obligatorio:\*\*|^##\s+C\d{2}\b|\Z)",section)
+            acceptance=a.group(1).strip() if a else ""
+            n=int(m.group(1)[1:]); deps=() if n==1 else (f"C{n-1:02d}",)
+            items.append(ConditionDefinition(m.group(1),n,m.group(2).strip(),section,
+                sha(section.encode()),sha(acceptance.encode()),deps))
+        if len(items)!=N_CONDITIONS: raise ValueError(f"EXPECTED_26_CONDITIONS_FOUND_{len(items)}")
+        if any(not x.acceptance_sha256 or not re.search(r"\S",re.search(r"(?ms)^\*\*Aceptación:\*\*\s*(.+?)(?=^\*\*Checkpoint obligatorio:\*\*|^##\s+C\d{2}\b|\Z)",x.section_text).group(1) if re.search(r"(?ms)^\*\*Aceptación:\*\*\s*(.+?)(?=^\*\*Checkpoint obligatorio:\*\*|^##\s+C\d{2}\b|\Z)",x.section_text) else "") for x in items):
+            raise ValueError("CONDITION_ACCEPTANCE_CRITERION_MISSING")
+        return cls(items,contract_sha256)
+    def get(self,condition_id): 
+        if condition_id not in self.by_id: raise KeyError("UNKNOWN_CONDITION")
+        return self.by_id[condition_id]
+
+class CheckpointSchema:
+    REQUIRED={"schema_version","campaign_id","condition_id","task_id","attempt_id","plan_id","plan_version",
+      "commit_sha","branch","source_hashes","execution_state","last_result","remote_operation",
+      "workflow_run_id","artifacts","evidence","next_operation"}
+    @classmethod
+    def validate(cls,p):
+        if not isinstance(p,dict) or cls.REQUIRED-set(p): raise ValueError("CHECKPOINT_REQUIRED_FIELDS_MISSING")
+        if p["schema_version"]!=SCHEMA_VERSION: raise ValueError("CHECKPOINT_SCHEMA_VERSION_UNSUPPORTED")
+        for k in ("campaign_id","condition_id","task_id","plan_id","plan_version","branch","execution_state","next_operation"):
+            if not isinstance(p[k],str) or not p[k].strip(): raise ValueError(f"CHECKPOINT_{k.upper()}_REQUIRED")
+        if not re.fullmatch(r"C\d{2}",p["condition_id"]): raise ValueError("CHECKPOINT_CONDITION_INVALID")
+        if p["attempt_id"] is not None and not isinstance(p["attempt_id"],str): raise ValueError("CHECKPOINT_ATTEMPT_INVALID")
+        if p["commit_sha"] is not None and not re.fullmatch(r"[0-9a-f]{40}",p["commit_sha"]): raise ValueError("CHECKPOINT_COMMIT_INVALID")
+        if not isinstance(p["source_hashes"],dict) or not isinstance(p["artifacts"],list) or not isinstance(p["evidence"],list):
+            raise ValueError("CHECKPOINT_COLLECTION_TYPES_INVALID")
+        for k,v in p["source_hashes"].items(): require_sha(v,f"SOURCE_{k}")
+        for e in p["evidence"]:
+            if not isinstance(e,dict): raise ValueError("EVIDENCE_ENTRY_INVALID")
+            require_sha(e.get("sha256"),"EVIDENCE_SHA256")
+        return p
+    @classmethod
+    def encode(cls,p): cls.validate(p); return canonical(p).encode()
+    @classmethod
+    def decode(cls,b):
+        try: return cls.validate(json.loads(b.decode("utf-8")))
+        except (UnicodeDecodeError,json.JSONDecodeError) as e: raise ValueError("CHECKPOINT_JSON_INVALID") from e
+
+class CampaignController:
+    STATES={"NOT_STARTED","IN_PROGRESS","BLOCKED","FAILED","AWAITING_VALIDATION","PASS","REOPENED"}
+    def __init__(self,store:DurableMissionStore,campaign_id:str,mission_id:str,owner_id:str,fencing_token:int,registry:ConditionRegistry):
+        self.store,self.campaign_id,self.mission_id=store,campaign_id,mission_id
+        self.owner_id,self.fencing_token,self.registry=owner_id,fencing_token,registry
+        self._schema()
+    @classmethod
+    def bootstrap(cls,store,campaign_id,mission_id,owner_id,registry,*,program_sha256,lease_seconds=3600):
+        require_sha(program_sha256,"TRAINING_PROGRAM_SHA256")
+        store.submit(mission_id,{"runtime":"CUSTOSZV12","campaign_id":campaign_id,
+          "contract_sha256":registry.contract_sha256,"program_sha256":program_sha256})
+        lease=store.claim_lease(mission_id,owner_id,lease_seconds)
+        if not lease: raise DurableStoreError("CAMPAIGN_LEASE_UNAVAILABLE")
+        return cls(store,campaign_id,mission_id,owner_id,lease["fencing_token"],registry)
+    def _schema(self):
+        db=self.store._connect()
+        try:
+            db.executescript("""
+            CREATE TABLE IF NOT EXISTS v12_campaigns(campaign_id TEXT PRIMARY KEY,mission_id TEXT NOT NULL UNIQUE REFERENCES v11_missions(mission_id),contract_sha256 TEXT NOT NULL,state TEXT NOT NULL,counter INTEGER NOT NULL,version INTEGER NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS v12_conditions(campaign_id TEXT NOT NULL REFERENCES v12_campaigns(campaign_id),condition_id TEXT NOT NULL,ordinal INTEGER NOT NULL,title TEXT NOT NULL,section_sha256 TEXT NOT NULL,acceptance_sha256 TEXT NOT NULL,dependencies_json TEXT NOT NULL,state TEXT NOT NULL,latest_checkpoint_sha256 TEXT,updated_at TEXT NOT NULL,PRIMARY KEY(campaign_id,condition_id),UNIQUE(campaign_id,ordinal));
+            CREATE TABLE IF NOT EXISTS v12_attempts(attempt_id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL,condition_id TEXT NOT NULL,case_id TEXT NOT NULL,attempt_no INTEGER NOT NULL,state TEXT NOT NULL,executor_id TEXT NOT NULL,input_sha256 TEXT NOT NULL,result_sha256 TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,UNIQUE(campaign_id,condition_id,case_id,attempt_no));
+            CREATE TABLE IF NOT EXISTS v12_tasks(task_id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL,plan_id TEXT NOT NULL,plan_sha256 TEXT NOT NULL,intensity TEXT NOT NULL,state TEXT NOT NULL,approved_by TEXT,approval_sha256 TEXT,slot INTEGER,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
+            CREATE UNIQUE INDEX IF NOT EXISTS v12_task_slot_unique ON v12_tasks(slot) WHERE slot IS NOT NULL;
+            CREATE TABLE IF NOT EXISTS v12_failures(failure_id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL,condition_id TEXT NOT NULL,attempt_id TEXT,classification TEXT NOT NULL,evidence_sha256 TEXT NOT NULL,root_cause TEXT,state TEXT NOT NULL,created_at TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS v12_repairs(repair_id TEXT PRIMARY KEY,failure_id TEXT NOT NULL REFERENCES v12_failures(failure_id),diff_sha256 TEXT NOT NULL,commit_sha TEXT NOT NULL,test_report_sha256 TEXT NOT NULL,validator_id TEXT NOT NULL,created_at TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS v12_validations(validation_id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL,condition_id TEXT NOT NULL,executor_id TEXT NOT NULL,validator_id TEXT NOT NULL,receipt_sha256 TEXT NOT NULL,evidence_sha256 TEXT NOT NULL,acceptance_sha256 TEXT NOT NULL,verdict TEXT NOT NULL,created_at TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS v12_checkpoints(campaign_id TEXT NOT NULL,condition_id TEXT NOT NULL,sequence INTEGER NOT NULL,schema_version TEXT NOT NULL,payload BLOB NOT NULL,payload_sha256 TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(campaign_id,condition_id,sequence));
+            """)
+            db.execute("BEGIN IMMEDIATE")
+            row=db.execute("SELECT * FROM v12_campaigns WHERE campaign_id=?",(self.campaign_id,)).fetchone()
+            if row:
+                if row["mission_id"]!=self.mission_id or row["contract_sha256"]!=self.registry.contract_sha256: raise DurableStoreError("CAMPAIGN_IDENTITY_CONFLICT")
+                n=db.execute("SELECT COUNT(*) n FROM v12_conditions WHERE campaign_id=?",(self.campaign_id,)).fetchone()["n"]
+                if n!=26: raise DurableStoreError("CAMPAIGN_REGISTRY_INCOMPLETE")
+                db.commit(); return
+            self.store._assert_fence(db,self.mission_id,self.owner_id,self.fencing_token)
+            t=now()
+            db.execute("INSERT INTO v12_campaigns VALUES(?,?,?,'ACTIVE',0,1,?,?)",(self.campaign_id,self.mission_id,self.registry.contract_sha256,t,t))
+            for x in self.registry.items:
+                db.execute("INSERT INTO v12_conditions VALUES(?,?,?,?,?,?,?,'NOT_STARTED',NULL,?)",
+                  (self.campaign_id,x.condition_id,x.ordinal,x.title,x.section_sha256,x.acceptance_sha256,canonical(list(x.dependencies)),t))
+            self.store._insert_event(db,self.mission_id,"V12_CAMPAIGN_CREATED",None,"ACTIVE",{"campaign_id":self.campaign_id,"contract_sha256":self.registry.contract_sha256,"condition_count":26})
+            db.commit()
+        except Exception:
+            if db.in_transaction: db.rollback()
+            raise
+        finally: db.close()
+    def _tx(self):
+        db=self.store._connect(); db.execute("BEGIN IMMEDIATE")
+        self.store._assert_fence(db,self.mission_id,self.owner_id,self.fencing_token)
+        return db
+    @staticmethod
+    def _counter(db,campaign_id):
+        rows=db.execute("SELECT state FROM v12_conditions WHERE campaign_id=? ORDER BY ordinal",(campaign_id,)).fetchall()
+        n=0
+        for r in rows:
+            if r["state"]!="PASS": break
+            n+=1
+        return n
+    def status(self):
+        with self.store._connect() as db:
+            c=dict(db.execute("SELECT * FROM v12_campaigns WHERE campaign_id=?",(self.campaign_id,)).fetchone())
+            c["conditions"]=[dict(x) for x in db.execute("SELECT * FROM v12_conditions WHERE campaign_id=? ORDER BY ordinal",(self.campaign_id,))]
+            c["counter"]=self._counter(db,self.campaign_id)
+            return c
+    def begin_condition(self,cid):
+        x=self.registry.get(cid); db=self._tx()
+        try:
+            r=db.execute("SELECT state FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.campaign_id,cid)).fetchone()
+            if not r or r["state"] not in {"NOT_STARTED","REOPENED","BLOCKED","FAILED"}: raise DurableStoreError("CONDITION_TRANSITION_INVALID")
+            if x.dependencies and db.execute("SELECT state FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.campaign_id,x.dependencies[0])).fetchone()["state"]!="PASS": raise DurableStoreError("DEPENDENCY_NOT_PASS")
+            db.execute("UPDATE v12_conditions SET state='IN_PROGRESS',updated_at=? WHERE campaign_id=? AND condition_id=?",(now(),self.campaign_id,cid))
+            n=self._counter(db,self.campaign_id); db.execute("UPDATE v12_campaigns SET counter=?,version=version+1,updated_at=? WHERE campaign_id=?",(n,now(),self.campaign_id))
+            self.store._insert_event(db,self.mission_id,"V12_CONDITION_STARTED",r["state"],"IN_PROGRESS",{"condition_id":cid,"ordinal":x.ordinal})
+            db.commit()
+        except Exception: db.rollback(); raise
+        finally: db.close()
+    def set_state(self,cid,state,reason):
+        if state not in {"BLOCKED","FAILED","AWAITING_VALIDATION"} or not reason: raise ValueError("STATE_AND_REASON_REQUIRED")
+        db=self._tx()
+        try:
+            r=db.execute("SELECT state FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.campaign_id,cid)).fetchone()
+            if not r or r["state"] not in {"IN_PROGRESS","AWAITING_VALIDATION","BLOCKED","FAILED"}: raise DurableStoreError("CONDITION_TRANSITION_INVALID")
+            db.execute("UPDATE v12_conditions SET state=?,updated_at=? WHERE campaign_id=? AND condition_id=?",(state,now(),self.campaign_id,cid))
+            n=self._counter(db,self.campaign_id); db.execute("UPDATE v12_campaigns SET counter=?,version=version+1,updated_at=? WHERE campaign_id=?",(n,now(),self.campaign_id))
+            self.store._insert_event(db,self.mission_id,"V12_CONDITION_STATE_CHANGED",r["state"],state,{"condition_id":cid,"reason":reason})
+            db.commit()
+        except Exception: db.rollback(); raise
+        finally: db.close()
+    def checkpoint(self,cid,sequence,payload):
+        self.registry.get(cid)
+        if payload.get("campaign_id")!=self.campaign_id or payload.get("condition_id")!=cid: raise ValueError("CHECKPOINT_SCOPE_MISMATCH")
+        raw=CheckpointSchema.encode(payload); h=sha(raw); db=self._tx()
+        try:
+            prior=db.execute("SELECT MAX(sequence) n FROM v12_checkpoints WHERE campaign_id=? AND condition_id=?",(self.campaign_id,cid)).fetchone()["n"]
+            if isinstance(sequence,bool) or sequence<1 or (prior is not None and sequence<=prior): raise DurableStoreError("CHECKPOINT_SEQUENCE_NOT_MONOTONIC")
+            db.execute("INSERT INTO v12_checkpoints VALUES(?,?,?,?,?,?,?)",(self.campaign_id,cid,sequence,SCHEMA_VERSION,raw,h,now()))
+            db.execute("UPDATE v12_conditions SET latest_checkpoint_sha256=?,updated_at=? WHERE campaign_id=? AND condition_id=?",(h,now(),self.campaign_id,cid))
+            self.store._insert_event(db,self.mission_id,"V12_SEMANTIC_CHECKPOINT",None,"CHECKPOINTED",{"condition_id":cid,"sequence":sequence,"sha256":h})
+            db.commit(); return h
+        except Exception: db.rollback(); raise
+        finally: db.close()
+    def reopen(self,cid,reason):
+        x=self.registry.get(cid)
+        if not reason: raise ValueError("REOPEN_REASON_REQUIRED")
+        db=self._tx()
+        try:
+            rows=db.execute("SELECT condition_id,state FROM v12_conditions WHERE campaign_id=? AND ordinal>=? ORDER BY ordinal",(self.campaign_id,x.ordinal)).fetchall()
+            for r in rows:
+                if r["state"]=="PASS" or r["condition_id"]==cid:
+                    db.execute("UPDATE v12_conditions SET state='REOPENED',updated_at=? WHERE campaign_id=? AND condition_id=?",(now(),self.campaign_id,r["condition_id"]))
+                    self.store._insert_event(db,self.mission_id,"V12_CONDITION_REOPENED",r["state"],"REOPENED",{"condition_id":r["condition_id"],"trigger":cid,"reason":reason})
+            n=self._counter(db,self.campaign_id); db.execute("UPDATE v12_campaigns SET counter=?,version=version+1,updated_at=? WHERE campaign_id=?",(n,now(),self.campaign_id))
+            db.commit(); return n
+        except Exception: db.rollback(); raise
+        finally: db.close()
+    def _accept(self,cid,r):
+        x=self.registry.get(cid)
+        if r.get("verdict")!="PASS" or r.get("acceptance_sha256")!=x.acceptance_sha256 or r.get("contract_section_sha256")!=x.section_sha256: raise DurableStoreError("ACCEPTANCE_CRITERIA_HASH_OR_VERDICT_MISMATCH")
+        if r.get("independent_validation") is not True or r.get("executor_id")==r.get("validator_id"): raise DurableStoreError("INDEPENDENT_VALIDATION_REQUIRED")
+        require_sha(r.get("evidence_sha256"),"EVIDENCE_SHA256"); require_sha(r.get("receipt_sha256"),"RECEIPT_SHA256")
+        db=self._tx()
+        try:
+            s=db.execute("SELECT state FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.campaign_id,cid)).fetchone()
+            if not s or s["state"] not in {"IN_PROGRESS","AWAITING_VALIDATION"}: raise DurableStoreError("CONDITION_NOT_AWAITING_ACCEPTANCE")
+            if x.dependencies and db.execute("SELECT state FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.campaign_id,x.dependencies[0])).fetchone()["state"]!="PASS": raise DurableStoreError("DEPENDENCY_NOT_PASS")
+            db.execute("INSERT INTO v12_validations VALUES(?,?,?,?,?,?,?,?,?,'PASS',?)",(str(uuid.uuid4()),self.campaign_id,cid,r["executor_id"],r["validator_id"],r["receipt_sha256"],r["evidence_sha256"],x.acceptance_sha256,now()))
+            db.execute("UPDATE v12_conditions SET state='PASS',updated_at=? WHERE campaign_id=? AND condition_id=?",(now(),self.campaign_id,cid))
+            n=self._counter(db,self.campaign_id); db.execute("UPDATE v12_campaigns SET counter=?,version=version+1,updated_at=? WHERE campaign_id=?",(n,now(),self.campaign_id))
+            self.store._insert_event(db,self.mission_id,"V12_CONDITION_ACCEPTED",s["state"],"PASS",{"condition_id":cid,"counter":n,"receipt_sha256":r["receipt_sha256"],"evidence_sha256":r["evidence_sha256"]})
+            db.commit(); return n
+        except Exception: db.rollback(); raise
+        finally: db.close()
+
+class AttemptRegistry:
+    def __init__(self,c): self.c=c
+    def create(self,cid,case_id,attempt_no,executor_id,input_sha256):
+        self.c.registry.get(cid); require_sha(input_sha256,"INPUT_SHA256")
+        if not case_id or not executor_id or isinstance(attempt_no,bool) or attempt_no<1: raise ValueError("ATTEMPT_IDENTITY_INVALID")
+        aid=str(uuid.uuid4()); db=self.c._tx()
+        try:
+            if db.execute("SELECT state FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.c.campaign_id,cid)).fetchone()["state"]!="IN_PROGRESS": raise DurableStoreError("ATTEMPT_CONDITION_NOT_ACTIVE")
+            db.execute("INSERT INTO v12_attempts VALUES(?,?,?,?,?,'CREATED',?,?,NULL,?,?)",(aid,self.c.campaign_id,cid,case_id,attempt_no,executor_id,input_sha256,now(),now()))
+            self.c.store._insert_event(db,self.c.mission_id,"V12_ATTEMPT_CREATED",None,"CREATED",{"attempt_id":aid,"condition_id":cid,"case_id":case_id,"attempt_no":attempt_no,"input_sha256":input_sha256})
+            db.commit(); return aid
+        except sqlite3.IntegrityError as e: db.rollback(); raise DurableStoreError("ATTEMPT_ALREADY_EXISTS") from e
+        except Exception: db.rollback(); raise
+        finally: db.close()
+    def record_result(self,aid,state,result_sha256):
+        if state not in {"PASS","FAIL","BLOCKED","INCONCLUSIVE","NOT_RUN"}: raise ValueError("ATTEMPT_RESULT_INVALID")
+        require_sha(result_sha256,"RESULT_SHA256"); db=self.c._tx()
+        try:
+            r=db.execute("SELECT state FROM v12_attempts WHERE attempt_id=? AND campaign_id=?",(aid,self.c.campaign_id)).fetchone()
+            if not r or r["state"] not in {"CREATED","RUNNING"}: raise DurableStoreError("ATTEMPT_IMMUTABLE_OR_UNKNOWN")
+            db.execute("UPDATE v12_attempts SET state=?,result_sha256=?,updated_at=? WHERE attempt_id=?",(state,result_sha256,now(),aid))
+            self.c.store._insert_event(db,self.c.mission_id,"V12_ATTEMPT_RESULT",r["state"],state,{"attempt_id":aid,"result_sha256":result_sha256}); db.commit()
+        except Exception: db.rollback(); raise
+        finally: db.close()
+
+class IndependentValidationAdapter:
+    def __init__(self,signature_verifier:Callable[[dict],bool]):
+        if not callable(signature_verifier): raise ValueError("VALIDATOR_SIGNATURE_VERIFIER_REQUIRED")
+        self.verify_signature=signature_verifier
+    def verify(self,receipt,executor_id):
+        fields={"validator_id","executor_id","verdict","acceptance_sha256","contract_section_sha256","evidence_sha256","receipt_sha256","independent_validation","signature"}
+        if not isinstance(receipt,dict) or fields-set(receipt): raise ValueError("VALIDATION_RECEIPT_INCOMPLETE")
+        if receipt["executor_id"]!=executor_id or receipt["validator_id"]==executor_id or receipt["independent_validation"] is not True or not self.verify_signature(receipt):
+            raise DurableStoreError("INDEPENDENT_VALIDATOR_SIGNATURE_OR_SEPARATION_FAILED")
+        for k in ("acceptance_sha256","contract_section_sha256","evidence_sha256","receipt_sha256"): require_sha(receipt[k],k.upper())
+        return dict(receipt)
+
+class AcceptanceGate:
+    def __init__(self,c,adapter): self.c,self.adapter=c,adapter
+    def accept(self,cid,receipt,executor_id): return self.c._accept(cid,self.adapter.verify(receipt,executor_id))
+
+class BoundedMissionScheduler:
+    LIMIT=2
+    def __init__(self,controller): self.c=controller
+    def enqueue(self,plan_id,plan_sha256,intensity="INTENSIVE"):
+        require_sha(plan_sha256,"PLAN_SHA256")
+        if not plan_id or intensity not in {"INTENSIVE","NORMAL"}: raise ValueError("TASK_PLAN_OR_INTENSITY_INVALID")
+        tid=str(uuid.uuid4()); db=self.c._tx()
+        try:
+            db.execute("INSERT INTO v12_tasks VALUES(?,?,?,?,?,'PENDING',NULL,NULL,NULL,?,?)",(tid,self.c.campaign_id,plan_id,plan_sha256,intensity,now(),now()))
+            self.c.store._insert_event(db,self.c.mission_id,"V12_TASK_ENQUEUED",None,"PENDING",{"task_id":tid,"plan_id":plan_id,"plan_sha256":plan_sha256,"intensity":intensity})
+            db.commit(); return tid
+        except Exception: db.rollback(); raise
+        finally: db.close()
+    def approve(self,tid,user_id,plan_sha256):
+        require_sha(plan_sha256,"APPROVED_PLAN_SHA256")
+        if not user_id: raise ValueError("USER_APPROVAL_ID_REQUIRED")
+        db=self.c._tx()
+        try:
+            cur=db.execute("UPDATE v12_tasks SET approved_by=?,approval_sha256=?,updated_at=? WHERE task_id=? AND campaign_id=? AND state='PENDING' AND plan_sha256=?",(user_id,plan_sha256,now(),tid,self.c.campaign_id,plan_sha256))
+            if cur.rowcount!=1: raise DurableStoreError("APPROVAL_MISSING_OR_PLAN_CHANGED")
+            self.c.store._insert_event(db,self.c.mission_id,"V12_TASK_APPROVED", "PENDING","APPROVED",{"task_id":tid,"user_id":user_id,"plan_sha256":plan_sha256})
+            db.commit()
+        except Exception: db.rollback(); raise
+        finally: db.close()
+    def claim_next(self):
+        db=self.c._tx()
+        try:
+            active=db.execute("SELECT COUNT(*) n FROM v12_tasks WHERE campaign_id=? AND state='ACTIVE' AND intensity='INTENSIVE'",(self.c.campaign_id,)).fetchone()["n"]
+            if active>=self.LIMIT: db.commit(); return None
+            used={r["slot"] for r in db.execute("SELECT slot FROM v12_tasks WHERE campaign_id=? AND slot IS NOT NULL",(self.c.campaign_id,))}
+            slot=next((i for i in (1,2) if i not in used),None)
+            row=db.execute("SELECT * FROM v12_tasks WHERE campaign_id=? AND state='PENDING' AND approved_by IS NOT NULL AND intensity='INTENSIVE' ORDER BY created_at,task_id LIMIT 1",(self.c.campaign_id,)).fetchone()
+            if not row or slot is None: db.commit(); return None
+            db.execute("UPDATE v12_tasks SET state='ACTIVE',slot=?,updated_at=? WHERE task_id=? AND state='PENDING'",(slot,now(),row["task_id"]))
+            self.c.store._insert_event(db,self.c.mission_id,"V12_TASK_CLAIMED","PENDING","ACTIVE",{"task_id":row["task_id"],"slot":slot})
+            db.commit(); result=dict(row); result.update(state="ACTIVE",slot=slot); return result
+        except Exception: db.rollback(); raise
+        finally: db.close()
+    def finish(self,tid,state):
+        if state not in {"COMPLETED","FAILED","BLOCKED","PAUSED","CANCELLED"}: raise ValueError("TASK_STATE_INVALID")
+        db=self.c._tx()
+        try:
+            r=db.execute("SELECT state,slot FROM v12_tasks WHERE task_id=? AND campaign_id=?",(tid,self.c.campaign_id)).fetchone()
+            if not r or r["state"]!="ACTIVE": raise DurableStoreError("TASK_NOT_ACTIVE")
+            db.execute("UPDATE v12_tasks SET state=?,slot=NULL,updated_at=? WHERE task_id=?",(state,now(),tid))
+            self.c.store._insert_event(db,self.c.mission_id,"V12_TASK_FINISHED",r["state"],state,{"task_id":tid,"previous_slot":r["slot"]}); db.commit()
+        except Exception: db.rollback(); raise
+        finally: db.close()
+    def snapshot(self):
+        with self.c.store._connect() as db:
+            rows=[dict(x) for x in db.execute("SELECT * FROM v12_tasks WHERE campaign_id=? ORDER BY created_at,task_id",(self.c.campaign_id,))]
+        return {"limit":2,"active":sum(x["state"]=="ACTIVE" for x in rows),"pending":sum(x["state"]=="PENDING" for x in rows),"tasks":rows}
+
+class FailureRegistry:
+    def __init__(self,c): self.c=c
+    def record(self,cid,classification,evidence_sha256,attempt_id=None,root_cause=None):
+        self.c.registry.get(cid); require_sha(evidence_sha256,"FAILURE_EVIDENCE_SHA256")
+        if not classification: raise ValueError("FAILURE_CLASSIFICATION_REQUIRED")
+        fid=str(uuid.uuid4()); db=self.c._tx()
+        try:
+            db.execute("INSERT INTO v12_failures VALUES(?,?,?,?,?,?,?,'OPEN',?)",(fid,self.c.campaign_id,cid,attempt_id,classification,evidence_sha256,root_cause,now()))
+            self.c.store._insert_event(db,self.c.mission_id,"V12_FAILURE_RECORDED",None,"OPEN",{"failure_id":fid,"condition_id":cid,"evidence_sha256":evidence_sha256})
+            db.commit(); return fid
+        except Exception: db.rollback(); raise
+        finally: db.close()
+    def record_repair(self,fid,diff_sha256,commit_sha,test_report_sha256,validator_id):
+        require_sha(diff_sha256,"DIFF_SHA256"); require_sha(test_report_sha256,"TEST_REPORT_SHA256")
+        if not re.fullmatch(r"[0-9a-f]{40}",commit_sha) or not validator_id: raise ValueError("REPAIR_VALIDATION_FIELDS_INVALID")
+        rid=str(uuid.uuid4()); db=self.c._tx()
+        try:
+            if not db.execute("SELECT 1 FROM v12_failures WHERE failure_id=?",(fid,)).fetchone(): raise DurableStoreError("FAILURE_NOT_FOUND")
+            db.execute("INSERT INTO v12_repairs VALUES(?,?,?,?,?,?,?)",(rid,fid,diff_sha256,commit_sha,test_report_sha256,validator_id,now()))
+            self.c.store._insert_event(db,self.c.mission_id,"V12_REPAIR_RECORDED",None,"RECORDED",{"failure_id":fid,"repair_id":rid,"diff_sha256":diff_sha256,"commit_sha":commit_sha,"test_report_sha256":test_report_sha256,"validator_id":validator_id})
+            db.commit(); return rid
+        except Exception: db.rollback(); raise
+        finally: db.close()
+
+class RecoverySupervisor:
+    def __init__(self,store,scheduler): self.store,self.scheduler=store,scheduler
+    def inspect(self,campaign_id,remote_reconciler=None):
+        integrity=self.store.verify_integrity()
+        if integrity.get("status")!="PASS": raise DurableStoreError("RECOVERY_DB_INTEGRITY_FAILED")
+        with self.store._connect() as db:
+            c=db.execute("SELECT * FROM v12_campaigns WHERE campaign_id=?",(campaign_id,)).fetchone()
+            if not c: raise DurableStoreError("CAMPAIGN_NOT_FOUND")
+            conditions=[dict(x) for x in db.execute("SELECT * FROM v12_conditions WHERE campaign_id=? AND state IN ('IN_PROGRESS','BLOCKED','FAILED','AWAITING_VALIDATION','REOPENED') ORDER BY ordinal",(campaign_id,))]
+            tasks=[dict(x) for x in db.execute("SELECT * FROM v12_tasks WHERE campaign_id=? AND state IN ('ACTIVE','PENDING','PAUSED') ORDER BY created_at",(campaign_id,))]
+            checkpoints=[]
+            for x in conditions:
+                r=db.execute("SELECT * FROM v12_checkpoints WHERE campaign_id=? AND condition_id=? ORDER BY sequence DESC LIMIT 1",(campaign_id,x["condition_id"])).fetchone()
+                if r:
+                    b=bytes(r["payload"])
+                    if sha(b)!=r["payload_sha256"]: raise DurableStoreError("CHECKPOINT_DIGEST_MISMATCH")
+                    CheckpointSchema.decode(b); checkpoints.append({"condition_id":x["condition_id"],"sequence":r["sequence"],"sha256":r["payload_sha256"]})
+        remote=[]
+        if remote_reconciler:
+            for task in tasks:
+                outcome=remote_reconciler(task)
+                if outcome not in {"FOUND","ABSENT_CONFIRMED","UNKNOWN"}: raise DurableStoreError("REMOTE_RECONCILIATION_RESULT_INVALID")
+                remote.append({"task_id":task["task_id"],"outcome":outcome,"action":{"FOUND":"ADOPT","ABSENT_CONFIRMED":"SAFE_TO_RETRY","UNKNOWN":"HOLD"}[outcome]})
+        return {"status":"PASS","campaign_id":campaign_id,"integrity":integrity,"conditions":conditions,"tasks":tasks,"checkpoints":checkpoints,"remote":remote,"blind_redispatch":False}
+
+class StartupService:
+    def __init__(self,store): self.store=store
+    def recover_on_startup(self,campaign_id):
+        integrity=self.store.verify_integrity()
+        if integrity.get("status")!="PASS": raise DurableStoreError("STARTUP_FAIL_CLOSED")
+        with self.store._connect() as db:
+            c=db.execute("SELECT mission_id FROM v12_campaigns WHERE campaign_id=?",(campaign_id,)).fetchone()
+        if not c: raise DurableStoreError("CAMPAIGN_NOT_FOUND")
+        # Reconstruct a read-only controller view; startup never claims a lease or dispatches work.
+        with self.store._connect() as db:
+            tasks=[dict(x) for x in db.execute("SELECT * FROM v12_tasks WHERE campaign_id=? AND state IN ('ACTIVE','PENDING','PAUSED') ORDER BY created_at",(campaign_id,))]
+            cond=[dict(x) for x in db.execute("SELECT * FROM v12_conditions WHERE campaign_id=? AND state IN ('IN_PROGRESS','BLOCKED','FAILED','AWAITING_VALIDATION','REOPENED') ORDER BY ordinal",(campaign_id,))]
+        return {"startup":"RECOVERY_INVENTORY_COMPLETE","integrity":integrity,"campaign_id":campaign_id,"tasks":tasks,"conditions":cond,"execution_resumed":False,"automatic_redispatch":False}
