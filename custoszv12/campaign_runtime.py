@@ -427,13 +427,18 @@ class BoundedMissionScheduler:
         db=self.c._tx()
         try:
             active=db.execute("SELECT COUNT(*) n FROM v12_tasks WHERE state='ACTIVE' AND intensity='INTENSIVE'").fetchone()["n"]
-            if active>=self.LIMIT: db.commit(); return None
             used={r["slot"] for r in db.execute("SELECT slot FROM v12_tasks WHERE slot IS NOT NULL")}
-            slot=next((i for i in (1,2) if i not in used),None)
-            row=db.execute("SELECT * FROM v12_tasks WHERE campaign_id=? AND state='PENDING' AND approved_by IS NOT NULL AND intensity='INTENSIVE' ORDER BY created_at,task_id LIMIT 1",(self.c.campaign_id,)).fetchone()
-            if not row or slot is None: db.commit(); return None
+            available=next((i for i in (1,2) if i not in used),None)
+            rows=db.execute("SELECT * FROM v12_tasks WHERE campaign_id=? AND state='PENDING' AND approved_by IS NOT NULL ORDER BY created_at,task_id",(self.c.campaign_id,)).fetchall()
+            row=None; slot=None
+            for candidate in rows:
+                if candidate["intensity"]=="NORMAL":
+                    row=candidate; break
+                if candidate["intensity"]=="INTENSIVE" and active<self.LIMIT and available is not None:
+                    row=candidate; slot=available; break
+            if not row: db.commit(); return None
             db.execute("UPDATE v12_tasks SET state='ACTIVE',slot=?,updated_at=? WHERE task_id=? AND state='PENDING'",(slot,now(),row["task_id"]))
-            self.c.store._insert_event(db,self.c.mission_id,"V12_TASK_CLAIMED","PENDING","ACTIVE",{"task_id":row["task_id"],"slot":slot})
+            self.c.store._insert_event(db,self.c.mission_id,"V12_TASK_CLAIMED","PENDING","ACTIVE",{"task_id":row["task_id"],"slot":slot,"intensity":row["intensity"]})
             db.commit(); result=dict(row); result.update(state="ACTIVE",slot=slot); return result
         except Exception: db.rollback(); raise
         finally: db.close()
@@ -450,7 +455,7 @@ class BoundedMissionScheduler:
     def snapshot(self):
         with self.c.store._connect() as db:
             rows=[dict(x) for x in db.execute("SELECT * FROM v12_tasks WHERE campaign_id=? ORDER BY created_at,task_id",(self.c.campaign_id,))]
-        return {"limit":2,"active":sum(x["state"]=="ACTIVE" for x in rows),"pending":sum(x["state"]=="PENDING" for x in rows),"tasks":rows}
+        return {"limit":2,"active_intensive":sum(x["state"]=="ACTIVE" and x["intensity"]=="INTENSIVE" for x in rows),"active_total":sum(x["state"]=="ACTIVE" for x in rows),"pending":sum(x["state"]=="PENDING" for x in rows),"tasks":rows}
 
 class FailureRegistry:
     def __init__(self,c): self.c=c
