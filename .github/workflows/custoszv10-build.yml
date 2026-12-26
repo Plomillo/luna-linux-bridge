@@ -92,11 +92,11 @@ jobs:
       - name: Verify embedded V9 and V8 package members remain byte-identical
         run: |
           python3 - <<'PY'
-          import hashlib,zipfile,json
+          import hashlib,zipfile,json,io
           with zipfile.ZipFile("dist/CUSTOSZV10.pyz") as z:
               v9=z.read("custoszv10/data/CUSTOSZV9.pyz")
               assert hashlib.sha256(v9).hexdigest()=="667ceac7d7e59682292c864777ec3e1c228074716dc5dba17fe150e4d826ccf3"
-              with zipfile.ZipFile(v9) as old:
+              with zipfile.ZipFile(io.BytesIO(v9)) as old:
                   assert z.read("custoszv8/core.py")==old.read("custoszv8/core.py")
                   assert z.read("custoszv9/crfu/coordinator.py")==old.read("custoszv9/crfu/coordinator.py")
               manifest=json.loads(z.read("custoszv10/data/build_manifest.json"))
