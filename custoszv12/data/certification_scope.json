@@ -1,0 +1,64 @@
+{
+  "schema": "CUSTOSZV12_CAMPAIGN_RUNTIME_SCOPE/1.0",
+  "artifact_id": "CUSTOSZV12",
+  "parent": {
+    "artifact_id": "CUSTOSZV11",
+    "source_commit": "f431b0a8ba25bd62771e45f066134b7c01daf287",
+    "certification_scope": "CERTIFIED_FOR_DECLARED_STANDALONE_SOFTWARE_SCOPE",
+    "certificate_propagation": false
+  },
+  "doctrine": "EXTEND_DO_NOT_REPLACE",
+  "components": [
+    "CampaignController",
+    "ConditionRegistry",
+    "AttemptRegistry",
+    "CheckpointSchema",
+    "RecoverySupervisor",
+    "BoundedMissionScheduler",
+    "FailureRegistry",
+    "AcceptanceGate",
+    "IndependentValidationAdapter",
+    "StartupService"
+  ],
+  "implemented_scope": [
+    "SQLite campaign and condition state using the V11 database",
+    "Exact ordered C01-C26 registry parsed from the contract source",
+    "Contiguous PASS counter derived from persisted condition states",
+    "Dependency-gated condition transitions and downstream regression reopening",
+    "Per-case/per-attempt immutable identities and result records",
+    "Versioned semantic checkpoints with SHA-256 validation",
+    "Two-slot intensive task queue requiring explicit plan-hash approval",
+    "Append-only failure and repair records",
+    "Independent signed validator receipt boundary and acceptance gate",
+    "Recovery inventory and remote effect outcomes ADOPT, SAFE_TO_RETRY, HOLD",
+    "Boot-time fail-closed recovery inventory service unit"
+  ],
+  "exclusions": [
+    "No C05-C26 condition is declared PASS by this runtime implementation",
+    "No actual 1000-case C05 execution or population completion",
+    "No condition-specific domain executors or independent oracle implementations",
+    "No production GitHub dispatch authorization",
+    "No automatic remote redispatch when remote state is ambiguous",
+    "No full background executor daemon or task continuation without registered executor adapters",
+    "No voice, GUI, tokenizer, model routing, GitHub App, Git Database API or installer product implementation",
+    "No G23/G24 certification of the V12 artifact in this source commit"
+  ],
+  "controls": {
+    "fail_closed": true,
+    "v11_source_mutation": false,
+    "v11_package_mutation": false,
+    "v11_certificate_propagation": false,
+    "production_dispatches_performed": false,
+    "canonical_promotion_authorized": false,
+    "operational_authorization": "NOT_GRANTED"
+  },
+  "acceptance": {
+    "compile_and_unit_tests": "PASS_REQUIRED",
+    "campaign_state_machine_tests": "PASS_REQUIRED",
+    "recovery_and_restart_tests": "PASS_REQUIRED",
+    "concurrency_and_approval_tests": "PASS_REQUIRED",
+    "independent_g23_validation": "PASS_REQUIRED",
+    "g24_exact_artifact_certification": "PASS_REQUIRED",
+    "any_missing_evidence_or_hash_mismatch": "HOLD"
+  }
+}
