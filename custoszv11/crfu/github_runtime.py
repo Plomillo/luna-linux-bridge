@@ -111,6 +111,7 @@ class V11PersistentGitHubMissionRuntime(PersistentGitHubMissionRuntime):
         self.v11_mission_id = mission_id
         self.v11_owner_id = lease["owner_id"]
         self.v11_fencing_token = lease["fencing_token"]
+        self._v11_lease_seconds = lease_seconds
         bridge = FencedHeaderAwareGitHubBridge(
             store, mission_id, self.v11_owner_id, self.v11_fencing_token,
             token=api_token, lease_seconds=lease_seconds
