@@ -2,7 +2,7 @@ name: CUSTOSZ V12 campaign runtime validation
 on:
   push:
     branches:
-      - "feature/custoszv12-campaign-runtime-mainline-20261226"
+      - "feature/custoszv12-v11-integrated-20261226"
   pull_request:
     branches: [main]
     paths:
