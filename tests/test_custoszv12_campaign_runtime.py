@@ -1,5 +1,6 @@
 from __future__ import annotations
 import hashlib
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -46,6 +47,25 @@ class CampaignRuntimeTests(unittest.TestCase):
             "signature":"fixture-signature",
         }
 
+    def test_exact_contract_and_training_program_sources(self):
+        root=Path(__file__).resolve().parents[1]
+        contract=(root/"custoszv12/contracts/PROTODEFINITIVO.txt").read_text(encoding="utf-8")
+        registry=ConditionRegistry.from_contract(contract,h(contract.encode("utf-8")))
+        self.assertEqual(len(registry.items),26)
+        program=(root/"custoszv12/contracts/PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt").read_text(encoding="utf-8")
+        ids=set(re.findall(r"MGL5-INF-\\d{4}",program))
+        expected={f"MGL5-INF-{i:04d}" for i in range(1,1001)}
+        self.assertEqual(ids,expected)
+
+    def test_c05_attempt_requires_contractual_repetition_identity(self):
+        attempts=AttemptRegistry(self.c)
+        with self.assertRaises(ValueError):
+            attempts.create("C05","MGL5-INF-0001",1,"agent",h(b"input"),
+                            execution_kind="NORMAL_REPETITION",repetition_index=None)
+        with self.assertRaises(ValueError):
+            attempts.create("C05","MGL5-INF-0001",1,"agent",h(b"input"),
+                            execution_kind="NORMAL_REPETITION",repetition_index=2)
+
     def test_registry_is_exactly_26_and_ordered(self):
         self.assertEqual(len(self.registry.items),26)
         self.assertEqual(self.registry.items[0].condition_id,"C01")
@@ -77,7 +97,7 @@ class CampaignRuntimeTests(unittest.TestCase):
     def test_semantic_checkpoint_rejects_scope_mismatch(self):
         self.c.begin_condition("C01")
         payload={
-          "schema_version":"1.0","campaign_id":"campaign-test","condition_id":"C01",
+          "schema_version":"1.1","campaign_id":"campaign-test","condition_id":"C01",
           "task_id":"task-1","attempt_id":None,"plan_id":"plan-1","plan_version":"1",
           "commit_sha":"a"*40,"branch":"feature/test","source_hashes":{"contract":h(b"contract")},
           "execution_state":"IN_PROGRESS","last_result":None,"remote_operation":None,
