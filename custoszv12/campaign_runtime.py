@@ -628,7 +628,7 @@ class AttemptRegistry:
                         rm=json.loads(result)
                         cm=json.loads(case)
                         self._validate_c05_result_manifest(rm,row["state"],row["result_sha256"],row["oracle_sha256"],row["case_manifest_sha256"],cm)
-                    except (TypeError,json.JSONDecodeError):
+                    except (TypeError,ValueError,json.JSONDecodeError):
                         problems.append("RESULT_MANIFEST_INVALID")
                 if row["state"] in {"FAIL","BLOCKED","INCONCLUSIVE"}:
                     historical_failures+=1
