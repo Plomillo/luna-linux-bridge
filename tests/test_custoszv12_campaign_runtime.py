@@ -142,10 +142,22 @@ class CampaignRuntimeTests(unittest.TestCase):
         self.assertIsNotNone(q.claim_next())
 
     def test_failure_and_repair_are_append_only(self):
+        attempts=AttemptRegistry(self.c)
+        original=attempts.create("C01","case-1",1,"agent",h(b"original-input"))
+        attempts.mark_running(original)
+        attempts.record_result(original,"FAIL",h(b"original-failure"))
         f=FailureRegistry(self.c)
-        fid=f.record("C01","TEST_FAILURE",h(b"failure"))
-        rid=f.record_repair(fid,h(b"diff"),"a"*40,h(b"tests"),"independent-reviewer")
-        self.assertTrue(fid); self.assertTrue(rid)
+        fid=f.record("C01","TEST_FAILURE",h(b"failure"),attempt_id=original,root_cause="reproduced")
+        rid=f.record_repair(fid,h(b"diff"),"a"*40,h(b"tests"),"independent")
+        rerun=attempts.create("C01","case-1",2,"agent",h(b"rerun-input"),
+                              execution_kind="REPAIR_RERUN",supersedes_attempt_id=original)
+        attempts.mark_running(rerun)
+        attempts.record_result(rerun,"PASS",h(b"rerun-result"))
+        f.close(fid,rerun,self.receipt("C01"),"agent",IndependentValidationAdapter(lambda r:True))
+        with self.store._connect() as db:
+            closed=db.execute("SELECT state,closure_attempt_id,closure_validation_sha256 FROM v12_failures WHERE failure_id=?",(fid,)).fetchone()
+        self.assertTrue(rid); self.assertEqual(closed["state"],"CLOSED")
+        self.assertEqual(closed["closure_attempt_id"],rerun); self.assertIsNotNone(closed["closure_validation_sha256")
 
     def test_c05_attempt_ledger_tracks_three_repetitions_controls_and_oracle(self):
         gate=AcceptanceGate(self.c,IndependentValidationAdapter(lambda r: True))
@@ -160,13 +172,16 @@ class CampaignRuntimeTests(unittest.TestCase):
             aid=attempts.create("C05","MGL5-INF-0001",rep,"agent",h(f"normal-{rep}".encode()),
                                 execution_kind="NORMAL_REPETITION",repetition_index=rep)
             roots[rep]=aid
+            attempts.mark_running(aid)
             attempts.record_result(aid,"FAIL" if rep==1 else "PASS",h(f"result-{rep}".encode()),h(f"oracle-{rep}".encode()))
         for attempt_no,kind in ((4,"NEGATIVE_CONTROL"),(5,"BOUNDARY_CONTROL")):
             aid=attempts.create("C05","MGL5-INF-0001",attempt_no,"agent",h(kind.encode()),
                                 execution_kind=kind)
+            attempts.mark_running(aid)
             attempts.record_result(aid,"PASS",h((kind+"-result").encode()),h((kind+"-oracle").encode()))
         rerun=attempts.create("C05","MGL5-INF-0001",6,"agent",h(b"repair-rerun"),
                               execution_kind="REPAIR_RERUN",supersedes_attempt_id=roots[1])
+        attempts.mark_running(rerun)
         attempts.record_result(rerun,"PASS",h(b"repair-result"),h(b"repair-oracle"))
         audit=attempts.audit_c05_population()
         self.assertEqual(audit["observed_case_count"],1)
