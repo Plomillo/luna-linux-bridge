@@ -462,9 +462,24 @@ class AttemptRegistry:
                         raise ValueError("RERUN_PARENT_INVALID")
                 elif supersedes_attempt_id is not None: raise ValueError("UNEXPECTED_RERUN_PARENT")
             if db.execute("SELECT state FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.c.campaign_id,cid)).fetchone()["state"]!="IN_PROGRESS": raise DurableStoreError("ATTEMPT_CONDITION_NOT_ACTIVE")
+            case_manifest_json=None; case_manifest_sha256=None
+            if cid=="C05":
+                case=self.c.registry.training_by_id.get(case_id)
+                if case is None: raise ValueError("C05_CASE_NOT_IN_EXACT_SOURCE_REGISTRY")
+                case_manifest={
+                    "schema":"custoszv12.c05.case-manifest.v1","campaign_id":self.c.campaign_id,
+                    "condition_id":"C05","case_id":case.case_id,"training_program_sha256":self.c.registry.training_program_sha256,
+                    "contract_sha256":self.c.registry.contract_sha256,"section_sha256":case.section_sha256,
+                    "title":case.title,"domain_id":case.domain_id,"domain_title":case.domain_title,
+                    "source_operation":case.source_operation,"fixture_id":case.fixture_id,"seed":case.seed,
+                    "fixture_spec":case.fixture_spec,"pass_criterion":case.pass_criterion,
+                    "oracle_spec":case.oracle_spec,"source_section":case.section_text
+                }
+                case_manifest_json=canonical(case_manifest).decode("utf-8")
+                case_manifest_sha256=sha(case_manifest_json.encode("utf-8"))
             aid=str(uuid.uuid4())
-            db.execute("INSERT INTO v12_attempts(attempt_id,campaign_id,condition_id,case_id,attempt_no,state,executor_id,input_sha256,result_sha256,created_at,updated_at,execution_kind,repetition_index,oracle_sha256,supersedes_attempt_id) VALUES(?,?,?,?,?,'CREATED',?,?,NULL,?,?,?,?,NULL,?)",
-                (aid,self.c.campaign_id,cid,case_id,attempt_no,executor_id,input_sha256,now(),now(),execution_kind,repetition_index,supersedes_attempt_id))
+            db.execute("INSERT INTO v12_attempts(attempt_id,campaign_id,condition_id,case_id,attempt_no,state,executor_id,input_sha256,result_sha256,created_at,updated_at,execution_kind,repetition_index,oracle_sha256,supersedes_attempt_id,case_manifest_json,case_manifest_sha256,result_manifest_json,result_manifest_sha256) VALUES(?,?,?,?,?,'CREATED',?,?,NULL,?,?,?,?,NULL,?,?,?,NULL,NULL)",
+                (aid,self.c.campaign_id,cid,case_id,attempt_no,executor_id,input_sha256,now(),now(),execution_kind,repetition_index,supersedes_attempt_id,case_manifest_json,case_manifest_sha256))
             self.c.store._insert_event(db,self.c.mission_id,"V12_ATTEMPT_CREATED",None,"CREATED",{"attempt_id":aid,"condition_id":cid,"case_id":case_id,"attempt_no":attempt_no,"execution_kind":execution_kind,"repetition_index":repetition_index,"supersedes_attempt_id":supersedes_attempt_id,"input_sha256":input_sha256})
             db.commit(); return aid
         except sqlite3.IntegrityError as e: db.rollback(); raise DurableStoreError("ATTEMPT_ALREADY_EXISTS_OR_DUPLICATE_RERUN") from e
@@ -480,16 +495,58 @@ class AttemptRegistry:
             db.commit()
         except Exception: db.rollback(); raise
         finally: db.close()
-    def record_result(self,aid,state,result_sha256,oracle_sha256=None):
+    @staticmethod
+    def _validate_c05_result_manifest(manifest,state,result_sha256,oracle_sha256,case_manifest_sha256):
+        required={"schema","run_id","case_manifest_sha256","fixture_sha256","environment","action","logs","exit_code","metrics","evidence","result_sha256","oracle_result"}
+        if not isinstance(manifest,dict) or required-set(manifest):
+            raise ValueError("C05_RESULT_MANIFEST_REQUIRED_FIELDS_MISSING")
+        if manifest["schema"]!="custoszv12.c05.result-manifest.v1" or not isinstance(manifest["run_id"],str) or not manifest["run_id"].strip():
+            raise ValueError("C05_RESULT_MANIFEST_IDENTITY_INVALID")
+        if manifest["case_manifest_sha256"]!=case_manifest_sha256:
+            raise ValueError("C05_RESULT_MANIFEST_CASE_BINDING_MISMATCH")
+        require_sha(manifest["fixture_sha256"],"C05_FIXTURE_SHA256")
+        if not isinstance(manifest["environment"],dict) or not manifest["environment"]:
+            raise ValueError("C05_RESULT_ENVIRONMENT_EVIDENCE_REQUIRED")
+        if not isinstance(manifest["action"],str) or not manifest["action"].strip():
+            raise ValueError("C05_RESULT_ACTION_REQUIRED")
+        for field in ("logs","evidence"):
+            items=manifest[field]
+            if not isinstance(items,list) or not items:
+                raise ValueError("C05_RESULT_"+field.upper()+"_REQUIRED")
+            for item in items:
+                if not isinstance(item,dict): raise ValueError("C05_RESULT_EVIDENCE_ITEM_INVALID")
+                require_sha(item.get("sha256"),"C05_EVIDENCE_ITEM_SHA256")
+        if not isinstance(manifest["metrics"],dict):
+            raise ValueError("C05_RESULT_METRICS_REQUIRED")
+        if manifest["exit_code"] is not None and (isinstance(manifest["exit_code"],bool) or not isinstance(manifest["exit_code"],int)):
+            raise ValueError("C05_RESULT_EXIT_CODE_INVALID")
+        if manifest["exit_code"] is None and not (isinstance(manifest.get("exit_code_not_applicable_reason"),str) and manifest["exit_code_not_applicable_reason"].strip()):
+            raise ValueError("C05_RESULT_EXIT_CODE_NOT_APPLICABLE_REASON_REQUIRED")
+        if manifest["result_sha256"]!=result_sha256:
+            raise ValueError("C05_RESULT_MANIFEST_RESULT_HASH_MISMATCH")
+        oracle=manifest["oracle_result"]
+        if not isinstance(oracle,dict) or oracle.get("verdict")!=state or oracle.get("sha256")!=oracle_sha256:
+            raise ValueError("C05_RESULT_MANIFEST_ORACLE_BINDING_MISMATCH")
+        require_sha(oracle_sha256,"ORACLE_SHA256")
+        return canonical(manifest).decode("utf-8")
+
+    def record_result(self,aid,state,result_sha256,oracle_sha256=None,result_manifest=None):
         if state not in {"PASS","FAIL","BLOCKED","INCONCLUSIVE","NOT_RUN"}: raise ValueError("ATTEMPT_RESULT_INVALID")
         require_sha(result_sha256,"RESULT_SHA256")
         if oracle_sha256 is not None: require_sha(oracle_sha256,"ORACLE_SHA256")
         db=self.c._tx()
         try:
-            r=db.execute("SELECT state,condition_id FROM v12_attempts WHERE attempt_id=? AND campaign_id=?",(aid,self.c.campaign_id)).fetchone()
+            r=db.execute("SELECT state,condition_id,case_id,case_manifest_sha256 FROM v12_attempts WHERE attempt_id=? AND campaign_id=?",(aid,self.c.campaign_id)).fetchone()
             if not r or r["state"]!="RUNNING": raise DurableStoreError("ATTEMPT_MUST_BE_RUNNING_AND_UNFINALIZED")
-            db.execute("UPDATE v12_attempts SET state=?,result_sha256=?,oracle_sha256=?,updated_at=? WHERE attempt_id=?",(state,result_sha256,oracle_sha256,now(),aid))
-            self.c.store._insert_event(db,self.c.mission_id,"V12_ATTEMPT_RESULT",r["state"],state,{"attempt_id":aid,"result_sha256":result_sha256,"oracle_sha256":oracle_sha256}); db.commit()
+            result_manifest_json=None; result_manifest_sha256=None
+            if r["condition_id"]=="C05":
+                if state=="NOT_RUN" or not r["case_manifest_sha256"] or result_manifest is None:
+                    raise DurableStoreError("C05_COMPLETE_RESULT_AND_ORACLE_MANIFEST_REQUIRED")
+                result_manifest_json=self._validate_c05_result_manifest(result_manifest,state,result_sha256,oracle_sha256,r["case_manifest_sha256"])
+                result_manifest_sha256=sha(result_manifest_json.encode("utf-8"))
+            db.execute("UPDATE v12_attempts SET state=?,result_sha256=?,oracle_sha256=?,result_manifest_json=?,result_manifest_sha256=?,updated_at=? WHERE attempt_id=?",
+                (state,result_sha256,oracle_sha256,result_manifest_json,result_manifest_sha256,now(),aid))
+            self.c.store._insert_event(db,self.c.mission_id,"V12_ATTEMPT_RESULT",r["state"],state,{"attempt_id":aid,"result_sha256":result_sha256,"oracle_sha256":oracle_sha256,"result_manifest_sha256":result_manifest_sha256}); db.commit()
         except Exception: db.rollback(); raise
         finally: db.close()
     def audit_c05_population(self, expected_case_ids=None):
@@ -501,7 +558,7 @@ class AttemptRegistry:
             raise ValueError("C05_EXPECTED_POPULATION_MUST_BE_1000_CANONICAL_IDS")
         with self.c.store._connect() as db:
             rows=[dict(x) for x in db.execute(
-                "SELECT attempt_id,case_id,attempt_no,state,execution_kind,repetition_index,oracle_sha256,result_sha256,supersedes_attempt_id "
+                "SELECT attempt_id,case_id,attempt_no,state,execution_kind,repetition_index,oracle_sha256,result_sha256,supersedes_attempt_id,case_manifest_json,case_manifest_sha256,result_manifest_json,result_manifest_sha256 "
                 "FROM v12_attempts WHERE campaign_id=? AND condition_id='C05' ORDER BY case_id,attempt_no",
                 (self.c.campaign_id,))]
         by_case={}
@@ -522,6 +579,33 @@ class AttemptRegistry:
                     problems.append("ATTEMPT_RESULT_EVIDENCE_MISSING")
                 if not row["oracle_sha256"]:
                     problems.append("ATTEMPT_ORACLE_EVIDENCE_MISSING")
+                case=row["case_manifest_json"]; result=row["result_manifest_json"]
+                if not case or not row["case_manifest_sha256"] or sha(case.encode("utf-8"))!=row["case_manifest_sha256"]:
+                    problems.append("CASE_MANIFEST_MISSING_OR_TAMPERED")
+                else:
+                    try:
+                        cm=json.loads(case); definition=self.c.registry.training_by_id[case_id]
+                        if (cm.get("case_id")!=case_id or cm.get("condition_id")!="C05" or
+                            cm.get("contract_sha256")!=self.c.registry.contract_sha256 or
+                            cm.get("training_program_sha256")!=self.c.registry.training_program_sha256 or
+                            cm.get("section_sha256")!=definition.section_sha256 or
+                            cm.get("source_section")!=definition.section_text):
+                            problems.append("CASE_MANIFEST_SOURCE_BINDING_MISMATCH")
+                    except (KeyError,TypeError,json.JSONDecodeError):
+                        problems.append("CASE_MANIFEST_INVALID")
+                if not result or not row["result_manifest_sha256"] or sha(result.encode("utf-8"))!=row["result_manifest_sha256"]:
+                    problems.append("RESULT_MANIFEST_MISSING_OR_TAMPERED")
+                else:
+                    try:
+                        rm=json.loads(result)
+                        if (rm.get("schema")!="custoszv12.c05.result-manifest.v1" or
+                            rm.get("result_sha256")!=row["result_sha256"] or
+                            rm.get("case_manifest_sha256")!=row["case_manifest_sha256"] or
+                            rm.get("oracle_result",{}).get("sha256")!=row["oracle_sha256"] or
+                            rm.get("oracle_result",{}).get("verdict")!=row["state"]):
+                            problems.append("RESULT_MANIFEST_BINDING_MISMATCH")
+                    except (TypeError,json.JSONDecodeError):
+                        problems.append("RESULT_MANIFEST_INVALID")
                 if row["state"] in {"FAIL","BLOCKED","INCONCLUSIVE"}:
                     historical_failures+=1
             roots=[x for x in case_rows if not x["supersedes_attempt_id"]]
