@@ -80,9 +80,9 @@ def main():
     for p in (contract,program,ROOT/"custoszv11",ROOT/"custoszv12"):
         if not p.exists(): raise SystemExit("V12_REQUIRED_SOURCE_MISSING:"+str(p))
     contract_text=contract.read_text(encoding="utf-8")
-    from custoszv12.campaign_runtime import ConditionRegistry
-    registry=ConditionRegistry.from_contract(contract_text,file_sha(contract))
     program_text=program.read_text(encoding="utf-8")
+    from custoszv12.campaign_runtime import ConditionRegistry
+    registry=ConditionRegistry.from_contract(contract_text,file_sha(contract),training_program_text=program_text,training_program_sha256=file_sha(program))
     case_ids=set(re.findall(r"MGL5-INF-\d{4}",program_text))
     expected={f"MGL5-INF-{i:04d}" for i in range(1,1001)}
     if case_ids!=expected: raise SystemExit(f"TRAINING_CORPUS_POPULATION_MISMATCH:{len(case_ids)}")
@@ -105,8 +105,8 @@ def main():
       "parent":{"artifact_id":"CUSTOSZV11","source_commit":V11_COMMIT,"package_sha256":V11_SHA256,"package_size_bytes":V11_SIZE,
         "embedded_byte_exact":True,"certificate_sha256":sha(cert_bytes),"g24_verification_sha256":sha((json.dumps(g24,sort_keys=True,separators=(",",":"))+"\n").encode("utf-8"))},
       "contract":{"path":"custoszv12/contracts/PROTODEFINITIVO.txt","sha256":file_sha(contract),"git_blob_sha":"c40ca28ef8e515b25c8d8c6b035d4e0a8eebe2bf"},
-      "training_program":{"path":"custoszv12/contracts/PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt","sha256":file_sha(program),"git_blob_sha":"c259b6bca37fdfc9711ffda07b3e388e3b9774ff","case_count":len(case_ids)},
-      "condition_count":len(registry.items),"components":["CampaignController","ConditionRegistry","AttemptRegistry","CheckpointSchema","RecoverySupervisor","BoundedMissionScheduler","FailureRegistry","AcceptanceGate","IndependentValidationAdapter","StartupService"],
+      "training_program":{"path":"custoszv12/contracts/PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt","sha256":file_sha(program),"git_blob_sha":"c259b6bca37fdfc9711ffda07b3e388e3b9774ff","case_count":len(registry.training_cases),"theoretical_case_count":len(registry.theoretical_cases)},
+      "condition_count":len(registry.items),"theoretical_case_count":len(registry.theoretical_cases),"components":["CampaignController","ConditionRegistry","AttemptRegistry","CheckpointSchema","RecoverySupervisor","BoundedMissionScheduler","FailureRegistry","AcceptanceGate","IndependentValidationAdapter","StartupService"],
       "controls":{"v11_source_mutation":False,"v11_package_byte_mutation":False,"v11_certificate_propagation":False,
         "production_dispatches_performed":False,"operational_authorization":"NOT_GRANTED","canonical_promotion":"NOT_AUTHORIZED"}
     }
@@ -120,7 +120,7 @@ def main():
         if len(embedded)!=V11_SIZE or sha(embedded)!=V11_SHA256: raise SystemExit("V11_PARENT_NOT_BYTE_EXACT_IN_V12")
     report={"status":"PASS","artifact":"CUSTOSZV12.pyz","source_commit":commit,"size_bytes":args.output.stat().st_size,
       "artifact_sha256":file_sha(args.output),"parent_v11_sha256":V11_SHA256,"parent_v11_byte_exact":True,
-      "condition_count":len(registry.items),"training_case_count":len(case_ids)}
+      "condition_count":len(registry.items),"training_case_count":len(registry.training_cases),"theoretical_case_count":len(registry.theoretical_cases)}
     report_path=args.output.parent/"CUSTOSZV12-build-report.json"
     report_path.write_text(json.dumps(report,sort_keys=True,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(report,sort_keys=True,indent=2))
