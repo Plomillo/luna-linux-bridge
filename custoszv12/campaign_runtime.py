@@ -401,8 +401,12 @@ class CampaignController:
         binding=self.registry.require_adapter(cid)
         if cid=="C05":
             audit=AttemptRegistry(self).audit_c05_population()
-            if not audit["population_complete"]:
+            if not audit["execution_complete"]:
                 raise DurableStoreError("C05_POPULATION_OR_ATTEMPT_EVIDENCE_INCOMPLETE")
+        if cid=="C08":
+            audit=AttemptRegistry(self).audit_c08_closure()
+            if not audit["closure_complete"]:
+                raise DurableStoreError("C08_1000_CASE_CLOSURE_INCOMPLETE")
         if r.get("executor_id")!=binding["executor_key"] or r.get("validator_id")!=binding["validator_key"]:
             raise DurableStoreError("ACCEPTANCE_GATE_ADAPTER_IDENTITY_MISMATCH")
         if r.get("independent_validation") is not True or r.get("executor_id")==r.get("validator_id"): raise DurableStoreError("INDEPENDENT_VALIDATION_REQUIRED")
@@ -412,6 +416,12 @@ class CampaignController:
             s=db.execute("SELECT state FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.campaign_id,cid)).fetchone()
             if not s or s["state"] not in {"IN_PROGRESS","AWAITING_VALIDATION"}: raise DurableStoreError("CONDITION_NOT_AWAITING_ACCEPTANCE")
             if x.dependencies and db.execute("SELECT state FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.campaign_id,x.dependencies[0])).fetchone()["state"]!="PASS": raise DurableStoreError("DEPENDENCY_NOT_PASS")
+            checkpoint=db.execute("SELECT payload,payload_sha256 FROM v12_checkpoints WHERE campaign_id=? AND condition_id=? ORDER BY sequence DESC LIMIT 1",(self.campaign_id,cid)).fetchone()
+            if not checkpoint: raise DurableStoreError("CONDITION_CHECKPOINT_REQUIRED_BEFORE_PASS")
+            checkpoint_bytes=bytes(checkpoint["payload"])
+            if sha(checkpoint_bytes)!=checkpoint["payload_sha256"]: raise DurableStoreError("CONDITION_CHECKPOINT_DIGEST_MISMATCH")
+            checkpoint_data=CheckpointSchema.decode(checkpoint_bytes)
+            if checkpoint_data["campaign_id"]!=self.campaign_id or checkpoint_data["condition_id"]!=cid: raise DurableStoreError("CONDITION_CHECKPOINT_SCOPE_MISMATCH")
             db.execute("INSERT INTO v12_validations VALUES(?,?,?,?,?,?,?,?,'PASS',?)",(str(uuid.uuid4()),self.campaign_id,cid,r["executor_id"],r["validator_id"],r["receipt_sha256"],r["evidence_sha256"],x.acceptance_sha256,now()))
             db.execute("UPDATE v12_conditions SET state='PASS',updated_at=? WHERE campaign_id=? AND condition_id=?",(now(),self.campaign_id,cid))
             n=self._counter(db,self.campaign_id); db.execute("UPDATE v12_campaigns SET counter=?,version=version+1,updated_at=? WHERE campaign_id=?",(n,now(),self.campaign_id))
@@ -483,28 +493,45 @@ class AttemptRegistry:
         except Exception: db.rollback(); raise
         finally: db.close()
     def audit_c05_population(self, expected_case_ids=None):
-        expected=set(expected_case_ids or (f"MGL5-INF-{i:04d}" for i in range(1,1001)))
-        if len(expected)!=1000 or any(not re.fullmatch(r"MGL5-INF-\d{4}",x) for x in expected):
+        expected=set(expected_case_ids if expected_case_ids is not None else
+                     (f"MGL5-INF-{i:04d}" for i in range(1,1001)))
+        if not expected or any(not re.fullmatch(r"MGL5-INF-\\d{4}",x) for x in expected):
+            raise ValueError("C05_EXPECTED_POPULATION_MUST_USE_CANONICAL_IDS")
+        if expected_case_ids is None and len(expected)!=1000:
             raise ValueError("C05_EXPECTED_POPULATION_MUST_BE_1000_CANONICAL_IDS")
         with self.c.store._connect() as db:
-            rows=[dict(x) for x in db.execute("SELECT attempt_id,case_id,attempt_no,state,execution_kind,repetition_index,oracle_sha256,result_sha256,supersedes_attempt_id FROM v12_attempts WHERE campaign_id=? AND condition_id='C05' ORDER BY case_id,attempt_no",(self.c.campaign_id,))]
+            rows=[dict(x) for x in db.execute(
+                "SELECT attempt_id,case_id,attempt_no,state,execution_kind,repetition_index,oracle_sha256,result_sha256,supersedes_attempt_id "
+                "FROM v12_attempts WHERE campaign_id=? AND condition_id='C05' ORDER BY case_id,attempt_no",
+                (self.c.campaign_id,))]
         by_case={}
         for row in rows: by_case.setdefault(row["case_id"],[]).append(row)
-        observed=set(by_case); incomplete=[]; repaired=0; unresolved=0
+        observed=set(by_case); incomplete=[]; repaired=0; unresolved=0; historical_failures=0
+        terminal={"PASS","FAIL","BLOCKED","INCONCLUSIVE"}
         for case_id,case_rows in by_case.items():
-            by_id={x["attempt_id"]:x for x in case_rows}
+            problems=[]
+            if case_id not in self.c.registry.training_by_id:
+                problems.append("CASE_NOT_IN_HASH_BOUND_TRAINING_REGISTRY")
             children={}
-            for x in case_rows:
-                if x["supersedes_attempt_id"]: children.setdefault(x["supersedes_attempt_id"],[]).append(x)
+            for row in case_rows:
+                if row["supersedes_attempt_id"]:
+                    children.setdefault(row["supersedes_attempt_id"],[]).append(row)
+                if row["state"] not in terminal:
+                    problems.append("ATTEMPT_NOT_TERMINAL")
+                if not row["result_sha256"]:
+                    problems.append("ATTEMPT_RESULT_EVIDENCE_MISSING")
+                if not row["oracle_sha256"]:
+                    problems.append("ATTEMPT_ORACLE_EVIDENCE_MISSING")
+                if row["state"] in {"FAIL","BLOCKED","INCONCLUSIVE"}:
+                    historical_failures+=1
             roots=[x for x in case_rows if not x["supersedes_attempt_id"]]
             normal=[x for x in roots if x["execution_kind"]=="NORMAL_REPETITION"]
             negative=[x for x in roots if x["execution_kind"]=="NEGATIVE_CONTROL"]
             boundary=[x for x in roots if x["execution_kind"]=="BOUNDARY_CONTROL"]
-            problems=[]
-            if {x["repetition_index"] for x in normal}!={1,2,3} or len(normal)!=3: problems.append("THREE_NORMAL_REPETITIONS_REQUIRED")
-            if not negative: problems.append("NEGATIVE_CONTROL_MISSING")
-            if not boundary: problems.append("BOUNDARY_CONTROL_MISSING")
-            oracle_ok=True
+            if {x["repetition_index"] for x in normal}!={1,2,3} or len(normal)!=3:
+                problems.append("THREE_NORMAL_REPETITIONS_REQUIRED")
+            if len(negative)!=1: problems.append("EXACTLY_ONE_NEGATIVE_CONTROL_REQUIRED")
+            if len(boundary)!=1: problems.append("EXACTLY_ONE_BOUNDARY_CONTROL_REQUIRED")
             for root in roots:
                 current=root; seen=set()
                 while children.get(current["attempt_id"]):
@@ -512,17 +539,57 @@ class AttemptRegistry:
                         problems.append("RERUN_LINEAGE_INVALID"); break
                     seen.add(current["attempt_id"]); current=children[current["attempt_id"]][0]
                     repaired+=1
-                if current["state"]!="PASS" or not current["result_sha256"]:
-                    unresolved+=1; problems.append("LATEST_ATTEMPT_NOT_PASS")
-                if root["execution_kind"]=="NORMAL_REPETITION" and not current["oracle_sha256"]:
-                    oracle_ok=False
-            if not oracle_ok: problems.append("INDEPENDENT_ORACLE_EVIDENCE_MISSING")
+                if current["state"] not in terminal or not current["result_sha256"] or not current["oracle_sha256"]:
+                    unresolved+=1
             if problems:
                 incomplete.append({"case_id":case_id,"problems":sorted(set(problems))})
-        return {"expected_count":1000,"observed_case_count":len(observed),"missing_case_ids":sorted(expected-observed),
-                "unexpected_case_ids":sorted(observed-expected),"incomplete_cases":incomplete,
-                "attempt_count":len(rows),"repair_or_reexecution_count":repaired,"unresolved_attempt_chains":unresolved,
-                "population_complete":observed==expected and not incomplete}
+        missing=sorted(expected-observed)
+        unexpected=sorted(observed-expected)
+        execution_complete=observed==expected and not incomplete
+        all_cases_pass=execution_complete and unresolved==0 and all(
+            x["state"]=="PASS" for x in rows if not any(
+                child["supersedes_attempt_id"]==x["attempt_id"] for child in rows))
+        return {
+            "expected_count":len(expected),"observed_case_count":len(observed),
+            "missing_case_ids":missing,"unexpected_case_ids":unexpected,
+            "incomplete_cases":incomplete,"attempt_count":len(rows),
+            "repair_or_reexecution_count":repaired,"unresolved_attempt_chains":unresolved,
+            "historical_failure_attempts":historical_failures,
+            "execution_complete":execution_complete,"population_complete":execution_complete,
+            "all_cases_pass":all_cases_pass
+        }
+
+    def audit_c08_closure(self, expected_case_ids=None):
+        audit=self.audit_c05_population(expected_case_ids=expected_case_ids)
+        if not audit["execution_complete"]:
+            return {**audit,"closure_complete":False,"closure_reason":"C05_EXECUTION_POPULATION_INCOMPLETE"}
+        with self.c.store._connect() as db:
+            rows=[dict(x) for x in db.execute(
+                "SELECT attempt_id,case_id,state,execution_kind,supersedes_attempt_id "
+                "FROM v12_attempts WHERE campaign_id=? AND condition_id='C05' ORDER BY case_id,attempt_no",
+                (self.c.campaign_id,))]
+        by_case={}
+        for row in rows: by_case.setdefault(row["case_id"],[]).append(row)
+        unresolved=[]
+        for case_id,case_rows in by_case.items():
+            children={}
+            for row in case_rows:
+                if row["supersedes_attempt_id"]:
+                    children.setdefault(row["supersedes_attempt_id"],[]).append(row)
+            roots=[x for x in case_rows if not x["supersedes_attempt_id"]]
+            for root in roots:
+                current=root; seen=set()
+                while children.get(current["attempt_id"]):
+                    if current["attempt_id"] in seen or len(children[current["attempt_id"]])!=1:
+                        unresolved.append({"case_id":case_id,"attempt_id":root["attempt_id"],"reason":"RERUN_LINEAGE_INVALID"})
+                        break
+                    seen.add(current["attempt_id"]); current=children[current["attempt_id"]][0]
+                if current["state"]!="PASS":
+                    unresolved.append({"case_id":case_id,"attempt_id":root["attempt_id"],"reason":"LATEST_RESULT_NOT_PASS"})
+                if root["state"]!="PASS" and current["attempt_id"]==root["attempt_id"]:
+                    unresolved.append({"case_id":case_id,"attempt_id":root["attempt_id"],"reason":"FAILED_CASE_NOT_REEXECUTED"})
+        return {**audit,"closure_complete":not unresolved,"closure_unresolved":unresolved,
+                "closure_reason":"ALL_1000_CASE_CHAINS_PASS" if not unresolved else "UNRESOLVED_CASE_CHAINS"}
 
 class IndependentValidationAdapter:
     def __init__(self,signature_verifier:Callable[[dict],bool]):
