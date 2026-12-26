@@ -115,12 +115,20 @@ class CampaignController:
             CREATE TABLE IF NOT EXISTS v12_validations(validation_id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL,condition_id TEXT NOT NULL,executor_id TEXT NOT NULL,validator_id TEXT NOT NULL,receipt_sha256 TEXT NOT NULL,evidence_sha256 TEXT NOT NULL,acceptance_sha256 TEXT NOT NULL,verdict TEXT NOT NULL,created_at TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS v12_checkpoints(campaign_id TEXT NOT NULL,condition_id TEXT NOT NULL,sequence INTEGER NOT NULL,schema_version TEXT NOT NULL,payload BLOB NOT NULL,payload_sha256 TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(campaign_id,condition_id,sequence));
             """)
+            attempt_columns={r["name"] for r in db.execute("PRAGMA table_info(v12_attempts)")}
+            for column,definition in (("execution_kind","TEXT NOT NULL DEFAULT 'STANDARD'"),("repetition_index","INTEGER"),("oracle_sha256","TEXT")):
+                if column not in attempt_columns:
+                    db.execute(f"ALTER TABLE v12_attempts ADD COLUMN {column} {definition}")
             db.execute("BEGIN IMMEDIATE")
             row=db.execute("SELECT * FROM v12_campaigns WHERE campaign_id=?",(self.campaign_id,)).fetchone()
             if row:
                 if row["mission_id"]!=self.mission_id or row["contract_sha256"]!=self.registry.contract_sha256: raise DurableStoreError("CAMPAIGN_IDENTITY_CONFLICT")
                 n=db.execute("SELECT COUNT(*) n FROM v12_conditions WHERE campaign_id=?",(self.campaign_id,)).fetchone()["n"]
                 if n!=26: raise DurableStoreError("CAMPAIGN_REGISTRY_INCOMPLETE")
+                for item in self.registry.items:
+                    saved=db.execute("SELECT section_sha256,acceptance_sha256,ordinal FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.campaign_id,item.condition_id)).fetchone()
+                    if not saved or saved["section_sha256"]!=item.section_sha256 or saved["acceptance_sha256"]!=item.acceptance_sha256 or saved["ordinal"]!=item.ordinal:
+                        raise DurableStoreError("CAMPAIGN_REGISTRY_SOURCE_HASH_DRIFT")
                 db.commit(); return
             self.store._assert_fence(db,self.mission_id,self.owner_id,self.fencing_token)
             t=now()
