@@ -22,6 +22,7 @@ The V10 bytes are embedded byte-for-byte at `custoszv11/data/CUSTOSZV10-CERTIFIE
 - Checkpoints are digest-bound and strictly monotonic.
 - The V11 GitHub runtime wraps the preserved V10 coordinator and queue. V10 queue writes and every workflow_dispatch POST are guarded by the V11 lease/fencing token; each POST first creates a durable V11 effect record.
 - Remote effects are prepared durably before external work and can be adopted by stable idempotency key after a lost response.
+- Downloaded artifact bytes are SHA-256 verified, written atomically, and recorded against the originating mission and artifact identity; recovery is idempotent and tampering is rejected.
 - Backup uses SQLite's online backup API and is accepted only after integrity and hash-chain post-validation.
 - Restore is performed to a new destination and is accepted only after full post-validation.
 
@@ -31,7 +32,7 @@ No second worker, external orchestrator, or production workflow dispatch is intr
 
 The campaign has two distinct subjects:
 1. V10 baseline characterization: rerun the certified V10 package and record what its existing implementation proves and what it does not implement.
-2. V11 conformance: execute P01–P15 against the new native V11 store, including process restarts, abrupt termination, transaction rollback, outbox replay, checkpoint monotonicity, idempotency, lost remote response adoption, long reconciliation, fencing, artifact hashes, tamper detection, backup/restore, read-only GitHub integration, repeated recovery and parent regression.
+2. V11 conformance: execute P01–P15 against the new native V11 store, including process restarts, abrupt termination, transaction rollback, outbox replay, checkpoint monotonicity, idempotency, lost remote response adoption, repeated remote outages, fencing, HTTP artifact download and mission-bound recovery, tamper detection, backup/restore, read-only GitHub integration, repeated recovery and parent regression.
 
 A V10 baseline gap is not retroactively treated as a V10 certification failure. It is a V11 implementation obligation. A V11 test failure is retained as FAIL/HOLD with its exact evidence; it is not reclassified as PASS by a retry.
 
