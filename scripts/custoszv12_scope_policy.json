@@ -36,7 +36,13 @@
     "C05 attempt classes enforce three numbered normal repetitions, negative controls, boundary controls and oracle evidence",
     "C05 population audit checks all 1000 canonical case identifiers and per-case evidence completeness",
     "V12 builder verifies and embeds the certified V11 ZIPAPP byte-exactly with its certificate and G24 verification record",
-    "Semantic V12 checkpoints are mirrored atomically into the V11 checkpoint ledger"
+    "Semantic V12 checkpoints are mirrored atomically into the V11 checkpoint ledger",
+    "Complete 26-condition executor/validator key bindings persisted and immutable; bootstrap fails closed if any binding is absent",
+    "C05 normal repetitions, negative controls, boundary controls, repair/re-execution lineage and final-result/oracle audit",
+    "C05 AcceptanceGate independently rejects PASS until all 1000 cases and all required attempt chains pass",
+    "Failure closure requires a linked passing rerun and an independently verified validator receipt",
+    "Normal-priority tasks can run without consuming either of the two intensive slots",
+    "Startup resume handler must return a live V11 lease identity and fencing token verified against SQLite"
   ],
   "exclusions": [
     "No C05-C26 condition is declared PASS by this runtime implementation",
@@ -48,7 +54,9 @@
     "No voice, GUI, tokenizer, model routing, GitHub App, Git Database API or installer product implementation",
     "No G23/G24 certification of the V12 artifact in this source commit",
     "C05 population remains unexecuted until real case executors and independent oracles produce evidence",
-    "Boot service performs recovery inventory and integrity gating; it does not autonomously resume work without registered executors and reconciler"
+    "Boot service performs recovery inventory and integrity gating; it does not autonomously resume work without registered executors and reconciler",
+    "No concrete C01-C26 executor or validator implementation is registered in this PR; adapter keys are required but product-specific adapters remain external",
+    "The systemd unit is an inventory gate, not a long-running worker; automatic continuation requires a separately registered resume handler"
   ],
   "controls": {
     "fail_closed": true,
