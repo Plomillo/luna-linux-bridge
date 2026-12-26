@@ -192,6 +192,24 @@ class V11DurabilityTests(unittest.TestCase):
         self.store.save_checkpoint("m-26", 1, b"new",
                                    owner_id=new["owner_id"], fencing_token=new["fencing_token"])
 
+    def test_P09c_github_read_renews_lease_without_changing_fencing_token(self):
+        lease = self.lease("renew-worker", 1)
+        bridge = FencedHeaderAwareGitHubBridge(
+            self.store, "m-26", lease["owner_id"], lease["fencing_token"],
+            token="test-token", lease_seconds=3
+        )
+        time.sleep(0.55)
+        with patch.object(HeaderAwareGitHubBridge, "_request",
+                          return_value={"status_code": 200, "body": {}, "headers": {}}) as send:
+            result = bridge._request("GET", "/repos/acme/project/actions/runs", None, "auth-ref")
+        self.assertEqual(result["status_code"], 200)
+        self.assertTrue(send.called)
+        time.sleep(0.55)
+        self.store.assert_fence("m-26", lease["owner_id"], lease["fencing_token"])
+        with sqlite3.connect(self.db) as db:
+            token = db.execute("SELECT fencing_token FROM v11_leases WHERE mission_id='m-26'").fetchone()[0]
+        self.assertEqual(token, lease["fencing_token"])
+
     def test_P10_artifact_digest_is_bound(self):
         data = b"artifact-result"
         import hashlib
