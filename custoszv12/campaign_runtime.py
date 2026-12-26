@@ -41,10 +41,17 @@ class TrainingCaseDefinition:
     section_text: str
     section_sha256: str
 
+@dataclass(frozen=True)
+class TheoreticalCaseDefinition:
+    case_id: str
+    section_text: str
+    section_sha256: str
+
 class ConditionRegistry:
-    """Parses and hash-binds all 26 conditions and the exact 1000-case source corpus."""
+    """Parses and hash-binds the 26 conditions, 1000 INF cases and 50 TEO cases."""
     def __init__(self, definitions: Iterable[ConditionDefinition], contract_sha256: str, adapters=None,
-                 training_cases: Iterable[TrainingCaseDefinition]=(), training_program_sha256=None):
+                 training_cases: Iterable[TrainingCaseDefinition]=(), training_program_sha256=None,
+                 theoretical_cases: Iterable[TheoreticalCaseDefinition]=()):
         self.contract_sha256=require_sha(contract_sha256,"CONTRACT_SHA256")
         self.items=tuple(definitions)
         expected=tuple(f"C{i:02d}" for i in range(1,N_CONDITIONS+1))
@@ -58,6 +65,8 @@ class ConditionRegistry:
         self.training_cases=tuple(training_cases)
         self.training_by_id={x.case_id:x for x in self.training_cases}
         self.training_program_sha256=require_sha(training_program_sha256,"TRAINING_PROGRAM_SHA256") if training_program_sha256 else None
+        self.theoretical_cases=tuple(theoretical_cases)
+        self.theoretical_by_id={x.case_id:x for x in self.theoretical_cases}
         if self.training_cases:
             expected_cases=tuple(f"MGL5-INF-{i:04d}" for i in range(1,1001))
             if tuple(x.case_id for x in self.training_cases)!=expected_cases:
@@ -70,6 +79,10 @@ class ConditionRegistry:
                 domains[case.domain_id]=domains.get(case.domain_id,0)+1
             if set(domains)!={f"D{i:02d}" for i in range(1,21)} or any(n!=50 for n in domains.values()):
                 raise ValueError("TRAINING_CORPUS_MUST_BE_20_DOMAINS_X_50_CASES")
+            expected_teo=tuple(f"MGL5-TEO-{i:04d}" for i in range(1,51))
+            if tuple(x.case_id for x in self.theoretical_cases)!=expected_teo:
+                raise ValueError("THEORETICAL_CASE_REGISTRY_MUST_BE_EXACT_50_ID_RANGE")
+            for case in self.theoretical_cases: require_sha(case.section_sha256,"THEORETICAL_CASE_SECTION_SHA256")
         self.adapters={}
         for cid,binding in (adapters or {}).items():
             self.bind_adapter(cid,binding["executor_key"],binding["validator_key"])
@@ -118,7 +131,11 @@ class ConditionRegistry:
             raise ValueError("TRAINING_PROGRAM_CASE_IDS_NOT_EXACT_1000")
         cases=[]
         for i,m in enumerate(matches):
-            section=text[m.start():matches[i+1].start() if i+1<len(matches) else len(text)].strip()
+            end=matches[i+1].start() if i+1<len(matches) else len(text)
+            if i==len(matches)-1:
+                teo_start=re.search(r"(?m)^\[MGL5-TEO-\d{4}\]",text[m.end():])
+                if teo_start: end=m.end()+teo_start.start()
+            section=text[m.start():end].strip()
             header=m.group(2).strip()
             hm=re.fullmatch(r"(.+?)\s*\|\s*(D\d{2})\s+(.+)",header)
             source=re.search(r"(?m)^FUENTE/OPERACIÓN:\s*(.+)$",section)
@@ -138,7 +155,21 @@ class ConditionRegistry:
             cases.append(TrainingCaseDefinition(m.group(1),hm.group(1).strip(),hm.group(2),hm.group(3).strip(),
                 source.group(1).strip(),fm.group(1),fm.group(2),fixture.group(1).strip(),
                 criterion.group(1).strip(),oracle.group(1).strip(),section,sha(section.encode("utf-8"))))
-        return tuple(cases)
+        teo_matches=list(re.finditer(r"(?m)^\[(MGL5-TEO-\d{4})\].*$",text))
+        expected_teo=tuple(f"MGL5-TEO-{i:04d}" for i in range(1,51))
+        if tuple(m.group(1) for m in teo_matches)!=expected_teo:
+            raise ValueError("TRAINING_PROGRAM_TEO_IDS_NOT_EXACT_50")
+        theoretical=[]
+        for i,m in enumerate(teo_matches):
+            end=teo_matches[i+1].start() if i+1<len(teo_matches) else (re.search(r"(?m)^PARTE III",text[m.end():]).start()+m.end() if re.search(r"(?m)^PARTE III",text[m.end():]) else len(text))
+            section=text[m.start():end].strip()
+            if "OPERACIÓN:" not in section or "CRITERIO:" not in section or "CONTROL:" not in section:
+                raise ValueError("THEORETICAL_CASE_REQUIRED_FIELD_MISSING:"+m.group(1))
+            theoretical.append(TheoreticalCaseDefinition(m.group(1),section,sha(section.encode("utf-8"))))
+        footer=re.search(r"(?m)^INTEGRIDAD:\s*(.+)$",text)
+        if not footer or not all(x in footer.group(1) for x in ("INF_UNIQUE=1000","DOMAINS=20","PER_DOMAIN=50","TEO_UNIQUE=50","INITIAL_STATUS=NOT_RUN","CERTIFICATION=NOT_CLAIMED")):
+            raise ValueError("TRAINING_PROGRAM_INTEGRITY_FOOTER_INVALID")
+        return tuple(cases),tuple(theoretical)
     def require_complete_training_cases(self):
         if len(self.training_cases)!=1000 or not self.training_program_sha256:
             raise DurableStoreError("EXACT_TRAINING_PROGRAM_AND_1000_CASE_REGISTRY_REQUIRED")
@@ -159,8 +190,9 @@ class ConditionRegistry:
         cases=()
         if training_program_text is not None:
             if not training_program_sha256: raise ValueError("TRAINING_PROGRAM_SHA256_REQUIRED")
-            cases=cls.parse_training_program(training_program_text,training_program_sha256)
-        return cls(items,contract_sha256,adapters,cases,training_program_sha256)
+            cases,theoretical=cls.parse_training_program(training_program_text,training_program_sha256)
+        else: theoretical=()
+        return cls(items,contract_sha256,adapters,cases,training_program_sha256,theoretical)
     def get(self,condition_id): 
         if condition_id not in self.by_id: raise KeyError("UNKNOWN_CONDITION")
         return self.by_id[condition_id]
