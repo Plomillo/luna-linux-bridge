@@ -364,6 +364,9 @@ class CampaignController:
         if payload.get("campaign_id")!=self.campaign_id or payload.get("condition_id")!=cid: raise ValueError("CHECKPOINT_SCOPE_MISMATCH")
         raw=CheckpointSchema.encode(payload); h=sha(raw); db=self._tx()
         try:
+            condition=db.execute("SELECT state FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.campaign_id,cid)).fetchone()
+            if not condition or condition["state"] not in {"IN_PROGRESS","AWAITING_VALIDATION","BLOCKED","FAILED"}:
+                raise DurableStoreError("CHECKPOINT_CONDITION_NOT_ACTIVE_OR_RECOVERABLE")
             prior=db.execute("SELECT MAX(sequence) n FROM v12_checkpoints WHERE campaign_id=? AND condition_id=?",(self.campaign_id,cid)).fetchone()["n"]
             if isinstance(sequence,bool) or sequence<1 or (prior is not None and sequence<=prior): raise DurableStoreError("CHECKPOINT_SEQUENCE_NOT_MONOTONIC")
             db.execute("INSERT INTO v12_checkpoints VALUES(?,?,?,?,?,?,?)",(self.campaign_id,cid,sequence,SCHEMA_VERSION,raw,h,now()))
@@ -418,11 +421,12 @@ class CampaignController:
         require_sha(r.get("evidence_sha256"),"EVIDENCE_SHA256"); require_sha(r.get("receipt_sha256"),"RECEIPT_SHA256")
         db=self._tx()
         try:
-            s=db.execute("SELECT state FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.campaign_id,cid)).fetchone()
+            s=db.execute("SELECT state,latest_checkpoint_sha256 FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.campaign_id,cid)).fetchone()
             if not s or s["state"] not in {"IN_PROGRESS","AWAITING_VALIDATION"}: raise DurableStoreError("CONDITION_NOT_AWAITING_ACCEPTANCE")
             if x.dependencies and db.execute("SELECT state FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.campaign_id,x.dependencies[0])).fetchone()["state"]!="PASS": raise DurableStoreError("DEPENDENCY_NOT_PASS")
             checkpoint=db.execute("SELECT payload,payload_sha256 FROM v12_checkpoints WHERE campaign_id=? AND condition_id=? ORDER BY sequence DESC LIMIT 1",(self.campaign_id,cid)).fetchone()
             if not checkpoint: raise DurableStoreError("CONDITION_CHECKPOINT_REQUIRED_BEFORE_PASS")
+            if checkpoint["payload_sha256"]!=s["latest_checkpoint_sha256"]: raise DurableStoreError("LATEST_CHECKPOINT_POINTER_MISMATCH")
             checkpoint_bytes=bytes(checkpoint["payload"])
             if sha(checkpoint_bytes)!=checkpoint["payload_sha256"]: raise DurableStoreError("CONDITION_CHECKPOINT_DIGEST_MISMATCH")
             checkpoint_data=CheckpointSchema.decode(checkpoint_bytes)
