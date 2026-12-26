@@ -17,7 +17,7 @@ jobs:
       - name: Checkout trusted V11 assurance code
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
           path: trust-root
           persist-credentials: false
       - name: Checkout exact V11 candidate source
@@ -31,17 +31,17 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: CUSTOSZV11-candidate-31fa2db8fa1e96c48627de15a38d4424ceff6399
-          path: \${{ runner.temp }}/candidate
-          github-token: \${{ github.token }}
-          repository: \${{ github.repository }}
+          path: ${{ runner.temp }}/candidate
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
           run-id: 51978938764
       - name: Download exact V10 certified parent artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: custoszv10-certified-scope-da31a965349474787cd09f0f1f842fc8a6921056
-          path: \${{ runner.temp }}/parent-v10
-          github-token: \${{ github.token }}
-          repository: \${{ github.repository }}
+          path: ${{ runner.temp }}/parent-v10
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
           run-id: 51902338314
       - name: Execute G22 trusted exact-scope validation
         run: |
@@ -79,9 +79,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: custoszv11-trust-root-integration-check-\${{ github.sha }}
+          name: custoszv11-trust-root-integration-check-${{ github.sha }}
           path: |
-            \${{ runner.temp }}/G22.json
-            \${{ runner.temp }}/G23_UNSIGNED.json
+            ${{ runner.temp }}/G22.json
+            ${{ runner.temp }}/G23_UNSIGNED.json
           if-no-files-found: warn
           retention-days: 30
