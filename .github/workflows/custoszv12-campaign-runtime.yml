@@ -73,7 +73,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ${{ github.repository }}
-          ref: feature/custoszv12-ci-root-main-20261226
+          ref: main
           path: trust-root
           fetch-depth: 1
       - uses: actions/setup-python@v5
@@ -93,5 +93,8 @@ jobs:
           script=Path("trust-root/scripts/custoszv12_gate_trust_root.py").read_text(encoding="utf-8")
           assert "custoszv12/data/custoszv12-recovery.service" in script
           assert "test_runner=" in script and "build_runner=" in script
+          workflow=Path("trust-root/.github/workflows/custoszv12-independent-g22-g23-g24.yml").read_text(encoding="utf-8")
+          assert '--signer-workflow "${{ github.repository }}/.github/workflows/custoszv11-independent-g22-g23-g24.yml"' in workflow
+          assert workflow.count('--signer-workflow "${{ github.repository }}/.github/workflows/custoszv12-independent-g22-g23-g24.yml"') == 2
           print("V12_TRUST_ROOT_STATIC_VALIDATION_PASS")
           PY
