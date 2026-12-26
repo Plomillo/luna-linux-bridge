@@ -109,7 +109,7 @@ def g22(a):
   if unexpected: failures.append("OUT_OF_SCOPE_V12_SOURCE_CHANGE:"+",".join(unexpected))
   v11_diff=subprocess.run(["git","-C",str(source),"diff","--quiet",V11_COMMIT,a.candidate_sha,"--","custoszv11"])
   if v11_diff.returncode!=0: failures.append("V11_SOURCE_BASELINE_MUTATED")
-  if len(re.findall(rb"(?m)^##\s+C\d{2}\s*[—-]",contract))!=26: failures.append("CONTRACT_CONDITION_COUNT_NOT_26")
+  if len(re.findall(r"(?m)^##\s+C\d{2}\s*[—-]",contract.decode("utf-8")))!=26: failures.append("CONTRACT_CONDITION_COUNT_NOT_26")
   case_ids=set(re.findall(rb"MGL5-INF-\d{4}",program))
   expected={f"MGL5-INF-{i:04d}".encode() for i in range(1,1001)}
   if case_ids!=expected: failures.append("TRAINING_CASE_POPULATION_NOT_EXACTLY_1000")
