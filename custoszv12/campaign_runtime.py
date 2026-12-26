@@ -490,23 +490,34 @@ class FailureRegistry:
             db.commit(); return rid
         except Exception: db.rollback(); raise
         finally: db.close()
-    def close(self,fid,rerun_attempt_id,validation_sha256,validator_id):
-        require_sha(validation_sha256,"FAILURE_CLOSURE_VALIDATION_SHA256")
+    def close(self,fid,rerun_attempt_id,validation_receipt,executor_id,validation_adapter):
+        if not isinstance(validation_adapter,IndependentValidationAdapter): raise ValueError("INDEPENDENT_VALIDATION_ADAPTER_REQUIRED")
+        receipt=validation_adapter.verify(validation_receipt,executor_id)
+        if receipt.get("verdict")!="PASS": raise DurableStoreError("FAILURE_CLOSURE_VALIDATION_NOT_PASS")
+        validation_sha256=sha(canonical(receipt).encode("utf-8"))
         db=self.c._tx()
         try:
             failure=db.execute("SELECT condition_id,attempt_id,state FROM v12_failures WHERE failure_id=? AND campaign_id=?",(fid,self.c.campaign_id)).fetchone()
             if not failure or failure["state"]!="OPEN": raise DurableStoreError("FAILURE_NOT_OPEN")
             binding=self.c.registry.require_adapter(failure["condition_id"])
-            if validator_id!=binding["validator_key"]: raise DurableStoreError("FAILURE_CLOSURE_VALIDATOR_MISMATCH")
+            if receipt["validator_id"]!=binding["validator_key"]: raise DurableStoreError("FAILURE_CLOSURE_VALIDATOR_MISMATCH")
             rerun=db.execute("SELECT condition_id,case_id,state,executor_id FROM v12_attempts WHERE attempt_id=? AND campaign_id=?",(rerun_attempt_id,self.c.campaign_id)).fetchone()
-            if not rerun or rerun["condition_id"]!=failure["condition_id"] or rerun["state"]!="PASS" or rerun["executor_id"]==validator_id:
+            if not rerun or rerun["condition_id"]!=failure["condition_id"] or rerun["state"]!="PASS" or rerun["executor_id"]!=executor_id:
                 raise DurableStoreError("FAILURE_CLOSURE_REEXECUTION_NOT_PASS")
             if failure["attempt_id"]:
-                original=db.execute("SELECT case_id FROM v12_attempts WHERE attempt_id=?",(failure["attempt_id"],)).fetchone()
+                original=db.execute("SELECT case_id FROM v12_attempts WHERE attempt_id=? AND campaign_id=?",(failure["attempt_id"],self.c.campaign_id)).fetchone()
                 if not original or original["case_id"]!=rerun["case_id"]: raise DurableStoreError("FAILURE_CLOSURE_CASE_MISMATCH")
-            if not db.execute("SELECT 1 FROM v12_repairs WHERE failure_id=?",(fid,)).fetchone(): raise DurableStoreError("FAILURE_REPAIR_EVIDENCE_REQUIRED")
+                current=rerun_attempt_id; lineage=set(); linked=False
+                while current:
+                    if current in lineage: raise DurableStoreError("FAILURE_RERUN_LINEAGE_CYCLE")
+                    lineage.add(current)
+                    if current==failure["attempt_id"]: linked=True; break
+                    parent=db.execute("SELECT supersedes_attempt_id FROM v12_attempts WHERE attempt_id=? AND campaign_id=?",(current,self.c.campaign_id)).fetchone()
+                    current=parent["supersedes_attempt_id"] if parent else None
+                if not linked: raise DurableStoreError("FAILURE_CLOSURE_RERUN_NOT_LINKED_TO_ORIGINAL")
+            if not db.execute("SELECT 1 FROM v12_repairs WHERE failure_id=? AND validator_id=?",(fid,receipt["validator_id"])).fetchone(): raise DurableStoreError("FAILURE_REPAIR_EVIDENCE_REQUIRED")
             db.execute("UPDATE v12_failures SET state='CLOSED',closure_attempt_id=?,closure_validation_sha256=?,closed_at=? WHERE failure_id=?",(rerun_attempt_id,validation_sha256,now(),fid))
-            self.c.store._insert_event(db,self.c.mission_id,"V12_FAILURE_CLOSED","OPEN","CLOSED",{"failure_id":fid,"rerun_attempt_id":rerun_attempt_id,"validation_sha256":validation_sha256,"validator_id":validator_id})
+            self.c.store._insert_event(db,self.c.mission_id,"V12_FAILURE_CLOSED","OPEN","CLOSED",{"failure_id":fid,"rerun_attempt_id":rerun_attempt_id,"validation_sha256":validation_sha256,"validator_id":receipt["validator_id"]})
             db.commit()
         except Exception: db.rollback(); raise
         finally: db.close()
