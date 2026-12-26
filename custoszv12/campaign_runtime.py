@@ -133,7 +133,7 @@ class CampaignController:
             db.executescript("""
             CREATE TABLE IF NOT EXISTS v12_campaigns(campaign_id TEXT PRIMARY KEY,mission_id TEXT NOT NULL UNIQUE REFERENCES v11_missions(mission_id),contract_sha256 TEXT NOT NULL,state TEXT NOT NULL,counter INTEGER NOT NULL,version INTEGER NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS v12_conditions(campaign_id TEXT NOT NULL REFERENCES v12_campaigns(campaign_id),condition_id TEXT NOT NULL,ordinal INTEGER NOT NULL,title TEXT NOT NULL,section_sha256 TEXT NOT NULL,acceptance_sha256 TEXT NOT NULL,dependencies_json TEXT NOT NULL,state TEXT NOT NULL,latest_checkpoint_sha256 TEXT,updated_at TEXT NOT NULL,executor_key TEXT,validator_key TEXT,PRIMARY KEY(campaign_id,condition_id),UNIQUE(campaign_id,ordinal));
-            CREATE TABLE IF NOT EXISTS v12_attempts(attempt_id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL,condition_id TEXT NOT NULL,case_id TEXT NOT NULL,attempt_no INTEGER NOT NULL,state TEXT NOT NULL,executor_id TEXT NOT NULL,input_sha256 TEXT NOT NULL,result_sha256 TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,execution_kind TEXT NOT NULL,repetition_index INTEGER,oracle_sha256 TEXT,UNIQUE(campaign_id,condition_id,case_id,attempt_no));
+            CREATE TABLE IF NOT EXISTS v12_attempts(attempt_id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL,condition_id TEXT NOT NULL,case_id TEXT NOT NULL,attempt_no INTEGER NOT NULL,state TEXT NOT NULL,executor_id TEXT NOT NULL,input_sha256 TEXT NOT NULL,result_sha256 TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,execution_kind TEXT NOT NULL,repetition_index INTEGER,oracle_sha256 TEXT,supersedes_attempt_id TEXT REFERENCES v12_attempts(attempt_id),UNIQUE(campaign_id,condition_id,case_id,attempt_no));
             CREATE TABLE IF NOT EXISTS v12_tasks(task_id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL,plan_id TEXT NOT NULL,plan_sha256 TEXT NOT NULL,intensity TEXT NOT NULL,state TEXT NOT NULL,approved_by TEXT,approval_sha256 TEXT,slot INTEGER,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
             CREATE UNIQUE INDEX IF NOT EXISTS v12_task_slot_unique ON v12_tasks(slot) WHERE slot IS NOT NULL;
             CREATE TABLE IF NOT EXISTS v12_failures(failure_id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL,condition_id TEXT NOT NULL,attempt_id TEXT,classification TEXT NOT NULL,evidence_sha256 TEXT NOT NULL,root_cause TEXT,state TEXT NOT NULL,created_at TEXT NOT NULL);
@@ -146,7 +146,7 @@ class CampaignController:
                 if column not in condition_columns:
                     db.execute(f"ALTER TABLE v12_conditions ADD COLUMN {column} TEXT")
             attempt_columns={r["name"] for r in db.execute("PRAGMA table_info(v12_attempts)")}
-            for column,definition in (("execution_kind","TEXT NOT NULL DEFAULT 'STANDARD'"),("repetition_index","INTEGER"),("oracle_sha256","TEXT")):
+            for column,definition in (("execution_kind","TEXT NOT NULL DEFAULT 'STANDARD'"),("repetition_index","INTEGER"),("oracle_sha256","TEXT"),("supersedes_attempt_id","TEXT")):
                 if column not in attempt_columns:
                     db.execute(f"ALTER TABLE v12_attempts ADD COLUMN {column} {definition}")
             db.execute("BEGIN IMMEDIATE")
