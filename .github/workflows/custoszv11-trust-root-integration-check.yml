@@ -1,9 +1,7 @@
-name: CUSTOSZV11 trusted assurance integration check
+name: CUSTOSZV11 legacy assurance probe (manual only; not authoritative)
 
 on:
-  push:
-    branches:
-      - feature/custoszv11-trust-root-20261226
+  workflow_dispatch:
 
 permissions:
   actions: read
