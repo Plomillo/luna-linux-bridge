@@ -13,8 +13,10 @@ record Lease : Set where
 open Lease
 
 fenceValid : Lease → Bool
+fenceValid (lease false t e) = false
+fenceValid (lease true false e) = false
+fenceValid (lease true true false) = false
 fenceValid (lease true true true) = true
-fenceValid _ = false
 
 writeAllowed : Lease → Bool
 writeAllowed = fenceValid
@@ -25,11 +27,14 @@ stale-owner-cannot-write t e = refl
 
 stale-token-cannot-write :
   (o e : Bool) → writeAllowed (lease o false e) ≡ false
-stale-token-cannot-write o e = refl
+stale-token-cannot-write false e = refl
+stale-token-cannot-write true e = refl
 
 expired-lease-cannot-write :
   (o t : Bool) → writeAllowed (lease o t false) ≡ false
-expired-lease-cannot-write o t = refl
+expired-lease-cannot-write false t = refl
+expired-lease-cannot-write true false = refl
+expired-lease-cannot-write true true = refl
 
 record EventCommit : Set where
   constructor eventCommit
