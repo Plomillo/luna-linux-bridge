@@ -432,13 +432,18 @@ class DurableMissionStore:
         try:
             db.execute("BEGIN IMMEDIATE")
             self._assert_fence(db, mission_id, owner_id, fencing_token)
-            existing = db.execute(
-                "SELECT event_id FROM v11_events WHERE mission_id=? AND event_type='V10_EVIDENCE' AND payload_json=? LIMIT 1",
-                (mission_id, encoded),
-            ).fetchone()
-            if existing:
-                db.commit()
-                return int(existing["event_id"])
+            rows = db.execute(
+                "SELECT event_id,payload_json FROM v11_events WHERE mission_id=? AND event_type='V10_EVIDENCE' ORDER BY sequence",
+                (mission_id,),
+            ).fetchall()
+            for existing in rows:
+                old = json.loads(existing["payload_json"])
+                if (old.get("operation_id") == evidence_event.get("operation_id")
+                    and old.get("status") == evidence_event.get("status")
+                    and old.get("output_hash_and_size") == evidence_event.get("output_hash_and_size")
+                    and old.get("validation_result") == evidence_event.get("validation_result")):
+                    db.commit()
+                    return int(existing["event_id"])
             event_id = self._insert_event(
                 db, mission_id, "V10_EVIDENCE", None,
                 str(evidence_event.get("status", "EVIDENCE_RECORDED")), evidence_event,
