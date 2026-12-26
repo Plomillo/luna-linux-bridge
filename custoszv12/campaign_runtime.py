@@ -429,6 +429,7 @@ class RecoverySupervisor:
             c=db.execute("SELECT * FROM v12_campaigns WHERE campaign_id=?",(campaign_id,)).fetchone()
             if not c: raise DurableStoreError("CAMPAIGN_NOT_FOUND")
             conditions=[dict(x) for x in db.execute("SELECT * FROM v12_conditions WHERE campaign_id=? AND state IN ('IN_PROGRESS','BLOCKED','FAILED','AWAITING_VALIDATION','REOPENED') ORDER BY ordinal",(campaign_id,))]
+            missing_adapters=[x["condition_id"] for x in db.execute("SELECT condition_id FROM v12_conditions WHERE campaign_id=? AND (executor_key IS NULL OR validator_key IS NULL) ORDER BY ordinal",(campaign_id,))]
             tasks=[dict(x) for x in db.execute("SELECT * FROM v12_tasks WHERE campaign_id=? AND state IN ('ACTIVE','PENDING','PAUSED') ORDER BY created_at",(campaign_id,))]
             effects=[dict(x) for x in db.execute("SELECT * FROM v11_effects WHERE mission_id=? AND state='PREPARED' ORDER BY created_at",(c["mission_id"],))]
             checkpoints=[]
@@ -447,7 +448,13 @@ class RecoverySupervisor:
                 outcome=remote_reconciler(effect)
                 if outcome not in {"FOUND","ABSENT_CONFIRMED","UNKNOWN"}: raise DurableStoreError("REMOTE_RECONCILIATION_RESULT_INVALID")
                 remote.append({"idempotency_key":effect["idempotency_key"],"effect_id":effect["effect_id"],"outcome":outcome,"action":{"FOUND":"ADOPT_WITH_FENCED_RECEIPT","ABSENT_CONFIRMED":"SAFE_TO_RETRY_AFTER_FENCE","UNKNOWN":"HOLD"}[outcome]})
-        return {"status":"PASS" if not missing_checkpoints else "HOLD_MISSING_SEMANTIC_CHECKPOINT","campaign_id":campaign_id,"integrity":integrity,"conditions":conditions,"tasks":tasks,"effects_prepared":effects,"checkpoints":checkpoints,"missing_checkpoints":missing_checkpoints,"remote":remote,"blind_redispatch":False}
+        status="PASS"
+        if missing_checkpoints: status="HOLD_MISSING_SEMANTIC_CHECKPOINT"
+        elif missing_adapters: status="HOLD_CONDITION_ADAPTER_REGISTRY_INCOMPLETE"
+        elif effects and remote_reconciler is None: status="HOLD_REMOTE_RECONCILIATION_REQUIRED"
+        elif effects and any(x["action"]=="HOLD" for x in remote): status="HOLD_REMOTE_STATE_AMBIGUOUS"
+        elif effects: status="HOLD_REMOTE_ADOPTION_OR_RETRY_NOT_COMMITTED"
+        return {"status":status,"campaign_id":campaign_id,"integrity":integrity,"conditions":conditions,"tasks":tasks,"effects_prepared":effects,"checkpoints":checkpoints,"missing_checkpoints":missing_checkpoints,"missing_adapters":missing_adapters,"remote":remote,"blind_redispatch":False}
 
 class StartupService:
     def __init__(self,store): self.store=store
