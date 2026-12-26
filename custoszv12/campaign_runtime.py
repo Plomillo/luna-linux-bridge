@@ -453,12 +453,13 @@ class RecoverySupervisor:
         elif missing_adapters: status="HOLD_CONDITION_ADAPTER_REGISTRY_INCOMPLETE"
         elif effects and remote_reconciler is None: status="HOLD_REMOTE_RECONCILIATION_REQUIRED"
         elif effects and any(x["action"]=="HOLD" for x in remote): status="HOLD_REMOTE_STATE_AMBIGUOUS"
-        elif effects: status="HOLD_REMOTE_ADOPTION_OR_RETRY_NOT_COMMITTED"
+        elif effects: status="READY_FOR_FENCED_RECONCILIATION"
+        elif conditions or any(x["state"]=="ACTIVE" for x in tasks): status="READY_FOR_EXECUTOR_RESUME"
         return {"status":status,"campaign_id":campaign_id,"integrity":integrity,"conditions":conditions,"tasks":tasks,"effects_prepared":effects,"checkpoints":checkpoints,"missing_checkpoints":missing_checkpoints,"missing_adapters":missing_adapters,"remote":remote,"blind_redispatch":False}
 
 class StartupService:
     def __init__(self,store): self.store=store
-    def recover_on_startup(self,campaign_id,remote_reconciler=None):
+    def recover_on_startup(self,campaign_id,remote_reconciler=None,resume_handler=None):
         integrity=self.store.verify_integrity()
         if integrity.get("status")!="PASS": raise DurableStoreError("STARTUP_FAIL_CLOSED")
         with self.store._connect() as db:
@@ -468,5 +469,21 @@ class StartupService:
         report["startup"]="RECOVERY_INVENTORY_COMPLETE"
         report["execution_resumed"]=False
         report["automatic_redispatch"]=False
-        report["reason"]="NO_AUTOMATIC_EXECUTOR_OR_BLIND_REDISPATCH"
+        pending=bool(report["conditions"] or report["tasks"] or report["effects_prepared"])
+        if pending and report["status"] in {"PASS","READY_FOR_EXECUTOR_RESUME","READY_FOR_FENCED_RECONCILIATION"}:
+            if resume_handler is None:
+                report["status"]="HOLD_EXECUTOR_ADAPTER_NOT_REGISTERED"
+                report["reason"]="REGISTERED_RESUME_HANDLER_REQUIRED"
+                return report
+            result=resume_handler(report)
+            if not isinstance(result,dict) or result.get("lease_valid") is not True or isinstance(result.get("fencing_token"),bool) or not isinstance(result.get("fencing_token"),int) or result["fencing_token"]<1 or result.get("status") not in {"RESUMED","WAITING_EXTERNAL","COMPLETED","HOLD"}:
+                raise DurableStoreError("RESUME_HANDLER_DID_NOT_RETURN_FENCED_RESULT")
+            report["resume_result"]=result
+            report["execution_resumed"]=result["status"] in {"RESUMED","COMPLETED"}
+            report["status"]=result["status"]
+            report["reason"]="REGISTERED_HANDLER_RESULT"
+        elif not pending and report["status"]=="PASS":
+            report["reason"]="NO_PENDING_CAMPAIGN_WORK"
+        else:
+            report["reason"]="FAIL_CLOSED_RECOVERY_GATE"
         return report
