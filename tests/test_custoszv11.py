@@ -42,6 +42,31 @@ def _crash_after_checkpoint(db_path: str, ready) -> None:
     time.sleep(60)
 
 
+
+def _crash_inside_transaction(db_path: str, ready) -> None:
+    store = DurableMissionStore(db_path)
+    db = store._connect()
+    db.execute("BEGIN IMMEDIATE")
+    store._insert_event(db, "m-26", "UNCOMMITTED_CRASH", "RECEIVED", "RUNNING", {"x": 1})
+    ready.set()
+    time.sleep(60)
+
+
+def _concurrent_lease_claim(db_path: str, index: int, barrier, results) -> None:
+    store = DurableMissionStore(db_path)
+    barrier.wait(timeout=10)
+    lease = store.claim_lease("m-26", f"race-worker-{index}", lease_seconds=30)
+    results.put(bool(lease))
+
+
+def _remote_accept_then_lose_client(remote_db: str, ready) -> None:
+    with sqlite3.connect(remote_db) as db:
+        db.execute("CREATE TABLE IF NOT EXISTS accepted_runs(idempotency_key TEXT PRIMARY KEY, run_id TEXT NOT NULL)")
+        db.execute("INSERT OR IGNORE INTO accepted_runs VALUES('remote-key-26','run-remote-26')")
+        db.commit()
+    ready.set()
+    time.sleep(60)
+
 class V11DurabilityTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -82,6 +107,21 @@ class V11DurabilityTests(unittest.TestCase):
         self.assertIsNotNone(recovered)
         self.assertGreater(recovered["fencing_token"], 1)
         self.assertEqual(self.store.latest_checkpoint("m-26")["payload"], b"durable-before-sigkill")
+
+    def test_P02b_sigkill_inside_uncommitted_transaction_rolls_back(self):
+        before = self.store.verify_integrity()["event_count"]
+        ready = multiprocessing.Event()
+        child = multiprocessing.Process(target=_crash_inside_transaction, args=(str(self.db), ready))
+        child.start()
+        self.assertTrue(ready.wait(10), "worker did not reach uncommitted write")
+        child.kill()
+        child.join(5)
+        self.assertEqual(child.exitcode, -9)
+        self.assertEqual(self.store.verify_integrity()["event_count"], before)
+        with sqlite3.connect(self.db) as db:
+            count = db.execute("SELECT COUNT(*) FROM v11_events WHERE event_type='UNCOMMITTED_CRASH'").fetchone()[0]
+        self.assertEqual(count, 0)
+        self.assertEqual(self.store.verify_integrity()["status"], "PASS")
 
     def test_P03_transaction_rollback_leaves_no_partial_event(self):
         lease = self.lease()
@@ -233,6 +273,28 @@ class V11DurabilityTests(unittest.TestCase):
                                 payload, "auth-ref")
         self.assertFalse(send.called)
 
+    def test_P07c_remote_acceptance_survives_client_sigkill_and_is_adopted(self):
+        lease = self.lease("remote-worker", 30)
+        self.store.prepare_effect("m-26", "remote-key-26", "github-run", b"dispatch-body",
+                                  owner_id=lease["owner_id"], fencing_token=lease["fencing_token"])
+        remote_db = self.root / "remote-github.sqlite"
+        ready = multiprocessing.Event()
+        child = multiprocessing.Process(target=_remote_accept_then_lose_client,
+                                        args=(str(remote_db), ready))
+        child.start()
+        self.assertTrue(ready.wait(10), "remote endpoint did not commit acceptance")
+        child.kill()
+        child.join(5)
+        self.assertEqual(child.exitcode, -9)
+        with sqlite3.connect(remote_db) as db:
+            remote = db.execute("SELECT run_id FROM accepted_runs WHERE idempotency_key='remote-key-26'").fetchone()
+        self.assertIsNotNone(remote)
+        adopted = self.store.adopt_effect("m-26", "remote-key-26", remote[0],
+                                          {"run_id": remote[0], "recovered_after_client_sigkill": True},
+                                          owner_id=lease["owner_id"], fencing_token=lease["fencing_token"])
+        self.assertEqual(adopted["state"], "ACCEPTED")
+        self.assertEqual(adopted["remote_id"], "run-remote-26")
+
     def test_P08_long_reconciliation_wait_never_blindly_redispatches(self):
         lease = self.lease()
         self.store.prepare_effect("m-26", "long-key", "github-run", b"dispatch",
@@ -244,6 +306,20 @@ class V11DurabilityTests(unittest.TestCase):
         adopted = self.store.adopt_effect("m-26", "long-key", "run-late", {"run_id": "run-late"},
                                           owner_id=lease["owner_id"], fencing_token=lease["fencing_token"])
         self.assertEqual(adopted["state"], "ACCEPTED")
+
+    def test_P09d_two_concurrent_workers_cannot_both_acquire_same_mission(self):
+        barrier = multiprocessing.Barrier(2)
+        results = multiprocessing.Queue()
+        workers = [multiprocessing.Process(target=_concurrent_lease_claim,
+                                           args=(str(self.db), i, barrier, results))
+                   for i in (1, 2)]
+        for worker in workers:
+            worker.start()
+        for worker in workers:
+            worker.join(15)
+            self.assertEqual(worker.exitcode, 0)
+        acquired = [results.get(timeout=5), results.get(timeout=5)]
+        self.assertEqual(sum(acquired), 1)
 
     def test_P09_stale_fencing_token_cannot_write_after_lease_replacement(self):
         old = self.lease("old-worker", 1)
