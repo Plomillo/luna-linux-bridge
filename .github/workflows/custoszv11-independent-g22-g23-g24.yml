@@ -95,6 +95,7 @@ jobs:
             --candidate-sha "$CANDIDATE_SHA" \
             --trusted-workflow-sha "$TRUSTED_WORKFLOW_SHA" \
             --parent-dir "$RUNNER_TEMP/parent-v10" \
+            --parent-attestation-verification "$RUNNER_TEMP/PARENT_V10_G24_ATTESTATION_VERIFICATION.json" \
             --out "$RUNNER_TEMP/G22.json"
       - name: Preserve G22 evidence including failures
         if: always()
