@@ -1,0 +1,25 @@
+name: CUSTOSZ V12 campaign runtime validation
+on:
+  push:
+    branches:
+      - "feature/custoszv12-campaign-runtime-mainline-20261226"
+  pull_request:
+    branches: [main]
+    paths:
+      - "custoszv12/**"
+      - "tests/test_custoszv12_campaign_runtime.py"
+      - ".github/workflows/custoszv12-campaign-runtime.yml"
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile
+        run: python -m compileall -q custoszv11 custoszv12
+      - name: Campaign runtime tests
+        run: python -m unittest discover -s tests -p 'test_custoszv12*.py' -v
