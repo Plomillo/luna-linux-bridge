@@ -16,20 +16,27 @@ class FencedPersistentMissionQueue(PersistentMissionQueue):
     """V9 queue with V11 fencing enforced inside every queue write path."""
 
     def __init__(self, database_path, store: DurableMissionStore, mission_id: str,
-                 owner_id: str, fencing_token: int):
+                 owner_id: str, fencing_token: int, lease_seconds: int):
         super().__init__(database_path)
         self._v11_store = store
         self._v11_mission_id = mission_id
         self._v11_owner_id = owner_id
         self._v11_fencing_token = fencing_token
+        self._v11_lease_seconds = lease_seconds
 
-    def _guard(self, mission_id: str) -> None:
+    def _guard(self, mission_id: str, db=None) -> None:
         if mission_id != self._v11_mission_id:
             raise DurableStoreError("V11_FENCED_RUNTIME_CANNOT_MUTATE_ANOTHER_MISSION")
-        self._v11_store.assert_fence(mission_id, self._v11_owner_id, self._v11_fencing_token)
+        if db is not None:
+            self._v11_store._assert_fence(db, mission_id, self._v11_owner_id, self._v11_fencing_token)
+        else:
+            self._v11_store.renew_lease(
+                mission_id, self._v11_owner_id, self._v11_fencing_token,
+                lease_seconds=self._v11_lease_seconds,
+            )
 
     def _append(self, db, mission_id: str, *args, **kwargs):
-        self._guard(mission_id)
+        self._guard(mission_id, db=db)
         return super()._append(db, mission_id, *args, **kwargs)
 
     def submit(self, task_value):
@@ -42,31 +49,31 @@ class FencedPersistentMissionQueue(PersistentMissionQueue):
         return super().transition(mission_id, *args, **kwargs)
 
     def claim_next_ready(self):
-        self._guard(self._v11_mission_id)
-        return super().claim_next_ready()
+        raise DurableStoreError("V11_SINGLE_MISSION_RUNTIME_CANNOT_CLAIM_GLOBAL_QUEUE")
 
     def emit_signal(self, signal_key: str):
-        self._guard(self._v11_mission_id)
-        return super().emit_signal(signal_key)
+        raise DurableStoreError("V11_SINGLE_MISSION_RUNTIME_CANNOT_SIGNAL_GLOBAL_QUEUE")
 
 
 class FencedHeaderAwareGitHubBridge(HeaderAwareGitHubBridge):
     """Durably prepare each non-idempotent POST and fence it immediately before send."""
 
     def __init__(self, store: DurableMissionStore, mission_id: str, owner_id: str,
-                 fencing_token: int, *, token: str | None = None):
+                 fencing_token: int, *, token: str | None = None, lease_seconds: int = 3600):
         super().__init__(token=token)
         self._v11_store = store
         self._v11_mission_id = mission_id
         self._v11_owner_id = owner_id
         self._v11_fencing_token = fencing_token
+        self._v11_lease_seconds = lease_seconds
 
     def _request(self, method: str, route: str, payload: dict[str, Any] | None = None,
                  authorization_ref: str | None = None) -> dict[str, Any]:
+        self._v11_store.renew_lease(
+            self._v11_mission_id, self._v11_owner_id, self._v11_fencing_token,
+            lease_seconds=self._v11_lease_seconds,
+        )
         if method == "POST":
-            self._v11_store.assert_fence(
-                self._v11_mission_id, self._v11_owner_id, self._v11_fencing_token
-            )
             inputs = payload.get("inputs", {}) if isinstance(payload, dict) else {}
             key = inputs.get("custosz_operation_key") if isinstance(inputs, dict) else None
             if not isinstance(key, str) or not key:
@@ -83,7 +90,7 @@ class V11PersistentGitHubMissionRuntime(PersistentGitHubMissionRuntime):
 
     @classmethod
     def acquire(cls, database_path: str, task_raw: dict[str, Any], owner_id: str,
-                *, lease_seconds: int = 30, api_token: str | None = None,
+                *, lease_seconds: int = 3600, api_token: str | None = None,
                 journal_path: str | None = None):
         mission_id = task_raw.get("task_id") or task_raw.get("mission_id")
         if not isinstance(mission_id, str) or not mission_id:
@@ -93,30 +100,34 @@ class V11PersistentGitHubMissionRuntime(PersistentGitHubMissionRuntime):
         lease = store.claim_lease(mission_id, owner_id, lease_seconds)
         if lease is None:
             return None
-        return cls(database_path, store, mission_id, lease, api_token=api_token,
-                   journal_path=journal_path)
+        return cls(database_path, store, mission_id, lease, lease_seconds=lease_seconds,
+                   api_token=api_token, journal_path=journal_path)
 
     def __init__(self, database_path: str, store: DurableMissionStore,
                  mission_id: str, lease: dict[str, Any], *,
-                 api_token: str | None = None, journal_path: str | None = None):
+                 lease_seconds: int = 3600, api_token: str | None = None,
+                 journal_path: str | None = None):
         self.v11_store = store
         self.v11_mission_id = mission_id
         self.v11_owner_id = lease["owner_id"]
         self.v11_fencing_token = lease["fencing_token"]
         bridge = FencedHeaderAwareGitHubBridge(
-            store, mission_id, self.v11_owner_id, self.v11_fencing_token, token=api_token
+            store, mission_id, self.v11_owner_id, self.v11_fencing_token,
+            token=api_token, lease_seconds=lease_seconds
         )
         super().__init__(database_path, journal_path=journal_path, bridge=bridge)
         self.queue = FencedPersistentMissionQueue(
-            database_path, store, mission_id, self.v11_owner_id, self.v11_fencing_token
+            database_path, store, mission_id, self.v11_owner_id, self.v11_fencing_token,
+            lease_seconds
         )
         self._closed = False
 
     def execute_coordinated_mission(self, task_raw: dict[str, Any], *args, **kwargs) -> dict[str, Any]:
         if (task_raw.get("task_id") or task_raw.get("mission_id")) != self.v11_mission_id:
             raise DurableStoreError("V11_RUNTIME_MISSION_ID_MISMATCH")
-        self.v11_store.assert_fence(
-            self.v11_mission_id, self.v11_owner_id, self.v11_fencing_token
+        self.v11_store.renew_lease(
+            self.v11_mission_id, self.v11_owner_id, self.v11_fencing_token,
+            lease_seconds=self._v11_lease_seconds
         )
         mission = self.v11_store.get_mission(self.v11_mission_id)
         if mission["payload"] != task_raw:
@@ -171,6 +182,12 @@ class V11PersistentGitHubMissionRuntime(PersistentGitHubMissionRuntime):
             "fencing_token": self.v11_fencing_token,
             "integrity": self.v11_store.verify_integrity()["status"],
         }}
+
+    def run_worker_once(self, *args, **kwargs):
+        raise DurableStoreError("V11_USE_EXPLICIT_SINGLE_MISSION_EXECUTION")
+
+    def run_forever(self, *args, **kwargs):
+        raise DurableStoreError("V11_NO_BACKGROUND_OR_SECOND_WORKER")
 
     def close(self) -> None:
         if not self._closed:
