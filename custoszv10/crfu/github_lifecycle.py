@@ -308,6 +308,7 @@ class PersistentGitHubMissionRuntime:
         state: str,
         *,
         retry_after_utc: str | None = None,
+        dispatch_started_at: str | None = None,
         remote_run_id: int | None = None,
         remote_run: dict[str, Any] | None = None,
         jobs: list[dict[str, Any]] | None = None,
@@ -324,12 +325,13 @@ class PersistentGitHubMissionRuntime:
                 raise KeyError("GITHUB_OPERATION_NOT_FOUND")
             db.execute(
                 """UPDATE github_operations SET state=?, retry_after_utc=?,
+                dispatch_started_at=COALESCE(?,dispatch_started_at),
                 remote_run_id=COALESCE(?,remote_run_id),
                 remote_run_json=COALESCE(?,remote_run_json),
                 jobs_json=COALESCE(?,jobs_json),
                 last_error_json=?, updated_at=? WHERE operation_id=?""",
                 (
-                    state, retry_after_utc, remote_run_id,
+                    state, retry_after_utc, dispatch_started_at, remote_run_id,
                     canonical_json(remote_run) if remote_run is not None else None,
                     canonical_json(jobs) if jobs is not None else None,
                     canonical_json(error) if error is not None else None, now, operation_id,
@@ -340,6 +342,7 @@ class PersistentGitHubMissionRuntime:
                 row["state"], row["state"],
                 {"operation_id": operation_id, "from_operation_state": row["state"],
                  "to_operation_state": state, "retry_after_utc": retry_after_utc,
+                 "dispatch_started_at": dispatch_started_at,
                  "remote_run_id": remote_run_id, "error": error},
             )
             db.commit()
@@ -351,7 +354,8 @@ class PersistentGitHubMissionRuntime:
             db.close()
         updated = self._get_operation(operation_id)
         self._append_evidence(updated, state, {
-            "operation_state": state, "remote_run_id": updated["remote_run_id"],
+            "operation_state": state, "dispatch_started_at": updated["dispatch_started_at"],
+            "remote_run_id": updated["remote_run_id"],
             "retry_after_utc": retry_after_utc, "error": error,
         })
         return updated
@@ -562,6 +566,84 @@ class PersistentGitHubMissionRuntime:
         return (datetime.now(timezone.utc) + timedelta(seconds=exc.retry_after_seconds(attempts))).isoformat().replace("+00:00", "Z")
 
     def _send_once(self, operation: dict[str, Any]) -> dict[str, Any]:
+        """Prove remote absence before every non-idempotent dispatch attempt.
+
+        The scan is complete only when GitHub reports that all pages have been
+        examined. A capped or failed scan is not proof of absence and therefore
+        blocks POST. This also protects recovery when local SQLite was lost but
+        the deterministic remote run marker still exists.
+        """
+        checked = self._validate_checkpoint(operation)
+        if checked.get("status") != "PASS" or checked.get("restoration_proven") is not True:
+            return self._set_operation(
+                operation["operation_id"], "MANUAL_RECONCILIATION_REQUIRED",
+                error={"reason": "CHECKPOINT_OR_JOURNAL_REHYDRATION_FAILED_BEFORE_DISPATCH",
+                       "checkpoint": checked},
+            )
+
+        try:
+            existing_runs = self._find_matching_runs(operation)
+        except GitHubRequestError as exc:
+            return self._set_operation(
+                operation["operation_id"], "RECONCILIATION_REQUIRED",
+                retry_after_utc=self._retry_deadline(exc, operation["attempt_count"]),
+                error={"reason": "REMOTE_ABSENCE_NOT_PROVEN",
+                       "detail": str(exc), "status_code": exc.status_code,
+                       "rate_limited": exc.rate_limited,
+                       "dispatch_blocked": True},
+            )
+
+        if len(existing_runs) > 1:
+            return self._set_operation(
+                operation["operation_id"], "MANUAL_RECONCILIATION_REQUIRED",
+                error={"reason": "MULTIPLE_REMOTE_RUNS_FOUND_BEFORE_DISPATCH",
+                       "run_ids": [x.get("id") for x in existing_runs],
+                       "dispatch_blocked": True},
+            )
+
+        if len(existing_runs) == 1:
+            existing = existing_runs[0]
+            created_at = existing.get("created_at")
+            run_id = existing.get("id")
+            if not isinstance(created_at, str) or isinstance(run_id, bool) or not isinstance(run_id, int) or run_id < 1:
+                return self._set_operation(
+                    operation["operation_id"], "MANUAL_RECONCILIATION_REQUIRED",
+                    error={"reason": "EXISTING_REMOTE_RUN_IDENTITY_INCOMPLETE",
+                           "dispatch_blocked": True},
+                )
+            adopted = self._set_operation(
+                operation["operation_id"], "RECONCILIATION_REQUIRED",
+                dispatch_started_at=created_at,
+                remote_run_id=run_id,
+                remote_run=existing,
+                error={"reason": "EXISTING_REMOTE_RUN_ADOPTED_BEFORE_REDISPATCH",
+                       "dispatch_blocked": True},
+            )
+            return self._reconcile(adopted)
+
+        absence_evidence = {
+            "operation_id": operation["operation_id"],
+            "idempotency_key": operation["idempotency_key"],
+            "owner": operation["owner"],
+            "repo": operation["repo"],
+            "workflow_id": operation["workflow_id"],
+            "ref": operation["ref"],
+            "remote_matches": 0,
+            "pagination_complete": True,
+            "pages_limit": self.max_pages,
+            "remote_absence_proven": True,
+            "dispatch_blocked": False,
+        }
+        self._append_queue_event(
+            operation["mission_id"], "GITHUB_REMOTE_ABSENCE_VERIFIED", "RUNNING",
+            absence_evidence,
+        )
+        self._append_evidence(
+            self._get_operation(operation["operation_id"]),
+            "REMOTE_ABSENCE_VERIFIED",
+            absence_evidence,
+        )
+
         db = self._connect()
         try:
             db.execute("BEGIN IMMEDIATE")
@@ -583,7 +665,8 @@ class PersistentGitHubMissionRuntime:
                 db, operation["mission_id"], "GITHUB_DISPATCH_ATTEMPT",
                 "RUNNING", "RUNNING",
                 {"operation_id": operation["operation_id"], "attempt": attempts,
-                 "idempotency_key": operation["idempotency_key"]},
+                 "idempotency_key": operation["idempotency_key"],
+                 "remote_absence_proven": True},
             )
             db.commit()
         except Exception:
@@ -628,12 +711,15 @@ class PersistentGitHubMissionRuntime:
         return self._reconcile(updated)
 
     def _find_matching_runs(self, operation: dict[str, Any]) -> list[dict[str, Any]]:
+        """Return every remote run with this stable key, or raise if the scan is incomplete."""
         matches: list[dict[str, Any]] = []
         for page in range(1, self.max_pages + 1):
             payload = self.bridge.workflow_runs_page(
                 operation["owner"], operation["repo"], page=page, per_page=100,
                 branch=operation["ref"],
             )
+            if not isinstance(payload, dict):
+                raise GitHubRequestError(None, "GITHUB_RUN_LIST_MALFORMED")
             rows = payload.get("workflow_runs", [])
             if not isinstance(rows, list):
                 raise GitHubRequestError(None, "GITHUB_RUN_LIST_MALFORMED")
@@ -651,14 +737,10 @@ class PersistentGitHubMissionRuntime:
                         continue
                 elif workflow_id not in path:
                     continue
-                created = run.get("created_at")
-                started = operation.get("dispatch_started_at")
-                if not isinstance(created, str) or not isinstance(started, str):
-                    continue
-                if parse_utc(created) < parse_utc(started) - timedelta(minutes=2):
-                    continue
                 matches.append(run)
-            total = int(payload.get("total_count", len(rows)))
+            total = payload.get("total_count", len(rows))
+            if isinstance(total, bool) or not isinstance(total, int) or total < 0:
+                raise GitHubRequestError(None, "GITHUB_RUN_TOTAL_COUNT_INVALID")
             if len(rows) < 100 or page * 100 >= total:
                 break
             if page == self.max_pages and page * 100 < total:

@@ -243,5 +243,43 @@ class CUSTOSZV10LifecycleTests(unittest.TestCase):
         with self.assertRaises(GitHubRequestError):
             runtime._collect_jobs(op,7000)
 
+
+    def test_15_existing_remote_run_is_adopted_after_local_sqlite_loss(self):
+        runtime=make_runtime(self.fake,self.root/"fresh-mission.sqlite")
+        task=make_task()
+        operation={"owner":"acme","repo":"project","workflow_id":"42","ref":"main",
+            "inputs":{"environment":"test"},"authorization_ref":"auth-ref-001"}
+        key,_operation_id,_marker_inputs=runtime._operation_identity(task["task_id"],operation)
+        now=datetime.now(timezone.utc).isoformat().replace("+00:00","Z")
+        run_id=88001
+        with self.fake.lock:
+            self.fake.runs=[{"id":run_id,"display_title":"CUSTOSZ:"+key,
+                "event":"workflow_dispatch","head_branch":"main","workflow_id":42,
+                "path":".github/workflows/deploy.yml@refs/heads/main","created_at":now}]
+            self.fake.jobs[run_id]=[{"id":run_id+1,"name":"deploy","status":"completed","conclusion":"success"}]
+        result=call_mission(runtime)
+        self.assertEqual(result["status"],"COMPLETED",result)
+        self.assertEqual(result["operation"]["state"],"REMOTE_SUCCEEDED")
+        self.assertEqual(result["operation"]["remote_run_id"],run_id)
+        self.assertEqual(self.fake.post_count,0)
+        self.assertIn("EXISTING_REMOTE_RUN_ADOPTED_BEFORE_REDISPATCH",
+                      runtime.journal_path.read_text(encoding="utf-8"))
+
+    def test_16_incomplete_pre_dispatch_scan_blocks_post(self):
+        runtime=make_runtime(self.fake,self.root/"mission.sqlite")
+        runtime.max_pages=1
+        now=datetime.now(timezone.utc).isoformat().replace("+00:00","Z")
+        with self.fake.lock:
+            self.fake.runs=[{"id":i+1,"display_title":"unrelated","event":"workflow_dispatch",
+                "head_branch":"main","workflow_id":42,"path":".github/workflows/deploy.yml",
+                "created_at":now} for i in range(101)]
+        result=call_mission(runtime)
+        self.assertEqual(result["status"],"WAITING_FOR_EVENT",result)
+        self.assertEqual(self.fake.post_count,0)
+        operation=runtime.operation_for_mission("mission-001")
+        self.assertEqual(operation["state"],"RECONCILIATION_REQUIRED")
+        self.assertEqual(operation["attempt_count"],0)
+        self.assertIn("REMOTE_ABSENCE_NOT_PROVEN",operation["last_error_json"])
+
 if __name__=="__main__":
     unittest.main(verbosity=2)
