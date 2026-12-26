@@ -73,3 +73,8 @@ It reacts to a successful push build on the dedicated V10 candidate branch. The 
 - **G24** verifies the G23 attestation against the default-branch workflow identity, issues a certificate or HOLD for the exact V10 commit and package digest, then attests and verifies the certificate.
 
 A successful G22/G23/G24 result grants only the declared standalone software scope in `custoszv10/data/certification_scope.json`. It does not grant Louksna canonical admission, G01-G24 system certification, activation, production write authorization, or permission to operate on C05. The Agda result remains an abstract lifecycle proof; complete Python implementation correspondence is explicitly unproven.
+
+
+### Formal source packaging boundary
+
+`formal/crfu/GitHubLifecycleSafety.agda` is a repository-only proof/evidence input, not an executable runtime member of `CUSTOSZV10.pyz`. The build manifest binds its SHA-256 and marks `embedded_in_runtime=false`. G22 checks the source path and exact digest against the manifest; G23 independently type-checks that exact source with the pinned Agda toolchain. The absence of the Agda source from the ZIPAPP is intentional and required by the packaging contract.
