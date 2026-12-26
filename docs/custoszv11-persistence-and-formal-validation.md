@@ -16,7 +16,8 @@ The V10 bytes are embedded byte-for-byte at `custoszv11/data/CUSTOSZV10-CERTIFIE
 - One SQLite database owns mission state, append-only hash-chained events, transactional outbox rows, fencing leases, checkpoints and idempotent effect records.
 - Event and outbox insertion occur in the same SQLite transaction.
 - Projection is rebuilt atomically from the authoritative event table; repeated projection is byte-identical and cannot duplicate entries.
-- Lease acquisition uses `BEGIN IMMEDIATE`; expiry increments a monotonically increasing fencing token. Every V11 state/checkpoint/effect write validates owner, token and expiry.
+- Lease acquisition uses `BEGIN IMMEDIATE`; expiry increments a monotonically increasing fencing token. Queue mutations and GitHub requests renew the same lease, while every transactional queue append validates owner, token and expiry on the transaction's own SQLite connection.
+- The V11 adapter is single-mission scoped; inherited global queue claiming and background-worker entry points are explicitly denied.
 - Checkpoints are digest-bound and strictly monotonic.
 - The V11 GitHub runtime wraps the preserved V10 coordinator and queue. V10 queue writes and every workflow_dispatch POST are guarded by the V11 lease/fencing token; each POST first creates a durable V11 effect record.
 - Remote effects are prepared durably before external work and can be adopted by stable idempotency key after a lost response.
