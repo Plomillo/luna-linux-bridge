@@ -228,7 +228,7 @@ class CampaignRuntimeTests(unittest.TestCase):
             self.save_checkpoint(cid)
             gate.accept(cid,self.receipt(cid),executor_id="agent")
         self.c.begin_condition("C05")
-        attempts=AttemptRegistry(self)
+        attempts=AttemptRegistry(self.c)
         normal={}
         for rep,state in ((1,"FAIL"),(2,"PASS"),(3,"PASS")):
             aid=attempts.create("C05","MGL5-INF-0001",rep,"agent",h(f"normal-{rep}".encode()),
