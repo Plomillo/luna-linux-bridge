@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from custoszv11.crfu.durable_store import DurableMissionStore, DurableStoreError
+from custoszv11.crfu.durable_store import DurableMissionStore, DurableStoreError, canonical
 from custoszv12 import (
     AcceptanceGate, AttemptRegistry, BoundedMissionScheduler, CampaignController,
     CheckpointSchema, ConditionRegistry, FailureRegistry, IndependentValidationAdapter,
@@ -42,16 +42,17 @@ class CampaignRuntimeTests(unittest.TestCase):
 
     def receipt(self,cid,executor="agent",validator="independent"):
         item=self.registry.get(cid)
-        return {
+        receipt={
             "validator_id":validator,"executor_id":executor,"verdict":"PASS",
             "acceptance_sha256":item.acceptance_sha256,
             "contract_section_sha256":item.section_sha256,
             "evidence_sha256":h(("evidence-"+cid).encode()),
-            "receipt_sha256":h(("receipt-"+cid).encode()),
             "independent_validation":True,"criteria_coverage_complete":True,
-            "criteria_results":[{"criterion_id":"criterion-1","verdict":"PASS"}],
+            "criteria_results":[{"criterion_id":"CONTRACT_ACCEPTANCE:"+item.acceptance_sha256,"verdict":"PASS"}],
             "signature":"fixture-signature",
         }
+        receipt["receipt_sha256"]=h(canonical(receipt).encode("utf-8"))
+        return receipt
 
     def save_checkpoint(self,cid):
         payload={
@@ -134,6 +135,16 @@ class CampaignRuntimeTests(unittest.TestCase):
         self.c.begin_condition("C02")
         self.save_checkpoint("C02")
         self.assertEqual(gate.accept("C02",self.receipt("C02"),executor_id="agent"),2)
+
+    def test_acceptance_rejects_unregistered_criterion_id(self):
+        self.c.begin_condition("C01")
+        self.save_checkpoint("C01")
+        receipt=self.receipt("C01")
+        receipt["criteria_results"]=[{"criterion_id":"criterion-1","verdict":"PASS"}]
+        receipt.pop("receipt_sha256")
+        receipt["receipt_sha256"]=h(canonical(receipt).encode("utf-8"))
+        with self.assertRaisesRegex(DurableStoreError,"ACCEPTANCE_CRITERIA_ID_SET_MISMATCH"):
+            AcceptanceGate(self.c,IndependentValidationAdapter(lambda r: True)).accept("C01",receipt,executor_id="agent")
 
     def test_reopen_cascades_and_recalculates_counter(self):
         gate=AcceptanceGate(self.c,IndependentValidationAdapter(lambda r: True))
