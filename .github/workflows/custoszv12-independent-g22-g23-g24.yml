@@ -207,7 +207,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh attestation verify g23/G23_UNSIGNED.json --repo "${{ github.repository }}" --signer-workflow "${{ github.repository }}/.github/workflows/custoszv12-independent-g22-g23-g24.yml" --format json > G23_ATTESTATION_VERIFICATION.json
+          gh attestation verify g23/G23_UNSIGNED.json --repo "${{ github.repository }}" --signer-workflow "${{ github.repository }}/.github/workflows/custoszv12-independent-g22-g23-g24.yml" --predicate-type "https://louksna.md/attestations/custoszv12-g23/v1" --format json > G23_ATTESTATION_VERIFICATION.json
       - name: G24 exact artifact certification decision
         run: |
           python trust-root/scripts/custoszv12_gate_trust_root.py g24 \
@@ -226,7 +226,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh attestation verify CUSTOSZV12_CERTIFICATE.json --repo "${{ github.repository }}" --signer-workflow "${{ github.repository }}/.github/workflows/custoszv12-independent-g22-g23-g24.yml" --format json > G24_ATTESTATION_VERIFICATION.json
+          gh attestation verify CUSTOSZV12_CERTIFICATE.json --repo "${{ github.repository }}" --signer-workflow "${{ github.repository }}/.github/workflows/custoszv12-independent-g22-g23-g24.yml" --predicate-type "https://louksna.md/attestations/custoszv12-g24/v1" --format json > G24_ATTESTATION_VERIFICATION.json
       - uses: actions/upload-artifact@v4
         with:
           name: custoszv12-g24-certified-${{ github.event.workflow_run.id }}
