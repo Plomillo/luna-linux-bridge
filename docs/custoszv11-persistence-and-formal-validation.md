@@ -18,6 +18,7 @@ The V10 bytes are embedded byte-for-byte at `custoszv11/data/CUSTOSZV10-CERTIFIE
 - Projection is rebuilt atomically from the authoritative event table; repeated projection is byte-identical and cannot duplicate entries.
 - Lease acquisition uses `BEGIN IMMEDIATE`; expiry increments a monotonically increasing fencing token. Every V11 state/checkpoint/effect write validates owner, token and expiry.
 - Checkpoints are digest-bound and strictly monotonic.
+- The V11 GitHub runtime wraps the preserved V10 coordinator and queue. V10 queue writes and every workflow_dispatch POST are guarded by the V11 lease/fencing token; each POST first creates a durable V11 effect record.
 - Remote effects are prepared durably before external work and can be adopted by stable idempotency key after a lost response.
 - Backup uses SQLite's online backup API and is accepted only after integrity and hash-chain post-validation.
 - Restore is performed to a new destination and is accepted only after full post-validation.
