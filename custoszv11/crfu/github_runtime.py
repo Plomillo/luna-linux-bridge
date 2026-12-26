@@ -8,40 +8,46 @@ from custoszv10.crfu.github_lifecycle import (
     HeaderAwareGitHubBridge,
     PersistentGitHubMissionRuntime,
 )
+from custoszv9.crfu.event_queue import PersistentMissionQueue
 from .durable_store import DurableMissionStore, DurableStoreError, canonical
 
 
-class FencedQueue:
-    """Guard V10 queue writes with the V11 lease/fencing authority."""
+class FencedPersistentMissionQueue(PersistentMissionQueue):
+    """V9 queue with V11 fencing enforced inside every queue write path."""
 
-    def __init__(self, queue: Any, store: DurableMissionStore, mission_id: str,
+    def __init__(self, database_path, store: DurableMissionStore, mission_id: str,
                  owner_id: str, fencing_token: int):
-        self._queue = queue
-        self._store = store
-        self._mission_id = mission_id
-        self._owner_id = owner_id
-        self._fencing_token = fencing_token
+        super().__init__(database_path)
+        self._v11_store = store
+        self._v11_mission_id = mission_id
+        self._v11_owner_id = owner_id
+        self._v11_fencing_token = fencing_token
 
     def _guard(self, mission_id: str) -> None:
-        if mission_id != self._mission_id:
+        if mission_id != self._v11_mission_id:
             raise DurableStoreError("V11_FENCED_RUNTIME_CANNOT_MUTATE_ANOTHER_MISSION")
-        self._store.assert_fence(mission_id, self._owner_id, self._fencing_token)
-
-    def submit(self, task_raw: dict[str, Any]):
-        mission_id = task_raw.get("task_id") or task_raw.get("mission_id")
-        self._guard(str(mission_id))
-        return self._queue.submit(task_raw)
-
-    def transition(self, mission_id: str, *args, **kwargs):
-        self._guard(mission_id)
-        return self._queue.transition(mission_id, *args, **kwargs)
+        self._v11_store.assert_fence(mission_id, self._v11_owner_id, self._v11_fencing_token)
 
     def _append(self, db, mission_id: str, *args, **kwargs):
         self._guard(mission_id)
-        return self._queue._append(db, mission_id, *args, **kwargs)
+        return super()._append(db, mission_id, *args, **kwargs)
 
-    def __getattr__(self, name: str):
-        return getattr(self._queue, name)
+    def submit(self, task_value):
+        mission_id = task_value.get("task_id") or task_value.get("mission_id")
+        self._guard(str(mission_id))
+        return super().submit(task_value)
+
+    def transition(self, mission_id: str, *args, **kwargs):
+        self._guard(mission_id)
+        return super().transition(mission_id, *args, **kwargs)
+
+    def claim_next_ready(self):
+        self._guard(self._v11_mission_id)
+        return super().claim_next_ready()
+
+    def emit_signal(self, signal_key: str):
+        self._guard(self._v11_mission_id)
+        return super().emit_signal(signal_key)
 
 
 class FencedHeaderAwareGitHubBridge(HeaderAwareGitHubBridge):
@@ -101,8 +107,8 @@ class V11PersistentGitHubMissionRuntime(PersistentGitHubMissionRuntime):
             store, mission_id, self.v11_owner_id, self.v11_fencing_token, token=api_token
         )
         super().__init__(database_path, journal_path=journal_path, bridge=bridge)
-        self.queue = FencedQueue(
-            self.queue, store, mission_id, self.v11_owner_id, self.v11_fencing_token
+        self.queue = FencedPersistentMissionQueue(
+            database_path, store, mission_id, self.v11_owner_id, self.v11_fencing_token
         )
         self._closed = False
 
