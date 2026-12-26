@@ -115,10 +115,11 @@ def g22(a):
  formal_record=manifest.get("formal_source",{})
  if not formal.is_file() or formal_record.get("sha256")!=file_sha(formal): failures.append("V11_FORMAL_SOURCE_HASH_MISMATCH")
  if formal_record.get("embedded_in_runtime") is not False: failures.append("V11_FORMAL_SOURCE_EMBED_FLAG_INVALID")
- for path in (src/"custoszv11"):
-  for f in path.rglob("*.py"):
+ for f in (src/"custoszv11").rglob("*"):
+  if f.is_file() and "__pycache__" not in f.parts:
    rel=f.relative_to(src).as_posix()
-   if rel not in names or zfile:=False: pass
+   if rel not in names or z.read(rel)!=f.read_bytes():
+    failures.append("V11_RUNTIME_SOURCE_PACKAGE_BYTE_MISMATCH:"+rel)
  # Package report and independent campaign evidence.
  package_sha=file_sha(package)
  if report.get("schema")!="CUSTOSZV11_BUILD_REPORT/1.0" or report.get("status")!="PASS_BUILD_ONLY_NOT_CERTIFIED": failures.append("V11_BUILD_REPORT_NOT_PASS")
