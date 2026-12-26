@@ -24,6 +24,13 @@ class FencedPersistentMissionQueue(PersistentMissionQueue):
         self._v11_fencing_token = fencing_token
         self._v11_lease_seconds = lease_seconds
 
+    def _connect(self):
+        db = super()._connect()
+        db.execute("PRAGMA busy_timeout=30000")
+        db.execute("PRAGMA synchronous=FULL")
+        db.execute("PRAGMA foreign_keys=ON")
+        return db
+
     def _guard(self, mission_id: str, db=None) -> None:
         if mission_id != self._v11_mission_id:
             raise DurableStoreError("V11_FENCED_RUNTIME_CANNOT_MUTATE_ANOTHER_MISSION")
