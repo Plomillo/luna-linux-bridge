@@ -67,7 +67,11 @@ def g22(a):
  characterization=read(single(cand,"v10-baseline-characterization.json"))
  v11log=single(cand,"v11-p01-p15.log").read_text(encoding="utf-8",errors="replace")
  parent_package=single(parent,"CUSTOSZV10.pyz")
- parent_cert=read(single(parent,"CUSTOSZV10_CERTIFICATE.json"))
+ parent_cert_path=single(parent,"CUSTOSZV10_CERTIFICATE.json")
+ parent_cert=read(parent_cert_path)
+ parent_attestation=Path(a.parent_attestation_verification)
+ if not parent_attestation.is_file() or parent_attestation.stat().st_size==0:
+  failures.append("V10_PARENT_G24_ATTESTATION_VERIFICATION_MISSING")
  if parent_package.stat().st_size!=V10_SIZE or file_sha(parent_package)!=V10_SHA: failures.append("V10_PARENT_PACKAGE_IDENTITY_MISMATCH")
  expected_parent={
   "candidate_commit_sha":V10_COMMIT,"candidate_package_sha256":V10_SHA,
@@ -129,13 +133,22 @@ def g22(a):
  if repro.get("source_commit")!=a.candidate_sha or repro.get("first_sha256")!=package_sha or repro.get("second_sha256")!=package_sha: failures.append("V11_REPRODUCIBILITY_BINDING_MISMATCH")
  if not re.search(r"Ran\s+"+str(EXPECTED_V10_TESTS)+r"\s+tests?\s+in\s+",baseline) or not re.search(r"^\s*OK\s*$",baseline,re.M): failures.append("V10_BASELINE_TESTS_NOT_PASS")
  if characterization.get("artifact_sha256")!=V10_SHA or characterization.get("artifact_size_bytes")!=V10_SIZE: failures.append("V10_BASELINE_CHARACTERIZATION_IDENTITY_MISMATCH")
+ checks=characterization.get("checks",{})
+ expected_baseline={
+  "P04_transactional_outbox":"GAP_CONFIRMED","P09_fencing_leases":"GAP_CONFIRMED",
+  "P12_backup_restore":"GAP_CONFIRMED","P05_checkpoint_integrity":"PASS_EXISTING_CAPABILITY",
+  "P06_idempotency":"PASS_EXISTING_CAPABILITY","P07_accepted_lost_response":"PASS_EXISTING_TEST",
+  "P11_tamper_detection":"PASS_EXISTING_CAPABILITY"}
+ for key,status in expected_baseline.items():
+  if checks.get(key,{}).get("status")!=status: failures.append("V10_BASELINE_CLASSIFICATION_MISMATCH:"+key)
  if not re.search(r"Ran\s+"+str(EXPECTED_V11_TESTS)+r"\s+tests?\s+in\s+",v11log) or not re.search(r"^\s*OK\s*$",v11log,re.M): failures.append("V11_P01_P15_LOG_NOT_PASS")
  value={"schema":G22_SCHEMA,"status":"PASS" if not failures else "FAIL",
   "tested_scope_result":"PASS" if not failures else "FAIL","candidate_commit_sha":a.candidate_sha,
   "candidate_package_sha256":package_sha,"candidate_package_size_bytes":package.stat().st_size,
   "trusted_workflow_sha":a.trusted_workflow_sha,"scope_id":V11_SCOPE,"scope_sha256":sha(scope_bytes),
   "parent_v10_commit_sha":V10_COMMIT,"parent_v10_package_sha256":V10_SHA,
-  "parent_v10_package_size_bytes":V10_SIZE,"parent_v10_certificate_sha256":file_sha(single(parent,"CUSTOSZV10_CERTIFICATE.json")),
+  "parent_v10_package_size_bytes":V10_SIZE,"parent_v10_certificate_sha256":file_sha(parent_cert_path),
+  "parent_v10_g24_attestation_verification_sha256":file_sha(parent_attestation) if parent_attestation.is_file() else None,
   "changed_paths":changed,"canonical_authority_byte_identity":True,
   "v10_archive_members_byte_preserved":True,"baseline_v10_test_count":EXPECTED_V10_TESTS,
   "v11_test_count":EXPECTED_V11_TESTS,"formal_source_sha256":formal_record.get("sha256"),
@@ -219,7 +232,7 @@ def g24(a):
 def main():
  p=argparse.ArgumentParser(); sub=p.add_subparsers(dest="command",required=True)
  x=sub.add_parser("g22")
- for n in ("candidate_dir","candidate_source","trusted_source","candidate_sha","trusted_workflow_sha","parent_dir","out"): x.add_argument("--"+n.replace("_","-"),required=True)
+ for n in ("candidate_dir","candidate_source","trusted_source","candidate_sha","trusted_workflow_sha","parent_dir","parent_attestation_verification","out"): x.add_argument("--"+n.replace("_","-"),required=True)
  x=sub.add_parser("g23")
  for n in ("candidate_dir","candidate_source","candidate_sha","trusted_workflow_sha","g22","agda","work_dir","out"): x.add_argument("--"+n.replace("_","-"),required=True)
  x=sub.add_parser("g24")
