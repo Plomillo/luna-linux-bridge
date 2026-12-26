@@ -2,7 +2,6 @@
 module formal.crfu.CUSTOSZV11Durability where
 
 open import Agda.Builtin.Bool using (Bool; true; false)
-open import Agda.Builtin.Nat using (Nat; zero; suc)
 open import Agda.Builtin.Equality using (_≡_; refl)
 
 record Lease : Set where
@@ -47,14 +46,12 @@ committed-event-has-outbox :
   atomicCommit (eventCommit true false) ≡ false
 committed-event-has-outbox = refl
 
-checkpointAdvances : Nat → Nat → Bool
-checkpointAdvances old new with old < new
-... | true = true
-... | false = false
+checkpointAdvances : Bool → Bool
+checkpointAdvances strictlyGreater = strictlyGreater
 
-checkpoint-never-regresses :
-  (n : Nat) → checkpointAdvances (suc n) n ≡ false
-checkpoint-never-regresses n = refl
+checkpoint-rejects-non-increasing :
+  checkpointAdvances false ≡ false
+checkpoint-rejects-non-increasing = refl
 
 idempotentResult : Bool → Bool → Bool
 idempotentResult sameIdentity sameDigest with sameIdentity

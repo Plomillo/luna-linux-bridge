@@ -276,7 +276,9 @@ class DurableMissionStore:
         try:
             db.execute("BEGIN IMMEDIATE")
             self._assert_fence(db, mission_id, owner_id, fencing_token)
-            db.execute("DELETE FROM v11_leases WHERE mission_id=?", (mission_id,))
+            expired = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat(timespec="microseconds").replace("+00:00", "Z")
+            db.execute("UPDATE v11_leases SET lease_until=?,updated_at=? WHERE mission_id=?",
+                       (expired, utc_now(), mission_id))
             db.commit()
             return True
         except Exception:
