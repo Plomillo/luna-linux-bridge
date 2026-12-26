@@ -1,0 +1,21 @@
+[Unit]
+Description=CUSTOSZ V12 boot-time campaign recovery verification
+After=local-fs.target network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=custosz
+Group=custosz
+EnvironmentFile=-/etc/custosz/custoszv12.env
+ExecStart=/usr/bin/python3 -m custoszv12.service
+WorkingDirectory=/opt/custosz
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/custosz
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
