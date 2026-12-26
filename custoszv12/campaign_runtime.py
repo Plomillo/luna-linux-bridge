@@ -41,6 +41,8 @@ class ConditionRegistry:
         self.by_id={x.condition_id:x for x in self.items}
     @classmethod
     def from_contract(cls, text: str, contract_sha256: str):
+        if sha(text.encode("utf-8")) != contract_sha256:
+            raise ValueError("CONTRACT_CONTENT_SHA256_MISMATCH")
         matches=list(re.finditer(r"(?m)^##\s+(C\d{2})\s*[—-]\s*(.+?)\s*$",text))
         items=[]
         for i,m in enumerate(matches):
