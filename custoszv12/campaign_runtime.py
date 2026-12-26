@@ -402,5 +402,6 @@ class StartupService:
         report=RecoverySupervisor(self.store,None).inspect(campaign_id,remote_reconciler=remote_reconciler)
         report["startup"]="RECOVERY_INVENTORY_COMPLETE"
         report["execution_resumed"]=False
+        report["automatic_redispatch"]=False
         report["reason"]="NO_AUTOMATIC_EXECUTOR_OR_BLIND_REDISPATCH"
         return report
