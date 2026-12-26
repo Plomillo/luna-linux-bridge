@@ -89,7 +89,10 @@ def g22(a):
   if manifest.get("parent",{}).get("g24_verification_sha256")!=sha(z.read("custoszv12/data/CUSTOSZV11_G24_ATTESTATION_VERIFICATION.json")): failures.append("V11_G24_EVIDENCE_HASH_MISMATCH")
   expected_components={"CampaignController","ConditionRegistry","AttemptRegistry","CheckpointSchema","RecoverySupervisor","BoundedMissionScheduler","FailureRegistry","AcceptanceGate","IndependentValidationAdapter","StartupService"}
   if set(scope.get("components",[]))!=expected_components: failures.append("V12_COMPONENT_REGISTRY_MISMATCH")
-  if manifest.get("condition_count")!=26 or manifest.get("training_program",{}).get("case_count")!=1000: failures.append("V12_MANIFEST_POPULATION_INVALID")
+  if set(manifest.get("components",[]))!=expected_components: failures.append("V12_BUILD_MANIFEST_COMPONENT_REGISTRY_MISMATCH")
+  if (manifest.get("condition_count")!=26 or manifest.get("training_program",{}).get("case_count")!=1000 or
+      manifest.get("training_program",{}).get("theoretical_case_count")!=50 or manifest.get("theoretical_case_count")!=50):
+   failures.append("V12_MANIFEST_POPULATION_INVALID")
   unit_bytes=z.read("custoszv12/data/custoszv12-recovery.service")
   if manifest.get("systemd_unit",{}).get("path")!="custoszv12/data/custoszv12-recovery.service" or manifest.get("systemd_unit",{}).get("sha256")!=sha(unit_bytes):
    failures.append("V12_SYSTEMD_UNIT_HASH_OR_PATH_MISMATCH")
