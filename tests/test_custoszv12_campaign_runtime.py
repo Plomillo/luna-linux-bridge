@@ -220,6 +220,41 @@ class CampaignRuntimeTests(unittest.TestCase):
         with self.assertRaises(DurableStoreError):
             AcceptanceGate(self.c,IndependentValidationAdapter(lambda r:True)).accept("C05",self.receipt("C05"),executor_id="agent")
 
+    def test_c05_records_failures_but_c08_requires_all_final_pass(self):
+        gate=AcceptanceGate(self.c,IndependentValidationAdapter(lambda r: True))
+        for i in range(1,5):
+            cid=f"C{i:02d}"
+            self.c.begin_condition(cid)
+            self.save_checkpoint(cid)
+            gate.accept(cid,self.receipt(cid),executor_id="agent")
+        self.c.begin_condition("C05")
+        attempts=AttemptRegistry(self)
+        normal={}
+        for rep,state in ((1,"FAIL"),(2,"PASS"),(3,"PASS")):
+            aid=attempts.create("C05","MGL5-INF-0001",rep,"agent",h(f"normal-{rep}".encode()),
+                                execution_kind="NORMAL_REPETITION",repetition_index=rep)
+            normal[rep]=aid
+            attempts.mark_running(aid)
+            attempts.record_result(aid,state,h(f"result-{rep}".encode()),h(f"oracle-{rep}".encode()))
+        for attempt_no,kind in ((4,"NEGATIVE_CONTROL"),(5,"BOUNDARY_CONTROL")):
+            aid=attempts.create("C05","MGL5-INF-0001",attempt_no,"agent",h(kind.encode()),
+                                execution_kind=kind)
+            attempts.mark_running(aid)
+            attempts.record_result(aid,"PASS",h((kind+"-result").encode()),h((kind+"-oracle").encode()))
+        before=attempts.audit_c05_population(expected_case_ids={"MGL5-INF-0001"})
+        self.assertTrue(before["execution_complete"])
+        self.assertFalse(before["all_cases_pass"])
+        self.assertEqual(before["historical_failure_attempts"],1)
+        self.assertFalse(attempts.audit_c08_closure(expected_case_ids={"MGL5-INF-0001"})["closure_complete"])
+        rerun=attempts.create("C05","MGL5-INF-0001",6,"agent",h(b"repair-rerun"),
+                              execution_kind="REPAIR_RERUN",supersedes_attempt_id=normal[1])
+        attempts.mark_running(rerun)
+        attempts.record_result(rerun,"PASS",h(b"repair-result"),h(b"repair-oracle"))
+        after=attempts.audit_c08_closure(expected_case_ids={"MGL5-INF-0001"})
+        self.assertTrue(after["closure_complete"])
+        self.assertTrue(after["all_cases_pass"])
+        self.assertEqual(after["historical_failure_attempts"],1)
+
     def test_c05_population_audit_uses_exact_1000_ids(self):
         audit=AttemptRegistry(self.c).audit_c05_population()
         self.assertEqual(audit["expected_count"],1000)
