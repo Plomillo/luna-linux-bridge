@@ -17,7 +17,7 @@ CUSTOSZV10 is the single persistent CUSTOSZ process. The additive adapter compos
 - V9 PersistentMissionQueue, bounded coordinator, authorization preflight, resource gate, anti-paralysis retry decision, checkpoint/restoration validator and append-only evidence journal;
 - V10 SQLite tables for remote operation identity, idempotency key, dispatch attempts, ambiguity, remote run ID/status, job evidence, action replay results and checkpoint bytes.
 
-No second worker or external orchestrator is introduced.
+No second worker or external orchestrator is introduced. The same runtime exposes run_worker_once(mission_resolver) and run_forever(mission_resolver, stop_event, poll_interval_seconds) for a single long-lived CUSTOSZ process. The resolver is an injected trusted adapter that rehydrates the task's actions, measured resources and current authorization decisions after restart; credentials and authorization grants are never restored from SQLite. Stop signalling is explicit.
 
 ## Dispatch/reconciliation safety
 

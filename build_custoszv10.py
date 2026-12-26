@@ -54,7 +54,7 @@ def deterministic_zip(stage: Path, output: Path, epoch: int) -> None:
     ztime = (dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second - dt.second % 2)
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("wb") as raw:
-        raw.write(b"#!/usr/bin/env python3\\n")
+        raw.write(b"#!/usr/bin/env python3\n")
         with zipfile.ZipFile(raw, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
             for path in sorted(p for p in stage.rglob("*") if p.is_file()):
                 if path.is_symlink():
@@ -163,11 +163,11 @@ def main() -> int:
         "build": {"deterministic_zip": True, "source_date_epoch": epoch, "runtime_dependencies_added": []},
     }
     (data / "build_manifest.json").write_text(
-        json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2) + "\\n",
+        json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
         encoding="utf-8",
     )
     (stage / "__main__.py").write_text(
-        "from custoszv10.cli import main\\nraise SystemExit(main())\\n", encoding="utf-8"
+        "from custoszv10.cli import main\nraise SystemExit(main())\n", encoding="utf-8"
     )
     deterministic_zip(stage, args.output, epoch)
     with zipfile.ZipFile(v9, "r") as original, zipfile.ZipFile(args.output, "r") as archive:
@@ -195,7 +195,7 @@ def main() -> int:
     evidence = ROOT / "evidence"
     evidence.mkdir(parents=True, exist_ok=True)
     (evidence / "custoszv10-build-report.json").write_text(
-        json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2) + "\\n",
+        json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
         encoding="utf-8",
     )
     print(json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2))

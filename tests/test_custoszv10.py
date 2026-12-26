@@ -1,6 +1,7 @@
 from __future__ import annotations
 import json, tempfile, threading, unittest
 from datetime import datetime, timedelta, timezone
+from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
@@ -63,7 +64,7 @@ class FakeGitHub:
         self.server.shutdown(); self.server.server_close(); self.thread.join(timeout=2)
 
 def make_task():
-    deadline=(datetime.now(timezone.utc)+timedelta(minutes=30)).isoformat().replace("+00:00","Z")
+    deadline="2030-01-01T00:00:00Z"
     return {"task_id":"mission-001","mission_id":"mission-001","project_id":"project-test",
         "source_identity":"fixture-source","target_identity":"github:acme/project","source_state_hash":"a"*64,
         "dependency_set":[],"authorized_scope":"github:acme/project/.github/workflows/deploy.yml",
@@ -144,7 +145,7 @@ class CUSTOSZV10LifecycleTests(unittest.TestCase):
         self.fake.rate_limit_next=True; runtime=make_runtime(self.fake,self.root/"mission.sqlite")
         first=call_mission(runtime); self.assertEqual(first["status"],"WAITING_FOR_EVENT",first)
         self.assertEqual(self.fake.post_count,1)
-        with runtime._connect() as db:
+        with closing(runtime._connect()) as db:
             db.execute("UPDATE github_operations SET retry_after_utc=?",
                 ((datetime.now(timezone.utc)-timedelta(seconds=1)).isoformat().replace("+00:00","Z"),))
         second=call_mission(runtime); self.assertEqual(second["status"],"COMPLETED",second)
@@ -171,8 +172,10 @@ class CUSTOSZV10LifecycleTests(unittest.TestCase):
             "inputs":{"environment":"test"},"authorization_ref":"auth-ref-001"}
         key,opid,markers=runtime._operation_identity(task["task_id"],operation)
         runtime._create_operation(task["task_id"],operation,markers,key,opid)
-        runtime._set_operation(opid,"RECONCILIATION_REQUIRED")
         now=datetime.now(timezone.utc).isoformat().replace("+00:00","Z")
+        with closing(runtime._connect()) as db:
+            db.execute("UPDATE github_operations SET dispatch_started_at=? WHERE operation_id=?",(now,opid))
+        runtime._set_operation(opid,"RECONCILIATION_REQUIRED")
         with self.fake.lock:
             self.fake.runs=[{"id":i,"display_title":"CUSTOSZ:"+key,"event":"workflow_dispatch",
                 "head_branch":"main","workflow_id":42,"path":".github/workflows/deploy.yml@refs/heads/main",
@@ -183,7 +186,7 @@ class CUSTOSZV10LifecycleTests(unittest.TestCase):
     def test_11_checkpoint_tamper_blocks_resume(self):
         self.fake.run_status="in_progress"; db=self.root/"mission.sqlite"; runtime=make_runtime(self.fake,db)
         self.assertEqual(call_mission(runtime)["status"],"WAITING_FOR_EVENT")
-        with runtime._connect() as connection:
+        with closing(runtime._connect()) as connection:
             connection.execute("UPDATE github_checkpoints SET payload=?",(b"tampered-checkpoint",))
         recovered=make_runtime(self.fake,db).resume_pending()
         self.assertEqual(recovered["status"],"HOLD",recovered); self.assertEqual(self.fake.post_count,1)
