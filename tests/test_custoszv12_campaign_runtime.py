@@ -59,7 +59,7 @@ class CampaignRuntimeTests(unittest.TestCase):
           "schema_version":"1.1","campaign_id":"campaign-test","condition_id":cid,
           "task_id":"task-"+cid,"attempt_id":None,"plan_id":"plan-"+cid,"plan_version":"1",
           "commit_sha":"a"*40,"branch":"feature/test","source_hashes":{"contract":h(b"contract")},
-          "execution_state":"AWAITING_VALIDATION","last_result":None,"remote_operation":None,
+          "execution_state":"IN_PROGRESS","last_result":None,"remote_operation":None,
           "workflow_run_id":None,"artifacts":[],"evidence":[{"sha256":h(("evidence-"+cid).encode())}],
           "next_operation":"validate-condition"
         }
