@@ -358,3 +358,23 @@ def test_contractual_pass_requires_explicit_three_run_and_two_control_adjudicati
     errors = _validate_row(row, tmp_path)
 
     assert "contract-adjudication-missing-or-failed" in errors
+
+
+def test_d08_0372_ed25519_negative_and_boundary_controls_are_independently_adjudicated():
+    common = {
+        "case_id": "MGL5-INF-0372",
+        "crypto_backend": "cryptography-Ed25519",
+        "algorithm": "Ed25519",
+        "altered_bytes_rejected": True,
+        "private_key_exposed": False,
+        "test_only_key": True,
+        "public_key_pem": "-----BEGIN PUBLIC KEY-----\nfixture\n-----END PUBLIC KEY-----",
+        "signature_hex": "a" * 128,
+        "payload_sha256": "b" * 64,
+    }
+    negative = {**common, "variant": "negative", "signature_valid": False}
+    boundary = {**common, "variant": "boundary", "signature_valid": True}
+    assert _independent_control_accepts("d08-0372-negative", negative, "EXECUTED") is True
+    assert _independent_control_accepts("d08-0372-boundary", boundary, "EXECUTED") is True
+    assert _independent_control_accepts("d08-0372-negative", {**negative, "signature_valid": True}, "EXECUTED") is False
+    assert _independent_control_accepts("d08-0372-boundary", {**boundary, "altered_bytes_rejected": False}, "EXECUTED") is False

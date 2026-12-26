@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-11-29T12:37:25-03:00",
+  "repository": "Plomillo/luna-linux-bridge",
+  "active_pr": 205,
+  "branch": "work/c05-animal-inf0065-apk-inventory-20261128",
+  "inspected_head": "62f6d01ce2b0a26c75fe33a52d431c1be960c27c",
+  "main_head": "b53ea644c21264360fa2b648e4a545a0db36c137",
+  "source_inventory": 1000,
+  "last_completed_exact_head_population": {
+    "run_id": 46228987587,
+    "independent_validation_run_id": 46228987613,
+    "compiled_executable_plans": 320,
+    "authentic_result_records": 319,
+    "not_run": 680,
+    "additional_rejected_case_count": 1,
+    "additional_rejected_case_ids": [
+      "MGL5-INF-0327"
+    ],
+    "rejection_reason": "independent-case-validation-missing-or-invalid",
+    "c05_status": "NOT_PASSED"
+  },
+  "separate_dossier_inventory": {
+    "artifact_id": 15297187932,
+    "dossier_count": 1000,
+    "planned": 0,
+    "not_run": 1000,
+    "status": "SOURCE_BOUND_BACKLOG_ONLY_NOT_EXECUTION",
+    "warning": "Do not add this dossier inventory to or substitute it for executable-plan coverage."
+  },
+  "case_backlog": [
+    {
+      "case_id": "MGL5-INF-0327",
+      "domain": "D07",
+      "source_lines": [
+        1647,
+        1651
+      ],
+      "source_operation": "Leer snapshot mientras otra sesión confirma actualización.",
+      "normal_plan": "AUTHORED_IN_COMPILED_CANDIDATE",
+      "prior_negative_control": "OBSERVED_AND_ACCEPTED_IN_FAILED_RUN",
+      "prior_boundary_control": "EXECUTED_BUT_REJECTED_BY_INCORRECT_ORACLE_EXPECTATION",
+      "root_cause": "Boundary control shared the two-row normal fixture while oracle expected stale fresh-reader data and latest_committed=false.",
+      "remediation": "Single-row zero-value boundary fixture; corrected WAL snapshot oracle; independent control recomputation without storage_oracle import.",
+      "remediation_status": "COMMITTED_PENDING_EXACT_HEAD_CI_AND_RESTRICTED_VALIDATION",
+      "execution_credit_from_prior_run": 0,
+      "next_gate": "Exact-head unit/adversarial + restricted population + independent validation"
+    },
+    {
+      "case_id": "MGL5-INF-0265",
+      "domain": "D06",
+      "source_operation": "Probar puerto TCP cerrado en loopback y clasificar ECONNREFUSED.",
+      "normal_plan": "AUTHORED_AND_COVERAGE_READY",
+      "negative_control": "AUTHORED",
+      "boundary_control": "AUTHORED",
+      "independent_oracle": "REGISTERED",
+      "prior_compiler_status": "OMITTED_FROM_CASE_SPECS",
+      "remediation": "Include D06_TCP in executable-plan compiler and compare exact compiler IDs to coverage-ready IDs.",
+      "remediation_status": "COMMITTED_PENDING_EXACT_HEAD_VALIDATION",
+      "execution_credit_from_prior_run": 0,
+      "next_gate": "Exact-head compiler output must include INF-0265; restricted execution and independent validation must accept its evidence."
+    }
+  ],
+  "c05_status": "NOT_PASSED",
+  "certification_claimed": false,
+  "compiler_reconciliation": {
+    "inspected_parent_head": "df667e1a778fe4324d71b46a31662f25ad8b40d5",
+    "coverage_matrix": {
+      "ready_for_execution": 321,
+      "blocked": 679,
+      "status": "SOURCE_BOUND_COVERAGE_INVENTORY_NOT_EXECUTION"
+    },
+    "prior_executable_compiler": {
+      "compiled_executable_plans": 320,
+      "not_in_plan_set": 680,
+      "run_id": 46228987587
+    },
+    "divergence_case_id": "MGL5-INF-0265",
+    "root_cause": "D06_TCP was present in the coverage matrix but omitted from build_c05_executable_plans.py CASE_SPECS.",
+    "remediation": "Import d06_tcp_batch.CASES as D06_TCP, add it to CASE_SPECS, and assert exact compiler/matrix case-ID equality.",
+    "remediation_status": "D06_TCP_INCLUDED; stale population test assertions repaired in follow-up commit; exact-head validation pending",
+    "unit_ci_parent_runs": [
+      46280757438
+    ],
+    "unit_ci_result": "Ruff passed; two stale population-count assertions failed (expected 320/680, observed 321/679)",
+    "restricted_parent_runs_in_progress": [
+      46280155219,
+      46280162545
+    ],
+    "execution_credit_for_inf_0265": 0,
+    "observed_compiler_output_on_8c6effb9": {
+      "compiled_executable_plans": 321,
+      "not_in_plan_set": 679,
+      "evidence": "CI failure in stale tests proves actual len(plans)=321; coverage matrix also reports 321 ready and 679 blocked."
+    }
+  },
+  "exact_head_repair_validation": {
+    "commit": "df667e1a778fe4324d71b46a31662f25ad8b40d5",
+    "restricted_run_id": 46280155219,
+    "independent_validation_run_id": 46280162456,
+    "compiled_executable_plans": 320,
+    "authentic_execution_records": 320,
+    "not_run": 680,
+    "rejected_not_run_cases": 680,
+    "extra_invalid_evidence_cases": 0,
+    "restricted_artifact_id": 15317753533,
+    "c05_status": "NOT_PASSED",
+    "note": "INF-0327 boundary correction was accepted in the exact-head hosted population. INF-0265 was still omitted from the compiler at this head."
+  }
+}
