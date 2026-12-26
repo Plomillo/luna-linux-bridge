@@ -1,0 +1,87 @@
+name: CUSTOSZV11 trusted assurance integration check
+
+on:
+  push:
+    branches:
+      - feature/custoszv11-trust-root-20261226
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  verify-g22-g23:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout trusted V11 assurance code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: \${{ github.sha }}
+          path: trust-root
+          persist-credentials: false
+      - name: Checkout exact V11 candidate source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 31fa2db8fa1e96c48627de15a38d4424ceff6399
+          path: candidate-source
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Download exact V11 candidate artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: CUSTOSZV11-candidate-31fa2db8fa1e96c48627de15a38d4424ceff6399
+          path: \${{ runner.temp }}/candidate
+          github-token: \${{ github.token }}
+          repository: \${{ github.repository }}
+          run-id: 51978938764
+      - name: Download exact V10 certified parent artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: custoszv10-certified-scope-da31a965349474787cd09f0f1f842fc8a6921056
+          path: \${{ runner.temp }}/parent-v10
+          github-token: \${{ github.token }}
+          repository: \${{ github.repository }}
+          run-id: 51902338314
+      - name: Execute G22 trusted exact-scope validation
+        run: |
+          python3 -I trust-root/scripts/custoszv11_gate_trust_root.py g22 \
+            --candidate-dir "$RUNNER_TEMP/candidate" \
+            --candidate-source "$GITHUB_WORKSPACE/candidate-source" \
+            --trusted-source "$GITHUB_WORKSPACE/trust-root" \
+            --candidate-sha 31fa2db8fa1e96c48627de15a38d4424ceff6399 \
+            --trusted-workflow-sha "$GITHUB_SHA" \
+            --parent-dir "$RUNNER_TEMP/parent-v10" \
+            --out "$RUNNER_TEMP/G22.json"
+      - name: Install pinned Agda 2.8.0.2
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          archive="$RUNNER_TEMP/Agda-v2.8.0.2-linux.tar.xz"
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 \
+            "https://github.com/agda/agda/releases/download/v2.8.0.2/Agda-v2.8.0.2-linux.tar.xz" --output "$archive"
+          echo "2bcf24bb561b1be859bba841e5d67962d1616b3251bc147f878e4f60a2fbd9f7  $archive" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/agda-bin" "$RUNNER_TEMP/agda-extract"
+          tar -xf "$archive" -C "$RUNNER_TEMP/agda-extract"
+          install -m 0755 "$RUNNER_TEMP/agda-extract/agda" "$RUNNER_TEMP/agda-bin/agda"
+      - name: Execute G23 independent P01-P15 and formal validation
+        run: |
+          python3 -I trust-root/scripts/custoszv11_gate_trust_root.py g23 \
+            --candidate-dir "$RUNNER_TEMP/candidate" \
+            --candidate-source "$GITHUB_WORKSPACE/candidate-source" \
+            --candidate-sha 31fa2db8fa1e96c48627de15a38d4424ceff6399 \
+            --trusted-workflow-sha "$GITHUB_SHA" \
+            --g22 "$RUNNER_TEMP/G22.json" \
+            --agda "$RUNNER_TEMP/agda-bin/agda" \
+            --work-dir "$RUNNER_TEMP" \
+            --out "$RUNNER_TEMP/G23_UNSIGNED.json"
+      - name: Preserve integration-check evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: custoszv11-trust-root-integration-check-\${{ github.sha }}
+          path: |
+            \${{ runner.temp }}/G22.json
+            \${{ runner.temp }}/G23_UNSIGNED.json
+          if-no-files-found: warn
+          retention-days: 30
