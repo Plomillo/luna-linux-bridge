@@ -289,6 +289,19 @@ class CampaignRuntimeTests(unittest.TestCase):
         self.assertTrue(report["execution_resumed"])
         self.assertFalse(report["automatic_redispatch"])
 
+    def test_recovery_detects_interrupted_running_attempt_and_holds(self):
+        self.c.begin_condition("C01")
+        self.save_checkpoint("C01")
+        attempts=AttemptRegistry(self.c)
+        aid=attempts.create("C01","case-1",1,"agent",h(b"input"))
+        attempts.mark_running(aid)
+        report=RecoverySupervisor(self.store,None).inspect("campaign-test")
+        self.assertEqual(report["status"],"HOLD_INCOMPLETE_ATTEMPT_REQUIRES_RECONCILIATION")
+        self.assertEqual(report["attempts"][0]["attempt_id"],aid)
+        startup=StartupService(self.store).recover_on_startup("campaign-test")
+        self.assertEqual(startup["status"],"HOLD_INCOMPLETE_ATTEMPT_REQUIRES_RECONCILIATION")
+        self.assertFalse(startup["execution_resumed"])
+
     def test_recovery_and_startup_fail_closed_inventory(self):
         self.c.begin_condition("C01")
         q=BoundedMissionScheduler(self.c)
