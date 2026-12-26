@@ -13,8 +13,9 @@ from pathlib import Path
 from custoszv11.crfu.durable_store import (
     DurableMissionStore, DurableStoreError, IdempotencyConflict, StaleFencingToken
 )
-from custoszv11.crfu.github_runtime import FencedHeaderAwareGitHubBridge
+from custoszv11.crfu.github_runtime import FencedHeaderAwareGitHubBridge, FencedPersistentMissionQueue
 from custoszv10.crfu.github_lifecycle import HeaderAwareGitHubBridge
+from test_custoszv10 import make_task
 from unittest.mock import patch
 
 
@@ -110,6 +111,36 @@ class V11DurabilityTests(unittest.TestCase):
         self.assertEqual(first_bytes, target.read_bytes())
         self.assertEqual(attempts_before, attempts_after)
         self.assertEqual(len(target.read_text().splitlines()), first["events_projected"])
+
+    def test_P04b_v10_queue_events_and_v11_outbox_share_one_transaction(self):
+        lease = self.lease("queue-worker", 30)
+        queue = FencedPersistentMissionQueue(
+            str(self.db), self.store, "m-26", lease["owner_id"],
+            lease["fencing_token"], lease_seconds=30
+        )
+        task = make_task()
+        task["task_id"] = "m-26"
+        task["mission_id"] = "m-26"
+        queue.submit(task)
+        with sqlite3.connect(self.db) as db:
+            queue_events = db.execute("SELECT COUNT(*) FROM mission_events WHERE mission_id='m-26'").fetchone()[0]
+            v11_events = db.execute("SELECT COUNT(*) FROM v11_events WHERE mission_id='m-26'").fetchone()[0]
+            outbox_events = db.execute("SELECT COUNT(*) FROM v11_outbox").fetchone()[0]
+        self.assertEqual(queue_events, 1)
+        self.assertEqual(v11_events, 2)  # original V11 submit + atomic V10 queue event
+        self.assertEqual(outbox_events, v11_events)
+
+        before = self.store.verify_integrity()["event_count"]
+        db = self.store._connect()
+        try:
+            db.execute("BEGIN IMMEDIATE")
+            queue._append(db, "m-26", "FAULT_INJECTED", "RECEIVED", "RUNNING", {"crash": True})
+            db.rollback()
+        finally:
+            db.close()
+        self.assertEqual(self.store.verify_integrity()["event_count"], before)
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM mission_events WHERE event_type='FAULT_INJECTED'").fetchone()[0], 0)
 
     def test_P05_checkpoint_sequence_is_monotonic(self):
         lease = self.lease()
