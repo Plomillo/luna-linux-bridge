@@ -64,6 +64,19 @@ class ConditionRegistry:
         missing=[x.condition_id for x in self.items if x.condition_id not in self.adapters]
         if missing: raise DurableStoreError("CONDITION_ADAPTER_REGISTRY_INCOMPLETE:"+",".join(missing))
         return {k:dict(v) for k,v in self.adapters.items()}
+    @staticmethod
+    def _extract_acceptance(condition_id,section):
+        checkpoint=re.search(r"(?m)^\*\*Checkpoint obligatorio:\*\*\s*CP-(C\d{2})\.?\s*$",section)
+        if not checkpoint or checkpoint.group(1)!=condition_id:
+            raise ValueError("CONDITION_CHECKPOINT_MISSING_OR_MISMATCHED:"+condition_id)
+        marker=re.search(r"(?ms)^\*\*Aceptación:\*\*\s*(.*?)(?=^\*\*Checkpoint obligatorio:\*\*|^##\s+C\d{2}\b|\Z)",section)
+        acceptance=marker.group(1).strip() if marker else ""
+        if not acceptance and condition_id=="C26":
+            terminal=re.search(r"(?m)^###\s+Condición final\s*$",section)
+            if terminal: acceptance=section[terminal.end():checkpoint.start()].strip()
+        if not acceptance or not re.search(r"\S",acceptance):
+            raise ValueError("CONDITION_ACCEPTANCE_CRITERION_MISSING:"+condition_id)
+        return acceptance
     @classmethod
     def from_contract(cls, text: str, contract_sha256: str, adapters=None):
         if sha(text.encode("utf-8")) != contract_sha256:
@@ -72,14 +85,11 @@ class ConditionRegistry:
         items=[]
         for i,m in enumerate(matches):
             section=text[m.start():matches[i+1].start() if i+1<len(matches) else len(text)].strip()
-            a=re.search(r"(?ms)^\*\*Aceptación:\*\*\s*(.+?)(?=^\*\*Checkpoint obligatorio:\*\*|^##\s+C\d{2}\b|\Z)",section)
-            acceptance=a.group(1).strip() if a else ""
+            acceptance=cls._extract_acceptance(m.group(1),section)
             n=int(m.group(1)[1:]); deps=() if n==1 else (f"C{n-1:02d}",)
             items.append(ConditionDefinition(m.group(1),n,m.group(2).strip(),section,
                 sha(section.encode()),sha(acceptance.encode()),deps))
         if len(items)!=N_CONDITIONS: raise ValueError(f"EXPECTED_26_CONDITIONS_FOUND_{len(items)}")
-        if any(not x.acceptance_sha256 or not re.search(r"\S",re.search(r"(?ms)^\*\*Aceptación:\*\*\s*(.+?)(?=^\*\*Checkpoint obligatorio:\*\*|^##\s+C\d{2}\b|\Z)",x.section_text).group(1) if re.search(r"(?ms)^\*\*Aceptación:\*\*\s*(.+?)(?=^\*\*Checkpoint obligatorio:\*\*|^##\s+C\d{2}\b|\Z)",x.section_text) else "") for x in items):
-            raise ValueError("CONDITION_ACCEPTANCE_CRITERION_MISSING")
         return cls(items,contract_sha256,adapters)
     def get(self,condition_id): 
         if condition_id not in self.by_id: raise KeyError("UNKNOWN_CONDITION")
