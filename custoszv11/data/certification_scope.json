@@ -24,7 +24,9 @@
     "V11 backup and restore are post-validated against SQLite integrity, event chains and checkpoint digests.",
     "P01-P15 are executed against the exact V11 package and test source on an independent runner.",
     "The V11 GitHub runtime composes the preserved V10 coordinator and queue; V10 queue mutations and non-idempotent workflow_dispatch POSTs are fenced by the current V11 lease, and each POST is durably prepared before network transmission.",
-    "V11's durable effect record is reconciled with the remote run identity discovered by the V10 lifecycle without blind redispatch."
+    "V11's durable effect record is reconciled with the remote run identity discovered by the V10 lifecycle without blind redispatch.",
+    "The V11 adapter renews its lease on queue mutations and GitHub read/write requests, while fencing every V10 queue append on the transaction's own SQLite connection.",
+    "The V11 adapter denies inherited global queue claiming, global signaling and background worker loops; execution is explicitly single-mission scoped."
   ],
   "exclusions": [
     "Complete canonical Louksna G01-G24 system certification.",
