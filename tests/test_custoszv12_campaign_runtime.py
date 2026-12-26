@@ -53,7 +53,7 @@ class CampaignRuntimeTests(unittest.TestCase):
         registry=ConditionRegistry.from_contract(contract,h(contract.encode("utf-8")))
         self.assertEqual(len(registry.items),26)
         program=(root/"custoszv12/contracts/PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt").read_text(encoding="utf-8")
-        ids=set(re.findall(r"MGL5-INF-\\d{4}",program))
+        ids=set(re.findall(r"MGL5-INF-\d{4}",program))
         expected={f"MGL5-INF-{i:04d}" for i in range(1,1001)}
         self.assertEqual(ids,expected)
 
