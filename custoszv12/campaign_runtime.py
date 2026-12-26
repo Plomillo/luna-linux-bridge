@@ -400,6 +400,9 @@ class CampaignController:
         ids=[x.get("criterion_id") for x in criteria if isinstance(x,dict)]
         if len(ids)!=len(criteria) or len(set(ids))!=len(ids) or any(not x for x in ids) or any(x.get("verdict")!="PASS" for x in criteria):
             raise DurableStoreError("ACCEPTANCE_GATE_CRITERION_RESULT_NOT_PASS")
+        expected_criterion_id="CONTRACT_ACCEPTANCE:"+x.acceptance_sha256
+        if ids!=[expected_criterion_id]:
+            raise DurableStoreError("ACCEPTANCE_CRITERIA_ID_SET_MISMATCH")
         binding=self.registry.require_adapter(cid)
         if cid=="C05":
             audit=AttemptRegistry(self).audit_c05_population()
@@ -477,7 +480,7 @@ class AttemptRegistry:
                     "fixture_spec":case.fixture_spec,"pass_criterion":case.pass_criterion,
                     "oracle_spec":case.oracle_spec,"source_section":case.section_text
                 }
-                case_manifest_json=canonical(case_manifest).decode("utf-8")
+                case_manifest_json=canonical(case_manifest)
                 case_manifest_sha256=sha(case_manifest_json.encode("utf-8"))
             aid=str(uuid.uuid4())
             db.execute("INSERT INTO v12_attempts(attempt_id,campaign_id,condition_id,case_id,attempt_no,state,executor_id,input_sha256,result_sha256,created_at,updated_at,execution_kind,repetition_index,oracle_sha256,supersedes_attempt_id,case_manifest_json,case_manifest_sha256,result_manifest_json,result_manifest_sha256) VALUES(?,?,?,?,?,'CREATED',?,?,NULL,?,?,?,?,NULL,?,?,?,NULL,NULL)",
@@ -539,7 +542,7 @@ class AttemptRegistry:
         if not isinstance(oracle,dict) or oracle.get("verdict")!=state or oracle.get("sha256")!=oracle_sha256:
             raise ValueError("C05_RESULT_MANIFEST_ORACLE_BINDING_MISMATCH")
         require_sha(oracle_sha256,"ORACLE_SHA256")
-        return canonical(manifest).decode("utf-8")
+        return canonical(manifest)
 
     def record_result(self,aid,state,result_sha256,oracle_sha256=None,result_manifest=None):
         if state not in {"PASS","FAIL","BLOCKED","INCONCLUSIVE","NOT_RUN"}: raise ValueError("ATTEMPT_RESULT_INVALID")
@@ -706,6 +709,9 @@ class IndependentValidationAdapter:
     def verify(self,receipt,executor_id):
         fields={"validator_id","executor_id","verdict","acceptance_sha256","contract_section_sha256","evidence_sha256","receipt_sha256","independent_validation","criteria_coverage_complete","criteria_results","signature"}
         if not isinstance(receipt,dict) or fields-set(receipt): raise ValueError("VALIDATION_RECEIPT_INCOMPLETE")
+        material={k:v for k,v in receipt.items() if k not in {"receipt_sha256","signature"}}
+        if receipt["receipt_sha256"]!=sha(canonical(material).encode("utf-8")):
+            raise DurableStoreError("VALIDATION_RECEIPT_CANONICAL_HASH_MISMATCH")
         if receipt["executor_id"]!=executor_id or receipt["validator_id"]==executor_id or receipt["independent_validation"] is not True or not self.verify_signature(receipt):
             raise DurableStoreError("INDEPENDENT_VALIDATOR_SIGNATURE_OR_SEPARATION_FAILED")
         for k in ("acceptance_sha256","contract_section_sha256","evidence_sha256","receipt_sha256"): require_sha(receipt[k],k.upper())
