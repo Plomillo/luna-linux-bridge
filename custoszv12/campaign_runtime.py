@@ -319,6 +319,16 @@ class AttemptRegistry:
         except sqlite3.IntegrityError as e: db.rollback(); raise DurableStoreError("ATTEMPT_ALREADY_EXISTS_OR_DUPLICATE_RERUN") from e
         except Exception: db.rollback(); raise
         finally: db.close()
+    def mark_running(self,aid):
+        db=self.c._tx()
+        try:
+            r=db.execute("SELECT state,condition_id,case_id FROM v12_attempts WHERE attempt_id=? AND campaign_id=?",(aid,self.c.campaign_id)).fetchone()
+            if not r or r["state"]!="CREATED": raise DurableStoreError("ATTEMPT_NOT_CREATED_OR_UNKNOWN")
+            db.execute("UPDATE v12_attempts SET state='RUNNING',updated_at=? WHERE attempt_id=?",(now(),aid))
+            self.c.store._insert_event(db,self.c.mission_id,"V12_ATTEMPT_STARTED","CREATED","RUNNING",{"attempt_id":aid,"condition_id":r["condition_id"],"case_id":r["case_id"]})
+            db.commit()
+        except Exception: db.rollback(); raise
+        finally: db.close()
     def record_result(self,aid,state,result_sha256,oracle_sha256=None):
         if state not in {"PASS","FAIL","BLOCKED","INCONCLUSIVE","NOT_RUN"}: raise ValueError("ATTEMPT_RESULT_INVALID")
         require_sha(result_sha256,"RESULT_SHA256")
