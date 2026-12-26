@@ -1,5 +1,5 @@
 {
-  "schema": "CUSTOSZV12_CAMPAIGN_RUNTIME_SCOPE/1.0",
+  "schema": "CUSTOSZV12_CAMPAIGN_RUNTIME_SCOPE/1.1",
   "artifact_id": "CUSTOSZV12",
   "parent": {
     "artifact_id": "CUSTOSZV11",
@@ -31,7 +31,12 @@
     "Append-only failure and repair records",
     "Independent signed validator receipt boundary and acceptance gate",
     "Recovery inventory and remote effect outcomes ADOPT, SAFE_TO_RETRY, HOLD",
-    "Boot-time fail-closed recovery inventory service unit"
+    "Boot-time fail-closed recovery inventory service unit",
+    "Exact PROTODEFINITIVO.txt and PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt sources vendored and hash-bound",
+    "C05 attempt classes enforce three numbered normal repetitions, negative controls, boundary controls and oracle evidence",
+    "C05 population audit checks all 1000 canonical case identifiers and per-case evidence completeness",
+    "V12 builder verifies and embeds the certified V11 ZIPAPP byte-exactly with its certificate and G24 verification record",
+    "Semantic V12 checkpoints are mirrored atomically into the V11 checkpoint ledger"
   ],
   "exclusions": [
     "No C05-C26 condition is declared PASS by this runtime implementation",
@@ -41,7 +46,9 @@
     "No automatic remote redispatch when remote state is ambiguous",
     "No full background executor daemon or task continuation without registered executor adapters",
     "No voice, GUI, tokenizer, model routing, GitHub App, Git Database API or installer product implementation",
-    "No G23/G24 certification of the V12 artifact in this source commit"
+    "No G23/G24 certification of the V12 artifact in this source commit",
+    "C05 population remains unexecuted until real case executors and independent oracles produce evidence",
+    "Boot service performs recovery inventory and integrity gating; it does not autonomously resume work without registered executors and reconciler"
   ],
   "controls": {
     "fail_closed": true,
@@ -59,6 +66,8 @@
     "concurrency_and_approval_tests": "PASS_REQUIRED",
     "independent_g23_validation": "PASS_REQUIRED",
     "g24_exact_artifact_certification": "PASS_REQUIRED",
-    "any_missing_evidence_or_hash_mismatch": "HOLD"
+    "any_missing_evidence_or_hash_mismatch": "HOLD",
+    "v11_parent_byte_exact": "PASS_REQUIRED",
+    "exact_contract_and_training_source_hashes": "PASS_REQUIRED"
   }
 }
