@@ -145,16 +145,16 @@ recoveryGate (recoveryEvidence true true true true) = true
 recoveryGate _ = false
 
 recovery-requires-checkpoint-bytes :
-  recoveryGate (recoveryEvidence false i d j) ≡ false
-recovery-requires-checkpoint-bytes = refl
+  (i d j : Bool) → recoveryGate (recoveryEvidence false i d j) ≡ false
+recovery-requires-checkpoint-bytes i d j = refl
 
 recovery-requires-identity :
-  recoveryGate (recoveryEvidence true false d j) ≡ false
-recovery-requires-identity = refl
+  (d j : Bool) → recoveryGate (recoveryEvidence true false d j) ≡ false
+recovery-requires-identity d j = refl
 
 recovery-requires-dependencies :
-  recoveryGate (recoveryEvidence true true false j) ≡ false
-recovery-requires-dependencies = refl
+  (j : Bool) → recoveryGate (recoveryEvidence true true false j) ≡ false
+recovery-requires-dependencies j = refl
 
 recovery-requires-valid-journals :
   recoveryGate (recoveryEvidence true true true false) ≡ false
