@@ -104,3 +104,46 @@ def test_control_adjudicators_return_strict_booleans_for_truthy_evidence():
         assert accepts(expect, observed, "EXECUTED") is True
         assert type(_independent_control_accepts(expect, observed, "EXECUTED")) is bool
         assert _independent_control_accepts(expect, observed, "EXECUTED") is True
+
+
+def test_d15_0720_boundary_is_distinct_from_normal_and_remains_minimally_unsat():
+    import json
+
+    _build()
+    spec = next(row for row in CASES if row["case_id"] == "MGL5-INF-0720")
+    control = CONTROLS["MGL5-INF-0720"]["boundary"]
+    normal_fixture = spec["arguments"]["fixture"]
+    boundary_arguments = control["arguments"]
+    boundary_fixture = boundary_arguments["fixture"]
+
+    assert json.dumps(boundary_fixture, sort_keys=True) != json.dumps(normal_fixture, sort_keys=True)
+    observed = EXECUTORS[control["capability_id"]](**boundary_arguments)
+    oracle = ORACLES[REGISTRY[control["capability_id"]].oracle_id](boundary_arguments, observed)
+    assert observed["status"] == "UNSAT"
+    assert observed["assignment"] is None
+    assert oracle["ok"] is True
+    assert accepts(control["expect"], observed, "EXECUTED") is True
+    assert _independent_control_accepts(control["expect"], observed, "EXECUTED") is True
+
+
+def test_d15_0732_boundary_is_exact_permutation_of_normal_constraints():
+    _build()
+    spec = next(row for row in CASES if row["case_id"] == "MGL5-INF-0732")
+    control = CONTROLS["MGL5-INF-0732"]["boundary"]
+    normal_arguments = spec["arguments"]
+    boundary_arguments = control["arguments"]
+    normal_constraints = normal_arguments["fixture"]["constraints"]
+    boundary_constraints = boundary_arguments["fixture"]["constraints"]
+
+    assert boundary_constraints == list(reversed(normal_constraints))
+    normal_observed = EXECUTORS[spec["capability_id"]](**normal_arguments)
+    boundary_observed = EXECUTORS[control["capability_id"]](**boundary_arguments)
+    normal_oracle = ORACLES[REGISTRY[spec["capability_id"]].oracle_id](normal_arguments, normal_observed)
+    boundary_oracle = ORACLES[REGISTRY[control["capability_id"]].oracle_id](boundary_arguments, boundary_observed)
+
+    assert normal_oracle["ok"] is True
+    assert boundary_oracle["ok"] is True
+    assert boundary_observed["semantic_digest"] == normal_observed["semantic_digest"]
+    assert boundary_observed["canonical_constraints"] == normal_observed["canonical_constraints"]
+    assert accepts(control["expect"], boundary_observed, "EXECUTED") is True
+    assert _independent_control_accepts(control["expect"], boundary_observed, "EXECUTED") is True
