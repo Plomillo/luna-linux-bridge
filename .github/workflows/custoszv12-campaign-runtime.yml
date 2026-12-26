@@ -1,4 +1,5 @@
 name: CUSTOSZ V12 campaign runtime validation
+# Re-run trusted assurance against the merged G23 discovery runner (main trust-root 72878767).
 on:
   push:
     branches:
