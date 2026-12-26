@@ -28,7 +28,7 @@ class ConditionDefinition:
 
 class ConditionRegistry:
     """Parses and hash-binds all 26 canonical sections; never invents criteria."""
-    def __init__(self, definitions: Iterable[ConditionDefinition], contract_sha256: str):
+    def __init__(self, definitions: Iterable[ConditionDefinition], contract_sha256: str, adapters=None):
         self.contract_sha256=require_sha(contract_sha256,"CONTRACT_SHA256")
         self.items=tuple(definitions)
         expected=tuple(f"C{i:02d}" for i in range(1,N_CONDITIONS+1))
@@ -39,8 +39,29 @@ class ConditionRegistry:
                 raise ValueError("CONDITION_ID_ORDER_DEPENDENCY_OR_SOURCE_INVALID")
             require_sha(x.section_sha256,"SECTION_SHA256"); require_sha(x.acceptance_sha256,"ACCEPTANCE_SHA256")
         self.by_id={x.condition_id:x for x in self.items}
+        self.adapters={}
+        for cid,binding in (adapters or {}).items():
+            self.bind_adapter(cid,binding["executor_key"],binding["validator_key"])
+    def bind_adapter(self,condition_id,executor_key,validator_key):
+        self.get(condition_id)
+        if not executor_key or not validator_key or executor_key==validator_key:
+            raise ValueError("CONDITION_EXECUTOR_AND_DISTINCT_VALIDATOR_REQUIRED")
+        binding={"executor_key":executor_key,"validator_key":validator_key}
+        old=self.adapters.get(condition_id)
+        if old is not None and old!=binding:
+            raise ValueError("CONDITION_ADAPTER_REASSIGNMENT_FORBIDDEN")
+        self.adapters[condition_id]=binding
+        return dict(binding)
+    def adapter_binding(self,condition_id):
+        self.get(condition_id)
+        return dict(self.adapters[condition_id]) if condition_id in self.adapters else None
+    def require_adapter(self,condition_id):
+        binding=self.adapter_binding(condition_id)
+        if binding is None:
+            raise DurableStoreError("CONDITION_EXECUTOR_OR_VALIDATOR_NOT_REGISTERED")
+        return binding
     @classmethod
-    def from_contract(cls, text: str, contract_sha256: str):
+    def from_contract(cls, text: str, contract_sha256: str, adapters=None):
         if sha(text.encode("utf-8")) != contract_sha256:
             raise ValueError("CONTRACT_CONTENT_SHA256_MISMATCH")
         matches=list(re.finditer(r"(?m)^##\s+(C\d{2})\s*[—-]\s*(.+?)\s*$",text))
@@ -55,7 +76,7 @@ class ConditionRegistry:
         if len(items)!=N_CONDITIONS: raise ValueError(f"EXPECTED_26_CONDITIONS_FOUND_{len(items)}")
         if any(not x.acceptance_sha256 or not re.search(r"\S",re.search(r"(?ms)^\*\*Aceptación:\*\*\s*(.+?)(?=^\*\*Checkpoint obligatorio:\*\*|^##\s+C\d{2}\b|\Z)",x.section_text).group(1) if re.search(r"(?ms)^\*\*Aceptación:\*\*\s*(.+?)(?=^\*\*Checkpoint obligatorio:\*\*|^##\s+C\d{2}\b|\Z)",x.section_text) else "") for x in items):
             raise ValueError("CONDITION_ACCEPTANCE_CRITERION_MISSING")
-        return cls(items,contract_sha256)
+        return cls(items,contract_sha256,adapters)
     def get(self,condition_id): 
         if condition_id not in self.by_id: raise KeyError("UNKNOWN_CONDITION")
         return self.by_id[condition_id]
@@ -106,7 +127,7 @@ class CampaignController:
         try:
             db.executescript("""
             CREATE TABLE IF NOT EXISTS v12_campaigns(campaign_id TEXT PRIMARY KEY,mission_id TEXT NOT NULL UNIQUE REFERENCES v11_missions(mission_id),contract_sha256 TEXT NOT NULL,state TEXT NOT NULL,counter INTEGER NOT NULL,version INTEGER NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
-            CREATE TABLE IF NOT EXISTS v12_conditions(campaign_id TEXT NOT NULL REFERENCES v12_campaigns(campaign_id),condition_id TEXT NOT NULL,ordinal INTEGER NOT NULL,title TEXT NOT NULL,section_sha256 TEXT NOT NULL,acceptance_sha256 TEXT NOT NULL,dependencies_json TEXT NOT NULL,state TEXT NOT NULL,latest_checkpoint_sha256 TEXT,updated_at TEXT NOT NULL,PRIMARY KEY(campaign_id,condition_id),UNIQUE(campaign_id,ordinal));
+            CREATE TABLE IF NOT EXISTS v12_conditions(campaign_id TEXT NOT NULL REFERENCES v12_campaigns(campaign_id),condition_id TEXT NOT NULL,ordinal INTEGER NOT NULL,title TEXT NOT NULL,section_sha256 TEXT NOT NULL,acceptance_sha256 TEXT NOT NULL,dependencies_json TEXT NOT NULL,state TEXT NOT NULL,latest_checkpoint_sha256 TEXT,updated_at TEXT NOT NULL,executor_key TEXT,validator_key TEXT,PRIMARY KEY(campaign_id,condition_id),UNIQUE(campaign_id,ordinal));
             CREATE TABLE IF NOT EXISTS v12_attempts(attempt_id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL,condition_id TEXT NOT NULL,case_id TEXT NOT NULL,attempt_no INTEGER NOT NULL,state TEXT NOT NULL,executor_id TEXT NOT NULL,input_sha256 TEXT NOT NULL,result_sha256 TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,execution_kind TEXT NOT NULL,repetition_index INTEGER,oracle_sha256 TEXT,UNIQUE(campaign_id,condition_id,case_id,attempt_no));
             CREATE TABLE IF NOT EXISTS v12_tasks(task_id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL,plan_id TEXT NOT NULL,plan_sha256 TEXT NOT NULL,intensity TEXT NOT NULL,state TEXT NOT NULL,approved_by TEXT,approval_sha256 TEXT,slot INTEGER,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
             CREATE UNIQUE INDEX IF NOT EXISTS v12_task_slot_unique ON v12_tasks(slot) WHERE slot IS NOT NULL;
@@ -115,6 +136,10 @@ class CampaignController:
             CREATE TABLE IF NOT EXISTS v12_validations(validation_id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL,condition_id TEXT NOT NULL,executor_id TEXT NOT NULL,validator_id TEXT NOT NULL,receipt_sha256 TEXT NOT NULL,evidence_sha256 TEXT NOT NULL,acceptance_sha256 TEXT NOT NULL,verdict TEXT NOT NULL,created_at TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS v12_checkpoints(campaign_id TEXT NOT NULL,condition_id TEXT NOT NULL,sequence INTEGER NOT NULL,schema_version TEXT NOT NULL,payload BLOB NOT NULL,payload_sha256 TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(campaign_id,condition_id,sequence));
             """)
+            condition_columns={r["name"] for r in db.execute("PRAGMA table_info(v12_conditions)")}
+            for column in ("executor_key","validator_key"):
+                if column not in condition_columns:
+                    db.execute(f"ALTER TABLE v12_conditions ADD COLUMN {column} TEXT")
             attempt_columns={r["name"] for r in db.execute("PRAGMA table_info(v12_attempts)")}
             for column,definition in (("execution_kind","TEXT NOT NULL DEFAULT 'STANDARD'"),("repetition_index","INTEGER"),("oracle_sha256","TEXT")):
                 if column not in attempt_columns:
@@ -127,15 +152,17 @@ class CampaignController:
                 if n!=26: raise DurableStoreError("CAMPAIGN_REGISTRY_INCOMPLETE")
                 for item in self.registry.items:
                     saved=db.execute("SELECT section_sha256,acceptance_sha256,ordinal FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.campaign_id,item.condition_id)).fetchone()
-                    if not saved or saved["section_sha256"]!=item.section_sha256 or saved["acceptance_sha256"]!=item.acceptance_sha256 or saved["ordinal"]!=item.ordinal:
-                        raise DurableStoreError("CAMPAIGN_REGISTRY_SOURCE_HASH_DRIFT")
+                    binding=self.registry.adapter_binding(item.condition_id)
+                    if not saved or saved["section_sha256"]!=item.section_sha256 or saved["acceptance_sha256"]!=item.acceptance_sha256 or saved["ordinal"]!=item.ordinal or saved["executor_key"]!=(binding or {}).get("executor_key") or saved["validator_key"]!=(binding or {}).get("validator_key"):
+                        raise DurableStoreError("CAMPAIGN_REGISTRY_SOURCE_OR_ADAPTER_DRIFT")
                 db.commit(); return
             self.store._assert_fence(db,self.mission_id,self.owner_id,self.fencing_token)
             t=now()
             db.execute("INSERT INTO v12_campaigns VALUES(?,?,?,'ACTIVE',0,1,?,?)",(self.campaign_id,self.mission_id,self.registry.contract_sha256,t,t))
             for x in self.registry.items:
-                db.execute("INSERT INTO v12_conditions VALUES(?,?,?,?,?,?,?,'NOT_STARTED',NULL,?)",
-                  (self.campaign_id,x.condition_id,x.ordinal,x.title,x.section_sha256,x.acceptance_sha256,canonical(list(x.dependencies)),t))
+                binding=self.registry.adapter_binding(x.condition_id) or {}
+                db.execute("INSERT INTO v12_conditions(campaign_id,condition_id,ordinal,title,section_sha256,acceptance_sha256,dependencies_json,state,latest_checkpoint_sha256,updated_at,executor_key,validator_key) VALUES(?,?,?,?,?,?,?,'NOT_STARTED',NULL,?,?,?)",
+                  (self.campaign_id,x.condition_id,x.ordinal,x.title,x.section_sha256,x.acceptance_sha256,canonical(list(x.dependencies)),t,binding.get("executor_key"),binding.get("validator_key")))
             self.store._insert_event(db,self.mission_id,"V12_CAMPAIGN_CREATED",None,"ACTIVE",{"campaign_id":self.campaign_id,"contract_sha256":self.registry.contract_sha256,"condition_count":26})
             db.commit()
         except Exception:
@@ -161,14 +188,14 @@ class CampaignController:
             c["counter"]=self._counter(db,self.campaign_id)
             return c
     def begin_condition(self,cid):
-        x=self.registry.get(cid); db=self._tx()
+        x=self.registry.get(cid); binding=self.registry.require_adapter(cid); db=self._tx()
         try:
             r=db.execute("SELECT state FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.campaign_id,cid)).fetchone()
             if not r or r["state"] not in {"NOT_STARTED","REOPENED","BLOCKED","FAILED"}: raise DurableStoreError("CONDITION_TRANSITION_INVALID")
             if x.dependencies and db.execute("SELECT state FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.campaign_id,x.dependencies[0])).fetchone()["state"]!="PASS": raise DurableStoreError("DEPENDENCY_NOT_PASS")
             db.execute("UPDATE v12_conditions SET state='IN_PROGRESS',updated_at=? WHERE campaign_id=? AND condition_id=?",(now(),self.campaign_id,cid))
             n=self._counter(db,self.campaign_id); db.execute("UPDATE v12_campaigns SET counter=?,version=version+1,updated_at=? WHERE campaign_id=?",(n,now(),self.campaign_id))
-            self.store._insert_event(db,self.mission_id,"V12_CONDITION_STARTED",r["state"],"IN_PROGRESS",{"condition_id":cid,"ordinal":x.ordinal})
+            self.store._insert_event(db,self.mission_id,"V12_CONDITION_STARTED",r["state"],"IN_PROGRESS",{"condition_id":cid,"ordinal":x.ordinal,"executor_key":binding["executor_key"],"validator_key":binding["validator_key"]})
             db.commit()
         except Exception: db.rollback(); raise
         finally: db.close()
@@ -223,6 +250,9 @@ class CampaignController:
         ids=[x.get("criterion_id") for x in criteria if isinstance(x,dict)]
         if len(ids)!=len(criteria) or len(set(ids))!=len(ids) or any(not x for x in ids) or any(x.get("verdict")!="PASS" for x in criteria):
             raise DurableStoreError("ACCEPTANCE_GATE_CRITERION_RESULT_NOT_PASS")
+        binding=self.registry.require_adapter(cid)
+        if r.get("executor_id")!=binding["executor_key"] or r.get("validator_id")!=binding["validator_key"]:
+            raise DurableStoreError("ACCEPTANCE_GATE_ADAPTER_IDENTITY_MISMATCH")
         if r.get("independent_validation") is not True or r.get("executor_id")==r.get("validator_id"): raise DurableStoreError("INDEPENDENT_VALIDATION_REQUIRED")
         require_sha(r.get("evidence_sha256"),"EVIDENCE_SHA256"); require_sha(r.get("receipt_sha256"),"RECEIPT_SHA256")
         db=self._tx()
@@ -241,8 +271,8 @@ class CampaignController:
 class AttemptRegistry:
     def __init__(self,c): self.c=c
     def create(self,cid,case_id,attempt_no,executor_id,input_sha256,*,execution_kind=None,repetition_index=None):
-        self.c.registry.get(cid); require_sha(input_sha256,"INPUT_SHA256")
-        if not case_id or not executor_id or isinstance(attempt_no,bool) or attempt_no<1: raise ValueError("ATTEMPT_IDENTITY_INVALID")
+        self.c.registry.get(cid); binding=self.c.registry.require_adapter(cid); require_sha(input_sha256,"INPUT_SHA256")
+        if not case_id or not executor_id or executor_id!=binding["executor_key"] or isinstance(attempt_no,bool) or attempt_no<1: raise ValueError("ATTEMPT_IDENTITY_INVALID_OR_EXECUTOR_MISMATCH")
         if cid=="C05":
             if not re.fullmatch(r"MGL5-INF-\d{4}",case_id) or execution_kind not in {"NORMAL_REPETITION","NEGATIVE_CONTROL","BOUNDARY_CONTROL"}:
                 raise ValueError("C05_CASE_ID_OR_EXECUTION_KIND_INVALID")
