@@ -236,9 +236,9 @@ class AttemptRegistry:
         self.c.registry.get(cid); require_sha(input_sha256,"INPUT_SHA256")
         if not case_id or not executor_id or isinstance(attempt_no,bool) or attempt_no<1: raise ValueError("ATTEMPT_IDENTITY_INVALID")
         if cid=="C05":
-            if not re.fullmatch(r"MGL5-INF-\\d{4}",case_id) or execution_kind not in {"NORMAL_REPETITION","NEGATIVE_CONTROL","BOUNDARY_CONTROL"}:
+            if not re.fullmatch(r"MGL5-INF-\d{4}",case_id) or execution_kind not in {"NORMAL_REPETITION","NEGATIVE_CONTROL","BOUNDARY_CONTROL"}:
                 raise ValueError("C05_CASE_ID_OR_EXECUTION_KIND_INVALID")
-            if execution_kind=="NORMAL_REPETITION" and (isinstance(repetition_index,bool) or repetition_index not in {1,2,3}):
+            if execution_kind=="NORMAL_REPETITION" and (isinstance(repetition_index,bool) or repetition_index not in {1,2,3} or attempt_no!=repetition_index):
                 raise ValueError("C05_NORMAL_REPETITION_INDEX_MUST_BE_1_TO_3")
             if execution_kind!="NORMAL_REPETITION" and repetition_index is not None:
                 raise ValueError("C05_CONTROL_MUST_NOT_HAVE_NORMAL_REPETITION_INDEX")
@@ -270,7 +270,7 @@ class AttemptRegistry:
         finally: db.close()
     def audit_c05_population(self, expected_case_ids=None):
         expected=set(expected_case_ids or (f"MGL5-INF-{i:04d}" for i in range(1,1001)))
-        if len(expected)!=1000 or any(not re.fullmatch(r"MGL5-INF-\\d{4}",x) for x in expected):
+        if len(expected)!=1000 or any(not re.fullmatch(r"MGL5-INF-\d{4}",x) for x in expected):
             raise ValueError("C05_EXPECTED_POPULATION_MUST_BE_1000_CANONICAL_IDS")
         with self.c.store._connect() as db:
             rows=db.execute("SELECT case_id,COUNT(*) total,SUM(CASE WHEN execution_kind='NORMAL_REPETITION' THEN 1 ELSE 0 END) normal_count,COUNT(DISTINCT CASE WHEN execution_kind='NORMAL_REPETITION' THEN repetition_index END) normal_repetitions,SUM(CASE WHEN execution_kind='NEGATIVE_CONTROL' THEN 1 ELSE 0 END) negative_count,SUM(CASE WHEN execution_kind='BOUNDARY_CONTROL' THEN 1 ELSE 0 END) boundary_count,SUM(CASE WHEN oracle_sha256 IS NOT NULL THEN 1 ELSE 0 END) oracle_count FROM v12_attempts WHERE campaign_id=? AND condition_id='C05' GROUP BY case_id",(self.c.campaign_id,)).fetchall()
@@ -283,20 +283,6 @@ class AttemptRegistry:
                 "unexpected_case_ids":sorted(observed-expected),"incomplete_cases":incomplete,
                 "attempt_count":sum(r["total"] for r in rows),
                 "population_complete":observed==expected and not incomplete}
-
-    def audit_c05_population(self, expected_case_ids=None):
-        expected=set(expected_case_ids or (f"MGL5-INF-{i:04d}" for i in range(1,1001)))
-        if len(expected)!=1000 or any(not re.fullmatch(r"MGL5-INF-\d{4}",x) for x in expected):
-            raise ValueError("C05_EXPECTED_POPULATION_MUST_BE_1000_CANONICAL_IDS")
-        with self.c.store._connect() as db:
-            rows=db.execute("SELECT case_id,COUNT(*) n FROM v12_attempts WHERE campaign_id=? AND condition_id='C05' GROUP BY case_id",(self.c.campaign_id,)).fetchall()
-        counts={r["case_id"]:r["n"] for r in rows}
-        observed=set(counts)
-        return {"expected_count":1000,"observed_case_count":len(observed),
-                "missing_case_ids":sorted(expected-observed),
-                "unexpected_case_ids":sorted(observed-expected),
-                "cases_with_multiple_attempts":sorted(k for k,v in counts.items() if v>1),
-                "attempt_count":sum(counts.values()),"population_complete":observed==expected}
 
 class IndependentValidationAdapter:
     def __init__(self,signature_verifier:Callable[[dict],bool]):
