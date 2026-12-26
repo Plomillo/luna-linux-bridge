@@ -3,6 +3,12 @@ name: CUSTOSZV10 trusted G22 G23 G24 certification
 # Trusted root: this file must live on the default branch. Candidate code is
 # data in G22 and is executed only on the separate no-secret G23 runner.
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/custoszv10-independent-g22-g23-g24.yml"
+      - "scripts/custoszv10_gate_trust_root.py"
+      - "docs/custoszv10-certification-scope.md"
   workflow_run:
     workflows:
       - "CUSTOSZV10 additive build and isolated integration validation"
@@ -19,6 +25,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  trusted-root-static-check:
+    name: "Validate trusted gate implementation syntax in pull request"
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout proposed trusted gate implementation
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Compile trusted gate implementation
+        run: python3 -m py_compile scripts/custoszv10_gate_trust_root.py
+      - name: Check that all three gate entrypoints are present
+        run: |
+          python3 - <<'PY'
+          import ast,pathlib
+          tree=ast.parse(pathlib.Path("scripts/custoszv10_gate_trust_root.py").read_text(encoding="utf-8"))
+          assert {n.name for n in tree.body if isinstance(n,ast.FunctionDef)} >= {"g22","g23","g24","main"}
+          print("Trusted G22/G23/G24 gate source: PASS")
+          PY
+
   g22:
     name: "G22 — exact V10 artifact, certified V9 parent and protected source binding"
     if: ${{ github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'feature/custoszv10-persistent-github-lifecycle-20261226' }}
