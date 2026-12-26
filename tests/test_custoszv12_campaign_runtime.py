@@ -155,19 +155,27 @@ class CampaignRuntimeTests(unittest.TestCase):
             gate.accept(cid,self.receipt(cid),executor_id="agent")
         self.c.begin_condition("C05")
         attempts=AttemptRegistry(self.c)
+        roots={}
         for rep in (1,2,3):
             aid=attempts.create("C05","MGL5-INF-0001",rep,"agent",h(f"normal-{rep}".encode()),
                                 execution_kind="NORMAL_REPETITION",repetition_index=rep)
-            attempts.record_result(aid,"PASS",h(f"result-{rep}".encode()),h(f"oracle-{rep}".encode()))
+            roots[rep]=aid
+            attempts.record_result(aid,"FAIL" if rep==1 else "PASS",h(f"result-{rep}".encode()),h(f"oracle-{rep}".encode()))
         for attempt_no,kind in ((4,"NEGATIVE_CONTROL"),(5,"BOUNDARY_CONTROL")):
             aid=attempts.create("C05","MGL5-INF-0001",attempt_no,"agent",h(kind.encode()),
                                 execution_kind=kind)
             attempts.record_result(aid,"PASS",h((kind+"-result").encode()),h((kind+"-oracle").encode()))
+        rerun=attempts.create("C05","MGL5-INF-0001",6,"agent",h(b"repair-rerun"),
+                              execution_kind="REPAIR_RERUN",supersedes_attempt_id=roots[1])
+        attempts.record_result(rerun,"PASS",h(b"repair-result"),h(b"repair-oracle"))
         audit=attempts.audit_c05_population()
         self.assertEqual(audit["observed_case_count"],1)
         self.assertEqual(audit["incomplete_cases"],[])
+        self.assertEqual(audit["repair_or_reexecution_count"],1)
         self.assertEqual(len(audit["missing_case_ids"]),999)
         self.assertFalse(audit["population_complete"])
+        with self.assertRaises(DurableStoreError):
+            AcceptanceGate(self.c,IndependentValidationAdapter(lambda r:True)).accept("C05",self.receipt("C05"),executor_id="agent")
 
     def test_c05_population_audit_uses_exact_1000_ids(self):
         audit=AttemptRegistry(self.c).audit_c05_population()
