@@ -3,6 +3,9 @@ import json
 import multiprocessing
 import os
 import sqlite3
+import threading
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import subprocess
 import sys
 import tempfile
@@ -18,7 +21,7 @@ from custoszv11.crfu.github_runtime import (
     V11PersistentGitHubMissionRuntime,
 )
 from custoszv9.crfu.evidence import verify_journal
-from custoszv10.crfu.github_lifecycle import HeaderAwareGitHubBridge
+from custoszv10.crfu.github_lifecycle import HeaderAwareGitHubBridge, GitHubRequestError
 from test_custoszv10 import make_task
 from unittest.mock import patch
 
@@ -295,6 +298,28 @@ class V11DurabilityTests(unittest.TestCase):
         self.assertEqual(adopted["state"], "ACCEPTED")
         self.assertEqual(adopted["remote_id"], "run-remote-26")
 
+    def test_P08b_repeated_remote_outages_keep_effect_prepared_until_adoption(self):
+        lease = self.lease("outage-worker", 30)
+        self.store.prepare_effect("m-26", "outage-key", "github-run", b"outage-dispatch",
+                                  owner_id=lease["owner_id"], fencing_token=lease["fencing_token"])
+        bridge = FencedHeaderAwareGitHubBridge(
+            self.store, "m-26", lease["owner_id"], lease["fencing_token"],
+            token="test-token", lease_seconds=30
+        )
+        outage = GitHubRequestError(503, "REMOTE_TEMPORARILY_UNAVAILABLE", ambiguous_effect=True)
+        with patch.object(HeaderAwareGitHubBridge, "_request", side_effect=outage) as request:
+            for _ in range(25):
+                with self.assertRaises(GitHubRequestError):
+                    bridge._request("GET", "/repos/acme/project/actions/runs", None, "auth-ref")
+        self.assertEqual(request.call_count, 25)
+        with sqlite3.connect(self.db) as db:
+            row = db.execute("SELECT state FROM v11_effects WHERE idempotency_key='outage-key'").fetchone()
+        self.assertEqual(row[0], "PREPARED")
+        adopted = self.store.adopt_effect("m-26", "outage-key", "run-after-outage",
+                                          {"run_id": "run-after-outage"},
+                                          owner_id=lease["owner_id"], fencing_token=lease["fencing_token"])
+        self.assertEqual(adopted["state"], "ACCEPTED")
+
     def test_P08_long_reconciliation_wait_never_blindly_redispatches(self):
         lease = self.lease()
         self.store.prepare_effect("m-26", "long-key", "github-run", b"dispatch",
@@ -356,6 +381,50 @@ class V11DurabilityTests(unittest.TestCase):
         expected = hashlib.sha256(data).hexdigest()
         self.assertEqual(DurableMissionStore.verify_artifact(data, expected)["status"], "PASS")
         self.assertEqual(DurableMissionStore.verify_artifact(data, "0" * 64)["status"], "FAIL")
+
+    def test_P10b_downloaded_artifact_is_durably_recovered_and_mission_bound(self):
+        payload = b"remote-github-artifact-bytes-v11"
+        expected = __import__("hashlib").sha256(payload).hexdigest()
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, *_args):
+                return
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        destination = self.root / "recovered" / "artifact.bin"
+        try:
+            uri = f"http://127.0.0.1:{server.server_port}/artifact/remote-26"
+            with urllib.request.urlopen(uri, timeout=5) as response:
+                downloaded = response.read()
+            lease = self.lease("artifact-worker", 30)
+            result = self.store.recover_artifact(
+                "m-26", "remote-26", uri, downloaded, expected, destination,
+                owner_id=lease["owner_id"], fencing_token=lease["fencing_token"],
+            )
+            self.assertEqual(result["status"], "RECOVERED")
+            self.assertEqual(result["mission_id"], "m-26")
+            self.assertEqual(result["artifact_sha256"], expected)
+            self.assertEqual(destination.read_bytes(), payload)
+            self.assertEqual(self.store.get_artifact("m-26", "remote-26")["status"], "RECOVERED")
+            with self.assertRaises(DurableStoreError):
+                self.store.recover_artifact(
+                    "m-26", "tampered-26", uri, downloaded, "0" * 64,
+                    self.root / "recovered" / "tampered.bin",
+                    owner_id=lease["owner_id"], fencing_token=lease["fencing_token"],
+                )
+            self.assertFalse((self.root / "recovered" / "tampered.bin").exists())
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
 
     def test_P11_event_and_checkpoint_tampering_is_detected(self):
         lease = self.lease()
