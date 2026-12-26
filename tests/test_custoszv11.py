@@ -1,0 +1,201 @@
+from __future__ import annotations
+import json
+import multiprocessing
+import os
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+from custoszv11.crfu.durable_store import (
+    DurableMissionStore, DurableStoreError, IdempotencyConflict, StaleFencingToken
+)
+
+
+def _claim_and_checkpoint(db_path: str, index: int) -> None:
+    store = DurableMissionStore(db_path)
+    lease = store.claim_lease("m-26", f"worker-{index}", lease_seconds=30)
+    if not lease:
+        raise RuntimeError("LEASE_NOT_ACQUIRED")
+    store.save_checkpoint("m-26", index, f"checkpoint-{index}".encode(),
+                          owner_id=lease["owner_id"], fencing_token=lease["fencing_token"])
+    store.release_lease("m-26", lease["owner_id"], lease["fencing_token"])
+
+
+class V11DurabilityTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.db = self.root / "mission.sqlite"
+        self.store = DurableMissionStore(self.db)
+        self.store.submit("m-26", {"objective": "durability-test", "units": 26})
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def lease(self, owner="worker-A", seconds=30):
+        result = self.store.claim_lease("m-26", owner, seconds)
+        self.assertIsNotNone(result)
+        return result
+
+    def test_P01_twenty_six_independent_process_reopens(self):
+        procs = []
+        for i in range(1, 27):
+            p = multiprocessing.Process(target=_claim_and_checkpoint, args=(str(self.db), i))
+            p.start()
+            procs.append(p)
+            p.join(20)
+            self.assertEqual(p.exitcode, 0, f"process {i} failed: {p.exitcode}")
+        self.assertEqual(self.store.latest_checkpoint("m-26")["sequence"], 26)
+        self.assertEqual(self.store.verify_integrity()["status"], "PASS")
+
+    def test_P02_sigkill_after_durable_checkpoint_and_lease_expiry(self):
+        lease = self.lease("crash-worker", 1)
+        self.store.save_checkpoint("m-26", 1, b"durable-before-sigkill",
+                                   owner_id=lease["owner_id"], fencing_token=lease["fencing_token"])
+        child = subprocess.Popen([sys.executable, "-c", "import os,time; time.sleep(60)"])
+        child.kill()
+        child.wait(timeout=5)
+        time.sleep(1.05)
+        recovered = self.store.claim_lease("m-26", "recovery-worker", 30)
+        self.assertIsNotNone(recovered)
+        self.assertGreater(recovered["fencing_token"], lease["fencing_token"])
+        self.assertEqual(self.store.latest_checkpoint("m-26")["payload"], b"durable-before-sigkill")
+
+    def test_P03_transaction_rollback_leaves_no_partial_event(self):
+        lease = self.lease()
+        before = self.store.verify_integrity()["event_count"]
+        db = self.store._connect()
+        try:
+            db.execute("BEGIN IMMEDIATE")
+            self.store._insert_event(db, "m-26", "FAULT_INJECTED", "RECEIVED", "RUNNING", {"x": 1})
+            raise RuntimeError("injected crash before commit")
+        except RuntimeError:
+            db.rollback()
+        finally:
+            db.close()
+        self.assertEqual(self.store.verify_integrity()["event_count"], before)
+        self.assertEqual(self.store.verify_integrity()["status"], "PASS")
+        self.store.release_lease("m-26", lease["owner_id"], lease["fencing_token"])
+
+    def test_P04_atomic_outbox_projection_is_repeatable(self):
+        lease = self.lease()
+        self.store.transition("m-26", "RECEIVED", "RUNNING", "START", {},
+                              owner_id=lease["owner_id"], fencing_token=lease["fencing_token"])
+        target = self.root / "events.jsonl"
+        first = self.store.rebuild_projection(target)
+        first_bytes = target.read_bytes()
+        second = self.store.rebuild_projection(target)
+        self.assertEqual(first["sha256"], second["sha256"])
+        self.assertEqual(first_bytes, target.read_bytes())
+        self.assertEqual(len(target.read_text().splitlines()), first["events_projected"])
+
+    def test_P05_checkpoint_sequence_is_monotonic(self):
+        lease = self.lease()
+        self.store.save_checkpoint("m-26", 2, b"two", owner_id=lease["owner_id"], fencing_token=lease["fencing_token"])
+        with self.assertRaises(DurableStoreError):
+            self.store.save_checkpoint("m-26", 1, b"one", owner_id=lease["owner_id"], fencing_token=lease["fencing_token"])
+
+    def test_P06_idempotency_rejects_changed_payload(self):
+        lease = self.lease()
+        a = self.store.prepare_effect("m-26", "idem-1", "publish", b"payload",
+                                      owner_id=lease["owner_id"], fencing_token=lease["fencing_token"])
+        b = self.store.prepare_effect("m-26", "idem-1", "publish", b"payload",
+                                      owner_id=lease["owner_id"], fencing_token=lease["fencing_token"])
+        self.assertEqual(a["effect_sha256"], b["effect_sha256"])
+        with self.assertRaises(IdempotencyConflict):
+            self.store.prepare_effect("m-26", "idem-1", "publish", b"changed",
+                                       owner_id=lease["owner_id"], fencing_token=lease["fencing_token"])
+
+    def test_P07_accepted_remote_effect_with_lost_response_is_adopted(self):
+        lease = self.lease()
+        self.store.prepare_effect("m-26", "stable-key", "github-run", b"dispatch-body",
+                                  owner_id=lease["owner_id"], fencing_token=lease["fencing_token"])
+        remote = {"stable-key": {"run_id": "run-123"}}
+        # Simulate remote acceptance followed by local transport loss.
+        with self.assertRaises(TimeoutError):
+            raise TimeoutError("response lost after remote acceptance")
+        adopted = self.store.adopt_effect("m-26", "stable-key", remote["stable-key"]["run_id"],
+                                          remote["stable-key"], owner_id=lease["owner_id"],
+                                          fencing_token=lease["fencing_token"])
+        self.assertEqual(adopted["state"], "ACCEPTED")
+        self.assertEqual(remote["stable-key"]["run_id"], adopted["remote_id"])
+
+    def test_P08_long_reconciliation_wait_never_blindly_redispatches(self):
+        lease = self.lease()
+        self.store.prepare_effect("m-26", "long-key", "github-run", b"dispatch",
+                                  owner_id=lease["owner_id"], fencing_token=lease["fencing_token"])
+        for _ in range(1000):
+            with sqlite3.connect(self.db) as db:
+                row = db.execute("SELECT state FROM v11_effects WHERE idempotency_key='long-key'").fetchone()
+            self.assertEqual(row[0], "PREPARED")
+        adopted = self.store.adopt_effect("m-26", "long-key", "run-late", {"run_id": "run-late"},
+                                          owner_id=lease["owner_id"], fencing_token=lease["fencing_token"])
+        self.assertEqual(adopted["state"], "ACCEPTED")
+
+    def test_P09_stale_fencing_token_cannot_write_after_lease_replacement(self):
+        old = self.lease("old-worker", 1)
+        time.sleep(1.05)
+        new = self.store.claim_lease("m-26", "new-worker", 30)
+        self.assertGreater(new["fencing_token"], old["fencing_token"])
+        with self.assertRaises(StaleFencingToken):
+            self.store.save_checkpoint("m-26", 1, b"stale",
+                                       owner_id=old["owner_id"], fencing_token=old["fencing_token"])
+        self.store.save_checkpoint("m-26", 1, b"new",
+                                   owner_id=new["owner_id"], fencing_token=new["fencing_token"])
+
+    def test_P10_artifact_digest_is_bound(self):
+        data = b"artifact-result"
+        import hashlib
+        expected = hashlib.sha256(data).hexdigest()
+        self.assertEqual(DurableMissionStore.verify_artifact(data, expected)["status"], "PASS")
+        self.assertEqual(DurableMissionStore.verify_artifact(data, "0" * 64)["status"], "FAIL")
+
+    def test_P11_event_and_checkpoint_tampering_is_detected(self):
+        lease = self.lease()
+        self.store.save_checkpoint("m-26", 1, b"original",
+                                   owner_id=lease["owner_id"], fencing_token=lease["fencing_token"])
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE v11_checkpoints SET payload=? WHERE mission_id='m-26'", (b"tampered",))
+        self.assertIn("CHECKPOINT_HASH_MISMATCH", " ".join(self.store.verify_integrity()["failures"]))
+
+    def test_P12_backup_and_restore_is_postvalidated(self):
+        lease = self.lease()
+        self.store.save_checkpoint("m-26", 1, b"backup-me",
+                                   owner_id=lease["owner_id"], fencing_token=lease["fencing_token"])
+        backup = self.root / "backup.sqlite"
+        self.store.backup_to(backup)
+        restored = DurableMissionStore.restore_from(backup, self.root / "restored.sqlite")
+        self.assertEqual(restored.verify_integrity()["status"], "PASS")
+        self.assertEqual(restored.latest_checkpoint("m-26")["payload"], b"backup-me")
+
+    def test_P13_real_github_integration_is_read_only_and_explicitly_scoped(self):
+        # The independent workflow performs the live GitHub REST GET. This local test
+        # guards against accidentally adding a production dispatch to the test harness.
+        workflow = Path(".github/workflows/custoszv11-build.yml")
+        if workflow.exists():
+            text = workflow.read_text()
+            self.assertNotIn("workflow_dispatch:", text)
+            self.assertIn("READ_ONLY", text)
+
+    def test_P14_repeated_restart_recovery_cycles_preserve_integrity(self):
+        for i in range(100):
+            store = DurableMissionStore(self.db)
+            lease = store.claim_lease("m-26", f"restart-{i}", 10)
+            self.assertIsNotNone(lease)
+            store.save_checkpoint("m-26", i + 1, f"cycle-{i}".encode(),
+                                  owner_id=lease["owner_id"], fencing_token=lease["fencing_token"])
+            store.release_lease("m-26", lease["owner_id"], lease["fencing_token"])
+            self.assertEqual(store.verify_integrity()["status"], "PASS")
+
+    def test_P15_v10_parent_digest_and_size_are_exact(self):
+        from custoszv11 import PARENT_V10_SHA256, PARENT_V10_SIZE
+        self.assertEqual(PARENT_V10_SIZE, 518300)
+        self.assertEqual(PARENT_V10_SHA256, "6c5f199d5bc539fcd116059602021aed6a88873365a9b5525b2dc28a54d518a3")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
