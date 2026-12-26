@@ -432,6 +432,18 @@ def g23(args: argparse.Namespace) -> int:
         except (ValueError, AttributeError):
             failures.append("V10_STATUS_OUTPUT_NOT_JSON")
 
+    version_result = next((x for x in command_results if x["name"] == "v10-version"), None)
+    if not version_result or "CUSTOSZV10 10.0.0-candidate" not in version_result.get("stdout_tail", ""):
+        failures.append("V10_VERSION_IDENTITY_OUTPUT_INVALID")
+    crfu_result = next((x for x in command_results if x["name"] == "crfu-selftest"), None)
+    if crfu_result and crfu_result["status"] == "PASS":
+        try:
+            crfu_report = json.loads(crfu_result["stdout_tail"])
+            if crfu_report.get("status") != "PASS":
+                failures.append("CRFU_SELFTEST_REPORT_NOT_PASS")
+        except (ValueError, AttributeError):
+            failures.append("CRFU_SELFTEST_OUTPUT_NOT_JSON")
+
     # Run the actual 16-test integration suite in this independent no-secret job.
     test_env = dict(env)
     parent_package = single(candidate_dir, "CUSTOSZV9.pyz")
@@ -561,6 +573,7 @@ def g24(args: argparse.Namespace) -> int:
         "parent_v9_commit_sha": V9_COMMIT,
         "parent_v9_package_sha256": V9_SHA256,
         "parent_v9_certificate_sha256": g22.get("parent_v9_certificate_sha256"),
+        "parent_v9_certificate_attestation_verification_sha256": g22.get("parent_v9_certificate_attestation_verification_sha256"),
         "g22_record_sha256": sha_file(Path(args.g22)),
         "g23_record_sha256": sha_file(Path(args.g23)),
         "g23_attestation_verification_sha256": sha_file(Path(args.g23_attestation_verification)) if Path(args.g23_attestation_verification).is_file() else None,
