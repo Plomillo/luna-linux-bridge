@@ -26,12 +26,16 @@ class CampaignRuntimeTests(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory()
         self.store=DurableMissionStore(Path(self.tmp.name)/"custosz.db")
         self.contract=contract_fixture()
-        self.registry=ConditionRegistry.from_contract(self.contract,h(self.contract.encode()))
+        root=Path(__file__).resolve().parents[1]
+        self.program=(root/"custoszv12/contracts/PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt").read_text(encoding="utf-8")
+        self.program_sha256=h(self.program.encode("utf-8"))
+        self.registry=ConditionRegistry.from_contract(self.contract,h(self.contract.encode()),
+            training_program_text=self.program,training_program_sha256=self.program_sha256)
         for i in range(1,27):
             self.registry.bind_adapter(f"C{i:02d}","agent","independent")
         self.c=CampaignController.bootstrap(
             self.store,"campaign-test","mission-test","worker-test",self.registry,
-            program_sha256=h(b"program"),lease_seconds=3600
+            program_sha256=self.program_sha256,lease_seconds=3600
         )
     def tearDown(self):
         self.tmp.cleanup()
