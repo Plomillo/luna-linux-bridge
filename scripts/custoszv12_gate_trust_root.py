@@ -88,11 +88,11 @@ def g22(a):
   if report.get("status")!="PASS" or report.get("artifact_sha256")!=fsha(package) or report.get("source_commit")!=manifest.get("source_commit"): failures.append("V12_BUILD_REPORT_BINDING_INVALID")
   if report.get("parent_v11_sha256")!=V11_SHA or report.get("parent_v11_byte_exact") is not True: failures.append("V12_BUILD_REPORT_PARENT_INVALID")
   if manifest.get("source_commit")!=a.candidate_sha: failures.append("V12_SOURCE_COMMIT_MISMATCH")
-  if git(source,"diff","--quiet",V11_COMMIT,a.candidate_sha,"--","custoszv11") if False else False: pass
   changed=git(source,"diff","--name-only",V11_COMMIT,a.candidate_sha).splitlines()
-  if git(source,"diff","--quiet",V11_COMMIT,a.candidate_sha,"--","custoszv11")!="":
-   # git diff --quiet returns no stdout; verify by subprocess below.
-   pass
+  allowed=(".github/workflows/custoszv12-campaign-runtime.yml","build_custoszv12.py","custoszv12/",
+           "packaging/systemd/custoszv12-recovery.service","tests/test_custoszv12_campaign_runtime.py")
+  unexpected=[p for p in changed if not any(p==x or p.startswith(x) for x in allowed)]
+  if unexpected: failures.append("OUT_OF_SCOPE_V12_SOURCE_CHANGE:"+",".join(unexpected))
   v11_diff=subprocess.run(["git","-C",str(source),"diff","--quiet",V11_COMMIT,a.candidate_sha,"--","custoszv11"])
   if v11_diff.returncode!=0: failures.append("V11_SOURCE_BASELINE_MUTATED")
   if len(re.findall(rb"(?m)^##\s+C\d{2}\s*[—-]",contract))!=26: failures.append("CONTRACT_CONDITION_COUNT_NOT_26")
