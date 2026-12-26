@@ -16,12 +16,30 @@ from metagente_luna_s4.batch6 import CASES as BATCH6, OPERATIONS as BATCH6_OPERA
 from metagente_luna_s3.interpret import interpret
 from metagente_luna_s4.controls import CONTROLS, _build as build_controls
 from metagente_luna_s4.d01_batch import CASES as D01
+from metagente_luna_s4.d14_adaptive_batch import CASES as D14
+from metagente_luna_s4.d03_batch import CASES as D03
+from metagente_luna_s4.d03_engineering_batch import CASES as D03_ENGINEERING
+from metagente_luna_s4.d04_backend_batch import CASES as D04_BACKEND
+from metagente_luna_s4.d04_compiler_batch import CASES as D04_COMPILER
+from metagente_luna_s4.d04_runtime_batch import CASES as D04_RUNTIME
+from metagente_luna_s4.d05_batch import CASES as D05
+from metagente_luna_s4.d06_dns_batch import CASES as D06_DNS
+from metagente_luna_s4.d06_http_batch import CASES as D06_HTTP
+from metagente_luna_s4.d06_tcp_batch import CASES as D06_TCP
+from metagente_luna_s4.d06_tls_batch import CASES as D06_TLS
+from metagente_luna_s4.d10_git_batch import CASES as D10_GIT
+from metagente_luna_s4.d07_database_batch import CASES as D07_DATABASE
+from metagente_luna_s4.d08_batch import CASES as D08_SECURITY
+from metagente_luna_s4.d09_ml_batch import CASES as D09_ML
+from metagente_luna_s4.d15_meta_batch import CASES as D15
+from metagente_luna_s4.d16_eval_batch import CASES as D16
+from metagente_luna_s4.d16_eval_continuation_batch import CASES as D16_CONTINUATION
 
 
 ROOT = Path(__file__).resolve().parents[4]
 SOURCE_PATH = ROOT / "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
 CONTROL_PATH = Path(__file__).resolve().parents[1] / "src" / "metagente_luna_s4" / "controls.py"
-CASE_SPECS = D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6
+CASE_SPECS = D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6 + D03 + D03_ENGINEERING + D04_COMPILER + D04_BACKEND + D04_RUNTIME + D05 + D06_DNS + D10_GIT + D06_HTTP + D06_TCP + D06_TLS + D07_DATABASE + D08_SECURITY + D09_ML + D15 + D16 + D16_CONTINUATION + D14
 
 def _source_record(case_id: str, source: bytes, text: str, lines: list[bytes]) -> tuple[dict, str]:
     match = re.search(rf"(?m)^\[{re.escape(case_id)}\].*?(?=^\[MGL5-INF-|\Z)", text, re.S)
@@ -55,6 +73,44 @@ def _source_record(case_id: str, source: bytes, text: str, lines: list[bytes]) -
     }
     return metadata, excerpt
 
+
+
+def _find_control_catalog_line(control_lines: list[str], case_id: str, kind: str, capability_id: str | None = None) -> int | None:
+    """Find a declared control independent of harmless Python whitespace."""
+    pattern = re.compile(
+        rf'_add\(\s*"{re.escape(case_id)}"\s*,\s*"{re.escape(kind)}"\s*,'
+    )
+    literal = next(
+        (number for number, line in enumerate(control_lines, start=1) if pattern.search(line)),
+        None,
+    )
+    if literal is not None:
+        return literal
+    if capability_id == "d08_security_probe":
+        dynamic_pattern = re.compile(
+            r'_add\(\s*case_id\s*,\s*kind\s*,\s*"d08_security_probe"\s*,'
+        )
+        return next(
+            (number for number, line in enumerate(control_lines, start=1) if dynamic_pattern.search(line)),
+            None,
+        )
+    if capability_id == "d09_ml_probe":
+        dynamic_pattern = re.compile(
+            r'_add\(\s*case_id\s*,\s*kind\s*,\s*"d09_ml_probe"\s*,'
+        )
+        return next(
+            (number for number, line in enumerate(control_lines, start=1) if dynamic_pattern.search(line)),
+            None,
+        )
+    if capability_id and capability_id.startswith("d14_"):
+        dynamic_pattern = re.compile(
+            rf"_add\(\s*spec\[['\"]case_id['\"]\]\s*,\s*['\"]{re.escape(kind)}['\"]\s*,"
+        )
+        return next(
+            (number for number, line in enumerate(control_lines, start=1) if dynamic_pattern.search(line)),
+            None,
+        )
+    return None
 
 def compile_plans() -> tuple[list[dict], dict]:
     source = SOURCE_PATH.read_bytes()
@@ -100,11 +156,7 @@ def compile_plans() -> tuple[list[dict], dict]:
             control = controls[kind]
             if not isinstance(control.get("arguments"), dict) or not isinstance(control.get("expect"), str):
                 raise ValueError(f"incomplete {kind} control: {case_id}")
-            catalog_line = next(
-                (number for number, line in enumerate(control_lines, start=1)
-                 if f'_add("{case_id}", "{kind}",' in line),
-                None,
-            )
+            catalog_line = _find_control_catalog_line(control_lines, case_id, kind, control["capability_id"])
             if catalog_line is None:
                 raise ValueError(f"control source line missing: {case_id}:{kind}")
             expect = control["expect"]
