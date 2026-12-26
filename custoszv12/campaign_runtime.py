@@ -390,6 +390,8 @@ class CampaignController:
         except Exception: db.rollback(); raise
         finally: db.close()
     def _accept(self,cid,r):
+        integrity=self.store.verify_integrity()
+        if integrity.get("status")!="PASS": raise DurableStoreError("ACCEPTANCE_V11_EVENT_OR_OUTBOX_INTEGRITY_FAILED")
         x=self.registry.get(cid)
         if r.get("verdict")!="PASS" or r.get("acceptance_sha256")!=x.acceptance_sha256 or r.get("contract_section_sha256")!=x.section_sha256: raise DurableStoreError("ACCEPTANCE_CRITERIA_HASH_OR_VERDICT_MISMATCH")
         criteria=r.get("criteria_results")
@@ -505,8 +507,9 @@ class AttemptRegistry:
         if manifest["case_manifest_sha256"]!=case_manifest_sha256:
             raise ValueError("C05_RESULT_MANIFEST_CASE_BINDING_MISMATCH")
         require_sha(manifest["fixture_sha256"],"C05_FIXTURE_SHA256")
-        if not isinstance(manifest["environment"],dict) or not manifest["environment"]:
+        if not isinstance(manifest["environment"],dict) or not manifest["environment"] or not manifest["environment"].get("name"):
             raise ValueError("C05_RESULT_ENVIRONMENT_EVIDENCE_REQUIRED")
+        require_sha(manifest["environment"].get("sha256"),"C05_ENVIRONMENT_SHA256")
         if not isinstance(manifest["action"],str) or not manifest["action"].strip():
             raise ValueError("C05_RESULT_ACTION_REQUIRED")
         for field in ("logs","evidence"):
@@ -514,8 +517,14 @@ class AttemptRegistry:
             if not isinstance(items,list) or not items:
                 raise ValueError("C05_RESULT_"+field.upper()+"_REQUIRED")
             for item in items:
-                if not isinstance(item,dict): raise ValueError("C05_RESULT_EVIDENCE_ITEM_INVALID")
+                if not isinstance(item,dict) or not isinstance(item.get("uri"),str) or not item["uri"].strip():
+                    raise ValueError("C05_RESULT_EVIDENCE_ITEM_INVALID")
+                if field=="evidence" and (not isinstance(item.get("kind"),str) or not item["kind"].strip()):
+                    raise ValueError("C05_RESULT_EVIDENCE_KIND_REQUIRED")
                 require_sha(item.get("sha256"),"C05_EVIDENCE_ITEM_SHA256")
+        evidence_kinds={item.get("kind") for item in manifest["evidence"]}
+        if not {"fixture","logs","oracle"}.issubset(evidence_kinds):
+            raise ValueError("C05_RESULT_FIXTURE_LOG_AND_ORACLE_EVIDENCE_REQUIRED")
         if not isinstance(manifest["metrics"],dict):
             raise ValueError("C05_RESULT_METRICS_REQUIRED")
         if manifest["exit_code"] is not None and (isinstance(manifest["exit_code"],bool) or not isinstance(manifest["exit_code"],int)):
