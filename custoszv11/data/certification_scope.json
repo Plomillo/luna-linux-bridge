@@ -26,7 +26,10 @@
     "The V11 GitHub runtime composes the preserved V10 coordinator and queue; V10 queue mutations and non-idempotent workflow_dispatch POSTs are fenced by the current V11 lease, and each POST is durably prepared before network transmission.",
     "V11's durable effect record is reconciled with the remote run identity discovered by the V10 lifecycle without blind redispatch.",
     "The V11 adapter renews its lease on queue mutations and GitHub read/write requests, while fencing every V10 queue append on the transaction's own SQLite connection.",
-    "The V11 adapter denies inherited global queue claiming, global signaling and background worker loops; execution is explicitly single-mission scoped."
+    "The V11 adapter denies inherited global queue claiming, global signaling and background worker loops; execution is explicitly single-mission scoped.",
+    "V10 queue event writes and V11 outbox records are committed atomically in the same SQLite transaction.",
+    "V10 action-result persistence is fenced and mirrored into the V11 hash-chained event/outbox ledger in the same transaction.",
+    "V10 evidence journal events are durably recorded in the V11 outbox before JSONL projection, and missing projections are replayed idempotently after restart."
   ],
   "exclusions": [
     "Complete canonical Louksna G01-G24 system certification.",
