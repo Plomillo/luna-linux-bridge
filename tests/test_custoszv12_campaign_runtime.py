@@ -27,6 +27,8 @@ class CampaignRuntimeTests(unittest.TestCase):
         self.store=DurableMissionStore(Path(self.tmp.name)/"custosz.db")
         self.contract=contract_fixture()
         self.registry=ConditionRegistry.from_contract(self.contract,h(self.contract.encode()))
+        for i in range(1,27):
+            self.registry.bind_adapter(f"C{i:02d}","agent","independent")
         self.c=CampaignController.bootstrap(
             self.store,"campaign-test","mission-test","worker-test",self.registry,
             program_sha256=h(b"program"),lease_seconds=3600
@@ -65,6 +67,14 @@ class CampaignRuntimeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             attempts.create("C05","MGL5-INF-0001",1,"agent",h(b"input"),
                             execution_kind="NORMAL_REPETITION",repetition_index=2)
+
+    def test_campaign_bootstrap_requires_all_26_executor_validator_bindings(self):
+        registry=ConditionRegistry.from_contract(self.contract,h(self.contract.encode()))
+        with self.assertRaises(DurableStoreError):
+            CampaignController.bootstrap(self.store,"campaign-unbound","mission-unbound","worker",registry,
+                program_sha256=h(b"program"),lease_seconds=3600)
+        with self.assertRaises(ValueError):
+            self.registry.bind_adapter("C01","replacement-executor","independent")
 
     def test_registry_is_exactly_26_and_ordered(self):
         self.assertEqual(len(self.registry.items),26)
