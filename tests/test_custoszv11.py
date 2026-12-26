@@ -13,7 +13,11 @@ from pathlib import Path
 from custoszv11.crfu.durable_store import (
     DurableMissionStore, DurableStoreError, IdempotencyConflict, StaleFencingToken
 )
-from custoszv11.crfu.github_runtime import FencedHeaderAwareGitHubBridge, FencedPersistentMissionQueue
+from custoszv11.crfu.github_runtime import (
+    FencedHeaderAwareGitHubBridge, FencedPersistentMissionQueue,
+    V11PersistentGitHubMissionRuntime,
+)
+from custoszv9.crfu.evidence import verify_journal
 from custoszv10.crfu.github_lifecycle import HeaderAwareGitHubBridge
 from test_custoszv10 import make_task
 from unittest.mock import patch
@@ -141,6 +145,30 @@ class V11DurabilityTests(unittest.TestCase):
         self.assertEqual(self.store.verify_integrity()["event_count"], before)
         with sqlite3.connect(self.db) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM mission_events WHERE event_type='FAULT_INJECTED'").fetchone()[0], 0)
+
+    def test_P04c_v10_evidence_journal_replays_from_v11_transactional_outbox(self):
+        lease = self.lease("evidence-worker", 30)
+        runtime = object.__new__(V11PersistentGitHubMissionRuntime)
+        runtime.v11_store = self.store
+        runtime.v11_mission_id = "m-26"
+        runtime.v11_owner_id = lease["owner_id"]
+        runtime.v11_fencing_token = lease["fencing_token"]
+        runtime.journal_path = self.root / "v10-evidence.jsonl"
+        operation = {
+            "operation_id": "operation-26", "mission_id": "m-26",
+            "inputs_json": '{"environment":"test"}', "owner": "acme",
+            "repo": "project", "workflow_id": "42", "ref": "main",
+            "authorization_ref": "auth-ref-001", "idempotency_key": "stable-26",
+            "attempt_count": 1,
+        }
+        runtime._append_evidence(operation, "PREPARED", {"operation_state": "PREPARED"})
+        self.assertEqual(verify_journal(runtime.journal_path)["status"], "PASS")
+        self.assertEqual(len(self.store.list_v10_evidence("m-26")), 1)
+        runtime.journal_path.unlink()
+        runtime._ensure_v10_journal_contains_all()
+        self.assertEqual(verify_journal(runtime.journal_path)["status"], "PASS")
+        self.assertEqual(len(runtime.journal_path.read_text().splitlines()), 1)
+        self.assertEqual(self.store.verify_integrity()["status"], "PASS")
 
     def test_P05_checkpoint_sequence_is_monotonic(self):
         lease = self.lease()
