@@ -1,4 +1,4 @@
-module GitHubLifecycleSafety where
+module formal.crfu.GitHubLifecycleSafety where
 
 open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.Equality using (_≡_; refl)
