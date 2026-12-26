@@ -135,10 +135,23 @@ def g22(a):
  if characterization.get("artifact_sha256")!=V10_SHA or characterization.get("artifact_size_bytes")!=V10_SIZE: failures.append("V10_BASELINE_CHARACTERIZATION_IDENTITY_MISMATCH")
  checks=characterization.get("checks",{})
  expected_baseline={
-  "P04_transactional_outbox":"GAP_CONFIRMED","P09_fencing_leases":"GAP_CONFIRMED",
-  "P12_backup_restore":"GAP_CONFIRMED","P05_checkpoint_integrity":"PASS_EXISTING_CAPABILITY",
-  "P06_idempotency":"PASS_EXISTING_CAPABILITY","P07_accepted_lost_response":"PASS_EXISTING_TEST",
-  "P11_tamper_detection":"PASS_EXISTING_CAPABILITY"}
+  "P01_26_process_sqlite_reopen":"PARTIAL_BASELINE_EVIDENCE",
+  "P02_sigkill_recovery":"NOT_PROVEN",
+  "P03_sqlite_transaction_recovery":"PARTIAL",
+  "P04_transactional_outbox":"GAP_CONFIRMED",
+  "P05_checkpoint_integrity":"PASS_EXISTING_CAPABILITY",
+  "P06_idempotency":"PASS_EXISTING_CAPABILITY",
+  "P07_accepted_lost_response":"PASS_EXISTING_TEST",
+  "P08_unbounded_reconciliation":"GAP_CONFIRMED",
+  "P09_fencing_leases":"GAP_CONFIRMED",
+  "P10_artifact_digest_recovery":"NOT_PROVEN",
+  "P11_tamper_detection":"PASS_EXISTING_CAPABILITY",
+  "P12_backup_restore":"GAP_CONFIRMED",
+  "P13_real_github_integration":"PASS_READ_ONLY_ONLY",
+  "P14_repeated_restart_resilience":"NOT_PROVEN",
+  "P15_v10_parent_regression":"PASS_PARENT_IDENTITY"}
+
+ if set(checks)!=set(expected_baseline): failures.append("V10_BASELINE_CHECK_SET_MISMATCH")
  for key,status in expected_baseline.items():
   if checks.get(key,{}).get("status")!=status: failures.append("V10_BASELINE_CLASSIFICATION_MISMATCH:"+key)
  if not re.search(r"Ran\s+"+str(EXPECTED_V11_TESTS)+r"\s+tests?\s+in\s+",v11log) or not re.search(r"^\s*OK\s*$",v11log,re.M): failures.append("V11_P01_P15_LOG_NOT_PASS")
