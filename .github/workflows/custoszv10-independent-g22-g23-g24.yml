@@ -1,0 +1,356 @@
+name: CUSTOSZV10 trusted G22 G23 G24 certification
+
+# Trusted root: this file must live on the default branch. Candidate code is
+# data in G22 and is executed only on the separate no-secret G23 runner.
+on:
+  workflow_run:
+    workflows:
+      - "CUSTOSZV10 additive build and isolated integration validation"
+    types: [completed]
+    branches:
+      - "feature/custoszv10-persistent-github-lifecycle-20261226"
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: custoszv10-certification-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  g22:
+    name: "G22 — exact V10 artifact, certified V9 parent and protected source binding"
+    if: ${{ github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'feature/custoszv10-persistent-github-lifecycle-20261226' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      attestations: read
+    env:
+      CANDIDATE_SHA: ${{ github.event.workflow_run.head_sha }}
+      CANDIDATE_BRANCH: ${{ github.event.workflow_run.head_branch }}
+      PRODUCER_RUN_ID: ${{ github.event.workflow_run.id }}
+      TRUSTED_WORKFLOW_SHA: ${{ github.workflow_sha }}
+    steps:
+      - name: Checkout trusted G22/G23/G24 implementation from default branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: trust-root
+          persist-credentials: false
+      - name: Checkout exact V10 candidate source as read-only data
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.CANDIDATE_SHA }}
+          path: candidate-source
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Download exact producer artifact as untrusted data
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: CUSTOSZV10-candidate-${{ env.CANDIDATE_SHA }}
+          path: ${{ runner.temp }}/candidate
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ env.PRODUCER_RUN_ID }}
+      - name: Download independently certified V9 parent package and G22/G23/G24 evidence
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: custoszv9-certified-scope-badd87ddee1a2a00cfcb9b1b54df139cdeda8a59
+          path: ${{ runner.temp }}/v9-certificate
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 39007291701
+      - name: Verify the separately certified V9 package certificate and Sigstore attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cert="$RUNNER_TEMP/v9-certificate/CUSTOSZV9_CERTIFICATE.json"
+          test -s "$cert"
+          python3 - "$cert" <<'PY'
+          import hashlib,json,sys
+          c=json.load(open(sys.argv[1],encoding="utf-8"))
+          assert c["schema"]=="CUSTOSZV9_SOFTWARE_SCOPE_CERTIFICATE/1.0"
+          assert c["decision"]=="CERTIFIED_FOR_DECLARED_STANDALONE_SOFTWARE_SCOPE"
+          assert c["package_scope_certified"] is True and c["failures"]==[]
+          assert c["candidate_commit_sha"]=="badd87ddee1a2a00cfcb9b1b54df139cdeda8a59"
+          assert c["candidate_package_sha256"]=="667ceac7d7e59682292c864777ec3e1c228074716dc5dba17fe150e4d826ccf3"
+          assert c["candidate_package_size_bytes"]==236326
+          assert c["canonical_promotion"]=="NOT_AUTHORIZED"
+          assert c["operational_authorization"]=="NOT_GRANTED"
+          print("V9 parent certificate identity: PASS")
+          PY
+          gh attestation verify "$cert" --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/custoszv9-independent-g22-g23-g24.yml" \
+            --format json > "$RUNNER_TEMP/v9-certificate/V9_G24_ATTESTATION_VERIFICATION.json"
+          test -s "$RUNNER_TEMP/v9-certificate/V9_G24_ATTESTATION_VERIFICATION.json"
+      - name: Independently evaluate G22
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -I trust-root/scripts/custoszv10_gate_trust_root.py g22 \
+            --candidate-dir "$RUNNER_TEMP/candidate" \
+            --candidate-source "$GITHUB_WORKSPACE/candidate-source" \
+            --trusted-source "$GITHUB_WORKSPACE/trust-root" \
+            --v9-certificate-dir "$RUNNER_TEMP/v9-certificate" \
+            --candidate-sha "$CANDIDATE_SHA" \
+            --candidate-branch "$CANDIDATE_BRANCH" \
+            --trusted-workflow-sha "$TRUSTED_WORKFLOW_SHA" \
+            --out "$RUNNER_TEMP/G22.json"
+      - name: Preserve G22 record including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: custoszv10-g22-${{ env.CANDIDATE_SHA }}
+          path: ${{ runner.temp }}/G22.json
+          if-no-files-found: warn
+          retention-days: 90
+
+  g23_validate:
+    name: "G23 — independent clean-runner Agda and secret-free runtime validation"
+    needs: g22
+    if: needs.g22.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+    env:
+      CANDIDATE_SHA: ${{ github.event.workflow_run.head_sha }}
+      TRUSTED_WORKFLOW_SHA: ${{ github.workflow_sha }}
+    steps:
+      - name: Checkout trusted G23 runner from default branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: trust-root
+          persist-credentials: false
+      - name: Checkout exact candidate sources for isolated proof and tests
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.CANDIDATE_SHA }}
+          path: candidate-source
+          persist-credentials: false
+      - name: Download exact V10 artifact and G22 record
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: CUSTOSZV10-candidate-${{ env.CANDIDATE_SHA }}
+          path: ${{ runner.temp }}/candidate
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: custoszv10-g22-${{ env.CANDIDATE_SHA }}
+          path: ${{ runner.temp }}/g22
+      - name: Install verified Agda 2.8.0.2 compiler
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          archive="$RUNNER_TEMP/Agda-v2.8.0.2-linux.tar.xz"
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 \
+            "https://github.com/agda/agda/releases/download/v2.8.0.2/Agda-v2.8.0.2-linux.tar.xz" --output "$archive"
+          echo "2bcf24bb561b1be859bba841e5d67962d1616b3251bc147f878e4f60a2fbd9f7  $archive" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/agda-bin" "$RUNNER_TEMP/agda-extract"
+          tar -xf "$archive" -C "$RUNNER_TEMP/agda-extract"
+          test -x "$RUNNER_TEMP/agda-extract/agda"
+          install -m 0755 "$RUNNER_TEMP/agda-extract/agda" "$RUNNER_TEMP/agda-bin/agda"
+          echo "$RUNNER_TEMP/agda-bin" >> "$GITHUB_PATH"
+          agda --version | tee "$RUNNER_TEMP/agda-version.txt"
+          grep -F "Agda version 2.8.0.2" "$RUNNER_TEMP/agda-version.txt"
+      - name: Type-check every CRFU first-order module under safe settings
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cd "$GITHUB_WORKSPACE/candidate-source"
+          mkdir -p "$RUNNER_TEMP/evidence"
+          : > "$RUNNER_TEMP/evidence/agda-first-order.log"
+          for source in formal/crfu/*.agda; do
+            echo "===== $source =====" | tee -a "$RUNNER_TEMP/evidence/agda-first-order.log"
+            agda --safe --without-K -i . -i formal/crfu "$source" 2>&1 | tee -a "$RUNNER_TEMP/evidence/agda-first-order.log"
+          done
+      - name: Download and verify official Cubical Agda v0.9 release
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          archive="$RUNNER_TEMP/cubical-0.9.tar.gz"
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 \
+            "https://github.com/agda/cubical/releases/download/v0.9/cubical-0.9.tar.gz" --output "$archive"
+          echo "003f9c57c134e4a9401a4b339b3773be667aa169ff929ca3dfb9c8abefc225c5  $archive" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/cubical"
+          tar -xzf "$archive" --strip-components=1 -C "$RUNNER_TEMP/cubical"
+          test -f "$RUNNER_TEMP/cubical/Cubical/Foundations/Univalence.agda"
+      - name: Type-check the Cubical Agda bridge under safe guardedness
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cd "$GITHUB_WORKSPACE/candidate-source"
+          agda --cubical --safe --guardedness -i "$RUNNER_TEMP/cubical" -i . -i formal/crfu -i formal/cubical \
+            formal/cubical/CRFUUnivalenceBridge.agda 2>&1 | tee "$RUNNER_TEMP/evidence/agda-cubical.log"
+      - name: Execute exact V10 ZIPAPP probes and 14 integration tests with an allowlisted environment
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          env -i PATH="$PATH" HOME="$RUNNER_TEMP" LANG=C.UTF-8 PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 \
+            python3 -I trust-root/scripts/custoszv10_gate_trust_root.py g23 \
+              --candidate-dir "$RUNNER_TEMP/candidate" \
+              --candidate-source "$GITHUB_WORKSPACE/candidate-source" \
+              --g22 "$RUNNER_TEMP/g22/G22.json" \
+              --candidate-sha "$CANDIDATE_SHA" \
+              --trusted-workflow-sha "$TRUSTED_WORKFLOW_SHA" \
+              --agda-version "$(cat "$RUNNER_TEMP/agda-version.txt")" \
+              --cubical-version "v0.9" \
+              --temp-dir "$RUNNER_TEMP/g23-runtime" \
+              --out "$RUNNER_TEMP/G23.json"
+      - name: Preserve G23 independent result and formal compiler evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: custoszv10-g23-${{ env.CANDIDATE_SHA }}
+          path: |
+            ${{ runner.temp }}/G23.json
+            ${{ runner.temp }}/evidence/**
+            ${{ runner.temp }}/agda-version.txt
+          if-no-files-found: warn
+          retention-days: 90
+
+  g23_attest:
+    name: "G23 — Sigstore attest the independent validation record"
+    needs: g23_validate
+    if: needs.g23_validate.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+      attestations: write
+    env:
+      CANDIDATE_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Download G23 record as data only
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: custoszv10-g23-${{ env.CANDIDATE_SHA }}
+          path: ${{ runner.temp }}/g23
+      - name: Refuse to attest a non-PASS G23 record
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 - "$RUNNER_TEMP/g23/G23.json" "$CANDIDATE_SHA" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1],encoding="utf-8"))
+          assert r["schema"]=="CUSTOSZV10_G23_INDEPENDENT_VALIDATION/1.0"
+          assert r["tested_scope_result"]=="PASS" and r["failures"]==[]
+          assert r["candidate_commit_sha"]==sys.argv[2]
+          assert r["validator_identity"]=="CUSTOSZV10_G23_INDEPENDENT_CLEAN_RUNNER"
+          assert all(x["status"]=="PASS" for x in r["independent_execution_results"])
+          assert all(x["status"]=="PASS" for x in r["static_contract_checks"])
+          print("G23 exact-package independent validation: PASS")
+          PY
+      - name: Create Sigstore attestation for exact G23 result
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: ${{ runner.temp }}/g23/G23.json
+
+  g24:
+    name: "G24 — verify G23 attestation and certify exact V10 software scope"
+    needs: [g22, g23_attest]
+    if: ${{ needs.g22.result == 'success' && needs.g23_attest.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+      attestations: write
+    env:
+      CANDIDATE_SHA: ${{ github.event.workflow_run.head_sha }}
+      TRUSTED_WORKFLOW_SHA: ${{ github.workflow_sha }}
+    steps:
+      - name: Checkout trusted G24 issuer from default branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: trust-root
+          persist-credentials: false
+      - name: Download candidate bytes and G22/G23 results as data
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: CUSTOSZV10-candidate-${{ env.CANDIDATE_SHA }}
+          path: ${{ runner.temp }}/candidate
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: custoszv10-g22-${{ env.CANDIDATE_SHA }}
+          path: ${{ runner.temp }}/g22
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: custoszv10-g23-${{ env.CANDIDATE_SHA }}
+          path: ${{ runner.temp }}/g23
+      - name: Verify the G23 Sigstore attestation against the trusted workflow identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          gh attestation verify "$RUNNER_TEMP/g23/G23.json" \
+            --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/custoszv10-independent-g22-g23-g24.yml" \
+            --format json > "$RUNNER_TEMP/G23_ATTESTATION_VERIFICATION.json"
+          test -s "$RUNNER_TEMP/G23_ATTESTATION_VERIFICATION.json"
+      - name: Evaluate G24 decision and issue exact-package certificate or HOLD
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -I trust-root/scripts/custoszv10_gate_trust_root.py g24 \
+            --candidate-dir "$RUNNER_TEMP/candidate" \
+            --g22 "$RUNNER_TEMP/g22/G22.json" \
+            --g23 "$RUNNER_TEMP/g23/G23.json" \
+            --g23-attestation-verification "$RUNNER_TEMP/G23_ATTESTATION_VERIFICATION.json" \
+            --candidate-sha "$CANDIDATE_SHA" \
+            --trusted-workflow-sha "$TRUSTED_WORKFLOW_SHA" \
+            --out "$RUNNER_TEMP/CUSTOSZV10_CERTIFICATE.json"
+      - name: Attest the exact V10 G24 certificate
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: ${{ runner.temp }}/CUSTOSZV10_CERTIFICATE.json
+      - name: Verify G24 certificate attestation and print scope decision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          gh attestation verify "$RUNNER_TEMP/CUSTOSZV10_CERTIFICATE.json" \
+            --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/custoszv10-independent-g22-g23-g24.yml" \
+            --format json > "$RUNNER_TEMP/G24_ATTESTATION_VERIFICATION.json"
+          python3 - "$RUNNER_TEMP/CUSTOSZV10_CERTIFICATE.json" <<'PY'
+          import json,sys
+          c=json.load(open(sys.argv[1],encoding="utf-8"))
+          print("G24 decision:",c["decision"])
+          print("V10 package SHA-256:",c["candidate_package_sha256"])
+          print("Canonical promotion:",c["canonical_promotion"])
+          print("Operational authorization:",c["operational_authorization"])
+          print("Failures:",json.dumps(c["failures"]))
+          PY
+      - name: Upload V10 package, certificate and complete G22/G23/G24 evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: custoszv10-certified-scope-${{ env.CANDIDATE_SHA }}
+          path: |
+            ${{ runner.temp }}/candidate/dist/CUSTOSZV10.pyz
+            ${{ runner.temp }}/CUSTOSZV10_CERTIFICATE.json
+            ${{ runner.temp }}/G23_ATTESTATION_VERIFICATION.json
+            ${{ runner.temp }}/G24_ATTESTATION_VERIFICATION.json
+            ${{ runner.temp }}/g22/G22.json
+            ${{ runner.temp }}/g23/G23.json
+          if-no-files-found: warn
+          retention-days: 90
