@@ -69,13 +69,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
       - uses: actions/checkout@v4
         with:
           repository: ${{ github.repository }}
           ref: feature/custoszv12-ci-root-main-20261226
           path: trust-root
-          fetch-depth: 0
+          fetch-depth: 1
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
