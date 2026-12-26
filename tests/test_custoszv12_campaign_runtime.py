@@ -137,6 +137,28 @@ class CampaignRuntimeTests(unittest.TestCase):
         rid=f.record_repair(fid,h(b"diff"),"a"*40,h(b"tests"),"independent-reviewer")
         self.assertTrue(fid); self.assertTrue(rid)
 
+    def test_c05_attempt_ledger_tracks_three_repetitions_controls_and_oracle(self):
+        gate=AcceptanceGate(self.c,IndependentValidationAdapter(lambda r: True))
+        for i in range(1,5):
+            cid=f"C{i:02d}"
+            self.c.begin_condition(cid)
+            gate.accept(cid,self.receipt(cid),executor_id="agent")
+        self.c.begin_condition("C05")
+        attempts=AttemptRegistry(self.c)
+        for rep in (1,2,3):
+            aid=attempts.create("C05","MGL5-INF-0001",rep,"agent",h(f"normal-{rep}".encode()),
+                                execution_kind="NORMAL_REPETITION",repetition_index=rep)
+            attempts.record_result(aid,"PASS",h(f"result-{rep}".encode()),h(f"oracle-{rep}".encode()))
+        for attempt_no,kind in ((4,"NEGATIVE_CONTROL"),(5,"BOUNDARY_CONTROL")):
+            aid=attempts.create("C05","MGL5-INF-0001",attempt_no,"agent",h(kind.encode()),
+                                execution_kind=kind)
+            attempts.record_result(aid,"PASS",h((kind+"-result").encode()),h((kind+"-oracle").encode()))
+        audit=attempts.audit_c05_population()
+        self.assertEqual(audit["observed_case_count"],1)
+        self.assertEqual(audit["incomplete_cases"],[])
+        self.assertEqual(len(audit["missing_case_ids"]),999)
+        self.assertFalse(audit["population_complete"])
+
     def test_c05_population_audit_uses_exact_1000_ids(self):
         audit=AttemptRegistry(self.c).audit_c05_population()
         self.assertEqual(audit["expected_count"],1000)
