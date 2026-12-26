@@ -51,7 +51,7 @@ class CampaignRuntimeTests(unittest.TestCase):
             "criteria_results":[{"criterion_id":"CONTRACT_ACCEPTANCE:"+item.acceptance_sha256,"verdict":"PASS"}],
             "signature":"fixture-signature",
         }
-        receipt["receipt_sha256"]=h(canonical(receipt).encode("utf-8"))
+        receipt["receipt_sha256"]=h(canonical({k:v for k,v in receipt.items() if k!="signature"}).encode("utf-8"))
         return receipt
 
     def save_checkpoint(self,cid):
@@ -142,7 +142,7 @@ class CampaignRuntimeTests(unittest.TestCase):
         receipt=self.receipt("C01")
         receipt["criteria_results"]=[{"criterion_id":"criterion-1","verdict":"PASS"}]
         receipt.pop("receipt_sha256")
-        receipt["receipt_sha256"]=h(canonical(receipt).encode("utf-8"))
+        receipt["receipt_sha256"]=h(canonical({k:v for k,v in receipt.items() if k!="signature"}).encode("utf-8"))
         with self.assertRaisesRegex(DurableStoreError,"ACCEPTANCE_CRITERIA_ID_SET_MISMATCH"):
             AcceptanceGate(self.c,IndependentValidationAdapter(lambda r: True)).accept("C01",receipt,executor_id="agent")
 
