@@ -13,6 +13,9 @@ from pathlib import Path
 from custoszv11.crfu.durable_store import (
     DurableMissionStore, DurableStoreError, IdempotencyConflict, StaleFencingToken
 )
+from custoszv11.crfu.github_runtime import FencedHeaderAwareGitHubBridge
+from custoszv10.crfu.github_lifecycle import HeaderAwareGitHubBridge
+from unittest.mock import patch
 
 
 def _claim_and_checkpoint(db_path: str, index: int) -> None:
@@ -133,6 +136,38 @@ class V11DurabilityTests(unittest.TestCase):
                                           fencing_token=lease["fencing_token"])
         self.assertEqual(adopted["state"], "ACCEPTED")
         self.assertEqual(remote["stable-key"]["run_id"], adopted["remote_id"])
+
+    def test_P07b_v10_dispatch_prepares_v11_effect_before_network_post(self):
+        lease = self.lease()
+        bridge = FencedHeaderAwareGitHubBridge(
+            self.store, "m-26", lease["owner_id"], lease["fencing_token"], token="test-token"
+        )
+        payload = {"ref": "main", "inputs": {"custosz_operation_key": "bridge-key"}}
+        with patch.object(HeaderAwareGitHubBridge, "_request",
+                          return_value={"status_code": 204, "body": None, "headers": {}}) as send:
+            result = bridge._request("POST", "/repos/acme/project/actions/workflows/42/dispatches",
+                                     payload, "auth-ref")
+        self.assertEqual(result["status_code"], 204)
+        self.assertTrue(send.called)
+        with sqlite3.connect(self.db) as db:
+            row = db.execute("SELECT state,effect_id FROM v11_effects WHERE idempotency_key='bridge-key'").fetchone()
+        self.assertEqual(row[0], "PREPARED")
+        self.assertIn("/dispatches", row[1])
+
+    def test_P09b_stale_fenced_bridge_cannot_send_remote_post(self):
+        old = self.lease("old-bridge-worker", 1)
+        time.sleep(1.05)
+        self.assertIsNotNone(self.store.claim_lease("m-26", "new-bridge-worker", 30))
+        bridge = FencedHeaderAwareGitHubBridge(
+            self.store, "m-26", old["owner_id"], old["fencing_token"], token="test-token"
+        )
+        payload = {"ref": "main", "inputs": {"custosz_operation_key": "stale-bridge-key"}}
+        with patch.object(HeaderAwareGitHubBridge, "_request",
+                          return_value={"status_code": 204}) as send:
+            with self.assertRaises(StaleFencingToken):
+                bridge._request("POST", "/repos/acme/project/actions/workflows/42/dispatches",
+                                payload, "auth-ref")
+        self.assertFalse(send.called)
 
     def test_P08_long_reconciliation_wait_never_blindly_redispatches(self):
         lease = self.lease()
