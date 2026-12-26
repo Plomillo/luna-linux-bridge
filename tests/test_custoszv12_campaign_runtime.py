@@ -125,6 +125,7 @@ class CampaignRuntimeTests(unittest.TestCase):
         self.c.begin_condition("C01")
         attempts=AttemptRegistry(self.c)
         aid=attempts.create("C01","MGL5-INF-0001",1,"agent",h(b"input"))
+        attempts.mark_running(aid)
         attempts.record_result(aid,"FAIL",h(b"failed-result"))
         with self.assertRaises(DurableStoreError):
             attempts.record_result(aid,"PASS",h(b"changed-result"))
