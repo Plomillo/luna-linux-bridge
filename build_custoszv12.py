@@ -77,7 +77,8 @@ def main():
     parent,cert_bytes,g24,cert=verify_parent(args.v11_package.resolve(strict=True),args.v11_certificate.resolve(strict=True),args.v11_g24_verification.resolve(strict=True))
     contract=ROOT/"custoszv12"/"contracts"/"PROTODEFINITIVO.txt"
     program=ROOT/"custoszv12"/"contracts"/"PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
-    for p in (contract,program,ROOT/"custoszv11",ROOT/"custoszv12"):
+    systemd_unit=ROOT/"packaging"/"systemd"/"custoszv12-recovery.service"
+    for p in (contract,program,systemd_unit,ROOT/"custoszv11",ROOT/"custoszv12"):
         if not p.exists(): raise SystemExit("V12_REQUIRED_SOURCE_MISSING:"+str(p))
     contract_text=contract.read_text(encoding="utf-8")
     program_text=program.read_text(encoding="utf-8")
@@ -99,6 +100,7 @@ def main():
     (data/"CUSTOSZV11-CERTIFIED.pyz").write_bytes(parent)
     (data/"CUSTOSZV11_CERTIFICATE.json").write_bytes(cert_bytes)
     (data/"CUSTOSZV11_G24_ATTESTATION_VERIFICATION.json").write_text(json.dumps(g24,sort_keys=True,separators=(",",":"))+"\n",encoding="utf-8")
+    (data/"custoszv12-recovery.service").write_bytes(systemd_unit.read_bytes())
     manifest={
       "schema":"CUSTOSZV12_BUILD_MANIFEST/1.0","artifact_id":"CUSTOSZV12","artifact_filename":"CUSTOSZV12.pyz",
       "artifact_status":"PROPOSED_UNCERTIFIED_SUCCESSOR","source_commit":commit,
@@ -106,7 +108,9 @@ def main():
         "embedded_byte_exact":True,"certificate_sha256":sha(cert_bytes),"g24_verification_sha256":sha((json.dumps(g24,sort_keys=True,separators=(",",":"))+"\n").encode("utf-8"))},
       "contract":{"path":"custoszv12/contracts/PROTODEFINITIVO.txt","sha256":file_sha(contract),"git_blob_sha":"c40ca28ef8e515b25c8d8c6b035d4e0a8eebe2bf"},
       "training_program":{"path":"custoszv12/contracts/PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt","sha256":file_sha(program),"git_blob_sha":"c259b6bca37fdfc9711ffda07b3e388e3b9774ff","case_count":len(registry.training_cases),"theoretical_case_count":len(registry.theoretical_cases)},
-      "condition_count":len(registry.items),"theoretical_case_count":len(registry.theoretical_cases),"components":["CampaignController","ConditionRegistry","AttemptRegistry","CheckpointSchema","RecoverySupervisor","BoundedMissionScheduler","FailureRegistry","AcceptanceGate","IndependentValidationAdapter","StartupService"],
+      "condition_count":len(registry.items),"theoretical_case_count":len(registry.theoretical_cases),
+      "systemd_unit":{"path":"custoszv12/data/custoszv12-recovery.service","sha256":file_sha(systemd_unit)},
+      "components":["CampaignController","ConditionRegistry","AttemptRegistry","CheckpointSchema","RecoverySupervisor","BoundedMissionScheduler","FailureRegistry","AcceptanceGate","IndependentValidationAdapter","StartupService"],
       "controls":{"v11_source_mutation":False,"v11_package_byte_mutation":False,"v11_certificate_propagation":False,
         "production_dispatches_performed":False,"operational_authorization":"NOT_GRANTED","canonical_promotion":"NOT_AUTHORIZED"}
     }
@@ -118,6 +122,8 @@ def main():
         if z.testzip() is not None: raise SystemExit("V12_ARCHIVE_CRC_FAILURE")
         embedded=z.read("custoszv12/data/CUSTOSZV11-CERTIFIED.pyz")
         if len(embedded)!=V11_SIZE or sha(embedded)!=V11_SHA256: raise SystemExit("V11_PARENT_NOT_BYTE_EXACT_IN_V12")
+        embedded_unit=z.read("custoszv12/data/custoszv12-recovery.service")
+        if sha(embedded_unit)!=file_sha(systemd_unit): raise SystemExit("V12_SYSTEMD_UNIT_NOT_EXACT_IN_ARTIFACT")
     report={"status":"PASS","artifact":"CUSTOSZV12.pyz","source_commit":commit,"size_bytes":args.output.stat().st_size,
       "artifact_sha256":file_sha(args.output),"parent_v11_sha256":V11_SHA256,"parent_v11_byte_exact":True,
       "condition_count":len(registry.items),"training_case_count":len(registry.training_cases),"theoretical_case_count":len(registry.theoretical_cases)}
