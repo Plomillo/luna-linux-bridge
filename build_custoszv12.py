@@ -83,7 +83,7 @@ def main():
     from custoszv12.campaign_runtime import ConditionRegistry
     registry=ConditionRegistry.from_contract(contract_text,file_sha(contract))
     program_text=program.read_text(encoding="utf-8")
-    case_ids=set(re.findall(r"MGL5-INF-\\d{4}",program_text))
+    case_ids=set(re.findall(r"MGL5-INF-\d{4}",program_text))
     expected={f"MGL5-INF-{i:04d}" for i in range(1,1001)}
     if case_ids!=expected: raise SystemExit(f"TRAINING_CORPUS_POPULATION_MISMATCH:{len(case_ids)}")
     try:
