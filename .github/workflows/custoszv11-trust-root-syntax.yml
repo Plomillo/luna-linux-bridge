@@ -1,0 +1,22 @@
+name: CUSTOSZV11 trusted assurance source syntax check
+
+on:
+  push:
+    branches:
+      - feature/custoszv11-trust-root-20261226
+
+permissions:
+  contents: read
+
+jobs:
+  python-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Compile trusted G22 G23 G24 implementation
+        run: python3 -m py_compile scripts/custoszv11_gate_trust_root.py
