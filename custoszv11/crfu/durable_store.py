@@ -451,6 +451,16 @@ class DurableMissionStore:
                     if sha256(canonical(material).encode()) != row["event_hash"]:
                         failures.append("EVENT_HASH_MISMATCH:" + row["mission_id"])
                         break
+                    outbox = db.execute("SELECT payload_json,status FROM v11_outbox WHERE event_id=?",
+                                        (row["event_id"],)).fetchone()
+                    expected_outbox = canonical({**material, "event_id": row["event_id"],
+                                                  "event_hash": row["event_hash"]})
+                    if not outbox or outbox["payload_json"] != expected_outbox:
+                        failures.append("OUTBOX_EVENT_PAYLOAD_MISMATCH:" + str(row["event_id"]))
+                        break
+                    if outbox["status"] not in {"PENDING", "DELIVERED"}:
+                        failures.append("OUTBOX_STATUS_INVALID:" + str(row["event_id"]))
+                        break
                     previous = row["event_hash"]
             missing = db.execute(
                 "SELECT COUNT(*) FROM v11_events e LEFT JOIN v11_outbox o ON o.event_id=e.event_id WHERE o.event_id IS NULL"
@@ -491,7 +501,9 @@ class DurableMissionStore:
                 os.unlink(temp_name)
         with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
-            db.execute("UPDATE v11_outbox SET status='DELIVERED',attempts=attempts+1,delivered_at=?",
+            db.execute("""UPDATE v11_outbox SET
+                           attempts=CASE WHEN status='PENDING' THEN attempts+1 ELSE attempts END,
+                           status='DELIVERED',delivered_at=COALESCE(delivered_at,?)""",
                        (utc_now(),))
             db.commit()
         return {"status": "PASS", "events_projected": len(rows),
