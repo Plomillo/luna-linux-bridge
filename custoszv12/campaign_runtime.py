@@ -340,7 +340,7 @@ class AttemptRegistry:
         db=self.c._tx()
         try:
             r=db.execute("SELECT state,condition_id FROM v12_attempts WHERE attempt_id=? AND campaign_id=?",(aid,self.c.campaign_id)).fetchone()
-            if not r or r["state"] not in {"CREATED","RUNNING"}: raise DurableStoreError("ATTEMPT_IMMUTABLE_OR_UNKNOWN")
+            if not r or r["state"]!="RUNNING": raise DurableStoreError("ATTEMPT_MUST_BE_RUNNING_AND_UNFINALIZED")
             db.execute("UPDATE v12_attempts SET state=?,result_sha256=?,oracle_sha256=?,updated_at=? WHERE attempt_id=?",(state,result_sha256,oracle_sha256,now(),aid))
             self.c.store._insert_event(db,self.c.mission_id,"V12_ATTEMPT_RESULT",r["state"],state,{"attempt_id":aid,"result_sha256":result_sha256,"oracle_sha256":oracle_sha256}); db.commit()
         except Exception: db.rollback(); raise
