@@ -184,6 +184,25 @@ class CampaignRuntimeTests(unittest.TestCase):
         self.assertEqual(report["remote"][0]["action"],"HOLD")
         self.assertFalse(report["blind_redispatch"])
 
+    def test_startup_resume_requires_live_v11_fencing_lease(self):
+        self.c.begin_condition("C01")
+        payload={
+          "schema_version":"1.1","campaign_id":"campaign-test","condition_id":"C01",
+          "task_id":"task-startup","attempt_id":None,"plan_id":"plan-startup","plan_version":"1",
+          "commit_sha":"a"*40,"branch":"feature/test","source_hashes":{"contract":h(b"contract")},
+          "execution_state":"IN_PROGRESS","last_result":None,"remote_operation":None,
+          "workflow_run_id":None,"artifacts":[],"evidence":[{"sha256":h(b"evidence")}],
+          "next_operation":"resume-condition"
+        }
+        self.c.checkpoint("C01",1,payload)
+        service=StartupService(self.store)
+        report=service.recover_on_startup("campaign-test",resume_handler=lambda inventory:{
+            "status":"RESUMED","owner_id":self.c.owner_id,"fencing_token":self.c.fencing_token
+        })
+        self.assertEqual(report["status"],"RESUMED")
+        self.assertTrue(report["execution_resumed"])
+        self.assertFalse(report["automatic_redispatch"])
+
     def test_recovery_and_startup_fail_closed_inventory(self):
         self.c.begin_condition("C01")
         q=BoundedMissionScheduler(self.c)
