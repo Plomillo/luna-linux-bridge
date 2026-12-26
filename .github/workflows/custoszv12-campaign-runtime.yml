@@ -53,7 +53,7 @@ jobs:
       - name: Upload exact V12 candidate and build evidence
         uses: actions/upload-artifact@v4
         with:
-          name: custoszv12-candidate-${{ github.sha }}
+          name: custoszv12-candidate-${{ github.run_id }}
           path: |
             dist/CUSTOSZV12.pyz
             dist/CUSTOSZV12-build-report.json
