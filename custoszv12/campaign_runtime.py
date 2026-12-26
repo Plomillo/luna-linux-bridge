@@ -60,6 +60,10 @@ class ConditionRegistry:
         if binding is None:
             raise DurableStoreError("CONDITION_EXECUTOR_OR_VALIDATOR_NOT_REGISTERED")
         return binding
+    def require_complete_adapters(self):
+        missing=[x.condition_id for x in self.items if x.condition_id not in self.adapters]
+        if missing: raise DurableStoreError("CONDITION_ADAPTER_REGISTRY_INCOMPLETE:"+",".join(missing))
+        return {k:dict(v) for k,v in self.adapters.items()}
     @classmethod
     def from_contract(cls, text: str, contract_sha256: str, adapters=None):
         if sha(text.encode("utf-8")) != contract_sha256:
@@ -117,6 +121,7 @@ class CampaignController:
     @classmethod
     def bootstrap(cls,store,campaign_id,mission_id,owner_id,registry,*,program_sha256,lease_seconds=3600):
         require_sha(program_sha256,"TRAINING_PROGRAM_SHA256")
+        registry.require_complete_adapters()
         store.submit(mission_id,{"runtime":"CUSTOSZV12","campaign_id":campaign_id,
           "contract_sha256":registry.contract_sha256,"program_sha256":program_sha256})
         lease=store.claim_lease(mission_id,owner_id,lease_seconds)
@@ -151,7 +156,7 @@ class CampaignController:
                 n=db.execute("SELECT COUNT(*) n FROM v12_conditions WHERE campaign_id=?",(self.campaign_id,)).fetchone()["n"]
                 if n!=26: raise DurableStoreError("CAMPAIGN_REGISTRY_INCOMPLETE")
                 for item in self.registry.items:
-                    saved=db.execute("SELECT section_sha256,acceptance_sha256,ordinal FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.campaign_id,item.condition_id)).fetchone()
+                    saved=db.execute("SELECT section_sha256,acceptance_sha256,ordinal,executor_key,validator_key FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.campaign_id,item.condition_id)).fetchone()
                     binding=self.registry.adapter_binding(item.condition_id)
                     if not saved or saved["section_sha256"]!=item.section_sha256 or saved["acceptance_sha256"]!=item.acceptance_sha256 or saved["ordinal"]!=item.ordinal or saved["executor_key"]!=(binding or {}).get("executor_key") or saved["validator_key"]!=(binding or {}).get("validator_key"):
                         raise DurableStoreError("CAMPAIGN_REGISTRY_SOURCE_OR_ADAPTER_DRIFT")
@@ -163,7 +168,7 @@ class CampaignController:
                 binding=self.registry.adapter_binding(x.condition_id) or {}
                 db.execute("INSERT INTO v12_conditions(campaign_id,condition_id,ordinal,title,section_sha256,acceptance_sha256,dependencies_json,state,latest_checkpoint_sha256,updated_at,executor_key,validator_key) VALUES(?,?,?,?,?,?,?,'NOT_STARTED',NULL,?,?,?)",
                   (self.campaign_id,x.condition_id,x.ordinal,x.title,x.section_sha256,x.acceptance_sha256,canonical(list(x.dependencies)),t,binding.get("executor_key"),binding.get("validator_key")))
-            self.store._insert_event(db,self.mission_id,"V12_CAMPAIGN_CREATED",None,"ACTIVE",{"campaign_id":self.campaign_id,"contract_sha256":self.registry.contract_sha256,"condition_count":26})
+            self.store._insert_event(db,self.mission_id,"V12_CAMPAIGN_CREATED",None,"ACTIVE",{"campaign_id":self.campaign_id,"contract_sha256":self.registry.contract_sha256,"condition_count":26,"adapter_bindings":self.registry.require_complete_adapters()})
             db.commit()
         except Exception:
             if db.in_transaction: db.rollback()
