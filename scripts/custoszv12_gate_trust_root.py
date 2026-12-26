@@ -134,9 +134,15 @@ def g23(a):
       "PYTHONNOUSERSITE":"1","PYTHONDONTWRITEBYTECODE":"1"}
  compile_run=subprocess.run([sys.executable,"-I","-m","compileall","-q","custoszv11","custoszv12","build_custoszv12.py"],
   cwd=source,env=env,capture_output=True,text=True,timeout=180)
- test_runner=("import sys,unittest; from pathlib import Path; "
+ test_runner=("import importlib.util,sys,unittest; from pathlib import Path; "
   "root=Path(sys.argv[1]).resolve(); sys.path.insert(0,str(root)); "
-  "suite=unittest.defaultTestLoader.discover(str(root/'tests'),pattern='test_custoszv12*.py',top_level_dir=str(root)); "
+  "files=sorted((root/'tests').glob('test_custoszv12*.py')); "
+  "assert files, 'NO_INDEPENDENT_TEST_MODULES_DISCOVERED'; "
+  "suite=unittest.TestSuite(); "
+  "[(lambda spec: (sys.modules.__setitem__(spec.name, module), spec.loader.exec_module(module), suite.addTests(unittest.defaultTestLoader.loadTestsFromModule(module))))"
+  "(importlib.util.spec_from_file_location('_custoszv12_independent_test_'+str(i), path)) "
+  "for i,path in enumerate(files) for module in [importlib.util.module_from_spec(importlib.util.spec_from_file_location('_custoszv12_independent_test_'+str(i), path))] "
+  "]; "
   "result=unittest.TextTestRunner(verbosity=2).run(suite); "
   "sys.exit(0 if result.wasSuccessful() else 1)")
  tests=subprocess.run([sys.executable,"-I","-c",test_runner,str(source)],
