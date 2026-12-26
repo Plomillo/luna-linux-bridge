@@ -194,7 +194,7 @@ class CampaignController:
         try:
             rows=db.execute("SELECT condition_id,state FROM v12_conditions WHERE campaign_id=? AND ordinal>=? ORDER BY ordinal",(self.campaign_id,x.ordinal)).fetchall()
             for r in rows:
-                if r["state"]=="PASS" or r["condition_id"]==cid:
+                if r["state"] in {"PASS","IN_PROGRESS","AWAITING_VALIDATION","BLOCKED","FAILED"}:
                     db.execute("UPDATE v12_conditions SET state='REOPENED',updated_at=? WHERE campaign_id=? AND condition_id=?",(now(),self.campaign_id,r["condition_id"]))
                     self.store._insert_event(db,self.mission_id,"V12_CONDITION_REOPENED",r["state"],"REOPENED",{"condition_id":r["condition_id"],"trigger":cid,"reason":reason})
             n=self._counter(db,self.campaign_id); db.execute("UPDATE v12_campaigns SET counter=?,version=version+1,updated_at=? WHERE campaign_id=?",(n,now(),self.campaign_id))
@@ -204,6 +204,12 @@ class CampaignController:
     def _accept(self,cid,r):
         x=self.registry.get(cid)
         if r.get("verdict")!="PASS" or r.get("acceptance_sha256")!=x.acceptance_sha256 or r.get("contract_section_sha256")!=x.section_sha256: raise DurableStoreError("ACCEPTANCE_CRITERIA_HASH_OR_VERDICT_MISMATCH")
+        criteria=r.get("criteria_results")
+        if r.get("criteria_coverage_complete") is not True or not isinstance(criteria,list) or not criteria:
+            raise DurableStoreError("ACCEPTANCE_GATE_CRITERIA_COVERAGE_INCOMPLETE")
+        ids=[x.get("criterion_id") for x in criteria if isinstance(x,dict)]
+        if len(ids)!=len(criteria) or len(set(ids))!=len(ids) or any(not x for x in ids) or any(x.get("verdict")!="PASS" for x in criteria):
+            raise DurableStoreError("ACCEPTANCE_GATE_CRITERION_RESULT_NOT_PASS")
         if r.get("independent_validation") is not True or r.get("executor_id")==r.get("validator_id"): raise DurableStoreError("INDEPENDENT_VALIDATION_REQUIRED")
         require_sha(r.get("evidence_sha256"),"EVIDENCE_SHA256"); require_sha(r.get("receipt_sha256"),"RECEIPT_SHA256")
         db=self._tx()
@@ -263,7 +269,7 @@ class IndependentValidationAdapter:
         if not callable(signature_verifier): raise ValueError("VALIDATOR_SIGNATURE_VERIFIER_REQUIRED")
         self.verify_signature=signature_verifier
     def verify(self,receipt,executor_id):
-        fields={"validator_id","executor_id","verdict","acceptance_sha256","contract_section_sha256","evidence_sha256","receipt_sha256","independent_validation","signature"}
+        fields={"validator_id","executor_id","verdict","acceptance_sha256","contract_section_sha256","evidence_sha256","receipt_sha256","independent_validation","criteria_coverage_complete","criteria_results","signature"}
         if not isinstance(receipt,dict) or fields-set(receipt): raise ValueError("VALIDATION_RECEIPT_INCOMPLETE")
         if receipt["executor_id"]!=executor_id or receipt["validator_id"]==executor_id or receipt["independent_validation"] is not True or not self.verify_signature(receipt):
             raise DurableStoreError("INDEPENDENT_VALIDATOR_SIGNATURE_OR_SEPARATION_FAILED")
@@ -362,19 +368,22 @@ class RecoverySupervisor:
             conditions=[dict(x) for x in db.execute("SELECT * FROM v12_conditions WHERE campaign_id=? AND state IN ('IN_PROGRESS','BLOCKED','FAILED','AWAITING_VALIDATION','REOPENED') ORDER BY ordinal",(campaign_id,))]
             tasks=[dict(x) for x in db.execute("SELECT * FROM v12_tasks WHERE campaign_id=? AND state IN ('ACTIVE','PENDING','PAUSED') ORDER BY created_at",(campaign_id,))]
             checkpoints=[]
+            missing_checkpoints=[]
             for x in conditions:
                 r=db.execute("SELECT * FROM v12_checkpoints WHERE campaign_id=? AND condition_id=? ORDER BY sequence DESC LIMIT 1",(campaign_id,x["condition_id"])).fetchone()
                 if r:
                     b=bytes(r["payload"])
                     if sha(b)!=r["payload_sha256"]: raise DurableStoreError("CHECKPOINT_DIGEST_MISMATCH")
                     CheckpointSchema.decode(b); checkpoints.append({"condition_id":x["condition_id"],"sequence":r["sequence"],"sha256":r["payload_sha256"]})
+                else:
+                    missing_checkpoints.append(x["condition_id"])
         remote=[]
         if remote_reconciler:
             for task in tasks:
                 outcome=remote_reconciler(task)
                 if outcome not in {"FOUND","ABSENT_CONFIRMED","UNKNOWN"}: raise DurableStoreError("REMOTE_RECONCILIATION_RESULT_INVALID")
                 remote.append({"task_id":task["task_id"],"outcome":outcome,"action":{"FOUND":"ADOPT","ABSENT_CONFIRMED":"SAFE_TO_RETRY","UNKNOWN":"HOLD"}[outcome]})
-        return {"status":"PASS","campaign_id":campaign_id,"integrity":integrity,"conditions":conditions,"tasks":tasks,"checkpoints":checkpoints,"remote":remote,"blind_redispatch":False}
+        return {"status":"PASS" if not missing_checkpoints else "HOLD_MISSING_SEMANTIC_CHECKPOINT","campaign_id":campaign_id,"integrity":integrity,"conditions":conditions,"tasks":tasks,"checkpoints":checkpoints,"missing_checkpoints":missing_checkpoints,"remote":remote,"blind_redispatch":False}
 
 class StartupService:
     def __init__(self,store): self.store=store
