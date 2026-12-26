@@ -737,6 +737,7 @@ class RecoverySupervisor:
             conditions=[dict(x) for x in db.execute("SELECT * FROM v12_conditions WHERE campaign_id=? AND state IN ('IN_PROGRESS','BLOCKED','FAILED','AWAITING_VALIDATION','REOPENED') ORDER BY ordinal",(campaign_id,))]
             missing_adapters=[x["condition_id"] for x in db.execute("SELECT condition_id FROM v12_conditions WHERE campaign_id=? AND (executor_key IS NULL OR validator_key IS NULL) ORDER BY ordinal",(campaign_id,))]
             tasks=[dict(x) for x in db.execute("SELECT * FROM v12_tasks WHERE campaign_id=? AND state IN ('ACTIVE','PENDING','PAUSED') ORDER BY created_at",(campaign_id,))]
+            attempts=[dict(x) for x in db.execute("SELECT attempt_id,condition_id,case_id,attempt_no,state,execution_kind,updated_at FROM v12_attempts WHERE campaign_id=? AND state IN ('CREATED','RUNNING') ORDER BY updated_at",(campaign_id,))]
             effects=[dict(x) for x in db.execute("SELECT * FROM v11_effects WHERE mission_id=? AND state='PREPARED' ORDER BY created_at",(c["mission_id"],))]
             checkpoints=[]
             missing_checkpoints=[]
@@ -760,8 +761,9 @@ class RecoverySupervisor:
         elif effects and remote_reconciler is None: status="HOLD_REMOTE_RECONCILIATION_REQUIRED"
         elif effects and any(x["action"]=="HOLD" for x in remote): status="HOLD_REMOTE_STATE_AMBIGUOUS"
         elif effects: status="READY_FOR_FENCED_RECONCILIATION"
-        elif conditions or any(x["state"]=="ACTIVE" for x in tasks): status="READY_FOR_EXECUTOR_RESUME"
-        return {"status":status,"campaign_id":campaign_id,"integrity":integrity,"conditions":conditions,"tasks":tasks,"effects_prepared":effects,"checkpoints":checkpoints,"missing_checkpoints":missing_checkpoints,"missing_adapters":missing_adapters,"remote":remote,"blind_redispatch":False}
+        elif any(x["state"]=="RUNNING" for x in attempts): status="HOLD_INCOMPLETE_ATTEMPT_REQUIRES_RECONCILIATION"
+        elif conditions or tasks or attempts: status="READY_FOR_EXECUTOR_RESUME"
+        return {"status":status,"campaign_id":campaign_id,"integrity":integrity,"conditions":conditions,"tasks":tasks,"attempts":attempts,"effects_prepared":effects,"checkpoints":checkpoints,"missing_checkpoints":missing_checkpoints,"missing_adapters":missing_adapters,"remote":remote,"blind_redispatch":False}
 
 class StartupService:
     def __init__(self,store): self.store=store
@@ -775,7 +777,7 @@ class StartupService:
         report["startup"]="RECOVERY_INVENTORY_COMPLETE"
         report["execution_resumed"]=False
         report["automatic_redispatch"]=False
-        pending=bool(report["conditions"] or report["tasks"] or report["effects_prepared"])
+        pending=bool(report["conditions"] or report["tasks"] or report["attempts"] or report["effects_prepared"])
         if pending and report["status"] in {"PASS","READY_FOR_EXECUTOR_RESUME","READY_FOR_FENCED_RECONCILIATION"}:
             if resume_handler is None:
                 report["status"]="HOLD_EXECUTOR_ADAPTER_NOT_REGISTERED"
