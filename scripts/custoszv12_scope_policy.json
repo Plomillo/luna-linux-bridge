@@ -39,7 +39,10 @@
     "Semantic V12 checkpoints are mirrored atomically into the V11 checkpoint ledger",
     "Complete 26-condition executor/validator key bindings persisted and immutable; bootstrap fails closed if any binding is absent",
     "C05 normal repetitions, negative controls, boundary controls, repair/re-execution lineage and final-result/oracle audit",
-    "C05 AcceptanceGate independently rejects PASS until all 1000 cases and all required attempt chains pass",
+    "C05 acceptance requires 1000 source-bound case dossiers, three normal repetitions, one negative control, one boundary control, and complete case/result/oracle manifests while preserving FAIL, BLOCKED and INCONCLUSIVE outcomes",
+    "C08 separately requires all 1000 final attempt chains to PASS after required repairs and re-executions",
+    "C05 per-attempt case and result manifests are hash-bound to the V11 event journal",
+    "Every condition PASS requires a verified semantic checkpoint and an intact V11 event/outbox chain",
     "Failure closure requires a linked passing rerun and an independently verified validator receipt",
     "Normal-priority tasks can run without consuming either of the two intensive slots",
     "Startup resume handler must return a live V11 lease identity and fencing token verified against SQLite"
