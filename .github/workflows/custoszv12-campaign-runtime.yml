@@ -1,5 +1,6 @@
 name: CUSTOSZ V12 campaign runtime validation
 # Re-run trusted assurance against the merged G23 discovery runner (main trust-root 72878767).
+# Re-run after exact custom-predicate verification was merged to trust-root (bf100e725ae4987a746a4215bdd61b330b34feaf).
 on:
   push:
     branches:
