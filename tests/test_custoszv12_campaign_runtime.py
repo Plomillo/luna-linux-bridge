@@ -52,6 +52,8 @@ class CampaignRuntimeTests(unittest.TestCase):
         self.assertEqual(self.registry.items[-1].condition_id,"C26")
         with self.assertRaises(ValueError):
             ConditionRegistry.from_contract("## C01 — only one",h(b"x"))
+        with self.assertRaises(ValueError):
+            ConditionRegistry.from_contract(self.contract,h(b"wrong-contract-hash"))
 
     def test_no_skip_and_counter_only_after_independent_acceptance(self):
         with self.assertRaises(DurableStoreError):
@@ -85,6 +87,7 @@ class CampaignRuntimeTests(unittest.TestCase):
         encoded=CheckpointSchema.encode(payload)
         self.assertEqual(CheckpointSchema.decode(encoded)["condition_id"],"C01")
         self.assertEqual(self.c.checkpoint("C01",1,payload),h(encoded))
+        self.assertEqual(self.store.latest_checkpoint(self.c.mission_id)["sha256"],h(encoded))
         bad=dict(payload); bad["condition_id"]="C02"
         with self.assertRaises(ValueError): self.c.checkpoint("C01",2,bad)
 
@@ -113,6 +116,21 @@ class CampaignRuntimeTests(unittest.TestCase):
         fid=f.record("C01","TEST_FAILURE",h(b"failure"))
         rid=f.record_repair(fid,h(b"diff"),"a"*40,h(b"tests"),"independent-reviewer")
         self.assertTrue(fid); self.assertTrue(rid)
+
+    def test_c05_population_audit_uses_exact_1000_ids(self):
+        audit=AttemptRegistry(self.c).audit_c05_population()
+        self.assertEqual(audit["expected_count"],1000)
+        self.assertEqual(audit["observed_case_count"],0)
+        self.assertEqual(len(audit["missing_case_ids"]),1000)
+        self.assertFalse(audit["population_complete"])
+
+    def test_prepared_remote_effect_is_held_when_reconciliation_is_ambiguous(self):
+        self.store.prepare_effect(self.c.mission_id,"op-key-1","workflow_dispatch",b'{"inputs":{}}',
+            owner_id=self.c.owner_id,fencing_token=self.c.fencing_token)
+        q=BoundedMissionScheduler(self.c)
+        report=RecoverySupervisor(self.store,q).inspect("campaign-test",remote_reconciler=lambda effect:"UNKNOWN")
+        self.assertEqual(report["remote"][0]["action"],"HOLD")
+        self.assertFalse(report["blind_redispatch"])
 
     def test_recovery_and_startup_fail_closed_inventory(self):
         self.c.begin_condition("C01")
