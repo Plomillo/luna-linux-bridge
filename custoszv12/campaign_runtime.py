@@ -248,6 +248,7 @@ class CampaignController:
             db.executescript("""
             CREATE TABLE IF NOT EXISTS v12_campaigns(campaign_id TEXT PRIMARY KEY,mission_id TEXT NOT NULL UNIQUE REFERENCES v11_missions(mission_id),contract_sha256 TEXT NOT NULL,program_sha256 TEXT NOT NULL,state TEXT NOT NULL,counter INTEGER NOT NULL,version INTEGER NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS v12_cases(campaign_id TEXT NOT NULL REFERENCES v12_campaigns(campaign_id),condition_id TEXT NOT NULL,case_id TEXT NOT NULL,domain_id TEXT NOT NULL,domain_title TEXT NOT NULL,title TEXT NOT NULL,source_operation TEXT NOT NULL,fixture_spec TEXT NOT NULL,pass_criterion TEXT NOT NULL,oracle_spec TEXT NOT NULL,section_sha256 TEXT NOT NULL,initial_state TEXT NOT NULL,state TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(campaign_id,case_id));
+            CREATE TABLE IF NOT EXISTS v12_theoretical_cases(campaign_id TEXT NOT NULL REFERENCES v12_campaigns(campaign_id),case_id TEXT NOT NULL,section_text TEXT NOT NULL,section_sha256 TEXT NOT NULL,state TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(campaign_id,case_id));
             CREATE TABLE IF NOT EXISTS v12_conditions(campaign_id TEXT NOT NULL REFERENCES v12_campaigns(campaign_id),condition_id TEXT NOT NULL,ordinal INTEGER NOT NULL,title TEXT NOT NULL,section_sha256 TEXT NOT NULL,acceptance_sha256 TEXT NOT NULL,dependencies_json TEXT NOT NULL,state TEXT NOT NULL,latest_checkpoint_sha256 TEXT,updated_at TEXT NOT NULL,executor_key TEXT,validator_key TEXT,PRIMARY KEY(campaign_id,condition_id),UNIQUE(campaign_id,ordinal));
             CREATE TABLE IF NOT EXISTS v12_attempts(attempt_id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL,condition_id TEXT NOT NULL,case_id TEXT NOT NULL,attempt_no INTEGER NOT NULL,state TEXT NOT NULL,executor_id TEXT NOT NULL,input_sha256 TEXT NOT NULL,result_sha256 TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,execution_kind TEXT NOT NULL,repetition_index INTEGER,oracle_sha256 TEXT,supersedes_attempt_id TEXT REFERENCES v12_attempts(attempt_id),UNIQUE(campaign_id,condition_id,case_id,attempt_no));
             CREATE TABLE IF NOT EXISTS v12_tasks(task_id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL,plan_id TEXT NOT NULL,plan_sha256 TEXT NOT NULL,intensity TEXT NOT NULL,state TEXT NOT NULL,approved_by TEXT,approval_sha256 TEXT,slot INTEGER,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
@@ -281,7 +282,16 @@ class CampaignController:
                 n=db.execute("SELECT COUNT(*) n FROM v12_conditions WHERE campaign_id=?",(self.campaign_id,)).fetchone()["n"]
                 if n!=26: raise DurableStoreError("CAMPAIGN_REGISTRY_INCOMPLETE")
                 case_n=db.execute("SELECT COUNT(*) n FROM v12_cases WHERE campaign_id=? AND condition_id='C05'",(self.campaign_id,)).fetchone()["n"]
-                if case_n!=1000: raise DurableStoreError("C05_CASE_REGISTRY_INCOMPLETE")
+                teo_n=db.execute("SELECT COUNT(*) n FROM v12_theoretical_cases WHERE campaign_id=?",(self.campaign_id,)).fetchone()["n"]
+                if case_n!=1000 or teo_n!=50: raise DurableStoreError("TRAINING_CASE_REGISTRY_INCOMPLETE")
+                for case in self.registry.training_cases:
+                    saved_case=db.execute("SELECT section_sha256,fixture_spec,pass_criterion,oracle_spec FROM v12_cases WHERE campaign_id=? AND case_id=?",(self.campaign_id,case.case_id)).fetchone()
+                    if not saved_case or saved_case["section_sha256"]!=case.section_sha256 or saved_case["fixture_spec"]!=case.fixture_spec or saved_case["pass_criterion"]!=case.pass_criterion or saved_case["oracle_spec"]!=case.oracle_spec:
+                        raise DurableStoreError("C05_CASE_SOURCE_DRIFT")
+                for case in self.registry.theoretical_cases:
+                    saved_teo=db.execute("SELECT section_sha256 FROM v12_theoretical_cases WHERE campaign_id=? AND case_id=?",(self.campaign_id,case.case_id)).fetchone()
+                    if not saved_teo or saved_teo["section_sha256"]!=case.section_sha256:
+                        raise DurableStoreError("TEO_CASE_SOURCE_DRIFT")
                 for item in self.registry.items:
                     saved=db.execute("SELECT section_sha256,acceptance_sha256,ordinal,executor_key,validator_key FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.campaign_id,item.condition_id)).fetchone()
                     binding=self.registry.adapter_binding(item.condition_id)
@@ -298,7 +308,10 @@ class CampaignController:
             for case in self.registry.training_cases:
                 db.execute("INSERT INTO v12_cases(campaign_id,condition_id,case_id,domain_id,domain_title,title,source_operation,fixture_spec,pass_criterion,oracle_spec,section_sha256,initial_state,state,created_at,updated_at) VALUES(?,'C05',?,?,?,?,?,?,?,?,?,'NOT_RUN','NOT_RUN',?,?)",
                     (self.campaign_id,case.case_id,case.domain_id,case.domain_title,case.title,case.source_operation,case.fixture_spec,case.pass_criterion,case.oracle_spec,case.section_sha256,t,t))
-            self.store._insert_event(db,self.mission_id,"V12_CAMPAIGN_CREATED",None,"ACTIVE",{"campaign_id":self.campaign_id,"contract_sha256":self.registry.contract_sha256,"program_sha256":self.registry.training_program_sha256,"condition_count":26,"c05_case_count":1000,"adapter_bindings":self.registry.require_complete_adapters()})
+            for case in self.registry.theoretical_cases:
+                db.execute("INSERT INTO v12_theoretical_cases(campaign_id,case_id,section_text,section_sha256,state,created_at,updated_at) VALUES(?,?,?,?, 'NOT_RUN',?,?)",
+                    (self.campaign_id,case.case_id,case.section_text,case.section_sha256,t,t))
+            self.store._insert_event(db,self.mission_id,"V12_CAMPAIGN_CREATED",None,"ACTIVE",{"campaign_id":self.campaign_id,"contract_sha256":self.registry.contract_sha256,"program_sha256":self.registry.training_program_sha256,"condition_count":26,"c05_case_count":1000,"theoretical_case_count":50,"adapter_bindings":self.registry.require_complete_adapters()})
             db.commit()
         except Exception:
             if db.in_transaction: db.rollback()
