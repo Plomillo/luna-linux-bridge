@@ -8,6 +8,7 @@ on:
 permissions:
   actions: read
   contents: read
+  attestations: read
 
 jobs:
   verify-g22-g23:
@@ -43,6 +44,15 @@ jobs:
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
           run-id: 51902338314
+      - name: Verify V10 parent G24 attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh attestation verify "$RUNNER_TEMP/parent-v10/CUSTOSZV10_CERTIFICATE.json" \
+            --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/custoszv10-independent-g22-g23-g24.yml" \
+            --format json > "$RUNNER_TEMP/PARENT_V10_G24_ATTESTATION_VERIFICATION.json"
+          test -s "$RUNNER_TEMP/PARENT_V10_G24_ATTESTATION_VERIFICATION.json"
       - name: Execute G22 trusted exact-scope validation
         run: |
           python3 -I trust-root/scripts/custoszv11_gate_trust_root.py g22 \
@@ -52,6 +62,7 @@ jobs:
             --candidate-sha 31fa2db8fa1e96c48627de15a38d4424ceff6399 \
             --trusted-workflow-sha "$GITHUB_SHA" \
             --parent-dir "$RUNNER_TEMP/parent-v10" \
+            --parent-attestation-verification "$RUNNER_TEMP/PARENT_V10_G24_ATTESTATION_VERIFICATION.json" \
             --out "$RUNNER_TEMP/G22.json"
       - name: Install pinned Agda 2.8.0.2
         shell: bash
