@@ -89,10 +89,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          python - <<'PY'
-          import zipfile
-          with zipfile.ZipFile("candidate/dist/CUSTOSZV12.pyz") as z:
-              open("${{ runner.temp }}/CUSTOSZV11_CERTIFICATE.json","wb").write(z.read("custoszv12/data/CUSTOSZV11_CERTIFICATE.json"))
+          PACKAGE="$(find candidate -type f -name CUSTOSZV12.pyz -print -quit)"
+          test -n "$PACKAGE"
+          python - "$PACKAGE" <<'PY'
+          import sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              with open("${{ runner.temp }}/CUSTOSZV11_CERTIFICATE.json","wb") as out:
+                  out.write(z.read("custoszv12/data/CUSTOSZV11_CERTIFICATE.json"))
           PY
           gh attestation verify "${{ runner.temp }}/CUSTOSZV11_CERTIFICATE.json" --repo "${{ github.repository }}" --signer-workflow ".github/workflows/custoszv11-independent-g22-g23-g24.yml" --format json > "${{ runner.temp }}/V11_G24_VERIFICATION.json"
       - name: G22 exact artifact and scope validation
