@@ -14,7 +14,8 @@ The V10 bytes are embedded byte-for-byte at `custoszv11/data/CUSTOSZV10-CERTIFIE
 ## V11 native additions
 
 - One SQLite database owns mission state, append-only hash-chained events, transactional outbox rows, fencing leases, checkpoints and idempotent effect records.
-- Event and outbox insertion occur in the same SQLite transaction.
+- Event and outbox insertion occur in the same SQLite transaction. V10 queue events are mirrored into the V11 outbox on the same SQLite connection and transaction; V10 action-result writes are similarly fenced and journaled.
+- V10 evidence events are first committed to the V11 outbox, then projected into the legacy V10 hash-chained JSONL journal. Startup replays any missing projection entries by event identity without duplicating existing evidence.
 - Projection is rebuilt atomically from the authoritative event table; repeated projection is byte-identical and cannot duplicate entries.
 - Lease acquisition uses `BEGIN IMMEDIATE`; expiry increments a monotonically increasing fencing token. Queue mutations and GitHub requests renew the same lease, while every transactional queue append validates owner, token and expiry on the transaction's own SQLite connection.
 - The V11 adapter is single-mission scoped; inherited global queue claiming and background-worker entry points are explicitly denied.
