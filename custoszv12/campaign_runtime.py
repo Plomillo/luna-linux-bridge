@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from typing import Any, Callable, Iterable
 from custoszv11.crfu.durable_store import DurableMissionStore, DurableStoreError, canonical
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "1.1"
 N_CONDITIONS = 26
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
@@ -107,7 +107,7 @@ class CampaignController:
             db.executescript("""
             CREATE TABLE IF NOT EXISTS v12_campaigns(campaign_id TEXT PRIMARY KEY,mission_id TEXT NOT NULL UNIQUE REFERENCES v11_missions(mission_id),contract_sha256 TEXT NOT NULL,state TEXT NOT NULL,counter INTEGER NOT NULL,version INTEGER NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS v12_conditions(campaign_id TEXT NOT NULL REFERENCES v12_campaigns(campaign_id),condition_id TEXT NOT NULL,ordinal INTEGER NOT NULL,title TEXT NOT NULL,section_sha256 TEXT NOT NULL,acceptance_sha256 TEXT NOT NULL,dependencies_json TEXT NOT NULL,state TEXT NOT NULL,latest_checkpoint_sha256 TEXT,updated_at TEXT NOT NULL,PRIMARY KEY(campaign_id,condition_id),UNIQUE(campaign_id,ordinal));
-            CREATE TABLE IF NOT EXISTS v12_attempts(attempt_id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL,condition_id TEXT NOT NULL,case_id TEXT NOT NULL,attempt_no INTEGER NOT NULL,state TEXT NOT NULL,executor_id TEXT NOT NULL,input_sha256 TEXT NOT NULL,result_sha256 TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,UNIQUE(campaign_id,condition_id,case_id,attempt_no));
+            CREATE TABLE IF NOT EXISTS v12_attempts(attempt_id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL,condition_id TEXT NOT NULL,case_id TEXT NOT NULL,attempt_no INTEGER NOT NULL,state TEXT NOT NULL,executor_id TEXT NOT NULL,input_sha256 TEXT NOT NULL,result_sha256 TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,execution_kind TEXT NOT NULL,repetition_index INTEGER,oracle_sha256 TEXT,UNIQUE(campaign_id,condition_id,case_id,attempt_no));
             CREATE TABLE IF NOT EXISTS v12_tasks(task_id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL,plan_id TEXT NOT NULL,plan_sha256 TEXT NOT NULL,intensity TEXT NOT NULL,state TEXT NOT NULL,approved_by TEXT,approval_sha256 TEXT,slot INTEGER,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
             CREATE UNIQUE INDEX IF NOT EXISTS v12_task_slot_unique ON v12_tasks(slot) WHERE slot IS NOT NULL;
             CREATE TABLE IF NOT EXISTS v12_failures(failure_id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL,condition_id TEXT NOT NULL,attempt_id TEXT,classification TEXT NOT NULL,evidence_sha256 TEXT NOT NULL,root_cause TEXT,state TEXT NOT NULL,created_at TEXT NOT NULL);
@@ -232,28 +232,57 @@ class CampaignController:
 
 class AttemptRegistry:
     def __init__(self,c): self.c=c
-    def create(self,cid,case_id,attempt_no,executor_id,input_sha256):
+    def create(self,cid,case_id,attempt_no,executor_id,input_sha256,*,execution_kind=None,repetition_index=None):
         self.c.registry.get(cid); require_sha(input_sha256,"INPUT_SHA256")
         if not case_id or not executor_id or isinstance(attempt_no,bool) or attempt_no<1: raise ValueError("ATTEMPT_IDENTITY_INVALID")
+        if cid=="C05":
+            if not re.fullmatch(r"MGL5-INF-\\d{4}",case_id) or execution_kind not in {"NORMAL_REPETITION","NEGATIVE_CONTROL","BOUNDARY_CONTROL"}:
+                raise ValueError("C05_CASE_ID_OR_EXECUTION_KIND_INVALID")
+            if execution_kind=="NORMAL_REPETITION" and (isinstance(repetition_index,bool) or repetition_index not in {1,2,3}):
+                raise ValueError("C05_NORMAL_REPETITION_INDEX_MUST_BE_1_TO_3")
+            if execution_kind!="NORMAL_REPETITION" and repetition_index is not None:
+                raise ValueError("C05_CONTROL_MUST_NOT_HAVE_NORMAL_REPETITION_INDEX")
+        else:
+            execution_kind=execution_kind or "STANDARD"
+            if execution_kind not in {"STANDARD","REPAIR_RERUN"} or repetition_index is not None:
+                raise ValueError("NON_C05_ATTEMPT_KIND_INVALID")
         aid=str(uuid.uuid4()); db=self.c._tx()
         try:
             if db.execute("SELECT state FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.c.campaign_id,cid)).fetchone()["state"]!="IN_PROGRESS": raise DurableStoreError("ATTEMPT_CONDITION_NOT_ACTIVE")
-            db.execute("INSERT INTO v12_attempts VALUES(?,?,?,?,?,'CREATED',?,?,NULL,?,?)",(aid,self.c.campaign_id,cid,case_id,attempt_no,executor_id,input_sha256,now(),now()))
-            self.c.store._insert_event(db,self.c.mission_id,"V12_ATTEMPT_CREATED",None,"CREATED",{"attempt_id":aid,"condition_id":cid,"case_id":case_id,"attempt_no":attempt_no,"input_sha256":input_sha256})
+            db.execute("INSERT INTO v12_attempts(attempt_id,campaign_id,condition_id,case_id,attempt_no,state,executor_id,input_sha256,result_sha256,created_at,updated_at,execution_kind,repetition_index,oracle_sha256) VALUES(?,?,?,?,?,'CREATED',?,?,NULL,?,?,?, ?,NULL)",
+                (aid,self.c.campaign_id,cid,case_id,attempt_no,executor_id,input_sha256,now(),now(),execution_kind,repetition_index))
+            self.c.store._insert_event(db,self.c.mission_id,"V12_ATTEMPT_CREATED",None,"CREATED",{"attempt_id":aid,"condition_id":cid,"case_id":case_id,"attempt_no":attempt_no,"execution_kind":execution_kind,"repetition_index":repetition_index,"input_sha256":input_sha256})
             db.commit(); return aid
         except sqlite3.IntegrityError as e: db.rollback(); raise DurableStoreError("ATTEMPT_ALREADY_EXISTS") from e
         except Exception: db.rollback(); raise
         finally: db.close()
-    def record_result(self,aid,state,result_sha256):
+    def record_result(self,aid,state,result_sha256,oracle_sha256=None):
         if state not in {"PASS","FAIL","BLOCKED","INCONCLUSIVE","NOT_RUN"}: raise ValueError("ATTEMPT_RESULT_INVALID")
-        require_sha(result_sha256,"RESULT_SHA256"); db=self.c._tx()
+        require_sha(result_sha256,"RESULT_SHA256")
+        if oracle_sha256 is not None: require_sha(oracle_sha256,"ORACLE_SHA256")
+        db=self.c._tx()
         try:
-            r=db.execute("SELECT state FROM v12_attempts WHERE attempt_id=? AND campaign_id=?",(aid,self.c.campaign_id)).fetchone()
+            r=db.execute("SELECT state,condition_id FROM v12_attempts WHERE attempt_id=? AND campaign_id=?",(aid,self.c.campaign_id)).fetchone()
             if not r or r["state"] not in {"CREATED","RUNNING"}: raise DurableStoreError("ATTEMPT_IMMUTABLE_OR_UNKNOWN")
-            db.execute("UPDATE v12_attempts SET state=?,result_sha256=?,updated_at=? WHERE attempt_id=?",(state,result_sha256,now(),aid))
-            self.c.store._insert_event(db,self.c.mission_id,"V12_ATTEMPT_RESULT",r["state"],state,{"attempt_id":aid,"result_sha256":result_sha256}); db.commit()
+            db.execute("UPDATE v12_attempts SET state=?,result_sha256=?,oracle_sha256=?,updated_at=? WHERE attempt_id=?",(state,result_sha256,oracle_sha256,now(),aid))
+            self.c.store._insert_event(db,self.c.mission_id,"V12_ATTEMPT_RESULT",r["state"],state,{"attempt_id":aid,"result_sha256":result_sha256,"oracle_sha256":oracle_sha256}); db.commit()
         except Exception: db.rollback(); raise
         finally: db.close()
+    def audit_c05_population(self, expected_case_ids=None):
+        expected=set(expected_case_ids or (f"MGL5-INF-{i:04d}" for i in range(1,1001)))
+        if len(expected)!=1000 or any(not re.fullmatch(r"MGL5-INF-\\d{4}",x) for x in expected):
+            raise ValueError("C05_EXPECTED_POPULATION_MUST_BE_1000_CANONICAL_IDS")
+        with self.c.store._connect() as db:
+            rows=db.execute("SELECT case_id,COUNT(*) total,SUM(CASE WHEN execution_kind='NORMAL_REPETITION' THEN 1 ELSE 0 END) normal_count,COUNT(DISTINCT CASE WHEN execution_kind='NORMAL_REPETITION' THEN repetition_index END) normal_repetitions,SUM(CASE WHEN execution_kind='NEGATIVE_CONTROL' THEN 1 ELSE 0 END) negative_count,SUM(CASE WHEN execution_kind='BOUNDARY_CONTROL' THEN 1 ELSE 0 END) boundary_count,SUM(CASE WHEN oracle_sha256 IS NOT NULL THEN 1 ELSE 0 END) oracle_count FROM v12_attempts WHERE campaign_id=? AND condition_id='C05' GROUP BY case_id",(self.c.campaign_id,)).fetchall()
+        observed={r["case_id"] for r in rows}
+        incomplete=[]
+        for r in rows:
+            if r["normal_repetitions"]!=3 or not r["negative_count"] or not r["boundary_count"] or not r["oracle_count"]:
+                incomplete.append({"case_id":r["case_id"],"normal_repetitions":r["normal_repetitions"],"negative_controls":r["negative_count"],"boundary_controls":r["boundary_count"],"oracle_reports":r["oracle_count"]})
+        return {"expected_count":1000,"observed_case_count":len(observed),"missing_case_ids":sorted(expected-observed),
+                "unexpected_case_ids":sorted(observed-expected),"incomplete_cases":incomplete,
+                "attempt_count":sum(r["total"] for r in rows),
+                "population_complete":observed==expected and not incomplete}
 
     def audit_c05_population(self, expected_case_ids=None):
         expected=set(expected_case_ids or (f"MGL5-INF-{i:04d}" for i in range(1,1001)))
