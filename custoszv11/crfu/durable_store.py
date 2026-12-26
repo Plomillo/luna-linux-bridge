@@ -427,7 +427,6 @@ class DurableMissionStore:
 
     def record_v10_evidence(self, mission_id: str, evidence_event: dict[str, Any], *,
                             owner_id: str, fencing_token: int) -> int:
-        encoded = canonical(evidence_event)
         db = self._connect()
         try:
             db.execute("BEGIN IMMEDIATE")
