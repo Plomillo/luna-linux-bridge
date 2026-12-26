@@ -165,7 +165,7 @@ class CampaignRuntimeTests(unittest.TestCase):
         with self.store._connect() as db:
             closed=db.execute("SELECT state,closure_attempt_id,closure_validation_sha256 FROM v12_failures WHERE failure_id=?",(fid,)).fetchone()
         self.assertTrue(rid); self.assertEqual(closed["state"],"CLOSED")
-        self.assertEqual(closed["closure_attempt_id"],rerun); self.assertIsNotNone(closed["closure_validation_sha256")
+        self.assertEqual(closed["closure_attempt_id"],rerun); self.assertIsNotNone(closed["closure_validation_sha256"])
 
     def test_c05_attempt_ledger_tracks_three_repetitions_controls_and_oracle(self):
         gate=AcceptanceGate(self.c,IndependentValidationAdapter(lambda r: True))
