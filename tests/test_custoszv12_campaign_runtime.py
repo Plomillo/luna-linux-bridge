@@ -138,7 +138,6 @@ class CampaignRuntimeTests(unittest.TestCase):
         q.approve(normal,"user",h(b"normal-plan"))
         first=q.claim_next(); second=q.claim_next()
         self.assertEqual(first["slot"],1); self.assertEqual(second["slot"],2)
-        self.assertIsNone(q.claim_next()) if False else None
         normal_claim=q.claim_next()
         self.assertEqual(normal_claim["task_id"],normal)
         self.assertIsNone(normal_claim["slot"])
