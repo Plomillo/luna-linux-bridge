@@ -93,7 +93,7 @@ def main():
     stage=ROOT/"build"/"custoszv12-stage"
     if stage.exists(): shutil.rmtree(stage)
     stage.mkdir(parents=True)
-    shutil.copytree(ROOT/"custoszv11",stage/"custoszv11")
+    shutil.copytree(ROOT/"custoszv11",stage/"custoszv11",ignore=shutil.ignore_patterns("__pycache__","*.pyc"))
     shutil.copytree(ROOT/"custoszv12",stage/"custoszv12",ignore=shutil.ignore_patterns("__pycache__","*.pyc"))
     data=stage/"custoszv12"/"data"; data.mkdir(parents=True,exist_ok=True)
     (data/"CUSTOSZV11-CERTIFIED.pyz").write_bytes(parent)
@@ -103,7 +103,7 @@ def main():
       "schema":"CUSTOSZV12_BUILD_MANIFEST/1.0","artifact_id":"CUSTOSZV12","artifact_filename":"CUSTOSZV12.pyz",
       "artifact_status":"PROPOSED_UNCERTIFIED_SUCCESSOR","source_commit":commit,
       "parent":{"artifact_id":"CUSTOSZV11","source_commit":V11_COMMIT,"package_sha256":V11_SHA256,"package_size_bytes":V11_SIZE,
-        "embedded_byte_exact":True,"certificate_sha256":sha(cert_bytes),"g24_verification_sha256":file_sha(args.v11_g24_verification)},
+        "embedded_byte_exact":True,"certificate_sha256":sha(cert_bytes),"g24_verification_sha256":sha((json.dumps(g24,sort_keys=True,separators=(",",":"))+"\n").encode("utf-8"))},
       "contract":{"path":"custoszv12/contracts/PROTODEFINITIVO.txt","sha256":file_sha(contract),"git_blob_sha":"c40ca28ef8e515b25c8d8c6b035d4e0a8eebe2bf"},
       "training_program":{"path":"custoszv12/contracts/PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt","sha256":file_sha(program),"git_blob_sha":"c259b6bca37fdfc9711ffda07b3e388e3b9774ff","case_count":len(case_ids)},
       "condition_count":len(registry.items),"components":["CampaignController","ConditionRegistry","AttemptRegistry","CheckpointSchema","RecoverySupervisor","BoundedMissionScheduler","FailureRegistry","AcceptanceGate","IndependentValidationAdapter","StartupService"],
@@ -113,6 +113,7 @@ def main():
     (data/"build_manifest.json").write_text(json.dumps(manifest,sort_keys=True,indent=2)+"\n",encoding="utf-8")
     (stage/"__main__.py").write_text("from custoszv12.cli import main\nraise SystemExit(main())\n",encoding="utf-8")
     write_deterministic_zip(stage,args.output.resolve(),epoch)
+    args.output.resolve().chmod(0o755)
     with zipfile.ZipFile(args.output) as z:
         if z.testzip() is not None: raise SystemExit("V12_ARCHIVE_CRC_FAILURE")
         embedded=z.read("custoszv12/data/CUSTOSZV11-CERTIFIED.pyz")
