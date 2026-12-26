@@ -78,7 +78,7 @@ jobs:
           assert d["canonical_promotion"] == "NOT_AUTHORIZED"
           print("V10 CLI scope status: PASS")
           PY
-          export PYTHONPATH="$PWD/dist/CUSTOSZV9.pyz:$PYTHONPATH"
+          export PYTHONPATH="$PWD/dist/CUSTOSZV9.pyz"
           python3 -m unittest discover -s tests -p 'test_custoszv10.py' -v
       - name: Rebuild V10 a second time and assert reproducibility
         env:
