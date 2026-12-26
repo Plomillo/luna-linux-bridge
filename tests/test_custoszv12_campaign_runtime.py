@@ -41,7 +41,9 @@ class CampaignRuntimeTests(unittest.TestCase):
             "contract_section_sha256":item.section_sha256,
             "evidence_sha256":h(("evidence-"+cid).encode()),
             "receipt_sha256":h(("receipt-"+cid).encode()),
-            "independent_validation":True,"signature":"fixture-signature",
+            "independent_validation":True,"criteria_coverage_complete":True,
+            "criteria_results":[{"criterion_id":"criterion-1","verdict":"PASS"}],
+            "signature":"fixture-signature",
         }
 
     def test_registry_is_exactly_26_and_ordered(self):
@@ -116,7 +118,7 @@ class CampaignRuntimeTests(unittest.TestCase):
         self.c.begin_condition("C01")
         q=BoundedMissionScheduler(self.c)
         report=RecoverySupervisor(self.store,q).inspect("campaign-test")
-        self.assertEqual(report["status"],"PASS")
+        self.assertEqual(report["status"],"HOLD_MISSING_SEMANTIC_CHECKPOINT")
         startup=StartupService(self.store).recover_on_startup("campaign-test")
         self.assertEqual(startup["startup"],"RECOVERY_INVENTORY_COMPLETE")
         self.assertFalse(startup["automatic_redispatch"])
