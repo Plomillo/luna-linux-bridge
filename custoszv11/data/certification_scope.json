@@ -22,7 +22,9 @@
     "V11 remote accepted-but-response-lost effects can be adopted without blind redispatch.",
     "V11 outbox projections are atomically rebuilt from the authoritative database and are replayable without duplication.",
     "V11 backup and restore are post-validated against SQLite integrity, event chains and checkpoint digests.",
-    "P01-P15 are executed against the exact V11 package and test source on an independent runner."
+    "P01-P15 are executed against the exact V11 package and test source on an independent runner.",
+    "The V11 GitHub runtime composes the preserved V10 coordinator and queue; V10 queue mutations and non-idempotent workflow_dispatch POSTs are fenced by the current V11 lease, and each POST is durably prepared before network transmission.",
+    "V11's durable effect record is reconciled with the remote run identity discovered by the V10 lifecycle without blind redispatch."
   ],
   "exclusions": [
     "Complete canonical Louksna G01-G24 system certification.",
