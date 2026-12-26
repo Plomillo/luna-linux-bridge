@@ -246,7 +246,7 @@ class AttemptRegistry:
 
     def audit_c05_population(self, expected_case_ids=None):
         expected=set(expected_case_ids or (f"MGL5-INF-{i:04d}" for i in range(1,1001)))
-        if len(expected)!=1000 or any(not re.fullmatch(r"MGL5-INF-\\d{4}",x) for x in expected):
+        if len(expected)!=1000 or any(not re.fullmatch(r"MGL5-INF-\d{4}",x) for x in expected):
             raise ValueError("C05_EXPECTED_POPULATION_MUST_BE_1000_CANONICAL_IDS")
         with self.c.store._connect() as db:
             rows=db.execute("SELECT case_id,COUNT(*) n FROM v12_attempts WHERE campaign_id=? AND condition_id='C05' GROUP BY case_id",(self.c.campaign_id,)).fetchall()
@@ -301,7 +301,7 @@ class BoundedMissionScheduler:
     def claim_next(self):
         db=self.c._tx()
         try:
-            active=db.execute("SELECT COUNT(*) n FROM v12_tasks WHERE state='ACTIVE' AND intensity='INTENSIVE'",( ).fetchone()["n"]
+            active=db.execute("SELECT COUNT(*) n FROM v12_tasks WHERE state='ACTIVE' AND intensity='INTENSIVE'").fetchone()["n"]
             if active>=self.LIMIT: db.commit(); return None
             used={r["slot"] for r in db.execute("SELECT slot FROM v12_tasks WHERE slot IS NOT NULL")}
             slot=next((i for i in (1,2) if i not in used),None)
