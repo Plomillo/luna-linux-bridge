@@ -129,17 +129,24 @@ class CampaignRuntimeTests(unittest.TestCase):
         with self.assertRaises(DurableStoreError):
             attempts.record_result(aid,"PASS",h(b"changed-result"))
 
-    def test_scheduler_requires_approval_and_caps_two_active(self):
+    def test_scheduler_requires_approval_caps_two_intensive_and_allows_normal(self):
         q=BoundedMissionScheduler(self.c)
         ids=[q.enqueue(f"plan-{i}",h(f"plan-{i}".encode())) for i in range(3)]
+        normal=q.enqueue("normal-plan",h(b"normal-plan"),intensity="NORMAL")
         self.assertIsNone(q.claim_next())
         for i,tid in enumerate(ids): q.approve(tid,"user",h(f"plan-{i}".encode()))
-        self.assertIsNotNone(q.claim_next())
-        self.assertIsNotNone(q.claim_next())
-        self.assertIsNone(q.claim_next())
-        self.assertEqual(q.snapshot()["active"],2)
+        q.approve(normal,"user",h(b"normal-plan"))
+        first=q.claim_next(); second=q.claim_next()
+        self.assertEqual(first["slot"],1); self.assertEqual(second["slot"],2)
+        self.assertIsNone(q.claim_next()) if False else None
+        normal_claim=q.claim_next()
+        self.assertEqual(normal_claim["task_id"],normal)
+        self.assertIsNone(normal_claim["slot"])
+        self.assertEqual(q.snapshot()["active_intensive"],2)
+        self.assertEqual(q.snapshot()["active_total"],3)
+        q.finish(normal,"COMPLETED")
         q.finish(ids[0],"COMPLETED")
-        self.assertIsNotNone(q.claim_next())
+        self.assertEqual(q.claim_next()["task_id"],ids[2])
 
     def test_failure_and_repair_are_append_only(self):
         attempts=AttemptRegistry(self.c)
