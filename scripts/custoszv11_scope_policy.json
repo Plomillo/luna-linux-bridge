@@ -29,7 +29,8 @@
     "The V11 adapter denies inherited global queue claiming, global signaling and background worker loops; execution is explicitly single-mission scoped.",
     "V10 queue event writes and V11 outbox records are committed atomically in the same SQLite transaction.",
     "V10 action-result persistence is fenced and mirrored into the V11 hash-chained event/outbox ledger in the same transaction.",
-    "V10 evidence journal events are durably recorded in the V11 outbox before JSONL projection, and missing projections are replayed idempotently after restart."
+    "V10 evidence journal events are durably recorded in the V11 outbox before JSONL projection, and missing projections are replayed idempotently after restart.",
+    "Downloaded artifact bytes are SHA-256 verified before atomic local recovery and are durably bound to the originating mission and artifact identity."
   ],
   "exclusions": [
     "Complete canonical Louksna G01-G24 system certification.",
