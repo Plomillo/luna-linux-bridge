@@ -211,7 +211,7 @@ class CampaignController:
             s=db.execute("SELECT state FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.campaign_id,cid)).fetchone()
             if not s or s["state"] not in {"IN_PROGRESS","AWAITING_VALIDATION"}: raise DurableStoreError("CONDITION_NOT_AWAITING_ACCEPTANCE")
             if x.dependencies and db.execute("SELECT state FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.campaign_id,x.dependencies[0])).fetchone()["state"]!="PASS": raise DurableStoreError("DEPENDENCY_NOT_PASS")
-            db.execute("INSERT INTO v12_validations VALUES(?,?,?,?,?,?,?,?,?,'PASS',?)",(str(uuid.uuid4()),self.campaign_id,cid,r["executor_id"],r["validator_id"],r["receipt_sha256"],r["evidence_sha256"],x.acceptance_sha256,now()))
+            db.execute("INSERT INTO v12_validations VALUES(?,?,?,?,?,?,?,?,'PASS',?)",(str(uuid.uuid4()),self.campaign_id,cid,r["executor_id"],r["validator_id"],r["receipt_sha256"],r["evidence_sha256"],x.acceptance_sha256,now()))
             db.execute("UPDATE v12_conditions SET state='PASS',updated_at=? WHERE campaign_id=? AND condition_id=?",(now(),self.campaign_id,cid))
             n=self._counter(db,self.campaign_id); db.execute("UPDATE v12_campaigns SET counter=?,version=version+1,updated_at=? WHERE campaign_id=?",(n,now(),self.campaign_id))
             self.store._insert_event(db,self.mission_id,"V12_CONDITION_ACCEPTED",s["state"],"PASS",{"condition_id":cid,"counter":n,"receipt_sha256":r["receipt_sha256"],"evidence_sha256":r["evidence_sha256"]})
@@ -243,6 +243,20 @@ class AttemptRegistry:
             self.c.store._insert_event(db,self.c.mission_id,"V12_ATTEMPT_RESULT",r["state"],state,{"attempt_id":aid,"result_sha256":result_sha256}); db.commit()
         except Exception: db.rollback(); raise
         finally: db.close()
+
+    def audit_c05_population(self, expected_case_ids=None):
+        expected=set(expected_case_ids or (f"MGL5-INF-{i:04d}" for i in range(1,1001)))
+        if len(expected)!=1000 or any(not re.fullmatch(r"MGL5-INF-\\d{4}",x) for x in expected):
+            raise ValueError("C05_EXPECTED_POPULATION_MUST_BE_1000_CANONICAL_IDS")
+        with self.c.store._connect() as db:
+            rows=db.execute("SELECT case_id,COUNT(*) n FROM v12_attempts WHERE campaign_id=? AND condition_id='C05' GROUP BY case_id",(self.c.campaign_id,)).fetchall()
+        counts={r["case_id"]:r["n"] for r in rows}
+        observed=set(counts)
+        return {"expected_count":1000,"observed_case_count":len(observed),
+                "missing_case_ids":sorted(expected-observed),
+                "unexpected_case_ids":sorted(observed-expected),
+                "cases_with_multiple_attempts":sorted(k for k,v in counts.items() if v>1),
+                "attempt_count":sum(counts.values()),"population_complete":observed==expected}
 
 class IndependentValidationAdapter:
     def __init__(self,signature_verifier:Callable[[dict],bool]):
@@ -287,9 +301,9 @@ class BoundedMissionScheduler:
     def claim_next(self):
         db=self.c._tx()
         try:
-            active=db.execute("SELECT COUNT(*) n FROM v12_tasks WHERE campaign_id=? AND state='ACTIVE' AND intensity='INTENSIVE'",(self.c.campaign_id,)).fetchone()["n"]
+            active=db.execute("SELECT COUNT(*) n FROM v12_tasks WHERE state='ACTIVE' AND intensity='INTENSIVE'",( ).fetchone()["n"]
             if active>=self.LIMIT: db.commit(); return None
-            used={r["slot"] for r in db.execute("SELECT slot FROM v12_tasks WHERE campaign_id=? AND slot IS NOT NULL",(self.c.campaign_id,))}
+            used={r["slot"] for r in db.execute("SELECT slot FROM v12_tasks WHERE slot IS NOT NULL")}
             slot=next((i for i in (1,2) if i not in used),None)
             row=db.execute("SELECT * FROM v12_tasks WHERE campaign_id=? AND state='PENDING' AND approved_by IS NOT NULL AND intensity='INTENSIVE' ORDER BY created_at,task_id LIMIT 1",(self.c.campaign_id,)).fetchone()
             if not row or slot is None: db.commit(); return None
@@ -364,14 +378,14 @@ class RecoverySupervisor:
 
 class StartupService:
     def __init__(self,store): self.store=store
-    def recover_on_startup(self,campaign_id):
+    def recover_on_startup(self,campaign_id,remote_reconciler=None):
         integrity=self.store.verify_integrity()
         if integrity.get("status")!="PASS": raise DurableStoreError("STARTUP_FAIL_CLOSED")
         with self.store._connect() as db:
             c=db.execute("SELECT mission_id FROM v12_campaigns WHERE campaign_id=?",(campaign_id,)).fetchone()
         if not c: raise DurableStoreError("CAMPAIGN_NOT_FOUND")
-        # Reconstruct a read-only controller view; startup never claims a lease or dispatches work.
-        with self.store._connect() as db:
-            tasks=[dict(x) for x in db.execute("SELECT * FROM v12_tasks WHERE campaign_id=? AND state IN ('ACTIVE','PENDING','PAUSED') ORDER BY created_at",(campaign_id,))]
-            cond=[dict(x) for x in db.execute("SELECT * FROM v12_conditions WHERE campaign_id=? AND state IN ('IN_PROGRESS','BLOCKED','FAILED','AWAITING_VALIDATION','REOPENED') ORDER BY ordinal",(campaign_id,))]
-        return {"startup":"RECOVERY_INVENTORY_COMPLETE","integrity":integrity,"campaign_id":campaign_id,"tasks":tasks,"conditions":cond,"execution_resumed":False,"automatic_redispatch":False}
+        report=RecoverySupervisor(self.store,None).inspect(campaign_id,remote_reconciler=remote_reconciler)
+        report["startup"]="RECOVERY_INVENTORY_COMPLETE"
+        report["execution_resumed"]=False
+        report["reason"]="NO_AUTOMATIC_EXECUTOR_OR_BLIND_REDISPATCH"
+        return report
