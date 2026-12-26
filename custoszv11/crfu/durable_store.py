@@ -127,6 +127,18 @@ class DurableMissionStore:
                     created_at TEXT NOT NULL,
                     updated_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS v11_artifacts(
+                    mission_id TEXT NOT NULL REFERENCES v11_missions(mission_id),
+                    artifact_id TEXT NOT NULL,
+                    source_uri TEXT NOT NULL,
+                    artifact_sha256 TEXT NOT NULL,
+                    size_bytes INTEGER NOT NULL,
+                    local_path TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    PRIMARY KEY(mission_id, artifact_id)
+                );
                 CREATE INDEX IF NOT EXISTS v11_events_mission_sequence
                     ON v11_events(mission_id, sequence);
                 CREATE INDEX IF NOT EXISTS v11_outbox_pending
@@ -599,6 +611,116 @@ class DurableMissionStore:
             destination.unlink(missing_ok=True)
             raise DurableStoreError("RESTORE_POSTVALIDATION_FAILED")
         return restored
+
+    def recover_artifact(self, mission_id: str, artifact_id: str, source_uri: str,
+                         data: bytes, expected_sha256: str, destination: str | Path, *,
+                         owner_id: str, fencing_token: int) -> dict[str, Any]:
+        if not artifact_id or not source_uri or not isinstance(data, bytes):
+            raise ValueError("ARTIFACT_ID_SOURCE_AND_BYTES_REQUIRED")
+        if len(expected_sha256) != 64 or any(c not in "0123456789abcdef" for c in expected_sha256):
+            raise ValueError("ARTIFACT_SHA256_INVALID")
+        verified = self.verify_artifact(data, expected_sha256)
+        if verified["status"] != "PASS":
+            raise DurableStoreError("REMOTE_ARTIFACT_DIGEST_MISMATCH")
+        target = Path(destination).absolute()
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if target.is_symlink():
+            raise DurableStoreError("ARTIFACT_DESTINATION_SYMLINK_FORBIDDEN")
+        now = utc_now()
+        db = self._connect()
+        try:
+            db.execute("BEGIN IMMEDIATE")
+            self._assert_fence(db, mission_id, owner_id, fencing_token)
+            old = db.execute(
+                "SELECT * FROM v11_artifacts WHERE mission_id=? AND artifact_id=?",
+                (mission_id, artifact_id),
+            ).fetchone()
+            if old:
+                if (old["source_uri"] != source_uri or old["artifact_sha256"] != expected_sha256
+                        or int(old["size_bytes"]) != len(data)):
+                    raise IdempotencyConflict("ARTIFACT_ID_REUSED_WITH_DIFFERENT_CONTENT")
+                if old["status"] == "RECOVERED":
+                    existing = Path(old["local_path"])
+                    if not existing.is_file() or existing.is_symlink() or sha256(existing.read_bytes()) != expected_sha256:
+                        raise DurableStoreError("RECOVERED_ARTIFACT_MISSING_OR_TAMPERED")
+                    db.commit()
+                    return dict(old)
+            else:
+                db.execute(
+                    "INSERT INTO v11_artifacts VALUES(?,?,?,?,?,?, 'PENDING',?,?)",
+                    (mission_id, artifact_id, source_uri, expected_sha256, len(data),
+                     str(target), now, now),
+                )
+                self._insert_event(
+                    db, mission_id, "ARTIFACT_RECOVERY_PREPARED", None, "ARTIFACT_PENDING",
+                    {"artifact_id": artifact_id, "source_uri": source_uri,
+                     "sha256": expected_sha256, "size_bytes": len(data)},
+                )
+            db.commit()
+        except Exception:
+            if db.in_transaction:
+                db.rollback()
+            raise
+        finally:
+            db.close()
+
+        if target.exists():
+            if target.is_symlink() or not target.is_file() or sha256(target.read_bytes()) != expected_sha256:
+                raise DurableStoreError("ARTIFACT_DESTINATION_CONFLICT")
+        else:
+            fd, temporary = tempfile.mkstemp(prefix="." + target.name + ".", dir=str(target.parent))
+            try:
+                with os.fdopen(fd, "wb") as stream:
+                    stream.write(data)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                os.replace(temporary, target)
+                directory_fd = os.open(str(target.parent), os.O_RDONLY)
+                try:
+                    os.fsync(directory_fd)
+                finally:
+                    os.close(directory_fd)
+            finally:
+                if os.path.exists(temporary):
+                    os.unlink(temporary)
+
+        db = self._connect()
+        try:
+            db.execute("BEGIN IMMEDIATE")
+            self._assert_fence(db, mission_id, owner_id, fencing_token)
+            db.execute(
+                """UPDATE v11_artifacts SET status='RECOVERED',local_path=?,updated_at=?
+                   WHERE mission_id=? AND artifact_id=? AND artifact_sha256=? AND size_bytes=?""",
+                (str(target), utc_now(), mission_id, artifact_id, expected_sha256, len(data)),
+            )
+            self._insert_event(
+                db, mission_id, "ARTIFACT_RECOVERED", "ARTIFACT_PENDING", "ARTIFACT_VERIFIED",
+                {"artifact_id": artifact_id, "sha256": expected_sha256,
+                 "size_bytes": len(data), "local_path": str(target)},
+            )
+            db.commit()
+        except Exception:
+            if db.in_transaction:
+                db.rollback()
+            raise
+        finally:
+            db.close()
+        return self.get_artifact(mission_id, artifact_id)
+
+    def get_artifact(self, mission_id: str, artifact_id: str) -> dict[str, Any]:
+        with closing(self._connect()) as db:
+            row = db.execute(
+                "SELECT * FROM v11_artifacts WHERE mission_id=? AND artifact_id=?",
+                (mission_id, artifact_id),
+            ).fetchone()
+        if not row:
+            raise KeyError("ARTIFACT_NOT_FOUND")
+        result = dict(row)
+        if result["status"] == "RECOVERED":
+            path = Path(result["local_path"])
+            if not path.is_file() or path.is_symlink() or sha256(path.read_bytes()) != result["artifact_sha256"]:
+                raise DurableStoreError("RECOVERED_ARTIFACT_MISSING_OR_TAMPERED")
+        return result
 
     @staticmethod
     def verify_artifact(data: bytes, expected_sha256: str) -> dict[str, Any]:
