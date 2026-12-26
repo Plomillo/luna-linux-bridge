@@ -149,6 +149,7 @@ class CampaignRuntimeTests(unittest.TestCase):
         self.assertEqual(q.claim_next()["task_id"],ids[2])
 
     def test_failure_and_repair_are_append_only(self):
+        self.c.begin_condition("C01")
         attempts=AttemptRegistry(self.c)
         original=attempts.create("C01","case-1",1,"agent",h(b"original-input"))
         attempts.mark_running(original)
