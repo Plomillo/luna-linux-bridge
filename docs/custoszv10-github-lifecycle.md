@@ -8,7 +8,7 @@ V10 is additive and built only from the locally verified V9 package:
 - V9 source commit: badd87ddee1a2a00cfcb9b1b54df139cdeda8a59
 - Certification scope artifact: custoszv9-certified-scope-badd87ddee1a2a00cfcb9b1b54df139cdeda8a59
 
-The V10 builder checks the exact V9 digest and byte count before unpacking. It embeds the complete V9 package byte-for-byte at custoszv10/data/CUSTOSZV9.pyz and preserves the V9/V8 runtime members in the ZIPAPP. It does not rebuild or modify V9. The V9 standalone certificate is not transferred to V10.
+The V10 builder checks the exact V9 digest and byte count before unpacking. Its declared certification scope is embedded byte-for-byte at custoszv10/data/certification_scope.json and hashed into the build manifest; a trusted default-branch G22 verifier must compare that exact policy to its independently maintained trust-root copy. It embeds the complete V9 package byte-for-byte at custoszv10/data/CUSTOSZV9.pyz and preserves the V9/V8 runtime members in the ZIPAPP. It does not rebuild or modify V9. The V9 standalone certificate is not transferred to V10.
 
 ## Architecture
 

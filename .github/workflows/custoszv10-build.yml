@@ -121,6 +121,11 @@ jobs:
                   assert z.read("custoszv8/core.py")==old.read("custoszv8/core.py")
                   assert z.read("custoszv9/crfu/coordinator.py")==old.read("custoszv9/crfu/coordinator.py")
               manifest=json.loads(z.read("custoszv10/data/build_manifest.json"))
+              policy=z.read("custoszv10/data/certification_scope.json")
+              assert hashlib.sha256(policy).hexdigest()==manifest["assurance_scope"]["sha256"]
+              policy_doc=json.loads(policy)
+              assert policy_doc["schema"]=="CUSTOSZV10_STANDALONE_SOFTWARE_SCOPE/1.0"
+              assert policy_doc["scope_id"]=="CUSTOSZV10_STANDALONE_GITHUB_LIFECYCLE_AND_EXACT_V9_PRESERVATION"
               assert manifest["governance"]["v9_package_certificate_propagation"] is False
               assert manifest["governance"]["certification"]=="NOT_GRANTED"
               assert manifest["composition"]["second_worker"] is False
@@ -137,6 +142,7 @@ jobs:
             evidence/custoszv10-build-report.json
             evidence/custoszv10-reproducibility.json
             evidence/custoszv10-unit-tests.log
+            custoszv10/data/certification_scope.json
           if-no-files-found: error
           retention-days: 90
       - name: Attest V10 build candidate provenance

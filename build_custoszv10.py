@@ -120,6 +120,20 @@ def main() -> int:
     data = stage / "custoszv10" / "data"
     data.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(v9, data / "CUSTOSZV9.pyz")
+    scope_path = ROOT / "custoszv10" / "data" / "certification_scope.json"
+    if not scope_path.is_file() or scope_path.is_symlink():
+        raise SystemExit("V10_CERTIFICATION_SCOPE_MISSING_OR_UNSAFE")
+    scope_record = json.loads(scope_path.read_text(encoding="utf-8"))
+    expected_scope = "CUSTOSZV10_STANDALONE_GITHUB_LIFECYCLE_AND_EXACT_V9_PRESERVATION"
+    if scope_record.get("schema") != "CUSTOSZV10_STANDALONE_SOFTWARE_SCOPE/1.0" or scope_record.get("scope_id") != expected_scope:
+        raise SystemExit("V10_CERTIFICATION_SCOPE_IDENTITY_INVALID")
+    scope_evidence = {
+        "scope_id": expected_scope,
+        "path": "custoszv10/data/certification_scope.json",
+        "sha256": digest(scope_path),
+        "size_bytes": scope_path.stat().st_size,
+        "embedded_byte_exact": True,
+    }
     formal_path = ROOT / "formal" / "crfu" / "GitHubLifecycleSafety.agda"
     if not formal_path.is_file() or formal_path.is_symlink():
         raise SystemExit("V10_FORMAL_SOURCE_MISSING_OR_UNSAFE")
@@ -140,6 +154,7 @@ def main() -> int:
         "artifact_filename": "CUSTOSZV10.pyz",
         "artifact_status": "PROPOSED_UNCERTIFIED_SUCCESSOR",
         "source_commit": commit,
+        "assurance_scope": scope_evidence,
         "baseline": {
             "artifact_id": "CUSTOSZV9", "filename": "CUSTOSZV9.pyz",
             "sha256": EXPECTED_V9_SHA256, "size_bytes": EXPECTED_V9_SIZE,
@@ -202,11 +217,16 @@ def main() -> int:
         check = json.loads(archive.read("custoszv10/data/build_manifest.json"))
         if check["governance"]["certification"] != "NOT_GRANTED":
             raise SystemExit("FALSE_CERTIFICATION_STATUS")
+        if archive.read("custoszv10/data/certification_scope.json") != scope_path.read_bytes():
+            raise SystemExit("V10_SCOPE_POLICY_NOT_EMBEDDED_BYTE_EXACT")
+        if check.get("assurance_scope", {}).get("sha256") != digest(scope_path):
+            raise SystemExit("V10_SCOPE_POLICY_MANIFEST_HASH_MISMATCH")
     report = {
         "schema": "CUSTOSZV10_BUILD_REPORT/1.0",
         "status": "PASS_BUILD_ONLY_NOT_CERTIFIED", "source_commit": commit,
         "package_sha256": digest(args.output), "package_size_bytes": args.output.stat().st_size,
         "v9_baseline_sha256": EXPECTED_V9_SHA256, "v9_baseline_size_bytes": EXPECTED_V9_SIZE,
+        "assurance_scope_sha256": digest(scope_path), "assurance_scope_id": scope_evidence["scope_id"],
         "v9_baseline_embedded_byte_exact": True, "v9_functional_members_preserved": True,
         "zip_crc": "PASS", "formal_toolchain": "NOT_EXECUTED_BY_BUILDER",
         "G22": "NOT_GRANTED", "G23": "NOT_GRANTED", "G24": "NOT_GRANTED",

@@ -1,0 +1,58 @@
+{
+  "schema": "CUSTOSZV10_STANDALONE_SOFTWARE_SCOPE/1.0",
+  "artifact_id": "CUSTOSZV10",
+  "scope_id": "CUSTOSZV10_STANDALONE_GITHUB_LIFECYCLE_AND_EXACT_V9_PRESERVATION",
+  "authority": "Louksna.md",
+  "governance_doctrine": "EXTEND_DO_NOT_REPLACE",
+  "scope_purpose": "Evidence-bound certification of the exact CUSTOSZV10.pyz software package, its persistent GitHub Actions lifecycle integration, and byte-exact preservation of its separately certified CUSTOSZV9.pyz parent. This certificate does not certify or activate the complete canonical Louksna system.",
+  "parent_baseline": {
+    "artifact_id": "CUSTOSZV9",
+    "source_commit": "badd87ddee1a2a00cfcb9b1b54df139cdeda8a59",
+    "package_sha256": "667ceac7d7e59682292c864777ec3e1c228074716dc5dba17fe150e4d826ccf3",
+    "package_size_bytes": 236326,
+    "certificate_run_id": 39007291701,
+    "certificate_artifact_name": "custoszv9-certified-scope-badd87ddee1a2a00cfcb9b1b54df139cdeda8a59"
+  },
+  "claims": [
+    "The exact V10 source commit, package size, SHA-256, ZIP member safety, ZIP CRC and package manifest are independently bound by G22.",
+    "The embedded CUSTOSZV9.pyz is byte-identical to the separately G22/G23/G24-certified V9 package with the exact parent SHA-256 and size.",
+    "All V9/V8 runtime archive members extracted into V10 are byte-identical to the certified V9 package; the V9 certificate itself is not transferred to V10.",
+    "Two builds from the same source commit are byte-identical and the reproducibility evidence is independently checked by G22.",
+    "The V10 adapter integrates the existing V9 GitHubBridge, CRFU SQLite queue, event journal, bounded coordinator, checkpoints, recovery and retry policy without introducing a second worker or external orchestrator.",
+    "Before every non-idempotent workflow_dispatch POST, V10 completes a bounded paginated search for the stable operation marker; a single existing run is adopted, multiple matches or incomplete search block dispatch, and zero matches are recorded before DISPATCHING.",
+    "The integration test suite exercises normal dispatch, accepted-but-lost responses, restart recovery, idempotency, remote adoption after local database loss, authorization rejection, rate limits, pagination exhaustion, duplicate runs, checkpoint tampering and single-worker execution against an isolated GitHub API simulator.",
+    "An independent G23 runner executes the exact V10 ZIPAPP and the source-bound integration tests in a minimal environment without signing secrets, and type-checks the declared Agda lifecycle model with the pinned compiler.",
+    "G23 observations and the G24 exact-package decision are independently attested with GitHub OIDC/Sigstore and verified against the trusted default-branch workflow identity.",
+    "Candidate Louksna.md and PUAC2.md source files must remain byte-identical to the trusted default-branch copies."
+  ],
+  "exclusions": [
+    "Certification of the complete canonical G01-G24 Louksna system scope or its complete applicability matrix.",
+    "Exact-byte comparison with LUNACORE_final_formalized_v25.md because that protected baseline is not present in the repository checkout.",
+    "Canonical admission, reinterpretation or reclassification of PUAC.C25-C32, or transfer of Louksna.md authority.",
+    "A complete Agda theorem proving correspondence between every Python runtime path and the abstract state machine; the Agda model proves the listed abstract gate properties, while G23 separately executes integration tests.",
+    "Production GitHub workflow dispatches, production-service execution, mTLS integration, host rollback, or arbitrary remote-host restoration.",
+    "Operational authorization, automatic activation, canonical promotion, or use against C05 cases.",
+    "External regulatory or organizational certification, and any claim that the package is universally defect-free."
+  ],
+  "controls": {
+    "fail_closed": true,
+    "v9_certificate_propagation": false,
+    "authority_transfer": false,
+    "canonical_promotion_authorized": false,
+    "operational_activation_authorized": false,
+    "production_remote_operations_run": false,
+    "c05_modification_authorized": false
+  },
+  "acceptance": {
+    "exact_v10_package_identity": "PASS_REQUIRED",
+    "exact_certified_v9_parent_preservation": "PASS_REQUIRED",
+    "louksna_and_puac2_source_identity": "BYTE_IDENTICAL_REQUIRED",
+    "two_build_reproducibility": "PASS_REQUIRED",
+    "g23_v10_cli_and_isolated_integration_tests": "ALL_REQUIRED_PASS",
+    "agda_lifecycle_model": "PINNED_TOOLCHAIN_TYPECHECK_REQUIRED",
+    "g23_oidc_sigstore_attestation": "VERIFIED_REQUIRED",
+    "g24_exact_package_certificate_attestation": "VERIFIED_REQUIRED",
+    "scope_or_digest_mismatch": "HOLD",
+    "canonical_promotion": "ALWAYS_NOT_AUTHORIZED_BY_THIS_SCOPE_CERTIFICATE"
+  }
+}
