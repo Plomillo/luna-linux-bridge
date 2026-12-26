@@ -44,7 +44,7 @@ class ConditionRegistry:
             self.bind_adapter(cid,binding["executor_key"],binding["validator_key"])
     def bind_adapter(self,condition_id,executor_key,validator_key):
         self.get(condition_id)
-        if not executor_key or not validator_key or executor_key==validator_key:
+        if not isinstance(executor_key,str) or not executor_key.strip() or not isinstance(validator_key,str) or not validator_key.strip() or executor_key==validator_key:
             raise ValueError("CONDITION_EXECUTOR_AND_DISTINCT_VALIDATOR_REQUIRED")
         binding={"executor_key":executor_key,"validator_key":validator_key}
         old=self.adapters.get(condition_id)
@@ -149,6 +149,8 @@ class CampaignController:
             for column,definition in (("execution_kind","TEXT NOT NULL DEFAULT 'STANDARD'"),("repetition_index","INTEGER"),("oracle_sha256","TEXT"),("supersedes_attempt_id","TEXT")):
                 if column not in attempt_columns:
                     db.execute(f"ALTER TABLE v12_attempts ADD COLUMN {column} {definition}")
+            db.execute("CREATE UNIQUE INDEX IF NOT EXISTS v12_attempt_supersedes_unique ON v12_attempts(supersedes_attempt_id) WHERE supersedes_attempt_id IS NOT NULL")
+            db.execute("CREATE UNIQUE INDEX IF NOT EXISTS v12_c05_root_repetition_unique ON v12_attempts(campaign_id,condition_id,case_id,repetition_index) WHERE condition_id='C05' AND execution_kind='NORMAL_REPETITION'")
             db.execute("BEGIN IMMEDIATE")
             row=db.execute("SELECT * FROM v12_campaigns WHERE campaign_id=?",(self.campaign_id,)).fetchone()
             if row:
@@ -256,6 +258,10 @@ class CampaignController:
         if len(ids)!=len(criteria) or len(set(ids))!=len(ids) or any(not x for x in ids) or any(x.get("verdict")!="PASS" for x in criteria):
             raise DurableStoreError("ACCEPTANCE_GATE_CRITERION_RESULT_NOT_PASS")
         binding=self.registry.require_adapter(cid)
+        if cid=="C05":
+            audit=AttemptRegistry(self).audit_c05_population()
+            if not audit["population_complete"]:
+                raise DurableStoreError("C05_POPULATION_OR_ATTEMPT_EVIDENCE_INCOMPLETE")
         if r.get("executor_id")!=binding["executor_key"] or r.get("validator_id")!=binding["validator_key"]:
             raise DurableStoreError("ACCEPTANCE_GATE_ADAPTER_IDENTITY_MISMATCH")
         if r.get("independent_validation") is not True or r.get("executor_id")==r.get("validator_id"): raise DurableStoreError("INDEPENDENT_VALIDATION_REQUIRED")
@@ -277,7 +283,7 @@ class AttemptRegistry:
     def __init__(self,c): self.c=c
     def create(self,cid,case_id,attempt_no,executor_id,input_sha256,*,execution_kind=None,repetition_index=None,supersedes_attempt_id=None):
         self.c.registry.get(cid); binding=self.c.registry.require_adapter(cid); require_sha(input_sha256,"INPUT_SHA256")
-        if not case_id or not executor_id or executor_id!=binding["executor_key"] or isinstance(attempt_no,bool) or attempt_no<1: raise ValueError("ATTEMPT_IDENTITY_INVALID_OR_EXECUTOR_MISMATCH")
+        if not case_id or not executor_id or executor_id!=binding["executor_key"] or isinstance(attempt_no,bool) or not isinstance(attempt_no,int) or attempt_no<1: raise ValueError("ATTEMPT_IDENTITY_INVALID_OR_EXECUTOR_MISMATCH")
         db=self.c._tx()
         try:
             if cid=="C05":
