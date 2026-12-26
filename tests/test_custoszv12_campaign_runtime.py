@@ -53,6 +53,17 @@ class CampaignRuntimeTests(unittest.TestCase):
             "signature":"fixture-signature",
         }
 
+    def save_checkpoint(self,cid):
+        payload={
+          "schema_version":"1.1","campaign_id":"campaign-test","condition_id":cid,
+          "task_id":"task-"+cid,"attempt_id":None,"plan_id":"plan-"+cid,"plan_version":"1",
+          "commit_sha":"a"*40,"branch":"feature/test","source_hashes":{"contract":h(b"contract")},
+          "execution_state":"AWAITING_VALIDATION","last_result":None,"remote_operation":None,
+          "workflow_run_id":None,"artifacts":[],"evidence":[{"sha256":h(("evidence-"+cid).encode())}],
+          "next_operation":"validate-condition"
+        }
+        return self.c.checkpoint(cid,1,payload)
+
     def test_exact_contract_and_training_program_sources(self):
         root=Path(__file__).resolve().parents[1]
         contract=(root/"custoszv12/contracts/PROTODEFINITIVO.txt").read_text(encoding="utf-8")
@@ -96,15 +107,19 @@ class CampaignRuntimeTests(unittest.TestCase):
         with self.assertRaises(DurableStoreError):
             self.c._accept("C01",self.receipt("C01",validator="agent"))
         gate=AcceptanceGate(self.c,IndependentValidationAdapter(lambda r: True))
+        with self.assertRaisesRegex(DurableStoreError,"CONDITION_CHECKPOINT_REQUIRED_BEFORE_PASS"):
+            gate.accept("C01",self.receipt("C01"),executor_id="agent")
+        self.save_checkpoint("C01")
         self.assertEqual(gate.accept("C01",self.receipt("C01"),executor_id="agent"),1)
         self.assertEqual(self.c.status()["counter"],1)
         self.c.begin_condition("C02")
+        self.save_checkpoint("C02")
         self.assertEqual(gate.accept("C02",self.receipt("C02"),executor_id="agent"),2)
 
     def test_reopen_cascades_and_recalculates_counter(self):
         gate=AcceptanceGate(self.c,IndependentValidationAdapter(lambda r: True))
-        self.c.begin_condition("C01"); gate.accept("C01",self.receipt("C01"),executor_id="agent")
-        self.c.begin_condition("C02"); gate.accept("C02",self.receipt("C02"),executor_id="agent")
+        self.c.begin_condition("C01"); self.save_checkpoint("C01"); gate.accept("C01",self.receipt("C01"),executor_id="agent")
+        self.c.begin_condition("C02"); self.save_checkpoint("C02"); gate.accept("C02",self.receipt("C02"),executor_id="agent")
         self.assertEqual(self.c.reopen("C01","regression discovered"),0)
         self.assertEqual([x["state"] for x in self.c.status()["conditions"][:2]],["REOPENED","REOPENED"])
 
@@ -176,6 +191,7 @@ class CampaignRuntimeTests(unittest.TestCase):
         for i in range(1,5):
             cid=f"C{i:02d}"
             self.c.begin_condition(cid)
+            self.save_checkpoint(cid)
             gate.accept(cid,self.receipt(cid),executor_id="agent")
         self.c.begin_condition("C05")
         attempts=AttemptRegistry(self.c)
