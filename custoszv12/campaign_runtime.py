@@ -136,7 +136,7 @@ class CampaignController:
             CREATE TABLE IF NOT EXISTS v12_attempts(attempt_id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL,condition_id TEXT NOT NULL,case_id TEXT NOT NULL,attempt_no INTEGER NOT NULL,state TEXT NOT NULL,executor_id TEXT NOT NULL,input_sha256 TEXT NOT NULL,result_sha256 TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,execution_kind TEXT NOT NULL,repetition_index INTEGER,oracle_sha256 TEXT,supersedes_attempt_id TEXT REFERENCES v12_attempts(attempt_id),UNIQUE(campaign_id,condition_id,case_id,attempt_no));
             CREATE TABLE IF NOT EXISTS v12_tasks(task_id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL,plan_id TEXT NOT NULL,plan_sha256 TEXT NOT NULL,intensity TEXT NOT NULL,state TEXT NOT NULL,approved_by TEXT,approval_sha256 TEXT,slot INTEGER,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
             CREATE UNIQUE INDEX IF NOT EXISTS v12_task_slot_unique ON v12_tasks(slot) WHERE slot IS NOT NULL;
-            CREATE TABLE IF NOT EXISTS v12_failures(failure_id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL,condition_id TEXT NOT NULL,attempt_id TEXT,classification TEXT NOT NULL,evidence_sha256 TEXT NOT NULL,root_cause TEXT,state TEXT NOT NULL,created_at TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS v12_failures(failure_id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL,condition_id TEXT NOT NULL,attempt_id TEXT,classification TEXT NOT NULL,evidence_sha256 TEXT NOT NULL,root_cause TEXT,state TEXT NOT NULL,created_at TEXT NOT NULL,closure_attempt_id TEXT,closure_validation_sha256 TEXT,closed_at TEXT);
             CREATE TABLE IF NOT EXISTS v12_repairs(repair_id TEXT PRIMARY KEY,failure_id TEXT NOT NULL REFERENCES v12_failures(failure_id),diff_sha256 TEXT NOT NULL,commit_sha TEXT NOT NULL,test_report_sha256 TEXT NOT NULL,validator_id TEXT NOT NULL,created_at TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS v12_validations(validation_id TEXT PRIMARY KEY,campaign_id TEXT NOT NULL,condition_id TEXT NOT NULL,executor_id TEXT NOT NULL,validator_id TEXT NOT NULL,receipt_sha256 TEXT NOT NULL,evidence_sha256 TEXT NOT NULL,acceptance_sha256 TEXT NOT NULL,verdict TEXT NOT NULL,created_at TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS v12_checkpoints(campaign_id TEXT NOT NULL,condition_id TEXT NOT NULL,sequence INTEGER NOT NULL,schema_version TEXT NOT NULL,payload BLOB NOT NULL,payload_sha256 TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(campaign_id,condition_id,sequence));
@@ -145,6 +145,10 @@ class CampaignController:
             for column in ("executor_key","validator_key"):
                 if column not in condition_columns:
                     db.execute(f"ALTER TABLE v12_conditions ADD COLUMN {column} TEXT")
+            failure_columns={r["name"] for r in db.execute("PRAGMA table_info(v12_failures)")}
+            for column in ("closure_attempt_id","closure_validation_sha256","closed_at"):
+                if column not in failure_columns:
+                    db.execute(f"ALTER TABLE v12_failures ADD COLUMN {column} TEXT")
             attempt_columns={r["name"] for r in db.execute("PRAGMA table_info(v12_attempts)")}
             for column,definition in (("execution_kind","TEXT NOT NULL DEFAULT 'STANDARD'"),("repetition_index","INTEGER"),("oracle_sha256","TEXT"),("supersedes_attempt_id","TEXT")):
                 if column not in attempt_columns:
@@ -464,8 +468,11 @@ class FailureRegistry:
         if not classification: raise ValueError("FAILURE_CLASSIFICATION_REQUIRED")
         fid=str(uuid.uuid4()); db=self.c._tx()
         try:
-            db.execute("INSERT INTO v12_failures VALUES(?,?,?,?,?,?,?,'OPEN',?)",(fid,self.c.campaign_id,cid,attempt_id,classification,evidence_sha256,root_cause,now()))
-            self.c.store._insert_event(db,self.c.mission_id,"V12_FAILURE_RECORDED",None,"OPEN",{"failure_id":fid,"condition_id":cid,"evidence_sha256":evidence_sha256})
+            if attempt_id:
+                a=db.execute("SELECT condition_id FROM v12_attempts WHERE attempt_id=? AND campaign_id=?",(attempt_id,self.c.campaign_id)).fetchone()
+                if not a or a["condition_id"]!=cid: raise DurableStoreError("FAILURE_ATTEMPT_SCOPE_MISMATCH")
+            db.execute("INSERT INTO v12_failures(failure_id,campaign_id,condition_id,attempt_id,classification,evidence_sha256,root_cause,state,created_at) VALUES(?,?,?,?,?,?,?,'OPEN',?)",(fid,self.c.campaign_id,cid,attempt_id,classification,evidence_sha256,root_cause,now()))
+            self.c.store._insert_event(db,self.c.mission_id,"V12_FAILURE_RECORDED",None,"OPEN",{"failure_id":fid,"condition_id":cid,"attempt_id":attempt_id,"evidence_sha256":evidence_sha256})
             db.commit(); return fid
         except Exception: db.rollback(); raise
         finally: db.close()
@@ -474,10 +481,33 @@ class FailureRegistry:
         if not re.fullmatch(r"[0-9a-f]{40}",commit_sha) or not validator_id: raise ValueError("REPAIR_VALIDATION_FIELDS_INVALID")
         rid=str(uuid.uuid4()); db=self.c._tx()
         try:
-            if not db.execute("SELECT 1 FROM v12_failures WHERE failure_id=?",(fid,)).fetchone(): raise DurableStoreError("FAILURE_NOT_FOUND")
+            failure=db.execute("SELECT condition_id,state FROM v12_failures WHERE failure_id=? AND campaign_id=?",(fid,self.c.campaign_id)).fetchone()
+            if not failure or failure["state"]!="OPEN": raise DurableStoreError("OPEN_FAILURE_NOT_FOUND")
+            binding=self.c.registry.require_adapter(failure["condition_id"])
+            if validator_id!=binding["validator_key"]: raise DurableStoreError("REPAIR_VALIDATOR_IDENTITY_MISMATCH")
             db.execute("INSERT INTO v12_repairs VALUES(?,?,?,?,?,?,?)",(rid,fid,diff_sha256,commit_sha,test_report_sha256,validator_id,now()))
             self.c.store._insert_event(db,self.c.mission_id,"V12_REPAIR_RECORDED",None,"RECORDED",{"failure_id":fid,"repair_id":rid,"diff_sha256":diff_sha256,"commit_sha":commit_sha,"test_report_sha256":test_report_sha256,"validator_id":validator_id})
             db.commit(); return rid
+        except Exception: db.rollback(); raise
+        finally: db.close()
+    def close(self,fid,rerun_attempt_id,validation_sha256,validator_id):
+        require_sha(validation_sha256,"FAILURE_CLOSURE_VALIDATION_SHA256")
+        db=self.c._tx()
+        try:
+            failure=db.execute("SELECT condition_id,attempt_id,state FROM v12_failures WHERE failure_id=? AND campaign_id=?",(fid,self.c.campaign_id)).fetchone()
+            if not failure or failure["state"]!="OPEN": raise DurableStoreError("FAILURE_NOT_OPEN")
+            binding=self.c.registry.require_adapter(failure["condition_id"])
+            if validator_id!=binding["validator_key"]: raise DurableStoreError("FAILURE_CLOSURE_VALIDATOR_MISMATCH")
+            rerun=db.execute("SELECT condition_id,case_id,state,executor_id FROM v12_attempts WHERE attempt_id=? AND campaign_id=?",(rerun_attempt_id,self.c.campaign_id)).fetchone()
+            if not rerun or rerun["condition_id"]!=failure["condition_id"] or rerun["state"]!="PASS" or rerun["executor_id"]==validator_id:
+                raise DurableStoreError("FAILURE_CLOSURE_REEXECUTION_NOT_PASS")
+            if failure["attempt_id"]:
+                original=db.execute("SELECT case_id FROM v12_attempts WHERE attempt_id=?",(failure["attempt_id"],)).fetchone()
+                if not original or original["case_id"]!=rerun["case_id"]: raise DurableStoreError("FAILURE_CLOSURE_CASE_MISMATCH")
+            if not db.execute("SELECT 1 FROM v12_repairs WHERE failure_id=?",(fid,)).fetchone(): raise DurableStoreError("FAILURE_REPAIR_EVIDENCE_REQUIRED")
+            db.execute("UPDATE v12_failures SET state='CLOSED',closure_attempt_id=?,closure_validation_sha256=?,closed_at=? WHERE failure_id=?",(rerun_attempt_id,validation_sha256,now(),fid))
+            self.c.store._insert_event(db,self.c.mission_id,"V12_FAILURE_CLOSED","OPEN","CLOSED",{"failure_id":fid,"rerun_attempt_id":rerun_attempt_id,"validation_sha256":validation_sha256,"validator_id":validator_id})
+            db.commit()
         except Exception: db.rollback(); raise
         finally: db.close()
 
