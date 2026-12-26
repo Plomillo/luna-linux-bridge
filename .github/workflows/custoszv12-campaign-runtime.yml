@@ -59,3 +59,39 @@ jobs:
             dist/CUSTOSZV12-build-report.json
           if-no-files-found: error
           retention-days: 90
+
+  trust-root-static-validation:
+    if: ${{ github.event_name == 'pull_request' }}
+    needs: validate
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository }}
+          ref: feature/custoszv12-ci-root-main-20261226
+          path: trust-root
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate trust-root Python, JSON, YAML and scope binding
+        run: |
+          python -m py_compile trust-root/scripts/custoszv12_gate_trust_root.py
+          python -m json.tool trust-root/scripts/custoszv12_scope_policy.json > /dev/null
+          ruby -e 'require "yaml"; YAML.load_file("trust-root/.github/workflows/custoszv12-independent-g22-g23-g24.yml"); puts "TRUST_WORKFLOW_YAML_PASS"'
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          trusted=json.loads(Path("trust-root/scripts/custoszv12_scope_policy.json").read_text(encoding="utf-8"))
+          candidate=json.loads(Path("custoszv12/data/certification_scope.json").read_text(encoding="utf-8"))
+          assert trusted == candidate, "TRUSTED_SCOPE_POLICY_MISMATCH"
+          script=Path("trust-root/scripts/custoszv12_gate_trust_root.py").read_text(encoding="utf-8")
+          assert "custoszv12/data/custoszv12-recovery.service" in script
+          assert "test_runner=" in script and "build_runner=" in script
+          print("V12_TRUST_ROOT_STATIC_VALIDATION_PASS")
+          PY
