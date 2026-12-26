@@ -51,3 +51,10 @@ The Agda model proves only the declared abstract dispatch-decision equations: un
 V10 starts as PROPOSED_UNCERTIFIED_SUCCESSOR. The builder emits PASS_BUILD_ONLY_NOT_CERTIFIED. G22/G23/G24, Sigstore attestation, operational authorization, canonical promotion and real-host rollback are not claimed. V9 certification does not propagate.
 
 Each target workflow must follow the marker contract above. The caller-provided scope verifier must independently authorize repository, workflow, ref and operation; a token/reference alone is not authorization.
+
+
+## CUSTOSZ V10 assurance gates
+
+The separate trusted G22/G23/G24 workflow evaluates the exact V10 binary. G22 verifies the V9 certificate and Sigstore evidence, binds the exact V10 package digest and source commit, checks the embedded V9 package byte-for-byte, and verifies protected-source preservation and reproducible-build evidence. G23 runs on a clean runner without signing secrets, type-checks the Agda and Cubical Agda source set, imports the exact V10 and V9 ZIPAPPs for the 14 integration tests, and records bounded static conformance checks. G23 is attested only after these checks complete. G24 verifies that attestation, checks the shared package digest and source identity, issues a scope-limited certificate, and attests that certificate.
+
+A successful G24 certificate applies only to the declared standalone V10 software scope and exact package hash. It does not grant operational authorization, canonical promotion, PUAC2 admission or certification of the complete Louksna G01-G24 system.

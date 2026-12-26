@@ -58,7 +58,7 @@ jobs:
           set -Eeuo pipefail
           sudo apt-get update
           sudo apt-get install -y agda-bin
-          agda --no-libraries formal/crfu/GitHubLifecycleSafety.agda
+          agda --no-libraries --safe --without-K -i . formal/crfu/GitHubLifecycleSafety.agda
       - name: Build additive V10 ZIPAPP
         env:
           CUSTOSZV10_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -78,8 +78,9 @@ jobs:
           assert d["canonical_promotion"] == "NOT_AUTHORIZED"
           print("V10 CLI scope status: PASS")
           PY
+          mkdir -p evidence
           export PYTHONPATH="$PWD/dist/CUSTOSZV9.pyz"
-          python3 -m unittest discover -s tests -p 'test_custoszv10.py' -v
+          python3 -m unittest discover -s tests -p 'test_custoszv10.py' -v 2>&1 | tee evidence/custoszv10-unit-tests.log
       - name: Rebuild V10 a second time and assert reproducibility
         env:
           CUSTOSZV10_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -89,6 +90,26 @@ jobs:
           cp dist/CUSTOSZV10.pyz "$RUNNER_TEMP/CUSTOSZV10-first.pyz"
           python3 build_custoszv10.py --v9-package dist/CUSTOSZV9.pyz --output "$RUNNER_TEMP/CUSTOSZV10-second.pyz"
           cmp "$RUNNER_TEMP/CUSTOSZV10-first.pyz" "$RUNNER_TEMP/CUSTOSZV10-second.pyz"
+          first="$(sha256sum "$RUNNER_TEMP/CUSTOSZV10-first.pyz" | awk '{print $1}')"
+          second="$(sha256sum "$RUNNER_TEMP/CUSTOSZV10-second.pyz" | awk '{print $1}')"
+          python3 - "$first" "$second" "${CUSTOSZV10_SOURCE_COMMIT}" <<'PY'
+          import json,sys
+          from pathlib import Path
+          first,second,commit=sys.argv[1:]
+          assert first == second
+          record={
+            "schema":"CUSTOSZV10_REPRODUCIBILITY/1.0",
+            "status":"PASS",
+            "source_commit":commit,
+            "first_sha256":first,
+            "second_sha256":second,
+            "same_source_commit_two_builds":True
+          }
+          Path("evidence/custoszv10-reproducibility.json").write_text(
+            json.dumps(record,sort_keys=True,indent=2)+"\n",encoding="utf-8"
+          )
+          print(json.dumps(record,sort_keys=True,indent=2))
+          PY
       - name: Verify embedded V9 and V8 package members remain byte-identical
         run: |
           python3 - <<'PY'
@@ -114,6 +135,8 @@ jobs:
             dist/CUSTOSZV10.pyz
             dist/CUSTOSZV9.pyz
             evidence/custoszv10-build-report.json
+            evidence/custoszv10-reproducibility.json
+            evidence/custoszv10-unit-tests.log
           if-no-files-found: error
           retention-days: 90
       - name: Attest V10 build candidate provenance

@@ -120,6 +120,20 @@ def main() -> int:
     data = stage / "custoszv10" / "data"
     data.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(v9, data / "CUSTOSZV9.pyz")
+    formal_path = ROOT / "formal" / "crfu" / "GitHubLifecycleSafety.agda"
+    if not formal_path.is_file() or formal_path.is_symlink():
+        raise SystemExit("V10_FORMAL_SOURCE_MISSING_OR_UNSAFE")
+    formal_bytes = formal_path.read_bytes()
+    formal_source = {
+        "path": "formal/crfu/GitHubLifecycleSafety.agda",
+        "sha256": sha(formal_bytes),
+        "size_bytes": len(formal_bytes),
+        "embedded_in_runtime": False,
+    }
+    formal_manifest_bytes = json.dumps(
+        [formal_source], sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+    formal_manifest_sha256 = sha(formal_manifest_bytes)
     manifest = {
         "schema": "CUSTOSZV10_BUILD_MANIFEST/1.0",
         "artifact_id": "CUSTOSZV10",
@@ -150,9 +164,12 @@ def main() -> int:
         },
         "formal_assurance": {
             "abstract_lifecycle_source": "formal/crfu/GitHubLifecycleSafety.agda",
-            "proof_scope": "UNCERTAIN_DISPATCH_RECONCILIATION_AND_UNIQUE_REMOTE_MATCH",
+            "proof_scope": "AUTHORIZED_DISPATCH_PREREQUISITES_UNCERTAIN_EFFECT_RECONCILIATION_DUPLICATE_HOLD_REMOTE_COMPLETION_AND_RECOVERY_GATES",
+            "sources": {"GitHubLifecycleSafety.agda": formal_source},
+            "source_manifest_sha256": formal_manifest_sha256,
             "runtime_implementation_correspondence": False,
             "formal_toolchain_executed_by_builder": False,
+            "independent_toolchain_validation_required": True,
         },
         "governance": {
             "doctrine": "EXTEND_DO_NOT_REPLACE", "v9_package_certificate_propagation": False,
