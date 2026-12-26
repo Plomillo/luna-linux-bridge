@@ -64,6 +64,24 @@ class CampaignRuntimeTests(unittest.TestCase):
         }
         return self.c.checkpoint(cid,1,payload)
 
+    def record_c05_result(self,attempts,aid,state,result_sha256,oracle_sha256):
+        with self.store._connect() as db:
+            row=db.execute("SELECT case_id,case_manifest_sha256 FROM v12_attempts WHERE attempt_id=?",(aid,)).fetchone()
+        case=self.registry.training_by_id[row["case_id"]]
+        fixture_sha=h(case.fixture_id.encode())
+        log_sha=h(("log-"+aid).encode())
+        manifest={
+          "schema":"custoszv12.c05.result-manifest.v1","run_id":"test-run-"+aid,
+          "case_manifest_sha256":row["case_manifest_sha256"],"fixture_sha256":fixture_sha,
+          "environment":{"name":"unit-test","sha256":h(b"environment")},
+          "action":case.source_operation,"logs":[{"uri":"logs/"+aid+".txt","sha256":log_sha}],
+          "exit_code":0 if state=="PASS" else 1,"metrics":{"duration_ms":1},
+          "evidence":[{"kind":"fixture","uri":"fixtures/"+case.fixture_id,"sha256":fixture_sha},
+                      {"kind":"logs","uri":"logs/"+aid+".txt","sha256":log_sha}],
+          "result_sha256":result_sha256,"oracle_result":{"verdict":state,"sha256":oracle_sha256}
+        }
+        return attempts.record_result(aid,state,result_sha256,oracle_sha256,result_manifest=manifest)
+
     def test_exact_contract_and_training_program_sources(self):
         root=Path(__file__).resolve().parents[1]
         contract=(root/"custoszv12/contracts/PROTODEFINITIVO.txt").read_text(encoding="utf-8")
@@ -201,16 +219,16 @@ class CampaignRuntimeTests(unittest.TestCase):
                                 execution_kind="NORMAL_REPETITION",repetition_index=rep)
             roots[rep]=aid
             attempts.mark_running(aid)
-            attempts.record_result(aid,"FAIL" if rep==1 else "PASS",h(f"result-{rep}".encode()),h(f"oracle-{rep}".encode()))
+            self.record_c05_result(attempts,aid,"FAIL" if rep==1 else "PASS",h(f"result-{rep}".encode()),h(f"oracle-{rep}".encode()))
         for attempt_no,kind in ((4,"NEGATIVE_CONTROL"),(5,"BOUNDARY_CONTROL")):
             aid=attempts.create("C05","MGL5-INF-0001",attempt_no,"agent",h(kind.encode()),
                                 execution_kind=kind)
             attempts.mark_running(aid)
-            attempts.record_result(aid,"PASS",h((kind+"-result").encode()),h((kind+"-oracle").encode()))
+            self.record_c05_result(attempts,aid,"PASS",h((kind+"-result").encode()),h((kind+"-oracle").encode()))
         rerun=attempts.create("C05","MGL5-INF-0001",6,"agent",h(b"repair-rerun"),
                               execution_kind="REPAIR_RERUN",supersedes_attempt_id=roots[1])
         attempts.mark_running(rerun)
-        attempts.record_result(rerun,"PASS",h(b"repair-result"),h(b"repair-oracle"))
+        self.record_c05_result(attempts,rerun,"PASS",h(b"repair-result"),h(b"repair-oracle"))
         audit=attempts.audit_c05_population()
         self.assertEqual(audit["observed_case_count"],1)
         self.assertEqual(audit["incomplete_cases"],[])
@@ -235,12 +253,12 @@ class CampaignRuntimeTests(unittest.TestCase):
                                 execution_kind="NORMAL_REPETITION",repetition_index=rep)
             normal[rep]=aid
             attempts.mark_running(aid)
-            attempts.record_result(aid,state,h(f"result-{rep}".encode()),h(f"oracle-{rep}".encode()))
+            self.record_c05_result(attempts,aid,state,h(f"result-{rep}".encode()),h(f"oracle-{rep}".encode()))
         for attempt_no,kind in ((4,"NEGATIVE_CONTROL"),(5,"BOUNDARY_CONTROL")):
             aid=attempts.create("C05","MGL5-INF-0001",attempt_no,"agent",h(kind.encode()),
                                 execution_kind=kind)
             attempts.mark_running(aid)
-            attempts.record_result(aid,"PASS",h((kind+"-result").encode()),h((kind+"-oracle").encode()))
+            self.record_c05_result(attempts,aid,"PASS",h((kind+"-result").encode()),h((kind+"-oracle").encode()))
         before=attempts.audit_c05_population(expected_case_ids={"MGL5-INF-0001"})
         self.assertTrue(before["execution_complete"])
         self.assertFalse(before["all_cases_pass"])
@@ -249,7 +267,7 @@ class CampaignRuntimeTests(unittest.TestCase):
         rerun=attempts.create("C05","MGL5-INF-0001",6,"agent",h(b"repair-rerun"),
                               execution_kind="REPAIR_RERUN",supersedes_attempt_id=normal[1])
         attempts.mark_running(rerun)
-        attempts.record_result(rerun,"PASS",h(b"repair-result"),h(b"repair-oracle"))
+        self.record_c05_result(attempts,rerun,"PASS",h(b"repair-result"),h(b"repair-oracle"))
         after=attempts.audit_c08_closure(expected_case_ids={"MGL5-INF-0001"})
         self.assertTrue(after["closure_complete"])
         self.assertTrue(after["all_cases_pass"])
