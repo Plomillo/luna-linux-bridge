@@ -425,6 +425,41 @@ class DurableMissionStore:
         finally:
             db.close()
 
+    def record_v10_evidence(self, mission_id: str, evidence_event: dict[str, Any], *,
+                            owner_id: str, fencing_token: int) -> int:
+        encoded = canonical(evidence_event)
+        db = self._connect()
+        try:
+            db.execute("BEGIN IMMEDIATE")
+            self._assert_fence(db, mission_id, owner_id, fencing_token)
+            existing = db.execute(
+                "SELECT event_id FROM v11_events WHERE mission_id=? AND event_type='V10_EVIDENCE' AND payload_json=? LIMIT 1",
+                (mission_id, encoded),
+            ).fetchone()
+            if existing:
+                db.commit()
+                return int(existing["event_id"])
+            event_id = self._insert_event(
+                db, mission_id, "V10_EVIDENCE", None,
+                str(evidence_event.get("status", "EVIDENCE_RECORDED")), evidence_event,
+            )
+            db.commit()
+            return event_id
+        except Exception:
+            if db.in_transaction:
+                db.rollback()
+            raise
+        finally:
+            db.close()
+
+    def list_v10_evidence(self, mission_id: str) -> list[dict[str, Any]]:
+        with closing(self._connect()) as db:
+            rows = db.execute(
+                "SELECT payload_json FROM v11_events WHERE mission_id=? AND event_type='V10_EVIDENCE' ORDER BY sequence",
+                (mission_id,),
+            ).fetchall()
+        return [json.loads(row["payload_json"]) for row in rows]
+
     def verify_integrity(self) -> dict[str, Any]:
         failures: list[str] = []
         with closing(self._connect()) as db:
