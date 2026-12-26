@@ -1,0 +1,58 @@
+{
+  "schema": "CUSTOSZV11_STANDALONE_SOFTWARE_SCOPE/1.0",
+  "artifact_id": "CUSTOSZV11",
+  "scope_id": "CUSTOSZV11_DURABLE_PERSISTENCE_FENCING_OUTBOX_AND_V10_PRESERVATION",
+  "authority": "Louksna.md",
+  "governance_doctrine": "EXTEND_DO_NOT_REPLACE",
+  "parent": {
+    "artifact_id": "CUSTOSZV10",
+    "filename": "CUSTOSZV10-CERTIFIED.pyz",
+    "sha256": "6c5f199d5bc539fcd116059602021aed6a88873365a9b5525b2dc28a54d518a3",
+    "size_bytes": 518300,
+    "certificate_run_id": 51902338314,
+    "certificate_artifact_id": 17893889572,
+    "source_commit": "da31a965349474787cd09f0f1f842fc8a6921056"
+  },
+  "claims": [
+    "V10 certified package bytes are embedded byte-exactly and its original archive members remain unchanged.",
+    "V11 state, hash-chained events and outbox rows are committed in one SQLite transaction.",
+    "V11 lease ownership is protected by monotonic fencing tokens and expiry checks on every V11 write.",
+    "V11 checkpoints are monotonic and digest-verified.",
+    "V11 idempotency keys bind effect identity and payload digest.",
+    "V11 remote accepted-but-response-lost effects can be adopted without blind redispatch.",
+    "V11 outbox projections are atomically rebuilt from the authoritative database and are replayable without duplication.",
+    "V11 backup and restore are post-validated against SQLite integrity, event chains and checkpoint digests.",
+    "P01-P15 are executed against the exact V11 package and test source on an independent runner.",
+    "The V11 GitHub runtime composes the preserved V10 coordinator and queue; V10 queue mutations and non-idempotent workflow_dispatch POSTs are fenced by the current V11 lease, and each POST is durably prepared before network transmission.",
+    "V11's durable effect record is reconciled with the remote run identity discovered by the V10 lifecycle without blind redispatch."
+  ],
+  "exclusions": [
+    "Complete canonical Louksna G01-G24 system certification.",
+    "Complete Python implementation correspondence proof for all runtime paths.",
+    "Production GitHub workflow_dispatch writes, production service execution, host mTLS, host rollback and arbitrary remote-host restoration.",
+    "C05 case execution, mutation or certification.",
+    "Operational authorization, automatic activation and canonical promotion.",
+    "Universal defect-freedom or external regulatory certification."
+  ],
+  "controls": {
+    "fail_closed": true,
+    "v10_certificate_propagation": false,
+    "authority_transfer": false,
+    "canonical_promotion_authorized": false,
+    "operational_activation_authorized": false,
+    "production_dispatches_performed": false,
+    "c05_modification_authorized": false
+  },
+  "acceptance": {
+    "exact_v10_parent_identity": "PASS_REQUIRED",
+    "v10_parent_byte_preservation": "PASS_REQUIRED",
+    "reproducible_v11_build": "PASS_REQUIRED",
+    "p01_p15_all_pass": "PASS_REQUIRED",
+    "agda_formal_model_typecheck": "PASS_REQUIRED",
+    "independent_g23_validation_and_attestation": "PASS_REQUIRED",
+    "g24_exact_package_certificate_and_attestation": "PASS_REQUIRED",
+    "any_digest_or_evidence_mismatch": "HOLD",
+    "operational_authorization": "NOT_GRANTED",
+    "canonical_promotion": "NOT_AUTHORIZED"
+  }
+}
