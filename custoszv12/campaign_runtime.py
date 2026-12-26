@@ -26,9 +26,25 @@ class ConditionDefinition:
     acceptance_sha256: str
     dependencies: tuple[str,...]
 
+@dataclass(frozen=True)
+class TrainingCaseDefinition:
+    case_id: str
+    title: str
+    domain_id: str
+    domain_title: str
+    source_operation: str
+    fixture_id: str
+    seed: str
+    fixture_spec: str
+    pass_criterion: str
+    oracle_spec: str
+    section_text: str
+    section_sha256: str
+
 class ConditionRegistry:
-    """Parses and hash-binds all 26 canonical sections; never invents criteria."""
-    def __init__(self, definitions: Iterable[ConditionDefinition], contract_sha256: str, adapters=None):
+    """Parses and hash-binds all 26 conditions and the exact 1000-case source corpus."""
+    def __init__(self, definitions: Iterable[ConditionDefinition], contract_sha256: str, adapters=None,
+                 training_cases: Iterable[TrainingCaseDefinition]=(), training_program_sha256=None):
         self.contract_sha256=require_sha(contract_sha256,"CONTRACT_SHA256")
         self.items=tuple(definitions)
         expected=tuple(f"C{i:02d}" for i in range(1,N_CONDITIONS+1))
@@ -39,6 +55,21 @@ class ConditionRegistry:
                 raise ValueError("CONDITION_ID_ORDER_DEPENDENCY_OR_SOURCE_INVALID")
             require_sha(x.section_sha256,"SECTION_SHA256"); require_sha(x.acceptance_sha256,"ACCEPTANCE_SHA256")
         self.by_id={x.condition_id:x for x in self.items}
+        self.training_cases=tuple(training_cases)
+        self.training_by_id={x.case_id:x for x in self.training_cases}
+        self.training_program_sha256=require_sha(training_program_sha256,"TRAINING_PROGRAM_SHA256") if training_program_sha256 else None
+        if self.training_cases:
+            expected_cases=tuple(f"MGL5-INF-{i:04d}" for i in range(1,1001))
+            if tuple(x.case_id for x in self.training_cases)!=expected_cases:
+                raise ValueError("TRAINING_CASE_REGISTRY_MUST_BE_EXACT_1000_ID_RANGE")
+            domains={}
+            for case in self.training_cases:
+                if not all((case.title,case.domain_id,case.domain_title,case.source_operation,case.fixture_id,case.seed,case.fixture_spec,case.pass_criterion,case.oracle_spec,case.section_text)):
+                    raise ValueError("TRAINING_CASE_SOURCE_FIELD_MISSING:"+case.case_id)
+                require_sha(case.section_sha256,"TRAINING_CASE_SECTION_SHA256")
+                domains[case.domain_id]=domains.get(case.domain_id,0)+1
+            if set(domains)!={f"D{i:02d}" for i in range(1,21)} or any(n!=50 for n in domains.values()):
+                raise ValueError("TRAINING_CORPUS_MUST_BE_20_DOMAINS_X_50_CASES")
         self.adapters={}
         for cid,binding in (adapters or {}).items():
             self.bind_adapter(cid,binding["executor_key"],binding["validator_key"])
@@ -77,8 +108,43 @@ class ConditionRegistry:
         if not acceptance or not re.search(r"\S",acceptance):
             raise ValueError("CONDITION_ACCEPTANCE_CRITERION_MISSING:"+condition_id)
         return acceptance
+    @staticmethod
+    def parse_training_program(text,training_program_sha256):
+        if sha(text.encode("utf-8"))!=training_program_sha256:
+            raise ValueError("TRAINING_PROGRAM_CONTENT_SHA256_MISMATCH")
+        matches=list(re.finditer(r"(?m)^\[(MGL5-INF-\d{4})\]\s*(.+?)\s*$",text))
+        expected=tuple(f"MGL5-INF-{i:04d}" for i in range(1,1001))
+        if tuple(m.group(1) for m in matches)!=expected:
+            raise ValueError("TRAINING_PROGRAM_CASE_IDS_NOT_EXACT_1000")
+        cases=[]
+        for i,m in enumerate(matches):
+            section=text[m.start():matches[i+1].start() if i+1<len(matches) else len(text)].strip()
+            header=m.group(2).strip()
+            hm=re.fullmatch(r"(.+?)\s*\|\s*(D\d{2})\s+(.+)",header)
+            source=re.search(r"(?m)^FUENTE/OPERACIÓN:\s*(.+)$",section)
+            fixture=re.search(r"(?m)^FIXTURE\+EJECUCIÓN:\s*(.+)$",section)
+            criterion=re.search(r"(?m)^PASS:\s*(.+)$",section)
+            oracle=re.search(r"(?m)^ORÁCULO:\s*(.+)$",section)
+            if not all((hm,source,fixture,criterion,oracle)):
+                raise ValueError("TRAINING_CASE_REQUIRED_FIELD_MISSING:"+m.group(1))
+            fm=re.match(r"(FX-MGL5-INF-\d{4});\s*seed=(\d{4});",fixture.group(1))
+            suffix=m.group(1)[-4:]
+            if not fm or fm.group(1)!="FX-"+m.group(1) or fm.group(2)!=suffix:
+                raise ValueError("TRAINING_CASE_FIXTURE_OR_SEED_MISMATCH:"+m.group(1))
+            if "negativo/borde" not in fixture.group(1) or "repetir 3 veces" not in fixture.group(1):
+                raise ValueError("TRAINING_CASE_CONTROL_OR_REPETITION_POLICY_MISSING:"+m.group(1))
+            if "ESTADO=NOT_RUN" not in oracle.group(1):
+                raise ValueError("TRAINING_CASE_INITIAL_STATE_NOT_NOT_RUN:"+m.group(1))
+            cases.append(TrainingCaseDefinition(m.group(1),hm.group(1).strip(),hm.group(2),hm.group(3).strip(),
+                source.group(1).strip(),fm.group(1),fm.group(2),fixture.group(1).strip(),
+                criterion.group(1).strip(),oracle.group(1).strip(),section,sha(section.encode("utf-8"))))
+        return tuple(cases)
+    def require_complete_training_cases(self):
+        if len(self.training_cases)!=1000 or not self.training_program_sha256:
+            raise DurableStoreError("EXACT_TRAINING_PROGRAM_AND_1000_CASE_REGISTRY_REQUIRED")
+        return self.training_by_id
     @classmethod
-    def from_contract(cls, text: str, contract_sha256: str, adapters=None):
+    def from_contract(cls, text: str, contract_sha256: str, adapters=None, *, training_program_text=None, training_program_sha256=None):
         if sha(text.encode("utf-8")) != contract_sha256:
             raise ValueError("CONTRACT_CONTENT_SHA256_MISMATCH")
         matches=list(re.finditer(r"(?m)^##\s+(C\d{2})\s*[—-]\s*(.+?)\s*$",text))
@@ -90,7 +156,11 @@ class ConditionRegistry:
             items.append(ConditionDefinition(m.group(1),n,m.group(2).strip(),section,
                 sha(section.encode()),sha(acceptance.encode()),deps))
         if len(items)!=N_CONDITIONS: raise ValueError(f"EXPECTED_26_CONDITIONS_FOUND_{len(items)}")
-        return cls(items,contract_sha256,adapters)
+        cases=()
+        if training_program_text is not None:
+            if not training_program_sha256: raise ValueError("TRAINING_PROGRAM_SHA256_REQUIRED")
+            cases=cls.parse_training_program(training_program_text,training_program_sha256)
+        return cls(items,contract_sha256,adapters,cases,training_program_sha256)
     def get(self,condition_id): 
         if condition_id not in self.by_id: raise KeyError("UNKNOWN_CONDITION")
         return self.by_id[condition_id]
