@@ -2,13 +2,18 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
 
 from custoszv10.crfu.github_lifecycle import (
     HeaderAwareGitHubBridge,
     PersistentGitHubMissionRuntime,
+    _sha,
+    utc_now,
 )
 from custoszv9.crfu.event_queue import PersistentMissionQueue
+from custoszv9.crfu.evidence import append_event, verify_journal
+from custoszv9.crfu.model import canonical_json
 from .durable_store import DurableMissionStore, DurableStoreError, canonical
 
 
@@ -44,7 +49,16 @@ class FencedPersistentMissionQueue(PersistentMissionQueue):
 
     def _append(self, db, mission_id: str, *args, **kwargs):
         self._guard(mission_id, db=db)
-        return super()._append(db, mission_id, *args, **kwargs)
+        event_type = args[0] if len(args) > 0 else kwargs.get("event_type", "UNKNOWN")
+        from_state = args[1] if len(args) > 1 else kwargs.get("from_state")
+        to_state = args[2] if len(args) > 2 else kwargs.get("to_state", "UNKNOWN")
+        payload = args[3] if len(args) > 3 else kwargs.get("payload", {})
+        result = super()._append(db, mission_id, *args, **kwargs)
+        self._v11_store._insert_event(
+            db, mission_id, "V10_QUEUE_EVENT", from_state, to_state,
+            {"queue_event_type": event_type, "payload": payload},
+        )
+        return result
 
     def submit(self, task_value):
         mission_id = task_value.get("task_id") or task_value.get("mission_id")
@@ -129,6 +143,7 @@ class V11PersistentGitHubMissionRuntime(PersistentGitHubMissionRuntime):
             lease_seconds
         )
         self._closed = False
+        self._ensure_v10_journal_contains_all()
 
     def execute_coordinated_mission(self, task_raw: dict[str, Any], *args, **kwargs) -> dict[str, Any]:
         if (task_raw.get("task_id") or task_raw.get("mission_id")) != self.v11_mission_id:
@@ -190,6 +205,89 @@ class V11PersistentGitHubMissionRuntime(PersistentGitHubMissionRuntime):
             "fencing_token": self.v11_fencing_token,
             "integrity": self.v11_store.verify_integrity()["status"],
         }}
+
+    def _ensure_v10_journal_contains_all(self) -> None:
+        target = Path(self.journal_path)
+        checked = verify_journal(target)
+        if checked.get("status") != "PASS":
+            raise DurableStoreError("V10_EVIDENCE_JOURNAL_INTEGRITY_FAILURE")
+        existing = set()
+        if target.is_file():
+            for line in target.read_text(encoding="utf-8").splitlines():
+                row = json.loads(line)
+                row.pop("previous_event_hash", None)
+                row.pop("current_event_hash", None)
+                existing.add(canonical_json(row))
+        for event in self.v11_store.list_v10_evidence(self.v11_mission_id):
+            encoded = canonical_json(event)
+            if encoded not in existing:
+                append_event(target, event)
+                existing.add(encoded)
+
+    def _append_evidence(self, operation: dict[str, Any], status: str,
+                         result: dict[str, Any]) -> None:
+        request_bytes = operation["inputs_json"].encode("utf-8")
+        output_bytes = canonical_json(result).encode("utf-8")
+        checked = verify_journal(self.journal_path)
+        event = {
+            "operation_id": operation["operation_id"],
+            "mission_id": operation["mission_id"],
+            "sequence_id": checked["event_count"] + 1,
+            "timestamp_utc": utc_now(),
+            "actor": "CUSTOSZV11",
+            "tool_and_version": "FencedHeaderAwareGitHubBridge/11.0.0-candidate",
+            "source_identity": f"github:{operation['owner']}/{operation['repo']}:{operation['workflow_id']}",
+            "input_hash_and_size": {"sha256": _sha(request_bytes), "size_bytes": len(request_bytes)},
+            "output_hash_and_size": {"sha256": _sha(output_bytes), "size_bytes": len(output_bytes)},
+            "validation_result": result,
+            "authorization_evidence_reference": operation["authorization_ref"],
+            "dependency_context": {
+                "workflow_ref": operation["ref"],
+                "idempotency_key": operation["idempotency_key"],
+                "attempt_count": operation["attempt_count"],
+            },
+            "rollback_pointer": None,
+            "status": status,
+        }
+        self.v11_store.record_v10_evidence(
+            self.v11_mission_id, event,
+            owner_id=self.v11_owner_id, fencing_token=self.v11_fencing_token,
+        )
+        self._ensure_v10_journal_contains_all()
+
+    def _save_action_result(
+        self, mission_id: str, action_id: str, action_sha: str, result: dict[str, Any]
+    ) -> None:
+        db = self._connect()
+        try:
+            db.execute("BEGIN IMMEDIATE")
+            self.v11_store._assert_fence(
+                db, mission_id, self.v11_owner_id, self.v11_fencing_token
+            )
+            existing = db.execute(
+                "SELECT action_sha256,result_json FROM github_action_results WHERE mission_id=? AND action_id=?",
+                (mission_id, action_id),
+            ).fetchone()
+            if existing and existing["action_sha256"] != action_sha:
+                raise DurableStoreError("ACTION_ID_REUSED_WITH_DIFFERENT_DEFINITION")
+            cursor = db.execute(
+                """INSERT OR IGNORE INTO github_action_results(
+                mission_id,action_id,action_sha256,result_json,created_at) VALUES(?,?,?,?,?)""",
+                (mission_id, action_id, action_sha, canonical_json(result), utc_now()),
+            )
+            if cursor.rowcount:
+                self.v11_store._insert_event(
+                    db, mission_id, "V10_ACTION_RESULT", None, "ACTION_RESULT_RECORDED",
+                    {"action_id": action_id, "action_sha256": action_sha,
+                     "result_sha256": _sha(canonical_json(result).encode("utf-8"))},
+                )
+            db.commit()
+        except Exception:
+            if db.in_transaction:
+                db.rollback()
+            raise
+        finally:
+            db.close()
 
     def run_worker_once(self, *args, **kwargs):
         raise DurableStoreError("V11_USE_EXPLICIT_SINGLE_MISSION_EXECUTION")
