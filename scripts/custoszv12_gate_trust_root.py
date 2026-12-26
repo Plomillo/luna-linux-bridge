@@ -72,7 +72,8 @@ def g22(a):
    "custoszv12/data/build_manifest.json","custoszv12/contracts/PROTODEFINITIVO.txt",
    "custoszv12/contracts/PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt",
    "custoszv12/data/CUSTOSZV11-CERTIFIED.pyz","custoszv12/data/CUSTOSZV11_CERTIFICATE.json",
-   "custoszv12/data/CUSTOSZV11_G24_ATTESTATION_VERIFICATION.json"}
+   "custoszv12/data/CUSTOSZV11_G24_ATTESTATION_VERIFICATION.json",
+   "custoszv12/data/custoszv12-recovery.service"}
   if not required.issubset(set(names)): failures.append("V12_REQUIRED_ARCHIVE_MEMBER_MISSING")
   parent,cert_bytes,g24,cert=verify_v11_parent(z,failures)
   scope_bytes=z.read("custoszv12/data/certification_scope.json")
@@ -89,6 +90,9 @@ def g22(a):
   expected_components={"CampaignController","ConditionRegistry","AttemptRegistry","CheckpointSchema","RecoverySupervisor","BoundedMissionScheduler","FailureRegistry","AcceptanceGate","IndependentValidationAdapter","StartupService"}
   if set(scope.get("components",[]))!=expected_components: failures.append("V12_COMPONENT_REGISTRY_MISMATCH")
   if manifest.get("condition_count")!=26 or manifest.get("training_program",{}).get("case_count")!=1000: failures.append("V12_MANIFEST_POPULATION_INVALID")
+  unit_bytes=z.read("custoszv12/data/custoszv12-recovery.service")
+  if manifest.get("systemd_unit",{}).get("path")!="custoszv12/data/custoszv12-recovery.service" or manifest.get("systemd_unit",{}).get("sha256")!=sha(unit_bytes):
+   failures.append("V12_SYSTEMD_UNIT_HASH_OR_PATH_MISMATCH")
   if manifest.get("parent",{}).get("package_sha256")!=V11_SHA or manifest.get("parent",{}).get("embedded_byte_exact") is not True: failures.append("V12_PARENT_MANIFEST_INVALID")
   if manifest.get("parent",{}).get("certificate_sha256")!=sha(cert_bytes): failures.append("V12_PARENT_CERTIFICATE_HASH_MISMATCH")
   if manifest.get("parent",{}).get("g24_verification_sha256")!=sha(z.read("custoszv12/data/CUSTOSZV11_G24_ATTESTATION_VERIFICATION.json")): failures.append("V12_PARENT_G24_HASH_MISMATCH")
@@ -127,7 +131,12 @@ def g23(a):
       "PYTHONNOUSERSITE":"1","PYTHONDONTWRITEBYTECODE":"1"}
  compile_run=subprocess.run([sys.executable,"-I","-m","compileall","-q","custoszv11","custoszv12","build_custoszv12.py"],
   cwd=source,env=env,capture_output=True,text=True,timeout=180)
- tests=subprocess.run([sys.executable,"-I","-m","unittest","discover","-s","tests","-p","test_custoszv12*.py","-v"],
+ test_runner=("import sys,unittest; from pathlib import Path; "
+  "root=Path(sys.argv[1]).resolve(); sys.path.insert(0,str(root)); "
+  "suite=unittest.defaultTestLoader.discover(str(root/'tests'),pattern='test_custoszv12*.py',top_level_dir=str(root)); "
+  "result=unittest.TextTestRunner(verbosity=2).run(suite); "
+  "sys.exit(0 if result.wasSuccessful() else 1)")
+ tests=subprocess.run([sys.executable,"-I","-c",test_runner,str(source)],
   cwd=source,env=env,capture_output=True,text=True,timeout=900)
  test_text=tests.stdout+tests.stderr
  m=re.search(r"Ran\s+(\d+)\s+tests?\s+in\s+",test_text)
@@ -147,8 +156,13 @@ def g23(a):
   pp=d/"CUSTOSZV11.pyz"; cp=d/"CUSTOSZV11_CERTIFICATE.json"; gp=d/"G24_ATTESTATION_VERIFICATION.json"
   pp.write_bytes(parent); cp.write_bytes(cert); gp.write_bytes(g24)
   out=d/"CUSTOSZV12.pyz"; e=os.environ.copy(); e.update(env); e["CUSTOSZV12_SOURCE_COMMIT"]=a.candidate_sha
-  run=subprocess.run([sys.executable,"-I",str(source/"build_custoszv12.py"),"--v11-package",str(pp),
-   "--v11-certificate",str(cp),"--v11-g24-verification",str(gp),"--output",str(out)],
+  build_runner=("import runpy,sys; from pathlib import Path; "
+   "root=Path(sys.argv[1]).resolve(); args=sys.argv[2:]; sys.path.insert(0,str(root)); "
+   "sys.argv=[str(root/'build_custoszv12.py'),*args]; "
+   "runpy.run_path(str(root/'build_custoszv12.py'),run_name='__main__')")
+  run=subprocess.run([sys.executable,"-I","-c",build_runner,str(source),
+   "--v11-package",str(pp),"--v11-certificate",str(cp),
+   "--v11-g24-verification",str(gp),"--output",str(out)],
    cwd=source,env=e,capture_output=True,text=True,timeout=900)
   if run.returncode!=0: failures.append(f"V12_REBUILD_{n}_FAILED")
   outputs.append(fsha(out) if out.is_file() else None)
