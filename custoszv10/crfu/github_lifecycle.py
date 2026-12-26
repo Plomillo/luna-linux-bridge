@@ -661,6 +661,8 @@ class PersistentGitHubMissionRuntime:
             total = int(payload.get("total_count", len(rows)))
             if len(rows) < 100 or page * 100 >= total:
                 break
+            if page == self.max_pages and page * 100 < total:
+                raise GitHubRequestError(None, "GITHUB_RUN_RECONCILIATION_PAGINATION_LIMIT_REACHED")
         return matches
 
     def _collect_jobs(self, operation: dict[str, Any], run_id: int) -> list[dict[str, Any]]:
@@ -676,6 +678,8 @@ class PersistentGitHubMissionRuntime:
             total = int(payload.get("total_count", len(rows)))
             if len(rows) < 100 or page * 100 >= total:
                 break
+            if page == self.max_pages and page * 100 < total:
+                raise GitHubRequestError(None, "GITHUB_JOB_RECONCILIATION_PAGINATION_LIMIT_REACHED")
         return jobs
 
     def _reconcile(self, operation: dict[str, Any]) -> dict[str, Any]:

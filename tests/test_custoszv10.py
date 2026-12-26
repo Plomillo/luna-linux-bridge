@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 from custoszv9.crfu.planner import ActionSpec
 from custoszv9.crfu.resources import ResourceSnapshot
-from custoszv10.crfu.github_lifecycle import HeaderAwareGitHubBridge, PersistentGitHubMissionRuntime
+from custoszv10.crfu.github_lifecycle import HeaderAwareGitHubBridge, PersistentGitHubMissionRuntime, GitHubRequestError
 
 class FakeGitHub:
     def __init__(self):
@@ -225,6 +225,23 @@ class CUSTOSZV10LifecycleTests(unittest.TestCase):
         self.assertEqual(result["worker"],"CUSTOSZV10_SINGLE_PROCESS")
         self.assertEqual(runtime.queue.get("mission-001")["state"],"COMPLETED")
         self.assertEqual(self.fake.post_count,1)
+
+
+    def test_14_pagination_cap_never_claims_remote_absence_or_complete_jobs(self):
+        runtime=make_runtime(self.fake,self.root/"mission.sqlite")
+        runtime.max_pages=1
+        now=datetime.now(timezone.utc).isoformat().replace("+00:00","Z")
+        with self.fake.lock:
+            self.fake.runs=[{"id":i+1,"display_title":"unrelated","event":"workflow_dispatch",
+                "head_branch":"main","workflow_id":42,"path":".github/workflows/deploy.yml",
+                "created_at":now} for i in range(101)]
+            self.fake.jobs[7000]=[{"id":i,"status":"completed","conclusion":"success"} for i in range(101)]
+        op={"owner":"acme","repo":"project","workflow_id":"42","ref":"main",
+            "idempotency_key":"f"*64,"dispatch_started_at":now}
+        with self.assertRaises(GitHubRequestError):
+            runtime._find_matching_runs(op)
+        with self.assertRaises(GitHubRequestError):
+            runtime._collect_jobs(op,7000)
 
 if __name__=="__main__":
     unittest.main(verbosity=2)
