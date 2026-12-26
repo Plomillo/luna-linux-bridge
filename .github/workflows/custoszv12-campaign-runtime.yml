@@ -1,0 +1,61 @@
+name: CUSTOSZ V12 campaign runtime validation
+on:
+  push:
+    branches:
+      - "feature/custoszv12-*"
+  pull_request:
+    branches:
+      - "feature/custoszv11-durable-persistence-20261226"
+    paths:
+      - "custoszv12/**"
+      - "build_custoszv12.py"
+      - "tests/test_custoszv12_campaign_runtime.py"
+      - ".github/workflows/custoszv12-campaign-runtime.yml"
+      - "packaging/systemd/custoszv12-recovery.service"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download exact certified V11 parent artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: custoszv11-certified-scope-f431b0a8ba25bd62771e45f066134b7c01daf287
+          run-id: 51983291662
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: v11-parent
+      - name: Build V12 with byte-exact V11 parent
+        shell: bash
+        run: |
+          V11_PACKAGE="$(find v11-parent -name CUSTOSZV11.pyz -print -quit)"
+          V11_CERT="$(find v11-parent -name CUSTOSZV11_CERTIFICATE.json -print -quit)"
+          V11_G24="$(find v11-parent -name G24_ATTESTATION_VERIFICATION.json -print -quit)"
+          test -n "$V11_PACKAGE" && test -n "$V11_CERT" && test -n "$V11_G24"
+          python build_custoszv12.py --v11-package "$V11_PACKAGE" --v11-certificate "$V11_CERT" --v11-g24-verification "$V11_G24"
+      - name: Compile V11 and V12
+        run: python -m compileall -q custoszv11 custoszv12 build_custoszv12.py
+      - name: V12 campaign and source-contract tests
+        run: python -m unittest discover -s tests -p 'test_custoszv12*.py' -v
+      - name: Verify V12 CLI and embedded parent identity
+        run: |
+          ./dist/CUSTOSZV12.pyz --version
+          ./dist/CUSTOSZV12.pyz status
+      - name: Upload exact V12 candidate and build evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: custoszv12-candidate-${{ github.run_id }}
+          path: |
+            dist/CUSTOSZV12.pyz
+            dist/CUSTOSZV12-build-report.json
+          if-no-files-found: error
+          retention-days: 90

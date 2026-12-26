@@ -1,0 +1,236 @@
+name: CUSTOSZ V12 trusted G22 G23 G24
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/custoszv12-independent-g22-g23-g24.yml"
+      - "scripts/custoszv12_gate_trust_root.py"
+      - "scripts/custoszv12_scope_policy.json"
+  workflow_run:
+    workflows:
+      - CUSTOSZ V12 campaign runtime validation
+    types: [completed]
+    branches:
+      - feature/custoszv12-validation-20261226
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: custoszv12-trust-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+jobs:
+  static-validation:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate trusted gate source and scope policy
+        run: |
+          python -m py_compile scripts/custoszv12_gate_trust_root.py
+          python -m json.tool scripts/custoszv12_scope_policy.json > /dev/null
+          git diff --check origin/main...HEAD
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          policy=json.loads(Path("scripts/custoszv12_scope_policy.json").read_text(encoding="utf-8"))
+          expected={"CampaignController","ConditionRegistry","AttemptRegistry","CheckpointSchema","RecoverySupervisor","BoundedMissionScheduler","FailureRegistry","AcceptanceGate","IndependentValidationAdapter","StartupService"}
+          assert policy["schema"]=="CUSTOSZV12_CAMPAIGN_RUNTIME_SCOPE/1.1"
+          assert policy["artifact_id"]=="CUSTOSZV12"
+          assert set(policy["components"])==expected
+          assert policy["controls"]["operational_authorization"]=="NOT_GRANTED"
+          print("V12_TRUST_ROOT_STATIC_VALIDATION_PASS")
+          PY
+
+  g22:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+      attestations: read
+    outputs:
+      candidate_sha: ${{ steps.meta.outputs.candidate_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: trust-root
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: custoszv12-candidate-${{ github.event.workflow_run.id }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: candidate
+      - name: Resolve candidate source commit
+        id: meta
+        shell: bash
+        run: |
+          REPORT="$(find candidate -name CUSTOSZV12-build-report.json -print -quit)"
+          test -n "$REPORT"
+          CANDIDATE_SHA="$(jq -r .source_commit "$REPORT")"
+          [[ "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          echo "candidate_sha=$CANDIDATE_SHA" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.meta.outputs.candidate_sha }}
+          path: candidate-source
+          fetch-depth: 0
+      - name: Independently verify embedded V11 G24 parent attestation
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("candidate/dist/CUSTOSZV12.pyz") as z:
+              open("${{ runner.temp }}/CUSTOSZV11_CERTIFICATE.json","wb").write(z.read("custoszv12/data/CUSTOSZV11_CERTIFICATE.json"))
+          PY
+          gh attestation verify "${{ runner.temp }}/CUSTOSZV11_CERTIFICATE.json" --repo "${{ github.repository }}" --signer-workflow ".github/workflows/custoszv11-independent-g22-g23-g24.yml" --format json > "${{ runner.temp }}/V11_G24_VERIFICATION.json"
+      - name: G22 exact artifact and scope validation
+        run: |
+          python trust-root/scripts/custoszv12_gate_trust_root.py g22 \
+            --candidate-dir candidate \
+            --candidate-source candidate-source \
+            --trusted-source trust-root \
+            --candidate-sha "${{ steps.meta.outputs.candidate_sha }}" \
+            --trusted-workflow-sha "${{ github.workflow_sha }}" \
+            --out G22.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: custoszv12-g22-record
+          path: G22.json
+          if-no-files-found: error
+          retention-days: 90
+
+  g23:
+    needs: g22
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: trust-root
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.g22.outputs.candidate_sha }}
+          path: candidate-source
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: custoszv12-candidate-${{ github.event.workflow_run.id }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: candidate
+      - uses: actions/download-artifact@v4
+        with:
+          name: custoszv12-g22-record
+          path: g22
+      - name: G23 isolated independent validation and reproducible rebuild
+        run: |
+          python trust-root/scripts/custoszv12_gate_trust_root.py g23 \
+            --candidate-dir candidate \
+            --candidate-source candidate-source \
+            --candidate-sha "${{ needs.g22.outputs.candidate_sha }}" \
+            --g22 g22/G22.json \
+            --work-dir "${{ runner.temp }}/custoszv12-g23" \
+            --out G23_UNSIGNED.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: custoszv12-g23-record
+          path: G23_UNSIGNED.json
+          if-no-files-found: error
+          retention-days: 90
+
+  g23-attest:
+    needs: [g22, g23]
+    runs-on: ubuntu-24.04
+    permissions:
+      id-token: write
+      attestations: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: custoszv12-g23-record
+          path: g23
+      - uses: actions/attest@v2
+        with:
+          subject-path: g23/G23_UNSIGNED.json
+          predicate-type: https://louksna.md/attestations/custoszv12-g23/v1
+          predicate-path: g23/G23_UNSIGNED.json
+
+  g24:
+    needs: [g22, g23, g23-attest]
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: trust-root
+      - uses: actions/download-artifact@v4
+        with:
+          name: custoszv12-candidate-${{ github.event.workflow_run.id }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: candidate
+      - uses: actions/download-artifact@v4
+        with:
+          name: custoszv12-g22-record
+          path: g22
+      - uses: actions/download-artifact@v4
+        with:
+          name: custoszv12-g23-record
+          path: g23
+      - name: Verify independent G23 attestation
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh attestation verify g23/G23_UNSIGNED.json --repo "${{ github.repository }}" --signer-workflow ".github/workflows/custoszv12-independent-g22-g23-g24.yml" --format json > G23_ATTESTATION_VERIFICATION.json
+      - name: G24 exact artifact certification decision
+        run: |
+          python trust-root/scripts/custoszv12_gate_trust_root.py g24 \
+            --candidate-dir candidate \
+            --candidate-sha "${{ needs.g22.outputs.candidate_sha }}" \
+            --g22 g22/G22.json \
+            --g23 g23/G23_UNSIGNED.json \
+            --g23-attestation-verification G23_ATTESTATION_VERIFICATION.json \
+            --out CUSTOSZV12_CERTIFICATE.json
+      - uses: actions/attest@v2
+        with:
+          subject-path: CUSTOSZV12_CERTIFICATE.json
+          predicate-type: https://louksna.md/attestations/custoszv12-g24/v1
+          predicate-path: CUSTOSZV12_CERTIFICATE.json
+      - name: Verify final G24 certificate attestation
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh attestation verify CUSTOSZV12_CERTIFICATE.json --repo "${{ github.repository }}" --signer-workflow ".github/workflows/custoszv12-independent-g22-g23-g24.yml" --format json > G24_ATTESTATION_VERIFICATION.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: custoszv12-g24-certified-${{ github.event.workflow_run.id }}
+          path: |
+            CUSTOSZV12_CERTIFICATE.json
+            G22.json
+            G23_ATTESTATION_VERIFICATION.json
+            G24_ATTESTATION_VERIFICATION.json
+          if-no-files-found: error
+          retention-days: 90
