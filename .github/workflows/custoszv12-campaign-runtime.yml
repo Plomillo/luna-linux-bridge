@@ -94,7 +94,8 @@ jobs:
           assert "custoszv12/data/custoszv12-recovery.service" in script
           assert "test_runner=" in script and "build_runner=" in script
           workflow=Path("trust-root/.github/workflows/custoszv12-independent-g22-g23-g24.yml").read_text(encoding="utf-8")
-          assert '--signer-workflow "${{ github.repository }}/.github/workflows/custoszv11-independent-g22-g23-g24.yml"' in workflow
-          assert workflow.count('--signer-workflow "${{ github.repository }}/.github/workflows/custoszv12-independent-g22-g23-g24.yml"') == 2
+          repo_expr=chr(36) + "{{ github.repository }}"
+          assert f'--signer-workflow "{repo_expr}/.github/workflows/custoszv11-independent-g22-g23-g24.yml"' in workflow
+          assert workflow.count(f'--signer-workflow "{repo_expr}/.github/workflows/custoszv12-independent-g22-g23-g24.yml"') == 2
           print("V12_TRUST_ROOT_STATIC_VALIDATION_PASS")
           PY
