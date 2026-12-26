@@ -495,7 +495,7 @@ class AttemptRegistry:
     def audit_c05_population(self, expected_case_ids=None):
         expected=set(expected_case_ids if expected_case_ids is not None else
                      (f"MGL5-INF-{i:04d}" for i in range(1,1001)))
-        if not expected or any(not re.fullmatch(r"MGL5-INF-\\d{4}",x) for x in expected):
+        if not expected or any(not re.fullmatch(r"MGL5-INF-\d{4}",x) for x in expected):
             raise ValueError("C05_EXPECTED_POPULATION_MUST_USE_CANONICAL_IDS")
         if expected_case_ids is None and len(expected)!=1000:
             raise ValueError("C05_EXPECTED_POPULATION_MUST_BE_1000_CANONICAL_IDS")
