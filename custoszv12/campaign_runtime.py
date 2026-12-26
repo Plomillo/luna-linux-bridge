@@ -275,28 +275,42 @@ class CampaignController:
 
 class AttemptRegistry:
     def __init__(self,c): self.c=c
-    def create(self,cid,case_id,attempt_no,executor_id,input_sha256,*,execution_kind=None,repetition_index=None):
+    def create(self,cid,case_id,attempt_no,executor_id,input_sha256,*,execution_kind=None,repetition_index=None,supersedes_attempt_id=None):
         self.c.registry.get(cid); binding=self.c.registry.require_adapter(cid); require_sha(input_sha256,"INPUT_SHA256")
         if not case_id or not executor_id or executor_id!=binding["executor_key"] or isinstance(attempt_no,bool) or attempt_no<1: raise ValueError("ATTEMPT_IDENTITY_INVALID_OR_EXECUTOR_MISMATCH")
-        if cid=="C05":
-            if not re.fullmatch(r"MGL5-INF-\d{4}",case_id) or execution_kind not in {"NORMAL_REPETITION","NEGATIVE_CONTROL","BOUNDARY_CONTROL"}:
-                raise ValueError("C05_CASE_ID_OR_EXECUTION_KIND_INVALID")
-            if execution_kind=="NORMAL_REPETITION" and (isinstance(repetition_index,bool) or repetition_index not in {1,2,3} or attempt_no!=repetition_index):
-                raise ValueError("C05_NORMAL_REPETITION_INDEX_MUST_BE_1_TO_3")
-            if execution_kind!="NORMAL_REPETITION" and repetition_index is not None:
-                raise ValueError("C05_CONTROL_MUST_NOT_HAVE_NORMAL_REPETITION_INDEX")
-        else:
-            execution_kind=execution_kind or "STANDARD"
-            if execution_kind not in {"STANDARD","REPAIR_RERUN"} or repetition_index is not None:
-                raise ValueError("NON_C05_ATTEMPT_KIND_INVALID")
-        aid=str(uuid.uuid4()); db=self.c._tx()
+        db=self.c._tx()
         try:
+            if cid=="C05":
+                if not re.fullmatch(r"MGL5-INF-\d{4}",case_id) or execution_kind not in {"NORMAL_REPETITION","NEGATIVE_CONTROL","BOUNDARY_CONTROL","REPAIR_RERUN","REEXECUTION"}:
+                    raise ValueError("C05_CASE_ID_OR_EXECUTION_KIND_INVALID")
+                if execution_kind=="NORMAL_REPETITION" and (isinstance(repetition_index,bool) or repetition_index not in {1,2,3} or attempt_no!=repetition_index or supersedes_attempt_id is not None):
+                    raise ValueError("C05_NORMAL_REPETITION_INDEX_MUST_BE_1_TO_3")
+                if execution_kind in {"NEGATIVE_CONTROL","BOUNDARY_CONTROL"} and (repetition_index is not None or supersedes_attempt_id is not None):
+                    raise ValueError("C05_CONTROL_MUST_BE_ROOT_ATTEMPT")
+                if execution_kind in {"REPAIR_RERUN","REEXECUTION"}:
+                    parent=db.execute("SELECT case_id,condition_id,attempt_no,repetition_index,state FROM v12_attempts WHERE attempt_id=? AND campaign_id=?",(supersedes_attempt_id,self.c.campaign_id)).fetchone()
+                    if not parent or parent["condition_id"]!="C05" or parent["case_id"]!=case_id or parent["state"] in {"CREATED","RUNNING"} or attempt_no<=parent["attempt_no"]:
+                        raise ValueError("C05_RERUN_PARENT_INVALID")
+                    if repetition_index is not None and repetition_index!=parent["repetition_index"]:
+                        raise ValueError("C05_RERUN_REPETITION_LINEAGE_MISMATCH")
+                    repetition_index=parent["repetition_index"]
+                    if not supersedes_attempt_id: raise ValueError("C05_RERUN_PARENT_REQUIRED")
+            else:
+                execution_kind=execution_kind or "STANDARD"
+                if execution_kind not in {"STANDARD","REPAIR_RERUN"} or repetition_index is not None:
+                    raise ValueError("NON_C05_ATTEMPT_KIND_INVALID")
+                if execution_kind=="REPAIR_RERUN":
+                    parent=db.execute("SELECT case_id,condition_id,state,attempt_no FROM v12_attempts WHERE attempt_id=? AND campaign_id=?",(supersedes_attempt_id,self.c.campaign_id)).fetchone()
+                    if not parent or parent["condition_id"]!=cid or parent["case_id"]!=case_id or parent["state"] in {"CREATED","RUNNING"} or attempt_no<=parent["attempt_no"]:
+                        raise ValueError("RERUN_PARENT_INVALID")
+                elif supersedes_attempt_id is not None: raise ValueError("UNEXPECTED_RERUN_PARENT")
             if db.execute("SELECT state FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.c.campaign_id,cid)).fetchone()["state"]!="IN_PROGRESS": raise DurableStoreError("ATTEMPT_CONDITION_NOT_ACTIVE")
-            db.execute("INSERT INTO v12_attempts(attempt_id,campaign_id,condition_id,case_id,attempt_no,state,executor_id,input_sha256,result_sha256,created_at,updated_at,execution_kind,repetition_index,oracle_sha256) VALUES(?,?,?,?,?,'CREATED',?,?,NULL,?,?,?, ?,NULL)",
-                (aid,self.c.campaign_id,cid,case_id,attempt_no,executor_id,input_sha256,now(),now(),execution_kind,repetition_index))
-            self.c.store._insert_event(db,self.c.mission_id,"V12_ATTEMPT_CREATED",None,"CREATED",{"attempt_id":aid,"condition_id":cid,"case_id":case_id,"attempt_no":attempt_no,"execution_kind":execution_kind,"repetition_index":repetition_index,"input_sha256":input_sha256})
+            aid=str(uuid.uuid4())
+            db.execute("INSERT INTO v12_attempts(attempt_id,campaign_id,condition_id,case_id,attempt_no,state,executor_id,input_sha256,result_sha256,created_at,updated_at,execution_kind,repetition_index,oracle_sha256,supersedes_attempt_id) VALUES(?,?,?,?,?,'CREATED',?,?,NULL,?,?,?,?,?)",
+                (aid,self.c.campaign_id,cid,case_id,attempt_no,executor_id,input_sha256,now(),now(),execution_kind,repetition_index,supersedes_attempt_id))
+            self.c.store._insert_event(db,self.c.mission_id,"V12_ATTEMPT_CREATED",None,"CREATED",{"attempt_id":aid,"condition_id":cid,"case_id":case_id,"attempt_no":attempt_no,"execution_kind":execution_kind,"repetition_index":repetition_index,"supersedes_attempt_id":supersedes_attempt_id,"input_sha256":input_sha256})
             db.commit(); return aid
-        except sqlite3.IntegrityError as e: db.rollback(); raise DurableStoreError("ATTEMPT_ALREADY_EXISTS") from e
+        except sqlite3.IntegrityError as e: db.rollback(); raise DurableStoreError("ATTEMPT_ALREADY_EXISTS_OR_DUPLICATE_RERUN") from e
         except Exception: db.rollback(); raise
         finally: db.close()
     def record_result(self,aid,state,result_sha256,oracle_sha256=None):
@@ -316,15 +330,41 @@ class AttemptRegistry:
         if len(expected)!=1000 or any(not re.fullmatch(r"MGL5-INF-\d{4}",x) for x in expected):
             raise ValueError("C05_EXPECTED_POPULATION_MUST_BE_1000_CANONICAL_IDS")
         with self.c.store._connect() as db:
-            rows=db.execute("SELECT case_id,COUNT(*) total,SUM(CASE WHEN execution_kind='NORMAL_REPETITION' THEN 1 ELSE 0 END) normal_count,COUNT(DISTINCT CASE WHEN execution_kind='NORMAL_REPETITION' THEN repetition_index END) normal_repetitions,SUM(CASE WHEN execution_kind='NEGATIVE_CONTROL' THEN 1 ELSE 0 END) negative_count,SUM(CASE WHEN execution_kind='BOUNDARY_CONTROL' THEN 1 ELSE 0 END) boundary_count,SUM(CASE WHEN oracle_sha256 IS NOT NULL THEN 1 ELSE 0 END) oracle_count FROM v12_attempts WHERE campaign_id=? AND condition_id='C05' GROUP BY case_id",(self.c.campaign_id,)).fetchall()
-        observed={r["case_id"] for r in rows}
-        incomplete=[]
-        for r in rows:
-            if r["normal_repetitions"]!=3 or not r["negative_count"] or not r["boundary_count"] or not r["oracle_count"]:
-                incomplete.append({"case_id":r["case_id"],"normal_repetitions":r["normal_repetitions"],"negative_controls":r["negative_count"],"boundary_controls":r["boundary_count"],"oracle_reports":r["oracle_count"]})
+            rows=[dict(x) for x in db.execute("SELECT attempt_id,case_id,attempt_no,state,execution_kind,repetition_index,oracle_sha256,result_sha256,supersedes_attempt_id FROM v12_attempts WHERE campaign_id=? AND condition_id='C05' ORDER BY case_id,attempt_no",(self.c.campaign_id,))]
+        by_case={}
+        for row in rows: by_case.setdefault(row["case_id"],[]).append(row)
+        observed=set(by_case); incomplete=[]; repaired=0; unresolved=0
+        for case_id,case_rows in by_case.items():
+            by_id={x["attempt_id"]:x for x in case_rows}
+            children={}
+            for x in case_rows:
+                if x["supersedes_attempt_id"]: children.setdefault(x["supersedes_attempt_id"],[]).append(x)
+            roots=[x for x in case_rows if not x["supersedes_attempt_id"]]
+            normal=[x for x in roots if x["execution_kind"]=="NORMAL_REPETITION"]
+            negative=[x for x in roots if x["execution_kind"]=="NEGATIVE_CONTROL"]
+            boundary=[x for x in roots if x["execution_kind"]=="BOUNDARY_CONTROL"]
+            problems=[]
+            if {x["repetition_index"] for x in normal}!={1,2,3} or len(normal)!=3: problems.append("THREE_NORMAL_REPETITIONS_REQUIRED")
+            if not negative: problems.append("NEGATIVE_CONTROL_MISSING")
+            if not boundary: problems.append("BOUNDARY_CONTROL_MISSING")
+            oracle_ok=True
+            for root in roots:
+                current=root; seen=set()
+                while children.get(current["attempt_id"]):
+                    if current["attempt_id"] in seen or len(children[current["attempt_id"]])!=1:
+                        problems.append("RERUN_LINEAGE_INVALID"); break
+                    seen.add(current["attempt_id"]); current=children[current["attempt_id"]][0]
+                    repaired+=1
+                if current["state"]!="PASS" or not current["result_sha256"]:
+                    unresolved+=1; problems.append("LATEST_ATTEMPT_NOT_PASS")
+                if root["execution_kind"]=="NORMAL_REPETITION" and not current["oracle_sha256"]:
+                    oracle_ok=False
+            if not oracle_ok: problems.append("INDEPENDENT_ORACLE_EVIDENCE_MISSING")
+            if problems:
+                incomplete.append({"case_id":case_id,"problems":sorted(set(problems))})
         return {"expected_count":1000,"observed_case_count":len(observed),"missing_case_ids":sorted(expected-observed),
                 "unexpected_case_ids":sorted(observed-expected),"incomplete_cases":incomplete,
-                "attempt_count":sum(r["total"] for r in rows),
+                "attempt_count":len(rows),"repair_or_reexecution_count":repaired,"unresolved_attempt_chains":unresolved,
                 "population_complete":observed==expected and not incomplete}
 
 class IndependentValidationAdapter:
