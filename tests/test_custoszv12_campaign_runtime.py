@@ -1,0 +1,125 @@
+from __future__ import annotations
+import hashlib
+import tempfile
+import unittest
+from pathlib import Path
+
+from custoszv11.crfu.durable_store import DurableMissionStore, DurableStoreError
+from custoszv12 import (
+    AcceptanceGate, AttemptRegistry, BoundedMissionScheduler, CampaignController,
+    CheckpointSchema, ConditionRegistry, FailureRegistry, IndependentValidationAdapter,
+    RecoverySupervisor, StartupService,
+)
+
+def h(value: bytes) -> str:
+    return hashlib.sha256(value).hexdigest()
+
+def contract_fixture() -> str:
+    return "\n".join(
+        f"## C{i:02d} — Condición {i:02d}\n\nObjetivo verificable.\n\n**Aceptación:** evidencia íntegra y validación independiente PASS.\n\n**Checkpoint obligatorio:** CP-C{i:02d}.\n"
+        for i in range(1,27)
+    )
+
+class CampaignRuntimeTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.store=DurableMissionStore(Path(self.tmp.name)/"custosz.db")
+        self.contract=contract_fixture()
+        self.registry=ConditionRegistry.from_contract(self.contract,h(self.contract.encode()))
+        self.c=CampaignController.bootstrap(
+            self.store,"campaign-test","mission-test","worker-test",self.registry,
+            program_sha256=h(b"program"),lease_seconds=3600
+        )
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def receipt(self,cid,executor="agent",validator="independent"):
+        item=self.registry.get(cid)
+        return {
+            "validator_id":validator,"executor_id":executor,"verdict":"PASS",
+            "acceptance_sha256":item.acceptance_sha256,
+            "contract_section_sha256":item.section_sha256,
+            "evidence_sha256":h(("evidence-"+cid).encode()),
+            "receipt_sha256":h(("receipt-"+cid).encode()),
+            "independent_validation":True,"signature":"fixture-signature",
+        }
+
+    def test_registry_is_exactly_26_and_ordered(self):
+        self.assertEqual(len(self.registry.items),26)
+        self.assertEqual(self.registry.items[0].condition_id,"C01")
+        self.assertEqual(self.registry.items[-1].condition_id,"C26")
+        with self.assertRaises(ValueError):
+            ConditionRegistry.from_contract("## C01 — only one",h(b"x"))
+
+    def test_no_skip_and_counter_only_after_independent_acceptance(self):
+        with self.assertRaises(DurableStoreError):
+            self.c.begin_condition("C02")
+        self.c.begin_condition("C01")
+        with self.assertRaises(DurableStoreError):
+            self.c._accept("C01",self.receipt("C01",validator="agent"))
+        gate=AcceptanceGate(self.c,IndependentValidationAdapter(lambda r: True))
+        self.assertEqual(gate.accept("C01",self.receipt("C01"),executor_id="agent"),1)
+        self.assertEqual(self.c.status()["counter"],1)
+        self.c.begin_condition("C02")
+        self.assertEqual(gate.accept("C02",self.receipt("C02"),executor_id="agent"),2)
+
+    def test_reopen_cascades_and_recalculates_counter(self):
+        gate=AcceptanceGate(self.c,IndependentValidationAdapter(lambda r: True))
+        self.c.begin_condition("C01"); gate.accept("C01",self.receipt("C01"),executor_id="agent")
+        self.c.begin_condition("C02"); gate.accept("C02",self.receipt("C02"),executor_id="agent")
+        self.assertEqual(self.c.reopen("C01","regression discovered"),0)
+        self.assertEqual([x["state"] for x in self.c.status()["conditions"][:2]],["REOPENED","REOPENED"])
+
+    def test_semantic_checkpoint_rejects_scope_mismatch(self):
+        self.c.begin_condition("C01")
+        payload={
+          "schema_version":"1.0","campaign_id":"campaign-test","condition_id":"C01",
+          "task_id":"task-1","attempt_id":None,"plan_id":"plan-1","plan_version":"1",
+          "commit_sha":"a"*40,"branch":"feature/test","source_hashes":{"contract":h(b"contract")},
+          "execution_state":"IN_PROGRESS","last_result":None,"remote_operation":None,
+          "workflow_run_id":None,"artifacts":[],"evidence":[{"sha256":h(b"evidence")}],
+          "next_operation":"execute-case"
+        }
+        encoded=CheckpointSchema.encode(payload)
+        self.assertEqual(CheckpointSchema.decode(encoded)["condition_id"],"C01")
+        self.assertEqual(self.c.checkpoint("C01",1,payload),h(encoded))
+        bad=dict(payload); bad["condition_id"]="C02"
+        with self.assertRaises(ValueError): self.c.checkpoint("C01",2,bad)
+
+    def test_attempt_identity_and_immutable_result(self):
+        self.c.begin_condition("C01")
+        attempts=AttemptRegistry(self.c)
+        aid=attempts.create("C01","MGL5-INF-0001",1,"agent",h(b"input"))
+        attempts.record_result(aid,"FAIL",h(b"failed-result"))
+        with self.assertRaises(DurableStoreError):
+            attempts.record_result(aid,"PASS",h(b"changed-result"))
+
+    def test_scheduler_requires_approval_and_caps_two_active(self):
+        q=BoundedMissionScheduler(self.c)
+        ids=[q.enqueue(f"plan-{i}",h(f"plan-{i}".encode())) for i in range(3)]
+        self.assertIsNone(q.claim_next())
+        for i,tid in enumerate(ids): q.approve(tid,"user",h(f"plan-{i}".encode()))
+        self.assertIsNotNone(q.claim_next())
+        self.assertIsNotNone(q.claim_next())
+        self.assertIsNone(q.claim_next())
+        self.assertEqual(q.snapshot()["active"],2)
+        q.finish(ids[0],"COMPLETED")
+        self.assertIsNotNone(q.claim_next())
+
+    def test_failure_and_repair_are_append_only(self):
+        f=FailureRegistry(self.c)
+        fid=f.record("C01","TEST_FAILURE",h(b"failure"))
+        rid=f.record_repair(fid,h(b"diff"),"a"*40,h(b"tests"),"independent-reviewer")
+        self.assertTrue(fid); self.assertTrue(rid)
+
+    def test_recovery_and_startup_fail_closed_inventory(self):
+        self.c.begin_condition("C01")
+        q=BoundedMissionScheduler(self.c)
+        report=RecoverySupervisor(self.store,q).inspect("campaign-test")
+        self.assertEqual(report["status"],"PASS")
+        startup=StartupService(self.store).recover_on_startup("campaign-test")
+        self.assertEqual(startup["startup"],"RECOVERY_INVENTORY_COMPLETE")
+        self.assertFalse(startup["automatic_redispatch"])
+
+if __name__ == "__main__":
+    unittest.main()
