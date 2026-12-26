@@ -101,9 +101,14 @@ class V11DurabilityTests(unittest.TestCase):
         target = self.root / "events.jsonl"
         first = self.store.rebuild_projection(target)
         first_bytes = target.read_bytes()
+        with sqlite3.connect(self.db) as db:
+            attempts_before = db.execute("SELECT SUM(attempts) FROM v11_outbox").fetchone()[0]
         second = self.store.rebuild_projection(target)
+        with sqlite3.connect(self.db) as db:
+            attempts_after = db.execute("SELECT SUM(attempts) FROM v11_outbox").fetchone()[0]
         self.assertEqual(first["sha256"], second["sha256"])
         self.assertEqual(first_bytes, target.read_bytes())
+        self.assertEqual(attempts_before, attempts_after)
         self.assertEqual(len(target.read_text().splitlines()), first["events_projected"])
 
     def test_P05_checkpoint_sequence_is_monotonic(self):
@@ -223,7 +228,10 @@ class V11DurabilityTests(unittest.TestCase):
                                    owner_id=lease["owner_id"], fencing_token=lease["fencing_token"])
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE v11_checkpoints SET payload=? WHERE mission_id='m-26'", (b"tampered",))
-        self.assertIn("CHECKPOINT_HASH_MISMATCH", " ".join(self.store.verify_integrity()["failures"]))
+            db.execute("UPDATE v11_outbox SET payload_json='{}' WHERE event_id=(SELECT MIN(event_id) FROM v11_outbox)")
+        failures = " ".join(self.store.verify_integrity()["failures"])
+        self.assertIn("CHECKPOINT_HASH_MISMATCH", failures)
+        self.assertIn("OUTBOX_EVENT_PAYLOAD_MISMATCH", failures)
 
     def test_P12_backup_and_restore_is_postvalidated(self):
         lease = self.lease()
