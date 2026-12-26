@@ -453,7 +453,7 @@ class AttemptRegistry:
                 elif supersedes_attempt_id is not None: raise ValueError("UNEXPECTED_RERUN_PARENT")
             if db.execute("SELECT state FROM v12_conditions WHERE campaign_id=? AND condition_id=?",(self.c.campaign_id,cid)).fetchone()["state"]!="IN_PROGRESS": raise DurableStoreError("ATTEMPT_CONDITION_NOT_ACTIVE")
             aid=str(uuid.uuid4())
-            db.execute("INSERT INTO v12_attempts(attempt_id,campaign_id,condition_id,case_id,attempt_no,state,executor_id,input_sha256,result_sha256,created_at,updated_at,execution_kind,repetition_index,oracle_sha256,supersedes_attempt_id) VALUES(?,?,?,?,?,'CREATED',?,?,NULL,?,?,?,?,?)",
+            db.execute("INSERT INTO v12_attempts(attempt_id,campaign_id,condition_id,case_id,attempt_no,state,executor_id,input_sha256,result_sha256,created_at,updated_at,execution_kind,repetition_index,oracle_sha256,supersedes_attempt_id) VALUES(?,?,?,?,?,'CREATED',?,?,NULL,?,?,?,?,NULL,?)",
                 (aid,self.c.campaign_id,cid,case_id,attempt_no,executor_id,input_sha256,now(),now(),execution_kind,repetition_index,supersedes_attempt_id))
             self.c.store._insert_event(db,self.c.mission_id,"V12_ATTEMPT_CREATED",None,"CREATED",{"attempt_id":aid,"condition_id":cid,"case_id":case_id,"attempt_no":attempt_no,"execution_kind":execution_kind,"repetition_index":repetition_index,"supersedes_attempt_id":supersedes_attempt_id,"input_sha256":input_sha256})
             db.commit(); return aid
