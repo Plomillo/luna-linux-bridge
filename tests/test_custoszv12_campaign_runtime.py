@@ -72,12 +72,13 @@ class CampaignRuntimeTests(unittest.TestCase):
         log_sha=h(("log-"+aid).encode())
         manifest={
           "schema":"custoszv12.c05.result-manifest.v1","run_id":"test-run-"+aid,
-          "case_manifest_sha256":row["case_manifest_sha256"],"fixture_sha256":fixture_sha,
+          "case_manifest_sha256":row["case_manifest_sha256"],"fixture_id":case.fixture_id,"fixture_sha256":fixture_sha,
           "environment":{"name":"unit-test","sha256":h(b"environment")},
           "action":case.source_operation,"logs":[{"uri":"logs/"+aid+".txt","sha256":log_sha}],
           "exit_code":0 if state=="PASS" else 1,"metrics":{"duration_ms":1},
           "evidence":[{"kind":"fixture","uri":"fixtures/"+case.fixture_id,"sha256":fixture_sha},
-                      {"kind":"logs","uri":"logs/"+aid+".txt","sha256":log_sha}],
+                      {"kind":"logs","uri":"logs/"+aid+".txt","sha256":log_sha},
+                      {"kind":"oracle","uri":"oracle/"+aid+".json","sha256":oracle_sha256}],
           "result_sha256":result_sha256,"oracle_result":{"verdict":state,"sha256":oracle_sha256}
         }
         return attempts.record_result(aid,state,result_sha256,oracle_sha256,result_manifest=manifest)
