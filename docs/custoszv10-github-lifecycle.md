@@ -58,3 +58,18 @@ Each target workflow must follow the marker contract above. The caller-provided 
 The separate trusted G22/G23/G24 workflow evaluates the exact V10 binary. G22 verifies the V9 certificate and Sigstore evidence, binds the exact V10 package digest and source commit, checks the embedded V9 package byte-for-byte, and verifies protected-source preservation and reproducible-build evidence. G23 runs on a clean runner without signing secrets, type-checks the Agda and Cubical Agda source set, imports the exact V10 and V9 ZIPAPPs for the 14 integration tests, and records bounded static conformance checks. G23 is attested only after these checks complete. G24 verifies that attestation, checks the shared package digest and source identity, issues a scope-limited certificate, and attests that certificate.
 
 A successful G24 certificate applies only to the declared standalone V10 software scope and exact package hash. It does not grant operational authorization, canonical promotion, PUAC2 admission or certification of the complete Louksna G01-G24 system.
+
+
+## Independent G22/G23/G24 software-scope certification
+
+The trusted assurance workflow is maintained on the repository default branch at:
+
+`.github/workflows/custoszv10-independent-g22-g23-g24.yml`
+
+It reacts to a successful push build on the dedicated V10 candidate branch. The workflow-run payload supplies the exact producer commit and artifact run ID. The trust-root implementation is checked out from the default-branch workflow revision, never from candidate source.
+
+- **G22** independently binds the V10 ZIPAPP bytes and source commit, exact certified V9 parent certificate and package, all preserved V9/V8 runtime members, source-scope policy hash, `Louksna.md` and `PUAC2.md` byte identity, bounded ZIP structure, and two-build reproducibility record.
+- **G23** runs the exact V10 package and integration suite on a separate clean runner with an allowlisted environment containing no access token or signing key. It type-checks the candidate-bound Agda lifecycle source using the pinned Agda 2.8.0.2 release and performs a live, read-only public GitHub REST call through the V10 bridge. The G23 result is then attested through GitHub OIDC/Sigstore in a separate job.
+- **G24** verifies the G23 attestation against the default-branch workflow identity, issues a certificate or HOLD for the exact V10 commit and package digest, then attests and verifies the certificate.
+
+A successful G22/G23/G24 result grants only the declared standalone software scope in `custoszv10/data/certification_scope.json`. It does not grant Louksna canonical admission, G01-G24 system certification, activation, production write authorization, or permission to operate on C05. The Agda result remains an abstract lifecycle proof; complete Python implementation correspondence is explicitly unproven.
