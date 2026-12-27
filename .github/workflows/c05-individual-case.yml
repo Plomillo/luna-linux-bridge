@@ -6,6 +6,11 @@ on:
       - work/c05-v4-d15-control-repair-20261202
     paths:
       - missions/training-alta-resolucion-20261123/s3/reports/C05_SINGLE_CASE_DISPATCH.json
+  pull_request:
+    branches:
+      - main
+    paths:
+      - missions/training-alta-resolucion-20261123/s3/reports/C05_SINGLE_CASE_DISPATCH.json
 
 permissions:
   contents: read
