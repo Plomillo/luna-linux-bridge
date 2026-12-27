@@ -6,7 +6,7 @@ EXPECTED = {
     "MGL5-INF-0186": ("divide_zero", "zero_type"),
     "MGL5-INF-0208": ("mode_0640", "octal_mode"),
     "MGL5-INF-0209": ("umask_0027", "masked_create"),
-    "MGL5-INF-0233": ("child_env", "declared_env"),
+    "MGL5-INF-0233": ("d05_os_probe", "declared_env"),
     "MGL5-INF-0308": ("reject_age", "own_check"),
     "MGL5-INF-0503": ("exit_codes", "posix_codes"),
 }
@@ -28,6 +28,11 @@ def test_ten_source_defined_batch5_normal_operations_match_independent_oracles()
         }
         if case_id in expected_arguments:
             assert spec["arguments"] == expected_arguments[case_id]
+        elif case_id == "MGL5-INF-0233":
+            assert spec["arguments"] == {
+                "case_id": case_id, "variant": "normal",
+                "fixture": {"seed": 233, "key": "test", "value": "123"},
+            }
         else:
             assert spec["arguments"] == {}
 
@@ -52,8 +57,9 @@ def test_source_defined_batch5_normal_specs_do_not_claim_negative_or_boundary_co
     by_id = {case["case_id"]: case for case in CASES}
     assert by_id["MGL5-INF-0113"]["arguments"] == {"values": list(range(1, 1001))}
     assert by_id["MGL5-INF-0119"]["arguments"] == {"sizes": [1000, 2000, 4000], "target": 4000}
-    for case_id in set(EXPECTED) - {"MGL5-INF-0113", "MGL5-INF-0119"}:
+    for case_id in set(EXPECTED) - {"MGL5-INF-0113", "MGL5-INF-0119", "MGL5-INF-0233"}:
         assert by_id[case_id]["arguments"] == {}
+    assert by_id["MGL5-INF-0233"]["arguments"]["fixture"]["seed"] == 233
     # Normal fixtures remain source-defined and deliberately separate from controls.
 
 

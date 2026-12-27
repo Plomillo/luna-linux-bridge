@@ -1,0 +1,46 @@
+name: Cancel duplicate C05 source-push executions
+
+on:
+  push:
+    branches:
+      - 'work/c05-*'
+    paths:
+      - '.github/workflows/c05-cancel-queued-seed-runs.yml'
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  cancel-queued-push-runs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Cancel queued or in-progress legacy push-triggered population runs
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const branch = context.ref.replace("refs/heads/", "");
+            const runs = await github.rest.actions.listWorkflowRuns({
+              owner, repo,
+              workflow_id: "c05-seed-execution.yml",
+              branch,
+              per_page: 100
+            });
+            const cancelled = [];
+            for (const run of runs.data.workflow_runs) {
+              if (run.event !== "push") continue;
+              if (!["queued", "pending", "in_progress"].includes(run.status)) continue;
+              await github.rest.actions.cancelWorkflowRun({
+                owner, repo, run_id: run.id
+              });
+              cancelled.push(run.id);
+            }
+            core.info(JSON.stringify({
+              branch,
+              cancelled_duplicate_push_runs: cancelled,
+              non_push_runs_preserved: runs.data.workflow_runs
+                .filter(run => run.event !== "push")
+                .map(run => run.id)
+            }));

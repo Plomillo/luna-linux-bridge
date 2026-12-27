@@ -200,3 +200,5 @@ def yaml_ambiguous_oracle(arguments: dict, observed: dict) -> dict:
     else:
         ok = observed.get("rejected") is True and observed.get("reason") == "unsupported-yaml-version"
     return {"ok": ok, "method": "fixed YAML 1.1 versus 1.2 scalar-resolution table"}
+
+

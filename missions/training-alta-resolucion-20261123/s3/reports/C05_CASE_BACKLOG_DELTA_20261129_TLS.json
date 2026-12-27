@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-11-29T13:34:56-03:00",
+  "repository": "Plomillo/luna-linux-bridge",
+  "active_pr": 205,
+  "branch": "work/c05-animal-inf0065-apk-inventory-20261128",
+  "inspected_parent_head": "ee21ebe9e3c0910e316d1149816adc863c2fcdbf",
+  "main_head": "b53ea644c21264360fa2b648e4a545a0db36c137",
+  "source_inventory": 1000,
+  "parent_population": {
+    "compiled_executable_plans": 321,
+    "authentic_execution_records": 321,
+    "pass": 321,
+    "not_run": 679,
+    "run_id": 46281191967,
+    "independent_validation_run_id": 46281191899,
+    "restricted_artifact_id": 15318124255,
+    "restricted_artifact_sha256": "98ca2e8af623d62caab647af832d8c91800ce231b6cf37d79d45a47f0a4b423b"
+  },
+  "new_batch": {
+    "case_ids": [
+      "MGL5-INF-0281",
+      "MGL5-INF-0282",
+      "MGL5-INF-0283",
+      "MGL5-INF-0284",
+      "MGL5-INF-0285"
+    ],
+    "family": "D06_TLS",
+    "fixture_bundle_sha256": "e0e837b26ed83709587b9c800f7cff7fb02aed3dfbfdb82b0c196ede0acc3a0b",
+    "normal_specs": "AUTHORED",
+    "negative_controls": "AUTHORED",
+    "boundary_controls": "AUTHORED",
+    "independent_oracle": "REGISTERED; OpenSSL CLI certificate verification plus independent TLS version-range recomputation",
+    "execution_credit": 0,
+    "validation_state": "PENDING_EXACT_HEAD_CI_AND_RESTRICTED_EXECUTION"
+  },
+  "expected_post_commit_population": {
+    "compiled_executable_plans": 326,
+    "not_in_plan_set": 674
+  },
+  "c05_status": "NOT_PASSED",
+  "certification_claimed": false
+}
