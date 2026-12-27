@@ -225,3 +225,5 @@ def yaml_types(text: str) -> dict:
     types = {key: type(item).__name__ for key, item in value.items()}
     print(types)
     return {"rejected": False, "parsed": value, "types": types}
+
+
