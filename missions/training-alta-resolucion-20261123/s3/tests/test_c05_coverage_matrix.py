@@ -18,14 +18,14 @@ def test_coverage_matrix_accounts_for_every_source_case_without_promoting_missin
         f"MGL5-INF-{number:04d}" for number in range(1, 1001)
     ]
     assert summary["counts"]["source_defined"] == 1000
-    assert summary["counts"]["normal_spec_defined"] == 163
-    assert summary["counts"]["ready_for_execution"] == 163
-    assert summary["counts"]["blocked"] == 837
+    assert summary["counts"]["normal_spec_defined"] == 223
+    assert summary["counts"]["ready_for_execution"] == 223
+    assert summary["counts"]["blocked"] == 777
     assert summary["counts"]["interpreter_candidates"] == 16
     assert summary["counts"]["interpreter_ready"] == 16
     assert summary["counts"]["interpreter_blocked"] == 0
     assert summary["counts"]["interpreter_registered"] == 16
-    assert summary["counts"]["no_normal_spec_and_no_interpreter_candidate"] == 837
+    assert summary["counts"]["no_normal_spec_and_no_interpreter_candidate"] == 777
     assert summary["counts"]["normal_spec_incomplete"] == 0
     assert summary["certification"] == "NOT_PASSED"
 
@@ -48,7 +48,20 @@ def test_coverage_matrix_identifies_missing_plan_and_control_reasons():
     assert by_id["MGL5-INF-0106"]["interpreter_status"] == "READY"
     assert by_id["MGL5-INF-0106"]["ready_for_execution"] is True
     assert "INTERPRETER_CANDIDATE_NOT_READY" not in by_id["MGL5-INF-0106"]["blockers"]
-    assert summary["blocker_counts"]["NORMAL_EXECUTION_SPEC_MISSING"] == 837
+    assert summary["blocker_counts"]["NORMAL_EXECUTION_SPEC_MISSING"] == 777
+
+
+def test_coverage_matrix_includes_all_d16_plans_and_both_controls():
+    rows, summary = coverage.build()
+    by_id = {row["CASE_ID"]: row for row in rows}
+    d16_ids = [f"MGL5-INF-{number:04d}" for number in range(751, 761)]
+
+    assert all(by_id[case_id]["normal_spec_defined"] for case_id in d16_ids)
+    assert all(by_id[case_id]["negative_control_defined"] for case_id in d16_ids)
+    assert all(by_id[case_id]["boundary_control_defined"] for case_id in d16_ids)
+    assert all(by_id[case_id]["ready_for_execution"] for case_id in d16_ids)
+    assert summary["counts"]["normal_spec_defined"] == 223
+    assert summary["counts"]["ready_for_execution"] == 223
 
 
 def test_require_complete_gate_fails_closed_for_incomplete_population(monkeypatch):

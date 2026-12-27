@@ -1,7 +1,7 @@
 name: C05 hosted restricted-container seed execution
 on:
   push:
-    branches: [repair/metagente-luna-structured-20261125]
+    branches: [repair/metagente-luna-structured-20261125, work/c05-*]
   pull_request:
     branches: [main]
   workflow_dispatch:

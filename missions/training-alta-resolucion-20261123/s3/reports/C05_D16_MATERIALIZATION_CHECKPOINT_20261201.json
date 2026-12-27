@@ -1,0 +1,81 @@
+{
+  "schema": "c05.case-family-materialization.v1",
+  "mission": "C05",
+  "source": {
+    "repository": "Plomillo/luna-linux-bridge",
+    "branch": "feat/metagente-luna-1000-casos-alta-resolucion",
+    "path": "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt",
+    "blob_sha": "c259b6bca37fdfc9711ffda07b3e388e3b9774ff",
+    "domain": "D16 EVALUADORES, VERIFICADORES Y CERTIFICACIÓN",
+    "range": "MGL5-INF-0751..MGL5-INF-0760",
+    "source_cases": 10
+  },
+  "implementation": {
+    "base_branch": "work/c05-pending-obligation-20261201",
+    "staged_head": "2fb539673ebe217509dfb07c734ff191b3e8fc2e",
+    "files": [
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/d16_eval_exec.py",
+        "blob_sha": "3ee38ce170af33325eba811278b55cf855ec0b84"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/d16_eval_oracle.py",
+        "blob_sha": "2badf8526692f93ab91b18f3fa78ce0164221593"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s4/d16_eval_batch.py",
+        "blob_sha": "60c34b7ae545873f7c4e1f062fb0e50941a38f20"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s4/controls.py",
+        "blob_sha": "cd33db55278bbad6874464391d0d37e316c72646"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s4/independent_validator.py",
+        "blob_sha": "a6b4ae53eacc3eb100aac99e65e872f668cc1cb4"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/registry.py",
+        "blob_sha": "0a2c8d526c204369812c979375cfa61d1706fe68"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/scripts/build_c05_executable_plans.py",
+        "blob_sha": "40d9c6bfe37aaef5dff3b2788742b76a8759c704"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/tests/test_d16_eval.py",
+        "blob_sha": "5ff724a798769c025af676db15f2e291aef94a34"
+      }
+    ],
+    "normal_plans": 10,
+    "negative_controls": 10,
+    "boundary_controls": 10,
+    "independent_oracles": 10,
+    "regression_tests": 5,
+    "status": "MATERIALIZED_AWAITING_VALIDATION"
+  },
+  "controls": {
+    "source_binding": "build_c05_executable_plans.py reads source lines, hashes exact source excerpts and compiles only plans with both controls registered",
+    "independent_adjudication": "independent_validator._independent_control_accepts has separate D16 negative/boundary expectation logic",
+    "identity": "Executors reject case-id mismatch and unknown execution variants",
+    "no_certification_promotion": true
+  },
+  "validation": {
+    "required": "C05 automated validation and hosted restricted-container seed execution on commit produced by this checkpoint",
+    "expected_per_case": "3 normal repetitions + 1 negative + 1 boundary; independent evidence review",
+    "status": "AWAITING_GITHUB_ACTIONS"
+  },
+  "population_context": {
+    "previous_PR231_commit": "a0e256b0ced46251c5fd7eef34d2fe89cea2a269",
+    "known_prior_aggregate": {
+      "PASS": 213,
+      "NOT_RUN": 787,
+      "total": 1000
+    },
+    "v4_checkpoint_pending": 634,
+    "reconciliation_of_D16_ids_against_V4_pending_ids": "NOT_YET_PROVEN",
+    "do_not_additive_count_across_branches": true
+  },
+  "c05_status": "NOT_PASSED",
+  "certification": "NOT_GRANTED"
+}
