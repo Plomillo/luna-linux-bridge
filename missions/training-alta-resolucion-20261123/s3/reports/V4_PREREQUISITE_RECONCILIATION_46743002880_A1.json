@@ -1,0 +1,69 @@
+{
+  "C04_scope_note": "C04 PASS is environment/agent baseline designation only; M0 remains 20 PASS / 980 FAIL and this does not accredit the agent or certify C08.",
+  "ancestry": {
+    "C01": true,
+    "C02": true,
+    "C03": true,
+    "C04_DESIGNATION_EVIDENCE_TO_M1": true,
+    "C04_M0_TO_M1": true,
+    "C04_M1_TO_TRAINING": true
+  },
+  "authority": "contract/louksna-metagente-26-20261123",
+  "certification": "NOT_GRANTED",
+  "checkpoint_sha256": {
+    "C01": "8785271db856ca45885746d913678ca384e8713c70e2cd14adc1e14334133344",
+    "C02": "134caf135388396228b602ebd1194c3acdde734ef660bea1981c09f581cbf3bd",
+    "C03": "31a3096ece487efc24d9106937d017bde85e04293ed0281207a29ced8687ce35",
+    "C04": "41c3ebe48ee14bf767ce971f775a6691c75c1ad6e31fc74376c35af3a02f59a8"
+  },
+  "contract_branch_head": "94c589fea21de7fb554174a392fa67eb71412be4",
+  "historical_c05_run": {
+    "C05": "NOT_PASSED",
+    "artifact_id": 15429425063,
+    "artifact_sha256": "49f6a3a500da15c4d0c2c5f3a6f7aa0d7c60aac6be33452f039f8668f42df4e2",
+    "authentic_results": 163,
+    "conclusion": "success",
+    "not_run": 837,
+    "run_id": 46523281622,
+    "url": "https://github.com/Plomillo/luna-linux-bridge/actions/runs/46523281622"
+  },
+  "prerequisites": {
+    "C01": {
+      "checkpoint": "CP-C01",
+      "evidence_commit": "7608be11b7d3feadb81f6863e3b00c8d4576b11b",
+      "status": "PASS"
+    },
+    "C02": {
+      "checkpoint": "CP-C02",
+      "evidence_commit": "7608be11b7d3feadb81f6863e3b00c8d4576b11b",
+      "status": "PASS"
+    },
+    "C03": {
+      "checkpoint": "CP-C03",
+      "evidence_commit": "7608be11b7d3feadb81f6863e3b00c8d4576b11b",
+      "status": "PASS"
+    },
+    "C04": {
+      "checkpoint": "CP-C04-DESIGNATION",
+      "evidence_commit": "ef9a003ab1285f39b9c324858df250e5ad92197a",
+      "status": "PASS"
+    }
+  },
+  "protocol_blob": "c40ca28ef8e515b25c8d8c6b035d4e0a8eebe2bf",
+  "result": "PASS",
+  "resume_import_required_before_dispatch": true,
+  "schema": "louksna.uf.v4.prerequisite-reconciliation.v1",
+  "source_inventory_mother_declared_sha": "9130bca95fc9a9400e51a80f7afc56ca7d47758c",
+  "source_refs": {
+    "contract": "94c589fea21de7fb554174a392fa67eb71412be4",
+    "gui": "ec8e4abb9d57ea9708fc273856227b5c41329b3f",
+    "main": "871963958bdbac915650b5629bc7f1c5b7a04d37",
+    "mother": "20dc2e3850584e8b8c0275d2eb1dedfa4cf1bc5d",
+    "product": "113d63a921cf69fe9f090932a180188bba03d103",
+    "tag_branch": "bb1e1010bd549a235590958aeb5d0371d636b25b",
+    "training_execution": "f1feddd8aed5f4b5358dd4283167527a24d73c6e",
+    "training_source": "b8e793c0a09021e6b269f0161ddee2396b792f76"
+  },
+  "training_program_blob": "c259b6bca37fdfc9711ffda07b3e388e3b9774ff",
+  "training_program_sha256": "f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf"
+}

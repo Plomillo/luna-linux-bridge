@@ -1,0 +1,99 @@
+{
+  "schema": "louksna.uf.c05-pending-materialization-checkpoint.v1",
+  "mission_id": "UF-C05-C26-V4-20261130",
+  "checkpoint_date": "2026-12-01",
+  "repository": "Plomillo/luna-linux-bridge",
+  "work_branch": "plan/uf-c05-c26-master-20261130",
+  "checkpoint_parent_sha": "0b82956348c18633b6b3ca7c4a6f89a9bfa56f8c",
+  "source_pr": 205,
+  "source_branch": "work/c05-animal-inf0065-apk-inventory-20261128",
+  "source_head_sha": "c2c3e3c1db616a2dbe81d59f776d3261395b57d7",
+  "source_population": {
+    "case_total": 1000,
+    "ready_for_execution": 366,
+    "pending": 634,
+    "source_run_id": 46568148122,
+    "source_run_conclusion": "failure",
+    "backlog_artifact_id": 15448039499,
+    "coverage_artifact_id": 15448393770,
+    "artifact_policy": "Artifacts generated before validation failure; source file hash is independently checked by UF materializer."
+  },
+  "generation_attempts": [
+    {
+      "workflow_run_id": 46568240039,
+      "job_id": 142372722989,
+      "source_run_id": 46567519809,
+      "candidate_count": 634,
+      "candidate_jsonl_sha256": "6bc2cce5962f36c4e70bc869c22c7d5367113db7d92b143636fb204011a5c1ec",
+      "counts": {
+        "DRAFT_COMPLETE_PENDING_M01_CLASSIFICATION_REVIEW_AND_SPECIALIZED_EXECUTOR": 386,
+        "DRAFT_COMPLETE_PENDING_SPECIALIZED_EXECUTOR_AND_CONTROLS": 248
+      },
+      "m01_family_counts": {
+        "F03": 291,
+        "F06": 6,
+        "F09": 28,
+        "F11": 86,
+        "UNCLASSIFIED": 223
+      },
+      "outcome": "CANDIDATES_GENERATED_NOT_PERSISTED",
+      "failure": "Persist step used obsolete _647_ output path; generated file path was _PENDING_."
+    },
+    {
+      "workflow_run_id": 46569150534,
+      "job_id": 142375845277,
+      "source_run_id": 46568148122,
+      "backlog_artifact_id": 15448039499,
+      "coverage_artifact_id": 15448393770,
+      "outcome": "FAILED_BEFORE_GENERATION",
+      "failure": "Python SyntaxError caused by literal escaped newline sequences in manifest dictionary.",
+      "repair_commit": "7bf97f0f904eeb17ae2472d1334cba3a21a4f7f6",
+      "rerun": "CANCELLED"
+    }
+  ],
+  "current_implementation": {
+    "materializer": "UNIVERSAL_TECHNOLOGY_FACTORY/tools/materialize_c05_pending_plans.py",
+    "workflow": ".github/workflows/c05-automated-validation.yml",
+    "workflow_fixes": [
+      "Resolve latest completed C05 run with both actual source artifacts.",
+      "Bind source commit to the exact artifact-producing run.",
+      "Download backlog and coverage artifacts separately.",
+      "Compute pending count dynamically; no hardcoded 647.",
+      "Use append-only PENDING output names consistently.",
+      "Record source run conclusion and both artifact IDs/names."
+    ],
+    "tests": [
+      "Dynamic 647/634 population partition.",
+      "Reject duplicate or missing case identities.",
+      "M02 plan remains source-bound and default-deny."
+    ]
+  },
+  "execution_status": {
+    "candidate_generation": "EVIDENCED_ONCE",
+    "candidate_persistence": "NOT_YET_VERIFIED",
+    "normal_typed_c05_plans_created": 0,
+    "negative_controls_authored": 0,
+    "boundary_controls_authored": 0,
+    "c05_execution_authorized": 0,
+    "certification": "NOT_GRANTED"
+  },
+  "related_v4_failure": {
+    "workflow_run_id": 46568685770,
+    "failed_step": "Import or revalidate prior C05 population and seed evidence",
+    "root_cause": "Historical resume report current_plan_count no longer matches the current 366-plan inventory; 163 prior plans were invalidated by changed negative/boundary definitions.",
+    "repair_commit": "9162e06f72a8aedab56a45ddeef750d56f5ecf77",
+    "repair": [
+      "Refresh stale resume reports append-only against current plan inventory.",
+      "Reconcile a completed worker lease to PENDING before resumption.",
+      "Persist a recoverable PENDING task state after any failed gate."
+    ],
+    "validation": "NOT_YET_VALIDATED"
+  },
+  "latest_github_actions": {
+    "run_id": 46569666208,
+    "status": "action_required",
+    "jobs_available": false,
+    "note": "GitHub Actions approval gate; no jobs or execution evidence are available until the run is approved."
+  },
+  "next_operation": "Approve/enable the pending GitHub Actions run, execute the corrected UF materializer, verify the persisted 634-row JSONL and SHA-256, then author and validate specialized normal plans plus negative/boundary controls. Do not mark the 634 drafts as executable plans."
+}

@@ -1,0 +1,16 @@
+{
+  "acceptance_gate": "tokenizer/model hash exactos, context manager y pruebas de límites; CP-C15.",
+  "certification": "NOT_GRANTED",
+  "condition": "C15",
+  "execution_gate": "PREDECESSOR_PASS_REQUIRED",
+  "late_execution_barrier": "C10_PASS_REQUIRED",
+  "predecessor": "C14",
+  "schema": "louksna.uf.condition-packet.v1",
+  "sequence_index": 11,
+  "source_plan": "missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md",
+  "source_plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "source_section": "### C15 — Tokenizador y administrador de contexto\nF03/M06 modelos; F06/M09 corpus/documentos; F07/M22/M23 parsers/DSL; M01 semántica; M02 plan; M10 compilación; M11/M14/M15/M18/M24 integración/validación. Implementar tokenizer real del modelo elegido y context manager compatible. M22 no sustituye tokenizer LLM. Prohibido truncamiento silencioso.\n\n**Gate:** tokenizer/model hash exactos, context manager y pruebas de límites; CP-C15.\n",
+  "source_section_sha256": "1cdbc44b78cb6db4e858d8f2837e073a88bd3bd2222d8bcbf1489669de1db99a",
+  "state": "COMPILED_NOT_EXECUTED",
+  "title": "Tokenizador y administrador de contexto"
+}

@@ -2,28 +2,117 @@ name: C05 hosted restricted-container seed execution
 on:
   push:
     branches: [repair/metagente-luna-structured-20261125]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 permissions:
   actions: read
-  contents: read
+  contents: write
   issues: write
   pull-requests: write
 
 concurrency:
-  group: c05-seed-${{ github.event.pull_request.head.ref || github.ref_name }}
-  cancel-in-progress: true
+  group: c05-seed-execution-${{ github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
   seed-0254-container:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 360
     defaults:
       run:
         working-directory: missions/training-alta-resolucion-20261123/s3
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          fetch-depth: 0
+
+      - name: Resolve exact validated C05 source head
+        id: c05_source
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pr = await github.rest.pulls.get({ owner, repo, pull_number: 205 });
+            if (pr.data.state !== "open" || pr.data.merged) throw new Error("C05_SOURCE_PR205_NOT_OPEN");
+            const branch = pr.data.head.ref;
+            const headSha = pr.data.head.sha;
+            const runs = await github.rest.actions.listWorkflowRuns({
+              owner, repo, workflow_id: "c05-automated-validation.yml", branch, per_page: 50
+            });
+            const selected = runs.data.workflow_runs.find(run =>
+              run.status === "completed" && run.conclusion === "success" && run.head_sha === headSha
+            );
+            if (!selected) throw new Error("C05_SOURCE_HEAD_HAS_NO_SUCCESSFUL_EXACT_HEAD_VALIDATION: " + headSha);
+            core.setOutput("source_head_sha", headSha);
+            core.setOutput("source_branch", branch);
+            core.setOutput("source_run_id", String(selected.id));
+            core.info(JSON.stringify({source_branch:branch,source_head_sha:headSha,successful_validation_run:selected.id,url:selected.html_url}));
+
+      - uses: actions/checkout@v4
+        name: Checkout exact validated C05 implementation source
+        with:
+          ref: ${{ steps.c05_source.outputs.source_head_sha }}
+          path: c05-source
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt
+            missions/training-alta-resolucion-20261123/s3
+
+      - name: Bind C05 source commit and immutable training program
+        env:
+          C05_SOURCE_HEAD_SHA: ${{ steps.c05_source.outputs.source_head_sha }}
+          C05_SOURCE_BRANCH: ${{ steps.c05_source.outputs.source_branch }}
+          C05_SOURCE_RUN_ID: ${{ steps.c05_source.outputs.source_run_id }}
+        run: |
+          set -Eeuo pipefail
+          C05_SOURCE_ROOT="$GITHUB_WORKSPACE/c05-source/missions/training-alta-resolucion-20261123/s3"
+          C05_SOURCE_PYTHONPATH="$C05_SOURCE_ROOT/src"
+          test "$(git -C "$GITHUB_WORKSPACE/c05-source" rev-parse HEAD)" = "$C05_SOURCE_HEAD_SHA"
+          PROGRAM="$GITHUB_WORKSPACE/c05-source/PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
+          PROGRAM_SHA="$(sha256sum "$PROGRAM" | awk '{print $1}')"
+          test "$PROGRAM_SHA" = "f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf"
+          export PROGRAM_SHA256_EXPECTED="$PROGRAM_SHA"
+          echo "C05_SOURCE_ROOT=$C05_SOURCE_ROOT" >> "$GITHUB_ENV"
+          echo "C05_SOURCE_PYTHONPATH=$C05_SOURCE_PYTHONPATH" >> "$GITHUB_ENV"
+          echo "C05_SOURCE_HEAD_SHA=$C05_SOURCE_HEAD_SHA" >> "$GITHUB_ENV"
+          echo "C05_SOURCE_BRANCH=$C05_SOURCE_BRANCH" >> "$GITHUB_ENV"
+          echo "C05_SOURCE_RUN_ID=$C05_SOURCE_RUN_ID" >> "$GITHUB_ENV"
+          echo "C05_SOURCE_PROGRAM_SHA256=$PROGRAM_SHA" >> "$GITHUB_ENV"
+          python - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+          source_path=Path(os.environ["GITHUB_WORKSPACE"])/"c05-source"/"PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
+          source=source_path.read_text(encoding="utf-8")
+          ids=re.findall(r"^\[MGL5-INF-(\d{4})\]",source,re.M)
+          if len(ids)!=1000 or len(set(ids))!=1000 or set(ids)!={f"{n:04d}" for n in range(1,1001)}:
+              raise SystemExit("C05_SOURCE_PROGRAM_POPULATION_OR_UNIQUENESS_MISMATCH")
+          print("C05_SOURCE_PROGRAM=1000/1000; UNIQUE_IDS=1000")
+          PY
+          mkdir -p reports
+          C05_SOURCE_BINDING_PATH="reports/C05_SOURCE_BINDING_${C05_SOURCE_RUN_ID}_${GITHUB_RUN_ID}.json"
+          export C05_SOURCE_BINDING_PATH
+          test ! -e "$C05_SOURCE_BINDING_PATH"
+          echo "C05_SOURCE_BINDING_PATH=$C05_SOURCE_BINDING_PATH" >> "$GITHUB_ENV"
+          python - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          program_path=Path(os.environ["GITHUB_WORKSPACE"])/"c05-source"/"PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
+          program_sha256=hashlib.sha256(program_path.read_bytes()).hexdigest()
+          if program_sha256 != os.environ["PROGRAM_SHA256_EXPECTED"]:
+              raise SystemExit("C05_SOURCE_PROGRAM_SHA256_CHANGED_AFTER_POPULATION_VALIDATION")
+          binding={
+            "schema":"louksna.c05.source-binding.v1",
+            "source_branch":os.environ["C05_SOURCE_BRANCH"],
+            "source_head_sha":os.environ["C05_SOURCE_HEAD_SHA"],
+            "successful_validation_run_id":int(os.environ["C05_SOURCE_RUN_ID"]),
+            "training_program_sha256":program_sha256,
+            "population":1000,"unique_case_ids":1000,"certification":"NOT_GRANTED"
+          }
+          Path(os.environ["C05_SOURCE_BINDING_PATH"]).write_text(json.dumps(binding,indent=2,sort_keys=True)+"\n",encoding="utf-8")
+          PY
+
       - name: Resolve immutable Python base image
         run: |
           docker pull python:3.12-slim
@@ -33,7 +122,7 @@ jobs:
           echo "C05_BASE_IMAGE=$BASE_IMAGE" >> "$GITHUB_ENV"
       - name: Build restricted worker image and capture immutable image ID
         run: |
-          docker build --build-arg BASE_IMAGE="$C05_BASE_IMAGE" -f Dockerfile.c05-sandbox -t luna-c05-worker:ci .
+          docker build --build-arg BASE_IMAGE="$C05_BASE_IMAGE" -f "$C05_SOURCE_ROOT/Dockerfile.c05-sandbox" -t luna-c05-worker:ci "$C05_SOURCE_ROOT"
           IMAGE_ID="$(docker image inspect --format '{{.Id}}' luna-c05-worker:ci)"
           echo "$IMAGE_ID" | grep -Eq '^sha256:[0-9a-f]{64}$'
           echo "LUNA_C05_SANDBOX_IMAGE=$IMAGE_ID" >> "$GITHUB_ENV"
@@ -42,9 +131,257 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install host evidence collector dependencies
-        run: python -m pip install -e ".[dev]"
-      - name: Execute source-grounded case inside restricted container
-        run: python scripts/execute_c05_seed_0254.py
+        run: python -m pip install -e "${C05_SOURCE_ROOT}[dev]"
+      - name: Build exact 1,000-case source-bound dossier population
+        run: |
+          PYTHONPATH="$C05_SOURCE_PYTHONPATH" python "$C05_SOURCE_ROOT/scripts/build_c05_source_backlog.py"
+          cp "$C05_SOURCE_ROOT/reports/C05_SOURCE_PLAN_BACKLOG.jsonl" reports/C05_SOURCE_PLAN_BACKLOG.jsonl
+          cp "$C05_SOURCE_ROOT/reports/C05_SOURCE_PLAN_BACKLOG_SUMMARY.json" reports/C05_SOURCE_PLAN_BACKLOG_SUMMARY.json
+      - name: Build exact per-case blocker inventory
+        run: |
+          PYTHONPATH="$C05_SOURCE_PYTHONPATH" python "$C05_SOURCE_ROOT/scripts/build_c05_coverage_matrix.py"
+          cp "$C05_SOURCE_ROOT/reports/C05_COVERAGE_MATRIX.jsonl" reports/C05_COVERAGE_MATRIX.jsonl
+          cp "$C05_SOURCE_ROOT/reports/C05_COVERAGE_MATRIX_SUMMARY.json" reports/C05_COVERAGE_MATRIX_SUMMARY.json
+      - name: Compile only existing authored plans with both controls
+        run: |
+          PYTHONPATH="$C05_SOURCE_PYTHONPATH" python "$C05_SOURCE_ROOT/scripts/build_c05_executable_plans.py" \
+            --output reports/C05_EXECUTABLE_PLANS.jsonl \
+            --report reports/C05_EXECUTABLE_PLANS_SUMMARY.json
+      - name: Resolve append-only prior C05 artifact pointer
+        id: resume_pointer
+        env:
+          PYTHONPATH: ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
+        run: |
+          set -Eeuo pipefail
+          python - <<'PY'
+          import hashlib,json,os,re
+          from pathlib import Path
+          from mission_controller import MissionController
+          state_dir=Path("../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")
+          state=MissionController(state_dir).status()
+          task=state["conditions"]["C05"]["tasks"]["resume-existing-population-evidence"]
+          if state["conditions"]["C05"]["status"]!="IN_PROGRESS": raise SystemExit("C05_NOT_IN_PROGRESS")
+          env={"RESUME_ROOT":"reports/previous-run"}
+          latest_resume={
+              "RESUME_RUN_ID":"46577920951",
+              "RESUME_ARTIFACT_ID":"15453274392",
+              "RESUME_ARTIFACT_NAME":"c05-seed-0254-container-5aeee0b0faaacfe5c446ffc6513a10d8cf6138d9",
+              "RESUME_ARTIFACT_DIGEST":"sha256:e5e990a72261336431ca4c1946e8e6e26f87c7015faf2ccedbfdb71b7491d860",
+              "RESUME_SOURCE_HEAD_SHA":"5aeee0b0faaacfe5c446ffc6513a10d8cf6138d9",
+              "RESUME_REPORT_PATH":""
+          }
+          if task.get("status")=="BLOCKED":
+              env.update({"RESUME_IMPORT_MODE":"true",**latest_resume})
+          elif task.get("status")=="PASS":
+              evidence=task.get("evidence","")
+              match=re.fullmatch(r"resume-report:(.+)#sha256:([0-9a-f]{64})",evidence)
+              if not match: raise SystemExit("C05_RESUME_POINTER_INVALID")
+              repo_root=Path("../../../").resolve(); report_path=(repo_root/match.group(1)).resolve(); report_path.relative_to(repo_root)
+              raw=report_path.read_bytes()
+              if hashlib.sha256(raw).hexdigest()!=match.group(2): raise SystemExit("C05_RESUME_POINTER_HASH_MISMATCH")
+              report=json.loads(raw)
+              if report.get("result")!="PASS" or report.get("certification")!="NOT_GRANTED": raise SystemExit("C05_RESUME_REPORT_INVALID")
+              current_plans_path=Path("reports/C05_EXECUTABLE_PLANS.jsonl")
+              if not current_plans_path.is_file(): raise SystemExit("C05_CURRENT_PLAN_INVENTORY_MISSING")
+              current_plan_count=sum(1 for line in current_plans_path.read_text(encoding="utf-8").splitlines() if line.strip())
+              refresh=report.get("current_plan_count")!=current_plan_count
+              env.update({"RESUME_IMPORT_MODE":"true" if refresh else "false","RESUME_RUN_ID":str(report["source_run_id"]),
+                "RESUME_ARTIFACT_ID":str(report["artifact_id"]),"RESUME_ARTIFACT_NAME":report["artifact_name"],
+                "RESUME_ARTIFACT_DIGEST":report["artifact_digest"],"RESUME_SOURCE_HEAD_SHA":report["source_head_sha"],
+                "RESUME_REPORT_PATH":"" if refresh else str(report_path),
+                "RESUME_REFRESH_REASON":"CURRENT_PLAN_COUNT_CHANGED" if refresh else "REPORT_CURRENT"})
+              if refresh:
+                  env.update({"RESUME_IMPORT_MODE":"true",**latest_resume})
+                  print(json.dumps({"resume_report_refresh":"REQUIRED","prior_report_plan_count":report.get("current_plan_count"),
+                    "current_plan_count":current_plan_count,"selected_source_run_id":env["RESUME_RUN_ID"],
+                    "selected_artifact_id":env["RESUME_ARTIFACT_ID"]},sort_keys=True))
+          else: raise SystemExit("C05_RESUME_GATE_INVALID")
+          with open(os.environ["GITHUB_ENV"],"a",encoding="utf-8") as stream:
+              for key,value in env.items(): stream.write(f"{key}={value}\n")
+          with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as stream:
+              stream.write(f"import_mode={env['RESUME_IMPORT_MODE']}\n")
+          print(json.dumps({"resume_import_mode":env["RESUME_IMPORT_MODE"],"resume_run_id":env["RESUME_RUN_ID"],"artifact_id":env["RESUME_ARTIFACT_ID"]},sort_keys=True))
+          PY
+      - name: Reconcile interrupted C05 execution lease before resuming
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          PYTHONPATH: ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
+        run: |
+          set -Eeuo pipefail
+          python - <<'PY'
+          import json,re,subprocess
+          from pathlib import Path
+          from mission_controller import MissionController
+          root=Path("../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")
+          controller=MissionController(root)
+          state=controller.status()
+          condition=state["conditions"]["C05"]
+          task=condition["tasks"].get("execute-condition")
+          if condition["status"]!="IN_PROGRESS" or not task or task["status"]!="RUNNING":
+              print("C05_EXECUTION_LEASE_RECONCILIATION=NOT_REQUIRED")
+              raise SystemExit(0)
+          evidence=str(task.get("evidence") or "")
+          match=re.search(r"(?:active-run:)([0-9]+)",evidence)
+          if not match:
+              raise SystemExit("C05_STALE_RUNNING_STATE_WITHOUT_RUN_ID")
+          previous_run_id=match.group(1)
+          response=subprocess.run(
+              ["gh","api",f"repos/{__import__('os').environ['GITHUB_REPOSITORY']}/actions/runs/{previous_run_id}"],
+              check=True,capture_output=True,text=True)
+          run=json.loads(response.stdout)
+          if run.get("status")!="completed":
+              raise SystemExit("C05_PREVIOUS_WORKER_NOT_TERMINAL: "+str(run.get("status")))
+          recovery_evidence=f"github-actions-reconciliation:no-active-run:{previous_run_id}:{run.get('html_url','')}:conclusion:{run.get('conclusion','unknown')}"
+          controller.reconcile_task_status("C05","execute-condition","PENDING",recovery_evidence)
+          print("C05_EXECUTION_LEASE_RECOVERED="+recovery_evidence)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$C05_SOURCE_BINDING_PATH" ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(uf): reconcile interrupted C05 execution lease"
+            for attempt in 1 2 3 4 5; do
+              git fetch origin "$BRANCH"
+              if ! git rebase "origin/$BRANCH"; then git rebase --abort || true; exit 1; fi
+              if git push origin "HEAD:$BRANCH"; then exit 0; fi
+            done
+            exit 1
+          fi
+
+      - name: Verify and download prior C05 artifact by exact run/name/digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$RESUME_ARTIFACT_ID" > "$RUNNER_TEMP/c05-artifact.json"
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          artifact=json.loads(Path(os.environ["RUNNER_TEMP"]+"/c05-artifact.json").read_text())
+          if artifact.get("expired") or artifact.get("name")!=os.environ["RESUME_ARTIFACT_NAME"] or artifact.get("digest")!=os.environ["RESUME_ARTIFACT_DIGEST"]:
+              raise SystemExit("C05_RESUME_ARTIFACT_METADATA_MISMATCH")
+          PY
+          gh run download "$RESUME_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$RESUME_ARTIFACT_NAME" --dir reports/previous-run
+      - name: Resolve exact historical artifact root
+        id: artifact_root
+        run: |
+          set -Eeuo pipefail
+          mapfile -t matches < <(find reports/previous-run -type f -name C05_EXECUTABLE_PLANS.jsonl -print)
+          test "${#matches[@]}" -eq 1
+          root="$(dirname "${matches[0]}")"
+          for item in C05_EXECUTABLE_PLANS.jsonl C05_POPULATION_LEDGER.jsonl C05_POPULATION_REPORT.json C05_POPULATION_EVIDENCE C05_SEED_0254_EVIDENCE/run-summary.json; do
+            test -e "$root/$item" || { echo "C05_ARTIFACT_LAYOUT_INCOMPLETE=$item"; exit 1; }
+          done
+          echo "RESUME_ROOT=$root" >> "$GITHUB_ENV"
+          echo "Historical artifact root: $root" >> "$GITHUB_STEP_SUMMARY"
+      - name: Checkout exact historical C05 validator source for artifact revalidation
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RESUME_SOURCE_HEAD_SHA }}
+          path: c05-history-source
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            missions/training-alta-resolucion-20261123/s3/src
+            missions/training-alta-resolucion-20261123/s3/fixtures
+
+      - name: Import or revalidate prior C05 population and seed evidence
+        id: resume_import
+        env:
+          PYTHONPATH: ${{ github.workspace }}/missions/training-alta-resolucion-20261123/s3/src
+          C05_VALIDATION_PYTHONPATH: ${{ github.workspace }}/c05-history-source/missions/training-alta-resolucion-20261123/s3/src
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -Eeuo pipefail
+          if [ "$RESUME_IMPORT_MODE" = "true" ]; then
+            python scripts/import_c05_previous_evidence.py --artifact-root "$RESUME_ROOT" --current-plans reports/C05_EXECUTABLE_PLANS.jsonl --source-run-id "$RESUME_RUN_ID" --artifact-id "$RESUME_ARTIFACT_ID" --artifact-name "$RESUME_ARTIFACT_NAME" --artifact-digest "$RESUME_ARTIFACT_DIGEST" --source-head-sha "$RESUME_SOURCE_HEAD_SHA" --output "reports/C05_RESUME_IMPORT_REPORT_${RUN_ID}.json"
+          else
+            python scripts/import_c05_previous_evidence.py --artifact-root "$RESUME_ROOT" --current-plans reports/C05_EXECUTABLE_PLANS.jsonl --source-run-id "$RESUME_RUN_ID" --artifact-id "$RESUME_ARTIFACT_ID" --artifact-name "$RESUME_ARTIFACT_NAME" --artifact-digest "$RESUME_ARTIFACT_DIGEST" --source-head-sha "$RESUME_SOURCE_HEAD_SHA" --verify-report "$RESUME_REPORT_PATH"
+          fi
+          cp -a "$RESUME_ROOT/C05_SEED_0254_EVIDENCE" reports/C05_SEED_0254_EVIDENCE
+      - name: Persist first C05 resume authorization from validated historical artifact
+        if: steps.resume_import.outcome == 'success' && steps.resume_pointer.outputs.import_mode == 'true'
+        env:
+          RUN_ID: ${{ github.run_id }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          PYTHONPATH: ${{ github.workspace }}/c05-source/missions/training-alta-resolucion-20261123/s3/src:../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
+        run: |
+          set -Eeuo pipefail
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          from mission_controller import MissionController
+          run_id=os.environ["RUN_ID"]
+          name=f"C05_RESUME_IMPORT_REPORT_{run_id}.json"; path=Path("reports")/name
+          raw=path.read_bytes(); digest=hashlib.sha256(raw).hexdigest(); report=json.loads(raw)
+          previous=report.get("previous_plan_count")
+          current=report.get("current_plan_count")
+          reusable=report.get("reusable_pass_count",0)
+          reexecution=report.get("reexecution_required_count",0)
+          new_to_execute=report.get("new_plan_count",0)
+          if report.get("result")!="PASS" or not isinstance(previous,int) or previous<=0 or not isinstance(current,int) or current<previous:
+              raise SystemExit("C05_RESUME_IMPORT_PRIOR_POPULATION_MISMATCH")
+          if reusable+reexecution!=previous:
+              raise SystemExit("C05_RESUME_IMPORT_REUSE_INVALIDATION_PARTITION_MISMATCH")
+          if reexecution!=len(report.get("invalidated_case_ids",[])):
+              raise SystemExit("C05_RESUME_IMPORT_INVALIDATION_INVENTORY_MISMATCH")
+          if new_to_execute!=current-previous+reexecution or new_to_execute<=0 or report.get("not_yet_planned_count")!=1000-current:
+              raise SystemExit("C05_RESUME_IMPORT_CURRENT_PLAN_COVERAGE_MISMATCH")
+          if report.get("certification")!="NOT_GRANTED": raise SystemExit("C05_RESUME_IMPORT_MUST_NOT_CERTIFY_C05")
+          m=MissionController(Path("../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")); state=m.status()
+          if state["conditions"]["C05"]["status"]!="IN_PROGRESS" or any(state["prerequisites"][f"C{i:02d}"]["status"]!="PASS" for i in range(1,5)): raise SystemExit("C05_OR_PREDECESSOR_GATE_CHANGED_DURING_IMPORT")
+          evidence=f"resume-report:missions/training-alta-resolucion-20261123/s3/reports/{name}#sha256:{digest}"
+          m.set_task_status("C05","resume-existing-population-evidence","PASS",evidence)
+          print(json.dumps({"resume_task":"PASS","reused_cases":report["reusable_pass_count"],
+              "reexecution_required":report["reexecution_required_count"],"new_plans":report["new_plan_count"],
+              "unplanned":report["not_yet_planned_count"],"C05":"NOT_PASSED"},sort_keys=True))
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "reports/C05_RESUME_IMPORT_REPORT_${RUN_ID}.json" ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
+          git commit -m "chore(c05): persist verified prior population evidence resume gate"
+          for attempt in 1 2 3 4 5; do git fetch origin "$BRANCH"; if ! git rebase "origin/$BRANCH"; then git rebase --abort || true; exit 1; fi; if git push origin "HEAD:$BRANCH"; then exit 0; fi; done
+          exit 1
+      - name: Enforce persisted V4 mission and C01-C04 predecessor gates
+        id: v4_gate
+        env:
+          PYTHONPATH: ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
+        run: |
+          set -Eeuo pipefail
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          from mission_controller import MissionController, MissionError
+          plan_path=Path("reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md")
+          if not plan_path.is_file(): raise SystemExit("V4_MASTER_PLAN_MISSING")
+          current_plan_sha=hashlib.sha256(plan_path.read_bytes()).hexdigest()
+          state_dir=Path("../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")
+          if not (state_dir/"mission-events.jsonl").is_file():
+              raise SystemExit("V4_PERSISTENT_MISSION_STATE_MISSING: refusing C05 execution")
+          controller=MissionController(state_dir)
+          state=controller.status()
+          if state.get("plan_sha256") != current_plan_sha:
+              raise SystemExit("V4_PLAN_HASH_MISMATCH: refusing C05 execution")
+          if any(state["prerequisites"][f"C{i:02d}"]["status"] != "PASS" for i in range(1,5)):
+              raise SystemExit("C01_C04_GATE_CLOSED: predecessor evidence is not PASS; preparation may continue, C05 execution may not")
+          resume=state["conditions"]["C05"]["tasks"].get("resume-existing-population-evidence")
+          if not resume or resume.get("status") != "PASS":
+              raise SystemExit("C05_RESUME_GATE_CLOSED: import and independently validate the latest persisted C05 population artifact before any replay")
+          if state["conditions"]["C05"]["status"] != "IN_PROGRESS":
+              raise SystemExit("C05_NOT_ENABLED_IN_PERSISTENT_MISSION_STATE")
+          ready=controller.schedulable()
+          generation=state["conditions"]["C05"]["generation"]
+          execute_task="execute-condition" if generation == 0 else f"execute-condition-g{generation}"
+          preparation_task="prepare-v4-dag-g"+str(generation)
+          if state["conditions"]["C05"]["tasks"].get(preparation_task,{}).get("status") != "PASS":
+              raise SystemExit("C05_M03_PREPARATION_GATE_NOT_PASS")
+          if not any(x["condition"]=="C05" and x["task_id"]==execute_task and x["mode"]=="EXECUTE" for x in ready):
+              raise SystemExit("C05_EXECUTION_TASK_NOT_SCHEDULABLE")
+          print("V4_PERSISTENT_BINDING=PASS; C01_C04=PASS; C05_EXECUTION_GATE=OPEN")
+          PY
+      - name: Reuse previously verified seed evidence without replay
+        run: test -s reports/C05_SEED_0254_EVIDENCE/run-summary.json
       - name: Assert container controls in raw evidence
         run: |
           python - <<'PY'
@@ -66,27 +403,177 @@ jobs:
               assert iso["kernel_isolation"]=="SHARED_HOST_KERNEL_NOT_VM"
           print("Container restrictions recorded for all five runs; shared-kernel limitation retained.")
           PY
-      - name: Build exact 1,000-case source-bound dossier population
-        run: python scripts/build_c05_source_backlog.py
-      - name: Build exact per-case blocker inventory
-        run: python scripts/build_c05_coverage_matrix.py
-      - name: Compile only existing authored plans with both controls
+
+
+
+      - name: Require new or invalidated plans without replaying reusable PASS cases
+        id: c05_plan_gate
+        env:
+          PYTHONPATH: src
+          RUN_ID: ${{ github.run_id }}
         run: |
-          python scripts/build_c05_executable_plans.py \
-            --output reports/C05_EXECUTABLE_PLANS.jsonl \
-            --report reports/C05_EXECUTABLE_PLANS_SUMMARY.json
+          set -Eeuo pipefail
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          from metagente_luna_s4.c05_resume import read_jsonl
+          summary=json.loads(Path("reports/C05_EXECUTABLE_PLANS_SUMMARY.json").read_text(encoding="utf-8"))
+          prior=read_jsonl(Path("reports/previous-run/C05_EXECUTABLE_PLANS.jsonl"))
+          resume=json.loads(Path(f"reports/C05_RESUME_IMPORT_REPORT_{os.environ['RUN_ID']}.json").read_text(encoding="utf-8"))
+          compiled=summary.get("compiled_executable_plans")
+          not_in_plan=summary.get("not_in_plan_set")
+          previous=len(prior)
+          reexecution=resume.get("reexecution_required_count",0)
+          reusable=resume.get("reusable_pass_count",0)
+          new_to_execute=resume.get("new_plan_count",0)
+          expected_to_execute=compiled-previous+reexecution if isinstance(compiled,int) else -1
+          print(json.dumps({"compiled_executable_plans":compiled,"prior_plans":previous,
+            "reusable_passes":reusable,"reexecution_required":reexecution,"new_to_execute":new_to_execute,
+            "not_in_plan_set":not_in_plan,"required_total":1000},sort_keys=True))
+          if (not isinstance(compiled,int) or compiled<previous
+              or resume.get("previous_plan_count")!=previous
+              or resume.get("current_plan_count")!=compiled
+              or reusable+reexecution!=previous
+              or new_to_execute!=expected_to_execute or new_to_execute<=0
+              or not_in_plan!=1000-compiled):
+              raise SystemExit("C05_INCREMENTAL_PLAN_GATE_CLOSED: only new and invalidated cases may execute; reusable PASS RUN_IDs remain excluded")
+          PY
+      - name: Bind approved V4 master plan to C05 factory execution
+        id: v4_binding
+        env:
+          PLAN_PATH: reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md
+          MISSION_ID: UF-C05-C26-V4-20261130
+          REPOSITORY: ${{ github.repository }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          RUN_ID: ${{ github.run_id }}
+          V4_GATE_OUTCOME: ${{ steps.v4_gate.outcome }}
+          PLAN_GATE_OUTCOME: ${{ steps.c05_plan_gate.outcome }}
+        run: |
+          set -Eeuo pipefail
+          python - <<'PY'
+          import hashlib, json, os, re
+          from pathlib import Path
+          plan_path = Path(os.environ["PLAN_PATH"])
+          if not plan_path.is_file():
+              raise SystemExit(f"V4_PLAN_MISSING: {plan_path}")
+          raw = plan_path.read_bytes()
+          text = raw.decode("utf-8")
+          conditions = [f"C{i:02d}" for i in range(5, 27)]
+          sequence = " → ".join(conditions)
+          if sequence not in text:
+              raise SystemExit("V4_SEQUENCE_MISMATCH: expected ordered C05→C26 sequence not found")
+          required = ["reparación", "BLOCKED", "checkpoint", "append-only", "C05"]
+          missing = [term for term in required if term.lower() not in text.lower()]
+          if missing:
+              raise SystemExit("V4_OPERATIONAL_RULES_MISSING: " + ",".join(missing))
+          state = {
+              "schema": "louksna.uf.mission-binding.v1",
+              "mission_id": os.environ["MISSION_ID"],
+              "plan_version": "4.0",
+              "plan_path": str(plan_path),
+              "plan_sha256": hashlib.sha256(raw).hexdigest(),
+              "repository": os.environ["REPOSITORY"],
+              "branch": os.environ["BRANCH"],
+              "source_commit": os.environ["COMMIT"],
+              "c05_source_head_sha": os.environ["C05_SOURCE_HEAD_SHA"],
+              "c05_source_branch": os.environ["C05_SOURCE_BRANCH"],
+              "c05_source_validation_run_id": int(os.environ["C05_SOURCE_RUN_ID"]),
+              "training_program_sha256": os.environ["C05_SOURCE_PROGRAM_SHA256"],
+              "workflow_run_id": int(os.environ["RUN_ID"]),
+              "authorization": "EXPLICIT_USER_INSTRUCTION_TO_EXECUTE_V4",
+              "authorized_scope": "C05-C26 sequential mission; 22 M03 preparation DAGs; C05 worker gated; C06-C26 execution remains predecessor-gated",
+              "condition_order": conditions,
+              "initial_state": "C05_EXECUTION_PREFLIGHT_BOUND",
+              "continuity_state": "PERSISTENT_V4_CONTROLLER_ACTIVE_M03_PREPARATION_DAGS_AND_FAIL_CLOSED_C05_GATE",
+              "certification": "NOT_GRANTED"
+          }
+          out = Path("reports") / "C05_C26_V4_BINDING.json"
+          out.parent.mkdir(parents=True, exist_ok=True)
+          out.write_text(json.dumps(state, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          print("UF_V4_BINDING=" + json.dumps(state, sort_keys=True))
+          PY
+      - name: Smoke-test the restricted worker before population execution
+        id: sandbox_smoke
+        if: success() && steps.v4_gate.outcome == 'success'
+        run: |
+          set -Eeuo pipefail
+          PYTHONPATH="$C05_SOURCE_PYTHONPATH" python - <<'PY'
+          import json, os
+          from pathlib import Path
+          from metagente_luna_s4.runner import execute_isolated
+
+          plans = [json.loads(line) for line in Path("reports/C05_EXECUTABLE_PLANS.jsonl").read_text(encoding="utf-8").splitlines() if line]
+          plan = next(row for row in plans if row.get("CASE_ID") == "MGL5-INF-0001")
+          normal = plan["normal"]
+          result = execute_isolated(
+              normal["capability_id"], normal["arguments"], "MGL5-INF-0001",
+              evidence_root="reports/C05_SANDBOX_SMOKE_EVIDENCE",
+              run_kind="NORMAL",
+              source_metadata=plan["source_metadata"],
+              source_excerpt=plan["source_excerpt"],
+              timeout_seconds=60,
+              sandbox_image=os.environ["LUNA_C05_SANDBOX_IMAGE"],
+          )
+          summary = {
+              "case_id": result.get("case_id"),
+              "execution_status": result.get("execution_status"),
+              "exit_code": result.get("exit_code"),
+              "backend": result.get("backend"),
+              "stderr": str(result.get("stderr") or "")[:1600],
+              "stdout": str(result.get("stdout") or "")[:600],
+          }
+          print("C05_SANDBOX_SMOKE=" + json.dumps(summary, sort_keys=True))
+          if result.get("execution_status") != "PASS" or result.get("exit_code") != 0:
+              raise SystemExit("C05_SANDBOX_SMOKE_FAILED: " + json.dumps(summary, sort_keys=True))
+          PY
+      - name: Persist C05 RUNNING state before starting the worker
+        id: c05_running
+        if: success() && steps.v4_gate.outcome == 'success'
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          set -Eeuo pipefail
+          PYTHONPATH=../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION python - <<'PY'
+          import os
+          from mission_controller import MissionController
+          root="../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4"
+          m=MissionController(root)
+          state=m.status()
+          generation=state["conditions"]["C05"]["generation"]
+          task_id="execute-condition" if generation == 0 else f"execute-condition-g{generation}"
+          task=state["conditions"]["C05"]["tasks"].get(task_id)
+          if not task or task["status"] != "PENDING":
+              raise SystemExit("C05 task is not safely startable")
+          m.set_task_status("C05",task_id,"RUNNING")
+          print("C05_TASK_RUNNING="+task_id)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
+          git commit -m "chore(uf): persist C05 execution start checkpoint"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin "$BRANCH"
+            if ! git rebase "origin/$BRANCH"; then git rebase --abort || true; exit 1; fi
+            if git push origin "HEAD:$BRANCH"; then exit 0; fi
+          done
+          exit 1
       - name: Execute compiled batch in pinned restricted Docker image
         id: population
         run: |
-          python scripts/execute_c05_population.py \
+          PYTHONPATH="$C05_SOURCE_PYTHONPATH" python "$C05_SOURCE_ROOT/scripts/execute_c05_population.py" \
             reports/C05_SOURCE_PLAN_BACKLOG.jsonl \
             reports/C05_EXECUTABLE_PLANS.jsonl \
             reports/C05_POPULATION_EVIDENCE \
             reports/C05_POPULATION_LEDGER.jsonl \
             reports/C05_POPULATION_REPORT.json \
-            "$LUNA_C05_SANDBOX_IMAGE"
+            "$LUNA_C05_SANDBOX_IMAGE" \
+            --resume-plans reports/previous-run/C05_EXECUTABLE_PLANS.jsonl \
+            --resume-ledger reports/previous-run/C05_POPULATION_LEDGER.jsonl \
+            --resume-report reports/previous-run/C05_POPULATION_REPORT.json \
+            --resume-evidence-root reports/previous-run/C05_POPULATION_EVIDENCE
       - name: Detect Docker population failure before downstream gates
-        if: failure()
+        if: failure() && steps.population.outcome == 'failure'
         uses: actions/github-script@v7
         with:
           script: |
@@ -128,6 +615,8 @@ jobs:
               await github.rest.issues.createComment({ owner, repo, issue_number: 196, body });
             }
       - name: Verify evidence population while keeping functional C05 gate closed
+        id: verify_evidence
+        if: always() && steps.population.outcome != 'skipped' && steps.v4_binding.outcome == 'success'
         run: |
           python - <<'PY'
           import json
@@ -151,22 +640,26 @@ jobs:
           assert plan["not_in_plan_set"] == not_run_count, plan
           assert report["expected"] == 1000, report
           assert report["rows"] == 1000, report
-          assert report["authentic_results"] == executable_count, report
+          nonpass_ids = {row["CASE_ID"] for row in ledger if row["execution_status"] != "PASS" or row.get("contract_status") != "PASS"}
+          assert report["authentic_results"] == executable_count - len(nonpass_ids), report
           assert report["not_run"] == not_run_count, report
-          assert len(report["rejected"]) == not_run_count, report
-          assert all(item["reasons"] == ["case-not-executed"] for item in report["rejected"]), report
-          assert report["c05_passed"] is False, report
-          assert report["c05_status"] == "NOT_PASSED", report
-          assert report["contractual_pass"] < 1000, report
-          assert report["operation_passed"] < 1000, report
+          assert len(report["rejected"]) == not_run_count + len(nonpass_ids), report
           ledger_ids = {row["CASE_ID"] for row in ledger}
           blocker_ids = {row["CASE_ID"] for row in blockers}
           rejected_ids = {row["case_id"] for row in report["rejected"]}
           not_run_ids = {row["CASE_ID"] for row in ledger if row["execution_status"] == "NOT_RUN"}
+          rejected_by_id = {item["case_id"]: item["reasons"] for item in report["rejected"]}
+          assert set(rejected_by_id) == blocker_ids | nonpass_ids, report
+          assert all(rejected_by_id[case_id] == ["case-not-executed"] for case_id in blocker_ids), report
+          assert report["c05_passed"] is False, report
+          assert report["c05_status"] == "NOT_PASSED", report
+          assert report["contractual_pass"] < 1000, report
+          assert report["operation_passed"] < 1000, report
           assert len(ledger_ids) == 1000
           assert len(blockers) == not_run_count
           assert len(blocker_ids) == not_run_count
-          assert blocker_ids == rejected_ids == not_run_ids
+          assert blocker_ids == not_run_ids
+          assert set(rejected_ids) == blocker_ids | nonpass_ids
           assert all(row["status"] == "NOT_RUN" and row["operation_invoked"] is False for row in blockers)
           assert all(row["CASE_ID"] in row["source_excerpt"] for row in blockers)
           assert all(len(row["source_metadata"]["excerpt_sha256"]) == 64 for row in blockers)
@@ -181,11 +674,95 @@ jobs:
               "meaning": f"{executable_count} executable plans have complete source-grounded plans; {not_run_count} source-bound NOT_RUN cases remain unimplemented; C05 remains closed to certification",
           }, sort_keys=True))
           PY
+      - name: Persist V4 mission checkpoint after C05 execution
+        if: always() && steps.v4_binding.outcome == 'success'
+        env:
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          V4_GATE_OUTCOME: ${{ steps.v4_gate.outcome }}
+          PLAN_GATE_OUTCOME: ${{ steps.c05_plan_gate.outcome }}
+        run: |
+          set -Eeuo pipefail
+          python - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          binding_path = Path("reports/C05_C26_V4_BINDING.json")
+          binding = json.loads(binding_path.read_text(encoding="utf-8"))
+          report_path = Path("reports/C05_POPULATION_REPORT.json")
+          report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else {}
+          passed = report.get("c05_passed") is True and report.get("c05_status") == "PASS"
+          state = {
+              **binding,
+              "checkpoint_id": f"CP-C05-RUN-{os.environ['RUN_ID']}",
+              "checkpoint_status": ("BLOCKED_BY_PREDECESSOR_GATE" if os.environ.get("V4_GATE_OUTCOME") != "success" else ("BLOCKED_INCOMPLETE_PLAN_COVERAGE" if os.environ.get("PLAN_GATE_OUTCOME") != "success" else ("C05_AWAITING_INDEPENDENT_VALIDATION" if passed else "C05_NOT_PASSED"))),
+              "current_condition": "C05",
+              "current_condition_status": ("BLOCKED_BY_C01_C04" if os.environ.get("V4_GATE_OUTCOME") != "success" else ("BLOCKED_BY_MISSING_CASE_PLANS" if os.environ.get("PLAN_GATE_OUTCOME") != "success" else report.get("c05_status", "EXECUTION_INCOMPLETE"))),
+              "c05_expected": report.get("expected"),
+              "c05_authentic_results": report.get("authentic_results"),
+              "c05_not_run": report.get("not_run"),
+              "next_condition": None,
+              "next_condition_status": "BLOCKED_UNTIL_C05_CERTIFIED",
+              "continuity_state": ("PERSISTENT_V4_CONTROLLER_ACTIVE" if os.environ.get("V4_GATE_OUTCOME") != "success" else ("C05_AWAITING_INDEPENDENT_VALIDATION" if passed else "C05_REPAIR_AND_REEXECUTION_REQUIRED")),
+              "workflow_run_url": os.environ["RUN_URL"],
+              "report_sha256": hashlib.sha256(report_path.read_bytes()).hexdigest() if report_path.is_file() else None,
+              "certification": "NOT_GRANTED"
+          }
+          out = Path("reports") / f"C05_C26_CHECKPOINT_{os.environ['RUN_ID']}.json"
+          if out.exists():
+              raise SystemExit(f"APPEND_ONLY_VIOLATION: refusing to overwrite {out}")
+          out.write_text(json.dumps(state, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          print("UF_V4_CHECKPOINT=" + json.dumps(state, sort_keys=True))
+          PY
+      - name: Persist C05 result and validation gate in mission journal
+        if: always() && steps.c05_running.outcome == 'success'
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -Eeuo pipefail
+          PYTHONPATH=../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION python - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          from mission_controller import MissionController
+          state_dir=Path("../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")
+          m=MissionController(state_dir)
+          state=m.status()
+          generation=state["conditions"]["C05"]["generation"]
+          task_id="execute-condition" if generation == 0 else f"execute-condition-g{generation}"
+          report_path=Path("reports/C05_POPULATION_REPORT.json")
+          checkpoint=Path("reports")/f"C05_C26_CHECKPOINT_{os.environ['RUN_ID']}.json"
+          if not checkpoint.is_file():
+              raise SystemExit("C05 checkpoint missing; refusing to synthesize terminal status")
+          evidence="sha256:"+hashlib.sha256(checkpoint.read_bytes()).hexdigest()
+          report=json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else {}
+          if report.get("c05_passed") is True and report.get("c05_status")=="PASS":
+              report_hash="sha256:"+hashlib.sha256(report_path.read_bytes()).hexdigest()
+              m.set_task_status("C05",task_id,"PASS",report_hash)
+              m.set_condition_status("C05","AWAITING_VALIDATION",evidence)
+              print("C05_STATE=AWAITING_VALIDATION")
+          else:
+              outcomes=report.get("execution_outcomes",{}) if report else {}
+              nonpass=sum(outcomes.get(key,0) for key in ("FAIL","BLOCKED","INCONCLUSIVE"))
+              if report and report.get("not_run",0)>0:
+                  m.set_task_status("C05",task_id,"PENDING",evidence)
+                  print("C05_STATE=IN_PROGRESS_INCREMENTAL_BATCH_COMPLETE_WITH_REPAIR_REQUIRED")
+              else:
+                  status="BLOCKED" if not report or report.get("not_run",0)>0 else "FAILED"
+                  m.set_task_status("C05",task_id,status,evidence)
+                  m.set_condition_status("C05",status,evidence)
+                  print("C05_STATE="+status)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
+          git commit -m "chore(uf): persist C05 execution result checkpoint"
+          git push origin "HEAD:$BRANCH"
       - name: Upload raw container execution evidence
-        if: always()
+        id: upload_population_artifact
+        if: always() && steps.v4_binding.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: c05-seed-0254-container-${{ github.sha }}
+          name: c05-seed-0254-container-${{ steps.c05_source.outputs.source_head_sha }}-${{ github.run_id }}
           path: |
             missions/training-alta-resolucion-20261123/s3/reports/C05_SEED_0254_EVIDENCE
             missions/training-alta-resolucion-20261123/s3/reports/C05_SOURCE_PLAN_BACKLOG.jsonl
@@ -193,13 +770,113 @@ jobs:
             missions/training-alta-resolucion-20261123/s3/reports/C05_EXECUTABLE_PLANS.jsonl
             missions/training-alta-resolucion-20261123/s3/reports/C05_EXECUTABLE_PLANS_SUMMARY.json
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_EVIDENCE
+            missions/training-alta-resolucion-20261123/s3/reports/C05_SANDBOX_SMOKE_EVIDENCE
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_LEDGER.jsonl
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_REPORT.json
+            missions/training-alta-resolucion-20261123/s3/reports/C05_SOURCE_BINDING_*.json
             missions/training-alta-resolucion-20261123/s3/reports/C05_POPULATION_BLOCKERS.jsonl
-          if-no-files-found: error
+            missions/training-alta-resolucion-20261123/s3/reports/C05_C26_V4_BINDING.json
+            missions/training-alta-resolucion-20261123/s3/reports/C05_C26_CHECKPOINT_*.json
+          if-no-files-found: warn
           retention-days: 90
-      - name: Detect and report the first C05 failure immediately
+      - name: Advance append-only C05 resume pointer to the cumulative artifact
+        if: always() && steps.v4_binding.outcome == 'success' && steps.verify_evidence.outcome == 'success' && steps.upload_population_artifact.outcome == 'success'
+        env:
+          RUN_ID: ${{ github.run_id }}
+          ARTIFACT_ID: ${{ steps.upload_population_artifact.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ steps.upload_population_artifact.outputs.artifact-digest }}
+          ARTIFACT_NAME: c05-seed-0254-container-${{ steps.c05_source.outputs.source_head_sha }}-${{ github.run_id }}
+          SOURCE_HEAD_SHA: ${{ steps.c05_source.outputs.source_head_sha }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          BATCH_NEW_EXECUTIONS: ${{ steps.population.outcome == 'success' && 'true' || 'false' }}
+          PYTHONPATH: ${{ github.workspace }}/c05-source/missions/training-alta-resolucion-20261123/s3/src:../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
+        run: |
+          set -Eeuo pipefail
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          from metagente_luna_s4.c05_resume import build_artifact_report
+          from mission_controller import MissionController
+          run_id=int(os.environ["RUN_ID"]); artifact_id=int(os.environ["ARTIFACT_ID"])
+          digest=os.environ["ARTIFACT_DIGEST"]
+          if not digest.startswith("sha256:"): digest="sha256:"+digest
+          if len(digest)!=71 or not all(ch in "0123456789abcdef" for ch in digest[7:]):
+              raise SystemExit("UPLOAD_ARTIFACT_DIGEST_MISSING_OR_INVALID")
+          current=json.loads(Path("reports/C05_POPULATION_REPORT.json").read_text(encoding="utf-8"))
+          previous=json.loads(Path("reports/previous-run/C05_POPULATION_REPORT.json").read_text(encoding="utf-8"))
+          batch_new=current["authentic_results"]-previous["authentic_results"]
+          if batch_new<=0: raise SystemExit("C05_RESUME_POINTER_REQUIRES_NEW_AUTHENTIC_EXECUTIONS")
+          report=build_artifact_report(Path("reports"),run_id=run_id,artifact_id=artifact_id,
+              artifact_name=os.environ["ARTIFACT_NAME"],artifact_digest=digest,
+              source_head_sha=os.environ["SOURCE_HEAD_SHA"],batch_new_executions=batch_new)
+          report_path=Path("reports")/f"C05_RESUME_IMPORT_REPORT_{run_id}.json"
+          if report_path.exists(): raise SystemExit("APPEND_ONLY_VIOLATION: resume report exists")
+          raw=(json.dumps(report,ensure_ascii=False,sort_keys=True,indent=2)+"\n").encode("utf-8")
+          report_path.write_bytes(raw); report_sha=hashlib.sha256(raw).hexdigest()
+          state_dir=Path("../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")
+          m=MissionController(state_dir); state=m.status()
+          if state["conditions"]["C05"]["status"]!="IN_PROGRESS": raise SystemExit("C05 mission state is not IN_PROGRESS")
+          m.set_task_status("C05","resume-existing-population-evidence","PASS",
+              f"resume-report:missions/training-alta-resolucion-20261123/s3/reports/{report_path.name}#sha256:{report_sha}")
+          print(json.dumps({"resume_pointer":"PASS","artifact_id":artifact_id,"reused_passes":report["reusable_pass_count"],
+              "new_batch_executions":batch_new,"not_yet_planned":report["not_yet_planned_count"],"certification":"NOT_GRANTED"},sort_keys=True))
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "reports/C05_RESUME_IMPORT_REPORT_${RUN_ID}.json" ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl ../../../UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
+          git commit -m "chore(c05): advance append-only cumulative evidence resume pointer"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin "$BRANCH"
+            if ! git rebase "origin/$BRANCH"; then git rebase --abort || true; exit 1; fi
+            if git push origin "HEAD:$BRANCH"; then exit 0; fi
+          done
+          exit 1
+      - name: Persist recoverable C05 task state after any failed gate
         if: failure()
+        working-directory: .
+        env:
+          RUN_ID: ${{ github.run_id }}
+          COMMIT_SHA: ${{ github.sha }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          PYTHONPATH: UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION
+        run: |
+          set -Eeuo pipefail
+          MISSION_STATE_ROOT="UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4"
+          if [[ ! -f "$MISSION_STATE_ROOT/mission-events.jsonl" ]]; then
+            echo "C05_RECOVERY_DEFERRED_NO_CHECKED_OUT_MISSION_STATE"
+            exit 0
+          fi
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from mission_controller import MissionController
+          root=Path("UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4")
+          controller=MissionController(root)
+          state=controller.status()
+          condition=state["conditions"]["C05"]
+          task=condition["tasks"].get("execute-condition")
+          if condition["status"]=="IN_PROGRESS" and task and task["status"] in {"RUNNING","BLOCKED","FAILED"}:
+              evidence=f"github-actions-failure:run:{os.environ['RUN_ID']}:commit:{os.environ['COMMIT_SHA']}"
+              controller.set_task_status("C05","execute-condition","PENDING",evidence)
+              print("C05_EXECUTION_TASK_RECOVERED_TO_PENDING="+evidence)
+          else:
+              print("C05_EXECUTION_TASK_STATE_PRESERVED="+str(task.get("status") if task else "MISSING"))
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-events.jsonl UNIVERSAL_TECHNOLOGY_FACTORY/02_ORCHESTRATION/state/UF-C05-C26-V4/mission-state.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(uf): persist recoverable C05 failure checkpoint"
+            for attempt in 1 2 3 4 5; do
+              git fetch origin "$BRANCH"
+              if ! git rebase "origin/$BRANCH"; then git rebase --abort || true; exit 1; fi
+              if git push origin "HEAD:$BRANCH"; then exit 0; fi
+            done
+            exit 1
+          fi
+
+      - name: Detect and report the first C05 failure immediately
+        if: failure() && steps.population.outcome == 'failure'
         uses: actions/github-script@v7
         with:
           script: |

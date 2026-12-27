@@ -13,15 +13,23 @@ from metagente_luna_s4.batch3 import CASES as BATCH3
 from metagente_luna_s4.batch4 import CASES as BATCH4
 from metagente_luna_s4.batch5 import CASES as BATCH5
 from metagente_luna_s4.batch6 import CASES as BATCH6, OPERATIONS as BATCH6_OPERATIONS
+from metagente_luna_s4.batch7 import CASES as BATCH7
+from metagente_luna_s4.batch8 import CASES as BATCH8
+from metagente_luna_s4.d06_dns_batch import CASES as D06_DNS
+from metagente_luna_s4.d06_http_batch import CASES as D06_HTTP
+from metagente_luna_s4.d06_tls_batch import CASES as D06_TLS
+from metagente_luna_s4.d07_database_batch import CASES as D07_DATABASE
+from metagente_luna_s4.d08_batch import CASES as D08_SECURITY
 from metagente_luna_s3.interpret import interpret
 from metagente_luna_s4.controls import CONTROLS, _build as build_controls
+from metagente_luna_s4.c05_plan_sources import resolve_control_source
 from metagente_luna_s4.d01_batch import CASES as D01
 
 
 ROOT = Path(__file__).resolve().parents[4]
 SOURCE_PATH = ROOT / "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
 CONTROL_PATH = Path(__file__).resolve().parents[1] / "src" / "metagente_luna_s4" / "controls.py"
-CASE_SPECS = D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6
+CASE_SPECS = D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6 + BATCH7 + BATCH8 + D06_DNS + D06_HTTP + D06_TLS + D07_DATABASE + D08_SECURITY
 
 def _source_record(case_id: str, source: bytes, text: str, lines: list[bytes]) -> tuple[dict, str]:
     match = re.search(rf"(?m)^\[{re.escape(case_id)}\].*?(?=^\[MGL5-INF-|\Z)", text, re.S)
@@ -100,24 +108,33 @@ def compile_plans() -> tuple[list[dict], dict]:
             control = controls[kind]
             if not isinstance(control.get("arguments"), dict) or not isinstance(control.get("expect"), str):
                 raise ValueError(f"incomplete {kind} control: {case_id}")
-            catalog_line = next(
-                (number for number, line in enumerate(control_lines, start=1)
-                 if f'_add("{case_id}", "{kind}",' in line),
-                None,
-            )
-            if catalog_line is None:
-                raise ValueError(f"control source line missing: {case_id}:{kind}")
+            source_location = resolve_control_source(case_id, kind, control_lines)
+            catalog_line = source_location["catalog_line"]
             expect = control["expect"]
+            control_metadata = {
+                "definition": f"{kind.upper()} control authored in controls.py",
+                "expected_behavior": f"controls.accepts({expect!r}, observed, lifecycle_status) must be true",
+                "source": f"{CONTROL_PATH.relative_to(ROOT)}:{catalog_line}; {SOURCE_PATH.name}:{metadata['line_start']}-{metadata['line_end']}",
+                "expect": expect,
+                "catalog_line": catalog_line,
+            }
+            if source_location["source_kind"] == "D08_CONTROL_SOURCE_INDEX":
+                control_metadata.update({
+                    "catalog_source_kind": source_location["source_kind"],
+                    "case_branch_line": source_location["case_branch_line"],
+                    "catalog_generator_line": source_location["generator_line"],
+                    "catalog_emission_line": source_location["emission_line"],
+                })
+                control_metadata["source"] = (
+                    f"{CONTROL_PATH.relative_to(ROOT)}:{catalog_line} [D08_CONTROL_SOURCE_INDEX]; "
+                    f"case branch:{source_location['case_branch_line']}; "
+                    f"generator:{source_location['generator_line']}; emission:{source_location['emission_line']}; "
+                    f"{SOURCE_PATH.name}:{metadata['line_start']}-{metadata['line_end']}"
+                )
             plan[kind] = {
                 "capability_id": control["capability_id"],
                 "arguments": control["arguments"],
-                "control_metadata": {
-                    "definition": f"{kind.upper()} control authored in controls.py",
-                    "expected_behavior": f"controls.accepts({expect!r}, observed, lifecycle_status) must be true",
-                    "source": f"{CONTROL_PATH.relative_to(ROOT)}:{catalog_line}; {SOURCE_PATH.name}:{metadata['line_start']}-{metadata['line_end']}",
-                    "expect": expect,
-                    "catalog_line": catalog_line,
-                },
+                "control_metadata": control_metadata,
             }
         plans.append(plan)
 

@@ -1,0 +1,16 @@
+{
+  "acceptance_gate": "App del producto operativa y pruebas reales; CP-C16.",
+  "certification": "NOT_GRANTED",
+  "condition": "C16",
+  "execution_gate": "PREDECESSOR_PASS_REQUIRED",
+  "late_execution_barrier": "C10_PASS_REQUIRED",
+  "predecessor": "C15",
+  "schema": "louksna.uf.condition-packet.v1",
+  "sequence_index": 12,
+  "source_plan": "missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md",
+  "source_plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "source_section": "### C16 — GitHub App y API REST/GraphQL\nF02 servicio/cliente; F08 infraestructura; F09 seguridad; F11 eventos; F12 integración. M02 scopes; M03 operaciones; M07 herramientas; M09 metadatos; M11 contratos; M12 diagnóstico; M14 pruebas; M15 seguridad; M17/M18 evidencia; M24 mapeos. Implementar App real, instalación, tokens cortos, mínimos privilegios, REST/GraphQL, paginación, rate limits, backoff, idempotencia y revocación. El conector usado en el desarrollo no demuestra la App empaquetada.\n\n**Gate:** App del producto operativa y pruebas reales; CP-C16.\n",
+  "source_section_sha256": "cba8a89841fbfc7151d799028f81b4a9cca490a7aa3f6d32928f27122c93b157",
+  "state": "COMPILED_NOT_EXECUTED",
+  "title": "GitHub App y API REST/GraphQL"
+}

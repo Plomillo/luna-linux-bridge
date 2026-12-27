@@ -5,6 +5,20 @@
   "design_status": "approved",
   "implementation_status": "in_progress",
   "certification_status": "certified",
+  "certification_evidence": {
+    "scope": "UF certified baseline release only; certification does not propagate to mission C05-C26 or later commits",
+    "release_commit": "9ff3a30cdb369b821b839a1d40ebbe0997b063d5",
+    "producer_workflow_run": 46474822975,
+    "independent_validation_workflow_run": 46475104701,
+    "g24_certification_workflow_run": 46475307259,
+    "g24_certified_artifact": {
+      "id": 15405166848,
+      "name": "uf-g24-certified-release-chain",
+      "sha256": "0cad3b33bbfbf1368fb8e89baaa80ad3b42e0956e248f212d120090bdee7f2b1"
+    },
+    "evidence_record": "UNIVERSAL_TECHNOLOGY_FACTORY/uf.manifest.json",
+    "verification_policy": "validator checks evidence fields, hashes, scope, and immutable release identity; it does not claim remote artifact retrieval"
+  },
   "architecture": {
     "root_areas": 13,
     "transversal_knowledge_registry": 8,
@@ -35,6 +49,7 @@
   "notes": [
     "560 languages is an initial coverage target, not a claim of implemented support.",
     "Specified capabilities are not proof of implementation or certification.",
-    "The interdisciplinary knowledge registry is transversal and does not add a fourteenth root area."
+    "The interdisciplinary knowledge registry is transversal and does not add a fourteenth root area.",
+    "UF certification applies only to the release commit and recorded G24 evidence; mission C05-C26 remains separately gated."
   ]
 }

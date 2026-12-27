@@ -22,6 +22,28 @@ CASES = [
 ]
 
 
+CASES.extend([
+    {
+        "case_id": "MGL5-INF-0121", "capability_id": "recursion_depth_probe",
+        "arguments": {"case_id": "MGL5-INF-0121", "variant": "normal", "depth": 1024, "max_depth": 128},
+        "fixture_provenance": "DETERMINISTIC_SYNTHETIC_FIXTURE: nested-list depth 1024 with explicit safe processing limit 128",
+    },
+    {
+        "case_id": "MGL5-INF-0122", "capability_id": "fibonacci_memoization",
+        "arguments": {"case_id": "MGL5-INF-0122", "variant": "normal", "n": 20},
+        "fixture_provenance": "DETERMINISTIC_SYNTHETIC_FIXTURE: Fibonacci n=20; naive and memoized call counts are independently recomputed",
+    },
+    {
+        "case_id": "MGL5-INF-0123", "capability_id": "knapsack_01",
+        "arguments": {
+            "case_id": "MGL5-INF-0123", "variant": "normal",
+            "weights": [2, 3, 4, 5], "values": [3, 4, 5, 8], "capacity": 10,
+        },
+        "fixture_provenance": "SOURCE_CONSTRAINED_FIXTURE: four objects and capacity 10; exhaustive subset enumeration is the independent oracle",
+    },
+])
+
+
 def run_all() -> list[dict]:
     rows = []
     for spec in CASES:

@@ -1,0 +1,16 @@
+{
+  "acceptance_gate": "15 capas, adjuntos, cola, persistencia, reinicio y recuperación; CP-C21.",
+  "certification": "NOT_GRANTED",
+  "condition": "C21",
+  "execution_gate": "PREDECESSOR_PASS_REQUIRED",
+  "late_execution_barrier": "C10_PASS_REQUIRED",
+  "predecessor": "C20",
+  "schema": "louksna.uf.condition-packet.v1",
+  "sequence_index": 17,
+  "source_plan": "missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md",
+  "source_plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "source_section": "### C21 — Memoria persistente, adjuntos, cola y continuidad\nF06/M09 ingestión/profiling; F10 documentación; F11 replay/idempotencia; F08 almacenamiento; F02/F12 servicio; M03 coordinación; M07 permisos; M18 trazabilidad; M20 compresión; M14/M15/M17 validación/evidencia. Construir memoria transaccional versionada de 15 capas, adjuntos hash-bound, permisos por tarea, cola durable, locks, recuperación y aislamiento. M18 no sustituye memoria transaccional.\n\n**Gate:** 15 capas, adjuntos, cola, persistencia, reinicio y recuperación; CP-C21.\n",
+  "source_section_sha256": "da1ae3721e6a89b8779aabbe9dfb865f08c84adb773a23a7750f028463af967e",
+  "state": "COMPILED_NOT_EXECUTED",
+  "title": "Memoria persistente, adjuntos, cola y continuidad"
+}

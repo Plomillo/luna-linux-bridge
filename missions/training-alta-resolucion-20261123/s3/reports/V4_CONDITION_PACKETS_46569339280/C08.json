@@ -1,0 +1,16 @@
+{
+  "acceptance_gate": "1.000/1.000 PASS, 5.000/5.000 válidos, cero gaps; CP-C08.",
+  "certification": "NOT_GRANTED",
+  "condition": "C08",
+  "execution_gate": "PREDECESSOR_PASS_REQUIRED",
+  "late_execution_barrier": null,
+  "predecessor": "C07",
+  "schema": "louksna.uf.condition-packet.v1",
+  "sequence_index": 4,
+  "source_plan": "missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md",
+  "source_plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "source_section": "### C08 — Reejecución y cierre de los 1.000 casos\nM03 agenda población afectada; M09 reconcilia IDs; M13 compara; M14 valida; M18 reconstruye conteos desde ledger; M16 empaqueta; M17 verifica evidencia. Reejecutar desde limpio las cinco corridas exigidas o adicionales contractuales para afectados; nunca reutilizar resultado antiguo como nueva corrida.\n\n**Gate:** 1.000/1.000 PASS, 5.000/5.000 válidos, cero gaps; CP-C08.\n",
+  "source_section_sha256": "613aa07e13bb9334ba255c129d6c1de5e0fea5c7f759316a702b8227117801e5",
+  "state": "COMPILED_NOT_EXECUTED",
+  "title": "Reejecución y cierre de los 1.000 casos"
+}

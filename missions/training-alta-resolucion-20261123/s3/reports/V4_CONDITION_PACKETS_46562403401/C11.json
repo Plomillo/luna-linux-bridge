@@ -1,0 +1,16 @@
+{
+  "acceptance_gate": "agente certificado ejecutable en el núcleo con identidad/hash verificados; CP-C11.",
+  "certification": "NOT_GRANTED",
+  "condition": "C11",
+  "execution_gate": "PREDECESSOR_PASS_REQUIRED",
+  "late_execution_barrier": "C10_PASS_REQUIRED",
+  "predecessor": "C10",
+  "schema": "louksna.uf.condition-packet.v1",
+  "sequence_index": 7,
+  "source_plan": "missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md",
+  "source_plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "source_section": "### C11 — Incorporación al núcleo LOUKSNA\nM01/M02 arquitectura; M03 dependencias; M04/F02 manufactura; M06 modelo/agente; M07 herramientas; M09 datos; M10 compilación; M11 interfaces; M12/M13/M14 depuración/regresión/validación; M15 seguridad; M16 paquete; M17/M18 evidencia; M24 interoperabilidad. F04 workflows de agente y F12 integración de componentes. Integrar exactamente el artefacto certificado en C10.\n\n**Gate:** agente certificado ejecutable en el núcleo con identidad/hash verificados; CP-C11.\n",
+  "source_section_sha256": "598998b5b5488d3166414a9ade93be88872db146ed5d1a252acc77740122d44a",
+  "state": "COMPILED_NOT_EXECUTED",
+  "title": "Incorporación al núcleo LOUKSNA"
+}

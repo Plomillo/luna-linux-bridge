@@ -1,0 +1,16 @@
+{
+  "acceptance_gate": "defectos, causas, diffs, reparaciones y regresiones cerradas; CP-C07.",
+  "certification": "NOT_GRANTED",
+  "condition": "C07",
+  "execution_gate": "PREDECESSOR_PASS_REQUIRED",
+  "late_execution_barrier": null,
+  "predecessor": "C06",
+  "schema": "louksna.uf.condition-packet.v1",
+  "sequence_index": 3,
+  "source_plan": "missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md",
+  "source_plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "source_section": "### C07 — Diagnóstico forense, depuración y reparación\nConsolidar fallos C05/C06 preservando originales; M12 triage; M01/M02 contextualizan; M03 localiza dependencias; M18 conserva secuencia; M09 normaliza registro. Reproducir, confirmar o etiquetar hipótesis de causa, preservar inputs/logs/hashes/commit/entorno; M04/F02 fabrica parche/harness; M10 compila; M07 autoriza; M15 revisa seguridad; checkpoint; aplicar reparación dentro de scope; M14 repite pruebas originales, negativas, frontera e integración; M13 compara; M17/M18 sellan evidencia. M12 no se presenta como reparador automático.\n\n**Gate:** defectos, causas, diffs, reparaciones y regresiones cerradas; CP-C07.\n",
+  "source_section_sha256": "a19e371d771dfd634442711dc4d9b9f97028a4afb9939c0070a3bd933ead211b",
+  "state": "COMPILED_NOT_EXECUTED",
+  "title": "Diagnóstico forense, depuración y reparación"
+}

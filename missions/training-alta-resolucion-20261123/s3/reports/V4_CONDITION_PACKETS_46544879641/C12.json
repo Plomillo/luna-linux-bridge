@@ -1,0 +1,16 @@
+{
+  "acceptance_gate": "candidato reconstruido desde refs exactas y reproducible; CP-C12.",
+  "certification": "NOT_GRANTED",
+  "condition": "C12",
+  "execution_gate": "PREDECESSOR_PASS_REQUIRED",
+  "late_execution_barrier": "C10_PASS_REQUIRED",
+  "predecessor": "C11",
+  "schema": "louksna.uf.condition-packet.v1",
+  "sequence_index": 8,
+  "source_plan": "missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md",
+  "source_plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "source_section": "### C12 — Congelación de referencias y reconstrucción\nM02 diseña reconstrucción; M03 dependencias; M04 fabricación; M09 inventario; M11 contratos; M12/M13/M14 inspección/comparación; M15 procedencia; M16 snapshots; M17/M18 evidencia; M24 mapeos. Worktree limpio, refs congeladas, comparación de árboles y transferencia selectiva; GUI fuente read-only; no sobrescribir refs.\n\n**Gate:** candidato reconstruido desde refs exactas y reproducible; CP-C12.\n",
+  "source_section_sha256": "29cfb956ca9ba223432a0f1c8a52ac4960a757024b1d687535f6ceded4faadf1",
+  "state": "COMPILED_NOT_EXECUTED",
+  "title": "Congelación de referencias y reconstrucción"
+}

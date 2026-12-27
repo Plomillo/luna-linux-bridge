@@ -1,0 +1,16 @@
+{
+  "acceptance_gate": "aprobación hash-bound, autonomía en scope, stop/resume y conversación concurrente; CP-C22.",
+  "certification": "NOT_GRANTED",
+  "condition": "C22",
+  "execution_gate": "PREDECESSOR_PASS_REQUIRED",
+  "late_execution_barrier": "C10_PASS_REQUIRED",
+  "predecessor": "C21",
+  "schema": "louksna.uf.condition-packet.v1",
+  "sequence_index": 18,
+  "source_plan": "missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md",
+  "source_plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "source_section": "### C22 — Planificación, aprobación, autonomía, detención y continuidad\nM01 clasifica mensajes; M02 planes; M03 DAG/estado; M07 autorización; M09 estado; M11 interfaces; M14 pruebas; M15 seguridad; M17/M18 evidencia; F04/F05/F11/F12 agente/conversación/eventos/integración. La aprobación maestra cubre solo hash/scope; ampliaciones materiales requieren nueva aprobación. Implementar stop, checkpoint, resumen, resume y continuidad entre chat/voz.\n\n**Gate:** aprobación hash-bound, autonomía en scope, stop/resume y conversación concurrente; CP-C22.\n",
+  "source_section_sha256": "0c8a0c06965ec35f02c7925cfb6238bc6b9128218851c4a4a34d400f0f3b1615",
+  "state": "COMPILED_NOT_EXECUTED",
+  "title": "Planificación, aprobación, autonomía, detención y continuidad"
+}

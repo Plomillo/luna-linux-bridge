@@ -1,0 +1,16 @@
+{
+  "acceptance_gate": "Git Database real, integridad, concurrencia y recuperación; CP-C17.",
+  "certification": "NOT_GRANTED",
+  "condition": "C17",
+  "execution_gate": "PREDECESSOR_PASS_REQUIRED",
+  "late_execution_barrier": "C10_PASS_REQUIRED",
+  "predecessor": "C16",
+  "schema": "louksna.uf.condition-packet.v1",
+  "sequence_index": 13,
+  "source_plan": "missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md",
+  "source_plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "source_section": "### C17 — Git Database API y motor Git\nF02/F12 servicio e integración; M03 DAG; M10 compilación; M11 contratos; M14 pruebas; M15 seguridad; M17/M18 evidencia; M24 objetos/metadatos; M16 fixtures. Implementar blobs, trees, commits, refs, tags, SHA, concurrencia, expected SHA, conflictos y recuperación.\n\n**Gate:** Git Database real, integridad, concurrencia y recuperación; CP-C17.\n",
+  "source_section_sha256": "48ed12943f03fb29ef6554e70f73ff353c757b77ecef6d678f293ad30a7b5465",
+  "state": "COMPILED_NOT_EXECUTED",
+  "title": "Git Database API y motor Git"
+}

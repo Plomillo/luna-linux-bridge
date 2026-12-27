@@ -64,8 +64,8 @@ def _source_reference(case_id):
     return metadata, excerpt_text
 
 
-def _valid_row_with_artifacts(tmp_path):
-    case_id = "MGL5-INF-0001"
+def _valid_row_with_artifacts(tmp_path, case_id="MGL5-INF-0001", image_id=None):
+    image_id = image_id or ("sha256:" + "a" * 64)
     repetitions = []
     controls = []
     run_specs = [
@@ -76,7 +76,7 @@ def _valid_row_with_artifacts(tmp_path):
         ("BOUNDARY", {"sample": "boundary"}, {"definition": "boundary input", "expected_behavior": "accept boundary", "source": "test-spec"}),
     ]
     for index, (kind, input_value, control) in enumerate(run_specs, start=1):
-        run_id = f"run-0001-{index:04d}"
+        run_id = f"run-{case_id[-4:]}-{index:04d}"
         oracle_source = _write_artifact(tmp_path, f"{run_id}/oracle_source.py", "def oracle(value): return value == 1")
         producer_source = _write_artifact(tmp_path, f"{run_id}/producer_source.py", "def producer(value): return value + 0")
         source_metadata, source_excerpt_text = _source_reference(case_id)
@@ -89,21 +89,21 @@ def _valid_row_with_artifacts(tmp_path):
             "environment": _write_artifact(tmp_path, f"{run_id}/environment.json", {
                 "case_id": case_id, "run_id": run_id, "environment_id": "pytest-local",
                 "isolation": {
-                    "mode": "FRESH_PROCESS_TEMPORARY_WORKSPACE",
+                    "mode": "DOCKER_RESTRICTED_CONTAINER",
                     "process_isolated": True,
-                    "containerized": False,
-                    "network_disabled": False,
-                    "root_filesystem_read_only": False,
-                    "capabilities_dropped": False,
-                    "non_root_uid": None,
-                    "resource_limits": None,
-                    "image_id": None,
+                    "containerized": True,
+                    "network_disabled": True,
+                    "root_filesystem_read_only": True,
+                    "capabilities_dropped": True,
+                    "non_root_uid": 65534,
+                    "resource_limits": {"pids": 64, "memory": "256m", "cpus": 1},
+                    "image_id": image_id,
                     "workspace_ephemeral": True,
                     "cwd_isolated": True,
                     "home_isolated": True,
                     "tmp_isolated": True,
                     "sandbox": False,
-                    "container_restrictions_verified": False,
+                    "container_restrictions_verified": True,
                     "kernel_isolation": "SHARED_HOST_KERNEL_NOT_VM",
                 },
             }),
@@ -145,7 +145,7 @@ def _valid_row_with_artifacts(tmp_path):
             "kind": kind, "run_id": run_id, "case_id": case_id,
             "clean_state": True, "execution_status": "PASS", "exit_code": 0,
             "agent_version": "test-agent-1", "executor_version": "test-executor-1",
-            "machinery": "pytest-test-fixture", "started": 1.0, "ended": 2.0,
+            "machinery": "DOCKER_RESTRICTED_CONTAINER", "started": 1.0, "ended": 2.0,
             "artifacts": artifacts,
         }
         (repetitions if kind == "NORMAL" else controls).append(run)
@@ -167,6 +167,28 @@ def test_population_intersection_is_exact():
     assert report["m0_fail_without_helper"] == 894
     assert report["identity"] == "83 + 3 + 894 = 980"
     assert report["contractual_pass"] == 0
+
+
+def test_population_rejects_multiple_restricted_worker_images(tmp_path):
+    first = _valid_row_with_artifacts(
+        tmp_path, "MGL5-INF-0001", "sha256:" + "a" * 64
+    )
+    second = _valid_row_with_artifacts(
+        tmp_path, "MGL5-INF-0002", "sha256:" + "b" * 64
+    )
+    rows = _population("NOT_RUN")
+    rows[0] = first
+    rows[1] = second
+
+    verdict = validate(rows, evidence_root=tmp_path)
+
+    assert verdict["evidence_consistency_problems"] == [
+        "sandbox-image-not-uniform-across-executed-population"
+    ]
+    assert verdict["sandbox_image_ids"] == [
+        "sha256:" + "a" * 64,
+        "sha256:" + "b" * 64,
+    ]
 
 
 def test_withdrawn_claims_stay_out_of_contractual_pass():
@@ -248,6 +270,19 @@ def test_oracle_must_be_independent_and_bound_to_case_and_run(tmp_path):
     errors = _validate_row(row, tmp_path)
     assert "oracle-not-independent" in errors
     assert "oracle-circular" in errors
+
+
+def test_all_five_runs_require_one_valid_restricted_docker_image(tmp_path):
+    row = _valid_row_with_artifacts(tmp_path)
+    environment_ref = row["controls"][0]["artifacts"]["environment"]
+    environment_path = tmp_path / environment_ref["path"]
+    environment = json.loads(environment_path.read_text(encoding="utf-8"))
+    environment["isolation"]["image_id"] = "sha256:" + "b" * 64
+    environment_path.write_text(json.dumps(environment, sort_keys=True), encoding="utf-8")
+    environment_ref["sha256"] = hashlib.sha256(environment_path.read_bytes()).hexdigest()
+    row["independent_validation"] = independently_validate_case(row, tmp_path)
+    errors = _validate_row(row, tmp_path)
+    assert "restricted-docker-image-not-consistent-across-five-runs" in errors
 
 
 def test_repetition_and_run_id_requirements_are_enforced(tmp_path):

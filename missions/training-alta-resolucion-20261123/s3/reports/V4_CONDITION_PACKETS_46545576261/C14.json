@@ -1,0 +1,16 @@
+{
+  "acceptance_gate": "identidad única, sesiones aisladas, dos tareas intensivas y conversación simultánea; CP-C14.",
+  "certification": "NOT_GRANTED",
+  "condition": "C14",
+  "execution_gate": "PREDECESSOR_PASS_REQUIRED",
+  "late_execution_barrier": "C10_PASS_REQUIRED",
+  "predecessor": "C13",
+  "schema": "louksna.uf.condition-packet.v1",
+  "sequence_index": 10,
+  "source_plan": "missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md",
+  "source_plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "source_section": "### C14 — Identidad única, orquestación, conversación y sesiones\nF04 workflows multi-paso; F05 sesión/slots/fallback; F11 eventos/DAG/idempotencia; F12 integración. M01 clasifica mensajes; M02 planifica; M03 orquesta; M07 política; M09 aislamiento de sesión; M11 contratos; M14 pruebas; M15 seguridad; M17/M18 evidencia. Fabricar identidad/sesiones persistentes LOUKSNA usando estas capacidades sin declarar que F04/F05 ya son LUNA general.\n\n**Gate:** identidad única, sesiones aisladas, dos tareas intensivas y conversación simultánea; CP-C14.\n",
+  "source_section_sha256": "74347e571d0807fd6128ee364377d6f80af6922eee4ed22b86623a1cb3519720",
+  "state": "COMPILED_NOT_EXECUTED",
+  "title": "Identidad única, orquestación, conversación y sesiones"
+}

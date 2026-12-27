@@ -1,0 +1,16 @@
+{
+  "acceptance_gate": "ejecución remota y mediciones reproducibles; CP-C19.",
+  "certification": "NOT_GRANTED",
+  "condition": "C19",
+  "execution_gate": "PREDECESSOR_PASS_REQUIRED",
+  "late_execution_barrier": "C10_PASS_REQUIRED",
+  "predecessor": "C18",
+  "schema": "louksna.uf.condition-packet.v1",
+  "sequence_index": 15,
+  "source_plan": "missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md",
+  "source_plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "source_section": "### C19 — Razonamiento remoto y presupuesto local\nF08 topologías/presupuestos; F11 jobs/eventos; F02/F12 cliente; M02 plan; M03 DAG; M07 herramientas; M09 payloads; M10 compilación; M13 eficiencia; M14 validación; M15 seguridad; M18 telemetría. Razonamiento pesado en runners remotos autorizados; medir procesos locales y respetar 1 GiB/1 CPU como techo de diseño, no consumo objetivo. Dos tareas intensivas concurrentes; excedentes a cola.\n\n**Gate:** ejecución remota y mediciones reproducibles; CP-C19.\n",
+  "source_section_sha256": "31063ae1091077079c5941a42c40ac57a5a2bfa744b2ea8f4e365e693ef14bf3",
+  "state": "COMPILED_NOT_EXECUTED",
+  "title": "Razonamiento remoto y presupuesto local"
+}

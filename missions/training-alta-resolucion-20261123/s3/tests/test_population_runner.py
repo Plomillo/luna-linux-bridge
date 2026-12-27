@@ -112,6 +112,10 @@ def test_population_cli_rejects_mutable_or_unpinned_image_reference(capsys):
         "ledger.jsonl",
         "report.json",
         "python:3.12-slim",
+        "--resume-plans", "resume-plans.jsonl",
+        "--resume-ledger", "resume-ledger.jsonl",
+        "--resume-report", "resume-report.json",
+        "--resume-evidence-root", "resume-evidence",
     ])
 
     assert result == 2
@@ -128,8 +132,8 @@ def test_plan_compiler_emits_only_cases_with_both_authored_controls():
 
     plans, report = compiler.compile_plans()
 
-    assert report["compiled_executable_plans"] == len(plans) == 163
-    assert report["not_in_plan_set"] == 837
+    assert report["compiled_executable_plans"] == len(plans) == 249
+    assert report["not_in_plan_set"] == 751
     assert report["certification"] == "NOT_PASSED"
     assert [plan["CASE_ID"] for plan in plans] == sorted(plan["CASE_ID"] for plan in plans)
     for plan in plans:
@@ -197,7 +201,7 @@ def _compiled_case_ids():
     return {plan["CASE_ID"] for plan in plans}
 
 
-def test_163_authored_plans_and_837_explicit_not_run_complete_inventory_not_c05():
+def test_249_authored_plans_and_751_explicit_not_run_complete_inventory_not_c05():
     executable = _compiled_case_ids()
     rejected = [case_id for case_id in population.EXPECTED if case_id not in executable]
     report = {
@@ -210,8 +214,8 @@ def test_163_authored_plans_and_837_explicit_not_run_complete_inventory_not_c05(
         "c05_status": "NOT_PASSED",
     }
 
-    assert len(executable) == 163
-    assert len(rejected) == 837
+    assert len(executable) == 249
+    assert len(rejected) == 751
     assert population.evidence_inventory_complete(report, executable) is True
     assert report["c05_passed"] is False
     assert report["c05_status"] == "NOT_PASSED"
@@ -285,6 +289,10 @@ def test_population_refuses_preexisting_blocker_output_before_any_execution(tmp_
         str(ledger),
         str(report),
         "sha256:" + "a" * 64,
+        "--resume-plans", "resume-plans.jsonl",
+        "--resume-ledger", "resume-ledger.jsonl",
+        "--resume-report", "resume-report.json",
+        "--resume-evidence-root", "resume-evidence",
     ])
 
     assert result == 2
@@ -345,3 +353,27 @@ def test_contract_adjudication_rejects_any_nonpassing_normal_repetition():
 
     result = population.evaluate_contract(plan, runs)
     assert result["normal_repetitions_pass"] is False
+
+
+def test_execution_diagnostics_preserve_compact_subprocess_failure_details():
+    rows = population.execution_diagnostics([
+        {
+            "run_id": "diagnostic-run-1",
+            "run_kind": "NORMAL",
+            "execution_status": "INCONCLUSIVE",
+            "exit_code": 1,
+            "backend": "DOCKER_RESTRICTED_CONTAINER",
+            "stderr": "ModuleNotFoundError: synthetic worker import failure",
+            "stdout": "",
+        },
+        {
+            "run_id": "diagnostic-run-2",
+            "run_kind": "NORMAL",
+            "execution_status": "EXECUTED",
+            "exit_code": 0,
+            "stderr": "",
+        },
+    ])
+    assert len(rows) == 1
+    assert rows[0]["run_id"] == "diagnostic-run-1"
+    assert "ModuleNotFoundError" in rows[0]["stderr"]

@@ -1,0 +1,16 @@
+{
+  "acceptance_gate": "1.000 expedientes completos, 5.000 ejecuciones válidas y validador C05 PASS; CP-C05.",
+  "certification": "NOT_GRANTED",
+  "condition": "C05",
+  "execution_gate": "MISSION_ENTRY_GATE_REQUIRED",
+  "late_execution_barrier": null,
+  "predecessor": null,
+  "schema": "louksna.uf.condition-packet.v1",
+  "sequence_index": 1,
+  "source_plan": "missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md",
+  "source_plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "source_section": "### C05 — Ejecución individual de los 1.000 casos\nM01 clasifica casos y conserva ambigüedad/OOV; M02 produce planes tipados; M09 normaliza metadatos; M03 compone DAGs y ejecuta motores autorizados; M07 aplica default-deny; M04/F02 fabrica harnesses y runners aislados cuando corresponda; M10 compila; M06 verifica artefactos; M11 contratos; M24 mapeos; M14 criterios/evidencias; M12 triage; M13 regresión; M15 riesgos; M18 ledger; M16 expedientes; M17 claims/evidencia. M19–M21, M22–M23 y M25–M27 se activan según artefacto. Mantener V1 y 26 oleadas, 20 dominios × 50, 50 TEO separados y 15 Q5 sin mezclar poblaciones. Ejecutar tres NORMAL limpias, una NEGATIVE y una BOUNDARY por cada INF; 5.000 RUN_ID auténticos, con fixture, entorno, stdout/stderr, exit code, oráculo, métricas y hashes. Tests UF no cuentan como RUN_ID INF.\n\n**Gate:** 1.000 expedientes completos, 5.000 ejecuciones válidas y validador C05 PASS; CP-C05.\n",
+  "source_section_sha256": "f124eac4f30d33ab3b7918393cd4a9dfcc6d93cca3524e5961828b6658ec669a",
+  "state": "COMPILED_NOT_EXECUTED",
+  "title": "Ejecución individual de los 1.000 casos"
+}

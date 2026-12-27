@@ -3,7 +3,7 @@ from metagente_luna_s4.batch3 import run_all
 
 def test_third_batch_meets_the_stated_results():
     rows = run_all()
-    assert len(rows) == 15
+    assert len(rows) == 18
     assert {row["execution_status"] for row in rows} == {"CRITERION_MET"}
     by_id = {row["case_id"]: row["observed"] for row in rows}
     assert by_id["MGL5-INF-0107"]["duplicates"] == [1, 2]

@@ -1,0 +1,47 @@
+{
+  "schema": "louksna.c05.candidate-persistence-verification.v1",
+  "mission_id": "UF-C05-C26-V4-20261130",
+  "verification_run_id": 46570190823,
+  "verification_job_id": 142379174599,
+  "verification_result": "PASS",
+  "verification_method": "Append-only recovery validator reopened the existing candidate JSONL and summary, then verified population identity, uniqueness, per-record SHA-256, global SHA-256, source-file provenance, draft-only state, control state and aggregate counts.",
+  "candidate_artifact": {
+    "path": "missions/training-alta-resolucion-20261123/s3/reports/UF_C05_PLAN_CANDIDATES_RUN_46570145857.jsonl",
+    "count": 634,
+    "sha256": "6bc2cce5962f36c4e70bc869c22c7d5367113db7d92b143636fb204011a5c1ec",
+    "source_c05_run_id": "46568148122",
+    "source_c05_head_sha": "c2c3e3c1db616a2dbe81d59f776d3261395b57d7",
+    "source_c05_branch": "work/c05-animal-inf0065-apk-inventory-20261128",
+    "source_file_sha256": "f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf",
+    "backlog_artifact_id": null,
+    "coverage_artifact_id": null
+  },
+  "recovery_output": {
+    "existing_output_verified": true,
+    "candidate_count": 634,
+    "candidate_jsonl_sha256": "6bc2cce5962f36c4e70bc869c22c7d5367113db7d92b143636fb204011a5c1ec",
+    "certification_status": "NOT_CERTIFIED"
+  },
+  "artifact": {
+    "id": 15449557518,
+    "name": "c05-uf-plan-candidates-46568148122",
+    "size_bytes": 418799,
+    "zip_sha256": "174e0bea0fe8b112b62bf246980b3b9d7c65f62e7f3f196c39cf49ca47620f8d"
+  },
+  "classification": {
+    "m01_classified": 248,
+    "m01_ambiguous": 386
+  },
+  "downstream_state": {
+    "normal_typed_c05_plans_created": 0,
+    "negative_controls_authored": 0,
+    "boundary_controls_authored": 0,
+    "c05_execution_authorized": 0,
+    "certification": "NOT_GRANTED"
+  },
+  "preservation": {
+    "append_only": true,
+    "existing_evidence_overwritten": false,
+    "automatic_promotion": false
+  }
+}

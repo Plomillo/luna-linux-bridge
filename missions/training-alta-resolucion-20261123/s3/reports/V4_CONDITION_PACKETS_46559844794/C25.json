@@ -1,0 +1,16 @@
+{
+  "acceptance_gate": ".deb/.sh reproducibles desde payload común, locks, SBOM, hashes, paridad y smoke tests; CP-C25.",
+  "certification": "NOT_GRANTED",
+  "condition": "C25",
+  "execution_gate": "PREDECESSOR_PASS_REQUIRED",
+  "late_execution_barrier": "C10_PASS_REQUIRED",
+  "predecessor": "C24",
+  "schema": "louksna.uf.condition-packet.v1",
+  "sequence_index": 21,
+  "source_plan": "missions/training-alta-resolucion-20261123/s3/reports/C05_C26_UF_MASTER_EXECUTION_PLAN_V4_20261130.md",
+  "source_plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "source_section": "### C25 — Construcción LOUKSNA.deb y LOUKSNA.sh\nF02 software; F01 payload/estructura; F03/F06 modelos/datos; F08 topología; F09 seguridad; F10 documentación; F11 servicios/eventos; F12 integración; F14 multimedia. M03 dependencias; M04/M05/M06/M09/M10/M11/M13/M14/M15/M16/M17/M18/M20/M24 build, validación y paquete. Un payload canónico, dos constructores reales. M16 ZIP no es constructor DEB/SH.\n\n**Gate:** .deb/.sh reproducibles desde payload común, locks, SBOM, hashes, paridad y smoke tests; CP-C25.\n",
+  "source_section_sha256": "1b8766e0ae63d1206b55f22c43b160c67f3265a0513efdde0e0628ec57e457fa",
+  "state": "COMPILED_NOT_EXECUTED",
+  "title": "Construcción LOUKSNA.deb y LOUKSNA.sh"
+}

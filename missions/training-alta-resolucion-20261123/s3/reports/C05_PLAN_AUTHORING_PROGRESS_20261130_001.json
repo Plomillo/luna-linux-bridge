@@ -1,0 +1,67 @@
+{
+  "schema": "louksna.c05.plan-authoring-progress.v1",
+  "mission_id": "UF-C05-C26-V4-20261130",
+  "condition": "C05",
+  "state": "IN_PROGRESS",
+  "certification": "NOT_PASSED",
+  "execution_status": "NOT_EXECUTED",
+  "validated_commit": "db5b168eee42c9abe03c0ff4468d87e315da3099",
+  "validation_run": {
+    "id": 46539713286,
+    "url": "https://github.com/Plomillo/luna-linux-bridge/actions/runs/46539713286",
+    "status": "SUCCESS"
+  },
+  "source": {
+    "path": "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt",
+    "sha256": "f67c32d8984be78e73ba1acac050349baef9c1fb6adeb59fef15e53821b88daf"
+  },
+  "coverage": {
+    "expected_cases": 1000,
+    "normal_specs": 165,
+    "negative_controls": 165,
+    "boundary_controls": 165,
+    "ready_for_execution": 165,
+    "blocked_for_missing_plan_or_controls": 835,
+    "certification": "NOT_PASSED",
+    "inventory_status": "SOURCE_BOUND_COVERAGE_INVENTORY_NOT_EXECUTION"
+  },
+  "new_materialized_cases": [
+    "MGL5-INF-0065",
+    "MGL5-INF-0069"
+  ],
+  "tests": {
+    "compileall": "PASS",
+    "ruff": "PASS",
+    "pytest": "PASS",
+    "pytest_result": "155 passed, 6 warnings"
+  },
+  "artifacts": [
+    {
+      "id": 15435946105,
+      "name": "c05-case-coverage",
+      "sha256": "509bd1581f05241b01f04d307c267da262d17c7003121f5e0b050f40aa9194a7"
+    },
+    {
+      "id": 15436205796,
+      "name": "c05-source-plan-backlog",
+      "sha256": "09e060c0c62e7561b3fefd8889561fac32b39476ad8164c3569a55210567e57f"
+    },
+    {
+      "id": 15434664701,
+      "name": "c05-teo-dossiers",
+      "sha256": "fdceff1207930d75bd62d8577b7dcfc527f265ecf33c587ede3af75920902cd6"
+    }
+  ],
+  "prerequisites": {
+    "C01": "IN_PROGRESS",
+    "C02": "IN_PROGRESS",
+    "C03": "IN_PROGRESS",
+    "C04": "IN_PROGRESS"
+  },
+  "c05_gate": "BLOCKED",
+  "notes": [
+    "This run validates compilation, coverage inventory, Ruff and unit/adversarial tests only; it does not execute the 1,000 contractual cases.",
+    "The historical 163 PASS / 837 NOT_RUN execution remains unchanged and is not promoted.",
+    "C05 execution remains closed until all contractual prerequisites and gates are satisfied."
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "authorization_id": "AUTH-V4-PREP-0f1917b0d146c118",
+  "certification": "NOT_GRANTED",
+  "condition": "C20",
+  "condition_execution": "NOT_EXECUTED",
+  "execution_context_id": "UF-PROJ-9026",
+  "execution_order": [
+    {
+      "component_id": "policy",
+      "engine_id": "M07",
+      "functional_status": "PASS",
+      "receipt_sha256": "4c71398463c32987bb3957741746fde41a71aac3648151c03b82eef89d05074e",
+      "result_sha256": "0fa1189930642e1edf9cacf5fffffb6bc95ffe33fd04318bbd53321a8800297d"
+    },
+    {
+      "component_id": "telemetry",
+      "engine_id": "M18",
+      "functional_status": "PASS",
+      "receipt_sha256": "8c60ddbb299b044cc86a83f5142e7165d9d2f93dd02ecc08b3752a05fa4af69c",
+      "result_sha256": "5a3aacd659d40d3dfbb7eaeea3347a1fdf41729b964f4d637ef3652b58d8ff3b"
+    },
+    {
+      "component_id": "validate",
+      "engine_id": "M14",
+      "functional_status": "PASS",
+      "receipt_sha256": "ebbebd6913da5c298b779db7eebc6815875e69bee0ba1f8cb041f814dcae8974",
+      "result_sha256": "17d3e1c3bac710ab525594f74946e6d166cba74bdfd47027b121efc8f63bd7a6"
+    }
+  ],
+  "m03_receipt_sha256": "fce390151d378335120bebfcdc21404186265d9c0496f8473d5ce150ade0b03a",
+  "m07_policy": {
+    "allowed": 4,
+    "default": "DENY",
+    "denied": 4
+  },
+  "m14_result": "PASS",
+  "m18_event_count": 3,
+  "parent_mission_id": "UF-C05-C26-V4-20261130",
+  "predecessor": "C19",
+  "preparation_status": "PREPARED_AND_VALIDATED",
+  "runtime_capability_checks": [
+    {
+      "capability": "acceptance-evidence",
+      "component_id": "validate",
+      "engine_id": "M14",
+      "provider_candidates": [
+        "telemetry"
+      ],
+      "required_version": "1",
+      "selected_provider": "telemetry",
+      "status": "SATISFIED"
+    },
+    {
+      "capability": "acceptance-evidence-digest",
+      "component_id": "validate",
+      "engine_id": "M14",
+      "provider_candidates": [
+        "telemetry"
+      ],
+      "required_version": "1",
+      "selected_provider": "telemetry",
+      "status": "SATISFIED"
+    },
+    {
+      "capability": "acceptance-status",
+      "component_id": "validate",
+      "engine_id": "M14",
+      "provider_candidates": [
+        "telemetry"
+      ],
+      "required_version": "1",
+      "selected_provider": "telemetry",
+      "status": "SATISFIED"
+    }
+  ],
+  "schema": "louksna.uf.v4.preparation-dag-receipt.v1",
+  "sequence_index": 16,
+  "source_plan_sha256": "0f1917b0d146c118e0d86adf24128614d5156c8b909887e90bffe9757a2f61ae",
+  "source_section_sha256": "1d733d50f378d949e0e0184fdeb250216069594d0810ffcaeaf2c0d9b9465e0b"
+}
