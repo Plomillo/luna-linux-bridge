@@ -8,7 +8,7 @@ on:
       - missions/training-alta-resolucion-20261123/s3/reports/C05_SINGLE_CASE_DISPATCH.json
   pull_request:
     branches:
-      - main
+      - work/c05-animal-inf0065-apk-inventory-20261128
     paths:
       - missions/training-alta-resolucion-20261123/s3/reports/C05_SINGLE_CASE_DISPATCH.json
 
