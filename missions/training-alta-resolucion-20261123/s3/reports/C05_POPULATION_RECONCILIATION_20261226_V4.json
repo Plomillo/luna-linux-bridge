@@ -1,0 +1,80 @@
+{
+  "schema": "c05.population.reconciliation.v1",
+  "date": "2026-12-26",
+  "branch": "work/c05-v4-d15-control-repair-20261202",
+  "pending_manifest_path": "missions/training-alta-resolucion-20261123/s3/reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222_V4.json",
+  "pending_manifest_blob_sha": "813865b4780c421bacc2db421b280ba2bac7777b",
+  "pending_count": 351,
+  "pending_status_counts": {
+    "NOT_RUN": 350,
+    "INCONCLUSIVE": 1
+  },
+  "baseline_contractual_pass": 649,
+  "total_inf_cases": 1000,
+  "theoretical_cases_excluded": 50,
+  "arithmetic": "645 historical source-artifact PASS + 4 independently validated individual PASS = 649; 350 NOT_RUN + 1 INCONCLUSIVE = 351; 649 + 351 = 1000.",
+  "historical_artifact": {
+    "run_id": 51145963852,
+    "sha256": "ebf40fc4524dda7012d724fc92627038be788ba376437705bc792cd1eb30fb7d",
+    "source_pass_count": 646,
+    "excluded_inconclusive_case": "MGL5-INF-0265",
+    "retained_pass_count": 645
+  },
+  "individual_resolved_cases": [
+    {
+      "case_id": "MGL5-INF-0468",
+      "workflow_run_id": 51164657363,
+      "status": "PASS",
+      "contract_status": "PASS",
+      "independent_validation": "PASS",
+      "evidence_digest": "9f77e892c3e4181adcac1fd5f4e817609bd7c7ada81f73c7fa05b1f8e79fc0e1",
+      "index_path": "missions/training-alta-resolucion-20261123/s3/reports/C05_INDIVIDUAL_RESULT_MGL5-INF-0468_RUN_51164657363/EVIDENCE_INDEX.json"
+    },
+    {
+      "case_id": "MGL5-INF-0467",
+      "workflow_run_id": 51173767006,
+      "status": "PASS",
+      "contract_status": "PASS",
+      "independent_validation": "PASS",
+      "evidence_digest": "b5945641dc491f419ad211ac2d047a34ee65bec272bfab41e96090f19b4b16a8",
+      "index_path": "missions/training-alta-resolucion-20261123/s3/reports/C05_INDIVIDUAL_RESULT_MGL5-INF-0467_RUN_51173767006/EVIDENCE_INDEX.json"
+    },
+    {
+      "case_id": "MGL5-INF-0239",
+      "workflow_run_id": 51315817551,
+      "status": "PASS",
+      "contract_status": "PASS",
+      "independent_validation": "PASS",
+      "evidence_digest": "67366d958e1c639e337725e34798690d8509760ccf1dd7513230c11446cbe477",
+      "index_path": "missions/training-alta-resolucion-20261123/s3/reports/C05_INDIVIDUAL_RESULT_MGL5-INF-0239_RUN_51315817551/EVIDENCE_INDEX.json"
+    },
+    {
+      "case_id": "MGL5-INF-0264",
+      "workflow_run_id": 51393612172,
+      "status": "PASS",
+      "contract_status": "PASS",
+      "independent_validation": "PASS",
+      "evidence_digest": "e46c79a08f3040e8fd5df03b85e5ef8291361d149e4ef14410ffcc03cde3fc14",
+      "index_path": "missions/training-alta-resolucion-20261123/s3/reports/C05_INDIVIDUAL_RESULT_MGL5-INF-0264_RUN_51393612172/EVIDENCE_INDEX.json"
+    }
+  ],
+  "inconclusive_case": {
+    "case_id": "MGL5-INF-0265",
+    "previous_status": "INCONCLUSIVE",
+    "underlying_local_result": "PASS",
+    "case_level_independent_validation": "PASS",
+    "certification_status": "NOT_GRANTED",
+    "g23_status": "PENDING",
+    "source_artifact_run_id": 51145963852,
+    "source_artifact_sha256": "ebf40fc4524dda7012d724fc92627038be788ba376437705bc792cd1eb30fb7d",
+    "source_case_evidence_digest": "2bd18e62df0845d3555767f051ddb0a003a20b67ceb947a3d900cdaa8535c80e",
+    "handling": "PRESERVE_AS_INCONCLUSIVE; DO_NOT_COUNT_AS_PASS; DO_NOT_DELETE_OR_REEXECUTE_WITHOUT_REPAIR_PLAN"
+  },
+  "superseded_manifest": {
+    "path": "missions/training-alta-resolucion-20261123/s3/reports/C05_PENDING_INDIVIDUAL_CASE_IDS_20261222_V3.json",
+    "blob_sha": "bacc43b0ea780b2ed51653e3113f865d1dacac42",
+    "sha256": "1bcbbe58069c4ca9f1aba4556bc4f7034fae3616469ed221aa963196e597a7f4"
+  },
+  "certification": "NOT_PASSED",
+  "constraint": "C05 acceptance remains over all 1000 INF cases. This reconciliation does not declare C05 complete or certify the 351 work units."
+}
