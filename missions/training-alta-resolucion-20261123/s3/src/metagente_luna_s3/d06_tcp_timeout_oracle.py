@@ -51,8 +51,8 @@ def tcp_timeout_oracle(arguments: dict, observed: dict) -> dict:
         and isinstance(topology.get("client_veth"), str)
         and isinstance(topology.get("server_veth"), str)
         and topology.get("client_veth") != topology.get("server_veth")
-        and topology.get("client_veth_bridge_master") is True
-        and topology.get("server_veth_bridge_master") is True
+        and topology.get("client_veth_bridge_master_at_start") is True
+        and topology.get("server_veth_bridge_master_at_start") is True
         and topology.get("client_container_id") != topology.get("server_container_id")
     )
     observer_ok = (
