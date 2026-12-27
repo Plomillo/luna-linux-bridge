@@ -1,0 +1,60 @@
+name: Local Qwen3-Omni Qwen4 Core contract
+on:
+  pull_request:
+    paths:
+      - "local-ai-runtime/qwen3_omni_qwen4_core.py"
+      - "local-ai-runtime/luna_task_runtime.py"
+      - "local-ai-runtime/tests/test_luna_supervisor.py"
+      - "local-ai-runtime/luna_progress_snapshot.py"
+      - "local-ai-runtime/luna_supervisor.py"
+      - "local-ai-runtime/luna_platform.py"
+      - "local-ai-runtime/luna_supervisor_guard.py"
+      - "local-ai-runtime/tests/test_luna_supervisor_guard.py"
+      - "local-ai-runtime/tests/test_luna_task_runtime.py"
+      - "knowledge/luna_knowledge.py"
+      - "local-ai-runtime/luna_github_agent.py"
+      - "local-ai-runtime/tests/test_luna_github_agent.py"
+      - "local-ai-runtime/tests/test_qwen3_omni_qwen4_core.py"
+      - ".github/workflows/local-qwen-runtime-contract.yml"
+      - "docs/QWEN3_OMNI_QWEN4_CORE_HANDOFF.md"
+      - "local-ai-runtime/deploy/bin/luna-model-2g"
+      - "local-ai-runtime/deploy/systemd/user/luna-model-qwen3-omni.service"
+      - "local-ai-runtime/deploy/systemd/user/luna-models.slice"
+      - "local-ai-runtime/deploy/systemd/user/luna-model-qwen4.service.d/90-qwen-memory-ceiling.conf"
+      - "local-ai-runtime/tests/test_qwen3_omni_deployment_contract.py"
+  push:
+    branches: [main]
+    paths:
+      - "local-ai-runtime/qwen3_omni_qwen4_core.py"
+      - "local-ai-runtime/luna_task_runtime.py"
+      - "local-ai-runtime/tests/test_luna_supervisor.py"
+      - "local-ai-runtime/luna_progress_snapshot.py"
+      - "local-ai-runtime/luna_supervisor.py"
+      - "local-ai-runtime/luna_platform.py"
+      - "local-ai-runtime/tests/test_luna_task_runtime.py"
+      - "knowledge/luna_knowledge.py"
+      - "local-ai-runtime/luna_github_agent.py"
+      - "local-ai-runtime/tests/test_luna_github_agent.py"
+      - "local-ai-runtime/tests/test_qwen3_omni_qwen4_core.py"
+      - ".github/workflows/local-qwen-runtime-contract.yml"
+      - "docs/QWEN3_OMNI_QWEN4_CORE_HANDOFF.md"
+      - "local-ai-runtime/deploy/bin/luna-model-2g"
+      - "local-ai-runtime/deploy/systemd/user/luna-model-qwen3-omni.service"
+      - "local-ai-runtime/deploy/systemd/user/luna-models.slice"
+      - "local-ai-runtime/deploy/systemd/user/luna-model-qwen4.service.d/90-qwen-memory-ceiling.conf"
+      - "local-ai-runtime/tests/test_qwen3_omni_deployment_contract.py"
+permissions:
+  contents: read
+jobs:
+  contract-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Run local Core and task-runtime regression suites
+        env:
+          PYTHONPATH: local-ai-runtime
+        run: python -m unittest discover -s local-ai-runtime/tests -p 'test_*.py' -v
