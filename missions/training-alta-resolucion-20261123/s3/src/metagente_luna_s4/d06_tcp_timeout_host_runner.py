@@ -263,10 +263,18 @@ def execute_tcp_timeout_docker(
         server_veth = _host_veth_name(docker, server_id)
         if client_veth == server_veth:
             raise RuntimeError("client and server resolved to the same host veth")
-        for veth in (client_veth, server_veth):
-            master = Path("/sys/class/net") / veth / "master"
-            if not master.is_symlink() or master.resolve().name != bridge:
-                raise RuntimeError(f"container veth {veth} is not attached to the expected bridge {bridge}")
+        client_master = Path("/sys/class/net") / client_veth / "master"
+        server_master = Path("/sys/class/net") / server_veth / "master"
+        client_veth_bridge_master_at_start = (
+            client_master.is_symlink() and client_master.resolve().name == bridge
+        )
+        server_veth_bridge_master_at_start = (
+            server_master.is_symlink() and server_master.resolve().name == bridge
+        )
+        if not client_veth_bridge_master_at_start:
+            raise RuntimeError(f"client veth {client_veth} is not attached to the expected bridge {bridge}")
+        if not server_veth_bridge_master_at_start:
+            raise RuntimeError(f"server veth {server_veth} is not attached to the expected bridge {bridge}")
 
         capture_filter = f"tcp and host {server_ip} and host {client_ip} and (port {server_port} or port {target_port})"
         pcap_capture = subprocess.Popen(
@@ -427,8 +435,16 @@ def execute_tcp_timeout_docker(
             "server_network_bridge": bridge,
             "client_veth": client_veth,
             "server_veth": server_veth,
-            "client_veth_bridge_master": (Path("/sys/class/net") / client_veth / "master").resolve().name == bridge,
-            "server_veth_bridge_master": (Path("/sys/class/net") / server_veth / "master").resolve().name == bridge,
+            "client_veth_bridge_master_at_start": client_veth_bridge_master_at_start,
+            "server_veth_bridge_master_at_start": server_veth_bridge_master_at_start,
+            "client_veth_bridge_master": (
+                (Path("/sys/class/net") / client_veth / "master").is_symlink()
+                and (Path("/sys/class/net") / client_veth / "master").resolve().name == bridge
+            ),
+            "server_veth_bridge_master": (
+                (Path("/sys/class/net") / server_veth / "master").is_symlink()
+                and (Path("/sys/class/net") / server_veth / "master").resolve().name == bridge
+            ),
             "client_container_id": client_id,
             "server_container_id": server_id,
             "client_ip": client_ip,
