@@ -505,7 +505,7 @@ def _validate_c16_github_api() -> dict:
     env['PYTHONPATH']=os.pathsep.join([str(S3/'runtime/louksna-agent'),env.get('PYTHONPATH','')])
     test=S3/'tests/test_c16_github_app.py'
     proc=subprocess.run([sys.executable,'-m','pytest','-q','-p','no:cacheprovider','--basetemp','/tmp/c16-independent-pytest',str(test)],cwd=ROOT,env=env,text=True,capture_output=True,timeout=180)
-    need(proc.returncode==0 and '12 passed' in proc.stdout,'INDEPENDENT_C16_TESTS:'+((proc.stderr or proc.stdout)[-1600:]))
+    need(proc.returncode==0 and '18 passed' in proc.stdout,'INDEPENDENT_C16_TESTS:'+((proc.stderr or proc.stdout)[-1600:]))
     live=report.get('live_api_validation',{})
     required_live=['app_jwt_accepted','installation_token_issued','token_repository_scope_verified',
                    'rest_installation_repositories','rest_repository_read','graphql_viewer_and_repository']

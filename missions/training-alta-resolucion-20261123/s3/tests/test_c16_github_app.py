@@ -29,6 +29,10 @@ class TokenSession:
     def post(self, url, **kwargs):
         self.posts.append((url, kwargs))
         return self.responses.pop(0)
+    def get(self, url, **kwargs):
+        self.gets = getattr(self, "gets", [])
+        self.gets.append((url, kwargs))
+        return self.responses.pop(0)
     def delete(self, url, **kwargs):
         self.deletes.append((url, kwargs))
         return FakeResponse(204)
@@ -54,16 +58,33 @@ def config(tmp_path):
 def token_data(perms=None, token="ghs-installation-token-sensitive"):
     return {"token": token, "expires_at":
         (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=1)).isoformat().replace("+00:00", "Z"),
-        "permissions": perms or {"contents":"write","pull_requests":"write","issues":"write",
-            "actions":"write","checks":"write","statuses":"write","workflows":"write"}}
+        "permissions": perms or {"metadata":"read","contents":"write","pull_requests":"write","issues":"write",
+            "actions":"write","checks":"write","statuses":"write"},
+        "repositories":[{"id":987654321,"name":"luna-linux-bridge"}]}
+
+def test_api_version_is_current_documented_version():
+    from github_app import API_VERSION
+    assert API_VERSION == "2026-03-10"
+
+def test_workflow_write_permission_is_opt_in():
+    from github_app import GitHubAppConfig
+    import pathlib
+    base = GitHubAppConfig("1", None, pathlib.Path("/tmp/key"), (987654321,))
+    enabled = GitHubAppConfig("1", None, pathlib.Path("/tmp/key"), (987654321,),
+                              request_workflow_write=True)
+    assert "workflows" not in base.requested_permissions
+    assert enabled.requested_permissions["workflows"] == "write"
 
 def test_config_requires_all_app_material():
     with pytest.raises(RuntimeError, match="GITHUB_APP_CONFIGURATION_MISSING"):
         GitHubAppConfig.from_env({})
-    env = {"LOUKSNA_GITHUB_APP_ID":"1","LOUKSNA_GITHUB_INSTALLATION_ID":"2",
+    env = {"LOUKSNA_GITHUB_APP_ID":"1",
            "LOUKSNA_GITHUB_PRIVATE_KEY_FILE":"/does/not/exist",
            "LOUKSNA_GITHUB_REPOSITORY_IDS":"4,5"}
-    assert GitHubAppConfig.from_env(env).repository_ids == (4,5)
+    cfg = GitHubAppConfig.from_env(env)
+    assert cfg.repository_ids == (4,5)
+    assert cfg.installation_id is None
+    assert cfg.repository_full_name == "Plomillo/luna-linux-bridge"
 
 def test_private_key_rejects_broad_permissions(config):
     cfg, _ = config
@@ -82,6 +103,30 @@ def test_jwt_rs256_claims_and_signature(config):
     key.public_key().verify(base64.urlsafe_b64decode(sig + "=" * (-len(sig) % 4)),
         f"{h}.{p}".encode(), padding.PKCS1v15(), hashes.SHA256())
 
+def test_installation_token_rejects_repository_scope_expansion(config):
+    cfg, _ = config
+    auth = GitHubAppAuthenticator(cfg, session=TokenSession([FakeResponse(201, {
+        **token_data(), "repositories":[{"id":987654321},{"id":444444444}]
+    })]), audit_sink=lambda e: None)
+    with pytest.raises(RuntimeError, match="REPOSITORY_SCOPE_MISMATCH"):
+        auth.get_installation_token(task_id="t1",plan_id="p1",plan_sha256=PLAN_SHA,operation_id="scope-mismatch")
+
+def test_installation_id_is_discovered_using_app_jwt(config):
+    cfg, _ = config
+    session = TokenSession([
+        FakeResponse(200, {"id":7654321,"app_id":12345,"repository_selection":"selected"}),
+        FakeResponse(201, token_data(token="ghs-installation-discovered")),
+    ])
+    cfg = GitHubAppConfig(cfg.app_id, None, cfg.private_key_file, cfg.repository_ids,
+                          repository_full_name="Plomillo/luna-linux-bridge")
+    auth = GitHubAppAuthenticator(cfg, session=session, audit_sink=lambda e: None)
+    assert auth.get_installation_token(task_id="t1",plan_id="p1",plan_sha256=PLAN_SHA,
+                                       operation_id="discover") == "ghs-installation-discovered"
+    url,kwargs=session.gets[0]
+    assert url.endswith("/repos/Plomillo/luna-linux-bridge/installation")
+    assert kwargs["headers"]["Authorization"].startswith("Bearer ")
+    assert session.posts[0][0].endswith("/app/installations/7654321/access_tokens")
+
 def test_installation_token_is_repository_scoped_cached_and_revocable(config):
     cfg, _ = config
     session, audit = TokenSession([FakeResponse(201, token_data())]), []
@@ -92,7 +137,8 @@ def test_installation_token_is_repository_scoped_cached_and_revocable(config):
     assert len(session.posts) == 1
     body = session.posts[0][1]["json"]
     assert body["repository_ids"] == [987654321]
-    assert body["permissions"] == cfg.required_permissions
+    assert body["permissions"] == cfg.requested_permissions
+    assert "workflows" not in body["permissions"]
     assert "ghs-installation-token-sensitive" not in json.dumps(audit)
     assert auth.revoke(task_id="t1", plan_id="p1", plan_sha256=PLAN_SHA, operation_id="op3") is True
     assert auth.token_expires_at == 0
@@ -220,3 +266,46 @@ def test_graphql_queries_and_rejects_mutations(config):
     with pytest.raises(RuntimeError, match="MUTATION_NOT_ENABLED"):
         gql.query("# comment before operation\nmutation { deleteRef(input: {}) { clientMutationId } }",
                   operation_id="gql-3")
+
+
+def test_rest_surface_routes_reads_and_writes_through_plan_scoped_client(config):
+    cfg, _ = config
+    auth = GitHubAppAuthenticator(cfg, session=TokenSession([FakeResponse(201, token_data())]),
+                                  audit_sink=lambda e: None)
+    c = GitHubRESTClient(auth, task_id="t1", plan_id="p1", plan_sha256=PLAN_SHA,
+        allowed_repository_ids=(987654321,), audit_sink=lambda e: None,
+        session=RESTSession([]))
+    calls = []
+    c.get_repository = lambda owner, repo, operation_id: {"id":987654321}
+    def record(method, path, **kwargs):
+        calls.append((method, path, kwargs))
+        return FakeResponse(200, {"ok":True})
+    c.request = record
+    c.paginate = lambda path, **kwargs: [{"path":path}]
+    c.paginate_object = lambda path, **kwargs: [{"path":path,"collection":kwargs["collection_key"]}]
+    c.write_content("Plomillo","luna-linux-bridge","README.md",message="update",
+        content_base64="SGVsbG8=",operation_id="content-write")
+    c.create_issue("Plomillo","luna-linux-bridge",title="Issue",body="Body",operation_id="issue-create")
+    c.update_issue("Plomillo","luna-linux-bridge",1,operation_id="issue-update",changes={"state":"closed"})
+    c.create_pull_request("Plomillo","luna-linux-bridge",title="PR",head="topic",base="main",
+        body="Body",operation_id="pr-create")
+    assert c.list_issues("Plomillo","luna-linux-bridge",operation_id="issues")[0]["path"].endswith("/issues")
+    assert c.list_pull_requests("Plomillo","luna-linux-bridge",operation_id="prs")[0]["path"].endswith("/pulls")
+    assert c.list_workflow_runs("Plomillo","luna-linux-bridge",operation_id="runs")[0]["collection"]=="workflow_runs"
+    assert c.list_workflow_jobs("Plomillo","luna-linux-bridge",100,operation_id="jobs")[0]["collection"]=="jobs"
+    assert c.list_workflow_artifacts("Plomillo","luna-linux-bridge",100,operation_id="artifacts")[0]["collection"]=="artifacts"
+    assert c.list_check_runs("Plomillo","luna-linux-bridge","HEAD",operation_id="checks")[0]["collection"]=="check_runs"
+    assert c.list_check_suites("Plomillo","luna-linux-bridge","HEAD",operation_id="suites")[0]["collection"]=="check_suites"
+    assert c.list_releases("Plomillo","luna-linux-bridge",operation_id="releases")[0]["path"].endswith("/releases")
+    writes=[x for x in calls if x[2].get("scope")=="WRITE"]
+    assert [x[0] for x in writes]==["PUT","POST","PATCH","POST"]
+    assert all(x[2]["required_permission"] in {"contents","issues","pull_requests"} for x in writes)
+
+def test_dispatch_workflow_requires_explicit_workflows_permission(config):
+    cfg, _ = config
+    auth = GitHubAppAuthenticator(cfg, session=TokenSession(), audit_sink=lambda e: None)
+    c = GitHubRESTClient(auth, task_id="t1", plan_id="p1", plan_sha256=PLAN_SHA,
+        allowed_repository_ids=(987654321,), audit_sink=lambda e: None, session=RESTSession([]))
+    c.get_repository=lambda owner,repo,operation_id: {"id":987654321}
+    with pytest.raises(RuntimeError, match="workflows:write"):
+        c.dispatch_workflow("Plomillo","luna-linux-bridge","ci.yml",ref="main",operation_id="dispatch")

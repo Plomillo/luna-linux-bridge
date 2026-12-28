@@ -9,7 +9,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 
 API_BASE = "https://api.github.com"
-API_VERSION = "2022-11-28"
+API_VERSION = "2026-03-10"
 
 def _b64url(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
@@ -26,21 +26,29 @@ def _utc_timestamp(value: str) -> float:
 @dataclass(frozen=True)
 class GitHubAppConfig:
     app_id: str
-    installation_id: str
+    installation_id: str | None
     private_key_file: pathlib.Path
     repository_ids: tuple[int, ...]
+    repository_full_name: str = "Plomillo/luna-linux-bridge"
+    request_workflow_write: bool = False
     api_base: str = API_BASE
     required_permissions: dict[str, str] = field(default_factory=lambda: {
-        "contents": "write", "pull_requests": "write", "issues": "write",
+        "metadata": "read", "contents": "write", "pull_requests": "write", "issues": "write",
         "actions": "write", "checks": "write", "statuses": "write",
-        "workflows": "write",
     })
+
+    @property
+    def requested_permissions(self) -> dict[str, str]:
+        requested = dict(self.required_permissions)
+        if self.request_workflow_write:
+            requested["workflows"] = "write"
+        return requested
 
     @classmethod
     def from_env(cls, environ: dict[str, str] | None = None) -> "GitHubAppConfig":
         env = os.environ if environ is None else environ
-        names = ("LOUKSNA_GITHUB_APP_ID", "LOUKSNA_GITHUB_INSTALLATION_ID",
-                 "LOUKSNA_GITHUB_PRIVATE_KEY_FILE", "LOUKSNA_GITHUB_REPOSITORY_IDS")
+        names = ("LOUKSNA_GITHUB_APP_ID", "LOUKSNA_GITHUB_PRIVATE_KEY_FILE",
+                 "LOUKSNA_GITHUB_REPOSITORY_IDS")
         missing = [name for name in names if not env.get(name, "").strip()]
         if missing:
             raise RuntimeError("GITHUB_APP_CONFIGURATION_MISSING:" + ",".join(missing))
@@ -50,9 +58,15 @@ class GitHubAppConfig:
             raise RuntimeError("GITHUB_REPOSITORY_IDS_INVALID") from exc
         if not ids or any(x <= 0 for x in ids):
             raise RuntimeError("GITHUB_REPOSITORY_ALLOWLIST_REQUIRED")
-        cfg = cls(env["LOUKSNA_GITHUB_APP_ID"].strip(), env["LOUKSNA_GITHUB_INSTALLATION_ID"].strip(),
-                  pathlib.Path(env["LOUKSNA_GITHUB_PRIVATE_KEY_FILE"]).expanduser(), ids)
-        if not cfg.app_id.isdigit() or not cfg.installation_id.isdigit():
+        installation = env.get("LOUKSNA_GITHUB_INSTALLATION_ID", "").strip() or None
+        repository = env.get("LOUKSNA_GITHUB_REPOSITORY", "Plomillo/luna-linux-bridge").strip()
+        if "/" not in repository or repository.startswith("/") or repository.endswith("/"):
+            raise RuntimeError("GITHUB_REPOSITORY_FULL_NAME_INVALID")
+        request_workflow = env.get("LOUKSNA_GITHUB_REQUEST_WORKFLOW_WRITE", "").strip().lower() in {"1","true","yes"}
+        cfg = cls(env["LOUKSNA_GITHUB_APP_ID"].strip(), installation,
+                  pathlib.Path(env["LOUKSNA_GITHUB_PRIVATE_KEY_FILE"]).expanduser(), ids,
+                  repository, request_workflow)
+        if not cfg.app_id.isdigit() or (installation is not None and not installation.isdigit()):
             raise RuntimeError("GITHUB_APP_OR_INSTALLATION_ID_INVALID")
         return cfg
 
@@ -88,6 +102,7 @@ class GitHubAppAuthenticator:
         if parsed.scheme != "https" or not parsed.netloc:
             raise ValueError("GITHUB_API_BASE_MUST_BE_HTTPS")
         self._token: str | None = None
+        self._installation_id: str | None = config.installation_id
         self._expires_at = 0.0
         self._permissions: dict[str, str] = {}
         self._lock = threading.RLock()
@@ -100,6 +115,37 @@ class GitHubAppAuthenticator:
         unsigned = f"{header}.{payload}".encode("ascii")
         signature = key.sign(unsigned, padding.PKCS1v15(), hashes.SHA256())
         return f"{header}.{payload}.{_b64url(signature)}"
+
+    def get_installation_id_for_repository(self, *, task_id: str, plan_id: str,
+                                           plan_sha256: str, operation_id: str) -> str:
+        if not operation_id:
+            raise ValueError("GITHUB_OPERATION_ID_REQUIRED")
+        if self._installation_id:
+            return self._installation_id
+        owner, repo = self.config.repository_full_name.split("/", 1)
+        jwt = self.create_app_jwt()
+        url = f"{self.config.api_base}/repos/{owner}/{repo}/installation"
+        try:
+            response = self.session.get(url, headers={"Accept": "application/vnd.github+json",
+                "Authorization": f"Bearer {jwt}", "X-GitHub-Api-Version": API_VERSION}, timeout=20)
+        except requests.RequestException as exc:
+            raise RuntimeError("GITHUB_APP_INSTALLATION_DISCOVERY_TRANSPORT_ERROR") from exc
+        if response.status_code == 404:
+            raise RuntimeError("GITHUB_APP_NOT_INSTALLED_ON_TARGET_REPOSITORY")
+        if response.status_code != 200:
+            raise RuntimeError(f"GITHUB_APP_INSTALLATION_DISCOVERY_REJECTED:{response.status_code}")
+        try:
+            data = response.json()
+            installation_id = str(data["id"])
+            returned_app_id = str(data.get("app_id", self.config.app_id))
+        except (ValueError, KeyError, TypeError) as exc:
+            raise RuntimeError("GITHUB_APP_INSTALLATION_DISCOVERY_RESPONSE_INVALID") from exc
+        if not installation_id.isdigit() or returned_app_id != self.config.app_id:
+            raise RuntimeError("GITHUB_APP_INSTALLATION_IDENTITY_MISMATCH")
+        self._installation_id = installation_id
+        self._audit(phase="RESULT", operation_id=operation_id, task_id=task_id,
+            plan_id=plan_id, plan_sha256=plan_sha256, outcome="INSTALLATION_ID_DISCOVERED")
+        return installation_id
 
     def _audit(self, *, phase: str, operation_id: str, task_id: str, plan_id: str,
                plan_sha256: str, outcome: str, status_code: int | None = None) -> None:
@@ -116,8 +162,10 @@ class GitHubAppAuthenticator:
             if self._token and self.clock() < self._expires_at - 120 and not force_refresh:
                 return self._token
             jwt = self.create_app_jwt()
-            url = f"{self.config.api_base}/app/installations/{self.config.installation_id}/access_tokens"
-            body = {"repository_ids": list(self.config.repository_ids), "permissions": self.config.required_permissions}
+            installation_id = self.get_installation_id_for_repository(task_id=task_id, plan_id=plan_id,
+                plan_sha256=plan_sha256, operation_id=operation_id + ":discover-installation")
+            url = f"{self.config.api_base}/app/installations/{installation_id}/access_tokens"
+            body = {"repository_ids": list(self.config.repository_ids), "permissions": self.config.requested_permissions}
             self._audit(phase="PREPARE", operation_id=operation_id, task_id=task_id, plan_id=plan_id,
                         plan_sha256=plan_sha256, outcome="INSTALLATION_TOKEN_REQUEST")
             try:
@@ -137,8 +185,12 @@ class GitHubAppAuthenticator:
                 token = data["token"]
                 expires = _utc_timestamp(data["expires_at"])
                 granted = {str(k): str(v) for k, v in data["permissions"].items()}
+                repositories = data["repositories"]
+                returned_repository_ids = {int(item["id"]) for item in repositories}
             except (ValueError, KeyError, TypeError) as exc:
                 raise RuntimeError("GITHUB_APP_TOKEN_RESPONSE_INVALID") from exc
+            if returned_repository_ids != set(self.config.repository_ids):
+                raise RuntimeError("GITHUB_APP_TOKEN_REPOSITORY_SCOPE_MISMATCH")
             for permission, level in self.config.required_permissions.items():
                 if granted.get(permission) != level:
                     raise RuntimeError("GITHUB_APP_PERMISSION_NOT_GRANTED:" + permission)

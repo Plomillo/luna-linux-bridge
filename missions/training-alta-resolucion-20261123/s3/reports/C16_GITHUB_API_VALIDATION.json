@@ -25,13 +25,27 @@
     "bounded_backoff": "IMPLEMENTED",
     "write_effect_outbox": "IMPLEMENTED_V11_DURABLE_STORE_REQUIRED",
     "task_plan_binding": "IMPLEMENTED",
-    "secret_redaction": "IMPLEMENTED"
+    "secret_redaction": "IMPLEMENTED",
+    "app_installation_auto_discovery": "IMPLEMENTED",
+    "installation_token_exact_repository_id_allowlist": "IMPLEMENTED_AND_TESTED",
+    "permission_ceiling": "IMPLEMENTED",
+    "metadata_read_permission": "IMPLEMENTED",
+    "workflow_write_permission": "OPT_IN_ONLY_WHEN_GRANTED",
+    "rest_contents_create_update": "IMPLEMENTED",
+    "rest_git_refs": "IMPLEMENTED",
+    "rest_commits_and_comparison": "IMPLEMENTED",
+    "rest_issues_create_list_update": "IMPLEMENTED",
+    "rest_pull_requests_create_list_reviews": "IMPLEMENTED",
+    "rest_actions_runs_jobs_logs_artifacts": "IMPLEMENTED",
+    "rest_checks_suites_runs": "IMPLEMENTED",
+    "rest_commit_statuses_and_releases": "IMPLEMENTED",
+    "workflow_dispatch": "IMPLEMENTED_AND_PERMISSION_GATED"
   },
   "offline_tests": {
     "test_file": "tests/test_c16_github_app.py",
-    "expected": "12 passed",
+    "expected": "18 passed",
     "status": "PASS",
-    "suite_total_with_legacy_git_tests": "18 passed"
+    "suite_total_with_legacy_git_tests": "24 passed"
   },
   "credentials": {
     "app_configuration_present": false,
@@ -51,7 +65,17 @@
       "unlock_prompt_completed": false,
       "collection_still_locked": true,
       "app_credential_presence": "INCONCLUSIVE_USER_MUST_UNLOCK_DESKTOP_KEYRING"
-    }
+    },
+    "installation_id_required_as_environment_variable": false,
+    "installation_id_auto_discovery": "IMPLEMENTED",
+    "required_local_material": [
+      "LOUKSNA_GITHUB_APP_ID",
+      "LOUKSNA_GITHUB_PRIVATE_KEY_FILE"
+    ],
+    "repository_allowlist": [
+      1391334801
+    ],
+    "optional_workflow_permission": "LOUKSNA_GITHUB_REQUEST_WORKFLOW_WRITE=true; only when the installed App grants workflows:write"
   },
   "live_api_validation": {
     "app_jwt_accepted": false,
@@ -73,17 +97,17 @@
     "UNLOCK_DESKTOP_SECRET_SERVICE_COLLECTION_AND_VERIFY_EXISTING_APP_CREDENTIALS",
     "IF_NO_EXISTING_APP: REGISTER_GITHUB_APP_ON_PLOMILLO",
     "INSTALL_APP_ON_PLOMILLO_LUNA_LINUX_BRIDGE_WITH_REPOSITORY_ONLY_SCOPE",
-    "CONFIGURE_INSTALLATION_ID_AND_PROTECTED_PRIVATE_KEY_FILE"
+    "CONFIGURE_APP_ID_AND_PROTECTED_PRIVATE_KEY_FILE"
   ],
   "source_sha256": {
-    "runtime/louksna-agent/github_app.py": "349167f71272d9452b6e29f275bdbde564af4439c14c94a5f249db10a9e359c3",
-    "runtime/louksna-agent/github_rest.py": "c17d2919ce3e174319724aa69f1e86d3100f1f99fd15eb8f1e04f7b7f1aaf3d9",
+    "runtime/louksna-agent/github_app.py": "5d297133f2e14137a56b3eae6ead07c7f6696a9ede556a4c1f969cbe0cfb05a1",
+    "runtime/louksna-agent/github_rest.py": "f0721727f475914fc8e8b4878705c2954e6cceaa55c5f9fe94dbd33aca16f5a9",
     "runtime/louksna-agent/github_graphql.py": "29e01ef02f580fc0990f3374b16f1072e663facae9f19855e058f8f037f67f4d",
-    "tests/test_c16_github_app.py": "312bff5ebef3ce376fb0b3b5bf08d7f80197ce0cf8029e7a8e3f75be1897fa2c"
+    "tests/test_c16_github_app.py": "1566bab877e8fb957a784ae12dde84942173f33ceb1f0a3037e5c93f99773bb1"
   },
   "created_at_utc": "2026-12-28T05:06:00.766360+00:00",
-  "adapter_sha256": "e2552cd5ee632c2d482e2e3376553a8bedc2f8bf80bf4d4107f7f878ce257df2",
-  "updated_at_utc": "2026-12-28T05:23:41.734238+00:00",
+  "adapter_sha256": "26ba62ff0550260c4eeeb22744ebb635f296f494939a14cffbc8486c4e6a41f0",
+  "updated_at_utc": "2026-12-28T05:29:42.918288+00:00",
   "connected_github_installation": {
     "app_slug": "chatgpt-codex-connector",
     "installation_id": 165550503,

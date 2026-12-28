@@ -1,0 +1,52 @@
+{
+  "schema": "custoszv12.condition-execution.v1",
+  "condition_id": "C16",
+  "title": "GitHub App y API REST/GraphQL",
+  "executor_id": "CUSTOSZ_V12_C16_EXECUTOR_V1",
+  "started_at": 1798435783.3891861,
+  "ended_at": 1798435787.5656781,
+  "status": "PASS",
+  "test_results": [
+    {
+      "test_file": "test_d10_git.py",
+      "returncode": 0,
+      "status": "PASS",
+      "stdout_sha256": "2e2decd6cb8361867baeeb94db23f4c32387ed9bf5168558c2a6cda87b68a7c7",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "log_sha256": "54c42a3aafd4a918b0ab780ce4b00c230f7694a1437a7bdc3c776b865ce74e00",
+      "stdout_tail": "......                                                                   [100%]\n6 passed in 2.02s\n",
+      "stderr_tail": ""
+    },
+    {
+      "test_file": "test_c16_github_app.py",
+      "returncode": 0,
+      "status": "PASS",
+      "stdout_sha256": "980fd1039755a4be2a8bb668d90027618f004c15dc605246a1a64e669874b844",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "log_sha256": "d850020c01e6a5e063230915d1cdaab364acfb2424b5bb5d5dc8cff98efb6499",
+      "stdout_tail": "..................                                                       [100%]\n18 passed in 1.45s\n",
+      "stderr_tail": ""
+    }
+  ],
+  "missing_required_deliverables": [],
+  "required_claims_not_yet_adjudicated": [
+    "GITHUB_APP_AUTH",
+    "REST",
+    "GRAPHQL",
+    "TOKEN_LEAST_PRIVILEGE"
+  ],
+  "evidence_inventory": [
+    {
+      "path": "test_c16_github_app.py.log",
+      "bytes": 100,
+      "sha256": "d850020c01e6a5e063230915d1cdaab364acfb2424b5bb5d5dc8cff98efb6499"
+    },
+    {
+      "path": "test_d10_git.py.log",
+      "bytes": 99,
+      "sha256": "54c42a3aafd4a918b0ab780ce4b00c230f7694a1437a7bdc3c776b865ce74e00"
+    }
+  ],
+  "source_contract_sha256": "81752b5d837b69a0e50fbb1ec3a6c4f8701cbcad0cbfdb1ebd16ab1efddf06a5",
+  "meaning": "PASS is only a technical suite and deliverable-presence result; condition acceptance requires the independent validator and V12 AcceptanceGate."
+}
