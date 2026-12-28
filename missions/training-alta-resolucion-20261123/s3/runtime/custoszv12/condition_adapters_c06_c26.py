@@ -16,7 +16,7 @@ REPORTS = S3 / 'reports'
 # Test suites are selected from the existing source tree. Deliverables are
 # explicit and condition-specific; absent artifacts prevent acceptance.
 SPECS: dict[str, dict[str, Any]] = {
-'C06': {'title':'Demostración material de quinto orden','tests':['test_d14_adaptive.py','test_d14_adaptive2.py','test_d15_meta.py','test_d16_eval.py','test_c06_fifth_order_evidence.py'],'required':['reports/C06_FIFTH_ORDER_EVIDENCE.json'],'claims':['M0','M1','M2','TRANSFERENCIA_INEDITA','NO_REGRESION']},
+'C06': {'title':'Demostración material de quinto orden','tests':['test_d14_adaptive.py','test_d14_adaptive2.py','test_d15_meta.py','test_d16_eval.py','test_c06_fifth_order_evidence.py','test_c06_acceptance_criteria.py'],'required':['reports/C06_FIFTH_ORDER_EVIDENCE.json'],'claims':['M0','M1','M2','TRANSFERENCIA_INEDITA','NO_REGRESION']},
 'C07': {'title':'Diagnóstico forense, depuración y reparación de fallos','tests':['test_s4.py','test_evidence.py','test_d05.py','test_d06_tcp.py','test_d07_durability.py','test_d08_security.py','test_d10_recover.py'],'required':['reports/C07_FAILURE_REPAIR_AUDIT.json'],'claims':['FAILURE_REGISTRY','ROOT_CAUSE','CHECKPOINT','REPAIR_DIFF','RERUN','REGRESSION']},
 'C08': {'title':'Reejecución y cierre de los 1.000 casos','tests':['test_population_runner.py','test_c05_validator.py','test_c05_coverage_matrix.py'],'required':['reports/C08_POPULATION_CLOSURE.json'],'claims':['EXPECTED_1000','EXECUTED_1000','PASS_1000','UNEXECUTED_0','UNRESOLVED_FAIL_0']},
 'C09': {'title':'Validación independiente del metagente','tests':['test_independent_control_adjudication.py','test_c05_validator.py','test_evidence.py'],'required':['reports/C09_INDEPENDENT_VALIDATION.json'],'claims':['SEPARATE_VALIDATOR_IDENTITY','EVIDENCE_REPRODUCTION','SAMPLE_REEXECUTION']},
@@ -152,7 +152,6 @@ def _adjudicate_condition(condition_id: str, evidence_dir: str | pathlib.Path) -
     contract_sha=_sha(contract.encode())
     condition=ConditionRegistry.from_contract(contract,contract_sha).get(condition_id)
     criteria=[{'criterion_id':f'CONTRACT_ACCEPTANCE:{condition.acceptance_sha256}','verdict':verdict}]
-    criteria += [{'criterion_id':f'{condition_id}:{name}','verdict':verdict} for name in spec['claims']]
     evidence_material={'inventory':actual,'executor_report_sha256':_sha((root/'executor-report.json').read_bytes()),'semantic':semantic}
     material={'schema':'custoszv12.condition-independent-validation.v1','condition_id':condition_id,'executor_id':report['executor_id'],'validator_id':f'CUSTOSZ_V12_{condition_id}_VALIDATOR_V1','verdict':verdict,'acceptance_sha256':condition.acceptance_sha256,'contract_section_sha256':condition.section_sha256,'independent_validation':True,'evidence_sha256':_sha(_canonical(evidence_material)),'executor_report_sha256':_sha((root/'executor-report.json').read_bytes()),'checked_test_count':len(tests),'checked_evidence_count':len(actual),'missing_required_deliverables':report.get('missing_required_deliverables',[]),'criteria_coverage_complete':verdict=='PASS','criteria_results':criteria}
     return material

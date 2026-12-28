@@ -1,0 +1,30 @@
+{
+  "schema": "custoszv12.adapter-registry-update.v1",
+  "reason": "AcceptanceGate contract requires exactly one CONTRACT_ACCEPTANCE criterion id; claim-level adjudication remains inside the signed evidence hash.",
+  "affected_condition_ids": [
+    "C06",
+    "C07",
+    "C08",
+    "C09",
+    "C10",
+    "C11",
+    "C12",
+    "C13",
+    "C14",
+    "C15",
+    "C16",
+    "C17",
+    "C18",
+    "C19",
+    "C20",
+    "C21",
+    "C22",
+    "C23",
+    "C24",
+    "C25",
+    "C26"
+  ],
+  "previous_implementation_sha256": "4cb22a28396e8556d8177f3a04cdc86b6bce8c9b686ca0e9fc277656fd74a550",
+  "new_implementation_sha256": "cab9d05f04bd61ad2a69e5b4e001ea4914501f7a9738336c9f6cf80f8ca714bb",
+  "registry_sha256": "611e097d4f56d2c5b9fd8bc8f7cc8d456bcc84016c9f9021625eb90d852c8109"
+}

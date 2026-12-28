@@ -1,0 +1,11 @@
+{
+  "schema": "custoszv12.c06.failure-record.v1",
+  "condition_id": "C06",
+  "classification": "ACCEPTANCE_CRITERIA_ID_SET_MISMATCH",
+  "failure_id": "97f41595-b016-484a-8471-8f121d3c2a6d",
+  "evidence_sha256": "a10ad144a5e8b3651f45635ec49d74970f3e02bf788865adcf7765e599f01c63",
+  "root_cause": "AcceptanceGate requires exactly one criterion id CONTRACT_ACCEPTANCE:<acceptance_sha256>; the signed C06 receipt included extra C06:M0/M1/M2/TRANSFERENCIA_INEDITA/NO_REGRESION entries and was rejected.",
+  "checkpoint_sequence": 6,
+  "checkpoint_sha256": "4110be3389fe719ecaf1d80cce2a37bc7c0bd7dfa403ed9e92e6755bd16205ce",
+  "required_criteria_id": "CONTRACT_ACCEPTANCE:e5df2afea1042c9294606ac34a1a5396ae14aad792d070888b3e6cac8fcc8fad"
+}
