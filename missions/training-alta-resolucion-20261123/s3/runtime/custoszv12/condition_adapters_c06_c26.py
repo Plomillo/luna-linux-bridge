@@ -426,6 +426,31 @@ def _validate_c13_gui() -> dict:
     return {'verdict':'PASS','gui_version':'0.3.0','source_commit':source_head,'section_count':6,'reference_assets':6,'frontend_typecheck':'PASS','vite_build':'PASS','cargo_metadata':'PASS','rust_build':'PASS','v12_snapshot':'PASS','voice_gate':'EXPLICITLY_NOT_CONFIGURED','candidate_commit':cand.get('commit') if cand else None}
 
 
+def _validate_c14_session_orchestration() -> dict:
+    report=json.loads((REPORTS/'C14_SESSION_ORCHESTRATION_VALIDATION.json').read_text())
+    agent=S3/'runtime/louksna-agent'; sm=(agent/'session_manager.py').read_text(); tr=(agent/'task_router.py').read_text()
+    def need(ok,code):
+        if not ok: raise ValueError('C14_SESSION_ORCHESTRATION_FAILED:'+code)
+    need(report.get('schema')=='louksna.c14.session-orchestration-validation.v1' and report.get('status')=='PASS','REPORT_STATUS')
+    need(report.get('identity',{}).get('logical_identity')=='LUNA' and report['identity'].get('identity_count')==1,'SINGLE_IDENTITY')
+    need(report['session_manager']['sha256']==_sha((agent/'session_manager.py').read_bytes()) and report['task_router']['sha256']==_sha((agent/'task_router.py').read_bytes()),'MODULE_HASHES')
+    for token in ['SESSION_KINDS = {"CHAT", "VOICE", "TASK"}','journal_mode=WAL','def create_session','def append_message','def close_session','def reconnect_session','def link_task']:
+        need(token in sm,'SESSION_MANAGER_FEATURE:'+token)
+    for token in ['BoundedMissionScheduler','def enqueue_task','def approve_task','def claim_next','def pause_task','def resume_task','def cancel_task','v12_tasks','MAX_CONCURRENT_INTENSIVE=2']:
+        need(token in tr,'V12_TASK_ROUTER_FEATURE:'+token)
+    need('scheduler.approve' in tr and 'scheduler.finish' in tr and '_insert_event' in tr,'V12_APPROVAL_AND_DURABLE_EVENTS')
+    need(report['task_router']['task_state_authority']=='CUSTOSZ_V12:v12_tasks' and report['task_router']['parallel_local_task_state'] is False,'NO_PARALLEL_TASK_STATE')
+    need(report['task_router']['max_concurrent_intensive']==2 and report['decoupling']['closing_voice_session_preserves_active_task'] is True,'TWO_SLOT_AND_DECOUPLING')
+    need(report['session_manager']['database_default']=='~/.local/state/louksna/sessions.sqlite3' and report['session_manager']['persistent_messages'] is True,'PERSISTENT_SESSIONS')
+    need(report['tests']['status']=='PASS' and report['tests']['passed']==2 and report['tests']['failed']==0,'C14_TEST_REPORT')
+    env=os.environ.copy(); env['PYTHONDONTWRITEBYTECODE']='1'; env['PYTEST_ADDOPTS']='-p no:cacheprovider'
+    test=S3/'tests/test_c14_session_orchestration.py'
+    proc=subprocess.run([sys.executable,'-m','pytest','-q','-p','no:cacheprovider','--basetemp','/tmp/c14-independent-pytest',str(test)],cwd=ROOT,env=env,text=True,capture_output=True,timeout=180)
+    need(proc.returncode==0 and '2 passed' in proc.stdout,'INDEPENDENT_C14_TESTS:'+((proc.stderr or proc.stdout)[-1200:]))
+    need(report['decoupling']['voice_audio_pipeline']=='C20_STT_TTS_E2E_VALIDATION_REQUIRED','VOICE_E2E_NOT_FABRICATED')
+    return {'verdict':'PASS','identity_count':1,'session_types':['CHAT','VOICE','TASK'],'persistent_sessions':'PASS','v12_scheduler_limit':2,'pause_resume_cancel':'PASS','voice_task_decoupling':'PASS','voice_audio_e2e':'DEFERRED_TO_C20'}
+
+
 def _acceptance_criteria(condition_id: str, verdict: str):
     pyz=pathlib.Path(os.environ.get('CUSTOSZV12_PYZ','/opt/custosz/CUSTOSZV12.pyz'))
     sys.path.insert(0,str(pyz))
@@ -466,6 +491,9 @@ def _adjudicate_condition(condition_id: str, evidence_dir: str | pathlib.Path) -
         if semantic.get('verdict')!='PASS': verdict='HOLD'
     elif condition_id=='C13':
         semantic=_validate_c13_gui()
+        if semantic.get('verdict')!='PASS': verdict='HOLD'
+    elif condition_id=='C14':
+        semantic=_validate_c14_session_orchestration()
         if semantic.get('verdict')!='PASS': verdict='HOLD'
     condition,criteria=_acceptance_criteria(condition_id,verdict)
     evidence_material={'inventory':actual,'executor_report_sha256':_sha((root/'executor-report.json').read_bytes()),'semantic':semantic}

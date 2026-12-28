@@ -1,0 +1,65 @@
+{
+  "schema": "louksna.c14.session-orchestration-validation.v1",
+  "condition_id": "C14",
+  "status": "PASS",
+  "identity": {
+    "logical_identity": "LUNA",
+    "identity_count": 1,
+    "shared_identity_across_sessions": true
+  },
+  "session_manager": {
+    "path": "runtime/louksna-agent/session_manager.py",
+    "sha256": "2a030708f5c06e6829e4bc46a37200ed140f52a2e3f19297ebb0256f7c858b35",
+    "database_default": "~/.local/state/louksna/sessions.sqlite3",
+    "journal_mode": "WAL",
+    "session_kinds": [
+      "CHAT",
+      "VOICE",
+      "TASK"
+    ],
+    "persistent_context": true,
+    "persistent_messages": true,
+    "isolated_session_ids": true,
+    "reconnect_supported": true,
+    "close_session_does_not_stop_task": true
+  },
+  "task_router": {
+    "path": "runtime/louksna-agent/task_router.py",
+    "sha256": "08d5b0a72e615033b400462fd269a5374fd6b3f73466abaa9f706ad968c68785",
+    "scheduler": "custoszv12.campaign_runtime.BoundedMissionScheduler",
+    "max_concurrent_intensive": 2,
+    "task_state_authority": "CUSTOSZ_V12:v12_tasks",
+    "parallel_local_task_state": false,
+    "explicit_approval_required": true,
+    "pause_supported": true,
+    "resume_requires_reapproval": true,
+    "cancel_supported": true,
+    "durable_events": true
+  },
+  "decoupling": {
+    "chat_session_independent": true,
+    "voice_session_independent": true,
+    "task_execution_independent_of_window": true,
+    "closing_voice_session_preserves_active_task": true,
+    "voice_audio_pipeline": "C20_STT_TTS_E2E_VALIDATION_REQUIRED"
+  },
+  "tests": {
+    "test_file": "tests/test_c14_session_orchestration.py",
+    "status": "PASS",
+    "passed": 2,
+    "failed": 0,
+    "cases": [
+      "persistent isolated chat/voice sessions",
+      "V12 two-slot scheduling, pause/resume, task/voice decoupling"
+    ],
+    "test_sha256": "0a577ed67b259248a936f1d82894c346017d9b7f1292cd6844f7e7971ecd9f5a"
+  },
+  "governance": {
+    "task_ownership": "CUSTOSZ_V12",
+    "session_store_contains_no_task_execution_state": true,
+    "third_intensive_task_waits_in_v12_queue": true,
+    "window_or_kitty_lifecycle_does_not_own_mission": true,
+    "approval_and_fencing_required_for_task_mutations": true
+  },
+  "scope_note": "C14 certifies durable session metadata, isolated chat/voice/task contexts, V12-owned task routing and two-slot enforcement. STT/TTS audio execution remains C20 scope and is not claimed here."
+}
