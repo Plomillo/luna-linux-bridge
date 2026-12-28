@@ -37,6 +37,11 @@ def test_c18_dispatch_accepts_github_200_and_204(status):
  assert calls[0][1]=="/repos/Plomillo/luna-linux-bridge/actions/workflows/472133617/dispatches"
  assert calls[0][2]["json_body"]["ref"]=="work/c05-v4-d15-control-repair-20261202"
 
+def test_c18_executor_writes_report_to_configured_service_report_directory():
+ root=pathlib.Path(__file__).resolve().parents[1]
+ source=(root/"runtime"/"custoszv12"/"c18_live_executor.py").read_text()
+ assert "w.atomic_json(w.OUT/'C18_WEBHOOKS_BRIDGE_VALIDATION.json',report)" in source
+
 def test_c18_executor_dispatches_by_workflow_filename():
  root=pathlib.Path(__file__).resolve().parents[1]
  source=(root/"runtime"/"custoszv12"/"c18_live_executor.py").read_text()
