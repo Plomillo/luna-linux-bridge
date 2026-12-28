@@ -49,44 +49,44 @@ def main():
   if local!=remote_bytes:fail('C20_WORKFLOW_REMOTE_LOCAL_MISMATCH')
   bridge=GitHubActionsBridge(rest,owner=OWNER,repo=REPO,audit_sink=sink,task_id=tid,plan_id=pid,plan_sha256=psha)
   client=ChatterboxRemoteClient(bridge,ref=branch,operation_prefix=f'C20:{tid}')
-  session=f'{w.MISSION}:C20:{tid}';dispatch_after=time.time();superseded=[]
+  session=f'{w.MISSION}:C20:{tid}';dispatch_after=time.time();superseded=[];reuse_run_id=None
   state_path=w.OUT/'C20_LIVE_DISPATCH_STATE.json'
   if state_path.is_file():
-   prior=json.loads(state_path.read_text())
-   if prior.get('task_id')!=tid:
-    old_run=prior.get('workflow_run_id');old_task=prior.get('task_id')
-    if not old_run:fail('C20_PREVIOUS_REMOTE_ATTEMPT_AMBIGUOUS')
-    oldop=f'C20:{tid}:superseded-run-verify:{old_run}';ops.append(oldop)
-    old=rest.request('GET',f'/repos/{OWNER}/{REPO}/actions/runs/{int(old_run)}',operation_id=oldop,required_permission='actions').json()
-    if old.get('status')!='completed' or old.get('conclusion')!='failure':fail('C20_PREVIOUS_REMOTE_ATTEMPT_NOT_TERMINAL_FAILURE')
+   prior=json.loads(state_path.read_text());old_run=prior.get('workflow_run_id');old_task=prior.get('task_id')
+   if not old_run:fail('C20_PREVIOUS_REMOTE_ATTEMPT_AMBIGUOUS')
+   oldop=f'C20:{tid}:previous-run-verify:{old_run}';ops.append(oldop)
+   old=rest.request('GET',f'/repos/{OWNER}/{REPO}/actions/runs/{int(old_run)}',operation_id=oldop,required_permission='actions').json()
+   if old.get('status')!='completed' or old.get('conclusion') not in ('success','failure'):fail('C20_PREVIOUS_REMOTE_ATTEMPT_NOT_TERMINAL')
+   if old_task==tid:
+    for key,value in {'plan_id':pid,'plan_sha256':psha,'branch':branch,'source_commit':head,'session_id':session}.items():
+     if prior.get(key)!=value:fail('C20_RETRY_STATE_BINDING_MISMATCH:'+key)
+    if old.get('conclusion')=='success':
+     reuse_run_id=int(old_run);job_id=prior['job_id'];dispatch_after=float(prior['dispatch_after']);state=prior
+    else:
+     superseded=list(prior.get('superseded_attempts',[]))+[{'task_id':tid,'workflow_run_id':int(old_run),'conclusion':'failure','reason':'CHATTERBOX_REMOTE_ATTEMPT_FAILED'}]
+   else:
     with store._connect() as db:
      old_task_row=db.execute('SELECT state FROM v12_tasks WHERE campaign_id=? AND task_id=?',(w.CAMPAIGN,old_task)).fetchone()
     if not old_task_row or old_task_row['state'] not in ('BLOCKED','FAILED','CANCELLED'):fail('C20_PREVIOUS_TASK_NOT_TERMINAL')
-    superseded=list(prior.get('superseded_attempts',[]))+[{'task_id':old_task,'workflow_run_id':int(old_run),'conclusion':'failure','reason':'CHATTERBOX_SPACE_GIT_FILTER_PACKFILE_FAILURE'}]
-   else:
-    for key,value in {'plan_id':pid,'plan_sha256':psha,'branch':branch,'source_commit':head,'session_id':session}.items():
-     if prior.get(key)!=value:fail('C20_RETRY_STATE_BINDING_MISMATCH:'+key)
-    old_run=prior.get('workflow_run_id')
-    if not old_run:fail('C20_RETRY_REMOTE_RUN_ID_MISSING')
-    oldop=f'C20:{tid}:retry-run-verify:{old_run}';ops.append(oldop)
-    old=rest.request('GET',f'/repos/{OWNER}/{REPO}/actions/runs/{int(old_run)}',operation_id=oldop,required_permission='actions').json()
-    if old.get('status')!='completed' or old.get('conclusion')!='failure':fail('C20_RETRY_PREVIOUS_RUN_NOT_FAILED')
-    superseded=list(prior.get('superseded_attempts',[]))+[{'task_id':tid,'workflow_run_id':int(old_run),'conclusion':'failure','reason':'CHATTERBOX_REMOTE_ATTEMPT_FAILED'}]
-  job=client.submit(TEXT,session)
-  job_id=job['job_id'];ops.append(f'C20:{tid}:chatterbox:{job_id}:dispatch')
-  state={'schema':'louksna.c20.remote-tts-dispatch.v1','task_id':tid,'plan_id':pid,'plan_sha256':psha,'branch':branch,'source_commit':head,
-    'job_id':job_id,'session_id':session,'dispatch_after':dispatch_after,'model_manifest':MODEL,'dispatch':job['remote_dispatch'],
-    'superseded_attempts':superseded}
-  w.atomic_json(state_path,state)
-  deadline=time.monotonic()+2100;run=None;poll=0
-  while time.monotonic()<deadline:
-   poll+=1;op=f'C20:{tid}:run-discovery:{poll}';ops.append(op)
-   recovered=bridge.recover_run(WORKFLOW,branch=branch,expected_sha=head,dispatch_after=dispatch_after,operation_id=op)
-   if recovered.get('status')=='AMBIGUOUS':fail('C20_REMOTE_RUN_AMBIGUOUS')
-   if recovered.get('status')=='FOUND':run=recovered['run'];break
-   time.sleep(8)
-  if not run:fail('C20_REMOTE_RUN_DISCOVERY_TIMEOUT')
-  run_id=int(run['id']);state['workflow_run_id']=run_id;w.atomic_json(w.OUT/'C20_LIVE_DISPATCH_STATE.json',state)
+    superseded=list(prior.get('superseded_attempts',[]))+[{'task_id':old_task,'workflow_run_id':int(old_run),'conclusion':old.get('conclusion'),'reason':'TASK_SCOPE_CHANGED_AFTER_REMOTE_ATTEMPT'}]
+  if reuse_run_id is None:
+   job=client.submit(TEXT,session)
+   job_id=job['job_id'];ops.append(f'C20:{tid}:chatterbox:{job_id}:dispatch')
+   state={'schema':'louksna.c20.remote-tts-dispatch.v1','task_id':tid,'plan_id':pid,'plan_sha256':psha,'branch':branch,'source_commit':head,
+     'job_id':job_id,'session_id':session,'dispatch_after':dispatch_after,'model_manifest':MODEL,'dispatch':job['remote_dispatch'],
+     'superseded_attempts':superseded}
+   w.atomic_json(state_path,state)
+   deadline=time.monotonic()+2100;run=None;poll=0
+   while time.monotonic()<deadline:
+    poll+=1;op=f'C20:{tid}:run-discovery:{poll}';ops.append(op)
+    recovered=bridge.recover_run(WORKFLOW,branch=branch,expected_sha=head,dispatch_after=dispatch_after,operation_id=op)
+    if recovered.get('status')=='AMBIGUOUS':fail('C20_REMOTE_RUN_AMBIGUOUS')
+    if recovered.get('status')=='FOUND':run=recovered['run'];break
+    time.sleep(8)
+   if not run:fail('C20_REMOTE_RUN_DISCOVERY_TIMEOUT')
+   run_id=int(run['id']);state['workflow_run_id']=run_id;w.atomic_json(state_path,state)
+  else:
+   run_id=reuse_run_id
   deadline=time.monotonic()+2100;status=None;poll=0
   while time.monotonic()<deadline:
    poll+=1;op=f'C20:{tid}:run-status:{poll}';ops.append(op)
