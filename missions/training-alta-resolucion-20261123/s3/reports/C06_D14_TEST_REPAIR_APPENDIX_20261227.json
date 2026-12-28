@@ -1,0 +1,64 @@
+{
+  "schema": "custoszv12.c06.failure-repair-appendix.v1",
+  "failure_id": "91eb5f75-a318-43dd-aea1-a5c5308b305e",
+  "condition_id": "C06",
+  "classification": "STALE_TEST_EXPECTATION",
+  "repair_commit_sha": "9013bceef73a3776feec54183c9e4e878aee8bd3",
+  "diff_sha256": "1fc02fe5585d5e784d48a7f42925dd4cb166902ac451a0bd5f3ad65c7399ac55",
+  "before_file_sha256": "e15e03a334cdd6dab9f326352b7f8f2074182d0e598a14372f9cdb46e73da422",
+  "after_file_sha256": "30698ce4b1c411a55bd792ad38dee0f5bd2b989f0ab56702eacf5627d4fa6dd0",
+  "initial_executor_report_sha256": "35696c6cf7af0d68a24ab12840e758adcb5a203211dd6b5535b707332a36fd5a",
+  "rerun_executor_report_sha256": "f455eeca8abdec391488dcb6bb62a5136b4fa6cc3757af067f7f176e97d453d6",
+  "test_results": [
+    {
+      "test_file": "test_d14_adaptive.py",
+      "returncode": 0,
+      "status": "PASS",
+      "stdout_sha256": "8ac5a1b038ef465693d761ca18104c32efb10b6cf28f44b1e371522636ae8fbc",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "log_sha256": "fe20f20fc9f8f2959de71165d9beddd0148e1a5f60a21fb6e6e98aebbc12d9c1",
+      "stdout_tail": "....                                                                     [100%]\n4 passed, 2 warnings in 0.33s\n",
+      "stderr_tail": ""
+    },
+    {
+      "test_file": "test_d14_adaptive2.py",
+      "returncode": 0,
+      "status": "PASS",
+      "stdout_sha256": "194b9a37f4ceda9fe2a332feee0254ae65ff82c282775eba5f441b73b83c2f5d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "log_sha256": "ad1cbbe731202531b4716437de966bf8539b18d70a55ca106d125d06a939a0a3",
+      "stdout_tail": "..                                                                       [100%]\n2 passed, 2 warnings in 0.32s\n",
+      "stderr_tail": ""
+    },
+    {
+      "test_file": "test_d15_meta.py",
+      "returncode": 0,
+      "status": "PASS",
+      "stdout_sha256": "78efe32474328758d191a6540d752ba96368fb2102e52617c74ff0e0ea947da2",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "log_sha256": "b5e0b82a235a42cd7bc91a8adf2acb105bcec6cd508394c129ddf4934297d4de",
+      "stdout_tail": "........                                                                 [100%]\n8 passed, 2 warnings in 0.36s\n",
+      "stderr_tail": ""
+    },
+    {
+      "test_file": "test_d16_eval.py",
+      "returncode": 0,
+      "status": "PASS",
+      "stdout_sha256": "369aa69b9b9695a63d717e6698a7248465259fd70c8a7217a845ac2a138dc098",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "log_sha256": "acc0f9aa8362d3e7ce30b604827f1875e45b0008d17d837d20cf8eb65d836f7a",
+      "stdout_tail": "..............                                                           [100%]\n14 passed, 2 warnings in 0.34s\n",
+      "stderr_tail": ""
+    }
+  ],
+  "test_suite_status": "PASS",
+  "missing_required_deliverables": [],
+  "required_claims_adjudicated_in_fifth_order_evidence": [
+    "M0",
+    "M1",
+    "M2",
+    "TRANSFERENCIA_INEDITA",
+    "NO_REGRESION"
+  ],
+  "repair_semantics": "Preserves CASES_FIRST=10 while asserting full append-only CASES=30; no case IDs or control definitions were removed, merged, or reassigned."
+}
