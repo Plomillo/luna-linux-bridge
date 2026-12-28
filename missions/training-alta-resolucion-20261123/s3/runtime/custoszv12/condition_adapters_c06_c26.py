@@ -211,6 +211,60 @@ def _validate_c09_independent_evidence() -> dict:
     return {'verdict':'PASS','evidence_sha256':_sha(_canonical({'report_sha256':_sha(report_path.read_bytes()),'population_case_count':len(ids),'attempt_count':len(rows),'failure_count':len(failures),'sample_artifact_count':len(inventory),'c06_evidence_sha256':c06['evidence_sha256']})),'case_count':len(ids),'attempt_count':len(rows),'failure_count':len(failures),'sample_run_count':len(artifacts),'sample_artifact_count':len(inventory),'report_sha256':_sha(report_path.read_bytes())}
 
 
+def _validate_c10_certification() -> dict:
+    cert_path=REPORTS/'METAGENTE_LUNA_CERTIFICATION.json'
+    manifest_path=REPORTS/'METAGENTE_LUNA_CERTIFICATION_MANIFEST.json'
+    receipt_path=REPORTS/'METAGENTE_LUNA_INDEPENDENT_VALIDATION.json'
+    sums_path=REPORTS/'METAGENTE_LUNA_CERTIFICATION_SHA256SUMS'
+    cert=json.loads(cert_path.read_text()); manifest=json.loads(manifest_path.read_text()); receipt=json.loads(receipt_path.read_text())
+    def need(ok,code):
+        if not ok: raise ValueError('C10_CERTIFICATION_ADJUDICATION_FAILED:'+code)
+    need(cert.get('schema')=='louksna.metagente-luna.certification.v1' and cert.get('status')=='CERTIFIED','CERTIFICATE_STATUS')
+    need(cert.get('agent')=='METAGENTE_LUNA' and cert.get('identity')=='LUNA','AGENT_IDENTITY')
+    need(manifest.get('schema')=='louksna.metagente-luna.certification-manifest.v1','MANIFEST_SCHEMA')
+    need(cert.get('frozen_commit')==manifest.get('frozen_commit') and cert.get('branch')==manifest.get('branch'),'FROZEN_IDENTITY')
+    need(cert.get('source_tree_sha256')==manifest.get('source_tree_sha256'),'SOURCE_TREE_BINDING')
+    need(cert.get('manifest_sha256')==_sha(manifest_path.read_bytes()),'MANIFEST_HASH')
+    need(manifest.get('prerequisites',{}).get('all_C01_C09_pass') is True and manifest.get('prerequisites',{}).get('all_registered_failures_closed') is True,'PREREQUISITES')
+    need(manifest.get('source_inventory_count')==len(manifest.get('source_inventory',[])) and len(manifest['source_inventory'])>=100,'SOURCE_INVENTORY_COUNT')
+    need(_sha(_canonical(manifest['source_inventory']))==manifest['source_tree_sha256'],'SOURCE_INVENTORY_DIGEST')
+    need(_sha(_canonical(manifest['configuration']))==manifest['configuration_sha256'],'CONFIGURATION_DIGEST')
+    need(_sha(_canonical(manifest['dependencies']))==manifest['dependencies_sha256'],'DEPENDENCIES_DIGEST')
+    need(_sha(_canonical(manifest['interfaces']))==manifest['interfaces_sha256'],'INTERFACES_DIGEST')
+    need(len(manifest['interfaces'])>=400,'INTERFACE_COVERAGE')
+    env=os.environ.copy(); env.update({'GIT_CONFIG_COUNT':'1','GIT_CONFIG_KEY_0':'safe.directory','GIT_CONFIG_VALUE_0':str(ROOT)})
+    branch=subprocess.check_output(['git','-C',str(ROOT),'branch','--show-current'],text=True,env=env).strip()
+    head=subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True,env=env).strip()
+    need(branch==manifest['branch']=='work/c05-v4-d15-control-repair-20261202','AUTHORIZED_BRANCH')
+    ancestor=subprocess.run(['git','-C',str(ROOT),'merge-base','--is-ancestor',manifest['frozen_commit'],head],env=env,capture_output=True)
+    need(ancestor.returncode==0,'FROZEN_COMMIT_ANCESTRY')
+    for row in manifest['source_inventory']:
+        blob=subprocess.check_output(['git','-C',str(ROOT),'show',f"{manifest['frozen_commit']}:{row['path']}"],env=env)
+        need(len(blob)==row['bytes'] and _sha(blob)==row['sha256'],'SOURCE_BLOB:'+row['path'])
+    need(receipt.get('schema')=='louksna.metagente-luna.independent-validation.v1' and receipt.get('condition_id')=='C10' and receipt.get('verdict')=='PASS','INDEPENDENT_VERDICT')
+    need(receipt.get('validator_id')=='CUSTOSZ_V12_C10_VALIDATOR_V1' and receipt.get('execution_identity')=='custosz-validator' and receipt.get('separate_from_producer') is True,'INDEPENDENT_IDENTITY')
+    need(receipt.get('frozen_commit')==manifest['frozen_commit'] and receipt.get('branch')==manifest['branch'],'RECEIPT_PROVENANCE')
+    need(receipt.get('certificate_sha256')==_sha(cert_path.read_bytes()),'RECEIPT_CERTIFICATE_BINDING')
+    need(receipt.get('manifest_sha256')==_sha(manifest_path.read_bytes()) and receipt.get('source_tree_sha256')==manifest['source_tree_sha256'],'RECEIPT_MANIFEST_BINDING')
+    need(all(x.get('verdict')=='PASS' and x.get('returncode')==0 for x in receipt.get('regression_results',[])) and len(receipt['regression_results'])==2,'INDEPENDENT_REGRESSION')
+    payload={k:v for k,v in receipt.items() if k not in ('receipt_sha256','signature')}
+    raw=_canonical(payload)
+    need(_sha(raw)==receipt.get('receipt_sha256'),'RECEIPT_DIGEST')
+    public=pathlib.Path('/etc/custosz-validator/public/CUSTOSZ_V12_C10_VALIDATOR_V1.pem')
+    with tempfile.TemporaryDirectory(prefix='custosz-c10-cert-verify-') as td:
+        inp=pathlib.Path(td)/'receipt.json'; sig=pathlib.Path(td)/'receipt.sig'
+        inp.write_bytes(raw); sig.write_bytes(base64.b64decode(receipt['signature'],validate=True))
+        verified=subprocess.run(['/usr/bin/openssl','pkeyutl','-verify','-pubin','-inkey',str(public),'-rawin','-in',str(inp),'-sigfile',str(sig)],capture_output=True,check=False)
+    need(verified.returncode==0,'INDEPENDENT_SIGNATURE')
+    expected={name:_sha((REPORTS/name).read_bytes()) for name in ('METAGENTE_LUNA_CERTIFICATION.json','METAGENTE_LUNA_CERTIFICATION_MANIFEST.json','METAGENTE_LUNA_INDEPENDENT_VALIDATION.json')}
+    sums={}
+    for line in sums_path.read_text().splitlines():
+        parts=line.split(None,1)
+        if len(parts)==2: sums[parts[1].lstrip('*')]=parts[0]
+    need(all(sums.get(k)==v for k,v in expected.items()),'SHA256SUMS')
+    return {'verdict':'PASS','certificate_sha256':expected['METAGENTE_LUNA_CERTIFICATION.json'],'manifest_sha256':expected['METAGENTE_LUNA_CERTIFICATION_MANIFEST.json'],'independent_receipt_sha256':receipt['receipt_sha256'],'source_tree_sha256':manifest['source_tree_sha256'],'frozen_commit':manifest['frozen_commit'],'source_file_count':len(manifest['source_inventory']),'interface_count':len(manifest['interfaces'])}
+
+
 def _acceptance_criteria(condition_id: str, verdict: str):
     pyz=pathlib.Path(os.environ.get('CUSTOSZV12_PYZ','/opt/custosz/CUSTOSZV12.pyz'))
     sys.path.insert(0,str(pyz))
@@ -239,6 +293,9 @@ def _adjudicate_condition(condition_id: str, evidence_dir: str | pathlib.Path) -
         if semantic.get('verdict')!='PASS': verdict='HOLD'
     elif condition_id=='C09':
         semantic=_validate_c09_independent_evidence()
+        if semantic.get('verdict')!='PASS': verdict='HOLD'
+    elif condition_id=='C10':
+        semantic=_validate_c10_certification()
         if semantic.get('verdict')!='PASS': verdict='HOLD'
     condition,criteria=_acceptance_criteria(condition_id,verdict)
     evidence_material={'inventory':actual,'executor_report_sha256':_sha((root/'executor-report.json').read_bytes()),'semantic':semantic}
