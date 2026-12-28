@@ -28,16 +28,16 @@ SPECS: dict[str, dict[str, Any]] = {
 'C14': {'title':'Identidad única, orquestación, conversación y sesiones concurrentes','tests':['test_d11_orchestration.py','test_s4.py','test_c14_session_orchestration.py'],'required':['reports/C14_SESSION_ORCHESTRATION_VALIDATION.json','runtime/louksna-agent/session_manager.py','runtime/louksna-agent/task_router.py'],'claims':['SINGLE_IDENTITY','PERSISTENT_SESSIONS','TWO_INTENSIVE_SLOTS','VOICE_CHAT_DECOUPLING']},
 'C15': {'title':'Tokenizador y administrador de contexto','tests':['test_d04.py','test_c15_tokenization_context.py'],'required':['reports/C15_TOKENIZER_VALIDATION.json','runtime/louksna-agent/tokenizer.py','runtime/louksna-agent/context_manager.py'],'claims':['MODEL_TOKENIZER_COMPATIBILITY','EXACT_TOKEN_COUNTS','NO_SILENT_TRUNCATION']},
 'C16': {'title':'GitHub App y API REST/GraphQL','tests':['test_d10_git.py','test_c16_github_app.py'],'required':['reports/C16_GITHUB_API_VALIDATION.json','runtime/louksna-agent/github_app.py','runtime/louksna-agent/github_rest.py','runtime/louksna-agent/github_graphql.py'],'claims':['GITHUB_APP_AUTH','REST','GRAPHQL','TOKEN_LEAST_PRIVILEGE']},
-'C17': {'title':'Git Database API y motor Git','tests':['test_d10_git.py','test_d10_git_sign.py','test_d10_object.py','test_d10_history.py','test_d10_recover.py'],'required':['reports/C17_GIT_ENGINE_VALIDATION.json','runtime/louksna-agent/git_database_api.py','runtime/louksna-agent/git_engine.py'],'claims':['GIT_OBJECTS','REFS','TREE_COMMIT','SIGNATURES','RECOVERY']},
-'C18': {'title':'Webhooks, Actions y puente local-remoto','tests':['test_d11_orchestration.py'],'required':['reports/C18_WEBHOOKS_BRIDGE_VALIDATION.json','runtime/louksna-agent/webhook_receiver.py','runtime/louksna-agent/actions_bridge.py'],'claims':['WEBHOOK_SIGNATURES','IDEMPOTENCY','REMOTE_LOCAL_RECONCILIATION']},
-'C19': {'title':'Razonamiento remoto y presupuesto local','tests':['test_d05.py','test_d11_orchestration.py'],'required':['reports/C19_REMOTE_REASONING_VALIDATION.json','runtime/louksna-agent/remote_reasoning.py','runtime/louksna-agent/resource_budget.py'],'claims':['REMOTE_ROUTING','LOCAL_RESOURCE_BUDGET','NO_LOCAL_MODEL_INFERENCE']},
-'C20': {'title':'Voz, STT, TTS y Voice Router','tests':['test_d11_orchestration.py'],'required':['reports/C20_VOICE_E2E_VALIDATION.json','runtime/louksna-agent/voice_router.py','runtime/louksna-agent/stt.py','runtime/louksna-agent/tts.py'],'claims':['STT','PIPER_TTS','VOICE_SESSION_DECOUPLED']},
-'C21': {'title':'Memoria persistente, adjuntos, cola de trabajos y continuidad','tests':['test_d11_orchestration.py','test_s4.py','test_evidence.py'],'required':['reports/C21_PERSISTENCE_CONTINUITY_VALIDATION.json','runtime/louksna-agent/memory_store.py','runtime/louksna-agent/attachment_store.py','runtime/louksna-agent/job_queue.py'],'claims':['DURABLE_MEMORY','HASHED_ATTACHMENTS','PERSISTENT_QUEUE','RESTART_RECOVERY']},
-'C22': {'title':'Planificación, aprobación, autonomía, detención y orquestación conversacional','tests':['test_d11_orchestration.py','test_s4.py'],'required':['reports/C22_APPROVAL_AUTONOMY_VALIDATION.json','runtime/louksna-agent/approval_gate.py','runtime/louksna-agent/stop_resume.py'],'claims':['PLAN_BEFORE_EXECUTION','APPROVAL_REQUIRED','EXPLICIT_STOP','CHECKPOINT_RESUME']},
-'C23': {'title':'Seguridad, autorreparación, depuración y no regresión','tests':['test_d08_confine.py','test_d08_guard.py','test_d08_policy.py','test_d08_security.py','test_d11_orchestration.py'],'required':['reports/C23_SECURITY_REPAIR_VALIDATION.json','runtime/louksna-agent/security_policy.py','runtime/louksna-agent/repair_controller.py'],'claims':['ZERO_TRUST','LEAST_PRIVILEGE','SECRET_REDACTION','INDEPENDENT_REPAIR_VALIDATION','ROLLBACK']},
-'C24': {'title':'Auditoría integral, depuración final y pruebas funcionales cortas','tests':['test_s4.py','test_evidence.py','test_d11_orchestration.py','test_d08_security.py'],'required':['reports/C24_INTEGRATED_AUDIT.json'],'claims':['COMPLETE_INVENTORY','FUNCTIONAL_TESTS','NO_UNRESOLVED_CRITICAL_DEFECTS']},
-'C25': {'title':'Construcción de los dos instaladores desde un payload canónico','tests':['test_s4.py'],'required':['reports/C25_INSTALLER_PARITY_VALIDATION.json','dist/LOUKSNA.deb','dist/LOUKSNA.sh','dist/CANONICAL_PAYLOAD_MANIFEST.json'],'claims':['DEB_INSTALLER','SHELL_INSTALLER','SINGLE_CANONICAL_PAYLOAD','DETERMINISTIC_BUILD']},
-'C26': {'title':'Validación independiente, pruebas finales, certificación y entrega','tests':['test_s4.py','test_evidence.py'],'required':['reports/C26_INDEPENDENT_RELEASE_VALIDATION.json'],'claims':['CLEAN_DEBIAN13_KDE_WAYLAND','INDEPENDENT_INSTALL_TESTS','FUNCTIONAL_PARITY','FINAL_CERTIFICATION']},
+'C17': {'title':'Git Database API y motor Git','tests':['test_d10_git.py','test_d10_git_sign.py','test_d10_object.py','test_d10_history.py','test_d10_recover.py','test_c17_git_database_api.py'],'required':['reports/C17_GIT_ENGINE_VALIDATION.json','runtime/louksna-agent/git_database_api.py','runtime/louksna-agent/git_engine.py'],'claims':['GIT_OBJECTS','REFS','TREE_COMMIT','SIGNATURES','RECOVERY']},
+'C18': {'title':'Webhooks, Actions y puente local-remoto','tests':['test_d11_orchestration.py','test_c18_webhook_bridge.py'],'required':['reports/C18_WEBHOOKS_BRIDGE_VALIDATION.json','runtime/louksna-agent/webhook_receiver.py','runtime/louksna-agent/actions_bridge.py'],'claims':['WEBHOOK_SIGNATURES','IDEMPOTENCY','REMOTE_LOCAL_RECONCILIATION']},
+'C19': {'title':'Razonamiento remoto y presupuesto local','tests':['test_d05.py','test_d11_orchestration.py','test_c19_remote_reasoning_budget.py'],'required':['reports/C19_REMOTE_REASONING_VALIDATION.json','runtime/louksna-agent/remote_reasoning.py','runtime/louksna-agent/resource_budget.py'],'claims':['REMOTE_ROUTING','LOCAL_RESOURCE_BUDGET','NO_LOCAL_MODEL_INFERENCE']},
+'C20': {'title':'Voz, STT, TTS y Voice Router','tests':['test_d11_orchestration.py','test_c20_voice_router.py'],'required':['reports/C20_VOICE_E2E_VALIDATION.json','runtime/louksna-agent/voice_router.py','runtime/louksna-agent/stt.py','runtime/louksna-agent/tts.py'],'claims':['STT','PIPER_TTS','VOICE_SESSION_DECOUPLED']},
+'C21': {'title':'Memoria persistente, adjuntos, cola de trabajos y continuidad','tests':['test_d11_orchestration.py','test_s4.py','test_evidence.py','test_c21_persistence.py'],'required':['reports/C21_PERSISTENCE_CONTINUITY_VALIDATION.json','runtime/louksna-agent/memory_store.py','runtime/louksna-agent/attachment_store.py','runtime/louksna-agent/job_queue.py'],'claims':['DURABLE_MEMORY','HASHED_ATTACHMENTS','PERSISTENT_QUEUE','RESTART_RECOVERY']},
+'C22': {'title':'Planificación, aprobación, autonomía, detención y orquestación conversacional','tests':['test_d11_orchestration.py','test_s4.py','test_c22_approval_stop_resume.py'],'required':['reports/C22_APPROVAL_AUTONOMY_VALIDATION.json','runtime/louksna-agent/approval_gate.py','runtime/louksna-agent/stop_resume.py'],'claims':['PLAN_BEFORE_EXECUTION','APPROVAL_REQUIRED','EXPLICIT_STOP','CHECKPOINT_RESUME']},
+'C23': {'title':'Seguridad, autorreparación, depuración y no regresión','tests':['test_d08_confine.py','test_d08_guard.py','test_d08_policy.py','test_d08_security.py','test_d11_orchestration.py','test_c23_security_repair.py'],'required':['reports/C23_SECURITY_REPAIR_VALIDATION.json','runtime/louksna-agent/security_policy.py','runtime/louksna-agent/repair_controller.py'],'claims':['ZERO_TRUST','LEAST_PRIVILEGE','SECRET_REDACTION','INDEPENDENT_REPAIR_VALIDATION','ROLLBACK']},
+'C24': {'title':'Auditoría integral, depuración final y pruebas funcionales cortas','tests':['test_s4.py','test_evidence.py','test_d11_orchestration.py','test_d08_security.py','test_c24_integrated_audit.py'],'required':['reports/C24_INTEGRATED_AUDIT.json','runtime/louksna-agent/integration_audit.py'],'claims':['COMPLETE_INVENTORY','FUNCTIONAL_TESTS','NO_UNRESOLVED_CRITICAL_DEFECTS']},
+'C25': {'title':'Construcción de los dos instaladores desde un payload canónico','tests':['test_s4.py','test_c25_installer_builder.py'],'required':['reports/C25_INSTALLER_PARITY_VALIDATION.json','dist/LOUKSNA.deb','dist/LOUKSNA.sh','dist/CANONICAL_PAYLOAD_MANIFEST.json'],'claims':['DEB_INSTALLER','SHELL_INSTALLER','SINGLE_CANONICAL_PAYLOAD','DETERMINISTIC_BUILD']},
+'C26': {'title':'Validación independiente, pruebas finales, certificación y entrega','tests':['test_s4.py','test_evidence.py','test_c26_release_validator.py'],'required':['reports/C26_INDEPENDENT_RELEASE_VALIDATION.json'],'claims':['CLEAN_DEBIAN13_KDE_WAYLAND','INDEPENDENT_INSTALL_TESTS','FUNCTIONAL_PARITY','FINAL_CERTIFICATION']},
 }
 
 
@@ -521,6 +521,35 @@ def _validate_c16_github_api() -> dict:
             'missing_live_claims':[k for k in required_live if live.get(k) is not True],
             'real_api_operations':report.get('operations',{}).get('operation_ids',[])}
 
+
+def _validate_live_condition_report(condition_id: str) -> dict:
+    names={
+      'C17':'C17_GIT_ENGINE_VALIDATION.json','C18':'C18_WEBHOOKS_BRIDGE_VALIDATION.json',
+      'C19':'C19_REMOTE_REASONING_VALIDATION.json','C20':'C20_VOICE_E2E_VALIDATION.json',
+      'C21':'C21_PERSISTENCE_CONTINUITY_VALIDATION.json','C22':'C22_APPROVAL_AUTONOMY_VALIDATION.json',
+      'C23':'C23_SECURITY_REPAIR_VALIDATION.json','C24':'C24_INTEGRATED_AUDIT.json',
+      'C25':'C25_INSTALLER_PARITY_VALIDATION.json','C26':'C26_INDEPENDENT_RELEASE_VALIDATION.json'}
+    path=REPORTS/names[condition_id]
+    report=json.loads(path.read_text())
+    if report.get('condition_id')!=condition_id or report.get('status')!='PASS':
+        return {'verdict':'HOLD','reason':'LIVE_CONDITION_REPORT_NOT_PASS','report_sha256':_sha(path.read_bytes())}
+    checks={
+      'C17':['app_identity_verified','repository_id_verified','rest_ref_read','tree_read','blob_created_and_read','tree_created_and_read','commit_created_and_read','branch_unchanged','local_git_fsck_pass','recovery_inventory_pass','commit_signature_verified'],
+      'C18':['webhook_signature_verified_by_github','delivery_id_idempotency_pass','actions_workflow_run_id','workflow_logs_sha256','artifacts_inventory_sha256','remote_local_reconciliation_pass'],
+      'C19':['workflow_run_completed','remote_model_result_received','result_hash_verified','request_plan_binding_verified','no_local_heavy_inference','resource_budget_within_limit'],
+      'C20':['physical_microphone_capture_pass','stt_transcription_pass','piper_synthesis_pass','audio_roundtrip_pass','voice_disconnect_preserves_task'],
+      'C21':['fifteen_memory_layers_verified','memory_restart_recovery_pass','sensitive_memory_encrypted','attachment_hash_roundtrip_pass','scheduler_restart_recovery_pass','v11_outbox_reconciled'],
+      'C22':['complete_plan_fields_pass','plan_hash_approval_pass','single_use_execution_pass','explicit_stop_checkpoint_pass','resume_same_task_pass','conversation_disconnect_independent'],
+      'C23':['repository_branch_allowlist_pass','zero_trust_path_and_command_policy_pass','secret_scan_zero_findings','failure_root_cause_evidenced','repair_independent_regression_pass','rollback_recovery_test_pass'],
+      'C24':['all_conditions_c05_c23_pass','all_failures_closed','no_pending_or_active_tasks','v11_journal_integrity_pass','source_inventory_complete','functional_tests_pass'],
+      'C25':['deb_build_verified','shell_build_verified','canonical_payload_sha256_matches','manifest_file_hashes_all_match','reproducible_second_build_matches'],
+      'C26':['deb_clean_vm_install_pass','shell_clean_vm_install_pass','both_debian13','both_kde_plasma','both_native_wayland','functional_parity_pass','independent_validation_pass']}
+    required=checks[condition_id]
+    absent=[k for k in required if report.get(k) not in (True,'PASS') and not (k=='actions_workflow_run_id' and isinstance(report.get(k),int) and report[k]>0) and not (k.endswith('_sha256') and isinstance(report.get(k),str) and len(report[k])==64)]
+    if absent:return {'verdict':'HOLD','reason':'LIVE_EVIDENCE_FIELDS_MISSING','missing':absent,'report_sha256':_sha(path.read_bytes())}
+    return {'verdict':'PASS','report_sha256':_sha(path.read_bytes()),'validated_fields':required,
+      'evidence_sha256':_sha(_canonical({k:report[k] for k in required}))}
+
 def _acceptance_criteria(condition_id: str, verdict: str):
     pyz=pathlib.Path(os.environ.get('CUSTOSZV12_PYZ','/opt/custosz/CUSTOSZV12.pyz'))
     sys.path.insert(0,str(pyz))
@@ -570,6 +599,9 @@ def _adjudicate_condition(condition_id: str, evidence_dir: str | pathlib.Path) -
         if semantic.get('verdict')!='PASS': verdict='HOLD'
     elif condition_id=='C16':
         semantic=_validate_c16_github_api()
+        if semantic.get('verdict')!='PASS': verdict='HOLD'
+    elif condition_id in {f'C{i:02d}' for i in range(17,27)}:
+        semantic=_validate_live_condition_report(condition_id)
         if semantic.get('verdict')!='PASS': verdict='HOLD'
     condition,criteria=_acceptance_criteria(condition_id,verdict)
     evidence_material={'inventory':actual,'executor_report_sha256':_sha((root/'executor-report.json').read_bytes()),'semantic':semantic}

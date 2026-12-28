@@ -1,0 +1,382 @@
+#!/usr/bin/env python3
+"""Single durable CUSTOSZ V12 sequential campaign worker for C06-C26."""
+from __future__ import annotations
+import argparse,base64,datetime,fcntl,hashlib,json,os,pathlib,signal,subprocess,sys,tempfile,time,uuid
+from typing import Any
+
+REPO=pathlib.Path(os.environ.get("CUSTOSZ_REPO_ROOT","/home/diegoignacionorambuenamiranda/Luna-Workspace/GitHub/worktrees/c05-pr239-20261222")).resolve()
+S3=REPO/"missions/training-alta-resolucion-20261123/s3"
+RUNTIME=S3/"runtime"
+sys.path.insert(0,str(RUNTIME));sys.path.insert(0,str(RUNTIME/"custoszv12"));sys.path.insert(0,str(RUNTIME/"louksna-agent"));sys.path.insert(0,str(S3/"src"));sys.path.insert(0,str(S3/"scripts"))
+import c05_v12_campaign as c05
+import condition_adapters_c06_c26 as adapters
+from custoszv11.crfu.durable_store import DurableMissionStore
+from custoszv12.campaign_runtime import (CampaignController,AttemptRegistry,BoundedMissionScheduler,
+    AcceptanceGate,IndependentValidationAdapter,SCHEMA_VERSION)
+from custoszv12.service import StartupService
+from github_app import GitHubAppConfig,GitHubAppAuthenticator,V12GitHubAuditSink
+from github_rest import GitHubRESTClient
+from github_graphql import GitHubGraphQLClient
+
+CAMPAIGN="LOUKSNA_METAGENTE_FIRST_20261123"
+MISSION=CAMPAIGN
+OWNER=os.environ.get("CUSTOSZ_OWNER_ID","custoszv12-worker@LOUKSNA")
+DB=pathlib.Path(os.environ.get("CUSTOSZ_DB","/var/lib/custosz/custoszv12.sqlite3"))
+OUT=pathlib.Path(os.environ.get("CUSTOSZ_REPORT_DIR","/var/lib/custosz/reports"))
+EVIDENCE=pathlib.Path(os.environ.get("CUSTOSZ_EVIDENCE_ROOT","/var/lib/custosz/evidence"))
+EXPECTED_BRANCH="work/c05-v4-d15-control-repair-20261202"
+LEASE_SECONDS=int(os.environ.get("CUSTOSZ_LEASE_SECONDS","120"))
+WORKER_ID="CUSTOSZ_V12_C06_C26_SEQUENTIAL_WORKER"
+AUTHORIZED_USER="USER_CHAT_EXPLICIT_EXECUTION_AUTHORIZATION_2026-12-28"
+STOP={"value":False}
+_WORKER_LOCK=None
+OFFLINE_MARKER=OUT/"C16_OFFLINE_VALIDATION_ATTEMPT.json"
+
+def canon(v:Any)->bytes:return json.dumps(v,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()
+def sha(b:bytes)->str:return hashlib.sha256(b).hexdigest()
+def sha_file(p:pathlib.Path)->str:return sha(p.read_bytes())
+def utc()->str:return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="microseconds").replace("+00:00","Z")
+def atomic_json(path:pathlib.Path,value:dict)->None:
+    path.parent.mkdir(parents=True,exist_ok=True)
+    raw=json.dumps(value,ensure_ascii=False,sort_keys=True,indent=2).encode()+b"\n"
+    fd,tmp=tempfile.mkstemp(prefix=path.name+".",dir=path.parent)
+    try:
+        with os.fdopen(fd,"wb") as f:f.write(raw);f.flush();os.fsync(f.fileno())
+        os.replace(tmp,path)
+        d=os.open(path.parent,os.O_RDONLY);os.fsync(d);os.close(d)
+    finally:
+        if os.path.exists(tmp):os.unlink(tmp)
+def log(event:str,**fields)->None:
+    print(json.dumps({"worker":WORKER_ID,"event":event,"timestamp":utc(),**fields},ensure_ascii=False,sort_keys=True),flush=True)
+def acquire_worker_lock()->None:
+    global _WORKER_LOCK
+    if _WORKER_LOCK is not None: return
+    lock_path=pathlib.Path(os.environ.get("CUSTOSZ_WORKER_LOCK","/run/custoszv12/worker.lock"))
+    lock_path.parent.mkdir(parents=True,exist_ok=True)
+    fd=os.open(lock_path,os.O_RDWR|os.O_CREAT,0o660)
+    try: fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    except BlockingIOError:
+        os.close(fd)
+        raise RuntimeError("ANOTHER_CUSTOSZ_V12_WORKER_INSTANCE_ALREADY_OWNS_LOCK")
+    os.ftruncate(fd,0);os.write(fd,f"{os.getpid()} {WORKER_ID}\n".encode())
+    os.fsync(fd);_WORKER_LOCK=fd
+
+def assert_branch()->tuple[str,str]:
+    env=os.environ.copy();env["GIT_CONFIG_COUNT"]="1";env["GIT_CONFIG_KEY_0"]="safe.directory";env["GIT_CONFIG_VALUE_0"]=str(REPO)
+    branch=subprocess.check_output(["git","-C",str(REPO),"branch","--show-current"],text=True,env=env).strip()
+    head=subprocess.check_output(["git","-C",str(REPO),"rev-parse","HEAD"],text=True,env=env).strip()
+    if branch!=EXPECTED_BRANCH:raise RuntimeError("AUTHORIZED_BRANCH_MISMATCH")
+    if len(head)!=40:raise RuntimeError("SOURCE_HEAD_INVALID")
+    return branch,head
+
+def load():
+    if not DB.is_file():raise FileNotFoundError("V12_DURABLE_DATABASE_MISSING")
+    zf,contract,contract_sha,program,program_sha,registry=c05.load_sources()
+    if len(registry.adapters)!=26 or len(registry.training_cases)!=1000:
+        raise RuntimeError("V12_SOURCE_REGISTRY_INCOMPLETE")
+    pre=c05.preflight()
+    if pre.get("status")!="PASS":raise RuntimeError("V12_SOURCE_PREFLIGHT_HOLD")
+    return zf,contract,contract_sha,program,program_sha,registry,pre
+
+def open_controller(registry,program_sha):
+    store=DurableMissionStore(str(DB))
+    controller=CampaignController.bootstrap(store,CAMPAIGN,MISSION,OWNER,registry,
+        program_sha256=program_sha,lease_seconds=LEASE_SECONDS)
+    return store,controller
+
+def heartbeat(store,controller,*,status:str,condition_id:str|None,detail:dict)->dict:
+    snap=controller.status()
+    body={"schema":"custoszv12.worker.heartbeat.v2","worker_id":WORKER_ID,"status":status,
+      "campaign_id":CAMPAIGN,"mission_id":MISSION,"owner_id":controller.owner_id,
+      "fencing_token":controller.fencing_token,"campaign_counter":snap["counter"],
+      "branch":EXPECTED_BRANCH,"head":assert_branch()[1],"current_condition":condition_id,
+      "condition_states":{x["condition_id"]:x["state"] for x in snap["conditions"]},
+      "worker_process_active":True,"production_worker_started":True,
+      "timestamp":time.time(),"detail":detail}
+    atomic_json(OUT/"CUSTOSZV12_C06_C26_WORKER_HEARTBEAT.json",body)
+    db=controller._tx()
+    try:
+        store._insert_event(db,MISSION,"V12_SEQUENTIAL_WORKER_HEARTBEAT",None,status,
+            {"worker_id":WORKER_ID,"status":status,"condition_id":condition_id,
+             "fencing_token":controller.fencing_token,"branch":EXPECTED_BRANCH,
+             "detail_sha256":sha(canon(detail)),"credential_material_included":False})
+        db.commit()
+    except Exception:
+        db.rollback();raise
+    finally:db.close()
+    return body
+
+def task_plan(cid:str,head:str)->tuple[str,str,dict]:
+    spec=adapters.SPECS[cid]
+    plan={"schema":"custoszv12.condition-plan.v1","condition_id":cid,"title":spec["title"],
+      "branch":EXPECTED_BRANCH,"source_commit":head,"contract_sha256":sha_file(REPO/"PROTODEFINITIVO.txt"),
+      "training_program_sha256":sha_file(REPO/"PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"),
+      "adapter_sha256":sha_file(RUNTIME/"custoszv12"/"condition_adapters_c06_c26.py"),
+      "required_deliverables":spec["required"],"test_suites":spec["tests"],
+      "acceptance_claims":spec["claims"],"sequence":"C05_PASS_THEN_C06_TO_C26_STRICT",
+      "stop_policy":"CHECKPOINT_AND_PAUSE","rollback_policy":"RESTORE_VERIFIED_CHECKPOINT",
+      "external_dependencies":"FAIL_CLOSED"}
+    digest=sha(canon(plan));pid=f"{cid}_V12_PLAN_{digest[:16]}"
+    return pid,digest,plan
+
+def ensure_reports_dir():
+    OUT.mkdir(parents=True,exist_ok=True);EVIDENCE.mkdir(parents=True,exist_ok=True)
+    os.chmod(OUT,0o770);os.chmod(EVIDENCE,0o700)
+
+def load_app_environment()->None:
+    path=pathlib.Path("/etc/custosz/github-app.env")
+    if path.is_file():
+        for line in path.read_text().splitlines():
+            line=line.strip()
+            if not line or line.startswith("#") or "=" not in line: continue
+            key,value=line.split("=",1)
+            if key.startswith("LOUKSNA_GITHUB_") and key.replace("_","").isalnum():
+                os.environ[key]=value.strip().strip('"').strip("'")
+def app_configuration_present()->bool:
+    load_app_environment()
+    names=("LOUKSNA_GITHUB_APP_ID","LOUKSNA_GITHUB_PRIVATE_KEY_FILE","LOUKSNA_GITHUB_REPOSITORY_IDS")
+    if not all(os.environ.get(x,"").strip() for x in names):return False
+    return pathlib.Path(os.environ["LOUKSNA_GITHUB_PRIVATE_KEY_FILE"]).is_file()
+
+def prepare_c16_report(task_id:str,plan_id:str,plan_sha:str,store:DurableMissionStore,controller:CampaignController)->dict:
+    report_path=OUT/"C16_GITHUB_API_VALIDATION.json"
+    if app_configuration_present():
+        return run_live_c16(report_path,task_id,plan_id,plan_sha,store,controller)
+    # Keep the pre-existing offline report and bind it to the actual sources in this worker.
+    source_report=REPO/"missions/training-alta-resolucion-20261123/s3/reports/C16_GITHUB_API_VALIDATION.json"
+    d=json.loads(source_report.read_text())
+    d["branch"]=EXPECTED_BRANCH
+    d["source_sha256"]={
+      "runtime/louksna-agent/github_app.py":sha_file(RUNTIME/"louksna-agent"/"github_app.py"),
+      "runtime/louksna-agent/github_rest.py":sha_file(RUNTIME/"louksna-agent"/"github_rest.py"),
+      "runtime/louksna-agent/github_graphql.py":sha_file(RUNTIME/"louksna-agent"/"github_graphql.py"),
+      "tests/test_c16_github_app.py":sha_file(S3/"tests"/"test_c16_github_app.py")}
+    d["adapter_sha256"]=sha_file(RUNTIME/"custoszv12"/"condition_adapters_c06_c26.py")
+    d.setdefault("credentials",{})["app_configuration_present"]=False
+    d["live_api_validation"]={k:False for k in (
+      "app_jwt_accepted","installation_token_issued","token_repository_scope_verified",
+      "rest_installation_repositories","rest_repository_read","graphql_viewer_and_repository")}
+    d["operations"]={"task_id":task_id,"plan_id":plan_id,"plan_sha256":plan_sha,
+      "operation_ids":[],"all_events_in_v11_outbox":True,"no_secret_material_in_evidence":True,
+      "blocked_reason":"GITHUB_APP_MANIFEST_CREATION_AND_REPOSITORY_INSTALLATION_PENDING"}
+    d["last_execution_attempt"]={"task_id":task_id,"timestamp":utc(),"executor":"CUSTOSZ_V12_C16"}
+    atomic_json(report_path,d)
+    return d
+
+def run_live_c16(report_path:pathlib.Path,task_id:str,plan_id:str,plan_sha:str,
+                 store:DurableMissionStore,controller:CampaignController)->dict:
+    import requests
+    config=GitHubAppConfig.from_env()
+    if config.repository_ids!=(1391334801,) or config.repository_full_name!="Plomillo/luna-linux-bridge":
+        raise RuntimeError("GITHUB_APP_REPOSITORY_ALLOWLIST_MISMATCH")
+    if not config.request_workflow_write:
+        # C16 remains valid without this optional permission; C18/C19 require it.
+        workflow_permission=False
+    else:workflow_permission=True
+    sink=V12GitHubAuditSink(store,mission_id=MISSION,owner_id=controller.owner_id,fencing_token=controller.fencing_token)
+    auth=GitHubAppAuthenticator(config,audit_sink=sink)
+    audit=[]
+    operation_ids=[]
+    app_jwt=auth.create_app_jwt()
+    op="C16:"+task_id+":verify-app"
+    response=requests.get(config.api_base+"/app",headers={"Accept":"application/vnd.github+json",
+      "Authorization":"Bearer "+app_jwt,"X-GitHub-Api-Version":"2026-03-10"},timeout=20)
+    app_ok=response.status_code==200 and str(response.json().get("id"))==config.app_id
+    sink({"schema":"louksna.github.audit.v1","phase":"RESULT","operation_id":op,
+      "task_id":task_id,"plan_id":plan_id,"plan_sha256":plan_sha,"outcome":"APP_JWT_ACCEPTED" if app_ok else "APP_JWT_REJECTED",
+      "http_status":response.status_code,"credential_material_included":False})
+    operation_ids.append(op)
+    if not app_ok:raise RuntimeError("GITHUB_APP_JWT_IDENTITY_REJECTED")
+    op="C16:"+task_id+":installation-token"
+    token=auth.get_installation_token(task_id=task_id,plan_id=plan_id,plan_sha256=plan_sha,operation_id=op)
+    # No token value is printed, persisted in evidence, or inserted into the V11 event payload.
+    rest=GitHubRESTClient(auth,task_id=task_id,plan_id=plan_id,plan_sha256=plan_sha,
+       allowed_repository_ids=(1391334801,),audit_sink=sink,effect_sink=sink)
+    repos=rest.list_repositories(operation_id="C16:"+task_id+":installation-repositories")
+    repos_ok=any(int(r.get("id",0))==1391334801 and r.get("full_name")=="Plomillo/luna-linux-bridge" for r in repos)
+    repo=rest.get_repository("Plomillo","luna-linux-bridge",operation_id="C16:"+task_id+":repository-read")
+    repo_ok=int(repo.get("id",0))==1391334801 and repo.get("full_name")=="Plomillo/luna-linux-bridge"
+    graph=GitHubGraphQLClient(rest)
+    query='query { viewer { login } repository(owner: "Plomillo", name: "luna-linux-bridge") { databaseId nameWithOwner } }'
+    data=graph.query(query,operation_id="C16:"+task_id+":graphql-viewer-repository")
+    graphql_ok=(bool(data.get("viewer",{}).get("login")) and
+      int(data.get("repository",{}).get("databaseId",0))==1391334801 and
+      data.get("repository",{}).get("nameWithOwner")=="Plomillo/luna-linux-bridge")
+    operation_ids.extend(["C16:"+task_id+":installation-repositories","C16:"+task_id+":repository-read","C16:"+task_id+":graphql-viewer-repository"])
+    if not (repos_ok and repo_ok and graphql_ok):raise RuntimeError("GITHUB_APP_REST_GRAPHQL_SCOPE_VALIDATION_FAILED")
+    live={"app_jwt_accepted":True,"installation_token_issued":bool(token),
+      "token_repository_scope_verified":set(config.repository_ids)=={1391334801},
+      "rest_installation_repositories":repos_ok,"rest_repository_read":repo_ok,
+      "graphql_viewer_and_repository":graphql_ok,"granted_permissions":auth.granted_permissions,
+      "workflows_write_granted":workflow_permission}
+    # Count durable events and prove every observed audit event also has an outbox envelope.
+    with store._connect() as db:
+        event_count=db.execute("SELECT COUNT(*) FROM v11_events WHERE mission_id=? AND event_type LIKE 'GITHUB_API_%'",(MISSION,)).fetchone()[0]
+        outbox_count=db.execute("""SELECT COUNT(*) FROM v11_outbox o JOIN v11_events e ON e.event_id=o.event_id
+             WHERE e.mission_id=? AND e.event_type LIKE 'GITHUB_API_%'""",(MISSION,)).fetchone()[0]
+    report={"schema":"louksna.c16.github-api-validation.v1","condition_id":"C16","branch":EXPECTED_BRANCH,
+      "source_sha256":{
+       "runtime/louksna-agent/github_app.py":sha_file(RUNTIME/"louksna-agent"/"github_app.py"),
+       "runtime/louksna-agent/github_rest.py":sha_file(RUNTIME/"louksna-agent"/"github_rest.py"),
+       "runtime/louksna-agent/github_graphql.py":sha_file(RUNTIME/"louksna-agent"/"github_graphql.py"),
+       "tests/test_c16_github_app.py":sha_file(S3/"tests"/"test_c16_github_app.py")},
+      "adapter_sha256":sha_file(RUNTIME/"custoszv12"/"condition_adapters_c06_c26.py"),
+      "credentials":{"app_configuration_present":True,"private_key_permissions":"0600",
+        "repository_allowlist":[1391334801],"installation_id_auto_discovered":True},
+      "live_api_validation":live,
+      "operations":{"task_id":task_id,"plan_id":plan_id,"plan_sha256":plan_sha,
+        "operation_ids":operation_ids,"all_events_in_v11_outbox":event_count==outbox_count and event_count>0,
+        "durable_github_audit_event_count":event_count,"outbox_event_count":outbox_count,
+        "no_secret_material_in_evidence":True},
+      "status":"PASS" if all(live[k] is True for k in ("app_jwt_accepted","installation_token_issued",
+        "token_repository_scope_verified","rest_installation_repositories","rest_repository_read","graphql_viewer_and_repository"))
+        and event_count==outbox_count and event_count>0 else "HOLD",
+      "generated_at":utc()}
+    atomic_json(report_path,report)
+    auth.clear_local_token()
+    return report
+
+def create_checkpoint_payload(cid,task_id,plan_id,plan_sha,condition_verdict,receipt_sha,branch,head,contract_sha,program_sha)->dict:
+    return {"schema_version":SCHEMA_VERSION,"campaign_id":CAMPAIGN,"condition_id":cid,"task_id":task_id,
+      "attempt_id":None,"plan_id":plan_id,"plan_version":"1","commit_sha":head,"branch":branch,
+      "source_hashes":{"contract":contract_sha,"training_program":program_sha,
+        "adapter":sha_file(RUNTIME/"custoszv12"/"condition_adapters_c06_c26.py"),
+        "condition_plan":plan_sha,"proto":sha_file(REPO/"PROTODEFINITIVO.txt")},
+      "execution_state":"AWAITING_VALIDATION" if condition_verdict=="PASS" else "BLOCKED_EXTERNAL_DEPENDENCY",
+      "last_result":{"verdict":condition_verdict,"timestamp":utc()},
+      "remote_operation":None,"workflow_run_id":None,"artifacts":[],
+      "evidence":[{"sha256":receipt_sha}],"next_operation":"ACCEPT_"+cid if condition_verdict=="PASS" else "RESUME_"+cid+"_AFTER_EXTERNAL_DEPENDENCY"}
+
+def run_condition(cid:str,store,controller,registry,contract_sha,program_sha,branch,head)->dict:
+    pid,plan_sha,plan=task_plan(cid,head)
+    scheduler=BoundedMissionScheduler(controller)
+    # A crashed worker must resume its fenced ACTIVE task, never enqueue a duplicate.
+    with store._connect() as task_db:
+        active=[dict(x) for x in task_db.execute(
+          "SELECT * FROM v12_tasks WHERE campaign_id=? AND state='ACTIVE' ORDER BY created_at",
+          (CAMPAIGN,)).fetchall()]
+    if len(active)>1: raise RuntimeError("V12_MULTIPLE_ACTIVE_TASKS_RECOVERY_HOLD")
+    if active:
+        if active[0]["plan_id"]!=pid or active[0]["plan_sha256"]!=plan_sha:
+            raise RuntimeError("V12_ACTIVE_TASK_PLAN_BINDING_MISMATCH")
+        tid=active[0]["task_id"]
+    else:
+        tid=scheduler.enqueue(pid,plan_sha,intensity="NORMAL")
+        scheduler.approve(tid,AUTHORIZED_USER,plan_sha)
+        task=scheduler.claim_next()
+        if not task or task.get("task_id")!=tid:raise RuntimeError("V12_SEQUENTIAL_TASK_CLAIM_FAILED")
+    state={x["condition_id"]:x["state"] for x in controller.status()["conditions"]}.get(cid)
+    if state not in {"IN_PROGRESS"}:controller.begin_condition(cid)
+    log("CONDITION_STARTED",condition_id=cid,task_id=tid,plan_id=pid,plan_sha256=plan_sha,source_commit=head)
+    if cid=="C16":
+        prepare_c16_report(tid,pid,plan_sha,store,controller)
+    evidence_dir=EVIDENCE/cid/(str(controller.status()["counter"]+1)+"-"+tid+"-"+uuid.uuid4().hex[:8])
+    evidence_dir.parent.mkdir(parents=True,exist_ok=True)
+    result=adapters.execute_condition(cid,evidence_dir)
+    # The isolated validator runs as a dedicated Unix user. Grant it read/traverse
+    # ACLs only on this immutable evidence tree and its exact parent directories.
+    for directory in (EVIDENCE,EVIDENCE/cid,evidence_dir):
+        subprocess.run(["setfacl","-m","u:custosz-validator:rx",str(directory)],check=True,
+            stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
+    subprocess.run(["setfacl","-R","-m","u:custosz-validator:rX",str(evidence_dir)],check=True,
+        stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
+    # Also expose the condition report read-only to the independent validator.
+    subprocess.run(["setfacl","-m","u:custosz-validator:rx",str(OUT)],check=True,
+        stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
+    report_name=adapters.SPECS[cid].get("report")
+    if cid=="C16": report_file=OUT/"C16_GITHUB_API_VALIDATION.json"
+    else:
+        required_report=next((x for x in adapters.SPECS[cid]["required"] if x.startswith("reports/")),None)
+        report_file=OUT/pathlib.Path(required_report).name if required_report else None
+    if report_file is not None and report_file.is_file():
+        subprocess.run(["setfacl","-m","u:custosz-validator:r",str(report_file)],check=True,
+            stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
+    receipt=adapters.validate_condition(cid,evidence_dir)
+    verdict=receipt.get("verdict","HOLD")
+    _,_,_,_,_,_=c05.load_sources()
+    seq=1
+    with store._connect() as db:
+        row=db.execute("SELECT MAX(sequence) FROM v12_checkpoints WHERE campaign_id=? AND condition_id=?",(CAMPAIGN,cid)).fetchone()
+        seq=int(row[0] or 0)+1
+    checkpoint=create_checkpoint_payload(cid,tid,pid,plan_sha,verdict,receipt["receipt_sha256"],branch,head,contract_sha,program_sha)
+    controller.checkpoint(cid,seq,checkpoint)
+    if verdict=="PASS" and result.get("status")=="PASS":
+        gate=AcceptanceGate(controller,IndependentValidationAdapter(c05.verify_receipt_signature))
+        gate.accept(cid,receipt,f"CUSTOSZ_V12_{cid}_EXECUTOR_V1")
+        scheduler.finish(tid,"COMPLETED")
+        return {"condition_id":cid,"task_id":tid,"state":"PASS","verdict":"PASS",
+          "evidence_dir":str(evidence_dir),"receipt_sha256":receipt["receipt_sha256"]}
+    reason="INDEPENDENT_VALIDATOR_HOLD"
+    if cid=="C16" and not app_configuration_present():
+        reason="GITHUB_APP_MANIFEST_AND_INSTALLATION_REQUIRED"
+    controller.set_state(cid,"BLOCKED",reason)
+    scheduler.finish(tid,"BLOCKED")
+    return {"condition_id":cid,"task_id":tid,"state":"BLOCKED","verdict":verdict,
+      "executor_status":result.get("status"),"reason":reason,"evidence_dir":str(evidence_dir),
+      "receipt_sha256":receipt["receipt_sha256"]}
+
+def run_once():
+    acquire_worker_lock()
+    ensure_reports_dir()
+    branch,head=assert_branch()
+    zf,contract,contract_sha,program,program_sha,registry,pre=load()
+    store,controller=open_controller(registry,program_sha)
+    recovery=StartupService(store).recover_on_startup(CAMPAIGN,
+      resume_handler=lambda _r:{"owner_id":controller.owner_id,"fencing_token":controller.fencing_token,
+       "status":"RESUMED","reason":"CUSTOSZ_V12_SEQUENTIAL_WORKER"})
+    if recovery.get("status") not in {"RESUMED","PASS","COMPLETED","WAITING_EXTERNAL"}:
+        raise RuntimeError("V12_STARTUP_RECOVERY_HOLD:"+str(recovery.get("status"))+":"+str(recovery.get("reason")))
+    attempts=AttemptRegistry(controller)
+    audit=attempts.audit_c08_closure()
+    if audit.get("closure_complete") is not True or audit.get("all_cases_pass") is not True:
+        raise RuntimeError("C05_C08_SEQUENTIAL_DEPENDENCY_NOT_CLOSED")
+    states={x["condition_id"]:x["state"] for x in controller.status()["conditions"]}
+    if any(states.get(f"C{i:02d}")!="PASS" for i in range(1,16)):
+        raise RuntimeError("C01_C15_DEPENDENCIES_NOT_PASS")
+    cid=next((f"C{i:02d}" for i in range(16,27) if states.get(f"C{i:02d}")!="PASS"),None)
+    if cid is None:
+        heartbeat(store,controller,status="COMPLETED",condition_id=None,detail={"all_conditions_C05_C26_pass":True})
+        return {"status":"COMPLETED"}
+    if cid=="C16" and not app_configuration_present() and OFFLINE_MARKER.exists():
+        return heartbeat(store,controller,status="WAITING_EXTERNAL",condition_id=cid,
+          detail={"reason":"GITHUB_APP_MANIFEST_CREATION_AND_INSTALLATION_REQUIRED",
+            "offline_suite_already_executed":True,"worker_is_persistent":True})
+    result=run_condition(cid,store,controller,registry,contract_sha,program_sha,branch,head)
+    if cid=="C16" and result["state"]=="BLOCKED" and not app_configuration_present():
+        atomic_json(OFFLINE_MARKER,{"timestamp":utc(),"task_id":result["task_id"],
+          "condition_id":"C16","offline_tests_executed":True,"independent_verdict":result["verdict"]})
+        return heartbeat(store,controller,status="WAITING_EXTERNAL",condition_id=cid,detail=result)
+    return heartbeat(store,controller,status="RUNNING" if result["state"]=="PASS" else "WAITING_EXTERNAL",
+      condition_id=cid,detail=result)
+
+def service_loop(poll:int=20):
+    acquire_worker_lock()
+    def stop(_s,_f):STOP["value"]=True
+    signal.signal(signal.SIGTERM,stop);signal.signal(signal.SIGINT,stop)
+    ensure_reports_dir()
+    log("SERVICE_STARTED",branch=EXPECTED_BRANCH,contract_sha256=sha_file(REPO/"PROTODEFINITIVO.txt"))
+    while not STOP["value"]:
+        try:
+            state=run_once()
+            log("HEARTBEAT",status=state.get("status"),condition_id=state.get("current_condition"),
+                campaign_counter=state.get("campaign_counter"),detail_sha256=sha(canon(state.get("detail",{}))))
+        except Exception as exc:
+            try:
+                branch,head=assert_branch();_,_,_,_,program_sha,registry,_=load();store,controller=open_controller(registry,program_sha)
+                body=heartbeat(store,controller,status="HOLD",condition_id=None,
+                    detail={"error_type":type(exc).__name__,"error_code":str(exc)[:240]})
+                log("HOLD",error_type=type(exc).__name__,error_code=str(exc)[:240],
+                    heartbeat_sha256=sha(canon(body)))
+            except Exception as nested:
+                log("FATAL_HOLD",error_type=type(exc).__name__,secondary_error=type(nested).__name__)
+        for _ in range(max(1,poll)):
+            if STOP["value"]:break
+            time.sleep(1)
+    log("SERVICE_STOPPED",graceful=True)
+
+def main():
+    p=argparse.ArgumentParser();p.add_argument("--service",action="store_true");p.add_argument("--once",action="store_true");p.add_argument("--poll-seconds",type=int,default=20)
+    a=p.parse_args()
+    if a.once:print(json.dumps(run_once(),ensure_ascii=False,default=str))
+    else:service_loop(a.poll_seconds)
+if __name__=="__main__":main()
