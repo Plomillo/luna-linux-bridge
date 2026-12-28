@@ -443,7 +443,7 @@ def _validate_c14_session_orchestration() -> dict:
     need(report['task_router']['max_concurrent_intensive']==2 and report['decoupling']['closing_voice_session_preserves_active_task'] is True,'TWO_SLOT_AND_DECOUPLING')
     need(report['session_manager']['database_default']=='~/.local/state/louksna/sessions.sqlite3' and report['session_manager']['persistent_messages'] is True,'PERSISTENT_SESSIONS')
     need(report['tests']['status']=='PASS' and report['tests']['passed']==2 and report['tests']['failed']==0,'C14_TEST_REPORT')
-    env=os.environ.copy(); env['PYTHONDONTWRITEBYTECODE']='1'; env['PYTEST_ADDOPTS']='-p no:cacheprovider'
+    env=os.environ.copy(); env['PYTHONDONTWRITEBYTECODE']='1'; env['PYTEST_ADDOPTS']='-p no:cacheprovider'; env['PYTHONPATH']=':'.join(str(x) for x in [S3/'src',S3/'scripts',S3/'runtime',S3/'runtime/custoszv12',S3/'runtime/louksna-agent',pathlib.Path('/opt/custosz/CUSTOSZV12.pyz')])
     test=S3/'tests/test_c14_session_orchestration.py'
     proc=subprocess.run([sys.executable,'-m','pytest','-q','-p','no:cacheprovider','--basetemp','/tmp/c14-independent-pytest',str(test)],cwd=ROOT,env=env,text=True,capture_output=True,timeout=180)
     need(proc.returncode==0 and '2 passed' in proc.stdout,'INDEPENDENT_C14_TESTS:'+((proc.stderr or proc.stdout)[-1200:]))
