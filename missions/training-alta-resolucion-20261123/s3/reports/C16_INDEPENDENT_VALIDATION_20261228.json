@@ -11,14 +11,14 @@
       "verdict": "HOLD"
     }
   ],
-  "evidence_sha256": "b0ec7c353c1b914922f98467dc3a4d7ef0eda356ce91cf1f437efb87d170c674",
+  "evidence_sha256": "8ae610b3c1146d7a60b1984b3197c591eae809d22330cf95d3c5c2e5d75def33",
   "executor_id": "CUSTOSZ_V12_C16_EXECUTOR_V1",
-  "executor_report_sha256": "642ca49f0d33d4228b0922c45236915a61642b1039115265c78a89002d313e92",
+  "executor_report_sha256": "5fb68303a8bfba8ccdc186839c6b974f374f1eef5acc5c84deaad38e656b6388",
   "independent_validation": true,
   "missing_required_deliverables": [],
-  "receipt_sha256": "f7bd63c0bc51c064bb8a2de31d9474d6fb998efdffc90a28a368f1517ce390cf",
+  "receipt_sha256": "c50acec091cefc9579d2fc672f9267ccadac3d844ec41411649434f52db714de",
   "schema": "custoszv12.condition-independent-validation.v1",
-  "signature": "qwIEKCnl82zdlbTJgK4jgC3rzU/0MKINB3IBhCaeRk2Q0QD09t0T+OwyvctX3s0GGXW5IjPxhtxDC1IwcOHtCg==",
+  "signature": "Nv/C7JWXCQm7A/rQLymzYir9Z/5lKP39rSMmuGeu2BDOYe9XT48AJenhHQBHA08n89CYahrcd+1LYFTZzGcdBw==",
   "validator_id": "CUSTOSZ_V12_C16_VALIDATOR_V1",
   "verdict": "HOLD"
 }

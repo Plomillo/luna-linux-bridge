@@ -47,7 +47,8 @@
       "item_labels_empty": true,
       "item_attributes_hashed": true,
       "credential_values_read": false,
-      "app_credential_presence": "INCONCLUSIVE_UNTIL_USER_UNLOCKS_KEYRING"
+      "unlock_request": "ATTEMPTED_BUT_NO_PROMPT_OBJECT_SURVIVED_DBUS_CALL",
+      "app_credential_presence": "INCONCLUSIVE_UNTIL_DESKTOP_USER_UNLOCKS_KEYRING"
     }
   },
   "live_api_validation": {
@@ -80,7 +81,7 @@
   },
   "created_at_utc": "2026-12-28T05:06:00.766360+00:00",
   "adapter_sha256": "e2552cd5ee632c2d482e2e3376553a8bedc2f8bf80bf4d4107f7f878ce257df2",
-  "updated_at_utc": "2026-12-28T05:19:55.182455+00:00",
+  "updated_at_utc": "2026-12-28T05:21:35.430586+00:00",
   "connected_github_installation": {
     "app_slug": "chatgpt-codex-connector",
     "installation_id": 165550503,
@@ -91,6 +92,6 @@
     "is_custosz_owned_app": false,
     "local_worker_has_app_private_key": false,
     "usable_as_local_custosz_identity": false,
-    "reason": "Provider-owned ChatGPT connector installation; its private key and installation token are not exposed to the local worker."
+    "reason": "Provider-owned ChatGPT connector; its app private key and installation token are unavailable to the local worker."
   }
 }
