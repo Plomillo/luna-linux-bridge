@@ -9,7 +9,7 @@
   },
   "session_manager": {
     "path": "runtime/louksna-agent/session_manager.py",
-    "sha256": "2a030708f5c06e6829e4bc46a37200ed140f52a2e3f19297ebb0256f7c858b35",
+    "sha256": "4db7a5b4c90f488f8bede8a711a5073da987d53fe6351c76d5325339a8a85473",
     "database_default": "~/.local/state/louksna/sessions.sqlite3",
     "journal_mode": "WAL",
     "session_kinds": [

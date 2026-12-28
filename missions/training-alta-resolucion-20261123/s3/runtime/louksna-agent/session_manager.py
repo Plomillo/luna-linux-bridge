@@ -2,6 +2,7 @@
 """Durable, isolated LUNA chat/voice/task session metadata; never owns task execution."""
 from __future__ import annotations
 import json, os, sqlite3, uuid
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -33,10 +34,12 @@ class SessionManager:
             CREATE INDEX IF NOT EXISTS idx_sessions_updated ON sessions(updated_at DESC);
             CREATE INDEX IF NOT EXISTS idx_session_messages ON session_messages(session_id,created_at);
             ''')
+    @contextmanager
     def _connect(self):
         db=sqlite3.connect(self.path,timeout=15,isolation_level=None)
         db.row_factory=sqlite3.Row; db.execute('PRAGMA journal_mode=WAL'); db.execute('PRAGMA foreign_keys=ON'); db.execute('PRAGMA busy_timeout=15000')
-        return db
+        try: yield db
+        finally: db.close()
     def create_session(self, kind, context=None, linked_task_id=None):
         kind=str(kind).upper()
         if kind not in SESSION_KINDS: raise ValueError('SESSION_KIND_INVALID')
