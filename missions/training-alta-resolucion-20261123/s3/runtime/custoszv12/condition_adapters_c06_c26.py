@@ -6,6 +6,7 @@ condition-specific deliverables. Missing deliverables are BLOCKED, never PASS.
 The validator recomputes the evidence inventory and test transcript separately.
 """
 from __future__ import annotations
+from pathlib import Path
 import base64, hashlib, json, os, pathlib, sqlite3, subprocess, sys, tempfile, time
 from typing import Any
 
