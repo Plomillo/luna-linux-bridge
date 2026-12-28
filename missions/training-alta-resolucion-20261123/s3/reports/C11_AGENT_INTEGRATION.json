@@ -12,15 +12,15 @@
   "independent_receipt_sha256": "ad13f50c6c1a4a564025175c7692f9e59cd7d7f9d62d136f5cb116db46ed24d2",
   "source_tree_sha256": "0a90bd6313a71bce2abf6e2f67353b6c62d0345c205d88ed931df069f80f1235",
   "product_manifest_path": "cajita-luna-runtime/luna_core/manifest.json",
-  "product_manifest_sha256": "e7f7599d8f8b6dc491eb59a451181d84e7936efa1dab0b8a9b6c1a832c0935d2",
+  "product_manifest_sha256": "603089694aa59c0288175e433db76d386c3e2290c81fa2a007bc2159656bf9eb",
   "product_entrypoint_path": "cajita-luna-runtime/luna_core/entrypoint.py",
-  "product_entrypoint_sha256": "3496dc1801fe89908d866368004674e48986546ec7754e6251201a61f74da0fb",
+  "product_entrypoint_sha256": "df79b62652565e9536100ef2fa0f4ffd39a8e3cebbecb3c800a53ccf3354f627",
   "product_payload_file_count": 199,
   "capability_count": 419,
   "embedded_certificate_and_contracts": true,
   "runtime_wiring": {
     "runtime": "cajita-luna-runtime/cajita_runtime.py",
-    "runtime_sha256": "9cf767c8e059ee7be381360ce54057bcbe25337d4365ad1d51f97f7463fcdc65",
+    "runtime_sha256": "09d705befc64d08e853a59ecc3598087792953183cc99316c9b0a28c1118cb71",
     "mandatory_startup_verification": true,
     "selftest_verification": true,
     "external_manual_installation_required": false
@@ -55,7 +55,7 @@
       "ok": true
     },
     "status": "PASS",
-    "product_runtime_entrypoint_sha256": "3496dc1801fe89908d866368004674e48986546ec7754e6251201a61f74da0fb"
+    "product_runtime_entrypoint_sha256": "df79b62652565e9536100ef2fa0f4ffd39a8e3cebbecb3c800a53ccf3354f627"
   },
   "cajita_runtime_selftest": {
     "status": "PASS",
@@ -72,6 +72,6 @@
       "independent_validator": "CUSTOSZ_V12_C10_VALIDATOR_V1",
       "independent_receipt_sha256": "ad13f50c6c1a4a564025175c7692f9e59cd7d7f9d62d136f5cb116db46ed24d2"
     },
-    "sha256": "9a84837ff8725ea9d31925742cb28aad066bd70d7920ad6ffbb81205d6b47459"
+    "sha256": "3ffddf6242479aeb24c9e8ee673dfd753c0633e08a29d75059ebbaa317861827"
   }
 }

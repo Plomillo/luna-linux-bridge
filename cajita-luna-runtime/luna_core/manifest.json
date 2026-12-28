@@ -55,13 +55,583 @@
     },
     {
       "path": "entrypoint.py",
-      "bytes": 6708,
-      "sha256": "3496dc1801fe89908d866368004674e48986546ec7754e6251201a61f74da0fb"
+      "bytes": 6739,
+      "sha256": "df79b62652565e9536100ef2fa0f4ffd39a8e3cebbecb3c800a53ccf3354f627"
     },
     {
       "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__init__.py",
       "bytes": 22,
       "sha256": "91447944015cec709e8aa7655f7e9d64e1e4508e7023a57fe3746911c0fc6fed"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/__init__.cpython-313.pyc",
+      "bytes": 333,
+      "sha256": "5c82cc6c53fc52d19aa71965491d438a6ffeb478e3c2e43f5ef77deda45e21e4"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/apk_inventory_exec.cpython-313.pyc",
+      "bytes": 3563,
+      "sha256": "9eb283f6cf1d5c68d3696e5aa8babefe6b0ac8d2b71a10e8c8a2b3bb5d127897"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/apk_inventory_oracle.cpython-313.pyc",
+      "bytes": 3395,
+      "sha256": "e4e3459397c5cc05281534b947800b84949ab6c336ab3437bb4e484d7b225e86"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/apk_signature_exec.cpython-313.pyc",
+      "bytes": 7460,
+      "sha256": "066235ca98bacbe9fb35fcbe649a95cd11db3de8c0dfd9e66a86da99a382ef44"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/apk_signature_oracle.cpython-313.pyc",
+      "bytes": 7195,
+      "sha256": "54af8aeb726b7f3b110f2524cf7dc9f8fea535f72cbae8a0c3af2cc935f68bfe"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/archive_exec.cpython-313.pyc",
+      "bytes": 18177,
+      "sha256": "d41960a761aa356f39baca416e616dec570ef0e304a0bd9e92685044d0186a05"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/archive_oracle.cpython-313.pyc",
+      "bytes": 8010,
+      "sha256": "6b31952c39483516e47fa7fe44f92dcfff03e91d284b8b5591a39268c1235c1a"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/batch3_exec.cpython-313.pyc",
+      "bytes": 9573,
+      "sha256": "557ff9540ce11858bd5a5c486f68ba6970ed8c60528b5f900458e3f6b555717f"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/batch3_oracle.cpython-313.pyc",
+      "bytes": 7838,
+      "sha256": "1edc6fd48e5ca2b2e70dbaac36cbf3bedfe88f47075a4926d5f11d753c6ab5ef"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/batch4_exec.cpython-313.pyc",
+      "bytes": 13951,
+      "sha256": "9774e970f82b9b24c27e7a0b6bfd88debdf1a99112990a249058e34b8411272b"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/batch4_oracle.cpython-313.pyc",
+      "bytes": 11983,
+      "sha256": "dd9975f7a9ff7ec655360f51a5d1123bf61b54319ee9a9b6e4c343d646a133be"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/batch5_exec.cpython-313.pyc",
+      "bytes": 37063,
+      "sha256": "f275aae4e578ba4c7c85bb26981ef8cf90d60998793f5c2c45c4cdacbf22aec3"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/batch5_oracle.cpython-313.pyc",
+      "bytes": 27775,
+      "sha256": "d1e6d234843aaf373e64aecb92c4bfcbf71f9dc989f3f388618cdbaa55306a40"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/batch6_exec.cpython-313.pyc",
+      "bytes": 31716,
+      "sha256": "678e432cb72373225b00c652417b23461176429b45404d21c32528f2e1793c4e"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/batch6_oracle.cpython-313.pyc",
+      "bytes": 30889,
+      "sha256": "cb7e07ebdaf1a6ccb102a2ecfa8d7a15abb944c3992c9f898bfe301434b41a74"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d01_exec.cpython-313.pyc",
+      "bytes": 13404,
+      "sha256": "2b1c84bb977a6842b4e55d6fcfdca1462ae3454e4391a65297d0cfc763102ee0"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d01_oracle.cpython-313.pyc",
+      "bytes": 15581,
+      "sha256": "c79cf96f934e668e7c2a0a61631ace55898463a2166b3ed6a3e308dc19f0c4f4"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d03_engineering_exec.cpython-313.pyc",
+      "bytes": 33163,
+      "sha256": "f18be1a84e9511a1c98f31785bce1be580f728b5d2e839dad45b079d974b33ae"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d03_engineering_oracle.cpython-313.pyc",
+      "bytes": 22873,
+      "sha256": "863a9f6d36a3a1bca3fb8f37f6aa9ffbe3ad23a281dd8fcf85ac72883eb6e2fc"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d03_exec.cpython-313.pyc",
+      "bytes": 12141,
+      "sha256": "5768d2f10bafa93aeb21323c6f66408edd822330aea2edaffacf0ea1045fc5d2"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d03_oracle.cpython-313.pyc",
+      "bytes": 16163,
+      "sha256": "92ff91cce26ea10075319691415727e5e80bd915037cde3f4c896ee5bca91f33"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d04_backend_exec.cpython-313.pyc",
+      "bytes": 18268,
+      "sha256": "fedb8085badfaa44b9cf8a16e964f23fc93533b2f35dcd1ed38717d3a1830023"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d04_backend_oracle.cpython-313.pyc",
+      "bytes": 6706,
+      "sha256": "b4fdba5a8e13dc2127977e641d84359350405d2fb455a049a8b65cd48adb90e7"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d04_compiler_exec.cpython-313.pyc",
+      "bytes": 19654,
+      "sha256": "7d5252e9294b7faf068eec39cd3c1c57825503944004aa90fd9041a5107e5e48"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d04_compiler_oracle.cpython-313.pyc",
+      "bytes": 10746,
+      "sha256": "eb11b6431772a23b8ba7b9ccea157e0cb55ac1615d3e698f7465c072685e0328"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d04_runtime_exec.cpython-313.pyc",
+      "bytes": 22156,
+      "sha256": "7221eab7534e0cd5a92ead3127d529d349a9624388afe11892676c4b386c92fb"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d04_runtime_oracle.cpython-313.pyc",
+      "bytes": 10856,
+      "sha256": "9f447e5c2897fb74c29d27c1b280f70f85dac49d32f9bb5edac5bd6046c8d83c"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d05_exec.cpython-313.pyc",
+      "bytes": 98949,
+      "sha256": "ea073670af6ef8295a8c50225d288a02e5731372645e1baf2f50ea55b2e67ff4"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d05_oracle.cpython-313.pyc",
+      "bytes": 62169,
+      "sha256": "3e8b000b39088247ac0a399d74807258651248e00d0ca3ae18978851c9ed0141"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d06_dns_exec.cpython-313.pyc",
+      "bytes": 13570,
+      "sha256": "92af25a065c3c9e552278abb4a91c688a1f623c1df8ec2c9afa1e0c91f79925a"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d06_dns_oracle.cpython-313.pyc",
+      "bytes": 10419,
+      "sha256": "6787a02a9f318fc21196f5e989125880c49cf8cb3296bd23ffc5c48895741723"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d06_http_exec.cpython-313.pyc",
+      "bytes": 22382,
+      "sha256": "40d53868de95bd58322740ae236ba8a84d3140541af6fd1191e2431f6652abc1"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d06_http_oracle.cpython-313.pyc",
+      "bytes": 11187,
+      "sha256": "2b256c23c6db60b985b09e14c4a0f7dcc6e43e5dbdc9e8d6af1cf99b595cf60e"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d06_ip_exec.cpython-313.pyc",
+      "bytes": 12104,
+      "sha256": "5478825e1b843c7083c13102eb61b4dc999e806e41b04a291a32def4bf15168b"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d06_ip_oracle.cpython-313.pyc",
+      "bytes": 8124,
+      "sha256": "5f1988cebc3dd819c9774f62b53526d0a1bbd200120282d3fc20ec9b6670be62"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d06_network_lab_exec.cpython-313.pyc",
+      "bytes": 24757,
+      "sha256": "ac22888a86c27be95a612f2001b218c5a66f6d76fc852af42377299233b0e7f1"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d06_network_lab_oracle.cpython-313.pyc",
+      "bytes": 15373,
+      "sha256": "ff4668df431a77ed9e8751470011d9f8d0d42e5c25b69464a8477d703c83b49d"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d06_queue_exec.cpython-313.pyc",
+      "bytes": 7651,
+      "sha256": "67f0a044cc33edf1a73110334806cfd158c099e91d2ecb73116856fdd6b8e00b"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d06_queue_oracle.cpython-313.pyc",
+      "bytes": 7910,
+      "sha256": "cc4c96a5d6e9e431465438c3e37097b12b900d3642bdd3095b99b3194b7dafab"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d06_tcp_exec.cpython-313.pyc",
+      "bytes": 2641,
+      "sha256": "03d1e6f6a83b719f04b7e42025023f2c7074f04b3050a72bdbea5ba21a76eac4"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d06_tcp_handshake_exec.cpython-313.pyc",
+      "bytes": 8087,
+      "sha256": "30c284051de376481d25d5d71f416ba304d3eb143d3f5f6f09614ea4cb5737ef"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d06_tcp_handshake_oracle.cpython-313.pyc",
+      "bytes": 8558,
+      "sha256": "4ceb270dc488b688765d87ce53815deb37ec7b373bac449cc3c3978da8bb12a0"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d06_tcp_oracle.cpython-313.pyc",
+      "bytes": 2330,
+      "sha256": "e2712150eb92383b7a7624a9c8281391f82dcc50d431886b9f29482c8e264ca6"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d06_tcp_timeout_exec.cpython-313.pyc",
+      "bytes": 9153,
+      "sha256": "d1cdaf6d7dd578540b0ebdebd67f172e545f995c3d9ec3356fb46e442733ee49"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d06_tcp_timeout_oracle.cpython-313.pyc",
+      "bytes": 11219,
+      "sha256": "cac2d4d92d1eca42c910ec1a7be4cc54b59f5cc64d212eac372d206ac1dca225"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d06_tls_exec.cpython-313.pyc",
+      "bytes": 8286,
+      "sha256": "8da66e1570476d40142daab0c9e5cd0f97663366bdd2c3198bb658132a1349fd"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d06_tls_fixtures.cpython-313.pyc",
+      "bytes": 9096,
+      "sha256": "adf48e2f937e47c4c944a9cb627f081419cb2eab256ff61d1bfe956030228bca"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d06_tls_oracle.cpython-313.pyc",
+      "bytes": 6771,
+      "sha256": "7e0a210d7bcffbadd143dd9667e8903c52d17d000f820e5ff1a293789a1c504b"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d07_advanced_exec.cpython-313.pyc",
+      "bytes": 16702,
+      "sha256": "5e9ebdbb0cc1ead622de714627415e5228db28268fba72afa2750b05c80ee27d"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d07_advanced_oracle.cpython-313.pyc",
+      "bytes": 6966,
+      "sha256": "8294a4fe8ea20c7429673479a8b620b54813438c2bde4b7624593af6213a60ec"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d07_database_exec.cpython-313.pyc",
+      "bytes": 30080,
+      "sha256": "8a6b17c0898b0772f32f484797e9029475f77bcf45992e11ab50d93ddeeb913d"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d07_database_oracle.cpython-313.pyc",
+      "bytes": 6187,
+      "sha256": "8758687572c1049db1d08c279933342c129c3c44ee0ac274412f14d6059d1cb4"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d07_document_exec.cpython-313.pyc",
+      "bytes": 19673,
+      "sha256": "375dcf0e555031e7b93757bca8f8a3e4ccce241222bc2780a65daf9fc0126191"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d07_document_oracle.cpython-313.pyc",
+      "bytes": 25017,
+      "sha256": "2fdcdebbf8ed0ec65e5c7a6238cf8b0755342eaca7f5ab967cc78e2a940a365e"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d07_durability_exec.cpython-313.pyc",
+      "bytes": 13946,
+      "sha256": "745a1587e9b863e1b0578a99a20c10fa6b31914195695105a0a11a5c57673bc2"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d07_durability_oracle.cpython-313.pyc",
+      "bytes": 17078,
+      "sha256": "1cf4abfa5a9614a0445e3fb1408055c8c8ebe3bd8635842ed8ac31db5a523ebd"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d07_storage_exec.cpython-313.pyc",
+      "bytes": 22894,
+      "sha256": "7e7415cb4fd84cc8fe218b0a8ed2a9e11fb8206fbf6de37bb10f9dd64e09a2c2"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d07_storage_oracle.cpython-313.pyc",
+      "bytes": 8631,
+      "sha256": "9b6f9b0a679e834d10dd2a7f5edaa4187a2ca44e259d89f51200bbb36543948b"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d08_confine_exec.cpython-313.pyc",
+      "bytes": 9739,
+      "sha256": "a76fda7108f9d9c5065538089c0cd79aec1f7d9679feb6021d925dfb50381fb2"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d08_confine_oracle.cpython-313.pyc",
+      "bytes": 13906,
+      "sha256": "8c30143c044cee116d9a8a43e0e5437473993037554fabb2b960b77c2f067dda"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d08_guard_exec.cpython-313.pyc",
+      "bytes": 13802,
+      "sha256": "640385bf164ada77ab07eb1ea734744e99c084fd3e778d733632da1c8efdb334"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d08_guard_oracle.cpython-313.pyc",
+      "bytes": 18211,
+      "sha256": "84b2dbd0e99cbba192dd180eb57b4992b5643cc305f9e77f96f4536317786306"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d08_policy_exec.cpython-313.pyc",
+      "bytes": 12998,
+      "sha256": "23463b27fc479f86eeef16e3924a41234934f9e33a6841a747b7cd4a15ed01ea"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d08_policy_oracle.cpython-313.pyc",
+      "bytes": 18342,
+      "sha256": "de8c0a0bced49e7a3641a00c176f26b3a07ff4afae99669ea926e4d0cefc0c60"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d08_security_exec.cpython-313.pyc",
+      "bytes": 30186,
+      "sha256": "f66daaa12e4408a5d7e21ec2d0e39eb8f9edc368ca337254180b016b1304860b"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d08_security_oracle.cpython-313.pyc",
+      "bytes": 30630,
+      "sha256": "479c110342e412d7bb82801cbcc2f1b4e4b50c1c17414786ca3fe31e584586f0"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d09_ml_exec.cpython-313.pyc",
+      "bytes": 54139,
+      "sha256": "090280c17e2dd97e6617041ee559ec14f059d065a7258def9955581eaf8a8c3d"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d09_ml_oracle.cpython-313.pyc",
+      "bytes": 52563,
+      "sha256": "3a10996d5efbb52f361fccdad1ced69ce4b0992636fbf1fe5ae611554753caa4"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d10_git_exec.cpython-313.pyc",
+      "bytes": 16711,
+      "sha256": "ac528e2159abf72fb445b1eacbe9a2c786673a72b34d96e209904a9460ffc6a0"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d10_git_oracle.cpython-313.pyc",
+      "bytes": 14397,
+      "sha256": "c9f7ac27c10dc520eda9bd73b5f9befed7dfba0eccb24f99d02611937cc790f2"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d10_git_sign_exec.cpython-313.pyc",
+      "bytes": 14580,
+      "sha256": "32c84b038455b2147940457a0338bd5b6d61a07257551cac56faf88eb3463eaf"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d10_git_sign_oracle.cpython-313.pyc",
+      "bytes": 12908,
+      "sha256": "d4f831ea5ac577c442d4f95695056b35242615df40ce46783ae9bf48b4df662c"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d10_history_exec.cpython-313.pyc",
+      "bytes": 19024,
+      "sha256": "0fd6ef6475f6a1214549f752616ccc0b027a9554b5941d57a7bedd1a0cd09d32"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d10_history_oracle.cpython-313.pyc",
+      "bytes": 19754,
+      "sha256": "bb222b09e7d7741b80ad36d42d9e029e402f1817dbdec5913a02461e5188067c"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d10_object_exec.cpython-313.pyc",
+      "bytes": 24705,
+      "sha256": "8909f7ced6966c820f324e2b1a7492621de3c46c64b9e445bb5652669764e80c"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d10_object_oracle.cpython-313.pyc",
+      "bytes": 25428,
+      "sha256": "33a2ae1e66aae96b81951d6692aa41d1bd215bc10896f15483d063356330529f"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d10_recover_exec.cpython-313.pyc",
+      "bytes": 26572,
+      "sha256": "0d0da9b7150b7164276c6685f171c98f79fbfeff9ae0cd3b93ac0a96430137c4"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d10_recover_oracle.cpython-313.pyc",
+      "bytes": 27325,
+      "sha256": "9cc4812ec2aa89ec709420a145c9ea6f8fea059597b5304b7322b2ee9da62821"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d10_source_ops_exec.cpython-313.pyc",
+      "bytes": 37027,
+      "sha256": "bacb3974ae51d412ec333fe38ef92f331eea9b83735094812789b0e91019b7a9"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d10_source_ops_oracle.cpython-313.pyc",
+      "bytes": 11146,
+      "sha256": "10fb876e2a4324c4b300b12aa7a2bd3d7a2dc12ce45d35b7b9173b3af09b2c13"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d11_orchestration_exec.cpython-313.pyc",
+      "bytes": 39975,
+      "sha256": "425c8956f7fd5f7daae7e431e7a3a8cc581f536bfbd8a28a9de6741d5e36f719"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d11_orchestration_oracle.cpython-313.pyc",
+      "bytes": 57232,
+      "sha256": "45382e5817d59f46aa49a7f60db9fa793e3f4a46c5ec3206d440af1b3136809e"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d12_observability_exec.cpython-313.pyc",
+      "bytes": 53942,
+      "sha256": "42836dec7f31605dbe7acced53c216deb44adc7596ab056f653f186fa222d49d"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d12_observability_oracle.cpython-313.pyc",
+      "bytes": 37235,
+      "sha256": "54f4f96d5ffef77e85ef20a3d7a165af1e77b1a0c8d5fa34e1734655e7f855f7"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d13_science_exec.cpython-313.pyc",
+      "bytes": 50255,
+      "sha256": "3c566d20f05358bf0f0a872991a646579393def51da16fd3bfbc7e3269ebd5ea"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d13_science_oracle.cpython-313.pyc",
+      "bytes": 15339,
+      "sha256": "45967abacf3d5258e6bee0b098e9b1375809596855d3f3368f24b5faed5aa070"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d14_adaptive_exec.cpython-313.pyc",
+      "bytes": 18501,
+      "sha256": "eca18d84c3efbc41b702a87dfd2cae8893a62bc6c254ccb4fc7f5c10efe5c88a"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d14_adaptive_exec2.cpython-313.pyc",
+      "bytes": 22521,
+      "sha256": "3b5622d9125beed6522d35bd189795680ffa51a6f0a098f5bb61f1f8b81c5a50"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d14_adaptive_oracle.cpython-313.pyc",
+      "bytes": 10578,
+      "sha256": "1cd08616e1e7f0d8080a7e0610a9b02f60b6f5f35dbdbd437b0751e7faaf9d1b"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d14_adaptive_oracle2.cpython-313.pyc",
+      "bytes": 14251,
+      "sha256": "01324a2bb6da2e1feef7fc2e08fb9482fe2b58153a56f60dbf2e40e081ba3f2d"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d14_meta_evidence_exec.cpython-313.pyc",
+      "bytes": 61552,
+      "sha256": "7657caf28cabbd82d224247f11f4f9a81a568af3bce5a4d471c30c880973d91a"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d14_meta_evidence_oracle.cpython-313.pyc",
+      "bytes": 43346,
+      "sha256": "bd6db79020f0c3d4b26f8cb17a7a8abc4203f21eb0a31d54ab43e007d0e9a4e7"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d14_meta_policy_exec.cpython-313.pyc",
+      "bytes": 30570,
+      "sha256": "04262031f2053ee0e3dd094cde5e70f595cc9e2874a7727fd0f65ff3e7fe2007"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d14_meta_policy_oracle.cpython-313.pyc",
+      "bytes": 22402,
+      "sha256": "de7afece3cc1d16077d171643dd7e8636bf937036c776475c642dfcca4a7f9bc"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d15_meta_exec.cpython-313.pyc",
+      "bytes": 100135,
+      "sha256": "bc1d69633e4953e89640d2098d429464adb9b2499c3262bc4bee5018d9e9e6c2"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d15_meta_oracle.cpython-313.pyc",
+      "bytes": 93434,
+      "sha256": "6a40d838a90229e72c16690c7dd5032f15054eb4519af2e9bb534c03cefdabab"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d16_eval_exec.cpython-313.pyc",
+      "bytes": 86873,
+      "sha256": "837d7fb8bf85f4e66aaeb96971431ea26e290762e973d9ec6449a53882883c98"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d16_eval_oracle.cpython-313.pyc",
+      "bytes": 104939,
+      "sha256": "569fe6e139f92a02e671d6c9980921e9765a7a885d39449f440ad7837d5e3f95"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d17_evolution_exec.cpython-313.pyc",
+      "bytes": 69345,
+      "sha256": "a4e1d0a306283f8136b6f28e600d915ac7e11520b839206619c1d840e4907557"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d17_evolution_oracle.cpython-313.pyc",
+      "bytes": 35094,
+      "sha256": "d745b187d52aa74cf5b202763b9945a6e5c8515c903e5697cecaf2faf82b9999"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d18_transfer_exec.cpython-313.pyc",
+      "bytes": 80389,
+      "sha256": "c93730c4541e92a1c0d52aa71716106948e8250cd28cbac399be4939ad58e985"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d18_transfer_oracle.cpython-313.pyc",
+      "bytes": 34551,
+      "sha256": "114c2e937d1d89143aa5f9b5bfc0b40511b3504567515fe83da48b761051bd5a"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d19_governance_exec.cpython-313.pyc",
+      "bytes": 43647,
+      "sha256": "45cde40bfa486e4340f29a377219f055db453c3afc041d54fee68d8945e48147"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d19_governance_oracle.cpython-313.pyc",
+      "bytes": 26716,
+      "sha256": "3d445d28a84653ea21844ae07add01e0c8d87db7ffa4767b5526711f7ab057b8"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d20_integrated_exec.cpython-313.pyc",
+      "bytes": 73804,
+      "sha256": "c2151e6b0d44e18d8a7a285ff160b43eb2852aec09c3c1a39b8b86d80b0dea9c"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/d20_integrated_oracle.cpython-313.pyc",
+      "bytes": 24058,
+      "sha256": "390dfba5cf5de01ab25801217124962c0b5eae39643c5edede115314070f2d50"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/format_exec.cpython-313.pyc",
+      "bytes": 58843,
+      "sha256": "3579a981efc7ef53fe10b0f8ee7c74848b98f2b8b4b44551638b19f6135f3772"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/format_oracle.cpython-313.pyc",
+      "bytes": 65906,
+      "sha256": "67a6548d37a30cf48aa9040b09499d0a0d1b7ae383f71189cadf79c3d86b82c9"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/independent_oracles.cpython-313.pyc",
+      "bytes": 1905,
+      "sha256": "a66857188d5c790e3e5f92a29476c83411edb42ea0a4c13032b5008ecdcf229d"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/more_exec.cpython-313.pyc",
+      "bytes": 31336,
+      "sha256": "94cf97e22002b41f3b51ecb5934adc0dae3b321dd2e7deb155d57f5afb374e87"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/more_oracle.cpython-313.pyc",
+      "bytes": 18182,
+      "sha256": "bf2b91d926c913bbf3cacfa16feea92c3d74685cf424c5f3766b17ca1cd00d8d"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/registry.cpython-313.pyc",
+      "bytes": 86383,
+      "sha256": "571b647adf268ee1534d53d64e36ae8c6d20bbda1c0c1cfff3820d589daa2d63"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/zip_central_exec.cpython-313.pyc",
+      "bytes": 4674,
+      "sha256": "5f97732fba947a733bc03b8e52a59e09665ac8f0ec1d465c1b4d6740e30b12f8"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/__pycache__/zip_central_oracle.cpython-313.pyc",
+      "bytes": 2338,
+      "sha256": "0109d7e43a4635d73e201821e42648da9b6ff86ea4e8528f6c107acab3466a90"
     },
     {
       "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s3/apk_inventory_exec.py",
@@ -674,6 +1244,21 @@
       "sha256": "91447944015cec709e8aa7655f7e9d64e1e4508e7023a57fe3746911c0fc6fed"
     },
     {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s4/__pycache__/__init__.cpython-313.pyc",
+      "bytes": 333,
+      "sha256": "8c10ca329f01acf089dc2c1670b7b33acc9f8c229ecc5c3dbd20b6a0c050c7e0"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s4/__pycache__/c05_preflight.cpython-313.pyc",
+      "bytes": 1418,
+      "sha256": "f4e860d0b17937342e40b9d251368cb1d3be0e08fbdcb27ba991bcd2dbb34680"
+    },
+    {
+      "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s4/__pycache__/c05_preflight_oracle.cpython-313.pyc",
+      "bytes": 1523,
+      "sha256": "8af1966a05b6a409d47b3c2bf02caf7609fed3dc64e0506dfdf2c24fb62798d6"
+    },
+    {
       "path": "frozen_source/missions/training-alta-resolucion-20261123/s3/src/metagente_luna_s4/apk_batch.py",
       "bytes": 850,
       "sha256": "0aa44a2c4dfac8f9698d719cf3e6ddb8ef2e8b1dc8428d46b69a4bace804db11"
@@ -1014,6 +1599,6 @@
       "sha256": "210cdee1b03efbff4924528aa49a528edde0fd337c852df61281fe54c567c935"
     }
   ],
-  "package_tree_sha256": "cc6968767473dc8393ca7d4a80ba15e5dd676891e7025fa56775cab53a022747",
+  "package_tree_sha256": "32b898cfb36f22b2bc5bf9495d780b039d8aa1da9e8e05584adf2a3b227de55c",
   "integration_policy": "Mandatory internal Cajita runtime component; no optional external installation; any behavior-affecting modification requires new agent version and revalidation."
 }

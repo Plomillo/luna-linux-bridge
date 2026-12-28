@@ -3,6 +3,7 @@
 from __future__ import annotations
 import argparse,base64,hashlib,inspect,json,os,subprocess,sys,tempfile
 from pathlib import Path
+sys.dont_write_bytecode = True
 
 def _sha(b): return hashlib.sha256(b).hexdigest()
 def _canon(v): return json.dumps(v,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()

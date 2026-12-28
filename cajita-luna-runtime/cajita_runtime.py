@@ -3,6 +3,7 @@
 from __future__ import annotations
 import argparse, datetime as dt, hashlib, json, os, subprocess, sys, time
 from pathlib import Path
+sys.dont_write_bytecode = True
 
 SCHEMA = "CAJITA_SIX_DOMAIN_RUNTIME/1.1"
 RAW_STAGING_CAP_BYTES = 1_500_000_000
