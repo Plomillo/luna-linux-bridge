@@ -1,0 +1,146 @@
+name: C19 Remote Reasoning
+
+on:
+  workflow_dispatch:
+    inputs:
+      task_id:
+        description: V12 task identifier
+        required: true
+        type: string
+      payload_b64:
+        description: Hash-bound remote reasoning request payload
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  remote-reasoning:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout authorized source branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+
+      - name: Validate hash-bound request and prepare ChatML prompt
+        env:
+          TASK_ID: ${{ inputs.task_id }}
+          PAYLOAD_B64: ${{ inputs.payload_b64 }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import base64,hashlib,json,os,pathlib,re
+          def canon(v): return json.dumps(v,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
+          raw=base64.b64decode(os.environ['PAYLOAD_B64'],validate=True)
+          payload=json.loads(raw)
+          if payload.get('schema')!='louksna.remote-reasoning.request.v1': raise SystemExit('C19_REQUEST_SCHEMA_INVALID')
+          if payload.get('task_id')!=os.environ['TASK_ID']: raise SystemExit('C19_TASK_BINDING_MISMATCH')
+          if payload.get('plan_id') is None or not re.fullmatch(r'[0-9a-f]{64}',str(payload.get('plan_sha256',''))): raise SystemExit('C19_PLAN_BINDING_INVALID')
+          if payload.get('context',{}).get('source_commit')!=os.environ['SOURCE_SHA']: raise SystemExit('C19_SOURCE_COMMIT_BINDING_MISMATCH')
+          manifest=payload.get('model_manifest',{})
+          expected={
+            'provider':'github-hosted-runner-cpu',
+            'inference':'remote',
+            'local_inference':False,
+            'copilot':False,
+            'paid_ai_inference':False,
+            'runner':'ubuntu-24.04',
+            'model':'bartowski/SmolLM2-360M-Instruct-GGUF',
+            'model_file':'SmolLM2-360M-Instruct-Q4_K_M.gguf',
+            'model_revision':'7be6f65f1db715fe5dc5a4634c0d459b4eed42ec',
+            'model_sha256':'2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2',
+            'quantization':'Q4_K_M',
+            'llama_cpp_commit':'7b923e60af99239b876f33c192b736623ab573cf'
+          }
+          if manifest!=expected: raise SystemExit('C19_MODEL_MANIFEST_NOT_AUTHORIZED')
+          manifest_sha=hashlib.sha256(canon(manifest)).hexdigest()
+          if payload.get('model_manifest_sha256')!=manifest_sha: raise SystemExit('C19_MODEL_MANIFEST_HASH_MISMATCH')
+          prompt=payload.get('prompt')
+          if not isinstance(prompt,str) or not prompt.strip(): raise SystemExit('C19_PROMPT_MISSING')
+          pathlib.Path('.c19').mkdir(exist_ok=True)
+          chatml='<|im_start|>system\nYou are a precise reasoning engine. Solve the user's arithmetic task. Return exactly one valid JSON object with keys "answer" (integer) and "reasoning" (short string). Do not use markdown or add text outside JSON.<|im_end|>\n<|im_start|>user\n'+prompt+'<|im_end|>\n<|im_start|>assistant\n'
+          pathlib.Path('.c19/prompt.txt').write_text(chatml)
+          pathlib.Path('.c19/request.json').write_bytes(canon({'task_id':payload['task_id'],'plan_id':payload['plan_id'],'plan_sha256':payload['plan_sha256'],'model_manifest_sha256':manifest_sha,'request_payload_sha256':hashlib.sha256(raw).hexdigest(),'source_sha':os.environ['SOURCE_SHA']}))
+          print('C19_REQUEST_VALIDATED task_id='+payload['task_id']+' payload_sha256='+hashlib.sha256(raw).hexdigest())
+          PY
+
+      - name: Install CPU build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake git curl ca-certificates
+
+      - name: Build pinned llama.cpp CPU runner
+        env:
+          LLAMA_CPP_COMMIT: 7b923e60af99239b876f33c192b736623ab573cf
+        run: |
+          git clone --filter=blob:none https://github.com/ggml-org/llama.cpp.git /tmp/llama.cpp
+          git -C /tmp/llama.cpp checkout --detach "$LLAMA_CPP_COMMIT"
+          cmake -S /tmp/llama.cpp -B /tmp/llama.cpp/build \
+            -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=ON -DGGML_CUDA=OFF \
+            -DGGML_VULKAN=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_TOOLS=ON
+          cmake --build /tmp/llama.cpp/build --config Release --target llama-cli -j 2
+          test -x /tmp/llama.cpp/build/bin/llama-cli
+          /tmp/llama.cpp/build/bin/llama-cli --version
+
+      - name: Download and verify pinned public GGUF model
+        run: |
+          curl --fail --location --retry 3 --retry-all-errors \
+            'https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/resolve/7be6f65f1db715fe5dc5a4634c0d459b4eed42ec/SmolLM2-360M-Instruct-Q4_K_M.gguf?download=true' \
+            --output /tmp/SmolLM2-360M-Instruct-Q4_K_M.gguf
+          echo '2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2  /tmp/SmolLM2-360M-Instruct-Q4_K_M.gguf' | sha256sum --check
+
+      - name: Execute remote CPU inference on GitHub-hosted runner
+        run: |
+          /tmp/llama.cpp/build/bin/llama-cli \
+            --model /tmp/SmolLM2-360M-Instruct-Q4_K_M.gguf \
+            --ctx-size 2048 --threads 2 --n-predict 128 --temp 0 --seed 42 \
+            --simple-io --no-display-prompt \
+            --file .c19/prompt.txt \
+            > .c19/response.txt 2> .c19/llama.log
+          test -s .c19/response.txt
+
+      - name: Validate remote result and create hash-bound artifact
+        env:
+          TASK_ID: ${{ inputs.task_id }}
+          PAYLOAD_B64: ${{ inputs.payload_b64 }}
+          WORKFLOW_RUN_ID: ${{ github.run_id }}
+          WORKFLOW_RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          python3 - <<'PY'
+          import base64,hashlib,json,os,pathlib,re
+          def canon(v): return json.dumps(v,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
+          raw=base64.b64decode(os.environ['PAYLOAD_B64'],validate=True); payload=json.loads(raw)
+          if payload.get('task_id')!=os.environ['TASK_ID']: raise SystemExit('C19_RESULT_TASK_MISMATCH')
+          text=pathlib.Path('.c19/response.txt').read_text(errors='replace').strip()
+          text=re.sub(r'^```(?:json)?\s*|\s*```$','',text,flags=re.I).strip()
+          match=re.search(r'\{.*\}',text,re.S)
+          if not match: raise SystemExit('C19_MODEL_OUTPUT_NOT_JSON')
+          parsed=json.loads(match.group(0))
+          try: answer=int(parsed.get('answer'))
+          except Exception: raise SystemExit('C19_MODEL_ANSWER_INVALID')
+          reasoning=parsed.get('reasoning')
+          if answer!=42 or not isinstance(reasoning,str) or not reasoning.strip(): raise SystemExit('C19_REMOTE_REASONING_ORACLE_FAILED')
+          manifest=payload['model_manifest'];manifest_sha=hashlib.sha256(canon(manifest)).hexdigest()
+          result={'answer':answer,'reasoning':reasoning.strip(),'model':manifest['model'],'provider':manifest['provider'],
+            'model_sha256':manifest['model_sha256'],'llama_cpp_commit':manifest['llama_cpp_commit'],'inference':'remote'}
+          doc={'schema':'louksna.remote-reasoning.result.v1','task_id':payload['task_id'],'plan_sha256':payload['plan_sha256'],
+            'model_manifest_sha256':manifest_sha,'result':result,'result_sha256':hashlib.sha256(canon(result)).hexdigest(),
+            'workflow_run_id':int(os.environ['WORKFLOW_RUN_ID']),'workflow_run_attempt':int(os.environ['WORKFLOW_RUN_ATTEMPT']),
+            'request_payload_sha256':hashlib.sha256(raw).hexdigest(),'source_sha':os.environ.get('GITHUB_SHA'),
+            'remote_inference':True,'local_inference':False}
+          pathlib.Path('c19-result.json').write_bytes(canon(doc)+b'\n')
+          print('C19_RESULT_PASS result_sha256='+doc['result_sha256'])
+          PY
+
+      - name: Upload verified remote reasoning result
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: c19-remote-reasoning-${{ github.run_id }}
+          path: c19-result.json
+          if-no-files-found: error
+          retention-days: 7

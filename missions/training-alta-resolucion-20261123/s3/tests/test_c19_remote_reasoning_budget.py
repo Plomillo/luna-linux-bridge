@@ -26,3 +26,28 @@ def test_remote_reasoning_payload_limit_is_fail_closed():
 def test_resource_budget_never_reserves_to_target():
  snapshot=ResourceBudget().snapshot()
  assert snapshot.artificial_reservation is False and snapshot.target_memory_bytes==1_073_741_824
+
+
+def test_c19_uses_pinned_open_source_runner_and_not_paid_ai():
+ root=pathlib.Path(__file__).resolve().parents[4]
+ workflow=(root/".github"/"workflows"/"c19-remote-reasoning.yml").read_text()
+ assert "runs-on: ubuntu-24.04" in workflow
+ assert "llama-cli" in workflow and "--file .c19/prompt.txt" in workflow
+ assert "COPILOT_GITHUB_TOKEN" not in workflow and "actions/ai-inference" not in workflow
+ assert "2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2" in workflow
+ executor=(pathlib.Path(__file__).resolve().parents[1]/"runtime"/"custoszv12"/"c19_live_executor.py").read_text()
+ assert "'paid_ai_inference':False" in executor
+
+def test_c19_worker_owns_live_execution_and_report_binding():
+ root=pathlib.Path(__file__).resolve().parents[1]
+ worker=(root/"runtime"/"custoszv12"/"c06_c26_campaign_worker.py").read_text()
+ adapter=(root/"runtime"/"custoszv12"/"condition_adapters_c06_c26.py").read_text()
+ executor=(root/"runtime"/"custoszv12"/"c19_live_executor.py").read_text()
+ assert 'elif cid=="C19"' in worker
+ assert 'cid not in {"C18","C19"}' in worker
+ assert "atomic(w.OUT/'C19_REMOTE_REASONING_VALIDATION.json',report)" in executor
+ assert 'C19_SOURCE_HASH_BINDING_MISMATCH' in adapter
+
+def test_resource_budget_rejects_local_inference_processes():
+ with pytest.raises(RuntimeError,match="LOCAL_HEAVY_INFERENCE_FORBIDDEN"):
+  ResourceBudget().enforce_no_local_heavy_inference(["python worker.py","llama-server --model local.gguf"])

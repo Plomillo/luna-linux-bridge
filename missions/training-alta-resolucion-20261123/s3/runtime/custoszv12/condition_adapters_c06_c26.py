@@ -30,7 +30,7 @@ SPECS: dict[str, dict[str, Any]] = {
 'C16': {'title':'GitHub App y API REST/GraphQL','tests':['test_d10_git.py','test_c16_github_app.py'],'required':['reports/C16_GITHUB_API_VALIDATION.json','runtime/louksna-agent/github_app.py','runtime/louksna-agent/github_rest.py','runtime/louksna-agent/github_graphql.py'],'claims':['GITHUB_APP_AUTH','REST','GRAPHQL','TOKEN_LEAST_PRIVILEGE']},
 'C17': {'title':'Git Database API y motor Git','tests':['test_d10_git.py','test_d10_git_sign.py','test_d10_object.py','test_d10_history.py','test_d10_recover.py','test_c17_git_database_api.py'],'required':['reports/C17_GIT_ENGINE_VALIDATION.json','runtime/louksna-agent/git_database_api.py','runtime/louksna-agent/git_engine.py'],'claims':['GIT_OBJECTS','REFS','TREE_COMMIT','SIGNATURES','RECOVERY']},
 'C18': {'title':'Webhooks, Actions y puente local-remoto','tests':['test_d11_orchestration.py','test_c18_webhook_bridge.py'],'required':['reports/C18_WEBHOOKS_BRIDGE_VALIDATION.json','runtime/louksna-agent/webhook_receiver.py','runtime/louksna-agent/webhook_server.py','runtime/louksna-agent/actions_bridge.py','runtime/custoszv12/c18_live_executor.py'],'claims':['WEBHOOK_SIGNATURES','IDEMPOTENCY','REMOTE_LOCAL_RECONCILIATION']},
-'C19': {'title':'Razonamiento remoto y presupuesto local','tests':['test_d05.py','test_d11_orchestration.py','test_c19_remote_reasoning_budget.py'],'required':['reports/C19_REMOTE_REASONING_VALIDATION.json','runtime/louksna-agent/remote_reasoning.py','runtime/louksna-agent/resource_budget.py'],'claims':['REMOTE_ROUTING','LOCAL_RESOURCE_BUDGET','NO_LOCAL_MODEL_INFERENCE']},
+'C19': {'title':'Razonamiento remoto y presupuesto local','tests':['test_d05.py','test_d11_orchestration.py','test_c19_remote_reasoning_budget.py'],'required':['reports/C19_REMOTE_REASONING_VALIDATION.json','runtime/louksna-agent/remote_reasoning.py','runtime/louksna-agent/resource_budget.py','runtime/custoszv12/c19_live_executor.py'],'claims':['REMOTE_ROUTING','LOCAL_RESOURCE_BUDGET','NO_LOCAL_MODEL_INFERENCE']},
 'C20': {'title':'Voz, STT, TTS y Voice Router','tests':['test_d11_orchestration.py','test_c20_voice_router.py'],'required':['reports/C20_VOICE_E2E_VALIDATION.json','runtime/louksna-agent/voice_router.py','runtime/louksna-agent/stt.py','runtime/louksna-agent/tts.py'],'claims':['STT','PIPER_TTS','VOICE_SESSION_DECOUPLED']},
 'C21': {'title':'Memoria persistente, adjuntos, cola de trabajos y continuidad','tests':['test_d11_orchestration.py','test_s4.py','test_evidence.py','test_c21_persistence.py'],'required':['reports/C21_PERSISTENCE_CONTINUITY_VALIDATION.json','runtime/louksna-agent/memory_store.py','runtime/louksna-agent/attachment_store.py','runtime/louksna-agent/job_queue.py'],'claims':['DURABLE_MEMORY','HASHED_ATTACHMENTS','PERSISTENT_QUEUE','RESTART_RECOVERY']},
 'C22': {'title':'Planificación, aprobación, autonomía, detención y orquestación conversacional','tests':['test_d11_orchestration.py','test_s4.py','test_c22_approval_stop_resume.py'],'required':['reports/C22_APPROVAL_AUTONOMY_VALIDATION.json','runtime/louksna-agent/approval_gate.py','runtime/louksna-agent/stop_resume.py'],'claims':['PLAN_BEFORE_EXECUTION','APPROVAL_REQUIRED','EXPLICIT_STOP','CHECKPOINT_RESUME']},
@@ -42,6 +42,13 @@ SPECS: dict[str, dict[str, Any]] = {
 
 
 def _sha(data: bytes) -> str: return hashlib.sha256(data).hexdigest()
+
+def _git_blob_sha_at_commit(commit: str, relpath: str) -> str:
+    if len(str(commit))!=40 or any(c not in "0123456789abcdef" for c in str(commit)):
+        raise ValueError("SOURCE_COMMIT_SHA_INVALID")
+    proc=subprocess.run(["git","-C",str(ROOT),"show",f"{commit}:{relpath}"],capture_output=True,check=False)
+    if proc.returncode!=0: raise ValueError("SOURCE_COMMIT_FILE_MISSING:"+relpath)
+    return _sha(proc.stdout)
 def _canonical(v: Any) -> bytes: return json.dumps(v,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
 def _inventory(root: pathlib.Path) -> list[dict]:
     rows=[]
@@ -558,7 +565,8 @@ def _validate_live_condition_report(condition_id: str) -> dict:
           'runtime/louksna-agent/actions_bridge.py':S3/'runtime/louksna-agent/actions_bridge.py',
           'runtime/custoszv12/condition_adapters_c06_c26.py':S3/'runtime/custoszv12/condition_adapters_c06_c26.py',
           '.github/workflows/c18-webhook-bridge.yml':ROOT/'.github/workflows/c18-webhook-bridge.yml'}
-        actual_sources={k:_sha(v.read_bytes()) for k,v in expected_sources.items()}
+        source_commit=report.get('source_commit')
+        actual_sources={k:_git_blob_sha_at_commit(source_commit,v.relative_to(ROOT).as_posix()) for k,v in expected_sources.items()}
         if report.get('source_sha256')!=actual_sources:
             return {'verdict':'HOLD','reason':'C18_SOURCE_HASH_BINDING_MISMATCH','report_sha256':_sha(path.read_bytes())}
         operations=report.get('operations',{})
@@ -573,6 +581,33 @@ def _validate_live_condition_report(condition_id: str) -> dict:
             return {'verdict':'HOLD','reason':'C18_REMOTE_DELIVERY_RECONCILIATION_INCOMPLETE','report_sha256':_sha(path.read_bytes())}
         if report.get('github_audit_event_delta',0)<=0 or report.get('github_audit_event_delta')!=report.get('github_audit_outbox_delta'):
             return {'verdict':'HOLD','reason':'C18_V11_OUTBOX_RECONCILIATION_FAILED','report_sha256':_sha(path.read_bytes())}
+    if condition_id=='C19':
+        expected_sources={
+          'runtime/custoszv12/c19_live_executor.py':S3/'runtime/custoszv12/c19_live_executor.py',
+          'runtime/custoszv12/c06_c26_campaign_worker.py':S3/'runtime/custoszv12/c06_c26_campaign_worker.py',
+          'runtime/custoszv12/condition_adapters_c06_c26.py':S3/'runtime/custoszv12/condition_adapters_c06_c26.py',
+          'runtime/louksna-agent/remote_reasoning.py':S3/'runtime/louksna-agent/remote_reasoning.py',
+          'runtime/louksna-agent/resource_budget.py':S3/'runtime/louksna-agent/resource_budget.py',
+          '.github/workflows/c19-remote-reasoning.yml':ROOT/'.github/workflows/c19-remote-reasoning.yml'}
+        source_commit=report.get('source_commit')
+        actual_sources={k:_git_blob_sha_at_commit(source_commit,v.relative_to(ROOT).as_posix()) for k,v in expected_sources.items()}
+        if report.get('source_sha256')!=actual_sources:
+            return {'verdict':'HOLD','reason':'C19_SOURCE_HASH_BINDING_MISMATCH','report_sha256':_sha(path.read_bytes())}
+        operations=report.get('operations',{});manifest=report.get('model_manifest',{});budget=report.get('resource_budget',{});result=report.get('result',{})
+        if operations.get('task_id')!=report.get('task_id') or operations.get('plan_id')!=report.get('plan_id') or operations.get('plan_sha256')!=report.get('plan_sha256'):
+            return {'verdict':'HOLD','reason':'C19_TASK_PLAN_BINDING_MISMATCH','report_sha256':_sha(path.read_bytes())}
+        if operations.get('all_events_in_v11_outbox') is not True or operations.get('no_secret_material_in_evidence') is not True:
+            return {'verdict':'HOLD','reason':'C19_AUDIT_OR_SECRET_REDACTION_FAILED','report_sha256':_sha(path.read_bytes())}
+        if manifest.get('provider')!='github-hosted-runner-cpu' or manifest.get('local_inference') is not False or manifest.get('copilot') is not False or manifest.get('paid_ai_inference') is not False:
+            return {'verdict':'HOLD','reason':'C19_REMOTE_PROVIDER_POLICY_MISMATCH','report_sha256':_sha(path.read_bytes())}
+        if manifest.get('model_sha256')!='2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2' or manifest.get('quantization')!='Q4_K_M':
+            return {'verdict':'HOLD','reason':'C19_MODEL_INTEGRITY_BINDING_MISMATCH','report_sha256':_sha(path.read_bytes())}
+        if result.get('answer')!=42 or result.get('model_sha256')!=manifest.get('model_sha256'):
+            return {'verdict':'HOLD','reason':'C19_RESULT_ORACLE_MISMATCH','report_sha256':_sha(path.read_bytes())}
+        if budget.get('target_memory_bytes')!=1073741824 or budget.get('within_target_capacity') is not True or budget.get('artificial_reservation') is not False:
+            return {'verdict':'HOLD','reason':'C19_LOCAL_RESOURCE_BUDGET_NOT_PASS','report_sha256':_sha(path.read_bytes())}
+        if report.get('local_inference') is not False or report.get('copilot') is not False or report.get('paid_ai_inference') is not False:
+            return {'verdict':'HOLD','reason':'C19_LOCAL_OR_PAID_INFERENCE_FORBIDDEN','report_sha256':_sha(path.read_bytes())}
     return {'verdict':'PASS','report_sha256':_sha(path.read_bytes()),'validated_fields':required,
       'evidence_sha256':_sha(_canonical({k:report[k] for k in required}))}
 

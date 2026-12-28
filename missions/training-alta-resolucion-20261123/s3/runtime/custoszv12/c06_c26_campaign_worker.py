@@ -433,6 +433,38 @@ def run_condition(cid:str,store,controller,registry,contract_sha,program_sha,bra
         if proc.returncode!=0:
             diagnostic=(stdout+"\\n"+stderr)[-2400:]
             raise RuntimeError("C18_LIVE_WEBHOOK_ACTIONS_EXECUTION_FAILED:"+diagnostic)
+    elif cid=="C19":
+        live_executor=RUNTIME/"custoszv12"/"c19_live_executor.py"
+        env=os.environ.copy()
+        env.update({"CUSTOSZ_C19_TASK_ID":tid,"CUSTOSZ_C19_PLAN_ID":pid,
+          "CUSTOSZ_C19_PLAN_SHA256":plan_sha,"CUSTOSZ_C19_FENCING_TOKEN":str(controller.fencing_token),
+          "CUSTOSZ_OWNER_ID":controller.owner_id})
+        proc=subprocess.Popen([sys.executable,str(live_executor)],cwd=REPO,env=env,text=True,
+          stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        started=time.monotonic()
+        while proc.poll() is None:
+            if time.monotonic()-started>1500:
+                proc.terminate()
+                try:proc.wait(timeout=10)
+                except subprocess.TimeoutExpired:proc.kill();proc.wait(timeout=5)
+                raise RuntimeError("C19_REMOTE_REASONING_EXECUTION_TIMEOUT")
+            time.sleep(15)
+            try:
+                store.renew_lease(MISSION,controller.owner_id,controller.fencing_token,LEASE_SECONDS)
+                heartbeat(store,controller,status="RUNNING",condition_id=cid,detail={
+                  "stage":"C19_REMOTE_GITHUB_RUNNER_INFERENCE","task_id":tid,
+                  "plan_id":pid,"plan_sha256":plan_sha,
+                  "elapsed_seconds":int(time.monotonic()-started),"worker_is_persistent":True,
+                  "local_inference":False})
+            except Exception:
+                proc.terminate()
+                try:proc.wait(timeout=10)
+                except subprocess.TimeoutExpired:proc.kill();proc.wait(timeout=5)
+                raise
+        stdout,stderr=proc.communicate()
+        if proc.returncode!=0:
+            diagnostic=(stdout+"\n"+stderr)[-4000:]
+            raise RuntimeError("C19_REMOTE_REASONING_EXECUTION_FAILED:"+diagnostic)
     evidence_dir=EVIDENCE/cid/(str(controller.status()["counter"]+1)+"-"+tid+"-"+uuid.uuid4().hex[:8])
     evidence_dir.parent.mkdir(parents=True,exist_ok=True)
     result=adapters.execute_condition(cid,evidence_dir)
@@ -505,7 +537,7 @@ def run_once():
           detail={"reason":"GITHUB_APP_WEBHOOK_CONFIGURATION_AND_EVENT_SUBSCRIPTIONS_REQUIRED",
             "required_setup_record":str(C18_SETUP_READY),"condition_remains_open":True,
             "worker_is_persistent":True})
-    if cid in LIVE_REPORTS and cid!="C18" and not (OUT/LIVE_REPORTS[cid]).is_file():
+    if cid in LIVE_REPORTS and cid not in {"C18","C19"} and not (OUT/LIVE_REPORTS[cid]).is_file():
         return heartbeat(store,controller,status="WAITING_EXTERNAL",condition_id=cid,
           detail={"reason":"LIVE_CONDITION_EVIDENCE_REQUIRED","required_report":LIVE_REPORTS[cid],
             "condition_remains_open":True,"worker_is_persistent":True})
