@@ -6,7 +6,7 @@ condition-specific deliverables. Missing deliverables are BLOCKED, never PASS.
 The validator recomputes the evidence inventory and test transcript separately.
 """
 from __future__ import annotations
-import base64, hashlib, json, os, pathlib, subprocess, sys, tempfile, time
+import base64, hashlib, json, os, pathlib, sqlite3, subprocess, sys, tempfile, time
 from typing import Any
 
 ROOT = pathlib.Path(os.environ.get('CUSTOSZ_REPO_ROOT', '/home/diegoignacionorambuenamiranda/Luna-Workspace/GitHub/worktrees/c05-pr239-20261222')).resolve()
@@ -130,6 +130,81 @@ def execute_condition(condition_id: str, evidence_dir: str | pathlib.Path) -> di
 
 
 
+def _validate_c09_independent_evidence() -> dict:
+    report_path=REPORTS/'C09_INDEPENDENT_VALIDATION.json'
+    report=json.loads(report_path.read_text())
+    def need(ok,code):
+        if not ok: raise ValueError('C09_SEMANTIC_ADJUDICATION_FAILED:'+code)
+    need(report.get('schema')=='custoszv12.c09.independent-validation-evidence.v1' and report.get('condition_id')=='C09' and report.get('status')=='PASS','REPORT_IDENTITY')
+    evaluator=report.get('evaluator',{})
+    need(evaluator.get('identity')=='CUSTOSZ_V12_C09_VALIDATOR_V1' and evaluator.get('execution_identity')=='custosz-validator' and evaluator.get('separate_from_producer') is True,'EVALUATOR_INDEPENDENCE')
+    need(evaluator.get('method')=='INDEPENDENT_RECOMPUTATION_AND_SOURCE_BOUND_SAMPLE_REEXECUTION','EVALUATION_METHOD')
+    contract_sha=_sha((ROOT/'PROTODEFINITIVO.txt').read_bytes()); program_sha=_sha((ROOT/'PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt').read_bytes())
+    branch=subprocess.check_output(['git','-C',str(ROOT),'branch','--show-current'],text=True).strip()
+    commit=subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip()
+    provenance=report.get('source_provenance',{})
+    need(provenance.get('branch')==branch and provenance.get('commit')==commit and provenance.get('contract_sha256')==contract_sha and provenance.get('training_program_sha256')==program_sha,'SOURCE_PROVENANCE')
+    need(branch=='work/c05-v4-d15-control-repair-20261202','AUTHORIZED_BRANCH')
+    dbpath=pathlib.Path(os.environ.get('CUSTOSZ_DB','/var/lib/custosz/custoszv12.sqlite3'))
+    db=sqlite3.connect(f'file:{dbpath}?mode=ro',uri=True); db.row_factory=sqlite3.Row
+    try:
+        rows=[dict(x) for x in db.execute("SELECT attempt_id,case_id,state,supersedes_attempt_id FROM v12_attempts WHERE campaign_id=? AND condition_id='C05' ORDER BY case_id,attempt_no",('LOUKSNA_METAGENTE_FIRST_20261123',))]
+        ids={x['case_id'] for x in rows}; expected={f'MGL5-INF-{i:04d}' for i in range(1,1001)}
+        need(ids==expected and len(rows)==5145,'C05_POPULATION_IDENTITY')
+        by_case={}
+        for x in rows: by_case.setdefault(x['case_id'],[]).append(x)
+        for cid,items in by_case.items():
+            children={}
+            for x in items:
+                if x['supersedes_attempt_id']: children.setdefault(x['supersedes_attempt_id'],[]).append(x)
+            roots=[x for x in items if not x['supersedes_attempt_id']]
+            need(len(roots)>=1,'C05_ROOT_ATTEMPT:'+cid)
+            leaves=[]
+            for root in roots:
+                cur=root; seen=set()
+                while children.get(cur['attempt_id']):
+                    need(cur['attempt_id'] not in seen and len(children[cur['attempt_id']])==1,'C05_LINEAGE:'+cid)
+                    seen.add(cur['attempt_id']); cur=children[cur['attempt_id']][0]
+                leaves.append(cur)
+            need(all(x['state']=='PASS' for x in leaves),'C05_LEAF_NOT_PASS:'+cid)
+        states={x['condition_id']:x['state'] for x in db.execute("SELECT condition_id,state FROM v12_conditions WHERE campaign_id=?",('LOUKSNA_METAGENTE_FIRST_20261123',))}
+        need(all(states.get(f'C{i:02d}')=='PASS' for i in range(5,9)),'C05_C08_CONDITION_STATES')
+        failures=[dict(x) for x in db.execute("SELECT failure_id,condition_id,state,closure_attempt_id,closure_validation_sha256 FROM v12_failures WHERE campaign_id=?",('LOUKSNA_METAGENTE_FIRST_20261123',))]
+        need(bool(failures) and all(x['state']=='CLOSED' and x['closure_attempt_id'] and x['closure_validation_sha256'] for x in failures),'FAILURE_REPAIR_CLOSURE')
+    finally: db.close()
+    population=report.get('identity_and_population',{})
+    need(population.get('expected_case_count')==1000 and population.get('observed_case_count')==1000 and population.get('missing_case_ids')==[] and population.get('unexpected_case_ids')==[] and population.get('unresolved_attempt_chains')==0 and population.get('all_case_chains_pass') is True,'REPORTED_POPULATION_AUDIT')
+    c06path=REPORTS/'C06_FIFTH_ORDER_EVIDENCE.json'; c06=_validate_c06_fifth_order_evidence()
+    need(c06.get('verdict')=='PASS' and _sha(c06path.read_bytes())==report.get('evolution_and_transfer',{}).get('c06_report_sha256'),'C06_EVOLUTION_EVIDENCE')
+    c07path=REPORTS/'C07_FAILURE_REPAIR_AUDIT.json'; c07=json.loads(c07path.read_text())
+    need(c07.get('status')=='PASS' and _sha(c07path.read_bytes())==report.get('failure_repair_reexecution',{}).get('c07_report_sha256'),'C07_REPAIR_EVIDENCE')
+    c08path=REPORTS/'C08_POPULATION_CLOSURE.json'; c08=json.loads(c08path.read_text())
+    need(c08.get('status')=='PASS' and c08.get('expected_case_count')==1000 and c08.get('pass_case_count')==1000 and c08.get('unexecuted_case_count')==0 and c08.get('closure_complete') is True,'C08_POPULATION_CLOSURE')
+    sample=report.get('sample_reexecution',{})
+    need(sample.get('case_id')=='MGL5-INF-0801' and sample.get('execution_status')=='PASS' and sample.get('contract_status')=='PASS' and sample.get('validator_status')=='PASS' and sample.get('checked_run_count')==5 and sample.get('checked_artifact_count')==70 and sample.get('findings')==[],'SAMPLE_REEXECUTION_SUMMARY')
+    sample_root=(ROOT/sample.get('evidence_root','')).resolve()
+    try: sample_root.relative_to(S3.resolve())
+    except ValueError as exc: raise ValueError('C09_SAMPLE_PATH_ESCAPES_S3') from exc
+    artifacts=sample.get('runs',[])
+    need(len(artifacts)==5,'SAMPLE_RUN_COUNT')
+    for run in artifacts:
+        oracle_path=sample_root/run['run_id']/'oracle.json'
+        observed_path=sample_root/run['run_id']/'observed.json'
+        oracle=json.loads(oracle_path.read_text()); observed=json.loads(observed_path.read_text())
+        need(oracle.get('result')=='PASS' and oracle.get('independent') is True and oracle.get('producer_used_as_oracle') is False,'SAMPLE_ORACLE:'+run['run_id'])
+        need(_sha(oracle_path.read_bytes())==run.get('oracle_sha256') and _sha(observed_path.read_bytes())==run.get('observed_sha256'),'SAMPLE_RUN_HASH:'+run['run_id'])
+    inventory=report.get('evidence_integrity',{}).get('sample_artifacts',[])
+    need(len(inventory)==70,'SAMPLE_ARTIFACT_INVENTORY_COUNT')
+    for item in inventory:
+        path=(ROOT/item['path']).resolve()
+        try: path.relative_to(S3.resolve())
+        except ValueError as exc: raise ValueError('C09_ARTIFACT_PATH_ESCAPES_S3') from exc
+        need(path.is_file() and path.stat().st_size==item['bytes'] and _sha(path.read_bytes())==item['sha256'],'SAMPLE_ARTIFACT_HASH:'+item['path'])
+    checks=report.get('acceptance_checks',{})
+    need(all(bool(v) for v in checks.values()),'ACCEPTANCE_CHECKS')
+    return {'verdict':'PASS','evidence_sha256':_sha(_canonical({'report_sha256':_sha(report_path.read_bytes()),'population_case_count':len(ids),'attempt_count':len(rows),'failure_count':len(failures),'sample_artifact_count':len(inventory),'c06_evidence_sha256':c06['evidence_sha256']})),'case_count':len(ids),'attempt_count':len(rows),'failure_count':len(failures),'sample_run_count':len(artifacts),'sample_artifact_count':len(inventory),'report_sha256':_sha(report_path.read_bytes())}
+
+
 def _acceptance_criteria(condition_id: str, verdict: str):
     pyz=pathlib.Path(os.environ.get('CUSTOSZV12_PYZ','/opt/custosz/CUSTOSZV12.pyz'))
     sys.path.insert(0,str(pyz))
@@ -155,6 +230,9 @@ def _adjudicate_condition(condition_id: str, evidence_dir: str | pathlib.Path) -
     semantic=None
     if condition_id=='C06':
         semantic=_validate_c06_fifth_order_evidence()
+        if semantic.get('verdict')!='PASS': verdict='HOLD'
+    elif condition_id=='C09':
+        semantic=_validate_c09_independent_evidence()
         if semantic.get('verdict')!='PASS': verdict='HOLD'
     condition,criteria=_acceptance_criteria(condition_id,verdict)
     evidence_material={'inventory':actual,'executor_report_sha256':_sha((root/'executor-report.json').read_bytes()),'semantic':semantic}
