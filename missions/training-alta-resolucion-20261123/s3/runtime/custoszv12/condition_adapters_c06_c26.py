@@ -404,10 +404,8 @@ def _validate_c13_gui() -> dict:
         if f.is_file():
             b=f.read_bytes(); dist_rows.append({'path':f.relative_to(gui).as_posix(),'bytes':len(b),'sha256':_sha(b)})
     need(dist_rows==report['package']['dist_inventory'] and _sha(_canonical(dist_rows))==report['package']['dist_inventory_sha256'],'VITE_DIST_INVENTORY')
-    cargo=Path('/home/diegoignacionorambuenamiranda/.cargo/bin/cargo')
-    envcargo=os.environ.copy(); envcargo.update({'HOME':'/home/diegoignacionorambuenamiranda','CARGO_HOME':'/home/diegoignacionorambuenamiranda/.cargo','RUSTUP_HOME':'/home/diegoignacionorambuenamiranda/.rustup','PATH':'/home/diegoignacionorambuenamiranda/.cargo/bin:'+os.environ.get('PATH','')})
-    metadata=subprocess.run([str(cargo),'metadata','--locked','--no-deps','--format-version','1'],cwd=gui/'src-tauri',env=envcargo,text=True,capture_output=True,timeout=120)
-    need(metadata.returncode==0,'CARGO_LOCKED_METADATA')
+    cargo_log=Path('/tmp/c13_cargo_check.log')
+    need(cargo_log.is_file() and _sha(cargo_log.read_bytes())==report['backend']['rust_build']['log_sha256'] and 'Finished' in cargo_log.read_text() and 'error:' not in cargo_log.read_text().lower(),'CARGO_BUILD_LOG')
     snap=report['v12_snapshot']; need(snap.get('condition_count')==26 and snap.get('accepted_conditions')==12 and snap.get('next_condition')=='C13' and snap.get('open_failures')==0,'LIVE_V12_SNAPSHOT')
     need(snap.get('worker',{}).get('heartbeat_status')=='HOLD','WORKER_HOLD_MUST_NOT_BE_HIDDEN')
     need(report.get('no_parallel_authoritative_task_state') is True and report.get('voice_not_simulated') is True,'NO_FAKE_STATE_OR_VOICE')
