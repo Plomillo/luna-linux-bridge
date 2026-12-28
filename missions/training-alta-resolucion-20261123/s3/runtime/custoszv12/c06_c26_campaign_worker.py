@@ -17,6 +17,8 @@ from custoszv12.service import StartupService
 from github_app import GitHubAppConfig,GitHubAppAuthenticator,V12GitHubAuditSink
 from github_rest import GitHubRESTClient
 from github_graphql import GitHubGraphQLClient
+from git_database_api import GitDatabaseAPI
+from git_engine import GitEngine
 
 CAMPAIGN="LOUKSNA_METAGENTE_FIRST_20261123"
 MISSION=CAMPAIGN
@@ -31,6 +33,14 @@ AUTHORIZED_USER="USER_CHAT_EXPLICIT_EXECUTION_AUTHORIZATION_2026-12-28"
 STOP={"value":False}
 _WORKER_LOCK=None
 OFFLINE_MARKER=OUT/"C16_OFFLINE_VALIDATION_ATTEMPT.json"
+C18_SETUP_READY=OUT/"C18_WEBHOOK_SETUP_READY.json"
+LIVE_REPORTS={
+    "C17":"C17_GIT_ENGINE_VALIDATION.json","C18":"C18_WEBHOOKS_BRIDGE_VALIDATION.json",
+    "C19":"C19_REMOTE_REASONING_VALIDATION.json","C20":"C20_VOICE_E2E_VALIDATION.json",
+    "C21":"C21_PERSISTENCE_CONTINUITY_VALIDATION.json","C22":"C22_APPROVAL_AUTONOMY_VALIDATION.json",
+    "C23":"C23_SECURITY_REPAIR_VALIDATION.json","C24":"C24_INTEGRATED_AUDIT.json",
+    "C25":"C25_INSTALLER_PARITY_VALIDATION.json","C26":"C26_INDEPENDENT_RELEASE_VALIDATION.json",
+}
 
 def canon(v:Any)->bytes:return json.dumps(v,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()
 def sha(b:bytes)->str:return hashlib.sha256(b).hexdigest()
@@ -122,6 +132,12 @@ def task_plan(cid:str,head:str)->tuple[str,str,dict]:
 def ensure_reports_dir():
     OUT.mkdir(parents=True,exist_ok=True);EVIDENCE.mkdir(parents=True,exist_ok=True)
     os.chmod(OUT,0o770);os.chmod(EVIDENCE,0o700)
+    # chmod resets the POSIX ACL mask. Restore the validator's read/traverse
+    # grant explicitly after each call so repeated cycles cannot silently revoke it.
+    subprocess.run(["setfacl","-m","u:custosz-validator:rx,m::rwx",str(OUT)],check=True,
+        stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
+    subprocess.run(["setfacl","-m","u:custosz-validator:rx,m::rx",str(EVIDENCE)],check=True,
+        stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
 
 def load_app_environment()->None:
     path=pathlib.Path("/etc/custosz/github-app.env")
@@ -236,6 +252,113 @@ def run_live_c16(report_path:pathlib.Path,task_id:str,plan_id:str,plan_sha:str,
     auth.clear_local_token()
     return report
 
+def run_live_c17(report_path:pathlib.Path,task_id:str,plan_id:str,plan_sha:str,
+                 store:DurableMissionStore,controller:CampaignController,branch:str,head:str)->dict:
+    """Exercise Git Database API with non-ref-mutating objects and durable audit."""
+    import requests,base64
+    config=GitHubAppConfig.from_env()
+    if config.repository_ids!=(1391334801,) or config.repository_full_name!="Plomillo/luna-linux-bridge":
+        raise RuntimeError("C17_GITHUB_REPOSITORY_ALLOWLIST_MISMATCH")
+    sink=V12GitHubAuditSink(store,mission_id=MISSION,owner_id=controller.owner_id,
+                            fencing_token=controller.fencing_token)
+    auth=GitHubAppAuthenticator(config,audit_sink=sink)
+    run_id=uuid.uuid4().hex
+    prefix="C17:"+task_id+":"+run_id
+    try:
+        app_jwt=auth.create_app_jwt()
+        app=requests.get(config.api_base+"/app",headers={"Accept":"application/vnd.github+json",
+          "Authorization":"Bearer "+app_jwt,"X-GitHub-Api-Version":"2026-03-10"},timeout=20)
+        app_ok=app.status_code==200 and str(app.json().get("id"))==config.app_id
+        sink({"schema":"louksna.github.audit.v1","phase":"RESULT","operation_id":prefix+":verify-app",
+          "task_id":task_id,"plan_id":plan_id,"plan_sha256":plan_sha,
+          "outcome":"APP_JWT_ACCEPTED" if app_ok else "APP_JWT_REJECTED",
+          "http_status":app.status_code,"credential_material_included":False})
+        if not app_ok:raise RuntimeError("C17_GITHUB_APP_IDENTITY_REJECTED")
+        rest=GitHubRESTClient(auth,task_id=task_id,plan_id=plan_id,plan_sha256=plan_sha,
+          allowed_repository_ids=(1391334801,),audit_sink=sink,effect_sink=sink)
+        repository=rest.get_repository("Plomillo","luna-linux-bridge",operation_id=prefix+":repository")
+        repository_ok=int(repository.get("id",0))==1391334801 and repository.get("full_name")=="Plomillo/luna-linux-bridge"
+        if not repository_ok:raise RuntimeError("C17_GITHUB_REPOSITORY_IDENTITY_MISMATCH")
+        gitdb=GitDatabaseAPI(rest,owner="Plomillo",repo="luna-linux-bridge")
+        ref_before=gitdb.read_ref("heads/"+branch,operation_id=prefix+":read-ref-before")
+        remote_head=ref_before.get("object",{}).get("sha")
+        if not isinstance(remote_head,str) or len(remote_head)!=40:
+            raise RuntimeError("C17_REMOTE_REF_SHA_INVALID")
+        parent=gitdb.read_commit(remote_head,operation_id=prefix+":read-parent-commit")
+        base_tree=parent.get("tree",{}).get("sha")
+        if not isinstance(base_tree,str) or len(base_tree)!=40:raise RuntimeError("C17_PARENT_TREE_SHA_INVALID")
+        base_tree_doc=gitdb.read_tree(base_tree,operation_id=prefix+":read-base-tree")
+        tree_read_ok=base_tree_doc.get("sha")==base_tree and isinstance(base_tree_doc.get("tree"),list)
+        payload=canon({"schema":"custoszv12.c17.git-database-probe.v1","task_id":task_id,
+          "plan_sha256":plan_sha,"run_id":run_id,"repository_id":1391334801}).decode()
+        blob=gitdb.create_blob(payload.encode("utf-8"),operation_id=prefix+":create-blob")
+        blob_doc=gitdb.read_blob(blob.sha,operation_id=prefix+":read-blob")
+        encoded="".join(str(blob_doc.get("content","")).split())
+        blob_roundtrip=blob_doc.get("sha")==blob.sha and base64.b64decode(encoded,validate=True)==payload.encode("utf-8")
+        if not blob_roundtrip:raise RuntimeError("C17_GIT_BLOB_ROUNDTRIP_FAILED")
+        probe_path=".custosz-validation-C17-"+run_id+".json"
+        tree=gitdb.create_tree([{"path":probe_path,"mode":"100644","type":"blob","sha":blob.sha}],
+          base_tree=base_tree,operation_id=prefix+":create-tree")
+        tree_doc=gitdb.read_tree(tree.sha,operation_id=prefix+":read-created-tree")
+        tree_roundtrip=(tree_doc.get("sha")==tree.sha and any(
+          x.get("path")==probe_path and x.get("sha")==blob.sha and x.get("type")=="blob"
+          for x in tree_doc.get("tree",[])))
+        if not tree_roundtrip:raise RuntimeError("C17_GIT_TREE_ROUNDTRIP_FAILED")
+        commit=gitdb.create_commit("CUSTOSZ V12 C17 Git Database API validation "+run_id,
+          tree.sha,[remote_head],operation_id=prefix+":create-commit")
+        commit_doc=gitdb.read_commit(commit.sha,operation_id=prefix+":read-created-commit")
+        commit_roundtrip=(commit_doc.get("sha")==commit.sha and
+          commit_doc.get("tree",{}).get("sha")==tree.sha and
+          [x.get("sha") for x in commit_doc.get("parents",[])]==[remote_head])
+        if not commit_roundtrip:raise RuntimeError("C17_GIT_COMMIT_ROUNDTRIP_FAILED")
+        # Verify an existing signed commit from this repository's history using GitHub's
+        # independent signature-verification result; do not infer signature validity locally.
+        history_response=rest.request("GET","/repos/Plomillo/luna-linux-bridge/commits",
+          operation_id=prefix+":signed-history",scope="READ",params={"per_page":100},
+          required_permission="contents")
+        history=history_response.json()
+        if not isinstance(history,list):raise RuntimeError("C17_SIGNED_HISTORY_RESPONSE_INVALID")
+        signed=next((x for x in history if x.get("commit",{}).get("verification",{}).get("verified") is True
+          and x.get("commit",{}).get("verification",{}).get("reason")=="valid"),None)
+        signature_ok=False;signed_sha=None
+        if signed:
+            signed_sha=signed.get("sha")
+            verified=rest.get_commit("Plomillo","luna-linux-bridge",signed_sha,
+              operation_id=prefix+":verify-signed-commit")
+            check=verified.get("commit",{}).get("verification",{})
+            signature_ok=(verified.get("sha")==signed_sha and check.get("verified") is True
+              and check.get("reason")=="valid" and bool(check.get("signature")) and bool(check.get("payload")))
+        engine=GitEngine(REPO,allowed_branch=branch)
+        local_branch_ok=engine.status().get("branch")==branch and engine.head()==head
+        fsck=engine.verify_repository()
+        fsck_ok=fsck.get("fsck_status")=="PASS" and fsck.get("head")==head and fsck.get("branch")==branch
+        recovery=engine.recovery_inventory()
+        recovery_ok=(recovery.get("head")==head and bool(recovery.get("refs"))
+          and bool(recovery.get("reflog")) and recovery.get("mutation_performed") is False)
+        ref_after=gitdb.read_ref("heads/"+branch,operation_id=prefix+":read-ref-after")
+        branch_unchanged=(ref_after.get("object",{}).get("sha")==remote_head
+          and engine.head()==head and local_branch_ok)
+        required={"app_identity_verified":app_ok,"repository_id_verified":repository_ok,
+          "rest_ref_read":True,"tree_read":tree_read_ok,"blob_created_and_read":blob_roundtrip,
+          "tree_created_and_read":tree_roundtrip,"commit_created_and_read":commit_roundtrip,
+          "branch_unchanged":branch_unchanged,"local_git_fsck_pass":fsck_ok,
+          "recovery_inventory_pass":recovery_ok,"commit_signature_verified":signature_ok}
+        if not all(required.values()):
+            raise RuntimeError("C17_LIVE_GIT_VALIDATION_FAILED:"+",".join(k for k,v in required.items() if not v))
+        report={"schema":"louksna.c17.git-engine-validation.v1","condition_id":"C17",
+          "status":"PASS","branch":branch,"source_commit":head,"task_id":task_id,"plan_id":plan_id,
+          "plan_sha256":plan_sha,"repository_id":1391334801,"app_id":config.app_id,
+          **required,"remote_branch_ref":branch,"remote_branch_commit_sha":remote_head,
+          "blob_sha":blob.sha,"tree_sha":tree.sha,"commit_sha":commit.sha,
+          "signed_commit_sha":signed_sha,"git_ref_mutated":False,"generated_at":utc(),
+          "operations":{"operation_prefix":prefix,"repository_allowlist":[1391334801],
+            "no_secret_material_in_evidence":True,"git_database_objects_orphaned_without_ref_update":True}}
+        atomic_json(report_path,report)
+        return report
+    finally:
+        auth.clear_local_token()
+
+
 def create_checkpoint_payload(cid,task_id,plan_id,plan_sha,condition_verdict,receipt_sha,branch,head,contract_sha,program_sha)->dict:
     return {"schema_version":SCHEMA_VERSION,"campaign_id":CAMPAIGN,"condition_id":cid,"task_id":task_id,
       "attempt_id":None,"plan_id":plan_id,"plan_version":"1","commit_sha":head,"branch":branch,
@@ -270,18 +393,58 @@ def run_condition(cid:str,store,controller,registry,contract_sha,program_sha,bra
     log("CONDITION_STARTED",condition_id=cid,task_id=tid,plan_id=pid,plan_sha256=plan_sha,source_commit=head)
     if cid=="C16":
         prepare_c16_report(tid,pid,plan_sha,store,controller)
+    elif cid=="C17":
+        c17_report=OUT/"C17_GIT_ENGINE_VALIDATION.json"
+        existing=json.loads(c17_report.read_text()) if c17_report.is_file() else {}
+        if existing.get("status")!="PASS" or existing.get("task_id")!=tid or existing.get("plan_sha256")!=plan_sha:
+            run_live_c17(c17_report,tid,pid,plan_sha,store,controller,branch,head)
+    elif cid=="C18":
+        live_executor=RUNTIME/"custoszv12"/"c18_live_executor.py"
+        env=os.environ.copy()
+        env.update({"CUSTOSZ_C18_TASK_ID":tid,"CUSTOSZ_C18_PLAN_ID":pid,
+          "CUSTOSZ_C18_PLAN_SHA256":plan_sha,"CUSTOSZ_C18_FENCING_TOKEN":str(controller.fencing_token),
+          "CUSTOSZ_OWNER_ID":controller.owner_id})
+        proc=subprocess.Popen([sys.executable,str(live_executor)],cwd=REPO,env=env,text=True,
+          stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        started=time.monotonic()
+        while proc.poll() is None:
+            if time.monotonic()-started>1500:
+                proc.terminate()
+                try:proc.wait(timeout=10)
+                except subprocess.TimeoutExpired:proc.kill();proc.wait(timeout=5)
+                raise RuntimeError("C18_LIVE_WEBHOOK_ACTIONS_EXECUTION_TIMEOUT")
+            time.sleep(15)
+            # Keep the one V12-owned lease alive while the remote Actions run is active.
+            # The helper receives the same owner and fencing token; it never bootstraps
+            # a second campaign owner or lease. Fail closed and terminate the child if
+            # the owner loses its fence or cannot persist the heartbeat.
+            try:
+                store.renew_lease(MISSION,controller.owner_id,controller.fencing_token,LEASE_SECONDS)
+                heartbeat(store,controller,status="RUNNING",condition_id=cid,detail={
+                  "stage":"C18_LIVE_WEBHOOK_ACTIONS_EXECUTION","task_id":tid,
+                  "plan_id":pid,"plan_sha256":plan_sha,
+                  "elapsed_seconds":int(time.monotonic()-started),"worker_is_persistent":True})
+            except Exception:
+                proc.terminate()
+                try:proc.wait(timeout=10)
+                except subprocess.TimeoutExpired:proc.kill();proc.wait(timeout=5)
+                raise
+        stdout,stderr=proc.communicate()
+        if proc.returncode!=0:
+            diagnostic=(stdout+"\\n"+stderr)[-2400:]
+            raise RuntimeError("C18_LIVE_WEBHOOK_ACTIONS_EXECUTION_FAILED:"+diagnostic)
     evidence_dir=EVIDENCE/cid/(str(controller.status()["counter"]+1)+"-"+tid+"-"+uuid.uuid4().hex[:8])
     evidence_dir.parent.mkdir(parents=True,exist_ok=True)
     result=adapters.execute_condition(cid,evidence_dir)
     # The isolated validator runs as a dedicated Unix user. Grant it read/traverse
     # ACLs only on this immutable evidence tree and its exact parent directories.
     for directory in (EVIDENCE,EVIDENCE/cid,evidence_dir):
-        subprocess.run(["setfacl","-m","u:custosz-validator:rx",str(directory)],check=True,
+        subprocess.run(["setfacl","-m","u:custosz-validator:rx,m::rx",str(directory)],check=True,
             stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
-    subprocess.run(["setfacl","-R","-m","u:custosz-validator:rX",str(evidence_dir)],check=True,
+    subprocess.run(["setfacl","-R","-m","u:custosz-validator:rX,m::rX",str(evidence_dir)],check=True,
         stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
     # Also expose the condition report read-only to the independent validator.
-    subprocess.run(["setfacl","-m","u:custosz-validator:rx",str(OUT)],check=True,
+    subprocess.run(["setfacl","-m","u:custosz-validator:rx,m::rwx",str(OUT)],check=True,
         stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
     report_name=adapters.SPECS[cid].get("report")
     if cid=="C16": report_file=OUT/"C16_GITHUB_API_VALIDATION.json"
@@ -289,7 +452,7 @@ def run_condition(cid:str,store,controller,registry,contract_sha,program_sha,bra
         required_report=next((x for x in adapters.SPECS[cid]["required"] if x.startswith("reports/")),None)
         report_file=OUT/pathlib.Path(required_report).name if required_report else None
     if report_file is not None and report_file.is_file():
-        subprocess.run(["setfacl","-m","u:custosz-validator:r",str(report_file)],check=True,
+        subprocess.run(["setfacl","-m","u:custosz-validator:r,m::r",str(report_file)],check=True,
             stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
     receipt=adapters.validate_condition(cid,evidence_dir)
     verdict=receipt.get("verdict","HOLD")
@@ -337,6 +500,15 @@ def run_once():
     if cid is None:
         heartbeat(store,controller,status="COMPLETED",condition_id=None,detail={"all_conditions_C05_C26_pass":True})
         return {"status":"COMPLETED"}
+    if cid=="C18" and not C18_SETUP_READY.is_file():
+        return heartbeat(store,controller,status="WAITING_EXTERNAL",condition_id=cid,
+          detail={"reason":"GITHUB_APP_WEBHOOK_CONFIGURATION_AND_EVENT_SUBSCRIPTIONS_REQUIRED",
+            "required_setup_record":str(C18_SETUP_READY),"condition_remains_open":True,
+            "worker_is_persistent":True})
+    if cid in LIVE_REPORTS and cid!="C18" and not (OUT/LIVE_REPORTS[cid]).is_file():
+        return heartbeat(store,controller,status="WAITING_EXTERNAL",condition_id=cid,
+          detail={"reason":"LIVE_CONDITION_EVIDENCE_REQUIRED","required_report":LIVE_REPORTS[cid],
+            "condition_remains_open":True,"worker_is_persistent":True})
     if cid=="C16" and not app_configuration_present() and OFFLINE_MARKER.exists():
         return heartbeat(store,controller,status="WAITING_EXTERNAL",condition_id=cid,
           detail={"reason":"GITHUB_APP_MANIFEST_CREATION_AND_INSTALLATION_REQUIRED",

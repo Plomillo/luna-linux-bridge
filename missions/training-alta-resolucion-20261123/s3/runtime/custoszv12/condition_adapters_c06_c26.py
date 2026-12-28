@@ -29,7 +29,7 @@ SPECS: dict[str, dict[str, Any]] = {
 'C15': {'title':'Tokenizador y administrador de contexto','tests':['test_d04.py','test_c15_tokenization_context.py'],'required':['reports/C15_TOKENIZER_VALIDATION.json','runtime/louksna-agent/tokenizer.py','runtime/louksna-agent/context_manager.py'],'claims':['MODEL_TOKENIZER_COMPATIBILITY','EXACT_TOKEN_COUNTS','NO_SILENT_TRUNCATION']},
 'C16': {'title':'GitHub App y API REST/GraphQL','tests':['test_d10_git.py','test_c16_github_app.py'],'required':['reports/C16_GITHUB_API_VALIDATION.json','runtime/louksna-agent/github_app.py','runtime/louksna-agent/github_rest.py','runtime/louksna-agent/github_graphql.py'],'claims':['GITHUB_APP_AUTH','REST','GRAPHQL','TOKEN_LEAST_PRIVILEGE']},
 'C17': {'title':'Git Database API y motor Git','tests':['test_d10_git.py','test_d10_git_sign.py','test_d10_object.py','test_d10_history.py','test_d10_recover.py','test_c17_git_database_api.py'],'required':['reports/C17_GIT_ENGINE_VALIDATION.json','runtime/louksna-agent/git_database_api.py','runtime/louksna-agent/git_engine.py'],'claims':['GIT_OBJECTS','REFS','TREE_COMMIT','SIGNATURES','RECOVERY']},
-'C18': {'title':'Webhooks, Actions y puente local-remoto','tests':['test_d11_orchestration.py','test_c18_webhook_bridge.py'],'required':['reports/C18_WEBHOOKS_BRIDGE_VALIDATION.json','runtime/louksna-agent/webhook_receiver.py','runtime/louksna-agent/actions_bridge.py'],'claims':['WEBHOOK_SIGNATURES','IDEMPOTENCY','REMOTE_LOCAL_RECONCILIATION']},
+'C18': {'title':'Webhooks, Actions y puente local-remoto','tests':['test_d11_orchestration.py','test_c18_webhook_bridge.py'],'required':['reports/C18_WEBHOOKS_BRIDGE_VALIDATION.json','runtime/louksna-agent/webhook_receiver.py','runtime/louksna-agent/webhook_server.py','runtime/louksna-agent/actions_bridge.py','runtime/custoszv12/c18_live_executor.py'],'claims':['WEBHOOK_SIGNATURES','IDEMPOTENCY','REMOTE_LOCAL_RECONCILIATION']},
 'C19': {'title':'Razonamiento remoto y presupuesto local','tests':['test_d05.py','test_d11_orchestration.py','test_c19_remote_reasoning_budget.py'],'required':['reports/C19_REMOTE_REASONING_VALIDATION.json','runtime/louksna-agent/remote_reasoning.py','runtime/louksna-agent/resource_budget.py'],'claims':['REMOTE_ROUTING','LOCAL_RESOURCE_BUDGET','NO_LOCAL_MODEL_INFERENCE']},
 'C20': {'title':'Voz, STT, TTS y Voice Router','tests':['test_d11_orchestration.py','test_c20_voice_router.py'],'required':['reports/C20_VOICE_E2E_VALIDATION.json','runtime/louksna-agent/voice_router.py','runtime/louksna-agent/stt.py','runtime/louksna-agent/tts.py'],'claims':['STT','PIPER_TTS','VOICE_SESSION_DECOUPLED']},
 'C21': {'title':'Memoria persistente, adjuntos, cola de trabajos y continuidad','tests':['test_d11_orchestration.py','test_s4.py','test_evidence.py','test_c21_persistence.py'],'required':['reports/C21_PERSISTENCE_CONTINUITY_VALIDATION.json','runtime/louksna-agent/memory_store.py','runtime/louksna-agent/attachment_store.py','runtime/louksna-agent/job_queue.py'],'claims':['DURABLE_MEMORY','HASHED_ATTACHMENTS','PERSISTENT_QUEUE','RESTART_RECOVERY']},
@@ -530,12 +530,14 @@ def _validate_live_condition_report(condition_id: str) -> dict:
       'C23':'C23_SECURITY_REPAIR_VALIDATION.json','C24':'C24_INTEGRATED_AUDIT.json',
       'C25':'C25_INSTALLER_PARITY_VALIDATION.json','C26':'C26_INDEPENDENT_RELEASE_VALIDATION.json'}
     path=REPORTS/names[condition_id]
+    if not path.is_file():
+        return {'verdict':'HOLD','reason':'LIVE_CONDITION_REPORT_MISSING','missing_report':names[condition_id]}
     report=json.loads(path.read_text())
     if report.get('condition_id')!=condition_id or report.get('status')!='PASS':
         return {'verdict':'HOLD','reason':'LIVE_CONDITION_REPORT_NOT_PASS','report_sha256':_sha(path.read_bytes())}
     checks={
       'C17':['app_identity_verified','repository_id_verified','rest_ref_read','tree_read','blob_created_and_read','tree_created_and_read','commit_created_and_read','branch_unchanged','local_git_fsck_pass','recovery_inventory_pass','commit_signature_verified'],
-      'C18':['webhook_signature_verified_by_github','delivery_id_idempotency_pass','actions_workflow_run_id','workflow_logs_sha256','artifacts_inventory_sha256','remote_local_reconciliation_pass'],
+      'C18':['webhook_signature_verified_by_receiver','delivery_id_idempotency_pass','actions_workflow_run_id','workflow_logs_sha256','artifacts_inventory_sha256','remote_local_reconciliation_pass'],
       'C19':['workflow_run_completed','remote_model_result_received','result_hash_verified','request_plan_binding_verified','no_local_heavy_inference','resource_budget_within_limit'],
       'C20':['physical_microphone_capture_pass','stt_transcription_pass','piper_synthesis_pass','audio_roundtrip_pass','voice_disconnect_preserves_task'],
       'C21':['fifteen_memory_layers_verified','memory_restart_recovery_pass','sensitive_memory_encrypted','attachment_hash_roundtrip_pass','scheduler_restart_recovery_pass','v11_outbox_reconciled'],
@@ -547,6 +549,30 @@ def _validate_live_condition_report(condition_id: str) -> dict:
     required=checks[condition_id]
     absent=[k for k in required if report.get(k) not in (True,'PASS') and not (k=='actions_workflow_run_id' and isinstance(report.get(k),int) and report[k]>0) and not (k.endswith('_sha256') and isinstance(report.get(k),str) and len(report[k])==64)]
     if absent:return {'verdict':'HOLD','reason':'LIVE_EVIDENCE_FIELDS_MISSING','missing':absent,'report_sha256':_sha(path.read_bytes())}
+    if condition_id=='C18':
+        expected_sources={
+          'runtime/custoszv12/c18_live_executor.py':S3/'runtime/custoszv12/c18_live_executor.py',
+          'runtime/custoszv12/c06_c26_campaign_worker.py':S3/'runtime/custoszv12/c06_c26_campaign_worker.py',
+          'runtime/louksna-agent/webhook_receiver.py':S3/'runtime/louksna-agent/webhook_receiver.py',
+          'runtime/louksna-agent/webhook_server.py':S3/'runtime/louksna-agent/webhook_server.py',
+          'runtime/louksna-agent/actions_bridge.py':S3/'runtime/louksna-agent/actions_bridge.py',
+          'runtime/custoszv12/condition_adapters_c06_c26.py':S3/'runtime/custoszv12/condition_adapters_c06_c26.py',
+          '.github/workflows/c18-webhook-bridge.yml':ROOT/'.github/workflows/c18-webhook-bridge.yml'}
+        actual_sources={k:_sha(v.read_bytes()) for k,v in expected_sources.items()}
+        if report.get('source_sha256')!=actual_sources:
+            return {'verdict':'HOLD','reason':'C18_SOURCE_HASH_BINDING_MISMATCH','report_sha256':_sha(path.read_bytes())}
+        operations=report.get('operations',{})
+        if not operations.get('task_id') or not operations.get('plan_id') or len(str(operations.get('plan_sha256','')))!=64:
+            return {'verdict':'HOLD','reason':'C18_TASK_PLAN_BINDING_MISSING','report_sha256':_sha(path.read_bytes())}
+        if operations.get('all_events_in_v11_outbox') is not True or operations.get('no_secret_material_in_evidence') is not True:
+            return {'verdict':'HOLD','reason':'C18_DURABLE_AUDIT_OR_SECRET_REDACTION_FAILED','report_sha256':_sha(path.read_bytes())}
+        if report.get('webhook_active') is not True or not {'push','pull_request','issues','workflow_run','check_suite','create','delete'}.issubset(set(report.get('app_events',[]))):
+            return {'verdict':'HOLD','reason':'C18_WEBHOOK_EVENT_CONFIGURATION_INCOMPLETE','report_sha256':_sha(path.read_bytes())}
+        deliveries=report.get('deliveries',[])
+        if {x.get('event') for x in deliveries}!={'push','workflow_run','check_suite'} or any(x.get('remote_status_code')!=202 for x in deliveries):
+            return {'verdict':'HOLD','reason':'C18_REMOTE_DELIVERY_RECONCILIATION_INCOMPLETE','report_sha256':_sha(path.read_bytes())}
+        if report.get('github_audit_event_delta',0)<=0 or report.get('github_audit_event_delta')!=report.get('github_audit_outbox_delta'):
+            return {'verdict':'HOLD','reason':'C18_V11_OUTBOX_RECONCILIATION_FAILED','report_sha256':_sha(path.read_bytes())}
     return {'verdict':'PASS','report_sha256':_sha(path.read_bytes()),'validated_fields':required,
       'evidence_sha256':_sha(_canonical({k:report[k] for k in required}))}
 
@@ -574,7 +600,11 @@ def _adjudicate_condition(condition_id: str, evidence_dir: str | pathlib.Path) -
     verdict='PASS' if report.get('status')=='PASS' and all(x.get('status')=='PASS' for x in tests) and not report.get('missing_required_deliverables') else 'HOLD'
     semantic=None
     if condition_id=='C06':
-        semantic=_validate_c06_fifth_order_evidence()
+        try:
+            semantic=_validate_c06_fifth_order_evidence()
+        except FileNotFoundError as exc:
+            semantic={'verdict':'HOLD','reason':'SEMANTIC_EVIDENCE_MISSING',
+                      'missing_path':pathlib.Path(exc.filename).name if exc.filename else 'C06_FIFTH_ORDER_EVIDENCE.json'}
         if semantic.get('verdict')!='PASS': verdict='HOLD'
     elif condition_id=='C09':
         semantic=_validate_c09_independent_evidence()
@@ -605,7 +635,7 @@ def _adjudicate_condition(condition_id: str, evidence_dir: str | pathlib.Path) -
         if semantic.get('verdict')!='PASS': verdict='HOLD'
     condition,criteria=_acceptance_criteria(condition_id,verdict)
     evidence_material={'inventory':actual,'executor_report_sha256':_sha((root/'executor-report.json').read_bytes()),'semantic':semantic}
-    material={'schema':'custoszv12.condition-independent-validation.v1','condition_id':condition_id,'executor_id':report['executor_id'],'validator_id':f'CUSTOSZ_V12_{condition_id}_VALIDATOR_V1','verdict':verdict,'acceptance_sha256':condition.acceptance_sha256,'contract_section_sha256':condition.section_sha256,'independent_validation':True,'evidence_sha256':_sha(_canonical(evidence_material)),'executor_report_sha256':_sha((root/'executor-report.json').read_bytes()),'checked_test_count':len(tests),'checked_evidence_count':len(actual),'missing_required_deliverables':report.get('missing_required_deliverables',[]),'criteria_coverage_complete':verdict=='PASS','criteria_results':criteria}
+    material={'schema':'custoszv12.condition-independent-validation.v1','condition_id':condition_id,'executor_id':report['executor_id'],'validator_id':f'CUSTOSZ_V12_{condition_id}_VALIDATOR_V1','verdict':verdict,'acceptance_sha256':condition.acceptance_sha256,'contract_section_sha256':condition.section_sha256,'independent_validation':True,'evidence_sha256':_sha(_canonical(evidence_material)),'executor_report_sha256':_sha((root/'executor-report.json').read_bytes()),'checked_test_count':len(tests),'checked_evidence_count':len(actual),'missing_required_deliverables':report.get('missing_required_deliverables',[]),'semantic_verdict':semantic.get('verdict') if semantic else None,'semantic_reason':semantic.get('reason') if semantic else None,'semantic_missing_path':semantic.get('missing_path') if semantic else None,'criteria_coverage_complete':verdict=='PASS','criteria_results':criteria}
     return material
 
 
