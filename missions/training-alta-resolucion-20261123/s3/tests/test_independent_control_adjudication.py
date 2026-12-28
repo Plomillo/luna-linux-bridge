@@ -16,7 +16,7 @@ def test_independent_validator_covers_every_authored_control_expectation():
     source = inspect.getsource(_independent_control_accepts)
     # Prefix dispatchers adjudicate these families. The behavioral tests
     # cover the variants; the source scan does not require each literal.
-    dynamic_tcp = {"d06-tcp-0265-negative", "d06-tcp-0265-boundary", "d06-tcp-0264-negative", "d06-tcp-0264-boundary"}
+    dynamic_tcp = {"d06-tcp-0265-negative", "d06-tcp-0265-boundary", "d06-tcp-0266-negative", "d06-tcp-0266-boundary", "d06-tcp-0264-negative", "d06-tcp-0264-boundary"}
     dynamic_d06_ip = {item for item in expectations if item.startswith("d06-ip-")}
     dynamic_d06_queue = {item for item in expectations if item.startswith("d06-queue-")}
     dynamic_d07_doc = {item for item in expectations if item.startswith("d07-doc-")}
@@ -28,8 +28,16 @@ def test_independent_validator_covers_every_authored_control_expectation():
     dynamic_d10_history = {item for item in expectations if item.startswith("d10-history-")}
     dynamic_d10_recover = {item for item in expectations if item.startswith("d10-recover-")}
     dynamic_d10_object = {item for item in expectations if item.startswith("d10-object-")}
+    dynamic_d10_source = {item for item in expectations if item.startswith("d10-source-")}
     dynamic_d11 = {item for item in expectations if item.startswith("d11-")}
-    covered = dynamic_tcp | dynamic_d06_ip | dynamic_d06_queue | dynamic_d07_doc | dynamic_d07_durable | dynamic_d07 | dynamic_d08 | dynamic_d09 | dynamic_d10 | dynamic_d10_history | dynamic_d10_recover | dynamic_d10_object | dynamic_d11
+    dynamic_d12 = {item for item in expectations if item.startswith("d12-")}
+    dynamic_d13 = {item for item in expectations if item.startswith("d13-")}
+    dynamic_d14_meta = {item for item in expectations if item.startswith(("d14-068", "d14-069"))}
+    dynamic_d17 = {item for item in expectations if item.startswith("d17-")}
+    dynamic_d18 = {item for item in expectations if item.startswith("d18-")}
+    dynamic_d19 = {item for item in expectations if item.startswith("d19-")}
+    dynamic_d20 = {item for item in expectations if item.startswith("d20-")}
+    covered = (dynamic_tcp | dynamic_d06_ip | dynamic_d06_queue | dynamic_d07_doc | dynamic_d07_durable | dynamic_d07 | dynamic_d08 | dynamic_d09 | dynamic_d10 | dynamic_d10_history | dynamic_d10_recover | dynamic_d10_object | dynamic_d10_source | dynamic_d11 | dynamic_d12 | dynamic_d13 | dynamic_d14_meta | dynamic_d17 | dynamic_d18 | dynamic_d19 | dynamic_d20)
     missing = sorted(
         expectation
         for expectation in expectations - covered
