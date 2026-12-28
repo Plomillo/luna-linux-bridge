@@ -305,6 +305,47 @@ def _validate_c11_integration() -> dict:
     return {'verdict':'PASS','product_manifest_sha256':_sha(product_manifest.read_bytes()),'product_entrypoint_sha256':_sha(product_entry.read_bytes()),'c10_certificate_sha256':_sha(cert_path.read_bytes()),'agent_capability_count':selftest_json['capability_count'],'product_runtime_selftest':'PASS','cajita_runtime_selftest':'PASS','independent_dispatch':'PASS','dispatch_capability':'cidr_bounds'}
 
 
+def _validate_c12_reference_freeze() -> dict:
+    report_path=REPORTS/'C12_REFERENCE_FREEZE.json'; report=json.loads(report_path.read_text())
+    def need(ok,code):
+        if not ok: raise ValueError('C12_REFERENCE_FREEZE_ADJUDICATION_FAILED:'+code)
+    base=report['authorized_baseline']; cand=report['candidate']; candidate=pathlib.Path(cand['path']).resolve()
+    need(report.get('schema')=='louksna.c12.reference-freeze.v1' and report.get('status')=='PASS','REPORT_SCHEMA_STATUS')
+    need(base.get('commit')=='113d63a921cf69fe9f090932a180188bba03d103' and base.get('remote_branch_sha')==base.get('commit') and base.get('remote_branch_ref_verified') is True,'AUTHORIZED_REMOTE_BASELINE')
+    need(base.get('tag_sha')=='bb1e1010bd549a235590958aeb5d0371d636b25b' and base.get('tag_ref_present_locally') is True and base.get('local_tag_created_from_plan_authorized_sha') is True,'AUTHORIZED_TAG_REF')
+    need(candidate.is_dir() and cand.get('branch_created') is False and cand.get('detached_worktree') is True,'NO_NEW_BRANCH')
+    env=os.environ.copy(); env.update({'GIT_CONFIG_COUNT':'1','GIT_CONFIG_KEY_0':'safe.directory','GIT_CONFIG_VALUE_0':str(candidate)})
+    def cgit(*args): return subprocess.check_output(['git','-C',str(candidate),*args],text=True,env=env).strip()
+    need(cgit('rev-parse','HEAD')==cand['commit'] and cgit('rev-parse','HEAD^{tree}')==cand['tree'],'CANDIDATE_COMMIT_TREE')
+    need(cgit('branch','--show-current')=='','CANDIDATE_MUST_REMAIN_DETACHED')
+    need(cgit('status','--porcelain','--ignored','--untracked-files=all')=='','CANDIDATE_NOT_CLEAN')
+    ancestry=subprocess.run(['git','-C',str(candidate),'merge-base','--is-ancestor',base['commit'],cand['commit']],env=env,capture_output=True)
+    need(ancestry.returncode==0 and cand.get('parent_chain_contains_baseline') is True,'BASELINE_ANCESTRY')
+    main_branch=subprocess.check_output(['git','-C',str(ROOT),'branch','--show-current'],text=True).strip()
+    main_head=subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip()
+    need(main_branch=='work/c05-v4-d15-control-repair-20261202' and main_branch==report['source_work_branch']['branch'],'WORK_BRANCH_PRESERVED')
+    main_ancestor=subprocess.run(['git','-C',str(ROOT),'merge-base','--is-ancestor',report['source_work_branch']['head_before_c12_record'],main_head],capture_output=True)
+    need(main_ancestor.returncode==0,'SOURCE_HEAD_PROVENANCE')
+    tag=subprocess.check_output(['git','-C',str(ROOT),'rev-parse','refs/tags/work/luna-v3-phase0-reference-freeze-20261119'],text=True).strip()
+    need(tag==base['tag_sha'],'TAG_SHA_MISMATCH')
+    runtime=candidate/'cajita-luna-runtime'; rows=[]
+    for f in sorted(runtime.rglob('*')):
+        need(not f.is_symlink(),'CANDIDATE_SYMLINK')
+        if f.is_file():
+            b=f.read_bytes(); rows.append({'path':f.relative_to(candidate).as_posix(),'bytes':len(b),'sha256':_sha(b)})
+    need(len(rows)==cand['file_count'] and sum(x['bytes'] for x in rows)==cand['bytes'],'CANDIDATE_INVENTORY_COUNT_BYTES')
+    need(_sha(_canonical(rows))==cand['inventory_sha256'] and rows==cand['inventory'],'CANDIDATE_INVENTORY_HASH')
+    lock=runtime/'REQUIREMENTS.runtime.lock'; need(lock.is_file() and _sha(lock.read_bytes())==cand['requirements_lock']['sha256'],'DEPENDENCY_LOCK')
+    env2=os.environ.copy(); env2['PYTHONDONTWRITEBYTECODE']='1'
+    agent=subprocess.run([sys.executable,str(runtime/'luna_core/entrypoint.py'),'--self-test'],cwd=candidate,env=env2,text=True,capture_output=True,timeout=180)
+    need(agent.returncode==0 and json.loads(agent.stdout).get('status')=='PASS','CANDIDATE_AGENT_SELFTEST')
+    cajita=subprocess.run([sys.executable,str(runtime/'cajita_runtime.py'),'selftest','--root',str(runtime)],cwd=candidate,env=env2,text=True,capture_output=True,timeout=240)
+    need(cajita.returncode==0,'CANDIDATE_CAJITA_SELFTEST_EXIT')
+    cj=json.loads(cajita.stdout); need(cj.get('status')=='PASS' and cj.get('integrated_agent',{}).get('status')=='PASS','CANDIDATE_CAJITA_SELFTEST')
+    need(report.get('approval_basis') and report.get('selective_transfer',{}).get('no_history_rewrite') is True and report.get('selective_transfer',{}).get('no_merge') is True and report.get('selective_transfer',{}).get('no_rebase') is True and report.get('selective_transfer',{}).get('no_force_push') is True,'GOVERNANCE_CONTROLS')
+    return {'verdict':'PASS','baseline_commit':base['commit'],'tag_sha':tag,'candidate_commit':cand['commit'],'candidate_tree':cand['tree'],'candidate_files':len(rows),'candidate_inventory_sha256':cand['inventory_sha256'],'agent_selftest':'PASS','cajita_selftest':'PASS','main_branch':main_branch}
+
+
 def _acceptance_criteria(condition_id: str, verdict: str):
     pyz=pathlib.Path(os.environ.get('CUSTOSZV12_PYZ','/opt/custosz/CUSTOSZV12.pyz'))
     sys.path.insert(0,str(pyz))
@@ -339,6 +380,9 @@ def _adjudicate_condition(condition_id: str, evidence_dir: str | pathlib.Path) -
         if semantic.get('verdict')!='PASS': verdict='HOLD'
     elif condition_id=='C11':
         semantic=_validate_c11_integration()
+        if semantic.get('verdict')!='PASS': verdict='HOLD'
+    elif condition_id=='C12':
+        semantic=_validate_c12_reference_freeze()
         if semantic.get('verdict')!='PASS': verdict='HOLD'
     condition,criteria=_acceptance_criteria(condition_id,verdict)
     evidence_material={'inventory':actual,'executor_report_sha256':_sha((root/'executor-report.json').read_bytes()),'semantic':semantic}
