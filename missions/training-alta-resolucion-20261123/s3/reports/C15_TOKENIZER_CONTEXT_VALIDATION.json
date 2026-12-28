@@ -1,0 +1,145 @@
+{
+  "schema": "louksna.c15.exact-tokenizer-context-validation.v1",
+  "condition_id": "C15",
+  "status": "PASS",
+  "tokenizers": {
+    "QWEN3_OMNI": {
+      "repository": "Qwen/Qwen3-Omni-30B-A3B-Instruct",
+      "revision": "0e20e2b",
+      "tokenizer_class": "Qwen2Tokenizer",
+      "base_vocab_size": 151643,
+      "added_special_tokens": 33,
+      "total_vocab_size": 151676,
+      "context_limit": 131072,
+      "tokenizer_sha256": "50f2b75ded51094419b75393c0fba009a480383f7c07a244fdc53f8f31e04580",
+      "config_sha256": "dc3c31c3bdaedd5016382bb3cbe07323026775ad51f5a4fb564505992ae4a670",
+      "vocab_sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+      "merges_sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+      "chat_template_sha256": "90c1b81f29e41b7642b0cc02c877a10c8bf6751a8d8fa1d16ac9a718cf1c3d86",
+      "base_vocab_and_merges_verified_identical": true,
+      "special_tokens_merged_from_official_config": true
+    },
+    "QWEN4": {
+      "repository": "Qwen/Qwen4-35B-A3B",
+      "revision": "e4636e2",
+      "tokenizer_class": "Qwen4Tokenizer",
+      "base_vocab_size": 248044,
+      "reserved_special_tokens": 276,
+      "total_vocab_size": 248320,
+      "context_limit": 1048576,
+      "tiktoken_model_sha256": "0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315",
+      "tokenizer_config_sha256": "905ca410d792e6ac350c8b3047f49ea51ab5e9a2e83f054226a68cf458112d15",
+      "official_tokenizer_code_sha256": "ce4252e2cbc736892abbb28b20270c3aa72246c42699367d926de1128e6eaa18",
+      "official_chat_encoder_sha256": "65b904c1196040fce39387469b9c94a80d005a031eef441fdcdc282f2ee50ad7",
+      "tokenizer_implementation": "tiktoken BPE using official Qwen4 regex, 276 reserved slots, and official Qwen4ChatEncoder"
+    }
+  },
+  "assets": [
+    {
+      "path": "tokenizer_assets/qwen3-omni/chat_template.json",
+      "bytes": 6772,
+      "sha256": "90c1b81f29e41b7642b0cc02c877a10c8bf6751a8d8fa1d16ac9a718cf1c3d86"
+    },
+    {
+      "path": "tokenizer_assets/qwen3-omni/merges.txt",
+      "bytes": 1671839,
+      "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3"
+    },
+    {
+      "path": "tokenizer_assets/qwen3-omni/tokenizer.json",
+      "bytes": 5363962,
+      "sha256": "50f2b75ded51094419b75393c0fba009a480383f7c07a244fdc53f8f31e04580"
+    },
+    {
+      "path": "tokenizer_assets/qwen3-omni/tokenizer_config.json",
+      "bytes": 7344,
+      "sha256": "dc3c31c3bdaedd5016382bb3cbe07323026775ad51f5a4fb564505992ae4a670"
+    },
+    {
+      "path": "tokenizer_assets/qwen3-omni/vocab.json",
+      "bytes": 2776833,
+      "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+    },
+    {
+      "path": "tokenizer_assets/qwen4/README-tokenizer.md",
+      "bytes": 7431,
+      "sha256": "2470b1f6cfb53ba6315270c97cf290e8cd5458a491cc5cd5a47c64709428df75"
+    },
+    {
+      "path": "tokenizer_assets/qwen4/__pycache__/encoding_qwen4.cpython-313.pyc",
+      "bytes": 34517,
+      "sha256": "3cb80c094adf832cf3762ac6e2e9601be05b42ec40338a49743bfd26c0bfc027"
+    },
+    {
+      "path": "tokenizer_assets/qwen4/encoding_qwen4.py",
+      "bytes": 32745,
+      "sha256": "65b904c1196040fce39387469b9c94a80d005a031eef441fdcdc282f2ee50ad7"
+    },
+    {
+      "path": "tokenizer_assets/qwen4/tiktoken.model",
+      "bytes": 4827458,
+      "sha256": "0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315"
+    },
+    {
+      "path": "tokenizer_assets/qwen4/tokenization_qwen4.py",
+      "bytes": 14766,
+      "sha256": "ce4252e2cbc736892abbb28b20270c3aa72246c42699367d926de1128e6eaa18"
+    },
+    {
+      "path": "tokenizer_assets/qwen4/tokenizer_config.json",
+      "bytes": 7334,
+      "sha256": "905ca410d792e6ac350c8b3047f49ea51ab5e9a2e83f054226a68cf458112d15"
+    }
+  ],
+  "asset_count": 11,
+  "asset_inventory_sha256": "0ea22731b63349c416934b4f46ceecba6c39731ead34f360079519f5c0a48bbf",
+  "implementation": {
+    "tokenizer_module_sha256": "af891af0a92bbf9689b1c20cab1396bf8d6b9e05cb8007b3c838daca24e6aabe",
+    "context_manager_sha256": "e488e3a3eab01057ed6e54509838ba4ae542f121e1d606287ccef2049ccc8fbd",
+    "requirements_sha256": "4f7e4ba62cb36c08bdaca338dc727c91c255c8b1fb54b57050bdad70efd79b80",
+    "tokenizer_packages": {
+      "tokenizers": "0.23.1",
+      "tiktoken": "0.12.0",
+      "jinja2": "3.1.6",
+      "markupsafe": "3.0.4"
+    },
+    "isolated_environment": "~/.local/share/louksna/c15-tokenizer-venv",
+    "exact_tokenization": true,
+    "heuristic_token_estimation": false,
+    "silent_truncation": false,
+    "overflow_policy": "REJECT",
+    "multimodal_payload_policy": "FAIL_CLOSED_UNLESS_PROCESSOR_TOKEN_COUNT_SUPPLIED"
+  },
+  "test_vectors": {
+    "QWEN3_OMNI": {
+      "empty": 0,
+      "Hola, mundo.": 4,
+      "Spanish_sentence": 9,
+      "python_code": 8,
+      "Chinese": 4,
+      "chat_Hola": 9
+    },
+    "QWEN4": {
+      "empty": 0,
+      "Hola, mundo.": 4,
+      "Spanish_sentence": 9,
+      "python_code": 9,
+      "Chinese": 4,
+      "chat_Hola": 23
+    }
+  },
+  "tests": {
+    "file": "tests/test_c15_tokenization_context.py",
+    "status": "PASS",
+    "passed": 4,
+    "failed": 0,
+    "sha256": "47f6f16318662991c607b05c10f9c6864831c72184c8edee3347e80505a4efea"
+  },
+  "runtime_model_weights": {
+    "QWEN3_OMNI_GGUF_PRESENT": false,
+    "QWEN4_GGUF_PRESENT": false,
+    "tokenizer_validation_independent_of_weight_mount": true,
+    "GGUF_METADATA_CROSSCHECK": "NOT_AVAILABLE_WEIGHTS_NOT_MOUNTED"
+  },
+  "scope_note": "Exact tokenization and context budgeting are certified against pinned official tokenizer artifacts. Actual GGUF weight metadata was not available in the inspected runtime filesystem; multimodal image/audio payload token counts require the corresponding processor and are explicitly fail-closed."
+}

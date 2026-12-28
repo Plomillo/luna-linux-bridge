@@ -451,6 +451,38 @@ def _validate_c14_session_orchestration() -> dict:
     return {'verdict':'PASS','identity_count':1,'session_types':['CHAT','VOICE','TASK'],'persistent_sessions':'PASS','v12_scheduler_limit':2,'pause_resume_cancel':'PASS','voice_task_decoupling':'PASS','voice_audio_e2e':'DEFERRED_TO_C20'}
 
 
+def _validate_c15_tokenizer_context() -> dict:
+    report=json.loads((REPORTS/'C15_TOKENIZER_CONTEXT_VALIDATION.json').read_text())
+    agent=S3/'runtime/louksna-agent'; assets=agent/'tokenizer_assets'; code=(agent/'tokenizer.py').read_text(); context=(agent/'context_manager.py').read_text()
+    def need(ok,code_name):
+        if not ok: raise ValueError('C15_TOKENIZER_CONTEXT_FAILED:'+code_name)
+    need(report.get('schema')=='louksna.c15.exact-tokenizer-context-validation.v1' and report.get('status')=='PASS','REPORT_STATUS')
+    need(report['tokenizers']['QWEN3_OMNI']['repository']=='Qwen/Qwen3-Omni-30B-A3B-Instruct' and report['tokenizers']['QWEN3_OMNI']['revision']=='0e20e2b','QWEN3_PROVENANCE')
+    need(report['tokenizers']['QWEN4']['repository']=='Qwen/Qwen4-35B-A3B' and report['tokenizers']['QWEN4']['revision']=='e4636e2','QWEN4_PROVENANCE')
+    for item in report['assets']:
+        need(_sha((agent/item['path']).read_bytes())==item['sha256'],'ASSET_HASH:'+item['path'])
+    need(len(report['assets'])==report['asset_count'] and report['asset_count']>=10,'ASSET_INVENTORY')
+    q3=json.loads((assets/'qwen3-omni/tokenizer_config.json').read_text()); q3tok=json.loads((assets/'qwen3-omni/tokenizer.json').read_text())
+    vocab=json.loads((assets/'qwen3-omni/vocab.json').read_text()); merges=(assets/'qwen3-omni/merges.txt').read_text().splitlines()
+    need(len(vocab)==151643 and q3tok['model']['vocab']==vocab,'QWEN3_BASE_VOCAB')
+    need([' '.join(x) for x in q3tok['model']['merges']]==merges,'QWEN3_BASE_MERGES')
+    need(len(q3['added_tokens_decoder'])==33 and len(q3tok['added_tokens'])==33 and report['tokenizers']['QWEN3_OMNI']['total_vocab_size']==151676,'QWEN3_SPECIAL_TOKENS')
+    q4=json.loads((assets/'qwen4/tokenizer_config.json').read_text())
+    need(q4.get('tokenizer_class')=='Qwen4Tokenizer' and len(q4.get('added_tokens_decoder',{}))==33,'QWEN4_CONFIG')
+    need(report['tokenizers']['QWEN4']['base_vocab_size']==248044 and report['tokenizers']['QWEN4']['reserved_special_tokens']==276 and report['tokenizers']['QWEN4']['total_vocab_size']==248320,'QWEN4_VOCAB')
+    for token in ['Tokenizer.from_file','tiktoken.Encoding','load_tiktoken_bpe','Qwen4ChatEncoder','MultimodalPayloadBudgetRequired']:
+        need(token in code,'EXACT_TOKENIZER_IMPLEMENTATION:'+token)
+    for token in ['truncation_applied:bool=False',"policy='REJECT'",'OVER_BUDGET','UNSUPPORTED_TRUNCATION_POLICY']:
+        need(token in context,'NO_SILENT_TRUNCATION:'+token)
+    need(report['implementation']['exact_tokenization'] is True and report['implementation']['heuristic_token_estimation'] is False and report['implementation']['silent_truncation'] is False,'NO_HEURISTICS_OR_TRUNCATION')
+    need(report['runtime_model_weights']['GGUF_METADATA_CROSSCHECK']=='NOT_AVAILABLE_WEIGHTS_NOT_MOUNTED','WEIGHT_ABSENCE_DISCLOSED')
+    env=os.environ.copy(); env.update({'PYTHONDONTWRITEBYTECODE':'1','PYTEST_ADDOPTS':'-p no:cacheprovider','LOUKSNA_TOKENIZER_VENV':'/home/diegoignacionorambuenamiranda/.local/share/louksna/c15-tokenizer-venv','PYTHONPATH':str(S3/'runtime/louksna-agent')})
+    test=S3/'tests/test_c15_tokenization_context.py'
+    proc=subprocess.run([sys.executable,'-m','pytest','-q','-p','no:cacheprovider','--basetemp','/tmp/c15-independent-pytest',str(test)],cwd=ROOT,env=env,text=True,capture_output=True,timeout=180)
+    need(proc.returncode==0 and '4 passed' in proc.stdout,'INDEPENDENT_C15_TESTS:'+((proc.stderr or proc.stdout)[-1500:]))
+    return {'verdict':'PASS','qwen3_vocab':151676,'qwen4_vocab':248320,'qwen3_context':131072,'qwen4_context':1048576,'exact_tokenization':'PASS','no_silent_truncation':'PASS','multimodal_payload_gate':'FAIL_CLOSED','gguf_metadata_crosscheck':'NOT_AVAILABLE_WEIGHTS_NOT_MOUNTED'}
+
+
 def _acceptance_criteria(condition_id: str, verdict: str):
     pyz=pathlib.Path(os.environ.get('CUSTOSZV12_PYZ','/opt/custosz/CUSTOSZV12.pyz'))
     sys.path.insert(0,str(pyz))
@@ -494,6 +526,9 @@ def _adjudicate_condition(condition_id: str, evidence_dir: str | pathlib.Path) -
         if semantic.get('verdict')!='PASS': verdict='HOLD'
     elif condition_id=='C14':
         semantic=_validate_c14_session_orchestration()
+        if semantic.get('verdict')!='PASS': verdict='HOLD'
+    elif condition_id=='C15':
+        semantic=_validate_c15_tokenizer_context()
         if semantic.get('verdict')!='PASS': verdict='HOLD'
     condition,criteria=_acceptance_criteria(condition_id,verdict)
     evidence_material={'inventory':actual,'executor_report_sha256':_sha((root/'executor-report.json').read_bytes()),'semantic':semantic}
