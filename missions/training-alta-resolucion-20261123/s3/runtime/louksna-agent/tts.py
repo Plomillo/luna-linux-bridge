@@ -25,7 +25,14 @@ class PiperTTS:
   self.metadata=json.loads(self.config.read_text())
   if self.metadata.get("audio",{}).get("sample_rate") not in {22050,24000}:raise ValueError("PIPER_MODEL_SAMPLE_RATE_UNVERIFIED")
   speakers=self.metadata.get("speaker_id_map",{})
-  if speakers and str(speaker_id) not in speakers:raise ValueError("PIPER_SPEAKER_NOT_IN_MODEL_METADATA")
+  if speakers:
+   declared=set()
+   for key,value in speakers.items():
+    try: declared.add(int(value))
+    except (TypeError,ValueError):
+     try: declared.add(int(key))
+     except (TypeError,ValueError): pass
+   if speaker_id not in declared:raise ValueError("PIPER_SPEAKER_NOT_IN_MODEL_METADATA")
   self.sample_rate=int(self.metadata["audio"]["sample_rate"])
  def synthesize(self,text:str,destination:str|pathlib.Path)->TTSResult:
   if not isinstance(text,str) or not text.strip() or len(text)>10000:raise ValueError("PIPER_TEXT_INVALID")

@@ -44,7 +44,7 @@ def test_c19_worker_owns_live_execution_and_report_binding():
  adapter=(root/"runtime"/"custoszv12"/"condition_adapters_c06_c26.py").read_text()
  executor=(root/"runtime"/"custoszv12"/"c19_live_executor.py").read_text()
  assert 'elif cid=="C19"' in worker
- assert 'cid not in {"C18","C19"}' in worker
+ assert 'cid not in {"C18","C19","C20"}' in worker
  assert "atomic(w.OUT/'C19_REMOTE_REASONING_VALIDATION.json',report)" in executor
  assert 'C19_SOURCE_HASH_BINDING_MISMATCH' in adapter
 
@@ -84,6 +84,9 @@ def test_independent_validator_has_scoped_git_and_report_traversal():
  root=pathlib.Path(__file__).resolve().parents[1]
  adapter=(root/"runtime"/"custoszv12"/"condition_adapters_c06_c26.py").read_text()
  worker=(root/"runtime"/"custoszv12"/"c06_c26_campaign_worker.py").read_text()
- assert "GIT_CONFIG_KEY_0=safe.directory" in adapter
- assert "GIT_CONFIG_VALUE_0={ROOT}" in adapter
+ cli=(root/"runtime"/"custoszv12"/"condition_validator_cli.py").read_text()
+ assert "condition_validator_cli.py" in adapter and "--stdin-request" in adapter
+ assert str(root.parents[3]) in __import__('subprocess').check_output(
+  ["git","-C",str(root),"config","--system","--get-all","safe.directory"],text=True)
+ assert "CONDITION_REPORTS_PATH_NOT_AUTHORIZED" in cli
  assert 'u:custosz-validator:--x' in worker

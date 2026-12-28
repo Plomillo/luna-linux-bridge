@@ -15,6 +15,16 @@ class STTResult:
  engine:str="whisper.cpp"
  execution:str="LOCAL_CPU"
 
+@dataclass(frozen=True)
+class VADResult:
+ speech_detected:bool
+ segments:int
+ audio_sha256:str
+ vad_model_sha256:str
+ speech_intervals:tuple[tuple[int,int],...]
+ engine:str="whisper.cpp-silero-vad"
+ execution:str="LOCAL_CPU"
+
 class WhisperCppSTT:
  def __init__(self,model:str|pathlib.Path,*,binary:str="whisper-cli",language:str="auto",max_audio_bytes:int=100_000_000):
   self.model=pathlib.Path(model);self.binary=binary;self.language=language;self.max_audio_bytes=max_audio_bytes
@@ -34,6 +44,26 @@ class WhisperCppSTT:
    rate=f.getframerate()
    if rate not in {16000,24000,44100,48000}:raise ValueError("STT_SAMPLE_RATE_UNSUPPORTED")
   return rate
+ def detect_voice_activity(self,audio:str|pathlib.Path,vad_model:str|pathlib.Path,*,threshold:float=0.5)->VADResult:
+  path=pathlib.Path(audio).resolve();self._inspect_wav(path)
+  vad=pathlib.Path(vad_model).resolve()
+  if not vad.is_file():raise FileNotFoundError("WHISPER_VAD_MODEL_NOT_AVAILABLE")
+  if not 0.1<=threshold<=0.9:raise ValueError("VAD_THRESHOLD_INVALID")
+  with tempfile.TemporaryDirectory(prefix="louksna-vad-") as td:
+   prefix=pathlib.Path(td)/"vad"
+   cmd=[self.binary,"-m",str(self.model),"-f",str(path),"-l",self.language,"-ng","--vad","--vad-model",str(vad),"--vad-threshold",str(threshold),"--output-json","--output-file",str(prefix),"-np"]
+   p=subprocess.run(cmd,text=True,capture_output=True,timeout=180,check=False)
+   if p.returncode!=0:raise RuntimeError("WHISPER_CPP_VAD_FAILED:"+p.stderr[-1000:])
+   data=json.loads(pathlib.Path(str(prefix)+".json").read_text())
+   rows=data.get("transcription",[]) or data.get("segments",[])
+   intervals=[]
+   for row in rows:
+    offsets=row.get("offsets",{})
+    start=int(offsets.get("from",0));end=int(offsets.get("to",0))
+    if end>start:intervals.append((start,end))
+   return VADResult(bool(intervals),len(intervals),hashlib.sha256(path.read_bytes()).hexdigest(),
+    hashlib.sha256(vad.read_bytes()).hexdigest(),tuple(intervals))
+
  def transcribe_file(self,audio:str|pathlib.Path)->STTResult:
   path=pathlib.Path(audio).resolve();rate=self._inspect_wav(path)
   with tempfile.TemporaryDirectory(prefix="louksna-whisper-") as td:
