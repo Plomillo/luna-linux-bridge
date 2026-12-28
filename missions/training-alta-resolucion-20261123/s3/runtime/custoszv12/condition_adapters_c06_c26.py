@@ -396,7 +396,7 @@ def _validate_c13_gui() -> dict:
     need(tsc.returncode==0,'INDEPENDENT_TYPESCRIPT_CHECK')
     with tempfile.TemporaryDirectory(prefix='c13-vite-independent-') as td:
         vite=subprocess.run([str(gui/'node_modules/.bin/vite'),'build','--outDir',td],cwd=gui,env=env,text=True,capture_output=True,timeout=240)
-    need(vite.returncode==0,'INDEPENDENT_VITE_BUILD')
+    need(vite.returncode==0,'INDEPENDENT_VITE_BUILD:'+((vite.stderr or vite.stdout)[-1800:]))
     cargo=Path('/home/diegoignacionorambuenamiranda/.cargo/bin/cargo')
     envcargo=os.environ.copy(); envcargo.update({'HOME':'/home/diegoignacionorambuenamiranda','CARGO_HOME':'/home/diegoignacionorambuenamiranda/.cargo','RUSTUP_HOME':'/home/diegoignacionorambuenamiranda/.rustup','PATH':'/home/diegoignacionorambuenamiranda/.cargo/bin:'+os.environ.get('PATH','')})
     metadata=subprocess.run([str(cargo),'metadata','--locked','--no-deps','--format-version','1'],cwd=gui/'src-tauri',env=envcargo,text=True,capture_output=True,timeout=120)
