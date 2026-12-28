@@ -76,7 +76,7 @@ def test_c19_remote_workflow_prompt_is_valid_python_literal():
 def test_c19_replans_only_after_previous_task_is_terminal():
  executor=(pathlib.Path(__file__).resolve().parents[1]/"runtime"/"custoszv12"/"c19_live_executor.py").read_text()
  assert "C19_SUPERSEDED_TASK_NOT_TERMINAL" in executor
- assert "C19_SUPERSEDED_REMOTE_RUN_NOT_CONFIRMED_FAILED" in executor
+ assert "C19_SUPERSEDED_REMOTE_RUN_NOT_TERMINAL" in executor
  assert "payload_b64=prior.get('payload_b64')" in executor
 
 

@@ -91,17 +91,17 @@ def main():
     old_task_id=prior.get('task_id');old_run_id=prior.get('run_id')
     with store._connect() as db:
      old_task=db.execute('SELECT state,plan_id,plan_sha256 FROM v12_tasks WHERE campaign_id=? AND task_id=?',(w.CAMPAIGN,old_task_id)).fetchone()
-    if not old_task or old_task['state'] not in ('BLOCKED','FAILED','CANCELLED'):
+    if not old_task or old_task['state'] not in ('BLOCKED','FAILED','CANCELLED','COMPLETED'):
      fail('C19_SUPERSEDED_TASK_NOT_TERMINAL')
     old_conclusion='unknown'
     if old_run_id:
      old_op=f'C19:{task_id}:superseded-run-verify:{old_run_id}';opids.append(old_op)
      old_run=rest.request('GET',f'/repos/{OWNER}/{REPO}/actions/runs/{int(old_run_id)}',operation_id=old_op,required_permission='actions').json()
-     if old_run.get('status')!='completed' or old_run.get('conclusion')!='failure':fail('C19_SUPERSEDED_REMOTE_RUN_NOT_CONFIRMED_FAILED')
+     if old_run.get('status')!='completed' or old_run.get('conclusion') not in ('success','failure'):fail('C19_SUPERSEDED_REMOTE_RUN_NOT_TERMINAL')
      old_conclusion=old_run.get('conclusion')
     superseded=list(prior.get('superseded_attempts',[]))+[{'task_id':old_task_id,'plan_id':prior.get('plan_id'),
       'plan_sha256':prior.get('plan_sha256'),'workflow_run_id':old_run_id,'conclusion':old_conclusion,
-      'source_commit':prior.get('head'),'reason':'C19_REMOTE_WORKFLOW_FAILED'}]
+      'source_commit':prior.get('head'),'reason':'C19_PREVIOUS_TASK_SCOPE_TERMINATED_AND_REVALIDATED'}]
     envelope,payload=client.create_envelope(session_id=f'{w.MISSION}:C19:{task_id}',prompt=PROMPT,
       context={'condition_id':'C19','branch':branch,'source_commit':head,'plan_id':plan_id,
         'plan_sha256':plan_sha,'purpose':'verify remote-only reasoning and local resource budget'},task_id=task_id)

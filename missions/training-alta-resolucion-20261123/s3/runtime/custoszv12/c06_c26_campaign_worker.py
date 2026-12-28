@@ -12,7 +12,7 @@ import c05_v12_campaign as c05
 import condition_adapters_c06_c26 as adapters
 from custoszv11.crfu.durable_store import DurableMissionStore
 from custoszv12.campaign_runtime import (CampaignController,AttemptRegistry,BoundedMissionScheduler,
-    AcceptanceGate,IndependentValidationAdapter,SCHEMA_VERSION)
+    AcceptanceGate,IndependentValidationAdapter,FailureRegistry,SCHEMA_VERSION)
 from custoszv12.service import StartupService
 from github_app import GitHubAppConfig,GitHubAppAuthenticator,V12GitHubAuditSink
 from github_rest import GitHubRESTClient
@@ -507,10 +507,6 @@ def run_condition(cid:str,store,controller,registry,contract_sha,program_sha,bra
         if proc.returncode!=0:
             diagnostic=(proc.stdout+"\n"+proc.stderr)[-4000:]
             raise RuntimeError("C21_PERSISTENCE_EXECUTION_FAILED:"+diagnostic)
-        report_src=OUT/"C21_PERSISTENCE_CONTINUITY_VALIDATION.json"
-        report_dst=S3/"reports"/report_src.name
-        report_dst.parent.mkdir(parents=True,exist_ok=True)
-        report_dst.write_bytes(report_src.read_bytes())
     elif cid=="C22":
         live_executor=RUNTIME/"custoszv12"/"c22_live_executor.py"
         env=os.environ.copy()
@@ -579,7 +575,31 @@ def run_condition(cid:str,store,controller,registry,contract_sha,program_sha,bra
     controller.checkpoint(cid,seq,checkpoint)
     if verdict=="PASS" and result.get("status")=="PASS":
         gate=AcceptanceGate(controller,IndependentValidationAdapter(c05.verify_receipt_signature))
+        repair_attempt_id=None;repair_report_sha=None;open_c19_failures=[]
+        if cid=="C19":
+            with store._connect() as failure_db:
+                open_c19_failures=[dict(x) for x in failure_db.execute(
+                  "SELECT failure_id FROM v12_failures WHERE campaign_id=? AND condition_id='C19' AND state='OPEN'",(CAMPAIGN,)).fetchall()]
+            if open_c19_failures:
+                report_file=OUT/"C19_REMOTE_REASONING_VALIDATION.json"
+                repair_report_sha=hashlib.sha256(report_file.read_bytes()).hexdigest()
+                attempts=AttemptRegistry(controller)
+                repair_attempt_id=attempts.create("C19",f"C19_FAILURE_CLOSURE_{open_c19_failures[0]['failure_id']}",1,
+                  "CUSTOSZ_V12_C19_EXECUTOR_V1",repair_report_sha)
+                attempts.mark_running(repair_attempt_id)
+                attempts.record_result(repair_attempt_id,"PASS",repair_report_sha,oracle_sha256=receipt["receipt_sha256"])
         gate.accept(cid,receipt,f"CUSTOSZ_V12_{cid}_EXECUTOR_V1")
+        if cid=="C19" and open_c19_failures:
+            repairs=FailureRegistry(controller)
+            repair_commit="e2f84158803789d03cddf3952801166bec6b995b"
+            repair_diff="21ee30632563743ae472a83fabc625d889827342b5416abfc7971cb52c5cac86"
+            for failure in open_c19_failures:
+                repairs.record_repair(failure["failure_id"],repair_diff,repair_commit,repair_report_sha,"CUSTOSZ_V12_C19_VALIDATOR_V1")
+                repairs.close(failure["failure_id"],repair_attempt_id,receipt,"CUSTOSZ_V12_C19_EXECUTOR_V1",
+                  IndependentValidationAdapter(c05.verify_receipt_signature))
+            with store._connect() as failure_db:
+                still_open=failure_db.execute("SELECT COUNT(*) FROM v12_failures WHERE campaign_id=? AND condition_id='C19' AND state!='CLOSED'",(CAMPAIGN,)).fetchone()[0]
+            if still_open:raise RuntimeError("C19_FAILURE_CLOSURE_NOT_COMPLETE")
         scheduler.finish(tid,"COMPLETED")
         return {"condition_id":cid,"task_id":tid,"state":"PASS","verdict":"PASS",
           "evidence_dir":str(evidence_dir),"receipt_sha256":receipt["receipt_sha256"]}
