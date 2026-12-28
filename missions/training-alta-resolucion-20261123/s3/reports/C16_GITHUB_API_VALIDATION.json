@@ -1,0 +1,96 @@
+{
+  "schema": "louksna.c16.github-api-validation.v1",
+  "condition_id": "C16",
+  "status": "BLOCKED",
+  "branch": "work/c05-v4-d15-control-repair-20261202",
+  "repository": {
+    "full_name": "Plomillo/luna-linux-bridge",
+    "repository_id": 1391334801,
+    "source": "Authenticated GitHub CLI read-only repository metadata"
+  },
+  "implementation": {
+    "github_app_jwt_rs256": "IMPLEMENTED",
+    "installation_token_exchange": "IMPLEMENTED",
+    "short_lived_token_cache": "IMPLEMENTED",
+    "expiry_refresh": "IMPLEMENTED",
+    "revocation": "IMPLEMENTED",
+    "repository_id_allowlist": "IMPLEMENTED",
+    "least_privilege_permission_request": "IMPLEMENTED",
+    "rest_client": "IMPLEMENTED",
+    "graphql_read_client": "IMPLEMENTED",
+    "rest_pagination": "IMPLEMENTED",
+    "graphql_cursor_pagination": "IMPLEMENTED",
+    "rate_limit_retry_after": "IMPLEMENTED",
+    "secondary_rate_limit_handling": "IMPLEMENTED",
+    "bounded_backoff": "IMPLEMENTED",
+    "write_effect_outbox": "IMPLEMENTED_V11_DURABLE_STORE_REQUIRED",
+    "task_plan_binding": "IMPLEMENTED",
+    "secret_redaction": "IMPLEMENTED"
+  },
+  "offline_tests": {
+    "test_file": "tests/test_c16_github_app.py",
+    "expected": "12 passed",
+    "status": "PASS",
+    "suite_total_with_legacy_git_tests": "18 passed"
+  },
+  "credentials": {
+    "app_configuration_present": false,
+    "app_id_present": false,
+    "installation_id_present": false,
+    "private_key_file_present": false,
+    "existing_cli_oauth_available": true,
+    "cli_oauth_is_app_authentication": false,
+    "workflow_pat_secret_available_to_local_worker": false,
+    "secret_service_keyring": {
+      "default_collection_locked": true,
+      "locked_generic_item_count": 11,
+      "item_labels_empty": true,
+      "item_attributes_hashed": true,
+      "credential_values_read": false,
+      "app_credential_presence": "INCONCLUSIVE_UNTIL_USER_UNLOCKS_KEYRING"
+    }
+  },
+  "live_api_validation": {
+    "app_jwt_accepted": false,
+    "installation_token_issued": false,
+    "token_repository_scope_verified": false,
+    "rest_installation_repositories": false,
+    "rest_repository_read": false,
+    "graphql_viewer_and_repository": false
+  },
+  "operations": {
+    "task_id": null,
+    "plan_id": null,
+    "plan_sha256": null,
+    "operation_ids": [],
+    "all_events_in_v11_outbox": false,
+    "no_secret_material_in_evidence": true
+  },
+  "missing_prerequisites": [
+    "UNLOCK_DESKTOP_SECRET_SERVICE_AND_VERIFY_EXISTING_APP_CREDENTIALS",
+    "IF_NO_EXISTING_APP: REGISTER_GITHUB_APP_ON_ACCOUNT_PLOMILLO",
+    "INSTALL_APP_ON_PLOMILLO_LUNA_LINUX_BRIDGE_WITH_REPOSITORY_ONLY_SCOPE",
+    "SET_INSTALLATION_ID_AND_PROTECTED_PRIVATE_KEY_FILE"
+  ],
+  "source_sha256": {
+    "runtime/louksna-agent/github_app.py": "349167f71272d9452b6e29f275bdbde564af4439c14c94a5f249db10a9e359c3",
+    "runtime/louksna-agent/github_rest.py": "c17d2919ce3e174319724aa69f1e86d3100f1f99fd15eb8f1e04f7b7f1aaf3d9",
+    "runtime/louksna-agent/github_graphql.py": "29e01ef02f580fc0990f3374b16f1072e663facae9f19855e058f8f037f67f4d",
+    "tests/test_c16_github_app.py": "312bff5ebef3ce376fb0b3b5bf08d7f80197ce0cf8029e7a8e3f75be1897fa2c"
+  },
+  "created_at_utc": "2026-12-28T05:06:00.766360+00:00",
+  "adapter_sha256": "e2552cd5ee632c2d482e2e3376553a8bedc2f8bf80bf4d4107f7f878ce257df2",
+  "updated_at_utc": "2026-12-28T05:19:55.182455+00:00",
+  "connected_github_installation": {
+    "app_slug": "chatgpt-codex-connector",
+    "installation_id": 165550503,
+    "account": "Plomillo",
+    "repository_id": 1391334801,
+    "repository_selection": "selected",
+    "installation_has_repository_access": true,
+    "is_custosz_owned_app": false,
+    "local_worker_has_app_private_key": false,
+    "usable_as_local_custosz_identity": false,
+    "reason": "Provider-owned ChatGPT connector installation; its private key and installation token are not exposed to the local worker."
+  }
+}

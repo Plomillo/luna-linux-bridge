@@ -12,7 +12,7 @@ from typing import Any
 
 ROOT = pathlib.Path(os.environ.get('CUSTOSZ_REPO_ROOT', '/home/diegoignacionorambuenamiranda/Luna-Workspace/GitHub/worktrees/c05-pr239-20261222')).resolve()
 S3 = ROOT / 'missions/training-alta-resolucion-20261123/s3'
-REPORTS = S3 / 'reports'
+REPORTS = pathlib.Path(os.environ.get('CUSTOSZ_CONDITION_REPORTS_DIR', str(S3 / 'reports'))).resolve()
 
 # Test suites are selected from the existing source tree. Deliverables are
 # explicit and condition-specific; absent artifacts prevent acceptance.
@@ -27,7 +27,7 @@ SPECS: dict[str, dict[str, Any]] = {
 'C13': {'title':'Preservación y depuración de la interfaz gráfica Directiva V3 0.3.0','tests':['test_s4.py'],'required':['reports/C13_GUI_VALIDATION.json','gui/package.json','gui/src/main.tsx','gui/src/directiva-v3/manifest.json'],'claims':['GUI_V0_3_0','SIX_SECTIONS','FUNCTIONAL_PARITY']},
 'C14': {'title':'Identidad única, orquestación, conversación y sesiones concurrentes','tests':['test_d11_orchestration.py','test_s4.py','test_c14_session_orchestration.py'],'required':['reports/C14_SESSION_ORCHESTRATION_VALIDATION.json','runtime/louksna-agent/session_manager.py','runtime/louksna-agent/task_router.py'],'claims':['SINGLE_IDENTITY','PERSISTENT_SESSIONS','TWO_INTENSIVE_SLOTS','VOICE_CHAT_DECOUPLING']},
 'C15': {'title':'Tokenizador y administrador de contexto','tests':['test_d04.py','test_c15_tokenization_context.py'],'required':['reports/C15_TOKENIZER_VALIDATION.json','runtime/louksna-agent/tokenizer.py','runtime/louksna-agent/context_manager.py'],'claims':['MODEL_TOKENIZER_COMPATIBILITY','EXACT_TOKEN_COUNTS','NO_SILENT_TRUNCATION']},
-'C16': {'title':'GitHub App y API REST/GraphQL','tests':['test_d10_git.py'],'required':['reports/C16_GITHUB_API_VALIDATION.json','runtime/louksna-agent/github_app.py','runtime/louksna-agent/github_rest.py','runtime/louksna-agent/github_graphql.py'],'claims':['GITHUB_APP_AUTH','REST','GRAPHQL','TOKEN_LEAST_PRIVILEGE']},
+'C16': {'title':'GitHub App y API REST/GraphQL','tests':['test_d10_git.py','test_c16_github_app.py'],'required':['reports/C16_GITHUB_API_VALIDATION.json','runtime/louksna-agent/github_app.py','runtime/louksna-agent/github_rest.py','runtime/louksna-agent/github_graphql.py'],'claims':['GITHUB_APP_AUTH','REST','GRAPHQL','TOKEN_LEAST_PRIVILEGE']},
 'C17': {'title':'Git Database API y motor Git','tests':['test_d10_git.py','test_d10_git_sign.py','test_d10_object.py','test_d10_history.py','test_d10_recover.py'],'required':['reports/C17_GIT_ENGINE_VALIDATION.json','runtime/louksna-agent/git_database_api.py','runtime/louksna-agent/git_engine.py'],'claims':['GIT_OBJECTS','REFS','TREE_COMMIT','SIGNATURES','RECOVERY']},
 'C18': {'title':'Webhooks, Actions y puente local-remoto','tests':['test_d11_orchestration.py'],'required':['reports/C18_WEBHOOKS_BRIDGE_VALIDATION.json','runtime/louksna-agent/webhook_receiver.py','runtime/louksna-agent/actions_bridge.py'],'claims':['WEBHOOK_SIGNATURES','IDEMPOTENCY','REMOTE_LOCAL_RECONCILIATION']},
 'C19': {'title':'Razonamiento remoto y presupuesto local','tests':['test_d05.py','test_d11_orchestration.py'],'required':['reports/C19_REMOTE_REASONING_VALIDATION.json','runtime/louksna-agent/remote_reasoning.py','runtime/louksna-agent/resource_budget.py'],'claims':['REMOTE_ROUTING','LOCAL_RESOURCE_BUDGET','NO_LOCAL_MODEL_INFERENCE']},
@@ -112,7 +112,8 @@ def execute_condition(condition_id: str, evidence_dir: str | pathlib.Path) -> di
     root.mkdir(parents=True)
     started=time.time(); test_rows=[]; missing=[]
     for rel in spec['required']:
-        p=S3/rel
+        rel_path=pathlib.PurePosixPath(rel)
+        p=(REPORTS/pathlib.Path(*rel_path.parts[1:])) if rel_path.parts and rel_path.parts[0]=='reports' else (S3/rel)
         if not p.exists(): missing.append(rel)
     for test in spec['tests']:
         p=S3/'tests'/test
@@ -483,6 +484,43 @@ def _validate_c15_tokenizer_context() -> dict:
     return {'verdict':'PASS','MODEL_TOKENIZER_COMPATIBILITY':True,'EXACT_TOKEN_COUNTS':True,'NO_SILENT_TRUNCATION':True,'qwen3_vocab':151676,'qwen4_vocab':248320,'qwen3_context':131072,'qwen4_context':1048576,'exact_tokenization':'PASS','no_silent_truncation':'PASS','multimodal_payload_gate':'FAIL_CLOSED','gguf_metadata_crosscheck':'NOT_AVAILABLE_WEIGHTS_NOT_MOUNTED'}
 
 
+
+def _validate_c16_github_api() -> dict:
+    report_path=REPORTS/'C16_GITHUB_API_VALIDATION.json'
+    report=json.loads(report_path.read_text())
+    def need(ok,code):
+        if not ok: raise ValueError('C16_SEMANTIC_ADJUDICATION_FAILED:'+code)
+    need(report.get('schema')=='louksna.c16.github-api-validation.v1' and report.get('condition_id')=='C16','REPORT_IDENTITY')
+    need(report.get('branch')=='work/c05-v4-d15-control-repair-20261202','AUTHORIZED_BRANCH')
+    source_paths=[
+        S3/'runtime/louksna-agent/github_app.py',
+        S3/'runtime/louksna-agent/github_rest.py',
+        S3/'runtime/louksna-agent/github_graphql.py',
+        S3/'tests/test_c16_github_app.py',
+    ]
+    hashes={p.relative_to(S3).as_posix():_sha(p.read_bytes()) for p in source_paths}
+    need(report.get('source_sha256')==hashes,'SOURCE_HASH_BINDING')
+    need(report.get('adapter_sha256')==_sha((S3/'runtime/custoszv12/condition_adapters_c06_c26.py').read_bytes()),'ADAPTER_HASH_BINDING')
+    env=os.environ.copy()
+    env['PYTHONPATH']=os.pathsep.join([str(S3/'runtime/louksna-agent'),env.get('PYTHONPATH','')])
+    test=S3/'tests/test_c16_github_app.py'
+    proc=subprocess.run([sys.executable,'-m','pytest','-q','-p','no:cacheprovider','--basetemp','/tmp/c16-independent-pytest',str(test)],cwd=ROOT,env=env,text=True,capture_output=True,timeout=180)
+    need(proc.returncode==0 and '12 passed' in proc.stdout,'INDEPENDENT_C16_TESTS:'+((proc.stderr or proc.stdout)[-1600:]))
+    live=report.get('live_api_validation',{})
+    required_live=['app_jwt_accepted','installation_token_issued','token_repository_scope_verified',
+                   'rest_installation_repositories','rest_repository_read','graphql_viewer_and_repository']
+    configured=report.get('credentials',{}).get('app_configuration_present') is True
+    passed=configured and all(live.get(k) is True for k in required_live)
+    if passed:
+        need(report.get('operations',{}).get('task_id') and report.get('operations',{}).get('plan_sha256'),'TASK_PLAN_BINDING')
+        need(report.get('operations',{}).get('all_events_in_v11_outbox') is True,'V11_OUTBOX_AUDIT')
+        need(report.get('operations',{}).get('no_secret_material_in_evidence') is True,'SECRET_REDACTION')
+    return {'verdict':'PASS' if passed else 'HOLD','offline_tests':'PASS',
+            'app_configuration_present':configured,'live_rest_graphql': 'PASS' if passed else 'BLOCKED',
+            'required_live_claims':required_live,
+            'missing_live_claims':[k for k in required_live if live.get(k) is not True],
+            'real_api_operations':report.get('operations',{}).get('operation_ids',[])}
+
 def _acceptance_criteria(condition_id: str, verdict: str):
     pyz=pathlib.Path(os.environ.get('CUSTOSZV12_PYZ','/opt/custosz/CUSTOSZV12.pyz'))
     sys.path.insert(0,str(pyz))
@@ -530,6 +568,9 @@ def _adjudicate_condition(condition_id: str, evidence_dir: str | pathlib.Path) -
     elif condition_id=='C15':
         semantic=_validate_c15_tokenizer_context()
         if semantic.get('verdict')!='PASS': verdict='HOLD'
+    elif condition_id=='C16':
+        semantic=_validate_c16_github_api()
+        if semantic.get('verdict')!='PASS': verdict='HOLD'
     condition,criteria=_acceptance_criteria(condition_id,verdict)
     evidence_material={'inventory':actual,'executor_report_sha256':_sha((root/'executor-report.json').read_bytes()),'semantic':semantic}
     material={'schema':'custoszv12.condition-independent-validation.v1','condition_id':condition_id,'executor_id':report['executor_id'],'validator_id':f'CUSTOSZ_V12_{condition_id}_VALIDATOR_V1','verdict':verdict,'acceptance_sha256':condition.acceptance_sha256,'contract_section_sha256':condition.section_sha256,'independent_validation':True,'evidence_sha256':_sha(_canonical(evidence_material)),'executor_report_sha256':_sha((root/'executor-report.json').read_bytes()),'checked_test_count':len(tests),'checked_evidence_count':len(actual),'missing_required_deliverables':report.get('missing_required_deliverables',[]),'criteria_coverage_complete':verdict=='PASS','criteria_results':criteria}
@@ -537,7 +578,7 @@ def _adjudicate_condition(condition_id: str, evidence_dir: str | pathlib.Path) -
 
 
 def validate_condition(condition_id: str, evidence_dir: str | pathlib.Path) -> dict:
-    request={'condition_id':condition_id,'evidence_dir':str(pathlib.Path(evidence_dir).resolve())}
+    request={'condition_id':condition_id,'evidence_dir':str(pathlib.Path(evidence_dir).resolve()),'reports_dir':str(REPORTS.resolve())}
     cli=S3/'runtime'/'custoszv12'/'condition_validator_cli.py'
     command=['sudo','-n','-u','custosz-validator','--',sys.executable,str(cli),'--stdin-request']
     proc=subprocess.run(command,input=json.dumps(request),text=True,capture_output=True,timeout=180,check=False)

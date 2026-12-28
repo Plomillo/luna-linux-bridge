@@ -1,0 +1,24 @@
+{
+  "acceptance_sha256": "bb206ea648cc5130d070ef909ae8763583ac89de6e3067bd8d183c9e57544f0e",
+  "checked_evidence_count": 2,
+  "checked_test_count": 2,
+  "condition_id": "C16",
+  "contract_section_sha256": "9c2e7b0880b6822bd6cf87524d5751de82a04f1cac6bab666f1390cfd6c934a3",
+  "criteria_coverage_complete": false,
+  "criteria_results": [
+    {
+      "criterion_id": "CONTRACT_ACCEPTANCE:bb206ea648cc5130d070ef909ae8763583ac89de6e3067bd8d183c9e57544f0e",
+      "verdict": "HOLD"
+    }
+  ],
+  "evidence_sha256": "b0ec7c353c1b914922f98467dc3a4d7ef0eda356ce91cf1f437efb87d170c674",
+  "executor_id": "CUSTOSZ_V12_C16_EXECUTOR_V1",
+  "executor_report_sha256": "642ca49f0d33d4228b0922c45236915a61642b1039115265c78a89002d313e92",
+  "independent_validation": true,
+  "missing_required_deliverables": [],
+  "receipt_sha256": "f7bd63c0bc51c064bb8a2de31d9474d6fb998efdffc90a28a368f1517ce390cf",
+  "schema": "custoszv12.condition-independent-validation.v1",
+  "signature": "qwIEKCnl82zdlbTJgK4jgC3rzU/0MKINB3IBhCaeRk2Q0QD09t0T+OwyvctX3s0GGXW5IjPxhtxDC1IwcOHtCg==",
+  "validator_id": "CUSTOSZ_V12_C16_VALIDATOR_V1",
+  "verdict": "HOLD"
+}

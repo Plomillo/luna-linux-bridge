@@ -1,0 +1,50 @@
+{
+  "schema": "louksna.c16.execution-plan.v1",
+  "plan_id": "C16_GITHUB_APP_REST_GRAPHQL_20261228",
+  "plan_version": "1",
+  "campaign_id": "LOUKSNA_METAGENTE_FIRST_20261123",
+  "condition_id": "C16",
+  "repository": "Plomillo/luna-linux-bridge",
+  "repository_id": 1391334801,
+  "branch": "work/c05-v4-d15-control-repair-20261202",
+  "objective": "Implement and verify required GitHub App authentication and direct REST/GraphQL integration.",
+  "operations": [
+    "verify GitHub App installation on the authorized repository",
+    "sign short-lived RS256 App JWT using protected PEM",
+    "issue installation token scoped to the repository id allowlist",
+    "verify effective permissions without elevating granted scope",
+    "test REST installation repository listing and repository read",
+    "test GraphQL viewer and repository read",
+    "verify token expiry, refresh, and revocation",
+    "write audit records and remote operation intents through V11 events/outbox",
+    "reconcile uncertain remote effects before retry"
+  ],
+  "requested_permissions_from_protocol": {
+    "metadata": "read",
+    "contents": "write",
+    "pull_requests": "write",
+    "issues": "write",
+    "actions": "write",
+    "checks": "write",
+    "statuses": "write",
+    "workflows": "write_where_granted"
+  },
+  "permission_ceiling": "only permissions actually granted by GitHub and this plan; no administration permission requested",
+  "security": [
+    "PEM outside repository",
+    "mode 0600",
+    "token only in memory",
+    "no secret in logs/evidence",
+    "HTTPS only",
+    "repository id allowlist"
+  ],
+  "acceptance": "real authorized App JWT, installation token and REST/GraphQL API operations plus independent validation",
+  "external_prerequisites": [
+    "App ID",
+    "Installation ID",
+    "private key PEM",
+    "App installed on target repository"
+  ],
+  "created_at_utc": "2026-12-28T05:15:42.846018+00:00",
+  "plan_sha256": "32ab550911e278bb2bdacf8feb6014d734e8141cd48f9cb95184d72b4631f77e"
+}
