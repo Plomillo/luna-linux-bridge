@@ -1,0 +1,136 @@
+{
+  "schema": "louksna.directiva-v3.gui-manifest.v1",
+  "product": "LOUKSNA ZONA DIRECTIVA",
+  "version": "0.3.0",
+  "identity": "LOUKSNA_ONLY",
+  "source_branch": "work/louksna-zona-directiva-v0.3-functional-20261006",
+  "source_commit": "ec8e4abb9d57ea9708fc273856227b5c41329b3f",
+  "source_commit_read_only": true,
+  "source_template_sha256": {
+    "scripts/missions/v03_templates/App.tsx": "ccbf858654f96bf56cf181d48e1cf4a9467b22e65b6c106d7291ae2a6d451301",
+    "scripts/missions/v03_templates/main.rs": "23eef60ea0ca945eee8f50175f281c63e3db910ac83457721346b198ff22b098",
+    "scripts/missions/v03_templates/styles_add.css": "d854a17c8d7086ca403b363852dcb561df5d9b82567135dbd6bc979c48f30843",
+    "LOUKSNA_ZONA_DIRECTIVA_GITHUB_INTERFACE_V0.2_HARDENED/LOUKSNA_ZONA_DIRECTIVA_PACKAGING_MONOLITH.md": "d2612330b5af4fb9f9c2c77512413571afb96f77b0b1747ecace0706a3040118"
+  },
+  "sections": [
+    {
+      "id": "centro",
+      "label": "Centro de mando",
+      "image": "01_louksna_zona_directiva_centro_de_mando_8k.png"
+    },
+    {
+      "id": "repositorios",
+      "label": "Repositorios",
+      "image": "02_louksna_zona_directiva_repositorios_8k.png"
+    },
+    {
+      "id": "pull-requests",
+      "label": "Pull Requests",
+      "image": "03_louksna_zona_directiva_pull_requests_8k.png"
+    },
+    {
+      "id": "evidencia",
+      "label": "Evidencia",
+      "image": "04_louksna_zona_directiva_evidencia_8k.png"
+    },
+    {
+      "id": "chat-llamada",
+      "label": "Chat / Llamada",
+      "image": "05_louksna_zona_directiva_chat_llamada_8k.png"
+    },
+    {
+      "id": "configuracion",
+      "label": "Configuración",
+      "image": "06_louksna_zona_directiva_configuracion_8k.png"
+    }
+  ],
+  "canonical_reference_assets": [
+    {
+      "file": "01_louksna_zona_directiva_centro_de_mando_8k.png",
+      "sha256": "9dbbd4413ce14c5957adede256d465c058759b2a6db5ecae509270e2917b596a",
+      "bytes": 1922132,
+      "width": 1448,
+      "height": 1086,
+      "preserved_byte_exact": true
+    },
+    {
+      "file": "02_louksna_zona_directiva_repositorios_8k.png",
+      "sha256": "afe0647246856a8553622e7d84fa428b5c2bb397191ff5e2b90272113ff461de",
+      "bytes": 2028552,
+      "width": 1448,
+      "height": 1086,
+      "preserved_byte_exact": true
+    },
+    {
+      "file": "03_louksna_zona_directiva_pull_requests_8k.png",
+      "sha256": "479c18b2796c8b36d7d6ce50f0f9fd6fa2e5b093c7b084ed44e5012d6eae06ea",
+      "bytes": 2038208,
+      "width": 1448,
+      "height": 1086,
+      "preserved_byte_exact": true
+    },
+    {
+      "file": "04_louksna_zona_directiva_evidencia_8k.png",
+      "sha256": "a1b9ea9943df0dab923852ce575312aebf7743df99a8bc2ffd22ea4c143293e7",
+      "bytes": 2088608,
+      "width": 1448,
+      "height": 1086,
+      "preserved_byte_exact": true
+    },
+    {
+      "file": "05_louksna_zona_directiva_chat_llamada_8k.png",
+      "sha256": "09cb79ee38099b03d07bd54d492b0dd1404de05155d1ed179c7998d3f459b50d",
+      "bytes": 2091903,
+      "width": 1448,
+      "height": 1086,
+      "preserved_byte_exact": true
+    },
+    {
+      "file": "06_louksna_zona_directiva_configuracion_8k.png",
+      "sha256": "79ede261e2dc0b0246f1ee96d9ff3caf0cf78c4b205fa154f22e64e43512b758",
+      "bytes": 2085221,
+      "width": 1448,
+      "height": 1086,
+      "preserved_byte_exact": true
+    }
+  ],
+  "runtime_data_sources": {
+    "campaign": "v12_campaign_status -> /var/lib/custosz/custoszv12.sqlite3 read-only",
+    "conditions_tasks": "v12_conditions + v12_attempts",
+    "checkpoints": "v12_checkpoints",
+    "failures": "v12_failures",
+    "lease": "v11_leases",
+    "worker": "systemctl + durable heartbeat",
+    "resources": "/proc/meminfo",
+    "sessions": "SQLite schema discovery; C14 store not yet materialized",
+    "repositories": "GitHub REST API authenticated",
+    "pull_requests": "GitHub REST API authenticated",
+    "workflows": "GitHub Actions REST API authenticated",
+    "evidence": "local SQLite ledger + V12 durable store",
+    "chat": "local SQLite persistence + explicit HTTPS bridge"
+  },
+  "feature_gates": {
+    "voice": "NOT_CONFIGURED_OR_NOT_E2E_CERTIFIED_C20_REQUIRED",
+    "persistent_sessions": "C14_IMPLEMENTATION_REQUIRED",
+    "multi_window_sessions": "C14_IMPLEMENTATION_REQUIRED",
+    "remote_chat": "ONLY_IF_CONFIGURED_AND_ROUND_TRIP_SUCCEEDS"
+  },
+  "authority": "The V12 durable store is authoritative for campaign, tasks, checkpoints and failures. The GUI holds only a transient read cache and never writes parallel task/session state.",
+  "source_artifact_dimensions_note": "Reference filenames include 8k but the source PNG dimensions are 1448x1086; bytes are preserved exactly and no regeneration is authorized.",
+  "runtime_launcher": {
+    "command": "cajita_runtime.py ui",
+    "binary_expected": "gui/src-tauri/target/release/louksna-zona-directiva",
+    "binary_status": "C25_PACKAGING_REQUIRED",
+    "fail_closed_if_missing": true
+  },
+  "network_policy": "No remote font CDN; GitHub and chat network calls are backend-only and require configured authentication.",
+  "application_icon": {
+    "path": "src-tauri/icons/icon.png",
+    "sha256": "50642cc2098e16f53054b8af36ed6b7f6f13cf60c615d7ff63304455ebae1ed5",
+    "dimensions_px": [
+      512,
+      512
+    ],
+    "origin": "original_louksna_runtime_icon"
+  }
+}

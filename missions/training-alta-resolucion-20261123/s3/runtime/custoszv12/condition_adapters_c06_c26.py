@@ -347,6 +347,72 @@ def _validate_c12_reference_freeze() -> dict:
     return {'verdict':'PASS','baseline_commit':base['commit'],'tag_sha':tag,'candidate_commit':cand['commit'],'candidate_tree':cand['tree'],'candidate_files':len(rows),'candidate_inventory_sha256':cand['inventory_sha256'],'agent_selftest':'PASS','cajita_selftest':'PASS','main_branch':main_branch}
 
 
+def _validate_c13_gui() -> dict:
+    report_path=REPORTS/'C13_GUI_VALIDATION.json'; report=json.loads(report_path.read_text())
+    gui=ROOT/'gui'; manifest_path=gui/'src/directiva-v3/manifest.json'; package_path=gui/'package.json'
+    manifest=json.loads(manifest_path.read_text()); package=json.loads(package_path.read_text())
+    def need(ok,code):
+        if not ok: raise ValueError('C13_GUI_ADJUDICATION_FAILED:'+code)
+    need(report.get('schema')=='louksna.c13.gui-validation.v1' and report.get('status')=='PASS','REPORT_STATUS')
+    need(package.get('version')=='0.3.0' and manifest.get('version')=='0.3.0','GUI_VERSION')
+    expected=[('centro','Centro de mando'),('repositorios','Repositorios'),('pull-requests','Pull Requests'),('evidencia','Evidencia'),('chat-llamada','Chat / Llamada'),('configuracion','Configuración')]
+    need([(x.get('id'),x.get('label')) for x in manifest.get('sections',[])]==expected,'SIX_CANONICAL_SECTIONS')
+    need(report.get('sections')==manifest['sections'] and len(manifest['canonical_reference_assets'])==6,'REFERENCE_SECTION_BINDING')
+    source=pathlib.Path(report['source_reference']['worktree_path']).resolve()
+    need(report['source_reference'].get('commit')=='ec8e4abb9d57ea9708fc273856227b5c41329b3f' and report['source_reference'].get('read_only') is True,'SOURCE_REFERENCE')
+    envsrc=os.environ.copy(); envsrc.update({'GIT_CONFIG_COUNT':'1','GIT_CONFIG_KEY_0':'safe.directory','GIT_CONFIG_VALUE_0':str(source)})
+    source_head=subprocess.check_output(['git','-C',str(source),'rev-parse','HEAD'],text=True,env=envsrc).strip()
+    source_status=subprocess.check_output(['git','-C',str(source),'status','--porcelain'],text=True,env=envsrc).strip()
+    need(source_head==report['source_reference']['commit'] and source_status=='','SOURCE_BRANCH_READ_ONLY')
+    source_files=manifest['source_template_sha256']
+    for rel,digest in source_files.items(): need(_sha((source/rel).read_bytes())==digest,'SOURCE_TEMPLATE_HASH:'+rel)
+    for asset in manifest['canonical_reference_assets']:
+        src=source/'LOUKSNA_ZONA_DIRECTIVA_GITHUB_INTERFACE_V0.2_HARDENED/images'/asset['file']; dst=gui/'public/reference'/asset['file']
+        b=dst.read_bytes(); need(_sha(b)==asset['sha256']==_sha(src.read_bytes()),'REFERENCE_ASSET_HASH:'+asset['file'])
+        need(b[:8]==b'\x89PNG\r\n\x1a\n' and int.from_bytes(b[16:20],'big')==asset['width'] and int.from_bytes(b[20:24],'big')==asset['height'],'REFERENCE_ASSET_DIMENSIONS:'+asset['file'])
+    for rel,digest in report['gui_file_hashes'].items(): need(_sha((gui/rel).read_bytes())==digest,'GUI_FILE_HASH:'+rel)
+    app=(gui/'src/App.tsx').read_text(); forbidden=['CUSTOSZ V7','CUSTOSZ_RUNTIME_V1','Josefina','Katya','Ancapi','MetaOS']
+    need(not any(x.lower() in app.lower() for x in forbidden),'VISIBLE_INTERNAL_IDENTITY')
+    for token in ['v12_campaign_status','github_workflows','voice_status','github_repositories','github_pull_requests','chat_history','chat_send']:
+        need(token in app,'LIVE_UI_BINDING:'+token)
+    rust=(gui/'src-tauri/src/main.rs').read_text()
+    for token in ['OpenFlags::SQLITE_OPEN_READ_ONLY','v12_conditions','v12_attempts','v12_failures','v12_checkpoints','v11_leases','v12_campaign_status','voice_status','github_workflows']:
+        need(token in rust,'BACKEND_BINDING:'+token)
+    runtime=(ROOT/'cajita-luna-runtime/cajita_runtime.py').read_text()
+    need('"ui"' in runtime and 'GUI_BINARY_NOT_BUILT_C25_PENDING' in runtime and 'shutil.which' in runtime,'RUNTIME_LAUNCHER_HOOK')
+    need(report['backend']['rust_build_status']=='PASS' and report['backend']['rust_build']['exit_code']==0,'RUST_BUILD_REPORT')
+    need(report['package']['frontend_build_status']=='PASS' and report['package']['lockfile_present'] is True,'FRONTEND_BUILD_REPORT')
+    # Re-run frontend type-check and Vite build independently into /tmp; no product files are modified.
+    env=os.environ.copy(); env['CI']='1'; env['NODE_OPTIONS']='--max-old-space-size=512'
+    tsc=subprocess.run([str(gui/'node_modules/.bin/tsc'),'--noEmit','--pretty','false'],cwd=gui,env=env,text=True,capture_output=True,timeout=240)
+    need(tsc.returncode==0,'INDEPENDENT_TYPESCRIPT_CHECK')
+    with tempfile.TemporaryDirectory(prefix='c13-vite-independent-') as td:
+        vite=subprocess.run([str(gui/'node_modules/.bin/vite'),'build','--outDir',td],cwd=gui,env=env,text=True,capture_output=True,timeout=240)
+    need(vite.returncode==0,'INDEPENDENT_VITE_BUILD')
+    cargo=Path('/home/diegoignacionorambuenamiranda/.cargo/bin/cargo')
+    envcargo=os.environ.copy(); envcargo.update({'HOME':'/home/diegoignacionorambuenamiranda','CARGO_HOME':'/home/diegoignacionorambuenamiranda/.cargo','RUSTUP_HOME':'/home/diegoignacionorambuenamiranda/.rustup','PATH':'/home/diegoignacionorambuenamiranda/.cargo/bin:'+os.environ.get('PATH','')})
+    metadata=subprocess.run([str(cargo),'metadata','--locked','--no-deps','--format-version','1'],cwd=gui/'src-tauri',env=envcargo,text=True,capture_output=True,timeout=120)
+    need(metadata.returncode==0,'CARGO_LOCKED_METADATA')
+    snap=report['v12_snapshot']; need(snap.get('condition_count')==26 and snap.get('accepted_conditions')==12 and snap.get('next_condition')=='C13' and snap.get('open_failures')==0,'LIVE_V12_SNAPSHOT')
+    need(snap.get('worker',{}).get('heartbeat_status')=='HOLD','WORKER_HOLD_MUST_NOT_BE_HIDDEN')
+    need(report.get('no_parallel_authoritative_task_state') is True and report.get('voice_not_simulated') is True,'NO_FAKE_STATE_OR_VOICE')
+    need(manifest.get('feature_gates',{}).get('voice','').startswith('NOT_CONFIGURED') and manifest.get('feature_gates',{}).get('persistent_sessions')=='C14_IMPLEMENTATION_REQUIRED','DISCLOSED_FEATURE_GATES')
+    cand=report.get('candidate')
+    if cand:
+        candidate=pathlib.Path(cand['path']).resolve(); envc=os.environ.copy(); envc.update({'GIT_CONFIG_COUNT':'1','GIT_CONFIG_KEY_0':'safe.directory','GIT_CONFIG_VALUE_0':str(candidate)})
+        head=subprocess.check_output(['git','-C',str(candidate),'rev-parse','HEAD'],text=True,env=envc).strip()
+        status=subprocess.check_output(['git','-C',str(candidate),'status','--porcelain','--ignored','--untracked-files=all'],text=True,env=envc).strip()
+        need(head==cand['commit'] and status=='' and subprocess.check_output(['git','-C',str(candidate),'branch','--show-current'],text=True,env=envc).strip()=='','CANDIDATE_CLEAN_DETACHED')
+        need((candidate/'gui/package.json').read_bytes()==package_path.read_bytes() and (candidate/'gui/src/directiva-v3/manifest.json').read_bytes()==manifest_path.read_bytes() and (candidate/'cajita-luna-runtime/cajita_runtime.py').read_bytes()==(ROOT/'cajita-luna-runtime/cajita_runtime.py').read_bytes(),'CANDIDATE_PRODUCT_INTEGRATION')
+        candidate_rows=[]
+        for f in sorted((candidate/'gui').rglob('*')):
+            need(not f.is_symlink(),'CANDIDATE_GUI_SYMLINK')
+            if f.is_file():
+                b=f.read_bytes(); candidate_rows.append({'path':f.relative_to(candidate).as_posix(),'bytes':len(b),'sha256':_sha(b)})
+        need(len(candidate_rows)==cand['file_count'] and sum(x['bytes'] for x in candidate_rows)==cand['bytes'] and _sha(_canonical(candidate_rows))==cand['inventory_sha256'],'CANDIDATE_GUI_INVENTORY')
+    return {'verdict':'PASS','gui_version':'0.3.0','source_commit':source_head,'section_count':6,'reference_assets':6,'frontend_typecheck':'PASS','vite_build':'PASS','cargo_metadata':'PASS','rust_build':'PASS','v12_snapshot':'PASS','voice_gate':'EXPLICITLY_NOT_CONFIGURED','candidate_commit':cand.get('commit') if cand else None}
+
+
 def _acceptance_criteria(condition_id: str, verdict: str):
     pyz=pathlib.Path(os.environ.get('CUSTOSZV12_PYZ','/opt/custosz/CUSTOSZV12.pyz'))
     sys.path.insert(0,str(pyz))
@@ -384,6 +450,9 @@ def _adjudicate_condition(condition_id: str, evidence_dir: str | pathlib.Path) -
         if semantic.get('verdict')!='PASS': verdict='HOLD'
     elif condition_id=='C12':
         semantic=_validate_c12_reference_freeze()
+        if semantic.get('verdict')!='PASS': verdict='HOLD'
+    elif condition_id=='C13':
+        semantic=_validate_c13_gui()
         if semantic.get('verdict')!='PASS': verdict='HOLD'
     condition,criteria=_acceptance_criteria(condition_id,verdict)
     evidence_material={'inventory':actual,'executor_report_sha256':_sha((root/'executor-report.json').read_bytes()),'semantic':semantic}

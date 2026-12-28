@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Cajita de Luna six-domain runtime router; candidate integration, fail-closed."""
 from __future__ import annotations
-import argparse, datetime as dt, hashlib, json, os, subprocess, sys, time
+import argparse
+import shutil, datetime as dt, hashlib, json, os, subprocess, sys, time
 from pathlib import Path
 sys.dont_write_bytecode = True
 
@@ -198,13 +199,22 @@ def smoke(root,d,timeout):
 
 def main():
  ap=argparse.ArgumentParser(description=__doc__)
- ap.add_argument("command",choices=("status","selftest","audit-weights","smoke","smoke-all","routes","plan","execute-task","materialize-asset"))
+ ap.add_argument("command",choices=("status","selftest","audit-weights","smoke","smoke-all","routes","plan","execute-task","materialize-asset","ui"))
  ap.add_argument("--root"); ap.add_argument("--domain"); ap.add_argument("--timeout",type=int,default=600)
  ap.add_argument("--request"); ap.add_argument("--route-command"); ap.add_argument("--trace-file"); ap.add_argument("--request-json"); ap.add_argument("--asset-id")
  a=ap.parse_args()
  root=root_for(a.root)
  from luna_core.entrypoint import verify_installation
  verify_installation(root/"luna_core")
+ if a.command=="ui":
+  try:
+   gui=root.parent/"gui"
+   binary=shutil.which("louksna-zona-directiva") or str(gui/"src-tauri"/"target"/"release"/"louksna-zona-directiva")
+   if not Path(binary).is_file(): raise RuntimeError("GUI_BINARY_NOT_BUILT_C25_PENDING")
+   subprocess.Popen([binary],cwd=str(gui),start_new_session=True)
+   print(json.dumps({"operation":"ui-launch","status":"LAUNCHED","binary":binary,"ui_version":"0.3.0"},ensure_ascii=False)); return 0
+  except Exception as exc:
+   print(json.dumps({"operation":"ui-launch","status":"FAIL_CLOSED","error_type":type(exc).__name__,"reason":str(exc),"ui_version":"0.3.0"},ensure_ascii=False),file=sys.stderr); return 2
  if a.command=="execute-task":
   if not a.request_json: ap.error("execute-task requires --request-json")
   from cajita_task_adapters import main as task_adapter_main

@@ -1,0 +1,576 @@
+{
+  "schema": "louksna.c13.gui-validation.v1",
+  "condition_id": "C13",
+  "status": "PASS",
+  "gui_version": "0.3.0",
+  "source_reference": {
+    "branch": "work/louksna-zona-directiva-v0.3-functional-20261006",
+    "commit": "ec8e4abb9d57ea9708fc273856227b5c41329b3f",
+    "remote_branch_ref_verified": true,
+    "source_worktree_clean": true,
+    "read_only": true,
+    "template_hashes": {
+      "scripts/missions/v03_templates/App.tsx": "ccbf858654f96bf56cf181d48e1cf4a9467b22e65b6c106d7291ae2a6d451301",
+      "scripts/missions/v03_templates/main.rs": "23eef60ea0ca945eee8f50175f281c63e3db910ac83457721346b198ff22b098",
+      "scripts/missions/v03_templates/styles_add.css": "d854a17c8d7086ca403b363852dcb561df5d9b82567135dbd6bc979c48f30843",
+      "LOUKSNA_ZONA_DIRECTIVA_GITHUB_INTERFACE_V0.2_HARDENED/LOUKSNA_ZONA_DIRECTIVA_PACKAGING_MONOLITH.md": "d2612330b5af4fb9f9c2c77512413571afb96f77b0b1747ecace0706a3040118"
+    },
+    "worktree_path": "/home/diegoignacionorambuenamiranda/Luna-Workspace/GitHub/worktrees/gui-source-directiva-v03",
+    "worktree_clean": true
+  },
+  "sections": [
+    {
+      "id": "centro",
+      "label": "Centro de mando",
+      "image": "01_louksna_zona_directiva_centro_de_mando_8k.png"
+    },
+    {
+      "id": "repositorios",
+      "label": "Repositorios",
+      "image": "02_louksna_zona_directiva_repositorios_8k.png"
+    },
+    {
+      "id": "pull-requests",
+      "label": "Pull Requests",
+      "image": "03_louksna_zona_directiva_pull_requests_8k.png"
+    },
+    {
+      "id": "evidencia",
+      "label": "Evidencia",
+      "image": "04_louksna_zona_directiva_evidencia_8k.png"
+    },
+    {
+      "id": "chat-llamada",
+      "label": "Chat / Llamada",
+      "image": "05_louksna_zona_directiva_chat_llamada_8k.png"
+    },
+    {
+      "id": "configuracion",
+      "label": "Configuración",
+      "image": "06_louksna_zona_directiva_configuracion_8k.png"
+    }
+  ],
+  "reference_assets": [
+    {
+      "file": "01_louksna_zona_directiva_centro_de_mando_8k.png",
+      "sha256": "9dbbd4413ce14c5957adede256d465c058759b2a6db5ecae509270e2917b596a",
+      "bytes": 1922132,
+      "width": 1448,
+      "height": 1086,
+      "preserved_byte_exact": true
+    },
+    {
+      "file": "02_louksna_zona_directiva_repositorios_8k.png",
+      "sha256": "afe0647246856a8553622e7d84fa428b5c2bb397191ff5e2b90272113ff461de",
+      "bytes": 2028552,
+      "width": 1448,
+      "height": 1086,
+      "preserved_byte_exact": true
+    },
+    {
+      "file": "03_louksna_zona_directiva_pull_requests_8k.png",
+      "sha256": "479c18b2796c8b36d7d6ce50f0f9fd6fa2e5b093c7b084ed44e5012d6eae06ea",
+      "bytes": 2038208,
+      "width": 1448,
+      "height": 1086,
+      "preserved_byte_exact": true
+    },
+    {
+      "file": "04_louksna_zona_directiva_evidencia_8k.png",
+      "sha256": "a1b9ea9943df0dab923852ce575312aebf7743df99a8bc2ffd22ea4c143293e7",
+      "bytes": 2088608,
+      "width": 1448,
+      "height": 1086,
+      "preserved_byte_exact": true
+    },
+    {
+      "file": "05_louksna_zona_directiva_chat_llamada_8k.png",
+      "sha256": "09cb79ee38099b03d07bd54d492b0dd1404de05155d1ed179c7998d3f459b50d",
+      "bytes": 2091903,
+      "width": 1448,
+      "height": 1086,
+      "preserved_byte_exact": true
+    },
+    {
+      "file": "06_louksna_zona_directiva_configuracion_8k.png",
+      "sha256": "79ede261e2dc0b0246f1ee96d9ff3caf0cf78c4b205fa154f22e64e43512b758",
+      "bytes": 2085221,
+      "width": 1448,
+      "height": 1086,
+      "preserved_byte_exact": true
+    }
+  ],
+  "gui_file_hashes": {
+    "package.json": "af22656c2eac6ee7ddc4ad883e5cb62a86969638d2e783d23cf49fc5d3f1a3e5",
+    "package-lock.json": "c0720d41f103b695101a8ce5f1eb8c61d1b921f2c86100ebc231ddcc166d1f31",
+    "index.html": "132a720e8992af18c66914f07d538fcf4f1815fbeead83d32dc05815b3bbd7aa",
+    "vite.config.ts": "03858f8d3ea96b966d8525f6aa92e420f4fddcdaa05e09ec01510a10ec7dfc60",
+    "tsconfig.json": "fd20545006b0d2161a4bcac2869f1697a562f190539e686f4e7ab7b2f0e7e6db",
+    "tsconfig.app.json": "aada0a2cf1bf38a9516d690f1d73e967f0ab0379cda0ac17ed5c4626544fcca4",
+    "src/main.tsx": "47536a16be7d0c5401ef788ffb9845728a4e3f4be506e4cb6bc5fdd51fb887fc",
+    "src/App.tsx": "21800c79d293c1086111e6ac54463085976131c842bbf0512905585d4fd64b83",
+    "src/styles.css": "3278925a21e2977f277774c6d5a7a62a81f54807cd8cc9474be624115d456863",
+    "src/directiva-v3/manifest.json": "57c5a4b6e9616ecab9f52bb8af9bb12a4e250a29453bfdf6e7a6b637a30b392b",
+    "src-tauri/Cargo.toml": "30e6ccbe42d8606ac6d01769240fa99b5836bddcf66f6542fff9d5e7d2eecb12",
+    "src-tauri/Cargo.lock": "39472d061ad27a5df5bd62cc71fb65d81f0854cb3c3d482d81dcb81f74b43082",
+    "src-tauri/tauri.conf.json": "7cada1862531be56f0f59dd589f552feaefa8c537fe6519209a5edb2b9ec9263",
+    "src-tauri/src/main.rs": "a4095cdcf3d9f4ae631e15d0a64110f814f8cdf973594844a34a90ffe91ea001",
+    "src-tauri/icons/icon.png": "50642cc2098e16f53054b8af36ed6b7f6f13cf60c615d7ff63304455ebae1ed5",
+    ".gitignore": "1e8b0a015876ed2ffe447c5b0784b72027dfd82ef73fc059dbc479525ff23f22"
+  },
+  "package": {
+    "name": "louksna-zona-directiva",
+    "version": "0.3.0",
+    "lockfile_present": true,
+    "frontend_build_command": "npm run build",
+    "frontend_build_status": "PASS",
+    "frontend_build_log_sha256": "0adc1cbd5823d790d2a213d4b74ad7528c9862d29ec883201d9fbef3d181cf73",
+    "dist_inventory": [
+      {
+        "path": "dist/assets/index-BYVo_eni.css",
+        "bytes": 5801,
+        "sha256": "89eecec998e9132379960c3d94484048361b4c99318bee1a30e8d502c2ac1c5a"
+      },
+      {
+        "path": "dist/assets/index-bsLs4YQT.js",
+        "bytes": 154621,
+        "sha256": "5acd9426f29a9622a412512b2486aee30313e069bfe0d3892067caa0fa5795c3"
+      },
+      {
+        "path": "dist/index.html",
+        "bytes": 410,
+        "sha256": "0e704af7ae3fac4735d90b30efbc8d0a7b181f5b70257ac16a4180e26e1312c3"
+      },
+      {
+        "path": "dist/reference/01_louksna_zona_directiva_centro_de_mando_8k.png",
+        "bytes": 1922132,
+        "sha256": "9dbbd4413ce14c5957adede256d465c058759b2a6db5ecae509270e2917b596a"
+      },
+      {
+        "path": "dist/reference/02_louksna_zona_directiva_repositorios_8k.png",
+        "bytes": 2028552,
+        "sha256": "afe0647246856a8553622e7d84fa428b5c2bb397191ff5e2b90272113ff461de"
+      },
+      {
+        "path": "dist/reference/03_louksna_zona_directiva_pull_requests_8k.png",
+        "bytes": 2038208,
+        "sha256": "479c18b2796c8b36d7d6ce50f0f9fd6fa2e5b093c7b084ed44e5012d6eae06ea"
+      },
+      {
+        "path": "dist/reference/04_louksna_zona_directiva_evidencia_8k.png",
+        "bytes": 2088608,
+        "sha256": "a1b9ea9943df0dab923852ce575312aebf7743df99a8bc2ffd22ea4c143293e7"
+      },
+      {
+        "path": "dist/reference/05_louksna_zona_directiva_chat_llamada_8k.png",
+        "bytes": 2091903,
+        "sha256": "09cb79ee38099b03d07bd54d492b0dd1404de05155d1ed179c7998d3f459b50d"
+      },
+      {
+        "path": "dist/reference/06_louksna_zona_directiva_configuracion_8k.png",
+        "bytes": 2085221,
+        "sha256": "79ede261e2dc0b0246f1ee96d9ff3caf0cf78c4b205fa154f22e64e43512b758"
+      }
+    ],
+    "dist_inventory_sha256": "1dede7a55c00bd07c3e956b6ae352c888e7b888ab252b36dbb745e2c07c05b6c"
+  },
+  "backend": {
+    "tauri_version": "2",
+    "rust_source_sha256": "a4095cdcf3d9f4ae631e15d0a64110f814f8cdf973594844a34a90ffe91ea001",
+    "commands": [
+      "v12_campaign_status",
+      "voice_status",
+      "github_workflows",
+      "github_repositories",
+      "github_pull_requests",
+      "evidence_recent",
+      "chat_history",
+      "chat_send",
+      "save_settings"
+    ],
+    "v12_database_read_only": true,
+    "v12_tables": [
+      "v12_conditions",
+      "v12_attempts",
+      "v12_failures",
+      "v12_checkpoints",
+      "v11_leases"
+    ],
+    "resource_source": "/proc/meminfo",
+    "worker_source": "systemctl + heartbeat",
+    "sessions_source": "SQLite schema discovery; C14 storage pending",
+    "launcher_command": "cajita_runtime.py ui",
+    "launcher_fail_closed_until_binary_built": true,
+    "rust_build_status": "PASS",
+    "rust_build": {
+      "command": "cargo check",
+      "exit_code": 0,
+      "log_sha256": "d3d0c8565af41f94ef969e18142ed8f112a02372219eab882b450ad393517ef5",
+      "cargo_version": "cargo 1.101.0 (6b5fa4792 2026-12-16)",
+      "rustc_version": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+      "build_jobs": 1,
+      "debug_info": 0,
+      "target_dir": "/tmp/louksna-c13-target"
+    },
+    "runtime_launcher": {
+      "command": "cajita_runtime.py ui",
+      "hook_present": true,
+      "binary_built": false,
+      "binary_build_condition": "C25",
+      "missing_binary_behavior": "FAIL_CLOSED"
+    },
+    "icon_sha256": "50642cc2098e16f53054b8af36ed6b7f6f13cf60c615d7ff63304455ebae1ed5"
+  },
+  "v12_snapshot": {
+    "campaign_id": "LOUKSNA_METAGENTE_FIRST_20261123",
+    "accepted_conditions": 12,
+    "condition_count": 26,
+    "next_condition": "C13",
+    "conditions": [
+      {
+        "condition_id": "C01",
+        "ordinal": 1,
+        "state": "PASS",
+        "updated_at": "2026-12-27T03:05:30.057896Z"
+      },
+      {
+        "condition_id": "C02",
+        "ordinal": 2,
+        "state": "PASS",
+        "updated_at": "2026-12-27T03:05:30.095316Z"
+      },
+      {
+        "condition_id": "C03",
+        "ordinal": 3,
+        "state": "PASS",
+        "updated_at": "2026-12-27T03:05:30.131046Z"
+      },
+      {
+        "condition_id": "C04",
+        "ordinal": 4,
+        "state": "PASS",
+        "updated_at": "2026-12-27T03:05:30.166367Z"
+      },
+      {
+        "condition_id": "C05",
+        "ordinal": 5,
+        "state": "PASS",
+        "updated_at": "2026-12-28T02:37:19.537278Z"
+      },
+      {
+        "condition_id": "C06",
+        "ordinal": 6,
+        "state": "PASS",
+        "updated_at": "2026-12-28T02:54:31.001976Z"
+      },
+      {
+        "condition_id": "C07",
+        "ordinal": 7,
+        "state": "PASS",
+        "updated_at": "2026-12-28T03:01:36.893981Z"
+      },
+      {
+        "condition_id": "C08",
+        "ordinal": 8,
+        "state": "PASS",
+        "updated_at": "2026-12-28T03:25:36.893699Z"
+      },
+      {
+        "condition_id": "C09",
+        "ordinal": 9,
+        "state": "PASS",
+        "updated_at": "2026-12-28T03:34:37.996220Z"
+      },
+      {
+        "condition_id": "C10",
+        "ordinal": 10,
+        "state": "PASS",
+        "updated_at": "2026-12-28T03:55:43.994190Z"
+      },
+      {
+        "condition_id": "C11",
+        "ordinal": 11,
+        "state": "PASS",
+        "updated_at": "2026-12-28T03:59:38.560747Z"
+      },
+      {
+        "condition_id": "C12",
+        "ordinal": 12,
+        "state": "PASS",
+        "updated_at": "2026-12-28T04:04:58.987953Z"
+      },
+      {
+        "condition_id": "C13",
+        "ordinal": 13,
+        "state": "NOT_STARTED",
+        "updated_at": "2026-12-27T03:05:29.991372Z"
+      },
+      {
+        "condition_id": "C14",
+        "ordinal": 14,
+        "state": "NOT_STARTED",
+        "updated_at": "2026-12-27T03:05:29.991372Z"
+      },
+      {
+        "condition_id": "C15",
+        "ordinal": 15,
+        "state": "NOT_STARTED",
+        "updated_at": "2026-12-27T03:05:29.991372Z"
+      },
+      {
+        "condition_id": "C16",
+        "ordinal": 16,
+        "state": "NOT_STARTED",
+        "updated_at": "2026-12-27T03:05:29.991372Z"
+      },
+      {
+        "condition_id": "C17",
+        "ordinal": 17,
+        "state": "NOT_STARTED",
+        "updated_at": "2026-12-27T03:05:29.991372Z"
+      },
+      {
+        "condition_id": "C18",
+        "ordinal": 18,
+        "state": "NOT_STARTED",
+        "updated_at": "2026-12-27T03:05:29.991372Z"
+      },
+      {
+        "condition_id": "C19",
+        "ordinal": 19,
+        "state": "NOT_STARTED",
+        "updated_at": "2026-12-27T03:05:29.991372Z"
+      },
+      {
+        "condition_id": "C20",
+        "ordinal": 20,
+        "state": "NOT_STARTED",
+        "updated_at": "2026-12-27T03:05:29.991372Z"
+      },
+      {
+        "condition_id": "C21",
+        "ordinal": 21,
+        "state": "NOT_STARTED",
+        "updated_at": "2026-12-27T03:05:29.991372Z"
+      },
+      {
+        "condition_id": "C22",
+        "ordinal": 22,
+        "state": "NOT_STARTED",
+        "updated_at": "2026-12-27T03:05:29.991372Z"
+      },
+      {
+        "condition_id": "C23",
+        "ordinal": 23,
+        "state": "NOT_STARTED",
+        "updated_at": "2026-12-27T03:05:29.991372Z"
+      },
+      {
+        "condition_id": "C24",
+        "ordinal": 24,
+        "state": "NOT_STARTED",
+        "updated_at": "2026-12-27T03:05:29.991372Z"
+      },
+      {
+        "condition_id": "C25",
+        "ordinal": 25,
+        "state": "NOT_STARTED",
+        "updated_at": "2026-12-27T03:05:29.991372Z"
+      },
+      {
+        "condition_id": "C26",
+        "ordinal": 26,
+        "state": "NOT_STARTED",
+        "updated_at": "2026-12-27T03:05:29.991372Z"
+      }
+    ],
+    "attempts_total": 5154,
+    "open_failures": 0,
+    "checkpoint_count": 407,
+    "lease": {
+      "present": true,
+      "fencing_token": 4,
+      "lease_until": "2026-12-28T04:17:20.330218Z"
+    },
+    "worker": {
+      "service_state": "active",
+      "heartbeat_status": "HOLD",
+      "heartbeat_error": "CONDITION_TRANSITION_INVALID"
+    },
+    "resources_mib": {
+      "total": 5842,
+      "available": 2047
+    }
+  },
+  "feature_gates": {
+    "voice": "NOT_CONFIGURED_OR_NOT_E2E_CERTIFIED_C20_REQUIRED",
+    "persistent_sessions": "C14_IMPLEMENTATION_REQUIRED",
+    "multi_window_sessions": "C14_IMPLEMENTATION_REQUIRED",
+    "remote_chat": "ONLY_IF_CONFIGURED_AND_ROUND_TRIP_SUCCEEDS"
+  },
+  "no_parallel_authoritative_task_state": true,
+  "voice_not_simulated": true,
+  "internal_worker_identity_not_displayed": true,
+  "launcher_hook_present": true,
+  "desktop_binary_build": "C25_REQUIRED",
+  "image_dimension_note": "Reference filenames include 8k but the source PNG dimensions are 1448x1086; bytes are preserved exactly and no regeneration is authorized.",
+  "manifest_sha256": "57c5a4b6e9616ecab9f52bb8af9bb12a4e250a29453bfdf6e7a6b637a30b392b",
+  "candidate": {
+    "path": "/home/diegoignacionorambuenamiranda/Luna-Workspace/GitHub/candidate/louksna-clean-deb-sh-20261123",
+    "commit": "5327b876d6dde134a89855cd379fc1acf2c0c19b",
+    "tree": "fee446b0411ce5e7d2853b8e7545c47980f40ca9",
+    "branch_created": false,
+    "detached_worktree": true,
+    "clean": true,
+    "file_count": 28,
+    "bytes": 12802829,
+    "inventory_sha256": "5d622e7d75389aa9d73671cfd7c26c6e903635ed4924b61a5401f0870a32435d",
+    "inventory": [
+      {
+        "path": "gui/.gitignore",
+        "bytes": 71,
+        "sha256": "1e8b0a015876ed2ffe447c5b0784b72027dfd82ef73fc059dbc479525ff23f22"
+      },
+      {
+        "path": "gui/README.md",
+        "bytes": 574,
+        "sha256": "6cb603f5fe0cf2cb52bce4bc9b1f0cbb50c8685dc5beff4d3beb183d56e27dd9"
+      },
+      {
+        "path": "gui/index.html",
+        "bytes": 311,
+        "sha256": "132a720e8992af18c66914f07d538fcf4f1815fbeead83d32dc05815b3bbd7aa"
+      },
+      {
+        "path": "gui/package-lock.json",
+        "bytes": 66133,
+        "sha256": "c0720d41f103b695101a8ce5f1eb8c61d1b921f2c86100ebc231ddcc166d1f31"
+      },
+      {
+        "path": "gui/package.json",
+        "bytes": 551,
+        "sha256": "af22656c2eac6ee7ddc4ad883e5cb62a86969638d2e783d23cf49fc5d3f1a3e5"
+      },
+      {
+        "path": "gui/public/reference/01_louksna_zona_directiva_centro_de_mando_8k.png",
+        "bytes": 1922132,
+        "sha256": "9dbbd4413ce14c5957adede256d465c058759b2a6db5ecae509270e2917b596a"
+      },
+      {
+        "path": "gui/public/reference/02_louksna_zona_directiva_repositorios_8k.png",
+        "bytes": 2028552,
+        "sha256": "afe0647246856a8553622e7d84fa428b5c2bb397191ff5e2b90272113ff461de"
+      },
+      {
+        "path": "gui/public/reference/03_louksna_zona_directiva_pull_requests_8k.png",
+        "bytes": 2038208,
+        "sha256": "479c18b2796c8b36d7d6ce50f0f9fd6fa2e5b093c7b084ed44e5012d6eae06ea"
+      },
+      {
+        "path": "gui/public/reference/04_louksna_zona_directiva_evidencia_8k.png",
+        "bytes": 2088608,
+        "sha256": "a1b9ea9943df0dab923852ce575312aebf7743df99a8bc2ffd22ea4c143293e7"
+      },
+      {
+        "path": "gui/public/reference/05_louksna_zona_directiva_chat_llamada_8k.png",
+        "bytes": 2091903,
+        "sha256": "09cb79ee38099b03d07bd54d492b0dd1404de05155d1ed179c7998d3f459b50d"
+      },
+      {
+        "path": "gui/public/reference/06_louksna_zona_directiva_configuracion_8k.png",
+        "bytes": 2085221,
+        "sha256": "79ede261e2dc0b0246f1ee96d9ff3caf0cf78c4b205fa154f22e64e43512b758"
+      },
+      {
+        "path": "gui/src/App.tsx",
+        "bytes": 15664,
+        "sha256": "21800c79d293c1086111e6ac54463085976131c842bbf0512905585d4fd64b83"
+      },
+      {
+        "path": "gui/src/directiva-v3/manifest.json",
+        "bytes": 5285,
+        "sha256": "57c5a4b6e9616ecab9f52bb8af9bb12a4e250a29453bfdf6e7a6b637a30b392b"
+      },
+      {
+        "path": "gui/src/main.tsx",
+        "bytes": 223,
+        "sha256": "47536a16be7d0c5401ef788ffb9845728a4e3f4be506e4cb6bc5fdd51fb887fc"
+      },
+      {
+        "path": "gui/src/styles.css",
+        "bytes": 6795,
+        "sha256": "3278925a21e2977f277774c6d5a7a62a81f54807cd8cc9474be624115d456863"
+      },
+      {
+        "path": "gui/src-tauri/Cargo.lock",
+        "bytes": 109466,
+        "sha256": "39472d061ad27a5df5bd62cc71fb65d81f0854cb3c3d482d81dcb81f74b43082"
+      },
+      {
+        "path": "gui/src-tauri/Cargo.toml",
+        "bytes": 606,
+        "sha256": "30e6ccbe42d8606ac6d01769240fa99b5836bddcf66f6542fff9d5e7d2eecb12"
+      },
+      {
+        "path": "gui/src-tauri/build.rs",
+        "bytes": 33,
+        "sha256": "c7ebb964f6be65126cfaf3e756f0816ba6cf7927bec2230931d22f090ee91efb"
+      },
+      {
+        "path": "gui/src-tauri/gen/schemas/acl-manifests.json",
+        "bytes": 69826,
+        "sha256": "24ed7f2dc30dd184de34c4a542317eb9a610a04ff4c545f3b7e2e6df1d8410a0"
+      },
+      {
+        "path": "gui/src-tauri/gen/schemas/capabilities.json",
+        "bytes": 2,
+        "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      {
+        "path": "gui/src-tauri/gen/schemas/desktop-schema.json",
+        "bytes": 121966,
+        "sha256": "22a59fe7bec70a30c0c1f20bd5bf5f0bf0ad48ab8b9d69247284fa3ec2b0b106"
+      },
+      {
+        "path": "gui/src-tauri/gen/schemas/linux-schema.json",
+        "bytes": 121966,
+        "sha256": "22a59fe7bec70a30c0c1f20bd5bf5f0bf0ad48ab8b9d69247284fa3ec2b0b106"
+      },
+      {
+        "path": "gui/src-tauri/icons/icon.png",
+        "bytes": 7165,
+        "sha256": "50642cc2098e16f53054b8af36ed6b7f6f13cf60c615d7ff63304455ebae1ed5"
+      },
+      {
+        "path": "gui/src-tauri/src/main.rs",
+        "bytes": 19875,
+        "sha256": "a4095cdcf3d9f4ae631e15d0a64110f814f8cdf973594844a34a90ffe91ea001"
+      },
+      {
+        "path": "gui/src-tauri/tauri.conf.json",
+        "bytes": 1111,
+        "sha256": "7cada1862531be56f0f59dd589f552feaefa8c537fe6519209a5edb2b9ec9263"
+      },
+      {
+        "path": "gui/tsconfig.app.json",
+        "bytes": 288,
+        "sha256": "aada0a2cf1bf38a9516d690f1d73e967f0ab0379cda0ac17ed5c4626544fcca4"
+      },
+      {
+        "path": "gui/tsconfig.json",
+        "bytes": 59,
+        "sha256": "fd20545006b0d2161a4bcac2869f1697a562f190539e686f4e7ab7b2f0e7e6db"
+      },
+      {
+        "path": "gui/vite.config.ts",
+        "bytes": 235,
+        "sha256": "03858f8d3ea96b966d8525f6aa92e420f4fddcdaa05e09ec01510a10ec7dfc60"
+      }
+    ],
+    "gui_manifest_sha256": "57c5a4b6e9616ecab9f52bb8af9bb12a4e250a29453bfdf6e7a6b637a30b392b",
+    "runtime_sha256": "8b70f94600cf946aff82d400e78b6d65b127c18777f812cf225fc42218376afb",
+    "candidate_agent_selftest": "PASS",
+    "candidate_cajita_selftest": "PASS"
+  },
+  "runtime_sha256": "8b70f94600cf946aff82d400e78b6d65b127c18777f812cf225fc42218376afb"
+}
