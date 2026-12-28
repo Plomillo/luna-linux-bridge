@@ -47,8 +47,10 @@
       "item_labels_empty": true,
       "item_attributes_hashed": true,
       "credential_values_read": false,
-      "unlock_request": "ATTEMPTED_BUT_NO_PROMPT_OBJECT_SURVIVED_DBUS_CALL",
-      "app_credential_presence": "INCONCLUSIVE_UNTIL_DESKTOP_USER_UNLOCKS_KEYRING"
+      "unlock_prompt_shown": true,
+      "unlock_prompt_completed": false,
+      "collection_still_locked": true,
+      "app_credential_presence": "INCONCLUSIVE_USER_MUST_UNLOCK_DESKTOP_KEYRING"
     }
   },
   "live_api_validation": {
@@ -68,10 +70,10 @@
     "no_secret_material_in_evidence": true
   },
   "missing_prerequisites": [
-    "UNLOCK_DESKTOP_SECRET_SERVICE_AND_VERIFY_EXISTING_APP_CREDENTIALS",
-    "IF_NO_EXISTING_APP: REGISTER_GITHUB_APP_ON_ACCOUNT_PLOMILLO",
+    "UNLOCK_DESKTOP_SECRET_SERVICE_COLLECTION_AND_VERIFY_EXISTING_APP_CREDENTIALS",
+    "IF_NO_EXISTING_APP: REGISTER_GITHUB_APP_ON_PLOMILLO",
     "INSTALL_APP_ON_PLOMILLO_LUNA_LINUX_BRIDGE_WITH_REPOSITORY_ONLY_SCOPE",
-    "SET_INSTALLATION_ID_AND_PROTECTED_PRIVATE_KEY_FILE"
+    "CONFIGURE_INSTALLATION_ID_AND_PROTECTED_PRIVATE_KEY_FILE"
   ],
   "source_sha256": {
     "runtime/louksna-agent/github_app.py": "349167f71272d9452b6e29f275bdbde564af4439c14c94a5f249db10a9e359c3",
@@ -81,7 +83,7 @@
   },
   "created_at_utc": "2026-12-28T05:06:00.766360+00:00",
   "adapter_sha256": "e2552cd5ee632c2d482e2e3376553a8bedc2f8bf80bf4d4107f7f878ce257df2",
-  "updated_at_utc": "2026-12-28T05:21:35.430586+00:00",
+  "updated_at_utc": "2026-12-28T05:23:41.734238+00:00",
   "connected_github_installation": {
     "app_slug": "chatgpt-codex-connector",
     "installation_id": 165550503,
