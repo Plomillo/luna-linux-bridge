@@ -417,8 +417,8 @@
   "manifest_sha256": "57c5a4b6e9616ecab9f52bb8af9bb12a4e250a29453bfdf6e7a6b637a30b392b",
   "candidate": {
     "path": "/home/diegoignacionorambuenamiranda/Luna-Workspace/GitHub/candidate/louksna-clean-deb-sh-20261123",
-    "commit": "5327b876d6dde134a89855cd379fc1acf2c0c19b",
-    "tree": "fee446b0411ce5e7d2853b8e7545c47980f40ca9",
+    "commit": "da5de89b9eb576bfe2954d943391011d8690ca9a",
+    "tree": "f1fca1d9e700d4476b4110ba13512f6a54a9b4d2",
     "branch_created": false,
     "detached_worktree": true,
     "clean": true,
@@ -570,7 +570,158 @@
     "gui_manifest_sha256": "57c5a4b6e9616ecab9f52bb8af9bb12a4e250a29453bfdf6e7a6b637a30b392b",
     "runtime_sha256": "8b70f94600cf946aff82d400e78b6d65b127c18777f812cf225fc42218376afb",
     "candidate_agent_selftest": "PASS",
-    "candidate_cajita_selftest": "PASS"
+    "candidate_cajita_selftest": "PASS",
+    "s3_gui_mirror_sha256": "57c5a4b6e9616ecab9f52bb8af9bb12a4e250a29453bfdf6e7a6b637a30b392b"
   },
-  "runtime_sha256": "8b70f94600cf946aff82d400e78b6d65b127c18777f812cf225fc42218376afb"
+  "runtime_sha256": "8b70f94600cf946aff82d400e78b6d65b127c18777f812cf225fc42218376afb",
+  "s3_gui_mirror": {
+    "path": "missions/training-alta-resolucion-20261123/s3/gui",
+    "canonical_path": "gui",
+    "byte_exact_mirror": true,
+    "file_count": 28,
+    "bytes": 12802829,
+    "inventory_sha256": "717bfe37af58598165595c3001b8cccda6f3a8971f5eda5799b8ee2095aa804d",
+    "inventory": [
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/.gitignore",
+        "bytes": 71,
+        "sha256": "1e8b0a015876ed2ffe447c5b0784b72027dfd82ef73fc059dbc479525ff23f22"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/README.md",
+        "bytes": 574,
+        "sha256": "6cb603f5fe0cf2cb52bce4bc9b1f0cbb50c8685dc5beff4d3beb183d56e27dd9"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/index.html",
+        "bytes": 311,
+        "sha256": "132a720e8992af18c66914f07d538fcf4f1815fbeead83d32dc05815b3bbd7aa"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/package-lock.json",
+        "bytes": 66133,
+        "sha256": "c0720d41f103b695101a8ce5f1eb8c61d1b921f2c86100ebc231ddcc166d1f31"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/package.json",
+        "bytes": 551,
+        "sha256": "af22656c2eac6ee7ddc4ad883e5cb62a86969638d2e783d23cf49fc5d3f1a3e5"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/public/reference/01_louksna_zona_directiva_centro_de_mando_8k.png",
+        "bytes": 1922132,
+        "sha256": "9dbbd4413ce14c5957adede256d465c058759b2a6db5ecae509270e2917b596a"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/public/reference/02_louksna_zona_directiva_repositorios_8k.png",
+        "bytes": 2028552,
+        "sha256": "afe0647246856a8553622e7d84fa428b5c2bb397191ff5e2b90272113ff461de"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/public/reference/03_louksna_zona_directiva_pull_requests_8k.png",
+        "bytes": 2038208,
+        "sha256": "479c18b2796c8b36d7d6ce50f0f9fd6fa2e5b093c7b084ed44e5012d6eae06ea"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/public/reference/04_louksna_zona_directiva_evidencia_8k.png",
+        "bytes": 2088608,
+        "sha256": "a1b9ea9943df0dab923852ce575312aebf7743df99a8bc2ffd22ea4c143293e7"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/public/reference/05_louksna_zona_directiva_chat_llamada_8k.png",
+        "bytes": 2091903,
+        "sha256": "09cb79ee38099b03d07bd54d492b0dd1404de05155d1ed179c7998d3f459b50d"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/public/reference/06_louksna_zona_directiva_configuracion_8k.png",
+        "bytes": 2085221,
+        "sha256": "79ede261e2dc0b0246f1ee96d9ff3caf0cf78c4b205fa154f22e64e43512b758"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/src/App.tsx",
+        "bytes": 15664,
+        "sha256": "21800c79d293c1086111e6ac54463085976131c842bbf0512905585d4fd64b83"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/src/directiva-v3/manifest.json",
+        "bytes": 5285,
+        "sha256": "57c5a4b6e9616ecab9f52bb8af9bb12a4e250a29453bfdf6e7a6b637a30b392b"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/src/main.tsx",
+        "bytes": 223,
+        "sha256": "47536a16be7d0c5401ef788ffb9845728a4e3f4be506e4cb6bc5fdd51fb887fc"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/src/styles.css",
+        "bytes": 6795,
+        "sha256": "3278925a21e2977f277774c6d5a7a62a81f54807cd8cc9474be624115d456863"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/src-tauri/Cargo.lock",
+        "bytes": 109466,
+        "sha256": "39472d061ad27a5df5bd62cc71fb65d81f0854cb3c3d482d81dcb81f74b43082"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/src-tauri/Cargo.toml",
+        "bytes": 606,
+        "sha256": "30e6ccbe42d8606ac6d01769240fa99b5836bddcf66f6542fff9d5e7d2eecb12"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/src-tauri/build.rs",
+        "bytes": 33,
+        "sha256": "c7ebb964f6be65126cfaf3e756f0816ba6cf7927bec2230931d22f090ee91efb"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/src-tauri/gen/schemas/acl-manifests.json",
+        "bytes": 69826,
+        "sha256": "24ed7f2dc30dd184de34c4a542317eb9a610a04ff4c545f3b7e2e6df1d8410a0"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/src-tauri/gen/schemas/capabilities.json",
+        "bytes": 2,
+        "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/src-tauri/gen/schemas/desktop-schema.json",
+        "bytes": 121966,
+        "sha256": "22a59fe7bec70a30c0c1f20bd5bf5f0bf0ad48ab8b9d69247284fa3ec2b0b106"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/src-tauri/gen/schemas/linux-schema.json",
+        "bytes": 121966,
+        "sha256": "22a59fe7bec70a30c0c1f20bd5bf5f0bf0ad48ab8b9d69247284fa3ec2b0b106"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/src-tauri/icons/icon.png",
+        "bytes": 7165,
+        "sha256": "50642cc2098e16f53054b8af36ed6b7f6f13cf60c615d7ff63304455ebae1ed5"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/src-tauri/src/main.rs",
+        "bytes": 19875,
+        "sha256": "a4095cdcf3d9f4ae631e15d0a64110f814f8cdf973594844a34a90ffe91ea001"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/src-tauri/tauri.conf.json",
+        "bytes": 1111,
+        "sha256": "7cada1862531be56f0f59dd589f552feaefa8c537fe6519209a5edb2b9ec9263"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/tsconfig.app.json",
+        "bytes": 288,
+        "sha256": "aada0a2cf1bf38a9516d690f1d73e967f0ab0379cda0ac17ed5c4626544fcca4"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/tsconfig.json",
+        "bytes": 59,
+        "sha256": "fd20545006b0d2161a4bcac2869f1697a562f190539e686f4e7ab7b2f0e7e6db"
+      },
+      {
+        "path": "missions/training-alta-resolucion-20261123/s3/gui/vite.config.ts",
+        "bytes": 235,
+        "sha256": "03858f8d3ea96b966d8525f6aa92e420f4fddcdaa05e09ec01510a10ec7dfc60"
+      }
+    ]
+  }
 }

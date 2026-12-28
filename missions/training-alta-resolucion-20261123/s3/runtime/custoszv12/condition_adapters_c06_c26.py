@@ -371,6 +371,14 @@ def _validate_c13_gui() -> dict:
         b=dst.read_bytes(); need(_sha(b)==asset['sha256']==_sha(src.read_bytes()),'REFERENCE_ASSET_HASH:'+asset['file'])
         need(b[:8]==b'\x89PNG\r\n\x1a\n' and int.from_bytes(b[16:20],'big')==asset['width'] and int.from_bytes(b[20:24],'big')==asset['height'],'REFERENCE_ASSET_DIMENSIONS:'+asset['file'])
     for rel,digest in report['gui_file_hashes'].items(): need(_sha((gui/rel).read_bytes())==digest,'GUI_FILE_HASH:'+rel)
+    mirror=S3/'gui'
+    need((mirror/'package.json').read_bytes()==package_path.read_bytes() and (mirror/'src/main.tsx').read_bytes()==(gui/'src/main.tsx').read_bytes() and (mirror/'src/directiva-v3/manifest.json').read_bytes()==manifest_path.read_bytes(),'S3_GUI_MIRROR_BINDING')
+    mirror_rows=[]
+    for f in sorted(mirror.rglob('*')):
+        need(not f.is_symlink(),'S3_GUI_MIRROR_SYMLINK')
+        if f.is_file():
+            b=f.read_bytes(); mirror_rows.append({'path':f.relative_to(ROOT).as_posix(),'bytes':len(b),'sha256':_sha(b)})
+    need(len(mirror_rows)==report['s3_gui_mirror']['file_count'] and _sha(_canonical(mirror_rows))==report['s3_gui_mirror']['inventory_sha256'],'S3_GUI_MIRROR_INVENTORY')
     app=(gui/'src/App.tsx').read_text(); forbidden=['CUSTOSZ V7','CUSTOSZ_RUNTIME_V1','Josefina','Katya','Ancapi','MetaOS']
     need(not any(x.lower() in app.lower() for x in forbidden),'VISIBLE_INTERNAL_IDENTITY')
     for token in ['v12_campaign_status','github_workflows','voice_status','github_repositories','github_pull_requests','chat_history','chat_send']:
@@ -403,7 +411,7 @@ def _validate_c13_gui() -> dict:
         head=subprocess.check_output(['git','-C',str(candidate),'rev-parse','HEAD'],text=True,env=envc).strip()
         status=subprocess.check_output(['git','-C',str(candidate),'status','--porcelain','--ignored','--untracked-files=all'],text=True,env=envc).strip()
         need(head==cand['commit'] and status=='' and subprocess.check_output(['git','-C',str(candidate),'branch','--show-current'],text=True,env=envc).strip()=='','CANDIDATE_CLEAN_DETACHED')
-        need((candidate/'gui/package.json').read_bytes()==package_path.read_bytes() and (candidate/'gui/src/directiva-v3/manifest.json').read_bytes()==manifest_path.read_bytes() and (candidate/'cajita-luna-runtime/cajita_runtime.py').read_bytes()==(ROOT/'cajita-luna-runtime/cajita_runtime.py').read_bytes(),'CANDIDATE_PRODUCT_INTEGRATION')
+        need((candidate/'gui/package.json').read_bytes()==package_path.read_bytes() and (candidate/'gui/src/directiva-v3/manifest.json').read_bytes()==manifest_path.read_bytes() and (candidate/'missions/training-alta-resolucion-20261123/s3/gui/src/directiva-v3/manifest.json').read_bytes()==manifest_path.read_bytes() and (candidate/'cajita-luna-runtime/cajita_runtime.py').read_bytes()==(ROOT/'cajita-luna-runtime/cajita_runtime.py').read_bytes(),'CANDIDATE_PRODUCT_INTEGRATION')
         candidate_rows=[]
         for f in sorted((candidate/'gui').rglob('*')):
             need(not f.is_symlink(),'CANDIDATE_GUI_SYMLINK')

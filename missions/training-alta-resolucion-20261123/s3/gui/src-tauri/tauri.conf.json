@@ -1,0 +1,42 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "LOUKSNA ZONA DIRECTIVA",
+  "version": "0.3.0",
+  "identifier": "io.louksna.zonadirectiva",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "LOUKSNA ZONA DIRECTIVA",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1100,
+        "minHeight": 720,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost data:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "deb"
+    ],
+    "category": "Utility",
+    "shortDescription": "Interfaz Directiva V3 gobernada por Louksna",
+    "longDescription": "LOUKSNA ZONA DIRECTIVA 0.3.0 · estado V12 real, GitHub, evidencia y chat local",
+    "linux": {
+      "deb": {
+        "depends": []
+      }
+    }
+  }
+}
