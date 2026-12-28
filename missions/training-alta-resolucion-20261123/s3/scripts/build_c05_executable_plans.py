@@ -20,6 +20,8 @@ from metagente_luna_s3.interpret import interpret
 from metagente_luna_s4.controls import CONTROLS, _build as build_controls
 from metagente_luna_s4.d01_batch import CASES as D01
 from metagente_luna_s4.d14_adaptive_batch import CASES as D14
+from metagente_luna_s4.d14_meta_evidence_batch import CASES as D14_META
+from metagente_luna_s4.d12_observability_batch import CASES as D12
 from metagente_luna_s4.d03_batch import CASES as D03
 from metagente_luna_s4.d03_engineering_batch import CASES as D03_ENGINEERING
 from metagente_luna_s4.d04_backend_batch import CASES as D04_BACKEND
@@ -32,6 +34,7 @@ from metagente_luna_s4.d06_ip_batch import CASES as D06_IP
 from metagente_luna_s4.d06_queue_batch import CASES as D06_QUEUE
 from metagente_luna_s4.d06_tcp_batch import CASES as D06_TCP
 from metagente_luna_s4.d06_tls_batch import CASES as D06_TLS
+from metagente_luna_s4.d06_network_lab_batch import CASES as D06_NETWORK
 from metagente_luna_s4.d10_git_batch import CASES as D10_GIT
 from metagente_luna_s4.d10_git_sign_batch import CASES as D10_GIT_SIGN
 from metagente_luna_s4.d10_history_batch import CASES as D10_HISTORY
@@ -49,12 +52,18 @@ from metagente_luna_s4.d09_ml_batch import CASES as D09_ML
 from metagente_luna_s4.d15_meta_batch import CASES as D15
 from metagente_luna_s4.d16_eval_batch import CASES as D16
 from metagente_luna_s4.d16_eval_continuation_batch import CASES as D16_CONTINUATION
+from metagente_luna_s4.d13_science_batch import CASES as D13_SCIENCE_CASES
+from metagente_luna_s4.d10_source_ops_batch import CASES as D10_SOURCE_CASES
+from metagente_luna_s4.d17_evolution_batch import CASES as D17_CASES
+from metagente_luna_s4.d18_transfer_batch import CASES as D18_CASES
+from metagente_luna_s4.d19_governance_batch import CASES as D19_CASES
+from metagente_luna_s4.d20_integrated_batch import CASES as D20_CASES
 
 
 ROOT = Path(__file__).resolve().parents[4]
 SOURCE_PATH = ROOT / "PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt"
 CONTROL_PATH = Path(__file__).resolve().parents[1] / "src" / "metagente_luna_s4" / "controls.py"
-CASE_SPECS = D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6 + D03 + D03_ENGINEERING + D04_COMPILER + D04_BACKEND + D04_RUNTIME + D05 + D06_DNS + D10_GIT + D10_HISTORY + D10_RECOVER + D10_OBJECT + D10_GIT_SIGN + D11 + D06_HTTP + D06_IP + D06_QUEUE + D06_TCP + D06_TLS + D07_DATABASE + D07_DOCUMENT + D07_DURABILITY + D08_SECURITY + D08_CONFINE + D08_POLICY + D08_GUARD + D09_ML + D15 + D16 + D16_CONTINUATION + D14
+CASE_SPECS = D01 + BATCH2 + BATCH3 + BATCH4 + BATCH5 + BATCH6 + D03 + D03_ENGINEERING + D04_COMPILER + D04_BACKEND + D04_RUNTIME + D05 + D06_DNS + D10_GIT + D10_HISTORY + D10_RECOVER + D10_OBJECT + D10_GIT_SIGN + D11 + D06_HTTP + D06_IP + D06_QUEUE + D06_TCP + D06_TLS + D06_NETWORK + D07_DATABASE + D07_DOCUMENT + D07_DURABILITY + D08_SECURITY + D08_CONFINE + D08_POLICY + D08_GUARD + D09_ML + D15 + D16 + D16_CONTINUATION + D14 + D14_META + D12 + D13_SCIENCE_CASES + D10_SOURCE_CASES + D17_CASES + D18_CASES + D19_CASES + D20_CASES
 
 def _source_record(case_id: str, source: bytes, text: str, lines: list[bytes]) -> tuple[dict, str]:
     match = re.search(rf"(?m)^\[{re.escape(case_id)}\].*?(?=^\[MGL5-INF-|\Z)", text, re.S)
@@ -117,7 +126,7 @@ def _find_control_catalog_line(control_lines: list[str], case_id: str, kind: str
             (number for number, line in enumerate(control_lines, start=1) if dynamic_pattern.search(line)),
             None,
         )
-    if capability_id and capability_id.startswith("d14_"):
+    if capability_id and capability_id.startswith(("d06_network_lab", "d10_source_ops", "d12_", "d13_scientific", "d14_", "d17_evolution", "d18_transfer", "d19_governance", "d20_integrated")):
         dynamic_pattern = re.compile(
             rf"_add\(\s*spec\[['\"]case_id['\"]\]\s*,\s*['\"]{re.escape(kind)}['\"]\s*,"
         )
@@ -163,9 +172,27 @@ def compile_plans() -> tuple[list[dict], dict]:
             raise ValueError(f"duplicate normal plan: {case_id}")
         normal_by_id[case_id] = spec
 
+    # The executable compiler must obey the independently derived coverage
+    # matrix. Authored fallback specs are not sufficient to promote a case:
+    # a case is executable only when the source-bound normal spec, capability,
+    # arguments, negative control and boundary control all pass the matrix.
+    import importlib.util
+    coverage_path = Path(__file__).with_name("build_c05_coverage_matrix.py")
+    coverage_spec = importlib.util.spec_from_file_location("c05_coverage_gate", coverage_path)
+    if coverage_spec is None or coverage_spec.loader is None:
+        raise RuntimeError("C05_COVERAGE_MATRIX_GATE_UNAVAILABLE")
+    coverage_module = importlib.util.module_from_spec(coverage_spec)
+    coverage_spec.loader.exec_module(coverage_module)
+    coverage_rows, coverage_summary = coverage_module.build()
+    ready_ids = {row["CASE_ID"] for row in coverage_rows if row["ready_for_execution"]}
+    blocked_reasons = {row["CASE_ID"]: list(row["blockers"]) for row in coverage_rows if not row["ready_for_execution"]}
+
     plans = []
     skipped = []
     for case_id, normal in normal_by_id.items():
+        if case_id not in ready_ids:
+            skipped.append({"case_id": case_id, "reason": "COVERAGE_MATRIX_BLOCKED", "blockers": blocked_reasons.get(case_id, [])})
+            continue
         controls = CONTROLS.get(case_id, {})
         if set(controls) != {"negative", "boundary"}:
             skipped.append({"case_id": case_id, "reason": "BOTH_CONTROLS_NOT_AUTHORED"})
@@ -188,6 +215,8 @@ def compile_plans() -> tuple[list[dict], dict]:
                 "fixture_provenance": normal.get("fixture_provenance", "PROGRAM_LITERAL"),
             },
         }
+        if isinstance(normal.get("resolution_metadata"), dict):
+            plan["resolution_metadata"] = normal["resolution_metadata"]
         for kind in ("negative", "boundary"):
             control = controls[kind]
             if not isinstance(control.get("arguments"), dict) or not isinstance(control.get("expect"), str):
@@ -246,6 +275,8 @@ def compile_plans() -> tuple[list[dict], dict]:
     interpreter_ids = {item["case_id"] for item in interpreter_candidates}
     report = {
         "status": "SOURCE_BOUND_PARTIAL_PLAN_SET_NOT_CERTIFICATION",
+        "coverage_matrix_sha256": hashlib.sha256(json.dumps(coverage_summary, sort_keys=True, ensure_ascii=False).encode()).hexdigest(),
+        "coverage_ready_case_count": len(ready_ids),
         "source_sha256": hashlib.sha256(source).hexdigest(),
         "source_git_blob": hashlib.sha1(f"blob {len(source)}\0".encode("ascii") + source).hexdigest(),
         "authored_normal_specs": len(normal_by_id),
@@ -256,7 +287,8 @@ def compile_plans() -> tuple[list[dict], dict]:
         "unique_source_plan_candidates": len(set(normal_by_id) | interpreter_ids),
         "interpreter_candidate_status": interpreter_candidates,
         "compiled_executable_plans": len(plans),
-        "skipped_specs": len(skipped),
+        "skipped_specs": sum(item.get("reason") != "COVERAGE_MATRIX_BLOCKED" for item in skipped),
+        "coverage_blocked_case_count": len(blocked_reasons),
         "compiled_case_ids": ids,
         "skipped": skipped,
         "not_in_plan_set": 1000 - len(plans),
