@@ -166,7 +166,7 @@ jobs:
     steps:
       - name: Checkout pinned Chatterbox Spanish (Spain) inference implementation
         run: |
-          git clone --filter=blob:none https://huggingface.co/spaces/ResembleAI/Chatterbox-Multilingual-TTS-es-es /tmp/chatterbox-es-es
+          git clone https://huggingface.co/spaces/ResembleAI/Chatterbox-Multilingual-TTS-es-es /tmp/chatterbox-es-es
           git -C /tmp/chatterbox-es-es checkout --detach f7991c03de6130583b1f103477d139de96329994
           test -f /tmp/chatterbox-es-es/chatterbox/src/chatterbox/tts.py
 
