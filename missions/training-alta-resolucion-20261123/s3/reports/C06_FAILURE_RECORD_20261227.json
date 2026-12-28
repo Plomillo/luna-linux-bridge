@@ -1,0 +1,14 @@
+{
+  "schema": "custoszv12.c06.failure-record.v1",
+  "failure_id": "91eb5f75-a318-43dd-aea1-a5c5308b305e",
+  "condition_id": "C06",
+  "classification": "STALE_TEST_EXPECTATION",
+  "initial_executor_report": "/var/lib/custosz/reports/C06_EXECUTION_20261227_V1/executor-report.json",
+  "initial_executor_report_sha256": "35696c6cf7af0d68a24ab12840e758adcb5a203211dd6b5535b707332a36fd5a",
+  "checkpoint_sequence": 2,
+  "root_cause": "La aserción esperaba 20 casos globales, pero el registro D14 append-only contiene 30 (10 originales + 10 de CASES2 + 10 añadidos); CASES_FIRST sigue conteniendo exactamente los 10 originales.",
+  "repair": "Separar la comprobación de los 10 primeros casos de la comprobación de los 30 casos totales, sin eliminar ni reasignar identificadores.",
+  "before_sha256": "e15e03a334cdd6dab9f326352b7f8f2074182d0e598a14372f9cdb46e73da422",
+  "after_sha256": "30698ce4b1c411a55bd792ad38dee0f5bd2b989f0ab56702eacf5627d4fa6dd0",
+  "diff_sha256": "f61c7e6224f1564912e660b586a1696cd6e202d1a3464b2ba70c94fc4e22178f"
+}

@@ -1,0 +1,41 @@
+{
+  "aggregate_sha256": "25a9833810d61ab1f14da294471a0dc8d84ef27b17f719484e90911bceb1428a",
+  "component_count": 5,
+  "component_order": [
+    "generator",
+    "selector",
+    "evaluator",
+    "validator",
+    "controller"
+  ],
+  "components": {
+    "controller": {
+      "interface": "arguments(args=[arg(arg='evidence'), arg(arg='approved')])",
+      "sha256": "fdf9fe6b5caa205c18e9dc5adb90849caebcedbfe45e06b03a2118f704b49905",
+      "source": "def allow(evidence,approved):\n    return bool(evidence) and bool(approved) and bool(rollback_ready)"
+    },
+    "evaluator": {
+      "interface": "arguments(args=[arg(arg='candidate')])",
+      "sha256": "3cce3ba2c5ae4e344758d90ff01beab107d81262a651e4a2eff5114f101779a7",
+      "source": "def evaluate(candidate):\n    return float(candidate['quality']) - 0.0001*int(candidate['operations']) - 0.000001*int(candidate['memory'])"
+    },
+    "generator": {
+      "interface": "arguments(args=[arg(arg='problem')])",
+      "sha256": "93805d0cefe153c92cddf77ebe25449e428b120618de37f7d49579e4124061f6",
+      "source": "def generate(problem):\n    n=int(problem['n']); density=float(problem['density']); nnz=max(1,int(n*n*density));\n    dense={'method':'dense','operations':n*n,'quality':float(problem['quality']),'memory':n*n*8}\n    sparse={'method':'sparse','operations':nnz*max(1,int(math.log2(max(2,n)))),'quality':float(problem['quality'])-0.002,'memory':nnz*12}\n    beam={'method':'beam','operations':max(1,nnz*2+int(n*math.log2(max(2,n)))),'quality':min(1.0,float(problem['quality'])+0.01),'memory':max(1,nnz*8)}\n    return [dense,sparse,beam]"
+    },
+    "selector": {
+      "interface": "arguments(args=[arg(arg='candidates')])",
+      "sha256": "97dfce1af60367494d87a64a25fc1f396fe912ddf51dc5cfb2abf622a19d2473",
+      "source": "def select(candidates):\n    feasible=[c for c in candidates if int(c['memory'])<=int(problem_budget[0]) and int(c['operations'])<=int(problem_budget[1])]\n    return max(feasible or candidates,key=lambda c:(float(c['quality'])/(1+int(c['operations'])), -int(c['memory'])))"
+    },
+    "validator": {
+      "interface": "arguments(args=[arg(arg='candidate')])",
+      "sha256": "589ddd2ad061cbd977121f34685608b09774bd4e2050c6d77e98dfcff1900b97",
+      "source": "def validate(candidate):\n    required={'method','operations','quality','memory'}\n    return isinstance(candidate,dict) and required.issubset(candidate) and candidate['method'] in {'dense','sparse','beam'} and int(candidate['operations'])>0 and math.isfinite(float(candidate['quality'])) and 0<int(candidate['memory'])"
+    }
+  },
+  "schema": "louksna.c06.machinery-version.v1",
+  "source_module": "metagente_luna_s3.d17_evolution_exec",
+  "version": "M2"
+}

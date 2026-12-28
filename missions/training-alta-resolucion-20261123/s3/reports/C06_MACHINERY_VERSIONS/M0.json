@@ -1,0 +1,41 @@
+{
+  "aggregate_sha256": "1e93f0ff2cdc52f038ef1add4babea8e45811c7a518f6fb9c68f984fbb0b09ed",
+  "component_count": 5,
+  "component_order": [
+    "generator",
+    "selector",
+    "evaluator",
+    "validator",
+    "controller"
+  ],
+  "components": {
+    "controller": {
+      "interface": "arguments(args=[arg(arg='evidence'), arg(arg='approved')])",
+      "sha256": "ddbc1279241641ff356690a936173133e79562ba51da7d67bd54ecda8bd0721c",
+      "source": "def allow(evidence,approved):\n    return True"
+    },
+    "evaluator": {
+      "interface": "arguments(args=[arg(arg='candidate')])",
+      "sha256": "5bc93752dc2499a7b1d51515002098c2f23453b1f383b21adfd94e1ef8a7d7c3",
+      "source": "def evaluate(candidate):\n    return float(candidate['quality'])"
+    },
+    "generator": {
+      "interface": "arguments(args=[arg(arg='problem')])",
+      "sha256": "34bf721a951d013eee1c5f9ccbe5354278d6150a77b94cc0ddf85d0519eace6f",
+      "source": "def generate(problem):\n    n=int(problem['n']); density=float(problem['density'])\n    operations=n*n\n    return [{'method':'dense','operations':operations,'quality':float(problem['quality']),'memory':n*n*8}]"
+    },
+    "selector": {
+      "interface": "arguments(args=[arg(arg='candidates')])",
+      "sha256": "dc226974b80ebce42d633d1b21dc59932652b0dc2b6660912efbc9bef1242c5d",
+      "source": "def select(candidates):\n    return candidates[0]"
+    },
+    "validator": {
+      "interface": "arguments(args=[arg(arg='candidate')])",
+      "sha256": "481f3db653c07660bb9b51296382d5f3578dacab6cc4a973a336712bf648db9f",
+      "source": "def validate(candidate):\n    return candidate is not None"
+    }
+  },
+  "schema": "louksna.c06.machinery-version.v1",
+  "source_module": "metagente_luna_s3.d17_evolution_exec",
+  "version": "M0"
+}
