@@ -396,8 +396,21 @@ def d09_ml_probe(case_id: str, variant: str, fixture: dict) -> dict:
         drop=round(first["metric"]-second["metric"],8)
         return {"case_id":case_id,"variant":variant,"rejected":False,"mean_shift":shift,"metric_drop":drop,"distribution_shift":shift>=fixture["mean_shift_threshold"],"performance_degradation":drop>=fixture["metric_drop_threshold"]}
     if case_id == "MGL5-INF-0449":
-        ratings=fixture["ratings"];agree=ratings[0]["score"]==ratings[1]["score"]
-        return {"case_id":case_id,"variant":variant,"rejected":False,"agreement":agree,"disagreement":not agree,"judge_count":len(ratings),"automated_truth":fixture["automated_truth"],"human_review_required":not agree}
+        ratings=fixture["ratings"]
+        automatic=next((row for row in ratings if row.get("judge")=="auto"),None)
+        refs=[row for row in ratings if row.get("judge") in {"independent-rubric-1","independent-rubric-2"}]
+        if automatic is None or len(refs)!=2 or len({row["judge"] for row in refs})!=2:
+            return {"case_id":case_id,"variant":variant,"rejected":True,"reason":"independent-rubric-reference-missing","detected":True}
+        labels=[bool(row["score"]) for row in refs]
+        if labels[0]!=labels[1]:
+            return {"case_id":case_id,"variant":variant,"rejected":True,"reason":"independent-rubric-reference-disagreement","detected":True,
+                    "reference_judges":[row["judge"] for row in refs],"reference_scores":[row["score"] for row in refs]}
+        reference_truth=labels[0];automatic_prediction=bool(automatic["score"])
+        agree=automatic_prediction==reference_truth
+        return {"case_id":case_id,"variant":variant,"rejected":False,"agreement":agree,"disagreement":not agree,
+                "judge_count":len(ratings),"reference_judges":[row["judge"] for row in refs],"reference_count":2,
+                "reference_consensus":reference_truth,"automated_prediction":automatic_prediction,
+                "human_review_required":False,"adjudication":"AUTOMATED_AGREEMENT" if agree else "DISAGREEMENT_PRESERVED"}
     if case_id == "MGL5-INF-0450":
         stages,logs=fixture["stages"],fixture["logs"];complete=stages==logs
         return {"case_id":case_id,"variant":variant,"rejected":False,"stage_order_valid":logs==stages[:len(logs)],"all_stages_logged":complete,"provenance_complete":fixture["provenance_complete"],"metrics_complete":fixture["metrics_complete"],"pipeline_valid":complete and fixture["provenance_complete"] and fixture["metrics_complete"]}

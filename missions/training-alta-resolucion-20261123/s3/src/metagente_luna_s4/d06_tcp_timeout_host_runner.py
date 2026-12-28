@@ -197,9 +197,11 @@ def execute_tcp_timeout_docker(
         if not re.fullmatch(r"[A-Za-z0-9_.-]{1,15}", bridge) or not (Path("/sys/class/net") / bridge).is_dir():
             raise RuntimeError(f"Docker internal bridge interface is absent or invalid: {bridge!r}")
 
-        snapshot_dir = tempfile.mkdtemp(prefix="c05-0266-package-")
+        snapshot_dir = tempfile.mkdtemp(prefix="c05-0266-package-", dir="/var/lib/custosz/docker-bind-snapshots")
         package_snapshot = Path(snapshot_dir) / "src"
         shutil.copytree(package_root, package_snapshot, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        if not package_snapshot.is_dir() or not (package_snapshot / "metagente_luna_s4" / "worker.py").is_file():
+            raise RuntimeError("immutable Docker bind snapshot is incomplete or not visible")
         for current, dirs, files in os.walk(package_snapshot):
             here = Path(current)
             here.chmod(here.stat().st_mode | 0o555)
@@ -277,8 +279,12 @@ def execute_tcp_timeout_docker(
             raise RuntimeError(f"server veth {server_veth} is not attached to the expected bridge {bridge}")
 
         capture_filter = f"tcp and host {server_ip} and host {client_ip} and (port {server_port} or port {target_port})"
+        # Observe at the Docker bridge for all variants. This gives one
+        # independent capture point for outbound SYN, retransmission, RST,
+        # SYN-ACK, ACK and payload without relying on host-veth directionality.
+        observer_interface = bridge
         pcap_capture = subprocess.Popen(
-            [tcpdump, "-i", client_veth, "-nn", "-U", "-s", "128", "-w", str(pcap_temp), capture_filter],
+            [tcpdump, "-i", observer_interface, "-nn", "-U", "-s", "128", "-w", str(pcap_temp), capture_filter],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
         )
         time.sleep(0.5)
@@ -303,7 +309,7 @@ def execute_tcp_timeout_docker(
             if nft_comment not in nft_rules:
                 raise RuntimeError("bridge-family nftables did not retain the exact TCP SYN drop rule")
         packet_stream = subprocess.Popen(
-            [tcpdump, "-i", client_veth, "-nn", "-tt", "-l", capture_filter],
+            [tcpdump, "-i", observer_interface, "-nn", "-tt", "-l", capture_filter],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1,
         )
         time.sleep(0.15)
@@ -463,8 +469,8 @@ def execute_tcp_timeout_docker(
             "observer_type": "HOST_TCPDUMP_CLIENT_VETH_ENDPOINT_FILTERED",
             "observer_outside_containers": True,
             "observer_pid": pcap_capture.pid,
-            "interface": client_veth,
-            "interface_role": "CLIENT_CONTAINER_HOST_VETH_PEER",
+            "interface": observer_interface,
+            "interface_role": "DOCKER_INTERNAL_BRIDGE",
             "bridge_interface": bridge,
             "capture_filter": capture_filter,
             "server_port": server_port,

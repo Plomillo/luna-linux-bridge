@@ -59,7 +59,8 @@ def tcp_timeout_oracle(arguments: dict, observed: dict) -> dict:
         isinstance(observer, dict)
         and observer.get("observer_type") == "HOST_TCPDUMP_CLIENT_VETH_ENDPOINT_FILTERED"
         and observer.get("observer_outside_containers") is True
-        and observer.get("interface") == (topology.get("client_veth") if isinstance(topology, dict) else None)
+        and observer.get("interface_role") == "DOCKER_INTERNAL_BRIDGE"
+        and observer.get("interface") == (topology.get("client_network_bridge") if isinstance(topology, dict) else None)
         and observer.get("bridge_interface") == (topology.get("client_network_bridge") if isinstance(topology, dict) else None)
         and observer.get("capture_exit_code") == 0
         and isinstance(observer.get("capture_sha256"), str)

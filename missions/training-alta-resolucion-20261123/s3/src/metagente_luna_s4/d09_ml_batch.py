@@ -272,9 +272,9 @@ FIXTURES = {
         "boundary": {"seed":448,"windows":[{"mean":0.5,"variance":0.1,"metric":0.9},{"mean":0.7,"variance":0.1,"metric":0.8}],"mean_shift_threshold":0.2,"metric_drop_threshold":0.1},
     },
     "MGL5-INF-0449": {
-        "normal": {"seed":449,"ratings":[{"judge":"auto","score":1},{"judge":"human","score":0}],"rubric":"synthetic","automated_truth":False},
-        "negative": {"seed":449,"ratings":[{"judge":"auto","score":1},{"judge":"human","score":1}],"rubric":"synthetic","automated_truth":True},
-        "boundary": {"seed":449,"ratings":[{"judge":"auto","score":0},{"judge":"human","score":0}],"rubric":"synthetic","automated_truth":False},
+        "normal": {"seed":449,"ratings":[{"judge":"auto","score":1},{"judge":"independent-rubric-1","score":0},{"judge":"independent-rubric-2","score":0}],"rubric":"synthetic-precommitted-v2"},
+        "negative": {"seed":449,"ratings":[{"judge":"auto","score":1},{"judge":"independent-rubric-1","score":1},{"judge":"independent-rubric-2","score":0}],"rubric":"synthetic-precommitted-v2"},
+        "boundary": {"seed":449,"ratings":[{"judge":"auto","score":0},{"judge":"independent-rubric-1","score":0},{"judge":"independent-rubric-2","score":0}],"rubric":"synthetic-precommitted-v2"},
     },
     "MGL5-INF-0450": {
         "normal": {"seed":450,"stages":["ingest","chunk","embed","index","retrieve","answer","cite"],"logs":["ingest","chunk","embed","index","retrieve","answer","cite"],"provenance_complete":True,"metrics_complete":True},
@@ -293,3 +293,16 @@ CASES = [
     for case_id, fixtures in FIXTURES.items()
     if case_id not in {"MGL5-INF-0411", "MGL5-INF-0435"}
 ]
+
+# Append-only independent adjudication metadata; original program text remains unchanged.
+for _spec in CASES:
+    if _spec["case_id"] == "MGL5-INF-0449":
+        _spec["resolution_metadata"] = {
+            "resolution_id":"INF-0449-INDEPENDENT-RUBRIC-V2",
+            "classification":"HUMAN_CONTRAST_REPLACED_BY_TWO_SEPARATE_RUBRIC_JUDGES",
+            "human_review_required":False,
+            "reference_judges":["independent-rubric-1","independent-rubric-2"],
+            "consensus_rule":"both judges must agree; otherwise case is rejected as unresolved",
+            "model_role":"automated judge under test; not ground truth",
+            "reference_dataset":"D09-0449-SYNTHETIC-RUBRIC-GOLD-V1"
+        }

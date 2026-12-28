@@ -239,3 +239,96 @@ def d14_0690_oracle(arguments: dict, observed: dict) -> dict:
         and observed.get("result_valid") is (not detected)
     )
     return _ok(valid, expected, "independent split-disjointness and label-exposure audit")
+
+
+# Append-only independent oracles for D14 INF-0691..0700.
+def d14_0691_oracle(arguments: dict, observed: dict) -> dict:
+    f=arguments.get("fixture",{}); sparse=float(f["sparse_setup_cost_ms"])+float(f["sparse_compute_cost_ms"]); dense=float(f["dense_compute_cost_ms"]); selected="DENSE" if dense<=sparse else "SPARSE"
+    ok=observed.get("rejected") is False and observed.get("selected_method")==selected and observed.get("sparse_total_cost_ms")==sparse and observed.get("dense_total_cost_ms")==dense and observed.get("method_changed")== (selected!=f["requested_method"])
+    return _ok(ok,{"selected_method":selected,"sparse_total_cost_ms":sparse,"dense_total_cost_ms":dense},"independent sparse-vs-dense cost recomputation")
+
+
+def d14_0692_oracle(arguments: dict, observed: dict) -> dict:
+    f=arguments.get("fixture",{}); votes={}
+    for row in f["history"]:
+        votes.setdefault(row["cause"],{}); votes[row["cause"]][row["mitigation"]]=votes[row["cause"]].get(row["mitigation"],0)+1
+    learned={cause:sorted(counts.items(),key=lambda x:(-x[1],x[0]))[0][0] for cause,counts in votes.items()}
+    predictions=[{"case_id":x["case_id"],"cause":x["cause"],"selected_mitigation":learned.get(x["cause"],"generic-retry"),"correct_mitigation":x["correct_mitigation"]} for x in f["heldout"]]
+    failures=sum(x["selected_mitigation"]!=x["correct_mitigation"] for x in predictions)
+    ok=observed.get("rejected") is False and observed.get("learned_policy")==learned and observed.get("predictions")==predictions and observed.get("selected_recurrence_count")==failures and observed.get("recurrence_reduced") is (failures<f["baseline_recurrence_count"]) and observed.get("case_id_independent") is True
+    return _ok(ok,{"learned_policy":learned,"predictions":predictions,"selected_recurrence_count":failures},"independent cause-frequency learning and heldout identity audit")
+
+
+def d14_0693_oracle(arguments: dict, observed: dict) -> dict:
+    f=arguments.get("fixture",{})
+    if arguments.get("variant") == "negative":
+        ok = observed.get("rejected") is True and observed.get("reason") == "drift-detection-fixture-invalid"
+        return _ok(ok, {"rejected": observed.get("rejected"), "reason": observed.get("reason")}, "independent invalid drift-fixture rejection")
+    import statistics
+    base=statistics.fmean(f["reference_values"]); drift=abs(statistics.fmean(f["current_values"])-base); threshold=f["threshold"]
+    false_count=sum(abs(statistics.fmean(w)-base)>=threshold for w in f["stable_windows"]); rate=false_count/len(f["stable_windows"]); detected=drift>=threshold
+    ok=observed.get("rejected") is False and observed.get("drift_score")==drift and observed.get("drift_detected") is detected and observed.get("false_alarm_count")==false_count and observed.get("false_alarm_rate")==rate and observed.get("false_alarm_rate_within_limit") is (rate<=f["maximum_false_alarm_rate"])
+    return _ok(ok,{"drift_score":drift,"drift_detected":detected,"false_alarm_rate":rate},"independent distribution-mean and stable-window recomputation")
+
+
+def d14_0694_oracle(arguments: dict, observed: dict) -> dict:
+    f=arguments.get("fixture",{})
+    if arguments.get("variant") == "negative":
+        ok = observed.get("rejected") is True and observed.get("reason") == "adaptive-threshold-calibration-invalid"
+        return _ok(ok, {"rejected": observed.get("rejected"), "reason": observed.get("reason")}, "independent empty-noise-calibration rejection")
+    import statistics
+    noise=f["noise_calibration"]; threshold=statistics.fmean(noise)+f["sensitivity_multiplier"]*statistics.pstdev(noise); false_count=sum(x>threshold for x in noise); delay=next((i+1 for i,x in enumerate(f["drift_sequence"]) if x>threshold),None)
+    ok=observed.get("rejected") is False and observed.get("adaptive_threshold")==threshold and observed.get("false_alarm_count")==false_count and observed.get("detection_delay")==delay and observed.get("false_alarm_limit_met") is (false_count<=f["maximum_false_alarms"]) and observed.get("detection_delay_limit_met") is (delay is not None and delay<=f["maximum_detection_delay"])
+    return _ok(ok,{"adaptive_threshold":threshold,"false_alarm_count":false_count,"detection_delay":delay},"independent noise-calibration and detection-delay recomputation")
+
+
+def d14_0695_oracle(arguments: dict, observed: dict) -> dict:
+    f=arguments.get("fixture",{})
+    def rank(w):
+        values=[{"candidate_id":x["candidate_id"],"score":w["latency"]*(1-x["latency_ms"]/f["maximum_latency_ms"])+w["accuracy"]*x["accuracy"]} for x in f["candidates"]]
+        return sorted(values,key=lambda x:(-x["score"],x["candidate_id"]))
+    before,after=rank(f["initial_weights"]),rank(f["updated_weights"])
+    ok=observed.get("rejected") is False and observed.get("initial_ranking")==before and observed.get("updated_ranking")==after and observed.get("initial_selected")==before[0]["candidate_id"] and observed.get("updated_selected")==after[0]["candidate_id"] and observed.get("preference_change_recorded") is (f["initial_weights"]!=f["updated_weights"])
+    return _ok(ok,{"initial_ranking":before,"updated_ranking":after},"independent multiobjective ranking recomputation")
+
+
+def d14_0696_oracle(arguments: dict, observed: dict) -> dict:
+    f=arguments.get("fixture",{}); predicted=f["intercept_mb"]+sum(f["memory_features"][k]*f["coefficients"][k] for k in f["memory_features"]); reserved=predicted+f["safety_margin_mb"]; allow=reserved<=f["memory_budget_mb"]; error=abs(predicted-f["actual_memory_mb"])
+    ok=observed.get("rejected") is False and observed.get("predicted_memory_mb")==predicted and observed.get("absolute_error_mb")==error and observed.get("relative_error")==error/f["actual_memory_mb"] and observed.get("reserved_memory_mb")==reserved and observed.get("admission")==("ALLOW" if allow else "BLOCK") and observed.get("safety_margin_applied") is True
+    return _ok(ok,{"predicted_memory_mb":predicted,"absolute_error_mb":error,"reserved_memory_mb":reserved,"admission":"ALLOW" if allow else "BLOCK"},"independent linear memory-cost and safety-margin recomputation")
+
+
+def d14_0697_oracle(arguments: dict, observed: dict) -> dict:
+    f=arguments.get("fixture",{}); scored=[]
+    for row in f["candidates"]:
+        parts={"accuracy":f["weights"]["accuracy"]*row["accuracy"],"latency":f["weights"]["latency"]*row["latency_utility"],"memory":f["weights"]["memory"]*row["memory_utility"]}
+        scored.append({"candidate_id":row["candidate_id"],"score":sum(parts.values()),"contributions":parts})
+    scored.sort(key=lambda x:(-x["score"],x["candidate_id"])); top=scored[0]
+    ok=observed.get("rejected") is False and observed.get("selected_candidate")==top["candidate_id"] and observed.get("explanation")==top["contributions"] and observed.get("explanation_from_score_components") is True and observed.get("rules_used")==["weighted-sum-v1","deterministic-candidate-id-tiebreak"]
+    return _ok(ok,{"selected_candidate":top["candidate_id"],"explanation":top["contributions"]},"independent weighted-score explanation reconstruction")
+
+
+def d14_0698_oracle(arguments: dict, observed: dict) -> dict:
+    f=arguments.get("fixture",{})
+    def rank(rows):return sorted([{"candidate_id":x["candidate_id"],"score":f["weights"]["quality"]*x["quality"]+f["weights"]["latency"]*x["latency"]} for x in rows],key=lambda x:(-x["score"],x["candidate_id"]))
+    before=rank(f["candidates"]); changed=[dict(x) for x in f["candidates"]]; edit=f["counterfactual_changes"][0]; target=next(x for x in changed if x["candidate_id"]==edit["candidate_id"]); target[edit["feature"]]=edit["new_value"]; after=rank(changed)
+    ok=observed.get("rejected") is False and observed.get("original_ranking")==before and observed.get("counterfactual_ranking")==after and observed.get("decision_changed") is (before[0]["candidate_id"]!=after[0]["candidate_id"]) and observed.get("reproducible") is True and observed.get("changed_features")==[f"{edit['candidate_id']}.{edit['feature']}"]
+    return _ok(ok,{"original_ranking":before,"counterfactual_ranking":after,"decision_changed":before[0]["candidate_id"]!=after[0]["candidate_id"]},"independent one-feature counterfactual recomputation")
+
+
+def d14_0699_oracle(arguments: dict, observed: dict) -> dict:
+    f=arguments.get("fixture",{}); rows=f["candidates"]; w0=f["m0_weights"]; w1=f["m1_weights"]
+    m0=sorted([{"candidate_id":x["candidate_id"],"score":sum(w0[k]*x[k] for k in w0)} for x in rows],key=lambda x:(-x["score"],x["candidate_id"]))
+    frontier=[]
+    for x in rows:
+        if not any(all(y[k]>=x[k] for k in ("accuracy","latency","memory")) and any(y[k]>x[k] for k in ("accuracy","latency","memory")) for y in rows if y is not x):frontier.append(x)
+    m1=sorted([{"candidate_id":x["candidate_id"],"score":sum(w1[k]*x[k] for k in w1)} for x in frontier],key=lambda x:(-x["score"],x["candidate_id"]))
+    functional=m0[0]["candidate_id"]!=m1[0]["candidate_id"]
+    ok=observed.get("rejected") is False and observed.get("m0_ranking")==m0 and observed.get("m1_ranking")==m1 and observed.get("pareto_frontier_ids")==sorted(x["candidate_id"] for x in frontier) and observed.get("structural_difference") is True and observed.get("functional_difference") is functional and functional is True
+    return _ok(ok,{"m0_selected":m0[0]["candidate_id"],"m1_selected":m1[0]["candidate_id"],"structural_difference":True,"functional_difference":functional},"independent M0 weighted-sum and M1 Pareto-robust selector comparison")
+
+
+def d14_0700_oracle(arguments: dict, observed: dict) -> dict:
+    f=arguments.get("fixture",{}); results={k:{"observed":f["metrics"][k],"threshold":f["thresholds"][k],"passed":f["metrics"][k]>=f["thresholds"][k]} for k in f["critical_metrics"]}; passed=all(x["passed"] for x in results.values())
+    ok=observed.get("rejected") is False and observed.get("thresholds_preregistered") is True and observed.get("metric_results")==results and observed.get("critical_metric_count")==len(results) and observed.get("critical_metrics_passed")==sum(x["passed"] for x in results.values()) and observed.get("all_critical_metrics_pass") is passed and observed.get("accreditation_status")==("PASS" if passed else "FAIL")
+    return _ok(ok,{"metric_results":results,"all_critical_metrics_pass":passed,"accreditation_status":"PASS" if passed else "FAIL"},"independent preregistered six-metric accreditation audit")

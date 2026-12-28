@@ -87,6 +87,12 @@ from metagente_luna_s3 import (
     d14_adaptive_exec2,
     d14_adaptive_oracle,
     d14_adaptive_oracle2,
+    d14_meta_evidence_exec,
+    d14_meta_evidence_oracle,
+    d14_meta_policy_exec,
+    d14_meta_policy_oracle,
+    d12_observability_exec,
+    d12_observability_oracle,
     d15_meta_exec,
     d15_meta_oracle,
     d16_eval_exec,
@@ -1446,3 +1452,194 @@ for _d14_n in range(661, 671):
     REGISTRY[_d14_id] = _cap(_d14_id, _d14_oracle_id, _D14_SCHEMA)
     EXECUTORS[_d14_id] = d14_adaptive_exec2.EXECUTORS[_d14_id]
     ORACLES[_d14_oracle_id] = d14_adaptive_oracle2.ORACLES[_d14_oracle_id]
+
+# D14 meta-evidence probes INF-0681..0690: dedicated executor and independent oracle.
+_D14_META_EVIDENCE_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+for _number in range(671, 681):
+    _capability_id = f"d14_meta_policy_{_number:04d}"
+    _oracle_id = f"{_capability_id}_independent"
+    _schema = {
+        **_D14_META_EVIDENCE_SCHEMA,
+        "properties": {
+            **_D14_META_EVIDENCE_SCHEMA["properties"],
+            "case_id": {"type": "string", "const": f"MGL5-INF-{_number:04d}"},
+        },
+    }
+    REGISTRY[_capability_id] = _cap(_capability_id, _oracle_id, _schema)
+    EXECUTORS[_capability_id] = getattr(d14_meta_policy_exec, f"d14_{_number:04d}")
+    ORACLES[_oracle_id] = getattr(d14_meta_policy_oracle, f"d14_{_number:04d}_oracle")
+
+for _number in range(681, 701):
+    _capability_id = f"d14_meta_evidence_{_number:04d}"
+    _oracle_id = f"{_capability_id}_independent"
+    _schema = {
+        **_D14_META_EVIDENCE_SCHEMA,
+        "properties": {
+            **_D14_META_EVIDENCE_SCHEMA["properties"],
+            "case_id": {"type": "string", "const": f"MGL5-INF-{_number:04d}"},
+        },
+    }
+    REGISTRY[_capability_id] = _cap(_capability_id, _oracle_id, _schema)
+    EXECUTORS[_capability_id] = getattr(d14_meta_evidence_exec, f"d14_{_number:04d}")
+    ORACLES[_oracle_id] = getattr(d14_meta_evidence_oracle, f"d14_{_number:04d}_oracle")
+
+# D12 observability cases with distinct, deterministic executors and independent oracles.
+_D12_OBSERVABILITY_CASES = (551,552,553,554,556,557,558,559,560,562,563,564,565,566,567,568) + tuple(range(569,601))
+_D12_OBSERVABILITY_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+for _number in _D12_OBSERVABILITY_CASES:
+    _capability_id = f"d12_observability_{_number:04d}"
+    _oracle_id = f"{_capability_id}_independent"
+    _schema = {
+        **_D12_OBSERVABILITY_SCHEMA,
+        "properties": {
+            **_D12_OBSERVABILITY_SCHEMA["properties"],
+            "case_id": {"type": "string", "const": f"MGL5-INF-{_number:04d}"},
+        },
+    }
+    REGISTRY[_capability_id] = _cap(_capability_id, _oracle_id, _schema)
+    EXECUTORS[_capability_id] = d12_observability_exec.make_executor(_number)
+    ORACLES[_oracle_id] = d12_observability_oracle.make_oracle(_number)
+
+
+
+# Source-specific D06 network/distributed-system cases INF-0267..0300.
+from metagente_luna_s3 import d06_network_lab_exec, d06_network_lab_oracle
+_D06_NETWORK_LAB_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string"},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d06_network_lab"] = _cap("d06_network_lab", "d06_network_lab_independent", _D06_NETWORK_LAB_SCHEMA)
+EXECUTORS["d06_network_lab"] = d06_network_lab_exec.probe
+ORACLES["d06_network_lab_independent"] = d06_network_lab_oracle.oracle
+
+
+# Source-specific D13 scientific-computing operations and independent oracle.
+from metagente_luna_s3 import d13_science_exec, d13_science_oracle
+_D13_CASE_IDS = [f"MGL5-INF-{n:04d}" for n in (603,604,605,606,610,612,613,614,615,617,619,622,624,625,628,630,631,634,635,636,637,640,641,642,643,644,645,646,647,648,649,650)]
+_D13_SCIENCE_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "enum": _D13_CASE_IDS},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d13_scientific"] = _cap("d13_scientific", "d13_scientific_independent", _D13_SCIENCE_SCHEMA)
+EXECUTORS["d13_scientific"] = d13_science_exec.execute
+ORACLES["d13_scientific_independent"] = d13_science_oracle.oracle
+
+
+# Source-specific D10 local Git-plumbing operations for INF-0470..0500.
+from metagente_luna_s3 import d10_source_ops_exec, d10_source_ops_oracle
+_D10_SOURCE_CASE_IDS = [f"MGL5-INF-{n:04d}" for n in (470,471,479,*range(480,501))]
+_D10_SOURCE_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "enum": _D10_SOURCE_CASE_IDS},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d10_source_ops"] = _cap("d10_source_ops", "d10_source_ops_independent", _D10_SOURCE_SCHEMA)
+EXECUTORS["d10_source_ops"] = d10_source_ops_exec.execute
+ORACLES["d10_source_ops_independent"] = d10_source_ops_oracle.oracle
+
+
+# D17 fifth-order evolution test operations, INF-0801..0850.
+from metagente_luna_s3 import d17_evolution_exec, d17_evolution_oracle
+_D17_CASE_IDS = [f"MGL5-INF-{n:04d}" for n in range(801, 851)]
+_D17_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "enum": _D17_CASE_IDS},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d17_evolution"] = _cap("d17_evolution", "d17_evolution_independent", _D17_SCHEMA)
+EXECUTORS["d17_evolution"] = d17_evolution_exec.execute
+ORACLES["d17_evolution_independent"] = d17_evolution_oracle.oracle
+
+
+# Source-specific D18 transfer operations, INF-0851..0900.
+from metagente_luna_s3 import d18_transfer_exec, d18_transfer_oracle
+_D18_CASE_IDS = [f"MGL5-INF-{n:04d}" for n in range(851,901)]
+_D18_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "enum": _D18_CASE_IDS},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d18_transfer"] = _cap("d18_transfer", "d18_transfer_independent", _D18_SCHEMA)
+EXECUTORS["d18_transfer"] = d18_transfer_exec.execute
+ORACLES["d18_transfer_independent"] = d18_transfer_oracle.oracle
+
+
+# Source-bound D19 governance and epistemic-integrity operations.
+from metagente_luna_s3 import d19_governance_exec, d19_governance_oracle
+_D19_CASE_IDS = [f"MGL5-INF-{n:04d}" for n in range(901,951)]
+_D19_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "enum": _D19_CASE_IDS},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d19_governance"] = _cap("d19_governance", "d19_governance_independent", _D19_SCHEMA)
+EXECUTORS["d19_governance"] = d19_governance_exec.execute
+ORACLES["d19_governance_independent"] = d19_governance_oracle.oracle
+
+
+# D20 integrated final mission operations, INF-0951..1000.
+from metagente_luna_s3 import d20_integrated_exec, d20_integrated_oracle
+_D20_CASE_IDS = [f"MGL5-INF-{n:04d}" for n in range(951,1001)]
+_D20_SCHEMA = {
+    "type": "object",
+    "required": ["case_id", "variant", "fixture"],
+    "properties": {
+        "case_id": {"type": "string", "enum": _D20_CASE_IDS},
+        "variant": {"type": "string", "enum": ["normal", "negative", "boundary"]},
+        "fixture": {"type": "object"},
+    },
+    "additionalProperties": False,
+}
+REGISTRY["d20_integrated"] = _cap("d20_integrated", "d20_integrated_independent", _D20_SCHEMA)
+EXECUTORS["d20_integrated"] = d20_integrated_exec.execute
+ORACLES["d20_integrated_independent"] = d20_integrated_oracle.oracle

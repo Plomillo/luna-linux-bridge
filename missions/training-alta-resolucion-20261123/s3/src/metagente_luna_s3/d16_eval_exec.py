@@ -618,10 +618,10 @@ def d16_0780(case_id: str, variant: str, fixture: dict) -> dict:
     tp = fp = tn = fn = 0
     disagreements = []
     for row in items:
-        if not isinstance(row, dict) or not isinstance(row.get("item_id"), str) or not isinstance(row.get("human_label"), bool) or not _number(row.get("judge_score")):
+        if not isinstance(row, dict) or not isinstance(row.get("item_id"), str) or not isinstance(row.get("reference_label"), bool) or not _number(row.get("judge_score")):
             return _rejected(case_id, variant, "judge-calibration-row-invalid")
         predicted = row["judge_score"] >= threshold
-        actual = row["human_label"]
+        actual = row["reference_label"]
         if predicted and actual: tp += 1
         elif predicted and not actual: fp += 1
         elif not predicted and not actual: tn += 1
@@ -632,7 +632,7 @@ def d16_0780(case_id: str, variant: str, fixture: dict) -> dict:
         "case_id": case_id, "variant": variant, "rejected": False,
         "threshold": threshold, "confusion": {"tp": tp, "fp": fp, "tn": tn, "fn": fn},
         "accuracy": (tp + tn) / total, "disagreement_ids": disagreements,
-        "human_label_count": total,
+        "independent_reference_count": total,
     }
 
 

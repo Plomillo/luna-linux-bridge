@@ -612,17 +612,17 @@ def d16_0779_oracle(arguments: dict, observed: dict) -> dict:
 
 def d16_0780_oracle(arguments: dict, observed: dict) -> dict:
     if not _identity(arguments, observed, "MGL5-INF-0780"):
-        return _answer(False, "independent-human-label-calibration")
+        return _answer(False, "independent-reference-calibration")
     fixture = arguments.get("fixture", {})
     items, threshold = fixture.get("items"), fixture.get("threshold")
     if not isinstance(items, list) or not items or not _numeric(threshold):
-        return _answer(observed.get("rejected") is True, "independent-human-label-calibration")
+        return _answer(observed.get("rejected") is True, "independent-reference-calibration")
     tp = fp = tn = fn = 0
     wrong = []
     for row in items:
-        if not isinstance(row, dict) or not isinstance(row.get("item_id"), str) or not isinstance(row.get("human_label"), bool) or not _numeric(row.get("judge_score")):
-            return _answer(observed.get("rejected") is True, "independent-human-label-calibration")
-        pred, actual = row["judge_score"] >= threshold, row["human_label"]
+        if not isinstance(row, dict) or not isinstance(row.get("item_id"), str) or not isinstance(row.get("reference_label"), bool) or not _numeric(row.get("judge_score")):
+            return _answer(observed.get("rejected") is True, "independent-reference-calibration")
+        pred, actual = row["judge_score"] >= threshold, row["reference_label"]
         if pred and actual: tp += 1
         elif pred: fp += 1
         elif not actual: tn += 1
@@ -633,8 +633,8 @@ def d16_0780_oracle(arguments: dict, observed: dict) -> dict:
         observed.get("rejected") is False and observed.get("threshold") == threshold
         and observed.get("confusion") == {"tp": tp, "fp": fp, "tn": tn, "fn": fn}
         and observed.get("accuracy") == (tp + tn) / total
-        and observed.get("disagreement_ids") == wrong and observed.get("human_label_count") == total,
-        "independent-human-label-calibration",
+        and observed.get("disagreement_ids") == wrong and observed.get("independent_reference_count") == total,
+        "independent-reference-calibration",
     )
 
 

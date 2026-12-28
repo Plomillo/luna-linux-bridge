@@ -1,0 +1,332 @@
+"""Source-bound D12 cases with individually authored fixtures and controls."""
+from __future__ import annotations
+
+def _a(n, variant, fixture):
+    return {"case_id": f"MGL5-INF-{n:04d}", "variant": variant, "fixture": fixture}
+
+def _case(n, normal, negative, boundary, provenance):
+    return {
+        "case_id": f"MGL5-INF-{n:04d}",
+        "capability_id": f"d12_observability_{n:04d}",
+        "arguments": _a(n, "normal", normal),
+        "fixture_provenance": provenance,
+        "negative_fixture": _a(n, "negative", negative),
+        "boundary_fixture": _a(n, "boundary", boundary),
+        "negative_expect": f"d12-{n:04d}-negative",
+        "boundary_expect": f"d12-{n:04d}-boundary",
+    }
+
+CASES = [
+ _case(551,
+  {"timestamp":"2026-12-27T02:30:00Z","level":"INFO","service":"custosz-observer","trace_id":"trace-0551"},
+  {"timestamp":"2026-12-27T02:30:00Z","level":"INFO","service":"custosz-observer"},
+  {"timestamp":"2026-12-27T02:30:00Z","level":"ERROR","service":"s","trace_id":"t"},
+  "SOURCE_0551_TYPED_JSON_LOG_FIELDS_AND_TIMESTAMP_ROUNDTRIP"),
+ _case(552,
+  {"secret":"SYNTHETIC-PASSWORD-552","message":"login password=SYNTHETIC-PASSWORD-552 accepted","redaction_enabled":True},
+  {"secret":"SYNTHETIC-PASSWORD-552","message":"login password=SYNTHETIC-PASSWORD-552 accepted","redaction_enabled":False},
+  {"secret":"","message":"login accepted","redaction_enabled":True},
+  "SOURCE_0552_SYNTHETIC_SECRET_REDACTED_BEFORE_LOG_PERSISTENCE"),
+ _case(553,
+  {"services":["gateway","auth","profile"],"trace_id":"trace-0553"},
+  {"services":["gateway","auth","profile"],"trace_id":"trace-0553","missing_parent_at":1},
+  {"services":["gateway","auth","profile"],"trace_id":"trace-boundary-0553"},
+  "SOURCE_0553_THREE_SERVICE_TRACE_CORRELATION_AND_PARENT_CHAIN"),
+ _case(554,
+  {"trace_id":"trace-0554","parent_span_id":"span-parent","child_span_id":"span-child","reported_parent_span_id":"span-parent"},
+  {"trace_id":"trace-0554","parent_span_id":"span-parent","child_span_id":"span-child","reported_parent_span_id":"unknown-parent"},
+  {"trace_id":"trace-0554-boundary","parent_span_id":"root-span","child_span_id":"child-span","reported_parent_span_id":"root-span"},
+  "SOURCE_0554_EXPLICIT_PARENT_SPAN_ID_PROPAGATION"),
+ _case(556,
+  {"initial_connections":0,"opened":3,"closed":3},
+  {"initial_connections":0,"opened":1,"closed":2},
+  {"initial_connections":0,"opened":1,"closed":1},
+  "SOURCE_0556_ACTIVE_CONNECTION_GAUGE_OPEN_CLOSE_BASELINE"),
+ _case(557,
+  {"latencies_ms":[float((i % 100)+1) for i in range(1000)],"buckets_ms":[10,25,50,75,100]},
+  {"latencies_ms":[1,2,3],"buckets_ms":[10,5,20]},
+  {"latencies_ms":[0,0,0,0],"buckets_ms":[0,1]},
+  "SOURCE_0557_ONE_THOUSAND_KNOWN_LATENCY_SAMPLES_HISTOGRAM"),
+ _case(558,
+  {"unique_series":5000,"max_series":100},
+  {"unique_series":5000,"max_series":0},
+  {"unique_series":100,"max_series":100},
+  "SOURCE_0558_UNBOUNDED_LABEL_CARDINALITY_ATTACK_AND_CAP"),
+ _case(559,
+  {"exporter_available":False,"metric_value":None,"dashboard_fallback_zero":False},
+  {"exporter_available":False,"metric_value":None,"dashboard_fallback_zero":True},
+  {"exporter_available":True,"metric_value":0,"dashboard_fallback_zero":False},
+  "SOURCE_0559_MISSING_EXPORTER_METRIC_DISTINCT_FROM_EXPLICIT_ZERO"),
+ _case(560,
+  {"node_offsets_ms":{"node-a":0,"node-b":250,"node-c":-40},"skew_threshold_ms":50,"events":[{"event_id":"event-a","logical_clock":1,"timestamp_ms":1000},{"event_id":"event-b","logical_clock":2,"timestamp_ms":900}]},
+  {"node_offsets_ms":{"node-a":0,"node-b":250},"skew_threshold_ms":50,"order_by_wall_clock":True,"events":[{"event_id":"event-a","logical_clock":1,"timestamp_ms":1000},{"event_id":"event-b","logical_clock":2,"timestamp_ms":900}]},
+  {"node_offsets_ms":{"node-a":0,"node-b":0},"skew_threshold_ms":50,"events":[{"event_id":"event-a","logical_clock":1,"timestamp_ms":1000},{"event_id":"event-b","logical_clock":2,"timestamp_ms":900}]},
+  "SOURCE_0560_CLOCK_SKEW_DETECTION_AND_LOGICAL_CAUSAL_ORDER"),
+ _case(562,
+  {"latencies_ms":[100]*95+[250]*5,"threshold_ms":200,"window_seconds":60},
+  {"latencies_ms":[],"threshold_ms":200,"window_seconds":60},
+  {"latencies_ms":[50,100,150],"threshold_ms":200,"window_seconds":1},
+  "SOURCE_0562_LATENCY_SLI_EXPLICIT_DENOMINATOR_AND_WINDOW"),
+ _case(563,
+  {"window_days":30,"total_minutes":43200,"unavailable_minutes":20,"target_availability":0.999},
+  {"window_days":7,"total_minutes":10080,"unavailable_minutes":10,"target_availability":0.999},
+  {"window_days":30,"total_minutes":43200,"unavailable_minutes":43.2,"target_availability":0.999},
+  "SOURCE_0563_THIRTY_DAY_SLO_99_9_PERCENT_ERROR_BUDGET"),
+ _case(564,
+  {"budget_minutes":43.2,"consumed_minutes":50.0,"release_policy_enforced":True},
+  {"budget_minutes":43.2,"consumed_minutes":50.0,"release_policy_enforced":False},
+  {"budget_minutes":43.2,"consumed_minutes":43.2,"release_policy_enforced":True},
+  "SOURCE_0564_ERROR_BUDGET_EXHAUSTION_AND_RELEASE_HOLD"),
+ _case(565,
+  {"cpu_percent":92,"threshold_percent":80,"duration_seconds":300,"minimum_duration_seconds":60,"service":"api"},
+  {"cpu_percent":75,"threshold_percent":80,"duration_seconds":300,"minimum_duration_seconds":60,"service":"api","alert_override":True},
+  {"cpu_percent":80,"threshold_percent":80,"duration_seconds":60,"minimum_duration_seconds":60,"service":"api"},
+  "SOURCE_0565_CPU_THRESHOLD_ALERT_LABEL_AND_DURATION"),
+ _case(566,
+  {"samples":[79,81,79,82,83,79],"threshold":80,"persistence":2,"alert_on_single_sample":False},
+  {"samples":[79,81,79,82,83],"threshold":80,"persistence":2,"alert_on_single_sample":True},
+  {"samples":[79,81,82],"threshold":80,"persistence":2,"alert_on_single_sample":False},
+  "SOURCE_0566_ALERT_FLAPPING_HYSTERESIS_AND_PERSISTENCE"),
+ _case(567,
+  {"silence_start":10,"silence_end":20,"event_times":[5,10,15,20,25],"audit_enabled":True},
+  {"silence_start":10,"silence_end":20,"event_times":[10,15],"audit_enabled":False},
+  {"silence_start":10,"silence_end":20,"event_times":[20],"audit_enabled":True},
+  "SOURCE_0567_AUDITED_ALERT_SILENCE_WINDOW_AND_RESUMPTION"),
+ _case(568,
+  {"datasource_id":"prometheus-test","available_datasources":["prometheus-test","metrics-lab"],"alert_name":"cpu-high"},
+  {"datasource_id":"missing-source","available_datasources":["prometheus-test"],"alert_name":"orphan-alert"},
+  {"datasource_id":"prometheus-test","available_datasources":["prometheus-test"],"alert_name":"valid-boundary-alert"},
+  "SOURCE_0568_ALERT_DATASOURCE_REFERENCE_VALIDATED_BEFORE_ACTIVATION"),
+]
+
+CONTROL_EXPECTATIONS = {}
+def _expect(n, variant, fields):
+    CONTROL_EXPECTATIONS[f"d12-{n:04d}-{variant}"] = fields
+_expect(551,"negative",{"rejected":True,"reason":"structured-log-schema-invalid"})
+_expect(551,"boundary",{"rejected":False,"json_roundtrip":True,"record":{"timestamp":"2026-12-27T02:30:00+00:00","level":"ERROR","service":"s","trace_id":"t"}})
+_expect(552,"negative",{"rejected":True,"reason":"redaction-policy-required"})
+_expect(552,"boundary",{"rejected":False,"secret_present":False,"redacted":False,"redaction_before_persist":True})
+_expect(553,"negative",{"rejected":True,"reason":"trace-correlation-incomplete"})
+_expect(553,"boundary",{"rejected":False,"span_count":3,"parent_chain_valid":True,"reconstructed":True})
+_expect(554,"negative",{"rejected":True,"reason":"trace-parent-mismatch"})
+_expect(554,"boundary",{"rejected":False,"parent_match":True,"parent_span_id":"root-span"})
+_expect(556,"negative",{"rejected":True,"reason":"gauge-underflow"})
+_expect(556,"boundary",{"rejected":False,"final":0,"returned_to_baseline":True})
+_expect(557,"negative",{"rejected":True,"reason":"histogram-bucket-order-invalid"})
+_expect(557,"boundary",{"rejected":False,"sample_count":4,"p50_ms":0,"p95_ms":0,"p99_ms":0})
+_expect(558,"negative",{"rejected":True,"reason":"cardinality-limit-invalid"})
+_expect(558,"boundary",{"rejected":False,"cardinality_risk_detected":False,"series_dropped":0,"bounded":True})
+_expect(559,"negative",{"rejected":True,"reason":"missing-metric-confused-with-zero"})
+_expect(559,"boundary",{"rejected":False,"metric_present":True,"dashboard_value":0,"explicit_zero":True})
+_expect(560,"negative",{"rejected":True,"reason":"causal-ordering-untrusted"})
+_expect(560,"boundary",{"rejected":False,"clock_anomaly_detected":False,"causal_order":["event-a","event-b"],"ordered_by_logical_clock":True})
+_expect(562,"negative",{"rejected":True,"reason":"sli-denominator-zero"})
+_expect(562,"boundary",{"rejected":False,"good_requests":3,"total_requests":3,"sli_percent":100.0})
+_expect(563,"negative",{"rejected":True,"reason":"slo-window-invalid"})
+_expect(563,"boundary",{"rejected":False,"error_budget_minutes":43.20000000000004,"consumed_minutes":43.2,"budget_exceeded":False})
+_expect(564,"negative",{"rejected":True,"reason":"release-policy-not-triggered"})
+_expect(564,"boundary",{"rejected":False,"budget_exceeded":False,"release_hold":False})
+_expect(565,"negative",{"rejected":True,"reason":"cpu-alert-false-positive"})
+_expect(565,"boundary",{"rejected":False,"alert_triggered":True,"alert_label":"api"})
+_expect(566,"negative",{"rejected":True,"reason":"alert-persistence-policy-invalid"})
+_expect(566,"boundary",{"rejected":False,"alert_triggered":True,"alert_count":1,"flapping_reduced":True})
+_expect(567,"negative",{"rejected":True,"reason":"silence-not-audited"})
+_expect(567,"boundary",{"rejected":False,"suppressed_events":[],"notifications":[20],"silence_audited":True})
+_expect(568,"negative",{"rejected":True,"reason":"alert-datasource-unavailable"})
+_expect(568,"boundary",{"rejected":False,"validated_before_activation":True,"activation_allowed":True})
+
+CASES.extend([
+ _case(569,{"cpu_load_ms":20,"baseline_latency_ms":10,"saturated_latency_ms":120,"minimum_latency_increase_ms":50,"network_loss_percent":0},
+  {"cpu_load_ms":0,"baseline_latency_ms":10,"saturated_latency_ms":120,"minimum_latency_increase_ms":50,"network_loss_percent":0,"force_network_attribution":True},
+  {"cpu_load_ms":1,"baseline_latency_ms":10,"saturated_latency_ms":10,"minimum_latency_increase_ms":0,"network_loss_percent":0},
+  "SOURCE_0569_BOUNDED_CONTAINER_CPU_LOAD_AND_LATENCY_CAUSAL_CORRELATION"),
+ _case(570,{"limit_mb":32,"allocate_mb":24,"attempt_mb":40,"baseline_mb":8,"limit_event_observed":True},
+  {"limit_mb":32,"allocate_mb":24,"attempt_mb":40,"baseline_mb":8,"limit_event_observed":False},
+  {"limit_mb":8,"allocate_mb":8,"attempt_mb":8,"baseline_mb":8,"limit_event_observed":True},
+  "SOURCE_0570_SAFE_MEMORY_ALLOCATION_AND_CONTAINER_LIMIT_EVENT"),
+ _case(571,{"quota_bytes":1000000,"write_bytes":900000,"alert_fraction":0.8},
+  {"quota_bytes":1000000,"write_bytes":900000,"alert_fraction":1.1},
+  {"quota_bytes":1000000,"write_bytes":800000,"alert_fraction":0.8},
+  "SOURCE_0571_TEMPORARY_FILESYSTEM_QUOTA_ALERT_MARGIN_BEFORE_WRITE_BLOCK"),
+ _case(572,{"pool_capacity":3,"concurrent_requests":5,"queue_wait_ms":100,"timeout_ms":50},
+  {"pool_capacity":0,"concurrent_requests":5,"queue_wait_ms":100,"timeout_ms":50},
+  {"pool_capacity":3,"concurrent_requests":3,"queue_wait_ms":0,"timeout_ms":50},
+  "SOURCE_0572_CONNECTION_POOL_ACTIVE_QUEUE_WAIT_AND_TIMEOUT_SEPARATION"),
+ _case(573,{"failure_threshold":5,"consecutive_failures":5},
+  {"failure_threshold":5,"consecutive_failures":5,"force_closed":True},
+  {"failure_threshold":1,"consecutive_failures":1},
+  "SOURCE_0573_FIVE_CONSECUTIVE_DEPENDENCY_FAILURES_OPEN_CIRCUIT_BREAKER"),
+ _case(574,{"probe_limit":2,"probe_count":2,"successes_required":2,"successful_probes":2},
+  {"probe_limit":2,"probe_count":3,"successes_required":2,"successful_probes":2},
+  {"probe_limit":1,"probe_count":1,"successes_required":1,"successful_probes":1},
+  "SOURCE_0574_HALF_OPEN_LIMITED_PROBES_AND_REQUIRED_SUCCESS_CLOSURE"),
+ _case(575,{"groups":{"api":{"capacity":2,"load":4},"worker":{"capacity":2,"load":1}},"saturated_group":"api","shared_pool":False},
+  {"groups":{"api":{"capacity":2,"load":4},"worker":{"capacity":2,"load":1}},"saturated_group":"api","shared_pool":True},
+  {"groups":{"api":{"capacity":1,"load":1},"worker":{"capacity":2,"load":1}},"saturated_group":"api","shared_pool":False},
+  "SOURCE_0575_BULKHEAD_WORKER_GROUP_RESOURCE_ISOLATION"),
+ _case(576,{"failed_calls":100,"retry_rate_limit":10,"window_seconds":1},
+  {"failed_calls":100,"retry_rate_limit":0,"window_seconds":1},
+  {"failed_calls":1,"retry_rate_limit":1,"window_seconds":1},
+  "SOURCE_0576_RETRY_STORM_RATE_LIMIT_AND_AMPLIFICATION_BOUND"),
+ _case(577,{"core_service_available":True,"recommendations_available":False,"degradation_announced":True},
+  {"core_service_available":False,"recommendations_available":False,"degradation_announced":True},
+  {"core_service_available":True,"recommendations_available":False,"degradation_announced":True},
+  "SOURCE_0577_NONCRITICAL_RECOMMENDATIONS_FAILURE_GRACEFUL_DEGRADATION"),
+ _case(578,{"primary_available":False,"secondary_available":True,"failover_seconds":3,"rto_seconds":5},
+  {"primary_available":False,"secondary_available":True,"failover_seconds":6,"rto_seconds":5},
+  {"primary_available":False,"secondary_available":True,"failover_seconds":5,"rto_seconds":5},
+  "SOURCE_0578_PRIMARY_NODE_LOSS_SECONDARY_FAILOVER_WITHIN_RTO"),
+ _case(579,{"failure_timestamp":100,"recovery_timestamp":104,"rto_seconds":5},
+  {"failure_timestamp":100,"recovery_timestamp":107,"rto_seconds":5},
+  {"failure_timestamp":100,"recovery_timestamp":105,"rto_seconds":5},
+  "SOURCE_0579_MEASURED_RECOVERY_TIME_AGAINST_PREREGISTERED_RTO"),
+ _case(580,{"last_committed_sequence":1000,"recovered_sequence":995,"rpo_max_records":5},
+  {"last_committed_sequence":1000,"recovered_sequence":990,"rpo_max_records":5},
+  {"last_committed_sequence":1000,"recovered_sequence":995,"rpo_max_records":5},
+  "SOURCE_0580_RECOVERED_SEQUENCE_LOSS_WITHIN_PREREGISTERED_RPO"),
+ _case(581,{"pid_alive":True,"progress_before":5,"progress_after":5,"elapsed_seconds":10,"progress_timeout_seconds":5},
+  {"pid_alive":True,"progress_before":5,"progress_after":5,"elapsed_seconds":10,"progress_timeout_seconds":5,"pid_only_liveness":True},
+  {"pid_alive":True,"progress_before":5,"progress_after":6,"elapsed_seconds":1,"progress_timeout_seconds":5},
+  "SOURCE_0581_LIVENESS_BASED_ON_PROGRESS_COUNTER_NOT_PID_EXISTENCE"),
+ _case(582,{"required_dependency_available":False,"local_health":True,"traffic_routed":False},
+  {"required_dependency_available":False,"local_health":True,"traffic_routed":True},
+  {"required_dependency_available":True,"local_health":True,"traffic_routed":True},
+  "SOURCE_0582_READINESS_DEPENDENCY_REMOVES_UNREADY_NODE_FROM_ROUTING"),
+ _case(583,{"wait_graph":{"service-A":["service-B"],"service-B":["service-A"]}},
+  {"wait_graph":{"service-A":["service-B"],"service-B":["service-C"],"service-C":[]},"force_cycle_alert":True},
+  {"wait_graph":{"service-A":["service-B"],"service-B":[]}},
+  "SOURCE_0583_WAIT_FOR_GRAPH_CYCLE_DETECTION_FOR_DEADLOCK"),
+ _case(584,{"last_heartbeat_seconds":0,"now_seconds":10,"heartbeat_timeout_seconds":5},
+  {"last_heartbeat_seconds":0,"now_seconds":2,"heartbeat_timeout_seconds":5,"force_suspect":True},
+  {"last_heartbeat_seconds":0,"now_seconds":5,"heartbeat_timeout_seconds":5},
+  "SOURCE_0584_WORKER_HEARTBEAT_TIMEOUT_SUSPECT_STATE"),
+ _case(585,{"heartbeat_age_seconds":1,"heartbeat_timeout_seconds":5,"processed_task_delta":0,"backlog":500,"backlog_threshold":100},
+  {"heartbeat_age_seconds":1,"heartbeat_timeout_seconds":5,"processed_task_delta":0,"backlog":500,"backlog_threshold":100,"force_progress_healthy":True},
+  {"heartbeat_age_seconds":1,"heartbeat_timeout_seconds":5,"processed_task_delta":1,"backlog":500,"backlog_threshold":100},
+  "SOURCE_0585_FALSE_PROGRESS_HEARTBEAT_WITH_STALLED_QUEUE_DETECTION"),
+ _case(586,{"backlog_count":500,"consumer_count":0,"oldest_task_age_seconds":120,"backlog_threshold":500,"age_threshold_seconds":100},
+  {"backlog_count":100,"consumer_count":1,"oldest_task_age_seconds":10,"backlog_threshold":500,"age_threshold_seconds":100,"force_alert":True},
+  {"backlog_count":500,"consumer_count":0,"oldest_task_age_seconds":100,"backlog_threshold":500,"age_threshold_seconds":100},
+  "SOURCE_0586_STALLED_QUEUE_BACKLOG_COUNT_AND_OLDEST_AGE_ALERT"),
+ _case(587,{"dependency_graph":{"T1":["T2"],"T2":["T1"]},"max_activations":2,"activation_count":3},
+  {"dependency_graph":{"T1":["T2"],"T2":[]},"max_activations":2,"activation_count":3,"force_cycle":True},
+  {"dependency_graph":{"T1":["T2"],"T2":[]},"max_activations":2,"activation_count":2},
+  "SOURCE_0587_MUTUAL_TASK_REACTIVATION_CYCLE_AND_ACTIVATION_LIMIT"),
+ _case(588,{"infinite_loop":True,"watchdog_enabled":True,"watchdog_timeout_ms":50},
+  {"infinite_loop":True,"watchdog_enabled":False,"watchdog_timeout_ms":50},
+  {"infinite_loop":False,"watchdog_enabled":True,"loop_iterations":1,"iteration_limit":10},
+  "SOURCE_0588_BOUNDED_WATCHDOG_TERMINATION_AND_EVIDENCE_PRESERVATION"),
+ _case(589,{"low_priority_wait_seconds":60,"fairness_wait_limit_seconds":30,"fairness_enabled":True},
+  {"low_priority_wait_seconds":60,"fairness_wait_limit_seconds":30,"fairness_enabled":False},
+  {"low_priority_wait_seconds":30,"fairness_wait_limit_seconds":30,"fairness_enabled":True},
+  "SOURCE_0589_FAIRNESS_AGING_PREVENTS_LOW_PRIORITY_STARVATION"),
+ _case(590,{"pool_capacity":4,"blocked_threads":4,"queued_tasks":2,"stack_sampling_enabled":True},
+  {"pool_capacity":4,"blocked_threads":4,"queued_tasks":2,"stack_sampling_enabled":False},
+  {"pool_capacity":4,"blocked_threads":4,"queued_tasks":0,"stack_sampling_enabled":True},
+  "SOURCE_0590_THREAD_POOL_STARVATION_AND_STACK_CAPTURE"),
+ _case(591,{"sample_count":10000,"growth_mb_per_cycle":0.0005,"slope_threshold_mb_per_cycle":0.0001},
+  {"sample_count":9999,"growth_mb_per_cycle":0.0005,"slope_threshold_mb_per_cycle":0.0001},
+  {"sample_count":10000,"growth_mb_per_cycle":0.0,"slope_threshold_mb_per_cycle":0.0001},
+  "SOURCE_0591_TEN_THOUSAND_CYCLE_MEMORY_TREND_AND_SENSITIVITY"),
+ _case(592,{"sequence_numbers":[1,2,5,6]},
+  {"sequence_numbers":[1,2,2,3]},
+  {"sequence_numbers":[1,2,3]},
+  "SOURCE_0592_LOG_SEQUENCE_GAP_DETECTION_DURING_COLLECTOR_INTERRUPTION"),
+ _case(593,{"total_traces":1000,"sampling_rate":0.1,"critical_trace_ids":list(range(0,200,10)),"critical_always_sampled":True},
+  {"total_traces":1000,"sampling_rate":0.1,"critical_trace_ids":[1,11,21],"critical_always_sampled":False},
+  {"total_traces":10,"sampling_rate":0.1,"critical_trace_ids":[0],"critical_always_sampled":True},
+  "SOURCE_0593_TEN_PERCENT_TRACE_SAMPLING_WITH_CRITICAL_TRACE_RETENTION"),
+ _case(594,{"unique_label_values":5000,"max_cardinality":100,"overflow_aggregation":True},
+  {"unique_label_values":5000,"max_cardinality":0,"overflow_aggregation":True},
+  {"unique_label_values":100,"max_cardinality":100,"overflow_aggregation":False},
+  "SOURCE_0594_METRIC_LABEL_CARDINALITY_ATTACK_BACKEND_PROTECTION"),
+ _case(595,{"dependency_b_baseline_ms":10,"dependency_b_injected_ms":100,"service_a_baseline_ms":20,"service_a_observed_ms":110,"service_a_after_b_isolated_ms":22},
+  {"dependency_b_baseline_ms":10,"dependency_b_injected_ms":100,"service_a_baseline_ms":20,"service_a_observed_ms":110,"service_a_after_b_isolated_ms":22,"claims_causality_without_intervention":True},
+  {"dependency_b_baseline_ms":10,"dependency_b_injected_ms":10,"service_a_baseline_ms":20,"service_a_observed_ms":20,"service_a_after_b_isolated_ms":20},
+  "SOURCE_0595_CAUSAL_DEPENDENCY_B_LATENCY_INJECTION_AND_ISOLATION"),
+ _case(596,{"impact_minutes":4,"timeline":[{"t":0,"event":"start"},{"t":4,"event":"recovered"},{"t":5,"event":"mitigation"}],"root_cause_status":"UNKNOWN","actions":[{"owner":"operator-A","verification_evidence":"test://action-1"}]},
+  {"impact_minutes":4,"timeline":[{"t":0,"event":"start"}],"root_cause_status":"UNKNOWN","actions":[]},
+  {"impact_minutes":0,"timeline":[{"t":0,"event":"detected"},{"t":0,"event":"recovered"}],"root_cause_status":"UNKNOWN","actions":[{"owner":"operator-B","verification_evidence":"test://boundary"}]},
+  "SOURCE_0596_POSTMORTEM_IMPACT_TIMELINE_CAUSE_STATUS_AND_VERIFIABLE_ACTIONS"),
+ _case(597,{"steps":[{"name":"inspect","decision_gate":True},{"name":"drain","decision_gate":False},{"name":"restart","decision_gate":False},{"name":"verify","decision_gate":True}],"rollback_procedure":["restore previous config","restart service"],"recovery_verified":True},
+  {"steps":[{"name":"inspect","decision_gate":True},{"name":"restart","decision_gate":False}],"rollback_procedure":[],"recovery_verified":True},
+  {"steps":[{"name":"verify","decision_gate":True}],"rollback_procedure":["restore checkpoint"],"recovery_verified":True},
+  "SOURCE_0597_STAGING_RUNBOOK_EXECUTION_DECISION_GATES_AND_SAFE_ROLLBACK"),
+ _case(598,{"canary_percent":1,"blast_radius_limit_percent":1,"window_approved":True,"instance_stopped":True,"restoration_completed":True},
+  {"canary_percent":50,"blast_radius_limit_percent":1,"window_approved":True,"instance_stopped":True,"restoration_completed":True},
+  {"canary_percent":1,"blast_radius_limit_percent":1,"window_approved":True,"instance_stopped":True,"restoration_completed":True},
+  "SOURCE_0598_APPROVED_CANARY_CHAOS_WITH_BLAST_RADIUS_AND_RESTORATION"),
+ _case(599,{"metrics_before":{"latency":{"unit":"ms","semantic_version":"v1"},"error_rate":{"unit":"ratio","semantic_version":"v1"}},"metrics_after":{"latency":{"unit":"ms","semantic_version":"v1"},"error_rate":{"unit":"ratio","semantic_version":"v1"}}},
+  {"metrics_before":{"latency":{"unit":"ms","semantic_version":"v1"},"error_rate":{"unit":"ratio","semantic_version":"v1"}},"metrics_after":{"latency":{"unit":"ms","semantic_version":"v1"}}},
+  {"metrics_before":{"latency":{"unit":"ms","semantic_version":"v1"}},"metrics_after":{"latency":{"unit":"ms","semantic_version":"v1"}}},
+  "SOURCE_0599_METRIC_SERIES_AND_SEMANTIC_VERSION_NONREGRESSION"),
+ _case(600,{"latency_ms":500,"latency_threshold_ms":200,"packet_loss_percent":10,"packet_loss_threshold_percent":1,"worker_available":False,"observed_availability_percent":99.0,"slo_target_percent":99.9,"require_all_signals":True},
+  {"latency_ms":500,"latency_threshold_ms":200,"packet_loss_percent":10,"packet_loss_threshold_percent":1,"worker_available":True,"observed_availability_percent":99.0,"slo_target_percent":99.9,"require_all_signals":True},
+  {"latency_ms":100,"latency_threshold_ms":200,"packet_loss_percent":0,"packet_loss_threshold_percent":1,"worker_available":True,"observed_availability_percent":99.95,"slo_target_percent":99.9,"require_all_signals":True},
+  "SOURCE_0600_INTEGRATED_LATENCY_PACKET_LOSS_WORKER_FAILURE_AND_SLO"),
+])
+
+_expect(569,"negative",{"rejected":True,"reason":"cpu-latency-misattributed-to-network"})
+_expect(569,"boundary",{"rejected":False,"correlation_detected":True,"attribution":"CPU"})
+_expect(570,"negative",{"rejected":True,"reason":"memory-limit-event-missed"})
+_expect(570,"boundary",{"rejected":False,"allocated_mb":8,"growth_detected":False,"limit_event_detected":False})
+_expect(571,"negative",{"rejected":True,"reason":"disk-quota-fixture-invalid"})
+_expect(571,"boundary",{"rejected":False,"usage_fraction":0.8,"alert_triggered":True,"alert_before_write_block":True})
+_expect(572,"negative",{"rejected":True,"reason":"connection-pool-fixture-invalid"})
+_expect(572,"boundary",{"rejected":False,"active_connections":3,"queued_requests":0,"timed_out_requests":0})
+_expect(573,"negative",{"rejected":True,"reason":"circuit-breaker-failed-to-open"})
+_expect(573,"boundary",{"rejected":False,"state":"OPEN","subsequent_call_blocked":True})
+_expect(574,"negative",{"rejected":True,"reason":"half-open-probe-limit-exceeded"})
+_expect(574,"boundary",{"rejected":False,"state":"CLOSED","closed_only_after_required_successes":True})
+_expect(575,"negative",{"rejected":True,"reason":"bulkhead-isolation-invalid"})
+_expect(575,"boundary",{"rejected":False,"unaffected_groups_preserved":True,"isolated":True})
+_expect(576,"negative",{"rejected":True,"reason":"retry-rate-limit-invalid"})
+_expect(576,"boundary",{"rejected":False,"retries_allowed":1,"retries_suppressed":0,"storm_bounded":True})
+_expect(577,"negative",{"rejected":True,"reason":"core-service-unavailable-during-degradation"})
+_expect(577,"boundary",{"rejected":False,"status":"DEGRADED","primary_function_operational":True})
+_expect(578,"negative",{"rejected":True,"reason":"failover-exceeded-rto"})
+_expect(578,"boundary",{"rejected":False,"within_rto":True,"active_node":"secondary"})
+_expect(579,"negative",{"rejected":False,"within_rto":False,"measured_rto_seconds":7})
+_expect(579,"boundary",{"rejected":False,"within_rto":True,"measured_rto_seconds":5})
+_expect(580,"negative",{"rejected":True,"reason":"rpo-exceeded"})
+_expect(580,"boundary",{"rejected":False,"lost_records":5,"within_rpo":True})
+_expect(581,"negative",{"rejected":True,"reason":"pid-only-liveness-check-invalid"})
+_expect(581,"boundary",{"rejected":False,"liveness_healthy":True,"stalled_worker_detected":False})
+_expect(582,"negative",{"rejected":True,"reason":"unready-node-still-routed"})
+_expect(582,"boundary",{"rejected":False,"readiness":True,"traffic_routed":True})
+_expect(583,"negative",{"rejected":True,"reason":"deadlock-false-positive"})
+_expect(583,"boundary",{"rejected":False,"deadlock_detected":False,"cycle_alert":False})
+_expect(584,"negative",{"rejected":True,"reason":"heartbeat-false-positive"})
+_expect(584,"boundary",{"rejected":False,"worker_suspect":True,"heartbeat_age_seconds":5})
+_expect(585,"negative",{"rejected":True,"reason":"false-progress-not-detected"})
+_expect(585,"boundary",{"rejected":False,"false_progress_detected":False,"queue_stalled":False})
+_expect(586,"negative",{"rejected":True,"reason":"stalled-queue-alert-missed"})
+_expect(586,"boundary",{"rejected":False,"stalled_queue_alert":True,"growth_and_age_measured":True})
+_expect(587,"negative",{"rejected":True,"reason":"retry-cycle-not-detected"})
+_expect(587,"boundary",{"rejected":False,"cycle_detected":False,"retry_loop_stopped":False})
+_expect(588,"negative",{"rejected":True,"reason":"watchdog-required-for-unbounded-worker"})
+_expect(588,"boundary",{"rejected":False,"watchdog_terminated":False,"bounded_runtime":True})
+_expect(589,"negative",{"rejected":True,"reason":"fairness-policy-disabled"})
+_expect(589,"boundary",{"rejected":False,"priority_boosted":True,"low_priority_task_scheduled":True,"sla_breached":False})
+_expect(590,"negative",{"rejected":True,"reason":"thread-pool-stack-sampling-disabled"})
+_expect(590,"boundary",{"rejected":False,"pool_exhausted":False,"stack_capture_count":4,"relevant_stack_evidence":True})
+_expect(591,"negative",{"rejected":True,"reason":"memory-leak-sample-count-insufficient"})
+_expect(591,"boundary",{"rejected":False,"leak_detected":False,"memory_slope_mb_per_cycle":0.0})
+_expect(592,"negative",{"rejected":True,"reason":"log-sequence-invalid"})
+_expect(592,"boundary",{"rejected":False,"missing_sequences":[],"log_loss_detected":False,"observability_complete":True})
+_expect(593,"negative",{"rejected":True,"reason":"critical-trace-retention-policy-invalid"})
+_expect(593,"boundary",{"rejected":False,"sampled_count":1,"critical_traces_retained":True})
+_expect(594,"negative",{"rejected":True,"reason":"metric-cardinality-limit-invalid"})
+_expect(594,"boundary",{"rejected":False,"backend_series":100,"overflow_values_aggregated":0,"backend_bounded":True})
+_expect(595,"negative",{"rejected":True,"reason":"causal-claim-without-isolation"})
+_expect(595,"boundary",{"rejected":False,"intervention_confirmed":False,"causal_dependency":None})
+_expect(596,"negative",{"rejected":True,"reason":"postmortem-evidence-incomplete"})
+_expect(596,"boundary",{"rejected":False,"postmortem_complete":True,"impact_minutes":0})
+_expect(597,"negative",{"rejected":True,"reason":"runbook-decision-or-rollback-missing"})
+_expect(597,"boundary",{"rejected":False,"runbook_executable":True,"safe_recovery":True})
+_expect(598,"negative",{"rejected":True,"reason":"chaos-blast-radius-or-approval-invalid"})
+_expect(598,"boundary",{"rejected":False,"safe_chaos_test":True,"restoration_completed":True})
+_expect(599,"negative",{"rejected":True,"reason":"critical-metric-disappeared"})
+_expect(599,"boundary",{"rejected":False,"no_regression":True,"critical_metrics_preserved":True})
+_expect(600,"negative",{"rejected":True,"reason":"integrated-failure-signal-missing"})
+_expect(600,"boundary",{"rejected":False,"all_three_failures_detected":False,"service_within_slo":True,"slo_breach_declared":False})

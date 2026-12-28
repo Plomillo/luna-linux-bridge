@@ -161,9 +161,10 @@ CASES += [
         "case_id": "MGL5-INF-0780", "capability_id": "d16_eval_0780",
         "arguments": {"case_id": "MGL5-INF-0780", "variant": "normal", "fixture": {
             "threshold": 0.5,
-            "items": [{"item_id": "h1", "judge_score": 0.9, "human_label": True}, {"item_id": "h2", "judge_score": 0.4, "human_label": False}, {"item_id": "h3", "judge_score": 0.7, "human_label": False}, {"item_id": "h4", "judge_score": 0.2, "human_label": True}],
+            "items": [{"item_id": "h1", "judge_score": 0.9, "reference_label": True}, {"item_id": "h2", "judge_score": 0.4, "reference_label": False}, {"item_id": "h3", "judge_score": 0.7, "reference_label": False}, {"item_id": "h4", "judge_score": 0.2, "reference_label": True}],
         }},
-        "fixture_provenance": "SOURCE_JUDGE_SCORES_CROSS_CHECKED_AGAINST_HUMAN_LABELS",
+        "fixture_provenance": "SOURCE_JUDGE_SCORES_CROSS_CHECKED_AGAINST_PRECOMMITTED_SYNTHETIC_REFERENCE_LABELS",
+        "resolution_metadata": {"resolution_id":"INF-0780-INDEPENDENT-REFERENCE-V2","classification":"HUMAN_REVIEW_REPLACED_BY_INDEPENDENT_ORACLE","human_review_required":False,"reference_dataset_id":"D16-0780-GOLDEN-REF-V1","method":"precommitted synthetic binary reference labels, independent of judge_score; primary and independent oracles recompute confusion matrix and disagreement IDs","provenance":"D16-0780-GOLDEN-REF-V1"},
     },
     {
         "case_id": "MGL5-INF-0781", "capability_id": "d16_eval_0781",

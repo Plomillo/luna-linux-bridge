@@ -254,17 +254,53 @@ def execute_isolated(
                 docker = shutil.which("docker")
                 if docker is None:
                     raise RuntimeError("Docker CLI unavailable; sandbox execution denied")
+                # Compiler output and the Wine prefix use narrowly scoped
+                # executable tmpfs mounts; general /tmp remains noexec.
+                compiler_cases = {"MGL5-INF-0857", "MGL5-INF-0952", "MGL5-INF-0963"}
+                wine_case = case_id == "MGL5-INF-0855"
+                gpu_case = case_id == "MGL5-INF-0853"
+                extra_mounts = []
+                extra_devices = []
+                extra_env = []
+                if case_id in compiler_cases:
+                    extra_mounts += ["--tmpfs", "/run/c05-compiled:rw,exec,nosuid,nodev,size=64m"]
+                    extra_env += ["--env", "TMPDIR=/run/c05-compiled"]
+                if wine_case:
+                    receipt_path = os.environ.get("CUSTOSZ_D18_WINDOWS_RUNTIME_RECEIPT")
+                    task_id = os.environ.get("CUSTOSZ_D18_WINDOWS_RUNTIME_TASK_ID")
+                    if not receipt_path or not Path(receipt_path).is_file() or not task_id:
+                        raise RuntimeError("D18_HOST_WIN32_ATTESTATION_MISSING")
+                    extra_mounts += [
+                        "--tmpfs", "/run/c05-wine:rw,exec,nosuid,nodev,size=512m",
+                        "--mount", f"type=bind,src={receipt_path},dst=/run/c05-wine/host-runtime-attestation.json,readonly",
+                    ]
+                    extra_env += [
+                        "--env", "HOME=/run/c05-wine/home",
+                        "--env", "WINEPREFIX=/run/c05-wine/home/.wine",
+                        "--env", "WINEARCH=win64",
+                        "--env", "WINEDEBUG=-all",
+                        "--env", "XDG_RUNTIME_DIR=/run/c05-wine/home/run",
+                        "--env", "CUSTOSZ_D18_WINDOWS_RUNTIME_RECEIPT=/run/c05-wine/host-runtime-attestation.json",
+                        "--env", f"CUSTOSZ_D18_WINDOWS_RUNTIME_TASK_ID={task_id}",
+                    ]
+                if gpu_case:
+                    extra_devices += [
+                        "--device", "/dev/dri/card0:/dev/dri/card0:rwm",
+                        "--device", "/dev/dri/renderD128:/dev/dri/renderD128:rwm",
+                        "--group-add", "44", "--group-add", "992",
+                    ]
+                    extra_env += ["--env", "RUSTICL_ENABLE=radeonsi"]
                 command = [
                     docker, "run", "-i", "--rm", "--network", "none", "--read-only",
                     "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true",
                     "--pids-limit", "64", "--memory", "256m", "--cpus", "1",
                     "--user", "65534:65534",
-                    *_docker_tmpfs_mount_args(),
+                    *_docker_tmpfs_mount_args(), *extra_mounts, *extra_devices,
                     "--mount", f"type=bind,src={package_root},dst=/opt/luna,readonly",
                     "--workdir", "/tmp", "--env", "PYTHONPATH=/opt/luna",
                     "--env", "PYTHONHASHSEED=0", "--env", "PYTHONDONTWRITEBYTECODE=1",
                     "--env", "MGL5_HOST_MNT_NS", "--env", "MGL5_HOST_NET_NS",
-                    "--env", "C05_HOOK_TMP=/run/c05-hooks",
+                    "--env", "C05_HOOK_TMP=/run/c05-hooks", *extra_env,
                     sandbox_image, "python", "-m", "metagente_luna_s4.worker",
                 ]
             else:

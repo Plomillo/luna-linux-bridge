@@ -328,8 +328,20 @@ def d09_ml_oracle(arguments: dict, observed: dict) -> dict:
         a,b=fixture["windows"];shift=round(abs(b["mean"]-a["mean"]),8);drop=round(a["metric"]-b["metric"],8)
         expected.update({"rejected":False,"mean_shift":shift,"metric_drop":drop,"distribution_shift":shift>=fixture["mean_shift_threshold"],"performance_degradation":drop>=fixture["metric_drop_threshold"]})
     elif case_id == "MGL5-INF-0449":
-        ratings=fixture["ratings"];agree=ratings[0]["score"]==ratings[1]["score"]
-        expected.update({"rejected":False,"agreement":agree,"disagreement":not agree,"judge_count":len(ratings),"automated_truth":fixture["automated_truth"],"human_review_required":not agree})
+        ratings=fixture["ratings"]
+        automatic=next((row for row in ratings if row.get("judge")=="auto"),None)
+        refs=[row for row in ratings if row.get("judge") in {"independent-rubric-1","independent-rubric-2"}]
+        if str(variant).upper()=="NEGATIVE":
+            return {"ok":observed.get("rejected") is True and observed.get("reason")=="independent-rubric-reference-disagreement" and observed.get("detected") is True,
+                    "result":"PASS" if observed.get("rejected") is True and observed.get("reason")=="independent-rubric-reference-disagreement" else "FAIL",
+                    "method":"independent D09 rubric-majority adjudication"}
+        reference=bool(refs[0]["score"]) if len(refs)==2 and refs[0]["score"]==refs[1]["score"] else None
+        prediction=bool(automatic["score"]) if automatic else None
+        agree=prediction is not None and reference is not None and prediction==reference
+        expected.update({"rejected":False,"agreement":agree,"disagreement":not agree,"judge_count":3,
+                         "reference_judges":["independent-rubric-1","independent-rubric-2"],"reference_count":2,
+                         "reference_consensus":reference,"automated_prediction":prediction,"human_review_required":False,
+                         "adjudication":"AUTOMATED_AGREEMENT" if agree else "DISAGREEMENT_PRESERVED"})
     elif case_id == "MGL5-INF-0450":
         stages,logs=fixture["stages"],fixture["logs"];complete=stages==logs
         expected.update({"rejected":False,"stage_order_valid":logs==stages[:len(logs)],"all_stages_logged":complete,"provenance_complete":fixture["provenance_complete"],"metrics_complete":fixture["metrics_complete"],"pipeline_valid":complete and fixture["provenance_complete"] and fixture["metrics_complete"]})
