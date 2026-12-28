@@ -39,7 +39,7 @@ jobs:
           payload={
             'schema':'louksna.c18.actions-probe.v1',
             'repository':ctx['repository'],
-            'repository_id':ctx['repository_id'],
+            'repository_id':int(ctx['repository_id']),
             'workflow':ctx['workflow'],
             'run_id':int(ctx['run_id']),
             'run_number':int(ctx['run_number']),

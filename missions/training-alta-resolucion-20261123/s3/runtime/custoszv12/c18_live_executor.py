@@ -5,7 +5,7 @@ import base64,hashlib,json,os,pathlib,sqlite3,subprocess,time,zipfile,io
 import requests
 import c06_c26_campaign_worker as w
 from custoszv11.crfu.durable_store import DurableMissionStore
-from custoszv12.campaign_runtime import AttemptRegistry
+from custoszv12.campaign_runtime import AttemptRegistry,CampaignController
 from github_app import GitHubAppConfig,GitHubAppAuthenticator,V12GitHubAuditSink
 from github_rest import GitHubRESTClient
 from actions_bridge import GitHubActionsBridge
@@ -13,7 +13,7 @@ from webhook_receiver import GitHubWebhookReceiver
 
 OWNER='Plomillo'; REPO='luna-linux-bridge'; REPOSITORY_ID=1391334801
 WORKFLOW='.github/workflows/c18-webhook-bridge.yml'
-WEBHOOK_URL='https://facial-needle-meters-album.trycloudflare.com/github/webhooks'
+WEBHOOK_URL='https://silver-pine-2e8b1f1d.tunnl.gg/github/webhooks'
 DB=pathlib.Path(os.environ.get('LOUKSNA_GITHUB_WEBHOOK_DB','/var/lib/custosz/github-webhooks.sqlite3'))
 SECRET_FILE=pathlib.Path(os.environ.get('LOUKSNA_GITHUB_WEBHOOK_SECRET_FILE','/var/lib/custosz/secrets/github-app-webhook.secret'))
 STATE=w.OUT/'C18_LIVE_DISPATCH_STATE.json'
@@ -29,14 +29,16 @@ def main():
     branch,head=w.assert_branch();assert branch==w.EXPECTED_BRANCH
     zf,contract,contract_sha,program,program_sha,registry,pre=w.load()
     store=DurableMissionStore(str(w.DB))
-    audit=AttemptRegistry(store).audit_c08_closure()
+    owner_id=os.environ.get('CUSTOSZ_OWNER_ID',w.OWNER)
+    fencing_token=int(os.environ.get('CUSTOSZ_C18_FENCING_TOKEN','0'))
+    if fencing_token<1:raise RuntimeError('C18_V12_FENCING_TOKEN_REQUIRED')
+    controller=CampaignController(store,w.CAMPAIGN,w.MISSION,owner_id,fencing_token,registry)
+    audit=AttemptRegistry(controller).audit_c08_closure()
     if audit.get('closure_complete') is not True or audit.get('all_cases_pass') is not True:raise RuntimeError('C18_C05_C08_CLOSURE_REQUIRED')
     plan_id,plan_sha,plan=w.task_plan('C18',head)
     task_id=os.environ.get('CUSTOSZ_C18_TASK_ID','')
     supplied_plan=os.environ.get('CUSTOSZ_C18_PLAN_ID','')
     supplied_sha=os.environ.get('CUSTOSZ_C18_PLAN_SHA256','')
-    owner_id=os.environ.get('CUSTOSZ_OWNER_ID',w.OWNER)
-    fencing_token=int(os.environ.get('CUSTOSZ_C18_FENCING_TOKEN','0'))
     if not task_id or supplied_plan!=plan_id or supplied_sha!=plan_sha or fencing_token<1:
         raise RuntimeError('C18_V12_TASK_PLAN_FENCING_BINDING_REQUIRED')
     with store._connect() as db:
@@ -146,7 +148,7 @@ def main():
               'dispatch_intent_persisted':True,'dispatch_status':'PREPARED'}
             w.atomic_json(STATE,state)
             bridge=GitHubActionsBridge(rest,owner=OWNER,repo=REPO,audit_sink=sink,task_id=task_id,plan_id=plan_id,plan_sha256=plan_sha)
-            bridge.dispatch(WORKFLOW,branch,{'task_id':task_id,'plan_id':plan_id,'plan_sha256':plan_sha},operation_id='C18:'+task_id+':workflow-dispatch')
+            bridge.dispatch(pathlib.Path(WORKFLOW).name,branch,{'task_id':task_id,'plan_id':plan_id,'plan_sha256':plan_sha},operation_id='C18:'+task_id+':workflow-dispatch')
             operation_ids.append('C18:'+task_id+':workflow-dispatch')
             state['dispatch_status']='ACKNOWLEDGED'
             w.atomic_json(STATE,state)

@@ -165,7 +165,10 @@ class GitHubRESTClient:
         raise RuntimeError("GITHUB_PAGINATION_PAGE_LIMIT_EXCEEDED")
 
     def list_repositories(self, *, operation_id: str) -> list[dict[str, Any]]:
-        rows = self.paginate("/installation/repositories", operation_id=operation_id)
+        # GitHub's GET /installation/repositories response is an envelope:
+        # {"total_count": N, "repositories": [...]} rather than a bare array.
+        rows = self.paginate_object("/installation/repositories", collection_key="repositories",
+                                    operation_id=operation_id)
         selected = [x for x in rows if int(x.get("id", -1)) in self.allowed_repository_ids]
         if {int(x.get("id", -1)) for x in selected} != self.allowed_repository_ids:
             raise RuntimeError("GITHUB_INSTALLATION_REPOSITORY_ALLOWLIST_MISMATCH")
@@ -353,7 +356,7 @@ class GitHubRESTClient:
         response = self.request("POST", f"/repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches",
             operation_id=operation_id, scope="WRITE", required_permission="actions", permission_level="write",
             json_body={"ref": ref, "inputs": inputs or {}})
-        if response.status_code not in (204,):
+        if response.status_code not in (200,204):
             raise RuntimeError("GITHUB_WORKFLOW_DISPATCH_UNEXPECTED_STATUS")
 
     def list_releases(self, owner: str, repo: str, *, operation_id: str) -> list[dict[str, Any]]:
