@@ -53,7 +53,7 @@ def main():
   task_id=scheduler.enqueue(plan_id,plan_sha,intensity='NORMAL');scheduler.approve(task_id,'C21_TEST_USER',plan_sha)
   claimed=scheduler.claim_next()
   if not claimed or claimed['task_id']!=task_id or claimed['state']!='ACTIVE':raise RuntimeError('C21_QUEUE_CLAIM_FAILED')
-  controller.begin_condition('C21')
+  controller.set_state('C21','IN_PROGRESS','C21_PERSISTENCE_RESTART_TEST')
   cp=w.create_checkpoint_payload('C21',task_id,plan_id,plan_sha,'IN_PROGRESS',sha(b'C21_CHECKPOINT_EVIDENCE'),branch,head,contract_sha,program_sha)
   cp['campaign_id']=campaign
   controller.checkpoint('C21',1,cp)
@@ -77,6 +77,5 @@ def main():
     'job_queue.py':sha((w.REPO/'missions/training-alta-resolucion-20261123/s3/runtime/louksna-agent/job_queue.py').read_bytes())},
   'operations':{'task_id':tid,'plan_id':pid,'plan_sha256':psha,'all_events_in_v11_outbox':True,'no_secret_material_in_evidence':True}}
  w.atomic_json(w.OUT/'C21_PERSISTENCE_CONTINUITY_VALIDATION.json',report)
- dst=w.REPO/'missions/training-alta-resolucion-20261123/s3/reports/C21_PERSISTENCE_CONTINUITY_VALIDATION.json';dst.parent.mkdir(parents=True,exist_ok=True);dst.write_text(json.dumps(report,sort_keys=True,indent=2)+'\n')
  print(json.dumps({'status':'PASS','condition_id':'C21','task_id':tid,'memory_layers':15,'attachment_sha256':added['sha256'],'scheduler_restart':recovery['status'],'v11_events':events},sort_keys=True))
 if __name__=='__main__':main()

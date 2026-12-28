@@ -496,10 +496,6 @@ def run_condition(cid:str,store,controller,registry,contract_sha,program_sha,bra
         if proc.returncode!=0:
             diagnostic=(stdout+"\n"+stderr)[-4000:]
             raise RuntimeError("C20_CHATTERBOX_REMOTE_EXECUTION_FAILED:"+diagnostic)
-        report_src=OUT/"C20_VOICE_E2E_VALIDATION.json"
-        report_dst=S3/"reports"/report_src.name
-        report_dst.parent.mkdir(parents=True,exist_ok=True)
-        report_dst.write_bytes(report_src.read_bytes())
     elif cid=="C21":
         live_executor=RUNTIME/"custoszv12"/"c21_live_executor.py"
         env=os.environ.copy()
@@ -515,6 +511,17 @@ def run_condition(cid:str,store,controller,registry,contract_sha,program_sha,bra
         report_dst=S3/"reports"/report_src.name
         report_dst.parent.mkdir(parents=True,exist_ok=True)
         report_dst.write_bytes(report_src.read_bytes())
+    elif cid=="C22":
+        live_executor=RUNTIME/"custoszv12"/"c22_live_executor.py"
+        env=os.environ.copy()
+        env.update({"CUSTOSZ_C22_TASK_ID":tid,"CUSTOSZ_C22_PLAN_ID":pid,
+          "CUSTOSZ_C22_PLAN_SHA256":plan_sha,"CUSTOSZ_C22_FENCING_TOKEN":str(controller.fencing_token),
+          "CUSTOSZ_OWNER_ID":controller.owner_id})
+        proc=subprocess.run([sys.executable,str(live_executor)],cwd=REPO,env=env,text=True,
+          stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=180,check=False)
+        if proc.returncode!=0:
+            diagnostic=(proc.stdout+"\n"+proc.stderr)[-4000:]
+            raise RuntimeError("C22_APPROVAL_AUTONOMY_EXECUTION_FAILED:"+diagnostic)
     evidence_dir=EVIDENCE/cid/(str(controller.status()["counter"]+1)+"-"+tid+"-"+uuid.uuid4().hex[:8])
     evidence_dir.parent.mkdir(parents=True,exist_ok=True)
     result=adapters.execute_condition(cid,evidence_dir)
@@ -590,7 +597,7 @@ def run_once():
           detail={"reason":"GITHUB_APP_WEBHOOK_CONFIGURATION_AND_EVENT_SUBSCRIPTIONS_REQUIRED",
             "required_setup_record":str(C18_SETUP_READY),"condition_remains_open":True,
             "worker_is_persistent":True})
-    if cid in LIVE_REPORTS and cid not in {"C18","C19","C20","C21"} and not (OUT/LIVE_REPORTS[cid]).is_file():
+    if cid in LIVE_REPORTS and cid not in {"C18","C19","C20","C21","C22"} and not (OUT/LIVE_REPORTS[cid]).is_file():
         return heartbeat(store,controller,status="WAITING_EXTERNAL",condition_id=cid,
           detail={"reason":"LIVE_CONDITION_EVIDENCE_REQUIRED","required_report":LIVE_REPORTS[cid],
             "condition_remains_open":True,"worker_is_persistent":True})
