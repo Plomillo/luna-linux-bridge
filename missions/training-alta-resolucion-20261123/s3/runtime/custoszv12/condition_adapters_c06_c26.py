@@ -26,7 +26,7 @@ SPECS: dict[str, dict[str, Any]] = {
 'C12': {'title':'Congelación de referencias y reconstrucción del producto','tests':['test_d10_git.py','test_d10_history.py','test_d10_object.py'],'required':['reports/C12_REFERENCE_FREEZE.json'],'claims':['AUTHORIZED_BASELINE','CLEAN_CANDIDATE','SOURCE_PROVENANCE','NO_HISTORY_REWRITE']},
 'C13': {'title':'Preservación y depuración de la interfaz gráfica Directiva V3 0.3.0','tests':['test_s4.py'],'required':['reports/C13_GUI_VALIDATION.json','gui/package.json','gui/src/main.tsx','gui/src/directiva-v3/manifest.json'],'claims':['GUI_V0_3_0','SIX_SECTIONS','FUNCTIONAL_PARITY']},
 'C14': {'title':'Identidad única, orquestación, conversación y sesiones concurrentes','tests':['test_d11_orchestration.py','test_s4.py','test_c14_session_orchestration.py'],'required':['reports/C14_SESSION_ORCHESTRATION_VALIDATION.json','runtime/louksna-agent/session_manager.py','runtime/louksna-agent/task_router.py'],'claims':['SINGLE_IDENTITY','PERSISTENT_SESSIONS','TWO_INTENSIVE_SLOTS','VOICE_CHAT_DECOUPLING']},
-'C15': {'title':'Tokenizador y administrador de contexto','tests':['test_d04.py'],'required':['reports/C15_TOKENIZER_VALIDATION.json','runtime/louksna-agent/tokenizer.py','runtime/louksna-agent/context_manager.py'],'claims':['MODEL_TOKENIZER_COMPATIBILITY','EXACT_TOKEN_COUNTS','NO_SILENT_TRUNCATION']},
+'C15': {'title':'Tokenizador y administrador de contexto','tests':['test_d04.py','test_c15_tokenization_context.py'],'required':['reports/C15_TOKENIZER_VALIDATION.json','runtime/louksna-agent/tokenizer.py','runtime/louksna-agent/context_manager.py'],'claims':['MODEL_TOKENIZER_COMPATIBILITY','EXACT_TOKEN_COUNTS','NO_SILENT_TRUNCATION']},
 'C16': {'title':'GitHub App y API REST/GraphQL','tests':['test_d10_git.py'],'required':['reports/C16_GITHUB_API_VALIDATION.json','runtime/louksna-agent/github_app.py','runtime/louksna-agent/github_rest.py','runtime/louksna-agent/github_graphql.py'],'claims':['GITHUB_APP_AUTH','REST','GRAPHQL','TOKEN_LEAST_PRIVILEGE']},
 'C17': {'title':'Git Database API y motor Git','tests':['test_d10_git.py','test_d10_git_sign.py','test_d10_object.py','test_d10_history.py','test_d10_recover.py'],'required':['reports/C17_GIT_ENGINE_VALIDATION.json','runtime/louksna-agent/git_database_api.py','runtime/louksna-agent/git_engine.py'],'claims':['GIT_OBJECTS','REFS','TREE_COMMIT','SIGNATURES','RECOVERY']},
 'C18': {'title':'Webhooks, Actions y puente local-remoto','tests':['test_d11_orchestration.py'],'required':['reports/C18_WEBHOOKS_BRIDGE_VALIDATION.json','runtime/louksna-agent/webhook_receiver.py','runtime/louksna-agent/actions_bridge.py'],'claims':['WEBHOOK_SIGNATURES','IDEMPOTENCY','REMOTE_LOCAL_RECONCILIATION']},
@@ -452,7 +452,7 @@ def _validate_c14_session_orchestration() -> dict:
 
 
 def _validate_c15_tokenizer_context() -> dict:
-    report=json.loads((REPORTS/'C15_TOKENIZER_CONTEXT_VALIDATION.json').read_text())
+    report=json.loads((REPORTS/'C15_TOKENIZER_VALIDATION.json').read_text())
     agent=S3/'runtime/louksna-agent'; assets=agent/'tokenizer_assets'; code=(agent/'tokenizer.py').read_text(); context=(agent/'context_manager.py').read_text()
     def need(ok,code_name):
         if not ok: raise ValueError('C15_TOKENIZER_CONTEXT_FAILED:'+code_name)
@@ -480,7 +480,7 @@ def _validate_c15_tokenizer_context() -> dict:
     test=S3/'tests/test_c15_tokenization_context.py'
     proc=subprocess.run([sys.executable,'-m','pytest','-q','-p','no:cacheprovider','--basetemp','/tmp/c15-independent-pytest',str(test)],cwd=ROOT,env=env,text=True,capture_output=True,timeout=180)
     need(proc.returncode==0 and '4 passed' in proc.stdout,'INDEPENDENT_C15_TESTS:'+((proc.stderr or proc.stdout)[-1500:]))
-    return {'verdict':'PASS','qwen3_vocab':151676,'qwen4_vocab':248320,'qwen3_context':131072,'qwen4_context':1048576,'exact_tokenization':'PASS','no_silent_truncation':'PASS','multimodal_payload_gate':'FAIL_CLOSED','gguf_metadata_crosscheck':'NOT_AVAILABLE_WEIGHTS_NOT_MOUNTED'}
+    return {'verdict':'PASS','MODEL_TOKENIZER_COMPATIBILITY':True,'EXACT_TOKEN_COUNTS':True,'NO_SILENT_TRUNCATION':True,'qwen3_vocab':151676,'qwen4_vocab':248320,'qwen3_context':131072,'qwen4_context':1048576,'exact_tokenization':'PASS','no_silent_truncation':'PASS','multimodal_payload_gate':'FAIL_CLOSED','gguf_metadata_crosscheck':'NOT_AVAILABLE_WEIGHTS_NOT_MOUNTED'}
 
 
 def _acceptance_criteria(condition_id: str, verdict: str):

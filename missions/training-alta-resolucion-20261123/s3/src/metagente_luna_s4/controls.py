@@ -107,6 +107,32 @@ def _build() -> None:
             controls = CONTROLS.setdefault(spec["case_id"], {})
             controls.setdefault("negative", {"capability_id":"d20_integrated","arguments":spec["negative_fixture"],"expect":spec["negative_expect"]})
             controls.setdefault("boundary", {"capability_id":"d20_integrated","arguments":spec["boundary_fixture"],"expect":spec["boundary_expect"]})
+        # The D04 compiler cases are part of the canonical control catalogue too.
+        # Add them in the already-populated path; otherwise the early return below
+        # silently omits the exact controls declared in the canonical branch.
+        d04_expectations = {
+          "MGL5-INF-0152":("d04-0152-unterminated-string-diagnostic","d04-0152-empty-string-boundary"),
+          "MGL5-INF-0153":("d04-0153-hash-character-diagnostic","d04-0153-valid-input-no-diagnostic"),
+          "MGL5-INF-0156":("d04-0156-multiple-unclosed-parentheses","d04-0156-closed-parenthesis-valid"),
+          "MGL5-INF-0157":("d04-0157-duplicate-parameter-detected","d04-0157-single-parameter-ast"),
+          "MGL5-INF-0158":("d04-0158-undefined-symbol-rejected","d04-0158-declared-symbol-accepted"),
+          "MGL5-INF-0159":("d04-0159-unresolved-inner-symbol","d04-0159-unshadowed-binding"),
+          "MGL5-INF-0160":("d04-0160-duplicate-same-scope-rejected","d04-0160-nested-shadowing-boundary"),
+          "MGL5-INF-0161":("d04-0161-conflicting-type-constraints","d04-0161-integer-identity-boundary"),
+          "MGL5-INF-0162":("d04-0162-generic-output-type-mismatch","d04-0162-generic-minimal-instances"),
+          "MGL5-INF-0163":("d04-0163-incompatible-unification-rejected","d04-0163-compatible-unification"),
+          "MGL5-INF-0164":("d04-0164-invalid-ast-node-rejected","d04-0164-single-name-ir"),
+          "MGL5-INF-0165":("d04-0165-duplicate-ssa-definition","d04-0165-no-merge-no-phi"),
+          "MGL5-INF-0166":("d04-0166-self-loop-cfg","d04-0166-linear-two-block-cfg"),
+          "MGL5-INF-0167":("d04-0167-undeclared-live-variable","d04-0167-empty-liveness-boundary"),
+          "MGL5-INF-0169":("d04-0169-observable-effect-preserved","d04-0169-empty-dead-code"),
+          "MGL5-INF-0170":("d04-0170-effectful-expression-not-reused","d04-0170-single-expression-no-cse"),
+        }
+        for spec in NINTH:
+            cid=spec["case_id"]; negative,boundary=d04_expectations[cid]
+            controls=CONTROLS.setdefault(cid,{})
+            controls.setdefault("negative",{"capability_id":"compiler_frontend","arguments":{"case_id":cid,"variant":"negative","fixture":{}},"expect":negative})
+            controls.setdefault("boundary",{"capability_id":"compiler_frontend","arguments":{"case_id":cid,"variant":"boundary","fixture":{}},"expect":boundary})
         return
     text = "utf8_roundtrip"
     _add("MGL5-INF-0001", "negative", text, {"text": "Luna-2025"}, "different-text")
@@ -3481,3 +3507,7 @@ def run_controls() -> list[dict]:
         record["control_status"] = "PRESENT" if controls and all(item["accepted"] for item in record["controls"].values()) else "MISSING"
         rows.append(record)
     return rows
+
+# Materialize the canonical control catalogue at import so direct consumers of
+# CONTROLS (including independent test modules) never observe an empty registry.
+_build()
