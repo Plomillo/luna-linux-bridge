@@ -51,3 +51,17 @@ def test_c19_worker_owns_live_execution_and_report_binding():
 def test_resource_budget_rejects_local_inference_processes():
  with pytest.raises(RuntimeError,match="LOCAL_HEAVY_INFERENCE_FORBIDDEN"):
   ResourceBudget().enforce_no_local_heavy_inference(["python worker.py","llama-server --model local.gguf"])
+
+
+def test_c19_adapter_registry_hashes_are_reconciled_without_reassignments():
+ root=pathlib.Path(__file__).resolve().parents[1]
+ registry=json.loads((root/"runtime"/"custoszv12"/"condition_adapters.json").read_text())
+ module_sha=hashlib.sha256((root/"runtime"/"custoszv12"/"condition_adapters_c06_c26.py").read_bytes()).hexdigest()
+ entries={x["condition_id"]:x for x in registry["adapters"]}
+ assert registry["adapter_count"]==26 and len(entries)==26
+ assert entries["C05"]["implementation_sha256"]==entries["C05"]["validator_sha256"]
+ for n in range(6,27):
+  item=entries[f"C{n:02d}"]
+  assert item["executor_entrypoint"].startswith("condition_adapters_c06_c26:")
+  assert item["validator_entrypoint"].startswith("condition_adapters_c06_c26:")
+  assert item["implementation_sha256"]==module_sha==item["validator_sha256"]

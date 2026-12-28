@@ -149,6 +149,7 @@ def main():
    'runtime/custoszv12/c19_live_executor.py':w.RUNTIME/'custoszv12'/'c19_live_executor.py',
    'runtime/custoszv12/c06_c26_campaign_worker.py':w.RUNTIME/'custoszv12'/'c06_c26_campaign_worker.py',
    'runtime/custoszv12/condition_adapters_c06_c26.py':w.RUNTIME/'custoszv12'/'condition_adapters_c06_c26.py',
+   'runtime/custoszv12/condition_adapters.json':w.RUNTIME/'custoszv12'/'condition_adapters.json',
    'runtime/louksna-agent/remote_reasoning.py':w.RUNTIME/'louksna-agent'/'remote_reasoning.py',
    'runtime/louksna-agent/resource_budget.py':w.RUNTIME/'louksna-agent'/'resource_budget.py',
    WORKFLOW_PATH:w.REPO/WORKFLOW_PATH}
