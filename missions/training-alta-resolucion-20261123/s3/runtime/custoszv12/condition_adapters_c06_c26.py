@@ -152,7 +152,7 @@ def _validate_c09_independent_evidence() -> dict:
     try: dbpath.relative_to(S3.resolve())
     except ValueError as exc: raise ValueError('C09_DB_SNAPSHOT_PATH_ESCAPES_S3') from exc
     need(dbpath.is_file() and _sha(dbpath.read_bytes())==snapshot.get('sha256'),'DURABLE_DB_SNAPSHOT_HASH')
-    db=sqlite3.connect(f'file:{dbpath}?mode=ro',uri=True); db.row_factory=sqlite3.Row
+    db=sqlite3.connect(f'file:{dbpath}?mode=ro&immutable=1',uri=True); db.row_factory=sqlite3.Row
     try:
         rows=[dict(x) for x in db.execute("SELECT attempt_id,case_id,state,supersedes_attempt_id FROM v12_attempts WHERE campaign_id=? AND condition_id='C05' ORDER BY case_id,attempt_no",('LOUKSNA_METAGENTE_FIRST_20261123',))]
         ids={x['case_id'] for x in rows}; expected={f'MGL5-INF-{i:04d}' for i in range(1,1001)}
