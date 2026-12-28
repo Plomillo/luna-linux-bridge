@@ -1,0 +1,29 @@
+{
+  "schema": "custoszv12.adapter-registry-update.v1",
+  "reason": "Receipt criteria helper isolated for direct unit testing; test no longer depends on a stale prior executor-report fixture.",
+  "new_implementation_sha256": "f34b6e5fc122abc9b6ee70ec160d6c4b002629568c05c2f01ebcbe1d1c4763dd",
+  "registry_sha256": "1a82bbd137eae8497e5567d6b7e605e37323d5b47523f5a6177eb58ce266ee5d",
+  "affected_condition_ids": [
+    "C06",
+    "C07",
+    "C08",
+    "C09",
+    "C10",
+    "C11",
+    "C12",
+    "C13",
+    "C14",
+    "C15",
+    "C16",
+    "C17",
+    "C18",
+    "C19",
+    "C20",
+    "C21",
+    "C22",
+    "C23",
+    "C24",
+    "C25",
+    "C26"
+  ]
+}

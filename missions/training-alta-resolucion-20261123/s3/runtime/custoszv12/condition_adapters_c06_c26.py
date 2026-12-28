@@ -129,6 +129,17 @@ def execute_condition(condition_id: str, evidence_dir: str | pathlib.Path) -> di
     return report
 
 
+
+def _acceptance_criteria(condition_id: str, verdict: str):
+    pyz=pathlib.Path(os.environ.get('CUSTOSZV12_PYZ','/opt/custosz/CUSTOSZV12.pyz'))
+    sys.path.insert(0,str(pyz))
+    from custoszv12.campaign_runtime import ConditionRegistry
+    contract=(ROOT/'PROTODEFINITIVO.txt').read_text()
+    contract_sha=_sha(contract.encode())
+    condition=ConditionRegistry.from_contract(contract,contract_sha).get(condition_id)
+    return condition,[{'criterion_id':f'CONTRACT_ACCEPTANCE:{condition.acceptance_sha256}','verdict':verdict}]
+
+
 def _adjudicate_condition(condition_id: str, evidence_dir: str | pathlib.Path) -> dict:
     if condition_id not in SPECS: raise ValueError('UNSUPPORTED_CONDITION')
     spec=SPECS[condition_id]; root=pathlib.Path(evidence_dir).resolve()
@@ -145,13 +156,7 @@ def _adjudicate_condition(condition_id: str, evidence_dir: str | pathlib.Path) -
     if condition_id=='C06':
         semantic=_validate_c06_fifth_order_evidence()
         if semantic.get('verdict')!='PASS': verdict='HOLD'
-    pyz=pathlib.Path(os.environ.get('CUSTOSZV12_PYZ','/opt/custosz/CUSTOSZV12.pyz'))
-    sys.path.insert(0,str(pyz))
-    from custoszv12.campaign_runtime import ConditionRegistry
-    contract=(ROOT/'PROTODEFINITIVO.txt').read_text()
-    contract_sha=_sha(contract.encode())
-    condition=ConditionRegistry.from_contract(contract,contract_sha).get(condition_id)
-    criteria=[{'criterion_id':f'CONTRACT_ACCEPTANCE:{condition.acceptance_sha256}','verdict':verdict}]
+    condition,criteria=_acceptance_criteria(condition_id,verdict)
     evidence_material={'inventory':actual,'executor_report_sha256':_sha((root/'executor-report.json').read_bytes()),'semantic':semantic}
     material={'schema':'custoszv12.condition-independent-validation.v1','condition_id':condition_id,'executor_id':report['executor_id'],'validator_id':f'CUSTOSZ_V12_{condition_id}_VALIDATOR_V1','verdict':verdict,'acceptance_sha256':condition.acceptance_sha256,'contract_section_sha256':condition.section_sha256,'independent_validation':True,'evidence_sha256':_sha(_canonical(evidence_material)),'executor_report_sha256':_sha((root/'executor-report.json').read_bytes()),'checked_test_count':len(tests),'checked_evidence_count':len(actual),'missing_required_deliverables':report.get('missing_required_deliverables',[]),'criteria_coverage_complete':verdict=='PASS','criteria_results':criteria}
     return material

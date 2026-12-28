@@ -1,0 +1,10 @@
+{
+  "schema": "custoszv12.c06.failure-record.v1",
+  "failure_id": "aa9ce2b8-1bdf-4152-a879-5930d7141d93",
+  "condition_id": "C06",
+  "classification": "ACCEPTANCE_CRITERIA_TEST_FIXTURE_STALE",
+  "evidence_sha256": "8c2216234d869dcec2d3c164492266a4f296d5b9f496e62a6de3248bd823fb63",
+  "checkpoint_sequence": 7,
+  "root_cause": "Receipt criteria unit test depended on V3 executor report after C06 test coverage expanded to six files.",
+  "repair": "Extract pure _acceptance_criteria helper and test it directly; preserve the exact contract acceptance criterion."
+}
