@@ -63,7 +63,7 @@ jobs:
           prompt=payload.get('prompt')
           if not isinstance(prompt,str) or not prompt.strip(): raise SystemExit('C19_PROMPT_MISSING')
           pathlib.Path('.c19').mkdir(exist_ok=True)
-          chatml='<|im_start|>system\nYou are a precise reasoning engine. Solve the user's arithmetic task. Return exactly one valid JSON object with keys "answer" (integer) and "reasoning" (short string). Do not use markdown or add text outside JSON.<|im_end|>\n<|im_start|>user\n'+prompt+'<|im_end|>\n<|im_start|>assistant\n'
+          chatml='<|im_start|>system\nYou are a precise reasoning engine. Solve the arithmetic problem. Return exactly one valid JSON object with keys "answer" (integer) and "reasoning" (short string). Do not use markdown or add text outside JSON.<|im_end|>\n<|im_start|>user\n'+prompt+'<|im_end|>\n<|im_start|>assistant\n'
           pathlib.Path('.c19/prompt.txt').write_text(chatml)
           pathlib.Path('.c19/request.json').write_bytes(canon({'task_id':payload['task_id'],'plan_id':payload['plan_id'],'plan_sha256':payload['plan_sha256'],'model_manifest_sha256':manifest_sha,'request_payload_sha256':hashlib.sha256(raw).hexdigest(),'source_sha':os.environ['SOURCE_SHA']}))
           print('C19_REQUEST_VALIDATED task_id='+payload['task_id']+' payload_sha256='+hashlib.sha256(raw).hexdigest())

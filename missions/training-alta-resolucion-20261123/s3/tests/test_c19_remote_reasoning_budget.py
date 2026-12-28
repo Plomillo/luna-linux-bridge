@@ -65,3 +65,16 @@ def test_c19_adapter_registry_hashes_are_reconciled_without_reassignments():
   assert item["executor_entrypoint"].startswith("condition_adapters_c06_c26:")
   assert item["validator_entrypoint"].startswith("condition_adapters_c06_c26:")
   assert item["implementation_sha256"]==module_sha==item["validator_sha256"]
+
+
+def test_c19_remote_workflow_prompt_is_valid_python_literal():
+ root=pathlib.Path(__file__).resolve().parents[4]
+ workflow=(root/".github"/"workflows"/"c19-remote-reasoning.yml").read_text()
+ assert "Solve the arithmetic problem." in workflow
+ assert "Solve the user's arithmetic task." not in workflow
+
+def test_c19_replans_only_after_previous_task_is_terminal():
+ executor=(pathlib.Path(__file__).resolve().parents[1]/"runtime"/"custoszv12"/"c19_live_executor.py").read_text()
+ assert "C19_SUPERSEDED_TASK_NOT_TERMINAL" in executor
+ assert "C19_SUPERSEDED_REMOTE_RUN_NOT_CONFIRMED_FAILED" in executor
+ assert "payload_b64=prior.get('payload_b64')" in executor

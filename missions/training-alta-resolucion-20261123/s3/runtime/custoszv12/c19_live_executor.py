@@ -72,21 +72,54 @@ def main():
   if remote_bytes!=local_bytes:fail('C19_WORKFLOW_REMOTE_LOCAL_SOURCE_MISMATCH')
   bridge=GitHubActionsBridge(rest,owner=OWNER,repo=REPO,audit_sink=sink,task_id=task_id,plan_id=plan_id,plan_sha256=plan_sha)
   client=RemoteReasoningClient(bridge,workflow_id=pathlib.Path(WORKFLOW_PATH).name,ref=branch,model_manifest=MODEL_MANIFEST,max_payload_bytes=500_000)
-  envelope,payload=client.create_envelope(session_id=f'{w.MISSION}:C19:{task_id}',prompt=PROMPT,
-    context={'condition_id':'C19','branch':branch,'source_commit':head,'plan_id':plan_id,
-      'plan_sha256':plan_sha,'purpose':'verify remote-only reasoning and local resource budget'},task_id=task_id)
-  raw=client._canonical(payload);payload_sha=digest(raw);payload_b64=base64.b64encode(raw).decode()
-  if payload_sha!=envelope.payload_sha256 or len(payload_b64)>10000:fail('C19_REQUEST_ENVELOPE_INVALID')
   state_path=w.OUT/'C19_LIVE_DISPATCH_STATE.json'
-  state={'task_id':task_id,'plan_id':plan_id,'plan_sha256':plan_sha,'branch':branch,'head':head,
-    'payload_sha256':payload_sha,'model_manifest_sha256':client.manifest_sha}
+  binding={'task_id':task_id,'plan_id':plan_id,'plan_sha256':plan_sha,'branch':branch,'head':head,
+    'model_manifest_sha256':client.manifest_sha}
+  superseded=[]
   if state_path.is_file():
    prior=json.loads(state_path.read_text())
-   for k,v in state.items():
-    if prior.get(k)!=v:fail('C19_DISPATCH_STATE_BINDING_MISMATCH:'+k)
-   state=prior
+   if prior.get('task_id')==task_id:
+    for k,v in binding.items():
+     if prior.get(k)!=v:fail('C19_DISPATCH_STATE_BINDING_MISMATCH:'+k)
+    payload_b64=prior.get('payload_b64')
+    if not payload_b64:fail('C19_RETRY_PAYLOAD_NOT_DURABLE')
+    raw=base64.b64decode(payload_b64,validate=True);payload=json.loads(raw);payload_sha=digest(raw)
+    if prior.get('payload_sha256')!=payload_sha or payload.get('task_id')!=task_id or payload.get('plan_sha256')!=plan_sha:
+     fail('C19_RETRY_PAYLOAD_BINDING_MISMATCH')
+    state=prior;superseded=list(prior.get('superseded_attempts',[]))
+   else:
+    old_task_id=prior.get('task_id');old_run_id=prior.get('run_id')
+    with store._connect() as db:
+     old_task=db.execute('SELECT state,plan_id,plan_sha256 FROM v12_tasks WHERE campaign_id=? AND task_id=?',(w.CAMPAIGN,old_task_id)).fetchone()
+    if not old_task or old_task['state'] not in ('BLOCKED','FAILED','CANCELLED'):
+     fail('C19_SUPERSEDED_TASK_NOT_TERMINAL')
+    old_conclusion='unknown'
+    if old_run_id:
+     old_op=f'C19:{task_id}:superseded-run-verify:{old_run_id}';opids.append(old_op)
+     old_run=rest.request('GET',f'/repos/{OWNER}/{REPO}/actions/runs/{int(old_run_id)}',operation_id=old_op,required_permission='actions').json()
+     if old_run.get('status')!='completed' or old_run.get('conclusion')!='failure':fail('C19_SUPERSEDED_REMOTE_RUN_NOT_CONFIRMED_FAILED')
+     old_conclusion=old_run.get('conclusion')
+    superseded=list(prior.get('superseded_attempts',[]))+[{'task_id':old_task_id,'plan_id':prior.get('plan_id'),
+      'plan_sha256':prior.get('plan_sha256'),'workflow_run_id':old_run_id,'conclusion':old_conclusion,
+      'source_commit':prior.get('head'),'reason':'C19_REMOTE_WORKFLOW_FAILED'}]
+    envelope,payload=client.create_envelope(session_id=f'{w.MISSION}:C19:{task_id}',prompt=PROMPT,
+      context={'condition_id':'C19','branch':branch,'source_commit':head,'plan_id':plan_id,
+        'plan_sha256':plan_sha,'purpose':'verify remote-only reasoning and local resource budget'},task_id=task_id)
+    raw=client._canonical(payload);payload_sha=digest(raw);payload_b64=base64.b64encode(raw).decode()
+    if payload_sha!=envelope.payload_sha256 or len(payload_b64)>10000:fail('C19_REQUEST_ENVELOPE_INVALID')
+    state={**binding,'payload_sha256':payload_sha,'payload_b64':payload_b64,'superseded_attempts':superseded,
+      'dispatch_after':time.time(),'dispatch_intent_persisted':True,'dispatch_status':'PREPARED',
+      'dispatch_acknowledged':False,'run_id':None}
+    atomic(state_path,state)
   else:
-   state.update({'dispatch_after':time.time(),'dispatch_intent_persisted':True,'dispatch_status':'PREPARED','run_id':None})
+   envelope,payload=client.create_envelope(session_id=f'{w.MISSION}:C19:{task_id}',prompt=PROMPT,
+     context={'condition_id':'C19','branch':branch,'source_commit':head,'plan_id':plan_id,
+       'plan_sha256':plan_sha,'purpose':'verify remote-only reasoning and local resource budget'},task_id=task_id)
+   raw=client._canonical(payload);payload_sha=digest(raw);payload_b64=base64.b64encode(raw).decode()
+   if payload_sha!=envelope.payload_sha256 or len(payload_b64)>10000:fail('C19_REQUEST_ENVELOPE_INVALID')
+   state={**binding,'payload_sha256':payload_sha,'payload_b64':payload_b64,'superseded_attempts':[],
+     'dispatch_after':time.time(),'dispatch_intent_persisted':True,'dispatch_status':'PREPARED',
+     'dispatch_acknowledged':False,'run_id':None}
    atomic(state_path,state)
   run_id=state.get('run_id')
   if run_id is None:
@@ -176,7 +209,7 @@ def main():
    'model_manifest':MODEL_MANIFEST,'model_manifest_sha256':client.manifest_sha,
    'request_payload_sha256':payload_sha,'result_sha256':validated['result_sha256'],
    'workflow_logs_sha256':digest(logs),'artifacts_inventory_sha256':digest(artifact_bytes),
-   'resource_budget':asdict(budget),'result':result,
+   'resource_budget':asdict(budget),'result':result,'superseded_attempts':superseded,
    'all_events_in_v11_outbox':True,'no_secret_material_in_evidence':True,
    'source_sha256':source_hashes,
    'operations':{'task_id':task_id,'plan_id':plan_id,'plan_sha256':plan_sha,
