@@ -1,0 +1,68 @@
+name: C18 Webhook and Actions Bridge Probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      task_id:
+        description: Durable CUSTOSZ V12 task identifier
+        required: true
+        type: string
+      plan_id:
+        description: Approved CUSTOSZ V12 plan identifier
+        required: true
+        type: string
+      plan_sha256:
+        description: Approved plan SHA-256
+        required: true
+        type: string
+  repository_dispatch:
+    types: [c18-webhook-probe]
+
+permissions:
+  contents: read
+
+jobs:
+  bridge-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Produce run-bound evidence
+        env:
+          TASK_ID: ${{ inputs.task_id || github.event.client_payload.task_id || 'repository-dispatch-probe' }}
+          PLAN_ID: ${{ inputs.plan_id || github.event.client_payload.plan_id || 'repository-dispatch-probe' }}
+          PLAN_SHA256: ${{ inputs.plan_sha256 || github.event.client_payload.plan_sha256 || '' }}
+          GITHUB_CONTEXT: ${{ toJson(github) }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, hashlib
+          ctx=json.loads(os.environ['GITHUB_CONTEXT'])
+          payload={
+            'schema':'louksna.c18.actions-probe.v1',
+            'repository':ctx['repository'],
+            'repository_id':ctx['repository_id'],
+            'workflow':ctx['workflow'],
+            'run_id':int(ctx['run_id']),
+            'run_number':int(ctx['run_number']),
+            'run_attempt':int(ctx['run_attempt']),
+            'event_name':ctx['event_name'],
+            'ref':ctx['ref'],
+            'sha':ctx['sha'],
+            'task_id':os.environ['TASK_ID'],
+            'plan_id':os.environ['PLAN_ID'],
+            'plan_sha256':os.environ['PLAN_SHA256'],
+          }
+          if payload['repository_id'] != 1391334801:
+            raise SystemExit('REPOSITORY_ID_ALLOWLIST_MISMATCH')
+          if payload['event_name']=='workflow_dispatch' and (not payload['plan_sha256'] or len(payload['plan_sha256'])!=64):
+            raise SystemExit('PLAN_SHA256_REQUIRED')
+          raw=(json.dumps(payload,sort_keys=True,separators=(',',':'))+'\n').encode()
+          pathlib.Path('c18-probe.json').write_bytes(raw)
+          print('C18_PROBE_SHA256='+hashlib.sha256(raw).hexdigest())
+          PY
+      - name: Upload run-bound artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: c18-webhook-probe-${{ github.run_id }}
+          path: c18-probe.json
+          if-no-files-found: error
+          retention-days: 7
