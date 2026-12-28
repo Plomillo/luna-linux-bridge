@@ -321,12 +321,13 @@ def _validate_c12_reference_freeze() -> dict:
     need(cgit('status','--porcelain','--ignored','--untracked-files=all')=='','CANDIDATE_NOT_CLEAN')
     ancestry=subprocess.run(['git','-C',str(candidate),'merge-base','--is-ancestor',base['commit'],cand['commit']],env=env,capture_output=True)
     need(ancestry.returncode==0 and cand.get('parent_chain_contains_baseline') is True,'BASELINE_ANCESTRY')
-    main_branch=subprocess.check_output(['git','-C',str(ROOT),'branch','--show-current'],text=True).strip()
-    main_head=subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip()
+    env_root=os.environ.copy(); env_root.update({'GIT_CONFIG_COUNT':'1','GIT_CONFIG_KEY_0':'safe.directory','GIT_CONFIG_VALUE_0':str(ROOT)})
+    main_branch=subprocess.check_output(['git','-C',str(ROOT),'branch','--show-current'],text=True,env=env_root).strip()
+    main_head=subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True,env=env_root).strip()
     need(main_branch=='work/c05-v4-d15-control-repair-20261202' and main_branch==report['source_work_branch']['branch'],'WORK_BRANCH_PRESERVED')
-    main_ancestor=subprocess.run(['git','-C',str(ROOT),'merge-base','--is-ancestor',report['source_work_branch']['head_before_c12_record'],main_head],capture_output=True)
+    main_ancestor=subprocess.run(['git','-C',str(ROOT),'merge-base','--is-ancestor',report['source_work_branch']['head_before_c12_record'],main_head],env=env_root,capture_output=True)
     need(main_ancestor.returncode==0,'SOURCE_HEAD_PROVENANCE')
-    tag=subprocess.check_output(['git','-C',str(ROOT),'rev-parse','refs/tags/work/luna-v3-phase0-reference-freeze-20261119'],text=True).strip()
+    tag=subprocess.check_output(['git','-C',str(ROOT),'rev-parse','refs/tags/work/luna-v3-phase0-reference-freeze-20261119'],text=True,env=env_root).strip()
     need(tag==base['tag_sha'],'TAG_SHA_MISMATCH')
     runtime=candidate/'cajita-luna-runtime'; rows=[]
     for f in sorted(runtime.rglob('*')):
