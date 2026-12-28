@@ -7,8 +7,8 @@
       "validator_key": "CUSTOSZ_V12_C01_VALIDATOR_V1",
       "executor_entrypoint": "condition_adapters:execute_historical_evidence",
       "validator_entrypoint": "condition_adapters:validate_historical_evidence",
-      "implementation_sha256": "89948aa6d1853b405723fd772c91b9a16cbc194a2b60b9318d47474bce7e7ade",
-      "validator_sha256": "89948aa6d1853b405723fd772c91b9a16cbc194a2b60b9318d47474bce7e7ade",
+      "implementation_sha256": "4cb22a28396e8556d8177f3a04cdc86b6bce8c9b686ca0e9fc277656fd74a550",
+      "validator_sha256": "4cb22a28396e8556d8177f3a04cdc86b6bce8c9b686ca0e9fc277656fd74a550",
       "mode": "HISTORICAL_SIGNED_EVIDENCE"
     },
     {
@@ -17,8 +17,8 @@
       "validator_key": "CUSTOSZ_V12_C02_VALIDATOR_V1",
       "executor_entrypoint": "condition_adapters:execute_historical_evidence",
       "validator_entrypoint": "condition_adapters:validate_historical_evidence",
-      "implementation_sha256": "89948aa6d1853b405723fd772c91b9a16cbc194a2b60b9318d47474bce7e7ade",
-      "validator_sha256": "89948aa6d1853b405723fd772c91b9a16cbc194a2b60b9318d47474bce7e7ade",
+      "implementation_sha256": "4cb22a28396e8556d8177f3a04cdc86b6bce8c9b686ca0e9fc277656fd74a550",
+      "validator_sha256": "4cb22a28396e8556d8177f3a04cdc86b6bce8c9b686ca0e9fc277656fd74a550",
       "mode": "HISTORICAL_SIGNED_EVIDENCE"
     },
     {
@@ -27,8 +27,8 @@
       "validator_key": "CUSTOSZ_V12_C03_VALIDATOR_V1",
       "executor_entrypoint": "condition_adapters:execute_historical_evidence",
       "validator_entrypoint": "condition_adapters:validate_historical_evidence",
-      "implementation_sha256": "89948aa6d1853b405723fd772c91b9a16cbc194a2b60b9318d47474bce7e7ade",
-      "validator_sha256": "89948aa6d1853b405723fd772c91b9a16cbc194a2b60b9318d47474bce7e7ade",
+      "implementation_sha256": "4cb22a28396e8556d8177f3a04cdc86b6bce8c9b686ca0e9fc277656fd74a550",
+      "validator_sha256": "4cb22a28396e8556d8177f3a04cdc86b6bce8c9b686ca0e9fc277656fd74a550",
       "mode": "HISTORICAL_SIGNED_EVIDENCE"
     },
     {
@@ -37,8 +37,8 @@
       "validator_key": "CUSTOSZ_V12_C04_VALIDATOR_V1",
       "executor_entrypoint": "condition_adapters:execute_historical_evidence",
       "validator_entrypoint": "condition_adapters:validate_historical_evidence",
-      "implementation_sha256": "89948aa6d1853b405723fd772c91b9a16cbc194a2b60b9318d47474bce7e7ade",
-      "validator_sha256": "89948aa6d1853b405723fd772c91b9a16cbc194a2b60b9318d47474bce7e7ade",
+      "implementation_sha256": "4cb22a28396e8556d8177f3a04cdc86b6bce8c9b686ca0e9fc277656fd74a550",
+      "validator_sha256": "4cb22a28396e8556d8177f3a04cdc86b6bce8c9b686ca0e9fc277656fd74a550",
       "mode": "HISTORICAL_SIGNED_EVIDENCE"
     },
     {
@@ -47,8 +47,8 @@
       "validator_key": "CUSTOSZ_V12_C05_VALIDATOR_V1",
       "executor_entrypoint": "condition_adapters:execute_c05_case",
       "validator_entrypoint": "condition_adapters:validate_c05_case",
-      "implementation_sha256": "89948aa6d1853b405723fd772c91b9a16cbc194a2b60b9318d47474bce7e7ade",
-      "validator_sha256": "89948aa6d1853b405723fd772c91b9a16cbc194a2b60b9318d47474bce7e7ade",
+      "implementation_sha256": "4cb22a28396e8556d8177f3a04cdc86b6bce8c9b686ca0e9fc277656fd74a550",
+      "validator_sha256": "4cb22a28396e8556d8177f3a04cdc86b6bce8c9b686ca0e9fc277656fd74a550",
       "mode": "SOURCE_BOUND_DOCKER_CASE_EXECUTION"
     },
     {
