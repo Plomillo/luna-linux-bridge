@@ -678,7 +678,7 @@ def _adjudicate_condition(condition_id: str, evidence_dir: str | pathlib.Path) -
 def validate_condition(condition_id: str, evidence_dir: str | pathlib.Path) -> dict:
     request={'condition_id':condition_id,'evidence_dir':str(pathlib.Path(evidence_dir).resolve()),'reports_dir':str(REPORTS.resolve())}
     cli=S3/'runtime'/'custoszv12'/'condition_validator_cli.py'
-    command=['sudo','-n','-u','custosz-validator','--',sys.executable,str(cli),'--stdin-request']
+    command=['sudo','-n','-u','custosz-validator','--','env','GIT_CONFIG_COUNT=1','GIT_CONFIG_KEY_0=safe.directory',f'GIT_CONFIG_VALUE_0={ROOT}',sys.executable,str(cli),'--stdin-request']
     proc=subprocess.run(command,input=json.dumps(request),text=True,capture_output=True,timeout=180,check=False)
     if proc.returncode!=0: raise RuntimeError('CONDITION_INDEPENDENT_VALIDATOR_FAILED:'+ (proc.stderr or proc.stdout)[-3000:])
     receipt=json.loads(proc.stdout)

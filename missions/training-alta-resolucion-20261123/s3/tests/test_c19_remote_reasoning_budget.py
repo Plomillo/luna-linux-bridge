@@ -78,3 +78,12 @@ def test_c19_replans_only_after_previous_task_is_terminal():
  assert "C19_SUPERSEDED_TASK_NOT_TERMINAL" in executor
  assert "C19_SUPERSEDED_REMOTE_RUN_NOT_CONFIRMED_FAILED" in executor
  assert "payload_b64=prior.get('payload_b64')" in executor
+
+
+def test_independent_validator_has_scoped_git_and_report_traversal():
+ root=pathlib.Path(__file__).resolve().parents[1]
+ adapter=(root/"runtime"/"custoszv12"/"condition_adapters_c06_c26.py").read_text()
+ worker=(root/"runtime"/"custoszv12"/"c06_c26_campaign_worker.py").read_text()
+ assert "GIT_CONFIG_KEY_0=safe.directory" in adapter
+ assert "GIT_CONFIG_VALUE_0={ROOT}" in adapter
+ assert 'u:custosz-validator:--x' in worker

@@ -475,6 +475,9 @@ def run_condition(cid:str,store,controller,registry,contract_sha,program_sha,bra
             stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
     subprocess.run(["setfacl","-R","-m","u:custosz-validator:rX,m::rX",str(evidence_dir)],check=True,
         stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
+    # The validator needs traverse-only access to the private state parent and worktree ancestors.
+    subprocess.run(["setfacl","-m","u:custosz-validator:--x",str(OUT.parent)],check=True,
+        stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
     # Also expose the condition report read-only to the independent validator.
     subprocess.run(["setfacl","-m","u:custosz-validator:rx,m::rwx",str(OUT)],check=True,
         stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
