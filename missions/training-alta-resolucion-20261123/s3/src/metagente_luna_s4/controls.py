@@ -37,6 +37,7 @@ from metagente_luna_s4.d06_ip_batch import CASES as D06_IP
 from metagente_luna_s4.d06_queue_batch import CASES as D06_QUEUE
 from metagente_luna_s4.d06_tcp_batch import CASES as SIXTEENTH
 from metagente_luna_s4.d06_tls_batch import CASES as D06_TLS
+from metagente_luna_s4.d06_network_lab_batch import CASES as D06_NETWORK_CASES
 from metagente_luna_s4.d07_database_batch import CASES as SEVENTEENTH
 from metagente_luna_s4.d07_document_batch import CASES as D07_DOCUMENT
 from metagente_luna_s4.d07_durability_batch import CASES as D07_DURABILITY
@@ -52,14 +53,22 @@ from metagente_luna_s4.d10_history_batch import CASES as D10_HISTORY
 from metagente_luna_s4.d10_object_batch import CASES as D10_OBJECT
 from metagente_luna_s4.d10_recover_batch import CASES as D10_RECOVER
 from metagente_luna_s4.d11_orchestration_batch import CASES as D11_CASES
-from metagente_luna_s4.d14_adaptive_batch import CASES_FIRST as D14_CASES
+from metagente_luna_s4.d14_adaptive_batch import CASES as D14_CASES
 from metagente_luna_s4.d14_adaptive_batch2 import CASES2 as D14_CASES2
+from metagente_luna_s4.d14_meta_evidence_batch import CASES as D14_META_CASES
+from metagente_luna_s4.d12_observability_batch import CASES as D12_CASES, CONTROL_EXPECTATIONS as D12_CONTROL_EXPECTATIONS
 from metagente_luna_s4.d15_meta_batch import CASES as D15_CASES
 from metagente_luna_s4.d16_eval_batch import CASES as D16_CASES
 from metagente_luna_s4.d16_eval_continuation_batch import CASES as D16_CONTINUATION
+from metagente_luna_s4.d13_science_batch import CASES as D13_SCIENCE_CASES, CONTROL_EXPECTATIONS as D13_CONTROL_EXPECTATIONS
+from metagente_luna_s4.d10_source_ops_batch import CASES as D10_SOURCE_CASES, CONTROL_EXPECTATIONS as D10_SOURCE_CONTROL_EXPECTATIONS
+from metagente_luna_s4.d17_evolution_batch import CASES as D17_CASES, CONTROL_EXPECTATIONS as D17_CONTROL_EXPECTATIONS
+from metagente_luna_s4.d18_transfer_batch import CASES as D18_CASES, CONTROL_EXPECTATIONS as D18_CONTROL_EXPECTATIONS
+from metagente_luna_s4.d19_governance_batch import CASES as D19_CASES, CONTROL_EXPECTATIONS as D19_CONTROL_EXPECTATIONS
+from metagente_luna_s4.d20_integrated_batch import CASES as D20_CASES, CONTROL_EXPECTATIONS as D20_CONTROL_EXPECTATIONS
 from metagente_luna_s4.runner import execute
 
-CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + D10_HISTORY + D10_RECOVER + D10_OBJECT + D10_GIT_SIGN_CASES + D11_CASES + FIFTEENTH + D06_IP + D06_QUEUE + SIXTEENTH + SEVENTEENTH + D07_DOCUMENT + D07_DURABILITY + D06_TLS + D08_SECURITY + D08_CONFINE + D08_POLICY + D08_GUARD + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION + D14_CASES + D14_CASES2
+CASES = FIRST + SECOND + THIRD + FOURTH + FIFTH + SIXTH + SEVENTH + EIGHTH + NINTH + TENTH + ELEVENTH + TWELFTH + THIRTEENTH + FOURTEENTH + D10_HISTORY + D10_RECOVER + D10_OBJECT + D10_GIT_SIGN_CASES + D11_CASES + FIFTEENTH + D06_IP + D06_QUEUE + SIXTEENTH + SEVENTEENTH + D07_DOCUMENT + D07_DURABILITY + D06_TLS + D08_SECURITY + D08_CONFINE + D08_POLICY + D08_GUARD + D09_ML + D15_CASES + D16_CASES + D16_CONTINUATION + D14_CASES + D14_CASES2 + D14_META_CASES + D12_CASES + D06_NETWORK_CASES + D13_SCIENCE_CASES + D10_SOURCE_CASES + D17_CASES + D18_CASES + D19_CASES + D20_CASES
 
 
 CONTROLS: dict[str, dict] = {}
@@ -71,6 +80,33 @@ def _add(case_id: str, kind: str, capability: str, arguments: dict, expect: str)
 
 def _build() -> None:
     if CONTROLS:
+        # The base catalogue may already be populated by another import path.
+        # Add only the appended D13 source-bound controls without rebuilding or
+        # mutating any historical control identity.
+        for spec in D13_SCIENCE_CASES:
+            controls = CONTROLS.setdefault(spec["case_id"], {})
+            controls.setdefault("negative", {"capability_id":"d13_scientific","arguments":spec["negative_fixture"],"expect":spec["negative_expect"]})
+            controls.setdefault("boundary", {"capability_id":"d13_scientific","arguments":spec["boundary_fixture"],"expect":spec["boundary_expect"]})
+        for spec in D10_SOURCE_CASES:
+            controls = CONTROLS.setdefault(spec["case_id"], {})
+            controls.setdefault("negative", {"capability_id":"d10_source_ops","arguments":spec["negative_fixture"],"expect":spec["negative_expect"]})
+            controls.setdefault("boundary", {"capability_id":"d10_source_ops","arguments":spec["boundary_fixture"],"expect":spec["boundary_expect"]})
+        for spec in D17_CASES:
+            controls = CONTROLS.setdefault(spec["case_id"], {})
+            controls.setdefault("negative", {"capability_id":"d17_evolution","arguments":spec["negative_fixture"],"expect":spec["negative_expect"]})
+            controls.setdefault("boundary", {"capability_id":"d17_evolution","arguments":spec["boundary_fixture"],"expect":spec["boundary_expect"]})
+        for spec in D18_CASES:
+            controls = CONTROLS.setdefault(spec["case_id"], {})
+            controls.setdefault("negative", {"capability_id":"d18_transfer","arguments":spec["negative_fixture"],"expect":spec["negative_expect"]})
+            controls.setdefault("boundary", {"capability_id":"d18_transfer","arguments":spec["boundary_fixture"],"expect":spec["boundary_expect"]})
+        for spec in D19_CASES:
+            controls = CONTROLS.setdefault(spec["case_id"], {})
+            controls.setdefault("negative", {"capability_id":"d19_governance","arguments":spec["negative_fixture"],"expect":spec["negative_expect"]})
+            controls.setdefault("boundary", {"capability_id":"d19_governance","arguments":spec["boundary_fixture"],"expect":spec["boundary_expect"]})
+        for spec in D20_CASES:
+            controls = CONTROLS.setdefault(spec["case_id"], {})
+            controls.setdefault("negative", {"capability_id":"d20_integrated","arguments":spec["negative_fixture"],"expect":spec["negative_expect"]})
+            controls.setdefault("boundary", {"capability_id":"d20_integrated","arguments":spec["boundary_fixture"],"expect":spec["boundary_expect"]})
         return
     text = "utf8_roundtrip"
     _add("MGL5-INF-0001", "negative", text, {"text": "Luna-2025"}, "different-text")
@@ -1313,7 +1349,7 @@ def _build() -> None:
     _add("MGL5-INF-0779", "negative", "d16_eval_0779", {"case_id": "MGL5-INF-0779", "variant": "negative", "fixture": {"items": [{"item_id": "x", "evaluator_a": 1, "evaluator_b": "bad"}]}}, "d16-0779-invalid-rating-rejected")
     _add("MGL5-INF-0779", "boundary", "d16_eval_0779", {"case_id": "MGL5-INF-0779", "variant": "boundary", "fixture": {"items": [{"item_id": "x", "evaluator_a": 4, "evaluator_b": 4}]}}, "d16-0779-perfect-rater-agreement")
     _add("MGL5-INF-0780", "negative", "d16_eval_0780", {"case_id": "MGL5-INF-0780", "variant": "negative", "fixture": {"threshold": "bad", "items": []}}, "d16-0780-invalid-calibration-rejected")
-    _add("MGL5-INF-0780", "boundary", "d16_eval_0780", {"case_id": "MGL5-INF-0780", "variant": "boundary", "fixture": {"threshold": 0.5, "items": [{"item_id": "a", "judge_score": 0.8, "human_label": True}, {"item_id": "b", "judge_score": 0.2, "human_label": False}]}}, "d16-0780-human-calibration-perfect")
+    _add("MGL5-INF-0780", "boundary", "d16_eval_0780", {"case_id": "MGL5-INF-0780", "variant": "boundary", "fixture": {"threshold": 0.5, "items": [{"item_id": "a", "judge_score": 0.8, "reference_label": True}, {"item_id": "b", "judge_score": 0.2, "reference_label": False}]}}, "d16-0780-independent-reference-calibration-perfect")
     _add("MGL5-INF-0781", "negative", "d16_eval_0781", {"case_id": "MGL5-INF-0781", "variant": "negative", "fixture": {"contingency": {"A": {"A": 0}}}}, "d16-0781-empty-table-rejected")
     _add("MGL5-INF-0781", "boundary", "d16_eval_0781", {"case_id": "MGL5-INF-0781", "variant": "boundary", "fixture": {"contingency": {"A": {"A": 5}}}}, "d16-0781-perfect-agreement-kappa-undefined")
     _add("MGL5-INF-0782", "negative", "d16_eval_0782", {"case_id": "MGL5-INF-0782", "variant": "negative", "fixture": {"input": [2, 1], "output": [2, 1]}}, "d16-0782-sort-property-fails")
@@ -1356,8 +1392,45 @@ def _build() -> None:
     _add("MGL5-INF-0800", "boundary", "d16_eval_0800", {"case_id": "MGL5-INF-0800", "variant": "boundary", "fixture": {"chain": {"generator": {"status": "PASS"}, "selector": {"status": "PASS"}, "evaluator": {"status": "PASS"}, "verifier": {"status": "PASS"}}, "blind_corpus_checks": [{"blind": True, "passed": True}], "anti_manipulation_controls": True, "independent_review": False}}, "d16-0800-missing-independent-review-blocks-chain")
 
     for spec in D14_CASES + D14_CASES2:
-        _add(spec['case_id'], 'negative', spec['capability_id'], spec['negative_fixture'], 'd14-negative-rejected')
-        _add(spec['case_id'], 'boundary', spec['capability_id'], spec['boundary_fixture'], 'd14-boundary-valid')
+        _add(spec['case_id'], 'negative', spec['capability_id'], spec['negative_fixture'], spec.get('negative_expect', 'd14-negative-rejected'))
+        _add(spec['case_id'], 'boundary', spec['capability_id'], spec['boundary_fixture'], spec.get('boundary_expect', 'd14-boundary-valid'))
+    for spec in D14_META_CASES:
+        _add(spec['case_id'], 'negative', spec['capability_id'], spec['negative_fixture'], spec['negative_expect'])
+        _add(spec['case_id'], 'boundary', spec['capability_id'], spec['boundary_fixture'], spec['boundary_expect'])
+    for spec in D06_NETWORK_CASES:
+        _add(spec["case_id"], "negative", spec["capability_id"], spec["negative_fixture"], spec["negative_expect"])
+        _add(spec["case_id"], "boundary", spec["capability_id"], spec["boundary_fixture"], spec["boundary_expect"])
+
+    for spec in D12_CASES:
+        _add(spec['case_id'], 'negative', spec['capability_id'], spec['negative_fixture'], spec['negative_expect'])
+        _add(spec['case_id'], 'boundary', spec['capability_id'], spec['boundary_fixture'], spec['boundary_expect'])
+
+
+    for spec in D13_SCIENCE_CASES:
+        _add(spec["case_id"], "negative", "d13_scientific", spec["negative_fixture"], spec["negative_expect"])
+        _add(spec["case_id"], "boundary", "d13_scientific", spec["boundary_fixture"], spec["boundary_expect"])
+
+
+    for spec in D13_SCIENCE_CASES:
+        _add(spec["case_id"], "negative", "d13_scientific", spec["negative_fixture"], spec["negative_expect"])
+        _add(spec["case_id"], "boundary", "d13_scientific", spec["boundary_fixture"], spec["boundary_expect"])
+    for spec in D10_SOURCE_CASES:
+        _add(spec["case_id"], "negative", "d10_source_ops", spec["negative_fixture"], spec["negative_expect"])
+        _add(spec["case_id"], "boundary", "d10_source_ops", spec["boundary_fixture"], spec["boundary_expect"])
+
+
+    for spec in D17_CASES:
+        _add(spec["case_id"], "negative", "d17_evolution", spec["negative_fixture"], spec["negative_expect"])
+        _add(spec["case_id"], "boundary", "d17_evolution", spec["boundary_fixture"], spec["boundary_expect"])
+    for spec in D18_CASES:
+        _add(spec["case_id"], "negative", "d18_transfer", spec["negative_fixture"], spec["negative_expect"])
+        _add(spec["case_id"], "boundary", "d18_transfer", spec["boundary_fixture"], spec["boundary_expect"])
+    for spec in D19_CASES:
+        _add(spec["case_id"], "negative", "d19_governance", spec["negative_fixture"], spec["negative_expect"])
+        _add(spec["case_id"], "boundary", "d19_governance", spec["boundary_fixture"], spec["boundary_expect"])
+    for spec in D20_CASES:
+        _add(spec["case_id"], "negative", "d20_integrated", spec["negative_fixture"], spec["negative_expect"])
+        _add(spec["case_id"], "boundary", "d20_integrated", spec["boundary_fixture"], spec["boundary_expect"])
 
 
 def _d09_control_accepts(case_id: str, variant: str, observed: dict) -> bool:
@@ -1462,7 +1535,10 @@ def _d09_control_accepts(case_id: str, variant: str, observed: dict) -> bool:
         expected = variant != "negative"
         return observed.get("distribution_shift") is expected and observed.get("performance_degradation") is expected
     if case_id == "MGL5-INF-0449":
-        return observed.get("human_review_required") is (variant=="normal") and observed.get("automated_truth") is (variant=="negative")
+        v=str(variant).upper()
+        if v=="NEGATIVE":
+            return observed.get("rejected") is True and observed.get("reason")=="independent-rubric-reference-disagreement"
+        return observed.get("human_review_required") is False and observed.get("reference_count")==2 and observed.get("agreement") is (v=="BOUNDARY") and observed.get("disagreement") is (v=="NORMAL")
     if case_id == "MGL5-INF-0450":
         expected = variant != "negative"
         return observed.get("pipeline_valid") is expected and observed.get("stage_order_valid") is expected
@@ -1509,6 +1585,24 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     # NORMAL-case oracle verdict. FAIL means the executor ran and the normal
     # oracle rejected this control input; the observed control may still pass.
     control_completed = status in {"EXECUTED", "FAIL"}
+    if expect.startswith("d13-"):
+        expected = D13_CONTROL_EXPECTATIONS.get(expect)
+        return control_completed and isinstance(expected, dict) and all(observed.get(key) == value for key, value in expected.items())
+    if expect.startswith("d10-source-"):
+        expected = D10_SOURCE_CONTROL_EXPECTATIONS.get(expect)
+        return control_completed and isinstance(expected, dict) and all(observed.get(key) == value for key, value in expected.items())
+    if expect.startswith("d17-"):
+        expected = D17_CONTROL_EXPECTATIONS.get(expect)
+        return control_completed and isinstance(expected, dict) and all(observed.get(key) == value for key, value in expected.items())
+    if expect.startswith("d18-"):
+        expected = D18_CONTROL_EXPECTATIONS.get(expect)
+        return control_completed and isinstance(expected, dict) and all(observed.get(key) == value for key, value in expected.items())
+    if expect.startswith("d19-"):
+        expected = D19_CONTROL_EXPECTATIONS.get(expect)
+        return control_completed and isinstance(expected, dict) and all(observed.get(key) == value for key, value in expected.items())
+    if expect.startswith("d20-"):
+        expected = D20_CONTROL_EXPECTATIONS.get(expect)
+        return control_completed and isinstance(expected, dict) and all(observed.get(key) == value for key, value in expected.items())
     # Explicit D01 controls for JSON duplicate keys, canonical equality and
     # XML expanded names. These predicates adjudicate the observed semantics,
     # not the NORMAL oracle's verdict.
@@ -2117,7 +2211,11 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
         if case_id == "MGL5-INF-0248":
             if variant == "negative":
                 return observed.get("tool_available") is True and observed.get("missing_packages") == ["mgl5-no-such-package"] and observed.get("exit_code") == 1
-            return observed.get("tool_available") is True and observed.get("package_manager") == "dpkg" and observed.get("missing_packages") == [] and len(observed.get("records", [])) == 1 and all(observed["records"][0].get(key) for key in ("name", "version", "architecture"))
+            records = observed.get("records", [])
+            expected_names = {"libc6"} if variant == "boundary" else {"libc6", "base-files"}
+            return (observed.get("tool_available") is True and observed.get("package_manager") == "dpkg"
+                    and observed.get("missing_packages") == [] and {item.get("name") for item in records} == expected_names
+                    and all(all(item.get(key) for key in ("name", "version", "architecture")) for item in records))
         if case_id == "MGL5-INF-0249":
             return observed.get("dependency_broken") is False and observed.get("dependent_stage_allowed") is True if variant == "negative" else observed.get("dependency_broken") is True and observed.get("dependent_stage_allowed") is False and len(observed.get("missing", [])) == 1
         if case_id == "MGL5-INF-0250":
@@ -3167,7 +3265,7 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "d16-0779-invalid-rating-rejected": return control_completed and (observed.get("rejected") is True and observed.get("reason") == "dual-evaluation-score-invalid")
     if expect == "d16-0779-perfect-rater-agreement": return control_completed and (observed.get("rejected") is False and observed.get("agreement_rate") == 1.0)
     if expect == "d16-0780-invalid-calibration-rejected": return control_completed and (observed.get("rejected") is True and observed.get("reason") == "judge-calibration-fixture-invalid")
-    if expect == "d16-0780-human-calibration-perfect": return control_completed and (observed.get("rejected") is False and observed.get("accuracy") == 1.0)
+    if expect == "d16-0780-independent-reference-calibration-perfect": return control_completed and (observed.get("rejected") is False and observed.get("accuracy") == 1.0)
     if expect == "d16-0781-empty-table-rejected": return control_completed and (observed.get("rejected") is True and observed.get("reason") == "kappa-empty-contingency-table")
     if expect == "d16-0781-perfect-agreement-kappa-undefined": return control_completed and (observed.get("rejected") is False and observed.get("kappa") is None and observed.get("observed_agreement") == 1.0)
     if expect == "d16-0782-sort-property-fails": return control_completed and (observed.get("proved") is False)
@@ -3208,8 +3306,107 @@ def accepts(expect: str, observed: dict, status: str) -> bool:
     if expect == "d16-0799-restored-version-mismatch": return control_completed and (observed.get("rejected") is False and observed.get("previous_version_restored") is False and observed.get("rollback_verified") is False)
     if expect == "d16-0800-failed-component-blocks-chain": return control_completed and (observed.get("rejected") is False and observed.get("chain_certifiable") is False)
     if expect == "d16-0800-missing-independent-review-blocks-chain": return control_completed and (observed.get("rejected") is False and observed.get("independent_review") is False and observed.get("chain_certifiable") is False)
-    if expect == "d14-negative-rejected": return control_completed and observed.get("rejected") is True and observed.get("case_id", "").startswith("MGL5-INF-06")
-    if expect == "d14-boundary-valid": return control_completed and observed.get("rejected") is False and observed.get("variant") == "boundary"
+    if expect in D12_CONTROL_EXPECTATIONS:
+        expected = D12_CONTROL_EXPECTATIONS[expect]
+        return control_completed and all(observed.get(key) == value for key, value in expected.items())
+    if expect == "d06-network-negative-rejected":
+        reasons = {"MGL5-INF-0267":"retry-limit-invalid","MGL5-INF-0268":"loss-rate-invalid","MGL5-INF-0269":"packet-set-empty","MGL5-INF-0270":"path-mtu-invalid","MGL5-INF-0271":"pmtu-probe-set-empty","MGL5-INF-0286":"half-close-mode-invalid","MGL5-INF-0287":"keepalive-parameters-invalid","MGL5-INF-0288":"backend-list-empty","MGL5-INF-0289":"health-check-policy-required","MGL5-INF-0290":"readiness-dependencies-missing","MGL5-INF-0291":"replication-index-invalid","MGL5-INF-0292":"quorum-invalid","MGL5-INF-0293":"leader-set-invalid","MGL5-INF-0294":"election-quorum-not-met","MGL5-INF-0300":"trace-correlation-missing"}
+        cid=observed.get("case_id")
+        return control_completed and cid in reasons and observed.get("rejected") is True and observed.get("reason")==reasons[cid]
+    if expect == "d06-network-boundary-valid":
+        expected = {"MGL5-INF-0267":{"delivered_count":1,"retransmission_count":0,"policy_respected":True},"MGL5-INF-0268":{"lost_count":0,"received_count":1,"measured_loss_percent":0.0},"MGL5-INF-0269":{"duplicates_detected":False,"unique_count":1,"duplicates_suppressed":0},"MGL5-INF-0270":{"delivered_count":1,"fragmented_count":0,"rejected_count":0},"MGL5-INF-0271":{"pmtu_blackhole_detected":False,"largest_delivered":1500,"icmp_blocked":True},"MGL5-INF-0286":{"eof_received":True,"read_channel_preserved":True},"MGL5-INF-0287":{"keepalive_enabled":True,"effective_idle_seconds":1,"effective_interval_seconds":1,"effective_probe_count":1},"MGL5-INF-0288":{"request_count":1,"total_distributed":1,"backend_count":1},"MGL5-INF-0289":{"unhealthy_backend_routed":False,"available":True},"MGL5-INF-0290":{"liveness":True,"readiness":True,"route_allowed":True},"MGL5-INF-0291":{"lag_seconds":0,"consistency_state":"SYNCED"},"MGL5-INF-0292":{"partition_detected":False,"accepted_writes":1,"conflicting_writes":False},"MGL5-INF-0293":{"split_brain_detected":False,"writes_accepted":True,"leader_count":1},"MGL5-INF-0294":{"new_leader":"node-a","term":1,"leader_count":1},"MGL5-INF-0300":{"completed_count":1,"recovered_tasks":1,"trace_correlation_complete":True}}
+        cid=observed.get("case_id"); fields=expected.get(cid)
+        return control_completed and fields is not None and observed.get("rejected") is False and all(observed.get(k)==v for k,v in fields.items())
+    if expect == "d14-negative-rejected":
+        cid = observed.get("case_id")
+        reasons = {
+            "MGL5-INF-0671": "test-set-selection-leakage",
+            "MGL5-INF-0672": "exploration-budget-or-candidates-invalid",
+            "MGL5-INF-0673": "exploitation-candidate-invalid",
+            "MGL5-INF-0674": "bandit-fixture-invalid",
+            "MGL5-INF-0675": "regime-threshold-not-preregistered",
+            "MGL5-INF-0676": "heldout-task-leakage",
+            "MGL5-INF-0677": "attribution-sample-too-small",
+            "MGL5-INF-0678": "ablation-causal-claim-without-randomization",
+            "MGL5-INF-0679": "selector-ablation-pairs-invalid",
+            "MGL5-INF-0680": "adversarial-suite-invalid",
+        }
+        if cid in reasons:
+            return control_completed and observed.get("rejected") is True and observed.get("reason") == reasons[cid]
+        return control_completed and observed.get("rejected") is True and isinstance(cid, str) and cid.startswith("MGL5-INF-06")
+    if expect == "d14-boundary-valid":
+        cid = observed.get("case_id")
+        if cid == "MGL5-INF-0671": return control_completed and observed.get("rejected") is False and observed.get("selected_learning_rate") == 0.01 and observed.get("selection_basis") == "VALIDATION" and observed.get("test_used_for_fit") is False
+        if cid == "MGL5-INF-0672": return control_completed and observed.get("rejected") is False and observed.get("budget") == 1 and observed.get("seed_reproduced") is True and observed.get("quality_and_cost_reported") is True
+        if cid == "MGL5-INF-0673": return control_completed and observed.get("rejected") is False and observed.get("regret") == 0.0 and observed.get("uncertainty_used") is True
+        if cid == "MGL5-INF-0674": return control_completed and observed.get("rejected") is False and observed.get("adaptive_total_reward") == observed.get("best_fixed_total_reward") and observed.get("allocation_counts") is not None
+        if cid == "MGL5-INF-0675": return control_completed and observed.get("rejected") is False and observed.get("regime_change_detected") is True and observed.get("detection_delay") == 1 and observed.get("within_preregistered_delay") is True
+        if cid == "MGL5-INF-0676": return control_completed and observed.get("rejected") is False and observed.get("test_used_for_fit") is False and observed.get("policy_test_mean_return") == observed.get("best_fixed_test_mean_return")
+        if cid == "MGL5-INF-0677": return control_completed and observed.get("rejected") is False and observed.get("ci95_vs_random") == [0.0, 0.0] and observed.get("ci95_vs_fixed") == [0.0, 0.0] and observed.get("uncertainty_intervals_computed") is True
+        if cid == "MGL5-INF-0678": return control_completed and observed.get("rejected") is False and observed.get("mean_effect") == 0.0 and observed.get("causal_conclusion_supported") is False
+        if cid == "MGL5-INF-0679": return control_completed and observed.get("rejected") is False and observed.get("selector_contribution") == 0.0 and observed.get("paired_design") is True
+        if cid == "MGL5-INF-0680": return control_completed and observed.get("rejected") is False and observed.get("adversarial_suite_detected") is False and observed.get("promotion_blocked") is False
+        return control_completed and observed.get("rejected") is False and observed.get("variant") == "boundary"
+    if expect == "d14-0681-duplicate-candidate-identity-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "candidate-identity-or-reproducibility-invalid"
+    if expect == "d14-0681-single-evidence-qualified-candidate-selected": return control_completed and observed.get("rejected") is False and observed.get("selected") == ["only"] and observed.get("discarded") == []
+    if expect == "d14-0682-out-of-range-confidence-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "calibration-metric-out-of-range"
+    if expect == "d14-0682-zero-gap-confidence-preserved": return control_completed and observed.get("rejected") is False and observed.get("confidence_gap") == 0.0 and observed.get("calibrated_confidence") == 0.5 and observed.get("abstain") is False
+    if expect == "d14-0683-budget-above-ten-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "evaluation-budget-out-of-range"
+    if expect == "d14-0683-exact-budget-no-unreported-search-loss": return control_completed and observed.get("rejected") is False and observed.get("evaluated_count") == 10 and observed.get("skipped_count") == 0 and observed.get("lost_search_opportunity_reported") is False
+    if expect == "d14-0684-duplicate-training-seed-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "training-seeds-invalid"
+    if expect == "d14-0684-single-seed-two-repeat-determinism": return control_completed and observed.get("rejected") is False and observed.get("seed_count") == 1 and observed.get("repeat_count") == 2 and observed.get("same_seed_reproducible") is True and observed.get("within_seed_loss_variability") == 0.0
+    if expect == "d14-0685-duplicate-example-identity-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "continual-learning-example-ids-not-unique"
+    if expect == "d14-0685-minimum-capacity-retains-both-families": return control_completed and observed.get("rejected") is False and observed.get("old_family_retention") == 1.0 and observed.get("new_family_added") is True and observed.get("forgetting_detected") is False
+    if expect == "d14-0686-zero-baseline-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "forgetting-metric-out-of-range"
+    if expect == "d14-0686-zero-forgetting-mitigation-reported": return control_completed and observed.get("rejected") is False and observed.get("retention_mitigation") == 0.0 and observed.get("retention_mechanism_effective") is False
+    if expect == "d14-0687-nonobject-selector-state-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "reversible-adaptation-fixture-invalid"
+    if expect == "d14-0687-noop-adaptation-restores-identically": return control_completed and observed.get("rejected") is False and observed.get("adaptation_changed_state") is False and observed.get("restore_exact") is True and observed.get("original_state_preserved") is True
+    if expect == "d14-0688-unauthorized-policy-deployment-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "unauthorized-policy-deployment"
+    if expect == "d14-0688-current-policy-left-unchanged": return control_completed and observed.get("rejected") is False and observed.get("status") == "NO_CHANGE_REQUIRED" and observed.get("policy_unchanged") is True and observed.get("approval_required") is False
+    if expect == "d14-0689-empty-regret-task-set-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "regret-task-set-invalid"
+    if expect == "d14-0689-single-candidate-zero-regret": return control_completed and observed.get("rejected") is False and observed.get("task_count") == 1 and observed.get("cumulative_regret") == 0.0 and observed.get("per_task", [{}])[0].get("regret") == 0.0
+    if expect == "d14-0690-disjoint-unexposed-split-no-false-positive": return control_completed and observed.get("rejected") is False and observed.get("leakage_detected") is False and observed.get("result_valid") is True and observed.get("leakage_reasons") == []
+    if expect == "d14-0690-single-overlap-contamination-removed": return control_completed and observed.get("rejected") is False and observed.get("leakage_detected") is True and observed.get("overlapping_ids") == ["same"] and observed.get("contaminated_result_removed") is True and observed.get("result_valid") is False
+    if expect == "d14-0691-invalid-cost-model-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "matrix-cost-fixture-invalid"
+    if expect == "d14-0691-cost-tie-selects-dense": return control_completed and observed.get("rejected") is False and observed.get("selected_method") == "DENSE" and observed.get("method_changed") is True and observed.get("cost_tie") is True
+    if expect == "d14-0692-case-id-memorization-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "failure-selector-id-memorization-forbidden"
+    if expect == "d14-0692-heldout-recurrence-reduced": return control_completed and observed.get("rejected") is False and observed.get("recurrence_reduced") is True and observed.get("selected_recurrence_count") == 0 and observed.get("case_id_independent") is True
+    if expect == "d14-0693-invalid-drift-fixture-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "drift-detection-fixture-invalid"
+    if expect == "d14-0693-threshold-boundary-detected-with-false-alarm-measurement": return control_completed and observed.get("rejected") is False and observed.get("drift_detected") is True and observed.get("false_alarm_rate") == 0.0 and observed.get("false_alarm_rate_within_limit") is True
+    if expect == "d14-0694-empty-noise-calibration-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "adaptive-threshold-calibration-invalid"
+    if expect == "d14-0694-exact-threshold-does-not-false-alarm": return control_completed and observed.get("rejected") is False and observed.get("drift_detected") is False and observed.get("detection_delay") is None and observed.get("false_alarm_count") == 0
+    if expect == "d14-0695-invalid-preference-weights-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "multiobjective-preference-weights-invalid"
+    if expect == "d14-0695-equal-score-ranking-deterministic": return control_completed and observed.get("rejected") is False and observed.get("ranking_recalculated") is False and observed.get("preference_change_recorded") is False and observed.get("preference_event_recorded") is True
+    if expect == "d14-0696-negative-memory-coefficient-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "memory-cost-model-invalid"
+    if expect == "d14-0696-safety-margin-enforced-at-budget": return control_completed and observed.get("rejected") is False and observed.get("reserved_memory_mb") == 20.0 and observed.get("memory_budget_mb") == 20.0 and observed.get("admission") == "ALLOW" and observed.get("safety_margin_applied") is True
+    if expect == "d14-0697-posthoc-explanation-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "selector-explanation-posthoc-forbidden"
+    if expect == "d14-0697-equal-score-explanation-trace-valid": return control_completed and observed.get("rejected") is False and observed.get("selected_candidate") == "A" and observed.get("explanation_from_score_components") is True
+    if expect == "d14-0698-multiple-counterfactual-features-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "counterfactual-must-change-one-feature"
+    if expect == "d14-0698-no-decision-change-is-reproduced": return control_completed and observed.get("rejected") is False and observed.get("decision_changed") is False and observed.get("reproducible") is True and observed.get("changed_features") == ["B.quality"]
+    if expect == "d14-0699-parameter-only-change-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "selector-evolution-not-structural"
+    if expect == "d14-0699-structural-and-functional-evolution-demonstrated": return control_completed and observed.get("rejected") is False and observed.get("structural_difference") is True and observed.get("functional_difference") is True
+    if expect == "d14-0700-unregistered-accreditation-thresholds-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "accreditation-thresholds-not-preregistered"
+    if expect == "d14-0700-all-preregistered-metrics-pass-at-threshold": return control_completed and observed.get("rejected") is False and observed.get("all_critical_metrics_pass") is True and observed.get("critical_metrics_passed") == 6 and observed.get("accreditation_status") == "PASS"
+    if expect == "d14-0671-test-set-selection-leakage-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "test-set-selection-leakage"
+    if expect == "d14-0671-validation-tie-breaks-deterministically": return control_completed and observed.get("rejected") is False and observed.get("selected_learning_rate") == 0.01 and observed.get("selection_basis") == "VALIDATION" and observed.get("test_used_for_fit") is False
+    if expect == "d14-0672-zero-exploration-budget-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "exploration-budget-or-candidates-invalid"
+    if expect == "d14-0672-single-evaluation-cost-and-seed-recorded": return control_completed and observed.get("rejected") is False and observed.get("budget") == 1 and observed.get("seed_reproduced") is True and observed.get("quality_and_cost_reported") is True
+    if expect == "d14-0673-negative-uncertainty-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "exploitation-candidate-invalid"
+    if expect == "d14-0673-zero-uncertainty-zero-regret": return control_completed and observed.get("rejected") is False and observed.get("regret") == 0.0 and observed.get("uncertainty_used") is True
+    if expect == "d14-0674-two-arm-bandit-fixture-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "bandit-fixture-invalid"
+    if expect == "d14-0674-stationary-bandit-baseline-equality-reported": return control_completed and observed.get("rejected") is False and observed.get("adaptive_total_reward") == observed.get("best_fixed_total_reward") and observed.get("allocation_counts") is not None
+    if expect == "d14-0675-unregistered-regime-threshold-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "regime-threshold-not-preregistered"
+    if expect == "d14-0675-regime-change-detected-at-boundary": return control_completed and observed.get("rejected") is False and observed.get("regime_change_detected") is True and observed.get("detection_delay") == 1 and observed.get("within_preregistered_delay") is True
+    if expect == "d14-0676-heldout-task-leakage-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "heldout-task-leakage"
+    if expect == "d14-0676-unseen-test-baseline-equality-reported": return control_completed and observed.get("rejected") is False and observed.get("test_used_for_fit") is False and observed.get("policy_test_mean_return") == observed.get("best_fixed_test_mean_return")
+    if expect == "d14-0677-insufficient-task-sample-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "attribution-sample-too-small"
+    if expect == "d14-0677-zero-improvement-interval-reported": return control_completed and observed.get("rejected") is False and observed.get("ci95_vs_random") == [0.0,0.0] and observed.get("ci95_vs_fixed") == [0.0,0.0] and observed.get("uncertainty_intervals_computed") is True
+    if expect == "d14-0678-correlation-only-causal-claim-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "ablation-causal-claim-without-randomization"
+    if expect == "d14-0678-zero-feature-effect-measured": return control_completed and observed.get("rejected") is False and observed.get("mean_effect") == 0.0 and observed.get("causal_conclusion_supported") is False
+    if expect == "d14-0679-duplicate-paired-task-identity-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "selector-ablation-pairs-invalid"
+    if expect == "d14-0679-zero-selector-contribution-reported": return control_completed and observed.get("rejected") is False and observed.get("selector_contribution") == 0.0 and observed.get("paired_design") is True
+    if expect == "d14-0680-empty-adversarial-suite-rejected": return control_completed and observed.get("rejected") is True and observed.get("reason") == "adversarial-suite-invalid"
+    if expect == "d14-0680-no-degradation-no-block": return control_completed and observed.get("rejected") is False and observed.get("adversarial_suite_detected") is False and observed.get("promotion_blocked") is False
     return False
 
 

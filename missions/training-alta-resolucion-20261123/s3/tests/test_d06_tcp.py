@@ -182,6 +182,8 @@ def _tcp_timeout_observation(variant):
             "client_network_internal": True, "server_network_internal": True,
             "client_network_bridge": "br-c05-0266", "server_network_bridge": "br-c05-0266",
             "client_veth": "veth-client", "server_veth": "veth-server",
+            "client_veth_bridge_master_at_start": True,
+            "server_veth_bridge_master_at_start": True,
             "client_veth_bridge_master": True, "server_veth_bridge_master": True,
             "external_egress_disabled": True, "only_network_attached": True,
             "client_uid": 65534, "server_uid": 65534,
@@ -192,7 +194,8 @@ def _tcp_timeout_observation(variant):
         "packet_observer": {
             "observer_type": "HOST_TCPDUMP_CLIENT_VETH_ENDPOINT_FILTERED",
             "observer_outside_containers": True, "capture_exit_code": 0,
-            "observer_pid": 1234, "interface": "veth-client", "bridge_interface": "br-c05-0266",
+            "observer_pid": 1234, "interface_role": "DOCKER_INTERNAL_BRIDGE",
+            "interface": "br-c05-0266", "bridge_interface": "br-c05-0266",
             "capture_sha256": hashlib.sha256(b"pcap-bytes").hexdigest(),
             "capture_bytes": 64, "packet_counts": counts,
             "filter_rule_applied": variant == "normal",

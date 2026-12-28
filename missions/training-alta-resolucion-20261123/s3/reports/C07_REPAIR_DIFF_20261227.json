@@ -1,0 +1,36 @@
+{
+  "schema": "custoszv12.c07.repair-diff.v1",
+  "condition_id": "C07",
+  "changes": [
+    {
+      "path": "tests/test_evidence.py",
+      "before_sha256": "d113aa74a67462b5b9fd70e960b19a7017d22c31575834710217f33ba744dea4",
+      "after_sha256": "77b8adbe6d5af56d7dc365262ddd8b3dcbb61662f187508d45a5c7ad2e55e536",
+      "change": "dynamic_git_blob_binding"
+    },
+    {
+      "path": "src/metagente_luna_s3/d05_oracle.py",
+      "before_sha256": "26781bde1bf3baeed23c9c6256abb0f671591fb4a5e6718ce9151729fbe54fa6",
+      "after_sha256": "71ebeb3c26b408b57e7e4e3fb85469a21c0b3504e98bb553bca9aa9648f608f9",
+      "change": "dpkg_multiarch_independent_oracle"
+    },
+    {
+      "path": "src/metagente_luna_s4/controls.py",
+      "before_sha256": "16856f9fee4c37c35e55d05249882dfb645c96ec50af99de51eda20723399ba0",
+      "after_sha256": "04022edc6f35d850ea0a8ff39dba733427b921cb18bbb9496bd6b8df7bd07029",
+      "change": "d05_control_accepts_multiarch_inventory"
+    },
+    {
+      "path": "src/metagente_luna_s4/independent_validator.py",
+      "before_sha256": "18d881496b3ca43814485f98d8be8eac8d90777220461c591e5d7c853163bebb",
+      "after_sha256": "992057e08162647922bcf93ffae876daf015925528d60517d73f9d298c9cdcf6",
+      "change": "d05_independent_control_accepts_multiarch_inventory"
+    },
+    {
+      "path": "tests/test_d06_tcp.py",
+      "before_sha256": "8c1dc8d8ce4d75c404abc50030b61c036502206eb14d572c6c53ce40f32b63c1",
+      "after_sha256": "2e1d2df8d88342b28341aaf2450fb489f70f42360395d1c696e1fc3221200da6",
+      "change": "d06_host_bridge_observer_role"
+    }
+  ]
+}\n

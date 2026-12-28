@@ -751,17 +751,18 @@ def os_probe_oracle(arguments: dict, observed: dict) -> dict:
             status_text = Path("/var/lib/dpkg/status").read_text(encoding="utf-8")
         except OSError:
             return {"ok": False, "method": "independent dpkg status database unavailable"}
-        installed = {}
+        installed = []
         for paragraph in status_text.split("\n\n"):
             fields = {}
             for line in paragraph.splitlines():
                 if line and not line[0].isspace() and ": " in line:
                     key, value = line.split(": ", 1)
                     fields[key] = value
-            if fields.get("Status") == "install ok installed" and fields.get("Package"):
-                installed[fields["Package"]] = {"name": fields["Package"], "version": fields.get("Version"), "architecture": fields.get("Architecture")}
-        expected = sorted((installed[name] for name in requested if name in installed), key=lambda item: item["name"])
-        missing = [name for name in requested if name not in installed]
+            if fields.get("Status") == "install ok installed" and fields.get("Package") in requested:
+                installed.append({"name": fields["Package"], "version": fields.get("Version"), "architecture": fields.get("Architecture")})
+        expected = sorted(installed, key=lambda item: (item["name"], item["architecture"] or ""))
+        found = {item["name"] for item in expected}
+        missing = [name for name in requested if name not in found]
         ok = (observed.get("rejected") is False and observed.get("tool_available") is True
               and observed.get("package_manager") == "dpkg" and observed.get("records") == expected
               and observed.get("missing_packages") == missing

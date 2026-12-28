@@ -24,7 +24,7 @@ def _source_reference(case_id):
         "line_end": end,
         "file_sha256": hashlib.sha256(source_bytes).hexdigest(),
         "excerpt_sha256": hashlib.sha256(excerpt).hexdigest(),
-        "source_blob": "c259b6bca37fdfc9711ffda07b3e388e3b9774ff",
+        "source_blob": hashlib.sha1(f"blob {len(source_bytes)}\0".encode("ascii") + source_bytes).hexdigest(),
     }
     prefixes = {
         "operation": "FUENTE/OPERACIÓN:",

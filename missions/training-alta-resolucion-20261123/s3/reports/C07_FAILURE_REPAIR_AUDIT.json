@@ -1,0 +1,279 @@
+{
+  "schema": "custoszv12.c07.failure-repair-audit.v1",
+  "condition_id": "C07",
+  "campaign_id": "LOUKSNA_METAGENTE_FIRST_20261123",
+  "status": "PASS",
+  "claims": {
+    "FAILURE_REGISTRY": {
+      "verdict": "PASS"
+    },
+    "ROOT_CAUSE": {
+      "verdict": "PASS"
+    },
+    "CHECKPOINT": {
+      "verdict": "PASS"
+    },
+    "REPAIR_DIFF": {
+      "verdict": "PASS"
+    },
+    "RERUN": {
+      "verdict": "PASS"
+    },
+    "REGRESSION": {
+      "verdict": "PASS"
+    }
+  },
+  "failure_registry": [
+    {
+      "failure_id": "91eb5f75-a318-43dd-aea1-a5c5308b305e",
+      "campaign_id": "LOUKSNA_METAGENTE_FIRST_20261123",
+      "condition_id": "C06",
+      "attempt_id": null,
+      "classification": "STALE_TEST_EXPECTATION",
+      "evidence_sha256": "35696c6cf7af0d68a24ab12840e758adcb5a203211dd6b5535b707332a36fd5a",
+      "root_cause": "test_d14_adaptive.py asserts len(CASES)==20, while append-only D14 source registry contains 30 unique cases (10 original + 10 CASES2 + 10 appended); CASES_FIRST remains the intended first 10. The test assertion is stale; executor and independent oracles are not implicated.",
+      "state": "CLOSED",
+      "created_at": "2026-12-28T02:44:05.558130Z",
+      "closure_attempt_id": "9e33c30f-2cdc-4157-9652-a4510a830882",
+      "closure_validation_sha256": "a10ad144a5e8b3651f45635ec49d74970f3e02bf788865adcf7765e599f01c63",
+      "closed_at": "2026-12-28T02:51:53.670469Z"
+    },
+    {
+      "failure_id": "b735b4be-01c5-4078-8635-38655c6e4dbe",
+      "campaign_id": "LOUKSNA_METAGENTE_FIRST_20261123",
+      "condition_id": "C06",
+      "attempt_id": null,
+      "classification": "ACCEPTANCE_RECEIPT_SCHEMA_INCOMPLETE",
+      "evidence_sha256": "b9091cf80fcfd707bc79d87ee10a02fafbb1eb24fca0badf948927546eb5663d",
+      "root_cause": "The registered C06-C26 validator signs executor evidence but omits acceptance_sha256, contract_section_sha256 and CONTRACT_ACCEPTANCE criterion required by V12 AcceptanceGate; therefore its signed receipt cannot commit the condition.",
+      "state": "CLOSED",
+      "created_at": "2026-12-28T02:47:27.739717Z",
+      "closure_attempt_id": "3c9de280-0565-4eef-8f63-90c4c7a952f3",
+      "closure_validation_sha256": "a10ad144a5e8b3651f45635ec49d74970f3e02bf788865adcf7765e599f01c63",
+      "closed_at": "2026-12-28T02:51:53.700459Z"
+    },
+    {
+      "failure_id": "20444072-a148-4aa1-96cd-92a4b64dcaef",
+      "campaign_id": "LOUKSNA_METAGENTE_FIRST_20261123",
+      "condition_id": "C06",
+      "attempt_id": null,
+      "classification": "VALIDATOR_SIGNATURE_TEMPFILE_LIFETIME",
+      "evidence_sha256": "f231bf8e67cffbf651a0bce000f97a93666dd72f7f4ece605ae6b2f24d7cfda1",
+      "root_cause": "The validator CLI removed its temporary directory before reading receipt.sig; a valid signature was produced but the file was unavailable to the caller.",
+      "state": "CLOSED",
+      "created_at": "2026-12-28T02:50:14.989215Z",
+      "closure_attempt_id": "5121a5fb-e6c6-4589-8779-7db84124dbf6",
+      "closure_validation_sha256": "a10ad144a5e8b3651f45635ec49d74970f3e02bf788865adcf7765e599f01c63",
+      "closed_at": "2026-12-28T02:51:53.729793Z"
+    },
+    {
+      "failure_id": "97f41595-b016-484a-8471-8f121d3c2a6d",
+      "campaign_id": "LOUKSNA_METAGENTE_FIRST_20261123",
+      "condition_id": "C06",
+      "attempt_id": null,
+      "classification": "ACCEPTANCE_CRITERIA_ID_SET_MISMATCH",
+      "evidence_sha256": "a10ad144a5e8b3651f45635ec49d74970f3e02bf788865adcf7765e599f01c63",
+      "root_cause": "AcceptanceGate requires exactly one criterion id CONTRACT_ACCEPTANCE:<acceptance_sha256>; the signed C06 receipt included extra C06:M0/M1/M2/TRANSFERENCIA_INEDITA/NO_REGRESION entries and was rejected.",
+      "state": "CLOSED",
+      "created_at": "2026-12-28T02:52:25.971639Z",
+      "closure_attempt_id": "8cd51053-b2a6-4050-a7cb-4fb1a3a53371",
+      "closure_validation_sha256": "d93825f90e713b2574167e0ccbfece4546d02598857bf7181cbc82fe618e8ada",
+      "closed_at": "2026-12-28T02:54:30.066901Z"
+    },
+    {
+      "failure_id": "aa9ce2b8-1bdf-4152-a879-5930d7141d93",
+      "campaign_id": "LOUKSNA_METAGENTE_FIRST_20261123",
+      "condition_id": "C06",
+      "attempt_id": null,
+      "classification": "ACCEPTANCE_CRITERIA_TEST_FIXTURE_STALE",
+      "evidence_sha256": "8c2216234d869dcec2d3c164492266a4f296d5b9f496e62a6de3248bd823fb63",
+      "root_cause": "The new receipt-schema test called _adjudicate_condition using V3 executor evidence, whose test list predates the sixth test added to the C06 spec; test coverage mismatch is in the test fixture, not the C06 runtime.",
+      "state": "CLOSED",
+      "created_at": "2026-12-28T02:53:28.559600Z",
+      "closure_attempt_id": "d480c5a5-2976-4211-b4ca-2db8365e33ba",
+      "closure_validation_sha256": "d93825f90e713b2574167e0ccbfece4546d02598857bf7181cbc82fe618e8ada",
+      "closed_at": "2026-12-28T02:54:30.096662Z"
+    }
+  ],
+  "repairs": [
+    {
+      "repair_id": "3369cde2-7b3a-42ee-85c8-444a5a41a383",
+      "failure_id": "91eb5f75-a318-43dd-aea1-a5c5308b305e",
+      "diff_sha256": "1fc02fe5585d5e784d48a7f42925dd4cb166902ac451a0bd5f3ad65c7399ac55",
+      "commit_sha": "9013bceef73a3776feec54183c9e4e878aee8bd3",
+      "test_report_sha256": "32b9d6ea3ae31d0f7b94353b236df840977ce6f0aa742474bb234012680b3551",
+      "validator_id": "CUSTOSZ_V12_C06_VALIDATOR_V1",
+      "created_at": "2026-12-28T02:51:53.653217Z"
+    },
+    {
+      "repair_id": "02e23f91-2ae8-4cfc-8975-433084583adb",
+      "failure_id": "b735b4be-01c5-4078-8635-38655c6e4dbe",
+      "diff_sha256": "1a54d5dac8c638f432a17039ba5cd52336af54c5b9101046768d95ddaf7a549c",
+      "commit_sha": "752c101afc4625136902a7dfc7d03fbd10a8a3b4",
+      "test_report_sha256": "32b9d6ea3ae31d0f7b94353b236df840977ce6f0aa742474bb234012680b3551",
+      "validator_id": "CUSTOSZ_V12_C06_VALIDATOR_V1",
+      "created_at": "2026-12-28T02:51:53.682318Z"
+    },
+    {
+      "repair_id": "10239dc8-b71a-418f-bf87-5c81b3ffaeb2",
+      "failure_id": "20444072-a148-4aa1-96cd-92a4b64dcaef",
+      "diff_sha256": "15b246fa888b75ff2f3667010f6cf52e9729a5a64ce6e37367dc6459112266d5",
+      "commit_sha": "c1791de53a548c65b3316717c984767401b87229",
+      "test_report_sha256": "c25ddbf431ea43b0835dacb4a6649f633e7a71ab1b1c405cd1d5722fec41668a",
+      "validator_id": "CUSTOSZ_V12_C06_VALIDATOR_V1",
+      "created_at": "2026-12-28T02:51:53.712755Z"
+    },
+    {
+      "repair_id": "ba999b01-7a38-437c-8f4d-5bb78595af0e",
+      "failure_id": "97f41595-b016-484a-8471-8f121d3c2a6d",
+      "diff_sha256": "aafc2361d178c5336ce7f467035b8c6fc057e6d1e5cf3fac2b96b42787672bd0",
+      "commit_sha": "35af5e3898e2a9a9d03a2b7207eaf89e4205dacf",
+      "test_report_sha256": "33280ae48793382bd5ac4440ced7c66d625a40766c920b47ed135d8b6cb3ae4e",
+      "validator_id": "CUSTOSZ_V12_C06_VALIDATOR_V1",
+      "created_at": "2026-12-28T02:54:30.049206Z"
+    },
+    {
+      "repair_id": "7953cbae-dcf7-4124-9399-efbb1698e8d5",
+      "failure_id": "aa9ce2b8-1bdf-4152-a879-5930d7141d93",
+      "diff_sha256": "47fc57357131916e8f4f9dc859c0b3d129ffa63a0271683b7d94c3fd0f40fe6f",
+      "commit_sha": "121b72a11739c01da84730d801bc0652e12bd7c9",
+      "test_report_sha256": "33280ae48793382bd5ac4440ced7c66d625a40766c920b47ed135d8b6cb3ae4e",
+      "validator_id": "CUSTOSZ_V12_C06_VALIDATOR_V1",
+      "created_at": "2026-12-28T02:54:30.079543Z"
+    }
+  ],
+  "closure_attempts": {
+    "9e33c30f-2cdc-4157-9652-a4510a830882": {
+      "attempt_id": "9e33c30f-2cdc-4157-9652-a4510a830882",
+      "condition_id": "C06",
+      "case_id": "C06-TEST-D14-CASE-COUNT",
+      "attempt_no": 1,
+      "state": "PASS",
+      "execution_kind": "STANDARD",
+      "executor_id": "CUSTOSZ_V12_C06_EXECUTOR_V1",
+      "result_sha256": "32b9d6ea3ae31d0f7b94353b236df840977ce6f0aa742474bb234012680b3551",
+      "oracle_sha256": "7199e2886a7fb52f83f7d3c3690d88b172fc28b3236ffc207dbc4654e14c96e6"
+    },
+    "3c9de280-0565-4eef-8f63-90c4c7a952f3": {
+      "attempt_id": "3c9de280-0565-4eef-8f63-90c4c7a952f3",
+      "condition_id": "C06",
+      "case_id": "C06-TEST-FIFTH-ORDER-SEMANTICS",
+      "attempt_no": 1,
+      "state": "PASS",
+      "execution_kind": "STANDARD",
+      "executor_id": "CUSTOSZ_V12_C06_EXECUTOR_V1",
+      "result_sha256": "32b9d6ea3ae31d0f7b94353b236df840977ce6f0aa742474bb234012680b3551",
+      "oracle_sha256": "7199e2886a7fb52f83f7d3c3690d88b172fc28b3236ffc207dbc4654e14c96e6"
+    },
+    "5121a5fb-e6c6-4589-8779-7db84124dbf6": {
+      "attempt_id": "5121a5fb-e6c6-4589-8779-7db84124dbf6",
+      "condition_id": "C06",
+      "case_id": "C06-VALIDATOR-SIGNATURE",
+      "attempt_no": 1,
+      "state": "PASS",
+      "execution_kind": "STANDARD",
+      "executor_id": "CUSTOSZ_V12_C06_EXECUTOR_V1",
+      "result_sha256": "c25ddbf431ea43b0835dacb4a6649f633e7a71ab1b1c405cd1d5722fec41668a",
+      "oracle_sha256": "7199e2886a7fb52f83f7d3c3690d88b172fc28b3236ffc207dbc4654e14c96e6"
+    },
+    "8cd51053-b2a6-4050-a7cb-4fb1a3a53371": {
+      "attempt_id": "8cd51053-b2a6-4050-a7cb-4fb1a3a53371",
+      "condition_id": "C06",
+      "case_id": "C06-ACCEPTANCE-CRITERIA-ID-REPAIR",
+      "attempt_no": 1,
+      "state": "PASS",
+      "execution_kind": "STANDARD",
+      "executor_id": "CUSTOSZ_V12_C06_EXECUTOR_V1",
+      "result_sha256": "33280ae48793382bd5ac4440ced7c66d625a40766c920b47ed135d8b6cb3ae4e",
+      "oracle_sha256": "df5b4f15ba44ff7ab821597033a156d8f4388ce3402f094862c0638e59c257db"
+    },
+    "d480c5a5-2976-4211-b4ca-2db8365e33ba": {
+      "attempt_id": "d480c5a5-2976-4211-b4ca-2db8365e33ba",
+      "condition_id": "C06",
+      "case_id": "C06-ACCEPTANCE-CRITERIA-TEST-REPAIR",
+      "attempt_no": 1,
+      "state": "PASS",
+      "execution_kind": "STANDARD",
+      "executor_id": "CUSTOSZ_V12_C06_EXECUTOR_V1",
+      "result_sha256": "33280ae48793382bd5ac4440ced7c66d625a40766c920b47ed135d8b6cb3ae4e",
+      "oracle_sha256": "df5b4f15ba44ff7ab821597033a156d8f4388ce3402f094862c0638e59c257db"
+    }
+  },
+  "checkpoint_chain": [
+    {
+      "sequence": 1,
+      "payload_sha256": "a0b6277ddd76f57c5ecbf334e268bccf73fdd71c4a51d0433c038c515f1cd613",
+      "created_at": "2026-12-28T02:41:21.980122Z"
+    },
+    {
+      "sequence": 2,
+      "payload_sha256": "60492879cbbb1aa01acfe2c83bb7417796ce7210efde1b3bec482b780662c67b",
+      "created_at": "2026-12-28T02:44:05.567416Z"
+    },
+    {
+      "sequence": 3,
+      "payload_sha256": "bae87942b616b05d50382e1f6042516c6964b8f30a3084657c68a81b9b30b5d0",
+      "created_at": "2026-12-28T02:47:27.751653Z"
+    },
+    {
+      "sequence": 4,
+      "payload_sha256": "8e603600d6309668bebf7ddb3f1e33728b90b986b04ef2ad9ecd881ef44fa1da",
+      "created_at": "2026-12-28T02:50:14.998486Z"
+    },
+    {
+      "sequence": 5,
+      "payload_sha256": "ae8c4c80dcd86766c0b3889489de38a3ec1290da7a2a45714dd5930b2a31cfb1",
+      "created_at": "2026-12-28T02:51:53.741775Z"
+    },
+    {
+      "sequence": 6,
+      "payload_sha256": "4110be3389fe719ecaf1d80cce2a37bc7c0bd7dfa403ed9e92e6755bd16205ce",
+      "created_at": "2026-12-28T02:52:25.979969Z"
+    },
+    {
+      "sequence": 7,
+      "payload_sha256": "ed35c304828c8ea7ad5c4e784b786b999894ad47fca3140e59efe26948e7e20a",
+      "created_at": "2026-12-28T02:53:28.568476Z"
+    },
+    {
+      "sequence": 8,
+      "payload_sha256": "da95cd396f7ef7211f15ecd357a69a823d1b0dc55efa92ba1a2323945586372d",
+      "created_at": "2026-12-28T02:54:30.108524Z"
+    }
+  ],
+  "c05_population": {
+    "observed_case_count": 1000,
+    "attempt_count": 5145,
+    "all_cases_pass": true,
+    "unresolved_attempt_chains": 0,
+    "closure_complete": true,
+    "reexecution_count": 145
+  },
+  "c06_regression": {
+    "condition_state": "PASS",
+    "test_report_sha256": "33280ae48793382bd5ac4440ced7c66d625a40766c920b47ed135d8b6cb3ae4e",
+    "test_count": 6,
+    "all_tests_pass": true,
+    "fifth_order_report_sha256": "25c1daf632fd541b65e93f72dbc80dd98cbdfbfd5bff212d7e6a20a4a178e04f",
+    "no_regression_claim": {
+      "attempt_count": 10,
+      "case_ids": [
+        "MGL5-INF-0844",
+        "MGL5-INF-0848"
+      ],
+      "verdict": "PASS"
+    }
+  },
+  "integrity": {
+    "status": "PASS",
+    "failures": [],
+    "event_count": 17818
+  },
+  "source_provenance": {
+    "branch": "work/c05-v4-d15-control-repair-20261202",
+    "commit": "121b72a11739c01da84730d801bc0652e12bd7c9",
+    "contract_sha256": "81752b5d837b69a0e50fbb1ec3a6c4f8701cbcad0cbfdb1ebd16ab1efddf06a5",
+    "training_program_sha256": "c2416b992791749020acb7bf8bee64aac2a94b7f3773c70902b50f1fccc64626"
+  },
+  "evidence_sha256": "84bfe5da27e1485a2e36cc56eb844ee0f9c30bd2af6827c817b55f49aa9b037a"
+}
