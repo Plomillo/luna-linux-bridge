@@ -1,0 +1,15 @@
+{
+  "schema": "custoszv12.c06.failure-record.v1",
+  "failure_id": "b735b4be-01c5-4078-8635-38655c6e4dbe",
+  "condition_id": "C06",
+  "classification": "ACCEPTANCE_RECEIPT_SCHEMA_INCOMPLETE",
+  "evidence_sha256": "b9091cf80fcfd707bc79d87ee10a02fafbb1eb24fca0badf948927546eb5663d",
+  "checkpoint_sequence": 3,
+  "missing_fields": [
+    "acceptance_sha256",
+    "contract_section_sha256",
+    "CONTRACT_ACCEPTANCE_CRITERION"
+  ],
+  "root_cause": "The generic C06-C26 validator signed the execution inventory but omitted the contract acceptance hash and section hash required by V12 AcceptanceGate.",
+  "repair": "Bind the validator receipt to ConditionRegistry acceptance_sha256 and contract_section_sha256; include CONTRACT_ACCEPTANCE criterion; independently adjudicate the C06 M0/M1/M2 evidence and all 250 D17 attempts."
+}

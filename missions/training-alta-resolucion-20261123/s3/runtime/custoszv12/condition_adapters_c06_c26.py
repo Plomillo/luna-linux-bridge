@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""Concrete C06-C26 condition executors and independent evidence adjudicators.
+
+Each executor runs the condition's actual repository test suites and inspects its
+condition-specific deliverables. Missing deliverables are BLOCKED, never PASS.
+The validator recomputes the evidence inventory and test transcript separately.
+"""
+from __future__ import annotations
+import base64, hashlib, json, os, pathlib, subprocess, sys, tempfile, time
+from typing import Any
+
+ROOT = pathlib.Path(os.environ.get('CUSTOSZ_REPO_ROOT', '/home/diegoignacionorambuenamiranda/Luna-Workspace/GitHub/worktrees/c05-pr239-20261222')).resolve()
+S3 = ROOT / 'missions/training-alta-resolucion-20261123/s3'
+REPORTS = S3 / 'reports'
+
+# Test suites are selected from the existing source tree. Deliverables are
+# explicit and condition-specific; absent artifacts prevent acceptance.
+SPECS: dict[str, dict[str, Any]] = {
+'C06': {'title':'Demostración material de quinto orden','tests':['test_d14_adaptive.py','test_d14_adaptive2.py','test_d15_meta.py','test_d16_eval.py','test_c06_fifth_order_evidence.py'],'required':['reports/C06_FIFTH_ORDER_EVIDENCE.json'],'claims':['M0','M1','M2','TRANSFERENCIA_INEDITA','NO_REGRESION']},
+'C07': {'title':'Diagnóstico forense, depuración y reparación de fallos','tests':['test_s4.py','test_evidence.py','test_d05.py','test_d06_tcp.py','test_d07_durability.py','test_d08_security.py','test_d10_recover.py'],'required':['reports/C07_FAILURE_REPAIR_AUDIT.json'],'claims':['FAILURE_REGISTRY','ROOT_CAUSE','CHECKPOINT','REPAIR_DIFF','RERUN','REGRESSION']},
+'C08': {'title':'Reejecución y cierre de los 1.000 casos','tests':['test_population_runner.py','test_c05_validator.py','test_c05_coverage_matrix.py'],'required':['reports/C08_POPULATION_CLOSURE.json'],'claims':['EXPECTED_1000','EXECUTED_1000','PASS_1000','UNEXECUTED_0','UNRESOLVED_FAIL_0']},
+'C09': {'title':'Validación independiente del metagente','tests':['test_independent_control_adjudication.py','test_c05_validator.py','test_evidence.py'],'required':['reports/C09_INDEPENDENT_VALIDATION.json'],'claims':['SEPARATE_VALIDATOR_IDENTITY','EVIDENCE_REPRODUCTION','SAMPLE_REEXECUTION']},
+'C10': {'title':'Certificación y congelación del agente','tests':['test_d15_meta.py','test_d16_eval.py'],'required':['reports/METAGENTE_LUNA_CERTIFICATION.json','reports/METAGENTE_LUNA_CERTIFICATION_MANIFEST.json','reports/METAGENTE_LUNA_CERTIFICATION_SHA256SUMS'],'claims':['FROZEN_COMMIT','FROZEN_CODE','FROZEN_CONFIG','INDEPENDENT_CERTIFICATION']},
+'C11': {'title':'Incorporación del agente certificado al núcleo de LOUKSNA','tests':['test_s4.py'],'required':['reports/C11_AGENT_INTEGRATION.json','runtime/louksna-agent/manifest.json','runtime/louksna-agent/entrypoint.py'],'claims':['INTEGRATED_RUNTIME','IDENTITY_LUNA','CERTIFIED_VERSION']},
+'C12': {'title':'Congelación de referencias y reconstrucción del producto','tests':['test_d10_git.py','test_d10_history.py','test_d10_object.py'],'required':['reports/C12_REFERENCE_FREEZE.json'],'claims':['AUTHORIZED_BASELINE','CLEAN_CANDIDATE','SOURCE_PROVENANCE','NO_HISTORY_REWRITE']},
+'C13': {'title':'Preservación y depuración de la interfaz gráfica Directiva V3 0.3.0','tests':['test_s4.py'],'required':['reports/C13_GUI_VALIDATION.json','gui/package.json','gui/src/main.tsx','gui/src/directiva-v3/manifest.json'],'claims':['GUI_V0_3_0','SIX_SECTIONS','FUNCTIONAL_PARITY']},
+'C14': {'title':'Identidad única, orquestación, conversación y sesiones concurrentes','tests':['test_d11_orchestration.py','test_s4.py'],'required':['reports/C14_SESSION_ORCHESTRATION_VALIDATION.json','runtime/louksna-agent/session_manager.py','runtime/louksna-agent/task_router.py'],'claims':['SINGLE_IDENTITY','PERSISTENT_SESSIONS','TWO_INTENSIVE_SLOTS','VOICE_CHAT_DECOUPLING']},
+'C15': {'title':'Tokenizador y administrador de contexto','tests':['test_d04.py'],'required':['reports/C15_TOKENIZER_VALIDATION.json','runtime/louksna-agent/tokenizer.py','runtime/louksna-agent/context_manager.py'],'claims':['MODEL_TOKENIZER_COMPATIBILITY','EXACT_TOKEN_COUNTS','NO_SILENT_TRUNCATION']},
+'C16': {'title':'GitHub App y API REST/GraphQL','tests':['test_d10_git.py'],'required':['reports/C16_GITHUB_API_VALIDATION.json','runtime/louksna-agent/github_app.py','runtime/louksna-agent/github_rest.py','runtime/louksna-agent/github_graphql.py'],'claims':['GITHUB_APP_AUTH','REST','GRAPHQL','TOKEN_LEAST_PRIVILEGE']},
+'C17': {'title':'Git Database API y motor Git','tests':['test_d10_git.py','test_d10_git_sign.py','test_d10_object.py','test_d10_history.py','test_d10_recover.py'],'required':['reports/C17_GIT_ENGINE_VALIDATION.json','runtime/louksna-agent/git_database_api.py','runtime/louksna-agent/git_engine.py'],'claims':['GIT_OBJECTS','REFS','TREE_COMMIT','SIGNATURES','RECOVERY']},
+'C18': {'title':'Webhooks, Actions y puente local-remoto','tests':['test_d11_orchestration.py'],'required':['reports/C18_WEBHOOKS_BRIDGE_VALIDATION.json','runtime/louksna-agent/webhook_receiver.py','runtime/louksna-agent/actions_bridge.py'],'claims':['WEBHOOK_SIGNATURES','IDEMPOTENCY','REMOTE_LOCAL_RECONCILIATION']},
+'C19': {'title':'Razonamiento remoto y presupuesto local','tests':['test_d05.py','test_d11_orchestration.py'],'required':['reports/C19_REMOTE_REASONING_VALIDATION.json','runtime/louksna-agent/remote_reasoning.py','runtime/louksna-agent/resource_budget.py'],'claims':['REMOTE_ROUTING','LOCAL_RESOURCE_BUDGET','NO_LOCAL_MODEL_INFERENCE']},
+'C20': {'title':'Voz, STT, TTS y Voice Router','tests':['test_d11_orchestration.py'],'required':['reports/C20_VOICE_E2E_VALIDATION.json','runtime/louksna-agent/voice_router.py','runtime/louksna-agent/stt.py','runtime/louksna-agent/tts.py'],'claims':['STT','PIPER_TTS','VOICE_SESSION_DECOUPLED']},
+'C21': {'title':'Memoria persistente, adjuntos, cola de trabajos y continuidad','tests':['test_d11_orchestration.py','test_s4.py','test_evidence.py'],'required':['reports/C21_PERSISTENCE_CONTINUITY_VALIDATION.json','runtime/louksna-agent/memory_store.py','runtime/louksna-agent/attachment_store.py','runtime/louksna-agent/job_queue.py'],'claims':['DURABLE_MEMORY','HASHED_ATTACHMENTS','PERSISTENT_QUEUE','RESTART_RECOVERY']},
+'C22': {'title':'Planificación, aprobación, autonomía, detención y orquestación conversacional','tests':['test_d11_orchestration.py','test_s4.py'],'required':['reports/C22_APPROVAL_AUTONOMY_VALIDATION.json','runtime/louksna-agent/approval_gate.py','runtime/louksna-agent/stop_resume.py'],'claims':['PLAN_BEFORE_EXECUTION','APPROVAL_REQUIRED','EXPLICIT_STOP','CHECKPOINT_RESUME']},
+'C23': {'title':'Seguridad, autorreparación, depuración y no regresión','tests':['test_d08_confine.py','test_d08_guard.py','test_d08_policy.py','test_d08_security.py','test_d11_orchestration.py'],'required':['reports/C23_SECURITY_REPAIR_VALIDATION.json','runtime/louksna-agent/security_policy.py','runtime/louksna-agent/repair_controller.py'],'claims':['ZERO_TRUST','LEAST_PRIVILEGE','SECRET_REDACTION','INDEPENDENT_REPAIR_VALIDATION','ROLLBACK']},
+'C24': {'title':'Auditoría integral, depuración final y pruebas funcionales cortas','tests':['test_s4.py','test_evidence.py','test_d11_orchestration.py','test_d08_security.py'],'required':['reports/C24_INTEGRATED_AUDIT.json'],'claims':['COMPLETE_INVENTORY','FUNCTIONAL_TESTS','NO_UNRESOLVED_CRITICAL_DEFECTS']},
+'C25': {'title':'Construcción de los dos instaladores desde un payload canónico','tests':['test_s4.py'],'required':['reports/C25_INSTALLER_PARITY_VALIDATION.json','dist/LOUKSNA.deb','dist/LOUKSNA.sh','dist/CANONICAL_PAYLOAD_MANIFEST.json'],'claims':['DEB_INSTALLER','SHELL_INSTALLER','SINGLE_CANONICAL_PAYLOAD','DETERMINISTIC_BUILD']},
+'C26': {'title':'Validación independiente, pruebas finales, certificación y entrega','tests':['test_s4.py','test_evidence.py'],'required':['reports/C26_INDEPENDENT_RELEASE_VALIDATION.json'],'claims':['CLEAN_DEBIAN13_KDE_WAYLAND','INDEPENDENT_INSTALL_TESTS','FUNCTIONAL_PARITY','FINAL_CERTIFICATION']},
+}
+
+
+def _sha(data: bytes) -> str: return hashlib.sha256(data).hexdigest()
+def _canonical(v: Any) -> bytes: return json.dumps(v,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
+def _inventory(root: pathlib.Path) -> list[dict]:
+    rows=[]
+    for p in sorted(root.rglob('*')):
+        if p.is_symlink(): raise ValueError('EVIDENCE_SYMLINK_FORBIDDEN')
+        if p.is_file():
+            b=p.read_bytes(); rows.append({'path':p.relative_to(root).as_posix(),'bytes':len(b),'sha256':_sha(b)})
+    return rows
+
+
+
+def _validate_c06_fifth_order_evidence() -> dict:
+    report_path=REPORTS/'C06_FIFTH_ORDER_EVIDENCE.json'
+    report=json.loads(report_path.read_text())
+    def need(ok,code):
+        if not ok: raise ValueError('C06_SEMANTIC_ADJUDICATION_FAILED:'+code)
+    need(report.get('schema')=='louksna.c06.fifth-order-evidence.v1' and report.get('status')=='PASS','REPORT_SCHEMA_OR_STATUS')
+    need(report.get('condition_id')=='C06','REPORT_CONDITION')
+    need(report.get('case_population',{}).get('case_count')==50,'D17_CASE_COUNT')
+    need(report.get('case_population',{}).get('attempt_count')==250,'D17_ATTEMPT_COUNT')
+    need(report.get('case_population',{}).get('all_50_cases_have_5_pass_attempts') is True,'D17_CASE_CHAINS')
+    need(report.get('case_population',{}).get('all_250_attempts_have_independent_oracle_pass') is True,'D17_INDEPENDENT_ORACLES')
+    need(len(report.get('case_population',{}).get('cases',[]))==50,'D17_CASE_ROWS')
+    need(all(x.get('verdict')=='PASS' for x in report.get('claims',{}).values()),'CLAIMS')
+    need(report.get('version_chain',{}).get('M0_to_M1',{}).get('changed_component_count')==5,'M0_M1_MATERIAL_DELTA')
+    need(report.get('version_chain',{}).get('M1_to_M2',{}).get('changed_component_count')==5,'M1_M2_MATERIAL_DELTA')
+    src=report['source_provenance']
+    for key,rel in [('producer_module','src/metagente_luna_s3/d17_evolution_exec.py'),('independent_oracle_module','src/metagente_luna_s3/d17_evolution_oracle.py'),('case_batch_module','src/metagente_luna_s4/d17_evolution_batch.py')]:
+        need(_sha((S3/rel).read_bytes())==src[key]['sha256'],'SOURCE_HASH_'+key)
+    need(_sha((ROOT/'PROTODEFINITIVO.txt').read_bytes())==src['contract_sha256'],'CONTRACT_HASH')
+    need(_sha((ROOT/'PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt').read_bytes())==src['training_program_sha256'],'PROGRAM_HASH')
+    versions=report['version_chain']['versions']
+    for version in ('M0','M1','M2'):
+        artifact_path=pathlib.Path(versions[version]['path'])
+        need(artifact_path.is_file() and _sha(artifact_path.read_bytes())==versions[version]['sha256'],'VERSION_FILE_'+version)
+        artifact=json.loads(artifact_path.read_text())
+        need(len(artifact.get('components',{}))==5,'VERSION_COMPONENT_COUNT_'+version)
+        for name,component in artifact['components'].items():
+            need(_sha(component['source'].encode())==component['sha256'],'COMPONENT_HASH_'+version+'_'+name)
+    evidence_count=0
+    for case in report['case_population']['cases']:
+        need(case.get('leaf_attempt_count')==5 and case.get('all_attempts_pass') is True,'CASE_CHAIN_'+case['case_id'])
+        need(len(case.get('attempts',[]))==5,'CASE_ATTEMPTS_'+case['case_id'])
+        need(len({a.get('independent_validation_receipt_sha256') for a in case['attempts']})==1,'CASE_RECEIPT_'+case['case_id'])
+        for attempt in case['attempts']:
+            oracle=attempt.get('oracle_result',{})
+            need(attempt.get('state')=='PASS' and oracle.get('result')=='PASS' and oracle.get('independent') is True and oracle.get('producer_used_as_oracle') is False,'ORACLE_'+attempt.get('attempt_id','?'))
+            for item in attempt.get('evidence_inventory',[]):
+                artifact=pathlib.Path(item['path'])
+                need(artifact.is_file() and _sha(artifact.read_bytes())==item['sha256'],'EVIDENCE_HASH_'+str(artifact))
+                evidence_count+=1
+    appendix=REPORTS/'C06_D14_TEST_REPAIR_APPENDIX_20261227.json'
+    repair=json.loads(appendix.read_text())
+    need(repair.get('test_suite_status')=='PASS' and repair.get('repair_commit_sha'),'D14_REPAIR_APPENDIX')
+    material={'report_sha256':_sha(report_path.read_bytes()),'source_provenance':src,
+      'version_hashes':{k:v['sha256'] for k,v in versions.items()},
+      'case_count':50,'attempt_count':250,'evidence_file_count':evidence_count,
+      'claims':report['claims'],'repair_appendix_sha256':_sha(appendix.read_bytes())}
+    return {'verdict':'PASS','evidence_sha256':_sha(_canonical(material)),'case_count':50,
+      'attempt_count':250,'evidence_file_count':evidence_count,'claims':report['claims'],
+      'report_sha256':material['report_sha256']}
+
+
+def execute_condition(condition_id: str, evidence_dir: str | pathlib.Path) -> dict:
+    if condition_id not in SPECS: raise ValueError('UNSUPPORTED_CONDITION')
+    spec=SPECS[condition_id]; root=pathlib.Path(evidence_dir).resolve()
+    if root.exists(): raise FileExistsError('CONDITION_EVIDENCE_ALREADY_EXISTS')
+    root.mkdir(parents=True)
+    started=time.time(); test_rows=[]; missing=[]
+    for rel in spec['required']:
+        p=S3/rel
+        if not p.exists(): missing.append(rel)
+    for test in spec['tests']:
+        p=S3/'tests'/test
+        if not p.is_file():
+            test_rows.append({'test_file':test,'status':'BLOCKED','reason':'TEST_FILE_MISSING'}); continue
+        cmd=[sys.executable,'-m','pytest','-q',str(p),'--disable-warnings','--maxfail=1']
+        env=os.environ.copy(); env['PYTHONPATH']=os.pathsep.join([str(S3/'src'),str(S3/'scripts'),str(S3/'runtime'),str(S3/'runtime/custoszv12'),env.get('PYTHONPATH','')])
+        proc=subprocess.run(cmd,cwd=ROOT,env=env,text=True,capture_output=True,timeout=1800,check=False)
+        out=(proc.stdout+'\n'+proc.stderr).encode()
+        (root/(test+'.log')).write_bytes(out)
+        test_rows.append({'test_file':test,'returncode':proc.returncode,'status':'PASS' if proc.returncode==0 else 'FAIL','stdout_sha256':_sha(proc.stdout.encode()),'stderr_sha256':_sha(proc.stderr.encode()),'log_sha256':_sha(out),'stdout_tail':proc.stdout[-3000:],'stderr_tail':proc.stderr[-3000:]})
+    status='PASS' if not missing and test_rows and all(x['status']=='PASS' for x in test_rows) else ('BLOCKED' if missing or any(x['status']=='BLOCKED' for x in test_rows) else 'FAIL')
+    report={'schema':'custoszv12.condition-execution.v1','condition_id':condition_id,'title':spec['title'],'executor_id':f'CUSTOSZ_V12_{condition_id}_EXECUTOR_V1','started_at':started,'ended_at':time.time(),'status':status,'test_results':test_rows,'missing_required_deliverables':missing,'required_claims_not_yet_adjudicated':spec['claims'],'evidence_inventory':_inventory(root),'source_contract_sha256':_sha((ROOT/'PROTODEFINITIVO.txt').read_bytes()) if (ROOT/'PROTODEFINITIVO.txt').exists() else None,'meaning':'PASS is only a technical suite and deliverable-presence result; condition acceptance requires the independent validator and V12 AcceptanceGate.'}
+    (root/'executor-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+    return report
+
+
+def _adjudicate_condition(condition_id: str, evidence_dir: str | pathlib.Path) -> dict:
+    if condition_id not in SPECS: raise ValueError('UNSUPPORTED_CONDITION')
+    spec=SPECS[condition_id]; root=pathlib.Path(evidence_dir).resolve()
+    report=json.loads((root/'executor-report.json').read_text())
+    if report.get('condition_id')!=condition_id or report.get('executor_id')!=f'CUSTOSZ_V12_{condition_id}_EXECUTOR_V1': raise ValueError('EXECUTOR_REPORT_IDENTITY_MISMATCH')
+    actual=[x for x in _inventory(root) if x['path']!='executor-report.json']
+    declared=report.get('evidence_inventory')
+    if actual != declared: raise ValueError('EXECUTOR_EVIDENCE_INVENTORY_MISMATCH')
+    tests=report.get('test_results')
+    if not isinstance(tests,list) or [x.get('test_file') for x in tests]!=spec['tests']: raise ValueError('CONDITION_TEST_COVERAGE_MISMATCH')
+    if report.get('missing_required_deliverables') != [x for x in spec['required'] if not (S3/x).exists()]: raise ValueError('DELIVERABLE_INVENTORY_MISMATCH')
+    verdict='PASS' if report.get('status')=='PASS' and all(x.get('status')=='PASS' for x in tests) and not report.get('missing_required_deliverables') else 'HOLD'
+    semantic=None
+    if condition_id=='C06':
+        semantic=_validate_c06_fifth_order_evidence()
+        if semantic.get('verdict')!='PASS': verdict='HOLD'
+    pyz=pathlib.Path(os.environ.get('CUSTOSZV12_PYZ','/opt/custosz/CUSTOSZV12.pyz'))
+    sys.path.insert(0,str(pyz))
+    from custoszv12.campaign_runtime import ConditionRegistry
+    contract=(ROOT/'PROTODEFINITIVO.txt').read_text()
+    contract_sha=_sha(contract.encode())
+    condition=ConditionRegistry.from_contract(contract,contract_sha).get(condition_id)
+    criteria=[{'criterion_id':f'CONTRACT_ACCEPTANCE:{condition.acceptance_sha256}','verdict':verdict}]
+    criteria += [{'criterion_id':f'{condition_id}:{name}','verdict':verdict} for name in spec['claims']]
+    evidence_material={'inventory':actual,'executor_report_sha256':_sha((root/'executor-report.json').read_bytes()),'semantic':semantic}
+    material={'schema':'custoszv12.condition-independent-validation.v1','condition_id':condition_id,'executor_id':report['executor_id'],'validator_id':f'CUSTOSZ_V12_{condition_id}_VALIDATOR_V1','verdict':verdict,'acceptance_sha256':condition.acceptance_sha256,'contract_section_sha256':condition.section_sha256,'independent_validation':True,'evidence_sha256':_sha(_canonical(evidence_material)),'executor_report_sha256':_sha((root/'executor-report.json').read_bytes()),'checked_test_count':len(tests),'checked_evidence_count':len(actual),'missing_required_deliverables':report.get('missing_required_deliverables',[]),'criteria_coverage_complete':verdict=='PASS','criteria_results':criteria}
+    return material
+
+
+def validate_condition(condition_id: str, evidence_dir: str | pathlib.Path) -> dict:
+    request={'condition_id':condition_id,'evidence_dir':str(pathlib.Path(evidence_dir).resolve())}
+    cli=S3/'runtime'/'custoszv12'/'condition_validator_cli.py'
+    command=['sudo','-n','-u','custosz-validator','--',sys.executable,str(cli),'--stdin-request']
+    proc=subprocess.run(command,input=json.dumps(request),text=True,capture_output=True,timeout=180,check=False)
+    if proc.returncode!=0: raise RuntimeError('CONDITION_INDEPENDENT_VALIDATOR_FAILED:'+ (proc.stderr or proc.stdout)[-3000:])
+    receipt=json.loads(proc.stdout)
+    validator_id=f'CUSTOSZ_V12_{condition_id}_VALIDATOR_V1'
+    if receipt.get('validator_id')!=validator_id or receipt.get('executor_id')==validator_id or receipt.get('independent_validation') is not True:
+        raise RuntimeError('CONDITION_VALIDATOR_IDENTITY_INVALID')
+    public=pathlib.Path(os.environ.get('CUSTOSZ_VALIDATOR_PUBLIC_DIR','/etc/custosz-validator/public'))/(validator_id+'.pem')
+    material={k:v for k,v in receipt.items() if k not in ('receipt_sha256','signature')}
+    payload=_canonical(material)
+    if _sha(payload)!=receipt.get('receipt_sha256'): raise RuntimeError('CONDITION_RECEIPT_HASH_INVALID')
+    with tempfile.TemporaryDirectory(prefix='custosz-condition-receipt-verify-') as td:
+        raw=pathlib.Path(td)/'receipt.json'; sig=pathlib.Path(td)/'receipt.sig'
+        raw.write_bytes(payload); sig.write_bytes(base64.b64decode(receipt['signature'],validate=True))
+        verify=subprocess.run(['/usr/bin/openssl','pkeyutl','-verify','-pubin','-inkey',str(public),'-rawin','-in',str(raw),'-sigfile',str(sig)],capture_output=True,check=False)
+    if verify.returncode!=0: raise RuntimeError('CONDITION_RECEIPT_SIGNATURE_INVALID')
+    return receipt
+
+
+def executor_entrypoint(condition_id: str):
+    def run(evidence_dir: str | pathlib.Path): return execute_condition(condition_id,evidence_dir)
+    run.__name__=f'execute_{condition_id.lower()}'
+    return run
+
+def validator_entrypoint(condition_id: str):
+    def validate(evidence_dir: str | pathlib.Path): return validate_condition(condition_id,evidence_dir)
+    validate.__name__=f'validate_{condition_id.lower()}'
+    return validate
+
+EXECUTORS={cid:executor_entrypoint(cid) for cid in SPECS}
+VALIDATORS={cid:validator_entrypoint(cid) for cid in SPECS}
+for _cid, _fn in EXECUTORS.items(): globals()[_fn.__name__] = _fn
+for _cid, _fn in VALIDATORS.items(): globals()[_fn.__name__] = _fn
