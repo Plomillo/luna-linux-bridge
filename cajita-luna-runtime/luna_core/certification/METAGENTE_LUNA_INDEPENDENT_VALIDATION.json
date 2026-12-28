@@ -1,0 +1,46 @@
+{
+  "branch": "work/c05-v4-d15-control-repair-20261202",
+  "certificate_sha256": "4757ba8376930981f73dc9b2561d9d68d4617a3622a501bfc6db95cf0e7b0950",
+  "condition_id": "C10",
+  "configuration_sha256": "a811e7b3c300047c4dcae197f8b8893a299058ad89f14120f7e2abd810dc2c74",
+  "dependencies_sha256": "fdd8da98914db269f7e1cb37f7181274c293fa9a389534121e3032c839b9fe47",
+  "execution_identity": "custosz-validator",
+  "frozen_commit": "5581725e27779e38c6633c628a34fded8b5e85d1",
+  "interfaces_sha256": "467632f28d7257b4de0e3cb7625aad134aa10d1932bfdef0dd9f881b3f4e9dfb",
+  "manifest_sha256": "9271421f443e30deee8795baa32fc7e48e85ddfe07c002d3c49c810b6d704e7c",
+  "method": "INDEPENDENT_SOURCE_HASH_RECOMPUTATION_AND_D15_D16_REGRESSION_RERUN",
+  "prerequisites": {
+    "C01_C09_all_pass": true,
+    "all_registered_failures_closed": true,
+    "snapshot_sha256": "cd375f6c132c55f73d1b6186041fe2d01611c2f82145c59828d4b12fa8447f50"
+  },
+  "prerequisites_sha256": "cd375f6c132c55f73d1b6186041fe2d01611c2f82145c59828d4b12fa8447f50",
+  "receipt_sha256": "ad13f50c6c1a4a564025175c7692f9e59cd7d7f9d62d136f5cb116db46ed24d2",
+  "regression_results": [
+    {
+      "log_sha256": "48545994fcbd159bd4878ac6ac1a6f4a044199d347768cf90e7ee4005ca93c0f",
+      "returncode": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "549ca11e4fe3df25ea1c34a3bac944e6e63975250497b6adc3e172fa62165968",
+      "summary": "8 passed in 0.33s",
+      "test": "missions/training-alta-resolucion-20261123/s3/tests/test_d15_meta.py",
+      "verdict": "PASS"
+    },
+    {
+      "log_sha256": "0b7bbf18bcd30fbb2c54c95689a7d86397ed499af7b97d30e6f32088d32c8fdb",
+      "returncode": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "6e430f23faa51c2c4778b149b7bb15c50a41745cee8ccf332a302cbc155fecef",
+      "summary": "14 passed in 0.32s",
+      "test": "missions/training-alta-resolucion-20261123/s3/tests/test_d16_eval.py",
+      "verdict": "PASS"
+    }
+  ],
+  "schema": "louksna.metagente-luna.independent-validation.v1",
+  "separate_from_producer": true,
+  "signature": "h9E3H90e8v/Ggi+B3NvWpRfD/WB9CegOq91rQNN7PR4A68au6TxdxWX4bb/lIhCKbVNnTP+PnYG9ZsagG5asDQ==",
+  "signature_algorithm": "OpenSSL pkeyutl Ed25519 raw signature",
+  "source_tree_sha256": "0a90bd6313a71bce2abf6e2f67353b6c62d0345c205d88ed931df069f80f1235",
+  "validator_id": "CUSTOSZ_V12_C10_VALIDATOR_V1",
+  "verdict": "PASS"
+}

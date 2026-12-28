@@ -30,6 +30,7 @@ def root_for(value):
  root=Path(value).resolve() if value else Path(__file__).resolve().parent
  missing=[d["directory"] for d in DOMAINS if not (root/d["directory"]).is_dir()]
  if missing: raise RuntimeError("DOMAIN_DIRECTORIES_MISSING:"+",".join(missing))
+ if not (root/"luna_core"/"entrypoint.py").is_file() or not (root/"luna_core"/"manifest.json").is_file(): raise RuntimeError("CERTIFIED_LUNA_CORE_MISSING")
  return root
 def file_for(root, rel):
  p=root/rel
@@ -82,6 +83,8 @@ def asset_presence(root, rel):
  return {"path":rel,"present":False,"representation":"MISSING"}
 
 def selftest(root):
+ from luna_core.entrypoint import verify_installation
+ agent=verify_installation(root/"luna_core")
  domains=[]; missing=[]
  for d in DOMAINS:
   entry=root/d["entrypoint"]
@@ -94,7 +97,7 @@ def selftest(root):
  except Exception as exc:
   manifest_ok=False; manifest_error=str(exc)
  count,size=package_size(root); capok=size<=RAW_STAGING_CAP_BYTES
- return {"schema":SCHEMA,"operation":"selftest","captured_at_utc":utc(),"candidate_id":CANDIDATE_ID,"root":str(root),"domain_order":[d["id"] for d in DOMAINS],"domain_count":6,"domains":domains,"blocked_domains":missing,"weights_manifest_valid":manifest_ok,"weights_manifest_error":manifest_error,"package_file_count":count,"package_size_bytes":size,"raw_staging_ceiling_bytes":RAW_STAGING_CAP_BYTES,"combined_distribution_cap_bytes":COMBINED_DISTRIBUTION_CAP_BYTES,"combined_distribution_gate":"ENFORCED_BY_FACTORY_AND_G23_NOT_BY_UNPACKED_TREE_SELFTEST","size_gate":"PASS" if capok else "FAIL","functional_equivalence":"NOT_ESTABLISHED","certification":"NOT_GRANTED","status":"PASS" if not missing and manifest_ok and capok else "FAIL"}
+ return {"schema":SCHEMA,"operation":"selftest","captured_at_utc":utc(),"candidate_id":CANDIDATE_ID,"root":str(root),"domain_order":[d["id"] for d in DOMAINS],"domain_count":6,"domains":domains,"blocked_domains":missing,"integrated_agent":agent,"weights_manifest_valid":manifest_ok,"weights_manifest_error":manifest_error,"package_file_count":count,"package_size_bytes":size,"raw_staging_ceiling_bytes":RAW_STAGING_CAP_BYTES,"combined_distribution_cap_bytes":COMBINED_DISTRIBUTION_CAP_BYTES,"combined_distribution_gate":"ENFORCED_BY_FACTORY_AND_G23_NOT_BY_UNPACKED_TREE_SELFTEST","size_gate":"PASS" if capok else "FAIL","functional_equivalence":"NOT_ESTABLISHED","certification":"NOT_GRANTED","status":"PASS" if not missing and manifest_ok and capok and agent.get("status")=="PASS" else "FAIL"}
 KNOWN_INFRASTRUCTURE_TEST_FIXTURES = frozenset({
  "6. Sistema Inteligente/Anti-Alucinaciones/ONNX_RUNTIME_1_29_0_CP311/onnxruntime/datasets/logreg_iris.onnx",
  "6. Sistema Inteligente/Anti-Alucinaciones/ONNX_RUNTIME_1_29_0_CP311/onnxruntime/datasets/mul_1.onnx",
@@ -198,10 +201,13 @@ def main():
  ap.add_argument("--root"); ap.add_argument("--domain"); ap.add_argument("--timeout",type=int,default=600)
  ap.add_argument("--request"); ap.add_argument("--route-command"); ap.add_argument("--trace-file"); ap.add_argument("--request-json"); ap.add_argument("--asset-id")
  a=ap.parse_args()
+ root=root_for(a.root)
+ from luna_core.entrypoint import verify_installation
+ verify_installation(root/"luna_core")
  if a.command=="execute-task":
   if not a.request_json: ap.error("execute-task requires --request-json")
   from cajita_task_adapters import main as task_adapter_main
-  return task_adapter_main(["execute","--root",str(root_for(a.root)),"--request-json",a.request_json,"--timeout",str(a.timeout)])
+  return task_adapter_main(["execute","--root",str(root),"--request-json",a.request_json,"--timeout",str(a.timeout)])
  if a.command in {"routes","plan"}:
   from cajita_router import main as router_main
   router_args=[a.command]
@@ -212,7 +218,6 @@ def main():
    if a.trace_file: router_args.extend(["--trace-file",a.trace_file])
   return router_main(router_args)
  try:
-  root=root_for(a.root)
   if not 1<=a.timeout<=7200: raise ValueError("TIMEOUT_OUT_OF_RANGE")
   if a.command=="materialize-asset":
    if not a.asset_id: raise ValueError("MATERIALIZE_ASSET_ID_REQUIRED")

@@ -1,0 +1,13 @@
+{
+  "schema": "louksna.c11.agent-integration-bridge.v1",
+  "agent": "METAGENTE_LUNA",
+  "identity": "LUNA",
+  "version": "C10-FROZEN-5581725",
+  "product_runtime": "cajita-luna-runtime/luna_core",
+  "product_manifest_sha256": "e7f7599d8f8b6dc491eb59a451181d84e7936efa1dab0b8a9b6c1a832c0935d2",
+  "product_entrypoint_sha256": "3496dc1801fe89908d866368004674e48986546ec7754e6251201a61f74da0fb",
+  "certificate_sha256": "4757ba8376930981f73dc9b2561d9d68d4617a3622a501bfc6db95cf0e7b0950",
+  "source_tree_sha256": "0a90bd6313a71bce2abf6e2f67353b6c62d0345c205d88ed931df069f80f1235",
+  "bridge_entrypoint": "entrypoint.py",
+  "integration": "INTERNAL_PRODUCT_RUNTIME_BRIDGE"
+}

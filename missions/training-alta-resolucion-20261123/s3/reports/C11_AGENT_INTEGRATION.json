@@ -1,0 +1,77 @@
+{
+  "schema": "louksna.c11.agent-integration.v1",
+  "condition_id": "C11",
+  "status": "PASS",
+  "agent": "METAGENTE_LUNA",
+  "identity": "LUNA",
+  "version": "C10-FROZEN-5581725",
+  "frozen_commit": "5581725e27779e38c6633c628a34fded8b5e85d1",
+  "branch": "work/c05-v4-d15-control-repair-20261202",
+  "certificate_sha256": "4757ba8376930981f73dc9b2561d9d68d4617a3622a501bfc6db95cf0e7b0950",
+  "certificate_manifest_sha256": "9271421f443e30deee8795baa32fc7e48e85ddfe07c002d3c49c810b6d704e7c",
+  "independent_receipt_sha256": "ad13f50c6c1a4a564025175c7692f9e59cd7d7f9d62d136f5cb116db46ed24d2",
+  "source_tree_sha256": "0a90bd6313a71bce2abf6e2f67353b6c62d0345c205d88ed931df069f80f1235",
+  "product_manifest_path": "cajita-luna-runtime/luna_core/manifest.json",
+  "product_manifest_sha256": "e7f7599d8f8b6dc491eb59a451181d84e7936efa1dab0b8a9b6c1a832c0935d2",
+  "product_entrypoint_path": "cajita-luna-runtime/luna_core/entrypoint.py",
+  "product_entrypoint_sha256": "3496dc1801fe89908d866368004674e48986546ec7754e6251201a61f74da0fb",
+  "product_payload_file_count": 199,
+  "capability_count": 419,
+  "embedded_certificate_and_contracts": true,
+  "runtime_wiring": {
+    "runtime": "cajita-luna-runtime/cajita_runtime.py",
+    "runtime_sha256": "9cf767c8e059ee7be381360ce54057bcbe25337d4365ad1d51f97f7463fcdc65",
+    "mandatory_startup_verification": true,
+    "selftest_verification": true,
+    "external_manual_installation_required": false
+  },
+  "component_bindings": {
+    "runtime": "INTEGRATED_NOW",
+    "execution": "CERTIFIED_AGENT_DISPATCH_API",
+    "planning": "CAJITA_ROUTER_STARTUP_GATED_BY_CERTIFIED_AGENT",
+    "orchestration": "C14_SEQUENTIAL_INTEGRATION_SCOPE",
+    "sessions": "C14_SEQUENTIAL_INTEGRATION_SCOPE",
+    "memory": "C21_SEQUENTIAL_INTEGRATION_SCOPE",
+    "supervision_and_recovery": "C23_SEQUENTIAL_INTEGRATION_SCOPE",
+    "interface": "C13_SEQUENTIAL_INTEGRATION_SCOPE",
+    "packaging": "C25_SEQUENTIAL_INTEGRATION_SCOPE"
+  },
+  "acceptance": "Exact certified agent is embedded in Cajita product runtime; runtime startup and self-test fail closed unless certificate, independent signature, source tree and payload hashes verify. Subsequent condition scopes add their specific orchestration/session/memory/UI/packaging components.",
+  "runtime_smoke": {
+    "capability_id": "cidr_bounds",
+    "input": {
+      "cidr": "192.0.2.130/26"
+    },
+    "observed": {
+      "broadcast": "192.0.2.191",
+      "network": "192.0.2.128"
+    },
+    "independent_verdict": {
+      "expected": {
+        "broadcast": "192.0.2.191",
+        "network": "192.0.2.128"
+      },
+      "method": "ipaddress.ip_interface reference implementation",
+      "ok": true
+    },
+    "status": "PASS",
+    "product_runtime_entrypoint_sha256": "3496dc1801fe89908d866368004674e48986546ec7754e6251201a61f74da0fb"
+  },
+  "cajita_runtime_selftest": {
+    "status": "PASS",
+    "integrated_agent": {
+      "status": "PASS",
+      "agent": "METAGENTE_LUNA",
+      "identity": "LUNA",
+      "version": "C10-FROZEN-5581725",
+      "frozen_commit": "5581725e27779e38c6633c628a34fded8b5e85d1",
+      "certificate_sha256": "4757ba8376930981f73dc9b2561d9d68d4617a3622a501bfc6db95cf0e7b0950",
+      "source_tree_sha256": "0a90bd6313a71bce2abf6e2f67353b6c62d0345c205d88ed931df069f80f1235",
+      "source_file_count": 191,
+      "capability_count": 419,
+      "independent_validator": "CUSTOSZ_V12_C10_VALIDATOR_V1",
+      "independent_receipt_sha256": "ad13f50c6c1a4a564025175c7692f9e59cd7d7f9d62d136f5cb116db46ed24d2"
+    },
+    "sha256": "9a84837ff8725ea9d31925742cb28aad066bd70d7920ad6ffbb81205d6b47459"
+  }
+}

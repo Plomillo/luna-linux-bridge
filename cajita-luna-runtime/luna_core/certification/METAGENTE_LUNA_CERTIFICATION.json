@@ -1,0 +1,28 @@
+{
+  "schema": "louksna.metagente-luna.certification.v1",
+  "status": "CERTIFIED",
+  "agent": "METAGENTE_LUNA",
+  "identity": "LUNA",
+  "version": "C10-FROZEN-5581725",
+  "branch": "work/c05-v4-d15-control-repair-20261202",
+  "frozen_commit": "5581725e27779e38c6633c628a34fded8b5e85d1",
+  "source_tree_sha256": "0a90bd6313a71bce2abf6e2f67353b6c62d0345c205d88ed931df069f80f1235",
+  "manifest_path": "reports/METAGENTE_LUNA_CERTIFICATION_MANIFEST.json",
+  "manifest_sha256": "9271421f443e30deee8795baa32fc7e48e85ddfe07c002d3c49c810b6d704e7c",
+  "configuration_sha256": "a811e7b3c300047c4dcae197f8b8893a299058ad89f14120f7e2abd810dc2c74",
+  "dependencies_sha256": "fdd8da98914db269f7e1cb37f7181274c293fa9a389534121e3032c839b9fe47",
+  "interfaces_sha256": "467632f28d7257b4de0e3cb7625aad134aa10d1932bfdef0dd9f881b3f4e9dfb",
+  "prerequisites_sha256": "cd375f6c132c55f73d1b6186041fe2d01611c2f82145c59828d4b12fa8447f50",
+  "independent_validation_artifact": "reports/METAGENTE_LUNA_INDEPENDENT_VALIDATION.json",
+  "validator_id": "CUSTOSZ_V12_C10_VALIDATOR_V1",
+  "certified_scope": "Frozen repository implementation of METAGENTE_LUNA source modules metagente_luna_s3 and metagente_luna_s4; D15 and D16 regression suites; C01-C09 prerequisites passed. Does not claim product integration, hardware-specific deployment, voice-model operation, or release certification.",
+  "known_limitations": [
+    "Product integration remains C11-C26 scope.",
+    "Runtime backend recorded by source is LOCAL_TEST_ONLY; no production model inference is certified by this C10 artifact.",
+    "Only the frozen repository source and declared D15/D16 regression suites are covered."
+  ],
+  "freeze_policy": "Any later behavior-affecting modification requires a new version and revalidation; no automatic certification inheritance.",
+  "created_by": "CUSTOSZ_V12_C10_CERTIFICATION_PIPELINE",
+  "independent_validation_verdict": "PASS",
+  "independent_validation_receipt_path": "reports/METAGENTE_LUNA_INDEPENDENT_VALIDATION.json"
+}

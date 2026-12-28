@@ -265,6 +265,46 @@ def _validate_c10_certification() -> dict:
     return {'verdict':'PASS','certificate_sha256':expected['METAGENTE_LUNA_CERTIFICATION.json'],'manifest_sha256':expected['METAGENTE_LUNA_CERTIFICATION_MANIFEST.json'],'independent_receipt_sha256':receipt['receipt_sha256'],'source_tree_sha256':manifest['source_tree_sha256'],'frozen_commit':manifest['frozen_commit'],'source_file_count':len(manifest['source_inventory']),'interface_count':len(manifest['interfaces'])}
 
 
+def _validate_c11_integration() -> dict:
+    report_path=REPORTS/'C11_AGENT_INTEGRATION.json'
+    report=json.loads(report_path.read_text())
+    def need(ok,code):
+        if not ok: raise ValueError('C11_INTEGRATION_ADJUDICATION_FAILED:'+code)
+    product=ROOT/'cajita-luna-runtime'/'luna_core'
+    product_manifest=product/'manifest.json'; product_entry=product/'entrypoint.py'
+    cert_path=product/'certification'/'METAGENTE_LUNA_CERTIFICATION.json'
+    need(report.get('schema')=='louksna.c11.agent-integration.v1' and report.get('status')=='PASS','REPORT_SCHEMA_STATUS')
+    need(report.get('agent')=='METAGENTE_LUNA' and report.get('identity')=='LUNA','AGENT_IDENTITY')
+    need(report.get('version')=='C10-FROZEN-5581725' and report.get('frozen_commit')=='5581725e27779e38c6633c628a34fded8b5e85d1','FROZEN_VERSION')
+    need(product_manifest.is_file() and product_entry.is_file(),'PRODUCT_RUNTIME_FILES')
+    pm=json.loads(product_manifest.read_text())
+    need(pm.get('embedded_certificate') is True and pm.get('embedded_contracts') and pm.get('agent')=='METAGENTE_LUNA','PAYLOAD_CERTIFICATE_AND_CONTRACTS')
+    need(report.get('product_manifest_sha256')==_sha(product_manifest.read_bytes()),'PRODUCT_MANIFEST_HASH')
+    need(report.get('product_entrypoint_sha256')==_sha(product_entry.read_bytes()),'PRODUCT_ENTRYPOINT_HASH')
+    need(report.get('certificate_sha256')==_sha(cert_path.read_bytes())==pm.get('certificate_sha256'),'CERTIFICATE_HASH_BINDING')
+    need(pm.get('source_tree_sha256')==report.get('source_tree_sha256') and pm.get('frozen_commit')==report.get('frozen_commit'),'FROZEN_SOURCE_BINDING')
+    need(report.get('runtime_wiring',{}).get('mandatory_startup_verification') is True and report.get('runtime_wiring',{}).get('selftest_verification') is True and report.get('runtime_wiring',{}).get('external_manual_installation_required') is False,'MANDATORY_RUNTIME_WIRING')
+    runtime=ROOT/'cajita-luna-runtime'/'cajita_runtime.py'
+    source=runtime.read_text()
+    need('verify_installation(root/"luna_core")' in source and 'integrated_agent' in source,'CAJITA_CORE_WIRING')
+    bridge=S3/'runtime'/'louksna-agent'; bridge_manifest=json.loads((bridge/'manifest.json').read_text())
+    need(bridge_manifest.get('product_manifest_sha256')==_sha(product_manifest.read_bytes()) and bridge_manifest.get('product_entrypoint_sha256')==_sha(product_entry.read_bytes()),'CUSTOSZ_BRIDGE_BINDING')
+    env=os.environ.copy(); env['PYTHONPATH']=os.pathsep.join([str(ROOT/'cajita-luna-runtime'),env.get('PYTHONPATH','')])
+    selftest=subprocess.run([sys.executable,str(product_entry),'--self-test'],cwd=ROOT,env=env,text=True,capture_output=True,timeout=120)
+    need(selftest.returncode==0,'PRODUCT_AGENT_SELFTEST_EXIT')
+    selftest_json=json.loads(selftest.stdout); need(selftest_json.get('status')=='PASS' and selftest_json.get('capability_count')==419,'PRODUCT_AGENT_SELFTEST')
+    cajita=subprocess.run([sys.executable,str(runtime),'selftest','--root',str(ROOT/'cajita-luna-runtime')],cwd=ROOT,env=env,text=True,capture_output=True,timeout=180)
+    need(cajita.returncode==0,'CAJITA_RUNTIME_SELFTEST_EXIT')
+    cajita_json=json.loads(cajita.stdout); need(cajita_json.get('status')=='PASS' and cajita_json.get('integrated_agent',{}).get('status')=='PASS','CAJITA_RUNTIME_SELFTEST')
+    with tempfile.TemporaryDirectory(prefix='custosz-c11-dispatch-') as td:
+        req=pathlib.Path(td)/'request.json'; req.write_text(json.dumps({'capability_id':'cidr_bounds','arguments':{'cidr':'192.0.2.130/26'}}))
+        dispatch=subprocess.run([sys.executable,str(product_entry),'--dispatch-json',str(req)],cwd=ROOT,env=env,text=True,capture_output=True,timeout=120)
+    need(dispatch.returncode==0,'PRODUCT_AGENT_DISPATCH_EXIT')
+    result=json.loads(dispatch.stdout)
+    need(result.get('status')=='PASS' and result.get('independent_verdict',{}).get('ok') is True and result.get('observed',{}).get('network')=='192.0.2.128' and result.get('observed',{}).get('broadcast')=='192.0.2.191','PRODUCT_AGENT_DISPATCH_ORACLE')
+    return {'verdict':'PASS','product_manifest_sha256':_sha(product_manifest.read_bytes()),'product_entrypoint_sha256':_sha(product_entry.read_bytes()),'c10_certificate_sha256':_sha(cert_path.read_bytes()),'agent_capability_count':selftest_json['capability_count'],'product_runtime_selftest':'PASS','cajita_runtime_selftest':'PASS','independent_dispatch':'PASS','dispatch_capability':'cidr_bounds'}
+
+
 def _acceptance_criteria(condition_id: str, verdict: str):
     pyz=pathlib.Path(os.environ.get('CUSTOSZV12_PYZ','/opt/custosz/CUSTOSZV12.pyz'))
     sys.path.insert(0,str(pyz))
@@ -296,6 +336,9 @@ def _adjudicate_condition(condition_id: str, evidence_dir: str | pathlib.Path) -
         if semantic.get('verdict')!='PASS': verdict='HOLD'
     elif condition_id=='C10':
         semantic=_validate_c10_certification()
+        if semantic.get('verdict')!='PASS': verdict='HOLD'
+    elif condition_id=='C11':
+        semantic=_validate_c11_integration()
         if semantic.get('verdict')!='PASS': verdict='HOLD'
     condition,criteria=_acceptance_criteria(condition_id,verdict)
     evidence_material={'inventory':actual,'executor_report_sha256':_sha((root/'executor-report.json').read_bytes()),'semantic':semantic}
