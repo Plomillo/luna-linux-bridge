@@ -1,0 +1,31 @@
+{
+  "schema": "custoszv12.adapter-registry-update.v1",
+  "reason": "C06-C26 shared adapter implementation extended with contract-bound acceptance receipts and C06 semantic evidence adjudication; registry hashes updated to exact source bytes.",
+  "affected_condition_ids": [
+    "C06",
+    "C07",
+    "C08",
+    "C09",
+    "C10",
+    "C11",
+    "C12",
+    "C13",
+    "C14",
+    "C15",
+    "C16",
+    "C17",
+    "C18",
+    "C19",
+    "C20",
+    "C21",
+    "C22",
+    "C23",
+    "C24",
+    "C25",
+    "C26"
+  ],
+  "old_implementation_sha256": "06f786e1282f56f0d12685ae1f7d19f78efe0165d330f2c888717f1d4cce9bdb",
+  "new_implementation_sha256": "a0518206fcd7b7c4b30cf9da3837fa1605abec708f3d225e774da1caf77fc933",
+  "new_validator_sha256": "a0518206fcd7b7c4b30cf9da3837fa1605abec708f3d225e774da1caf77fc933",
+  "registry_sha256": "3d18a04a8f551d8618218e01236f78b6c91e34dc8aff1b7da1020c4c93001795"
+}

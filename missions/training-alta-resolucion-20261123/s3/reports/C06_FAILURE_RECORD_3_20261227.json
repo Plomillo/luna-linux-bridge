@@ -1,0 +1,10 @@
+{
+  "schema": "custoszv12.c06.failure-record.v1",
+  "failure_id": "20444072-a148-4aa1-96cd-92a4b64dcaef",
+  "condition_id": "C06",
+  "classification": "VALIDATOR_SIGNATURE_TEMPFILE_LIFETIME",
+  "evidence_sha256": "f231bf8e67cffbf651a0bce000f97a93666dd72f7f4ece605ae6b2f24d7cfda1",
+  "checkpoint_sequence": 4,
+  "root_cause": "The validator CLI read receipt.sig after its TemporaryDirectory context had already deleted the file, causing FileNotFoundError despite successful signing.",
+  "repair": "Read signature bytes inside the TemporaryDirectory context before cleanup; validate with the registered C06 public key through validate_condition."
+}
