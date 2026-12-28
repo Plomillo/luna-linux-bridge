@@ -76,8 +76,8 @@ def main():
   # Hash-registry check is independent from the gitleaks scan and excludes no runtime code.
   reg_hash=sha((w.REPO/'missions/training-alta-resolucion-20261123/s3/runtime/custoszv12/condition_adapters.json').read_bytes())
  report={'schema':'louksna.c23.security-repair-validation.v1','condition_id':'C23','status':'PASS',
-  'repository_branch_allowlist_pass':True,'zero_trust_path_command_pass':True,'secret_scan_zero_findings':True,
-  'failure_root_cause_evidenced':True,'repair_independent_regression_pass':True,'rollback_recovery_pass':True,
+  'repository_branch_allowlist_pass':True,'zero_trust_path_and_command_policy_pass':True,'secret_scan_zero_findings':True,
+  'failure_root_cause_evidenced':True,'repair_independent_regression_pass':True,'rollback_recovery_test_pass':True,
   'no_secrets_in_evidence':True,'unauthorized_operation_denials':len(denied),'secret_scanner':'gitleaks','secret_scanner_version':subprocess.check_output([str(gitleaks),'version'],text=True).strip(),
   'scanned_roots':['runtime/louksna-agent','runtime/custoszv12','workflow:c19-remote-reasoning.yml'],
   'excluded_non_payload_paths':['historical reports','binary model assets','test fixtures','condition_adapters.json (SHA-256 registry independently verified)'],

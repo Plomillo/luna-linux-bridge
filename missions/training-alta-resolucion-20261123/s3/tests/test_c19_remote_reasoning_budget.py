@@ -44,7 +44,7 @@ def test_c19_worker_owns_live_execution_and_report_binding():
  adapter=(root/"runtime"/"custoszv12"/"condition_adapters_c06_c26.py").read_text()
  executor=(root/"runtime"/"custoszv12"/"c19_live_executor.py").read_text()
  assert 'elif cid=="C19"' in worker
- assert 'cid not in {"C18","C19","C20"}' in worker
+ assert 'cid not in {"C18","C19","C20","C21","C22","C23","C24"}' in worker
  assert "atomic(w.OUT/'C19_REMOTE_REASONING_VALIDATION.json',report)" in executor
  assert 'C19_SOURCE_HASH_BINDING_MISMATCH' in adapter
 
@@ -90,3 +90,12 @@ def test_independent_validator_has_scoped_git_and_report_traversal():
   ["git","-C",str(root),"config","--system","--get-all","safe.directory"],text=True)
  assert "CONDITION_REPORTS_PATH_NOT_AUTHORIZED" in cli
  assert 'u:custosz-validator:--x' in worker
+
+
+def test_independent_validator_uses_authorized_report_mount():
+ import sys
+ from pathlib import Path
+ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"runtime"/"custoszv12"))
+ import condition_adapters_c06_c26 as adapters
+ assert adapters._deliverable_path("reports/C20_VOICE_E2E_VALIDATION.json")==adapters.REPORTS/"C20_VOICE_E2E_VALIDATION.json"
+ assert adapters._deliverable_path("runtime/louksna-agent/tts.py")==adapters.S3/"runtime/louksna-agent/tts.py"

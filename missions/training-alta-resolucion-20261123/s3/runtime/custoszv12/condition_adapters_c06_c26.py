@@ -43,6 +43,12 @@ SPECS: dict[str, dict[str, Any]] = {
 
 def _sha(data: bytes) -> str: return hashlib.sha256(data).hexdigest()
 
+def _deliverable_path(rel: str) -> pathlib.Path:
+    parts=pathlib.PurePosixPath(rel).parts
+    if parts and parts[0] == "reports":
+        return REPORTS.joinpath(*parts[1:])
+    return S3 / rel
+
 def _git_blob_sha_at_commit(commit: str, relpath: str) -> str:
     if len(str(commit))!=40 or any(c not in "0123456789abcdef" for c in str(commit)):
         raise ValueError("SOURCE_COMMIT_SHA_INVALID")
@@ -632,7 +638,7 @@ def _adjudicate_condition(condition_id: str, evidence_dir: str | pathlib.Path) -
     if actual != declared: raise ValueError('EXECUTOR_EVIDENCE_INVENTORY_MISMATCH')
     tests=report.get('test_results')
     if not isinstance(tests,list) or [x.get('test_file') for x in tests]!=spec['tests']: raise ValueError('CONDITION_TEST_COVERAGE_MISMATCH')
-    if report.get('missing_required_deliverables') != [x for x in spec['required'] if not (S3/x).exists()]: raise ValueError('DELIVERABLE_INVENTORY_MISMATCH')
+    if report.get('missing_required_deliverables') != [x for x in spec['required'] if not _deliverable_path(x).exists()]: raise ValueError('DELIVERABLE_INVENTORY_MISMATCH')
     verdict='PASS' if report.get('status')=='PASS' and all(x.get('status')=='PASS' for x in tests) and not report.get('missing_required_deliverables') else 'HOLD'
     semantic=None
     if condition_id=='C06':
@@ -678,7 +684,7 @@ def _adjudicate_condition(condition_id: str, evidence_dir: str | pathlib.Path) -
 def validate_condition(condition_id: str, evidence_dir: str | pathlib.Path) -> dict:
     request={'condition_id':condition_id,'evidence_dir':str(pathlib.Path(evidence_dir).resolve()),'reports_dir':str(REPORTS.resolve())}
     cli=S3/'runtime'/'custoszv12'/'condition_validator_cli.py'
-    command=['sudo','-n','-u','custosz-validator','--','env','GIT_CONFIG_COUNT=1','GIT_CONFIG_KEY_0=safe.directory',f'GIT_CONFIG_VALUE_0={ROOT}',sys.executable,str(cli),'--stdin-request']
+    command=['sudo','-n','-u','custosz-validator','--',sys.executable,str(cli),'--stdin-request']
     proc=subprocess.run(command,input=json.dumps(request),text=True,capture_output=True,timeout=180,check=False)
     if proc.returncode!=0: raise RuntimeError('CONDITION_INDEPENDENT_VALIDATOR_FAILED:'+ (proc.stderr or proc.stdout)[-3000:])
     receipt=json.loads(proc.stdout)
