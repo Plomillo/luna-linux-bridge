@@ -105,7 +105,7 @@ fi
 chown root:custosz-validator /etc/louksna/validator/private
 chmod 0750 /etc/louksna/validator/private
 install -m 0644 "$ROOT/installer/louksna-custoszv12.service" /etc/systemd/system/louksna-custoszv12.service
-install -m 0640 "$SOURCE/missions/training-alta-resolucion-20261123/s3/installer/custosz.env.example" /etc/louksna/custosz.env.example
+install -m 0640 "$ROOT/installer/custosz.env.example" /etc/louksna/custosz.env.example
 cat > /etc/louksna/louksna.env <<'ENV'
 LOUKSNA_ROOT=/opt/louksna
 LOUKSNA_REPO_ROOT=/opt/louksna/source-snapshot
