@@ -148,12 +148,23 @@ def test_c25_private_key_scanner_detects_pem_blocks_not_code_literals():
     assert _contains_private_key_material(pem, ".txt") is True
 
 
-def test_c25_snapshot_excludes_embedded_signing_key_manifest():
+def test_c25_snapshot_includes_certification_manifest_without_private_key_material():
     import pathlib
-    executor = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "custoszv12" / "c25_live_executor.py"
+    import sys
+    runtime = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "custoszv12"
+    sys.path.insert(0, str(runtime))
+    from c25_live_executor import _contains_private_key_material
+
+    executor = runtime / "c25_live_executor.py"
     source = executor.read_text()
-    assert "source-snapshot/cajita-luna-runtime/luna_core/certification/METAGENTE_LUNA_CERTIFICATION_MANIFEST.json" in source
-    assert "'private_key_material_found':False" in source
+    repo = pathlib.Path(__file__).resolve().parents[4]
+    manifest = repo / "cajita-luna-runtime" / "luna_core" / "certification" / "METAGENTE_LUNA_CERTIFICATION_MANIFEST.json"
+
+    assert manifest.is_file()
+    assert "paths=['cajita-luna-runtime'" in source
+    assert "source-snapshot/cajita-luna-runtime/luna_core/certification/METAGENTE_LUNA_CERTIFICATION_MANIFEST.json" not in source
+    assert "if member.name==excluded:continue" not in source
+    assert _contains_private_key_material(manifest.read_bytes(), ".json") is False
 
 def test_c25_deb_builder_uses_low_memory_reproducible_gzip_compression():
     import pathlib
