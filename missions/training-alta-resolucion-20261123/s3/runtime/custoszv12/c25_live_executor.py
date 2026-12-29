@@ -103,7 +103,11 @@ def main():
  tmp_root=Path('/var/lib/custosz/tmp');tmp_root.mkdir(parents=True,exist_ok=True);tempfile.tempdir=str(tmp_root);os.environ['LOUKSNA_BUILD_TMPDIR']=str(tmp_root)
  build_root=tmp_root/f'c25-build-{task_id}'
  shutil.rmtree(build_root,ignore_errors=True)
+ # CUSTOSZ runs under a distinct service identity; allow only the exact
+ # protected source worktree and the newly-created private build clone.
+ run(['git','config','--global','--add','safe.directory',str(REPO)],timeout=30,controller=lease_heartbeat)
  run(['git','clone','--shared','--no-checkout',str(REPO),str(build_root)],timeout=300,controller=lease_heartbeat)
+ run(['git','config','--global','--add','safe.directory',str(build_root)],timeout=30,controller=lease_heartbeat)
  run(['git','checkout','-B',BRANCH,head],cwd=build_root,timeout=120,controller=lease_heartbeat)
  shutil.copytree(S3/'payload_assets',build_root/'payload_assets',dirs_exist_ok=True,symlinks=True)
  shutil.copytree(S3/'installer',build_root/'installer',dirs_exist_ok=True,symlinks=True)

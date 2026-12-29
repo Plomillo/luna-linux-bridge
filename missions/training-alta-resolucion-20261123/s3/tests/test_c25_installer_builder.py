@@ -122,3 +122,11 @@ def test_c25_deliverable_resolver_maps_dist_to_external_report_root(tmp_path, mo
     monkeypatch.setattr(adapters, "REPORTS", tmp_path)
     assert adapters._deliverable_path("dist/LOUKSNA.deb") == tmp_path / "dist" / "LOUKSNA.deb"
 
+def test_c25_build_clone_registers_only_exact_git_safe_directories():
+    import pathlib
+    executor = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "custoszv12" / "c25_live_executor.py"
+    source = executor.read_text()
+    assert "git','config','--global','--add','safe.directory',str(REPO)" in source
+    assert "git','config','--global','--add','safe.directory',str(build_root)" in source
+    assert "git','clone','--shared','--no-checkout'" in source
+
