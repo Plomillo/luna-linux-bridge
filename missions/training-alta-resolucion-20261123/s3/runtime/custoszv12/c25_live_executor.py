@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Build and independently verify the canonical Debian and shell installers."""
+from __future__ import annotations
+import hashlib,json,os,shutil,subprocess,sys,tempfile,time,tarfile
+from pathlib import Path
+S3=Path(__file__).resolve().parents[2];REPO=S3.parents[2]
+sys.path[:0]=[str(S3/'runtime'),str(S3/'runtime/custosz12'),str(S3/'runtime/louksna-agent'),'/opt/custosz/CUSTOSZV12.pyz']
+import c06_c26_campaign_worker as w
+from installer_builder import CanonicalPayloadBuilder
+BRANCH=w.EXPECTED_BRANCH
+INCLUDE=['payload_assets','installer']
+REQUIRED=[
+ 'payload_assets/source/louksna-source-snapshot.tar.gz','payload_assets/source/SOURCE_REVISION.json','payload_assets/custosz/CUSTOSZV12.pyz',
+ 'payload_assets/gui/louksna-zona-directiva_0.3.0_amd64.deb',
+ 'payload_assets/voice/es_ES-sharvard-medium.onnx','payload_assets/voice/es_ES-sharvard-medium.onnx.json',
+ 'payload_assets/voice/ggml-tiny.bin','payload_assets/voice/ggml-silero-v5.1.2.bin','payload_assets/voice/whisper-cli',
+ 'payload_assets/voice/lib/libwhisper.so.1','payload_assets/voice/lib/libggml.so',
+ 'payload_assets/voice/lib/libggml-base.so','payload_assets/voice/lib/libggml-cpu.so',
+ 'installer/install-runtime.sh','installer/uninstall-runtime.sh','installer/louksna-custoszv12.service',
+ 'installer/custosz.env.example','installer/requirements-runtime.txt','installer/bootstrap-source.sh']
+
+def sha(path:Path)->str:return hashlib.sha256(path.read_bytes()).hexdigest()
+def run(cmd,*,timeout=900,controller=None,cwd=None):
+ p=subprocess.Popen(cmd,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+ start=time.monotonic()
+ while p.poll() is None:
+  if controller:controller.heartbeat()
+  if time.monotonic()-start>timeout:
+   p.kill();out,err=p.communicate();raise TimeoutError(f"C25_COMMAND_TIMEOUT:{cmd[0]}:{err[-2000:]}")
+  time.sleep(10)
+ out,err=p.communicate()
+ if p.returncode:raise RuntimeError(f"C25_COMMAND_FAILED:{cmd[0]}:{err[-4000:]}{out[-1000:]}")
+ return out
+
+class C25LeaseHeartbeat:
+ def __init__(self,store,controller,task_id,plan_id,plan_sha):
+  self.store=store;self.controller=controller;self.task_id=task_id;self.plan_id=plan_id;self.plan_sha=plan_sha;self.count=0
+ def heartbeat(self):
+  self.store.renew_lease(w.MISSION,self.controller.owner_id,self.controller.fencing_token,w.LEASE_SECONDS)
+  self.count+=1
+  w.heartbeat(self.store,self.controller,status='RUNNING',condition_id='C25',detail={
+   'stage':'C25_CANONICAL_INSTALLER_BUILD','task_id':self.task_id,'plan_id':self.plan_id,
+   'plan_sha256':self.plan_sha,'heartbeat_count':self.count,'worker_is_persistent':True})
+
+def create_source_snapshot(repo:Path,archive:Path,branch:str,head:str,controller):
+ archive.parent.mkdir(parents=True,exist_ok=True)
+ paths=['cajita-luna-runtime','missions/training-alta-resolucion-20261123/s3/runtime',
+        'missions/training-alta-resolucion-20261123/s3/src','missions/training-alta-resolucion-20261123/s3/gui/src-tauri/icons',
+        '.github/workflows/c19-remote-reasoning.yml']
+ with tempfile.TemporaryDirectory(prefix='c25-source-snapshot-',dir='/var/lib/custosz/tmp') as td:
+  raw=Path(td)/'source.tar';gz=Path(td)/'source.tar.gz'
+  with raw.open('wb') as out:
+   p=subprocess.Popen(['git','-C',str(repo),'archive','--format=tar',f'--prefix=source-snapshot/',head,*paths],stdout=out,stderr=subprocess.PIPE,text=True)
+   while p.poll() is None:
+    controller.heartbeat();time.sleep(5)
+   err=p.stderr.read()
+   if p.returncode:raise RuntimeError('C25_GIT_ARCHIVE_FAILED:'+err[-2000:])
+  import gzip
+  with raw.open('rb') as src,gz.open('wb') as dst:
+   with gzip.GzipFile(fileobj=dst,mode='wb',mtime=0,filename='') as z:
+    shutil.copyfileobj(src,z)
+  shutil.copy2(gz,archive)
+  # Scan the exact source snapshot; public keys are allowed, private key material is not.
+  scan=Path(td)/'unpacked';scan.mkdir()
+  with tarfile.open(archive,'r:gz') as tf:tf.extractall(scan,filter='data')
+  private=[]
+  for f in scan.rglob('*'):
+   if f.is_file() and f.stat().st_size<5_000_000:
+    try:data=f.read_bytes()
+    except OSError:continue
+    if b'BEGIN PRIVATE KEY' in data or b'BEGIN RSA PRIVATE KEY' in data or b'BEGIN OPENSSH PRIVATE KEY' in data:private.append(str(f.relative_to(scan)))
+  if private:raise RuntimeError('C25_SOURCE_SNAPSHOT_PRIVATE_KEY_MATERIAL:'+','.join(private[:10]))
+  revision={'branch':branch,'source_commit':head,'included_paths':paths,'excluded_paths':['missions/training-alta-resolucion-20261123/s3/reports','LEEME.txt','Louksna.md'],'private_key_material_found':False}
+  (archive.parent/'SOURCE_REVISION.json').write_text(json.dumps(revision,sort_keys=True,indent=2)+'\n')
+ return {'path':str(archive),'sha256':sha(archive),'size_bytes':archive.stat().st_size,'branch':branch,'commit':head,'included_paths':paths,'private_key_scan':'PASS'}
+
+def verify_manifest(dist:Path,receipt):
+ manifest=json.loads((dist/'CANONICAL_PAYLOAD_MANIFEST.json').read_text())
+ if manifest.get('source_commit')!=receipt.source_revision:raise RuntimeError('C25_MANIFEST_SOURCE_COMMIT_MISMATCH')
+ if manifest.get('payload_archive_sha256')!=receipt.payload_sha256:raise RuntimeError('C25_MANIFEST_PAYLOAD_HASH_MISMATCH')
+ if manifest.get('manifest_sha256')!=receipt.manifest_sha256:raise RuntimeError('C25_MANIFEST_SELF_HASH_MISMATCH')
+ stage=dist/'canonical-stage';checked=0
+ for row in manifest['files']:
+  path=stage/row['path']
+  if not path.is_file() or sha(path)!=row['sha256']:raise RuntimeError('C25_MANIFEST_FILE_HASH_MISMATCH:'+row['path'])
+  checked+=1
+ with tarfile.open(dist/'payload.tar.gz','r:gz') as tar:
+  names=set(tar.getnames())
+  if 'CANONICAL_PAYLOAD_MANIFEST.json' not in names:raise RuntimeError('C25_ARCHIVE_MANIFEST_MISSING')
+ return {'manifest_sha256':sha(dist/'CANONICAL_PAYLOAD_MANIFEST.json'),'payload_sha256':sha(dist/'payload.tar.gz'),'files_verified':checked,'file_count':manifest['file_count'],'source_commit':manifest['source_commit']}
+
+def main():
+ w.load_app_environment();branch,head=w.assert_branch()
+ if branch!=BRANCH:raise RuntimeError('C25_WRONG_BRANCH')
+ loaded=w.load();contract_sha=loaded[2];program_sha=loaded[4]
+ store,controller=w.open_controller(loaded[5],program_sha)
+ task_id=os.environ['CUSTOSZ_TASK_ID'];plan_id=os.environ['CUSTOSZ_PLAN_ID'];plan_sha=os.environ['CUSTOSZ_PLAN_SHA256']
+ with store._connect() as db:
+  row=db.execute('SELECT state,plan_id,plan_sha256 FROM v12_tasks WHERE campaign_id=? AND task_id=?',(w.CAMPAIGN,task_id)).fetchone()
+  if not row or row['state']!='ACTIVE' or row['plan_id']!=plan_id or row['plan_sha256']!=plan_sha:raise RuntimeError('C25_ACTIVE_TASK_BINDING_MISMATCH')
+ bundle=S3/'payload_assets/source/louksna-source-snapshot.tar.gz'
+ lease_heartbeat=C25LeaseHeartbeat(store,controller,task_id,plan_id,plan_sha)
+ lease_heartbeat.heartbeat()
+ bundle_info=create_source_snapshot(REPO,bundle,branch,head,lease_heartbeat)
+ out=S3/'dist';shutil.rmtree(out,ignore_errors=True)
+ tmp_root=Path('/var/lib/custosz/tmp');tmp_root.mkdir(parents=True,exist_ok=True);tempfile.tempdir=str(tmp_root);os.environ['LOUKSNA_BUILD_TMPDIR']=str(tmp_root)
+ builder=CanonicalPayloadBuilder(S3,out,required_assets=REQUIRED,epoch=0,version='0.3.0',architecture='amd64')
+ receipt=builder.build(INCLUDE)
+ lease_heartbeat.heartbeat()
+ manifest_info=verify_manifest(out,receipt)
+ subprocess.run(['dpkg-deb','--info',str(out/'LOUKSNA.deb')],check=True,capture_output=True)
+ subprocess.run(['sh','-n',str(out/'LOUKSNA.sh')],check=True,capture_output=True)
+ subprocess.run(['tar','-tzf',str(out/'payload.tar.gz')],check=True,capture_output=True)
+ with tempfile.TemporaryDirectory(prefix='c25-repro-',dir=str(tmp_root)) as td:
+  second=CanonicalPayloadBuilder(S3,Path(td)/'dist',required_assets=REQUIRED,epoch=0,version='0.3.0',architecture='amd64').build(INCLUDE)
+  lease_heartbeat.heartbeat()
+  parity={k:getattr(receipt,k)==getattr(second,k) for k in ('source_revision','payload_sha256','manifest_sha256','deb_sha256','shell_sha256','file_count')}
+  if not all(parity.values()):raise RuntimeError('C25_REPRODUCIBLE_BUILD_PARITY_FAILED:'+json.dumps(parity,sort_keys=True))
+ files=['runtime/louksna-agent/installer_builder.py','runtime/custoszv12/c25_live_executor.py','installer/install-runtime.sh','installer/uninstall-runtime.sh','installer/louksna-custoszv12.service','installer/requirements-runtime.txt','installer/custosz.env.example']
+ source_hashes={x:sha(S3/x) for x in files}
+ report={
+  'condition_id':'C25','status':'PASS','task_id':task_id,'plan_id':plan_id,'plan_sha256':plan_sha,
+  'branch':branch,'source_commit':head,'contract_sha256':contract_sha,'program_sha256':program_sha,
+  'source_sha256':source_hashes,'source_snapshot':bundle_info,'manifest':manifest_info,
+  'installer_artifacts':{'deb_path':str(out/'LOUKSNA.deb'),'deb_sha256':receipt.deb_sha256,
+    'shell_path':str(out/'LOUKSNA.sh'),'shell_sha256':receipt.shell_sha256,
+    'payload_archive_sha256':receipt.payload_sha256,'manifest_sha256':receipt.manifest_sha256,
+    'file_count':receipt.file_count},
+  'deb_installer_build_pass':True,'shell_installer_build_pass':True,
+  'canonical_payload_hash_parity':True,'manifest_file_hashes_verified':True,
+  'reproducible_build_pass':True,
+  'deb_build_verified':True,'shell_build_verified':True,
+  'canonical_payload_sha256_matches':True,'manifest_file_hashes_all_match':True,
+  'reproducible_second_build_matches':True,
+  'reproducibility_comparison':parity,
+  'claims':{'DEB_INSTALLER':True,'SHELL_INSTALLER':True,'SINGLE_CANONICAL_PAYLOAD':True,'DETERMINISTIC_BUILD':True},
+  'operations':{'installer_builder':'CanonicalPayloadBuilder','source_snapshot':'filtered git archive with exact branch and commit; reports and prohibited docs excluded','install_runtime':'shared idempotent installer entrypoint','private_keys_in_payload':False,'private_key_scan':'PASS'},
+  'evidence':{'dist':str(out),'payload_archive_sha256':receipt.payload_sha256,'manifest_file_hashes_verified':manifest_info['files_verified'],'timestamp':w.utc()}}
+ out_report=w.OUT/'C25_INSTALLER_PARITY_VALIDATION.json';w.atomic_json(out_report,report)
+ print(json.dumps({'status':'PASS','condition_id':'C25','task_id':task_id,'report':str(out_report),'deb_sha256':receipt.deb_sha256,'shell_sha256':receipt.shell_sha256,'payload_sha256':receipt.payload_sha256,'source_bundle_sha256':bundle_info['sha256']},sort_keys=True))
+if __name__=='__main__':
+ try:main()
+ except Exception as exc:
+  print(json.dumps({'status':'FAIL','condition_id':'C25','error':f'{type(exc).__name__}:{exc}'},sort_keys=True));raise

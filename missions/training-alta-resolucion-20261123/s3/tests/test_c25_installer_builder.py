@@ -30,3 +30,76 @@ def test_payload_rejects_key_material(tmp_path):
  repo=tmp_path/"repo";init_repo(repo);(repo/"runtime"/"app.pem").write_text("-----BEGIN PRIVATE KEY-----\nfake\n")
  b=CanonicalPayloadBuilder(repo,tmp_path/"out",required_assets=["runtime/entry.py"])
  with pytest.raises(PermissionError,match="PRIVATE_KEY_FORBIDDEN"):b.build(["runtime"])
+
+def test_c25_receipt_uses_source_revision_as_manifest_source_commit(tmp_path):
+    import hashlib
+    import json
+    import pathlib
+    import sys
+    runtime = pathlib.Path(__file__).resolve().parents[1] / "runtime"
+    sys.path.insert(0, str(runtime / "louksna-agent"))
+    sys.path.insert(0, str(runtime / "custoszv12"))
+    from installer_builder import BuildReceipt
+    from c25_live_executor import verify_manifest
+
+    dist = tmp_path / "dist"
+    stage = dist / "canonical-stage"
+    stage.mkdir(parents=True)
+    payload_file = stage / "runtime.txt"
+    payload_file.write_text("runtime")
+    payload_sha = "a" * 64
+    manifest_sha = "b" * 64
+    file_sha = hashlib.sha256(payload_file.read_bytes()).hexdigest()
+    (dist / "CANONICAL_PAYLOAD_MANIFEST.json").write_text(json.dumps({
+        "source_commit": "c" * 40,
+        "payload_archive_sha256": payload_sha,
+        "manifest_sha256": manifest_sha,
+        "file_count": 1,
+        "files": [{"path": "runtime.txt", "sha256": file_sha}],
+    }))
+    import tarfile
+    with tarfile.open(dist / "payload.tar.gz", "w:gz") as archive:
+        archive.add(stage / "runtime.txt", arcname="runtime.txt")
+        info = tarfile.TarInfo("CANONICAL_PAYLOAD_MANIFEST.json")
+        raw = b"{}"
+        info.size = len(raw)
+        import io
+        archive.addfile(info, io.BytesIO(raw))
+    receipt = BuildReceipt(payload_sha, manifest_sha, "d" * 64, "e" * 64, "c" * 40, 1, 7)
+    result = verify_manifest(dist, receipt)
+    assert result["source_commit"] == "c" * 40
+
+
+def test_c25_heartbeat_renews_v12_lease_without_controller_heartbeat(monkeypatch):
+    import pathlib
+    import sys
+    runtime = pathlib.Path(__file__).resolve().parents[1] / "runtime"
+    sys.path.insert(0, str(runtime / "louksna-agent"))
+    sys.path.insert(0, str(runtime / "custoszv12"))
+    import c25_live_executor as executor
+
+    calls = []
+    class Store:
+        def renew_lease(self, *args):
+            calls.append(("renew", args))
+    class Controller:
+        owner_id = "owner"
+        fencing_token = 9
+    monkeypatch.setattr(executor.w, "heartbeat", lambda *args, **kwargs: calls.append(("heartbeat", kwargs)))
+    hb = executor.C25LeaseHeartbeat(Store(), Controller(), "task", "plan", "f" * 64)
+    hb.heartbeat()
+    assert [x[0] for x in calls] == ["renew", "heartbeat"]
+
+def test_c25_live_report_maps_to_independent_adapter_acceptance_fields():
+    import pathlib
+    executor = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "custoszv12" / "c25_live_executor.py"
+    source = executor.read_text()
+    required = (
+        "'deb_build_verified':True",
+        "'shell_build_verified':True",
+        "'canonical_payload_sha256_matches':True",
+        "'manifest_file_hashes_all_match':True",
+        "'reproducible_second_build_matches':True",
+    )
+    assert all(field in source for field in required)
+

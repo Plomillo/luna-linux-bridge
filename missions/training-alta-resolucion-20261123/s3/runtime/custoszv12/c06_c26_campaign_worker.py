@@ -540,6 +540,16 @@ def run_condition(cid:str,store,controller,registry,contract_sha,program_sha,bra
         if proc.returncode!=0:
             diagnostic=(proc.stdout+"\n"+proc.stderr)[-4000:]
             raise RuntimeError("C24_INTEGRATED_AUDIT_EXECUTION_FAILED:"+diagnostic)
+    elif cid=="C25":
+        live_executor=RUNTIME/"custoszv12"/"c25_live_executor.py"
+        env=os.environ.copy()
+        env.update({"CUSTOSZ_TASK_ID":tid,"CUSTOSZ_PLAN_ID":pid,
+          "CUSTOSZ_PLAN_SHA256":plan_sha,"CUSTOSZ_OWNER_ID":controller.owner_id})
+        proc=subprocess.run([sys.executable,str(live_executor)],cwd=REPO,env=env,text=True,
+          stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=3600,check=False)
+        if proc.returncode!=0:
+            diagnostic=(proc.stdout+"\n"+proc.stderr)[-4000:]
+            raise RuntimeError("C25_INSTALLER_BUILD_EXECUTION_FAILED:"+diagnostic)
     evidence_dir=EVIDENCE/cid/(str(controller.status()["counter"]+1)+"-"+tid+"-"+uuid.uuid4().hex[:8])
     evidence_dir.parent.mkdir(parents=True,exist_ok=True)
     result=adapters.execute_condition(cid,evidence_dir)
@@ -639,7 +649,7 @@ def run_once():
           detail={"reason":"GITHUB_APP_WEBHOOK_CONFIGURATION_AND_EVENT_SUBSCRIPTIONS_REQUIRED",
             "required_setup_record":str(C18_SETUP_READY),"condition_remains_open":True,
             "worker_is_persistent":True})
-    if cid in LIVE_REPORTS and cid not in {"C18","C19","C20","C21","C22","C23","C24"} and not (OUT/LIVE_REPORTS[cid]).is_file():
+    if cid in LIVE_REPORTS and cid not in {"C18","C19","C20","C21","C22","C23","C24","C25"} and not (OUT/LIVE_REPORTS[cid]).is_file():
         return heartbeat(store,controller,status="WAITING_EXTERNAL",condition_id=cid,
           detail={"reason":"LIVE_CONDITION_EVIDENCE_REQUIRED","required_report":LIVE_REPORTS[cid],
             "condition_remains_open":True,"worker_is_persistent":True})

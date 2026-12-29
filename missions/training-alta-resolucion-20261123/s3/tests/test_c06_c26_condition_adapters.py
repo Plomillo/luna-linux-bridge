@@ -1,4 +1,5 @@
 from __future__ import annotations
+import subprocess
 import hashlib, json
 from pathlib import Path
 import pytest
@@ -67,7 +68,7 @@ def test_c18_live_report_rejects_unbound_source_hashes(tmp_path,monkeypatch):
     report={'condition_id':'C18','status':'PASS','webhook_signature_verified_by_receiver':True,
       'delivery_id_idempotency_pass':True,'actions_workflow_run_id':42,
       'workflow_logs_sha256':'a'*64,'artifacts_inventory_sha256':'b'*64,
-      'remote_local_reconciliation_pass':True,'source_commit':'a17f12cade0f25e9c4f1dd1db321571795d1a29a','source_sha256':{}}
+      'remote_local_reconciliation_pass':True,'source_commit':'e8683182b6b72d03c87246ec4f34fcd2f91ed6c7','source_sha256':{}}
     (tmp_path/'C18_WEBHOOKS_BRIDGE_VALIDATION.json').write_text(json.dumps(report))
     result=adapters._validate_live_condition_report('C18')
     assert result['verdict']=='HOLD'
@@ -87,8 +88,11 @@ def test_c18_live_report_requires_both_signed_event_deliveries(tmp_path,monkeypa
     report={'condition_id':'C18','status':'PASS','webhook_signature_verified_by_receiver':True,
       'delivery_id_idempotency_pass':True,'actions_workflow_run_id':42,
       'workflow_logs_sha256':'a'*64,'artifacts_inventory_sha256':'b'*64,
-      'remote_local_reconciliation_pass':True,'source_commit':'a17f12cade0f25e9c4f1dd1db321571795d1a29a',
-      'source_sha256':{k:hashlib.sha256(v.read_bytes()).hexdigest() for k,v in source_files.items()},
+      'remote_local_reconciliation_pass':True,'source_commit':'e8683182b6b72d03c87246ec4f34fcd2f91ed6c7',
+      'source_sha256':{k:hashlib.sha256(subprocess.check_output([
+            'git','-C',str(adapters.ROOT),'show',
+            f"e8683182b6b72d03c87246ec4f34fcd2f91ed6c7:{v.relative_to(adapters.ROOT).as_posix()}"
+          ])).hexdigest() for k,v in source_files.items()},
       'operations':{'task_id':'task-c18','plan_id':'plan-c18','plan_sha256':'c'*64,
         'all_events_in_v11_outbox':True,'no_secret_material_in_evidence':True},
       'webhook_active':True,'app_events':['push','pull_request','issues','workflow_run','check_suite','create','delete'],

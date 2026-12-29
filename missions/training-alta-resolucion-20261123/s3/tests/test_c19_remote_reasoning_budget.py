@@ -44,7 +44,7 @@ def test_c19_worker_owns_live_execution_and_report_binding():
  adapter=(root/"runtime"/"custoszv12"/"condition_adapters_c06_c26.py").read_text()
  executor=(root/"runtime"/"custoszv12"/"c19_live_executor.py").read_text()
  assert 'elif cid=="C19"' in worker
- assert 'cid not in {"C18","C19","C20","C21","C22","C23","C24"}' in worker
+ assert 'cid not in {"C18","C19","C20","C21","C22","C23","C24","C25"}' in worker
  assert "atomic(w.OUT/'C19_REMOTE_REASONING_VALIDATION.json',report)" in executor
  assert 'C19_SOURCE_HASH_BINDING_MISMATCH' in adapter
 
