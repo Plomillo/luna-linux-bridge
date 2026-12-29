@@ -178,3 +178,18 @@ def test_c25_shell_builder_streams_base64_payload_without_full_memory_copy():
     assert 'with payload.open("rb") as src:base64.encode(src,dst)' in source
     assert "base64.b64encode(payload.read_bytes())" not in source
 
+
+def test_deb_postinst_checks_payload_from_package_asset_directory(tmp_path):
+    repo = tmp_path / "repo"
+    init_repo(repo)
+    out = tmp_path / "dist"
+    CanonicalPayloadBuilder(repo, out, required_assets=["runtime/entry.py"], epoch=1700000000).build(["runtime"])
+    control = tmp_path / "control"
+    control.mkdir()
+    subprocess.run(["dpkg-deb", "--control", str(out / "LOUKSNA.deb"), str(control)], check=True)
+    postinst = (control / "postinst").read_text()
+    assert "cd /usr/share/louksna" in postinst
+    assert "sha256sum -c payload.sha256" in postinst
+    assert "tar -xzf /usr/share/louksna/payload.tar.gz -C /opt/louksna" in postinst
+    subprocess.run(["sh", "-n", str(control / "postinst")], check=True)
+

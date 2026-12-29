@@ -119,7 +119,7 @@ def qemu_start(disk,vm_uuid,serial,ga_socket,with_hostshare=True,installer=False
         try:p.unlink()
         except FileNotFoundError:pass
     cmd=[QEMU,"-enable-kvm","-machine","q35","-m","2048","-smp","2","-cpu","host",
-         "-drive",f"file={disk},if=virtio,format=qcow2","-netdev","user,id=net0",
+         "-drive",f"file={disk},if=virtio,format=qcow2","-netdev","user,id=net0,net=10.0.2.0/24,host=10.0.2.2,dhcpstart=10.0.2.15,dns=10.0.2.3",
          "-device","virtio-net-pci,netdev=net0","-device","virtio-vga","-display","none",
          "-serial",f"file:{serial}","-monitor","none","-no-reboot","-uuid",vm_uuid]
     if installer:
@@ -213,6 +213,22 @@ def boot_vm(disk,name,vm_uuid):
     client=wait_qga(proc,ga,timeout=600)
     return proc,client,log,ga,serial
 
+def configure_qemu_user_network(client):
+    command = """set -eu
+IFACE="$(ip -o link show | awk -F': ' '$2 !~ /^lo$/ {print $2; exit}')"
+[ -n "$IFACE" ] || { echo C26_QEMU_GUEST_INTERFACE_NOT_FOUND; exit 41; }
+ip link set "$IFACE" up
+ip addr replace 10.0.2.15/24 dev "$IFACE"
+ip route replace default via 10.0.2.2 dev "$IFACE"
+echo 'nameserver 10.0.2.3' > /etc/resolv.conf
+getent ahostsv4 deb.debian.org >/dev/null || { echo C26_QEMU_USER_DNS_FAILED; exit 42; }
+curl -4 -fsSI --connect-timeout 10 --max-time 30 https://deb.debian.org/debian/ >/dev/null || { echo C26_QEMU_USER_HTTP_FAILED; exit 43; }
+"""
+    try:
+        qga_exec(client, command, timeout=120)
+    except Exception as exc:
+        raise RuntimeError("C26_QEMU_USER_NETWORK_PREFLIGHT_FAILED:" + str(exc)) from exc
+
 def inspect_desktop(client):
     qga_exec(client,"systemctl start sddm || true; sleep 25",timeout=60)
     guest_report = """. /etc/os-release
@@ -253,7 +269,8 @@ def install_on_clone(base,method):
     try:
         qga_exec(client,f"hostnamectl set-hostname {name}; rm -f /etc/machine-id /var/lib/dbus/machine-id; systemd-machine-id-setup; systemctl restart sddm || true",timeout=120)
         machine_id=qga_exec(client,"cat /etc/machine-id").strip()
-        qga_exec(client,"mkdir -p /mnt/host; mountpoint -q /mnt/host || mount -t 9p -o trans=virtio,version=9p2000.L hostshare /mnt/host; test -r /mnt/host/LOUKSNA.deb; test -r /mnt/host/LOUKSNA.sh",timeout=120)
+        qga_exec(client,"mkdir -p /mnt/host; mountpoint -q /mnt/host || mount -t 9p -o trans=virtio,version=9p2000.L hostshare /mnt/host; test -r /mnt/host/LOUKSNA.deb || { echo C26_DEB_ARTIFACT_NOT_VISIBLE; exit 44; }; test -r /mnt/host/LOUKSNA.sh || { echo C26_SHELL_ARTIFACT_NOT_VISIBLE; exit 45; }",timeout=120)
+        configure_qemu_user_network(client)
         qga_exec(client,"DEBIAN_FRONTEND=noninteractive apt-get update >/var/log/c26-apt-update.log 2>&1 && DEBIAN_FRONTEND=noninteractive apt-get install -y python3 python3-venv systemd ca-certificates git sudo libwebkit2gtk-4.1-0 libgtk-3-0 libasound2t64 libopenblas0 libgomp1 >/var/log/c26-dependencies.log 2>&1",timeout=1800)
         if method=="deb":
             install_cmd="dpkg -i /mnt/host/LOUKSNA.deb >/var/log/c26-installer.log 2>&1 || { DEBIAN_FRONTEND=noninteractive apt-get -f install -y >>/var/log/c26-installer.log 2>&1; dpkg --configure -a >>/var/log/c26-installer.log 2>&1; }"

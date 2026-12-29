@@ -68,3 +68,26 @@ def test_c26_no_swap_probe_uses_debian_util_linux_option_spelling():
     source = (Path(__file__).resolve().parents[1] / "runtime" / "custoszv12" / "c26_live_executor.py").read_text()
     assert "swapon --noheadings --show" in source
     assert "swapon --show --no-headings" not in source
+
+
+def test_c26_qemu_user_network_configures_guest_interface_before_apt(monkeypatch):
+    calls = []
+    monkeypatch.setattr(c26_live_executor, "qga_exec",
+                        lambda client, command, timeout=900: calls.append((command, timeout)) or "")
+    c26_live_executor.configure_qemu_user_network(object())
+    assert len(calls) == 1
+    command, timeout = calls[0]
+    assert "ip link set" in command
+    assert "ip addr replace 10.0.2.15/24" in command
+    assert "ip route replace default via 10.0.2.2" in command
+    assert "nameserver 10.0.2.3" in command
+    assert "getent ahostsv4 deb.debian.org" in command
+    assert "curl -4 -fsSI" in command
+    assert timeout == 120
+
+
+def test_c26_qemu_user_network_topology_is_explicit():
+    source = (Path(__file__).resolve().parents[1] / "runtime" / "custoszv12" / "c26_live_executor.py").read_text()
+    assert "net=10.0.2.0/24,host=10.0.2.2,dhcpstart=10.0.2.15,dns=10.0.2.3" in source
+    install_flow = source[source.index("def install_on_clone"):source.index("def main")]
+    assert install_flow.index("configure_qemu_user_network(client)") < install_flow.index("apt-get update")

@@ -91,8 +91,10 @@ Depends: python3, python3-venv, systemd, ca-certificates, git, sudo, libwebkit2g
    (root/"DEBIAN/postinst").write_text("""#!/bin/sh
 set -eu
 mkdir -p /opt/louksna
-cd /opt/louksna
-sha256sum -c /usr/share/louksna/payload.sha256
+(
+  cd /usr/share/louksna
+  sha256sum -c payload.sha256
+)
 tar -xzf /usr/share/louksna/payload.tar.gz -C /opt/louksna
 if [ -x /opt/louksna/installer/install-runtime.sh ]; then /bin/sh /opt/louksna/installer/install-runtime.sh; fi
 systemctl daemon-reload || true
