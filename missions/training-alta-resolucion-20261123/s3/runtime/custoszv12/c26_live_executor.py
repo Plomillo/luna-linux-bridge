@@ -68,15 +68,14 @@ apt-get install -y kde-plasma-desktop plasma-workspace kwin-wayland sddm >/var/l
 systemctl disable gdm3 || true
 passwd -d c26tester || true
 install -d -m 0755 /etc/sddm.conf.d
+# The Debian 13 headless VM's Wayland SDDM greeter exits with HELPER_TTY_ERROR.
+# Keep the display manager on X11 while the selected Plasma session stays native Wayland.
+rm -f /etc/sddm.conf.d/10-c26-autologin.conf
 SESSION="$(find /usr/share/wayland-sessions -maxdepth 1 -type f -iname '*plasma*.desktop' -printf '%f\n' | head -1)"
 test -n "$SESSION"
 cat > /etc/sddm.conf.d/10-c26-wayland-autologin.conf <<SDDM
 [General]
-DisplayServer=wayland
-GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell
-
-[Wayland]
-CompositorCommand=kwin_wayland --drm --no-lockscreen --no-global-shortcuts --locale1
+DisplayServer=x11
 
 [Autologin]
 User=c26tester

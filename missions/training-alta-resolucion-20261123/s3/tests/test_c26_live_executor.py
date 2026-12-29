@@ -106,10 +106,13 @@ def test_ensure_kde_stack_configures_native_sddm_wayland_autologin(monkeypatch):
     c26_live_executor.ensure_kde_stack(object())
     assert len(calls) == 1
     command, timeout = calls[0]
-    assert "DisplayServer=wayland" in command
-    assert "GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell" in command
-    assert "CompositorCommand=kwin_wayland --drm --no-lockscreen --no-global-shortcuts --locale1" in command
+    assert "DisplayServer=x11" in command
+    assert "rm -f /etc/sddm.conf.d/10-c26-autologin.conf" in command
+    assert "Session=$SESSION" in command
+    assert "plasma*.desktop" in command
     assert "[Autologin]" in command
+    assert "DisplayServer=wayland" not in command
+    assert "CompositorCommand=" not in command
     assert "User=c26tester" in command
     assert "Session=$SESSION" in command
     assert "systemctl enable sddm" in command
