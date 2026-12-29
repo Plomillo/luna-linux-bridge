@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """C22 plan completeness, single-use approval, explicit stop/checkpoint and resume E2E."""
 from __future__ import annotations
-import hashlib,json,os,pathlib,sys,tempfile,uuid
+import hashlib,json,os,pathlib,sys,tempfile,uuid,traceback
 R=pathlib.Path(__file__).resolve().parents[1];sys.path[:0]=[str(R/'louksna-agent'),str(R/'custoszv12'),str(R),'/opt/custosz/CUSTOSZV12.pyz']
 import c06_c26_campaign_worker as w
 from approval_gate import ApprovalGate,PLAN_FIELDS
@@ -52,7 +52,7 @@ def main():
   disconnect=control.disconnect_session('C22_VOICE_SESSION',task_id)
   if disconnect['task_cancelled'] is not False or disconnect['task_state']!='RUNNING':raise RuntimeError('C22_DISCONNECT_CANCELLED_TASK')
   stopped=control.explicit_stop(task_id,'detener tarea',reason='C22 explicit user stop fixture')
-  resumed=StopResumeController(db,checkpoint_writer=checkpoint_writer).resume(task_id,checkpoint_sha=stopped['checkpoint_sha256'])
+  resumed=StopResumeController(db,checkpoint_writer=checkpoint_writer).resume(task_id,checkpoint_sha256=stopped['checkpoint_sha256'])
   if resumed['state']!='RESUMED' or resumed['task_id']!=task_id:raise RuntimeError('C22_SAME_TASK_RESUME_FAILED')
  report={'schema':'louksna.c22.approval-autonomy-validation.v1','condition_id':'C22','status':'PASS',
   'complete_plan_fields_pass':True,'plan_hash_approval_pass':True,'single_use_execution_pass':True,
@@ -65,4 +65,15 @@ def main():
   'operations':{'task_id':tid,'plan_id':pid,'plan_sha256':psha,'all_events_in_v11_outbox':True,'no_secret_material_in_evidence':True}}
  w.atomic_json(w.OUT/'C22_APPROVAL_AUTONOMY_VALIDATION.json',report)
  print(json.dumps({'status':'PASS','condition_id':'C22','task_id':tid,'plan_id':created['plan_id'],'single_use':True,'stop_resume':resumed['state']},sort_keys=True))
-if __name__=='__main__':main()
+if __name__=='__main__':
+ try:
+  main()
+ except Exception:
+  try:
+   trace=pathlib.Path(os.environ.get('CUSTOSZ_REPORT_DIR','/var/lib/custosz/reports'))/'C22_EXECUTOR_LAST_TRACEBACK.txt'
+   trace.parent.mkdir(parents=True,exist_ok=True)
+   trace.write_text(traceback.format_exc())
+   os.chmod(trace,0o600)
+  except Exception:
+   pass
+  raise

@@ -28,3 +28,19 @@ def test_explicit_stop_checkpoints_and_resume_without_session_coupling(tmp_path)
  assert paused["state"]=="PAUSED" and calls==["t"]
  resumed=c.resume("t",checkpoint_sha256="a"*64)
  assert resumed["state"]=="RESUMED" and resumed["execution_version"]==2
+
+def test_c22_executor_uses_resume_checkpoint_sha256_parameter():
+    import ast
+    import pathlib
+    executor = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "custoszv12" / "c22_live_executor.py"
+    tree = ast.parse(executor.read_text())
+    calls = [
+        node for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "resume"
+    ]
+    assert len(calls) == 1
+    assert any(keyword.arg == "checkpoint_sha256" for keyword in calls[0].keywords)
+    assert not any(keyword.arg == "checkpoint_sha" for keyword in calls[0].keywords)
+
