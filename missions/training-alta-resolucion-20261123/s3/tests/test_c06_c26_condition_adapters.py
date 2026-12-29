@@ -130,3 +130,11 @@ def test_generic_executor_inventory_uses_same_deliverable_resolver_as_validator(
     assert "p=_deliverable_path(rel)" in source
     assert "else (S3/rel)" not in source
 
+def test_v12_worker_dispatches_c26_live_vm_executor_and_skips_external_report_wait():
+    import pathlib
+    worker = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "custoszv12" / "c06_c26_campaign_worker.py"
+    source = worker.read_text()
+    assert 'elif cid=="C26":' in source
+    assert 'c26_live_executor.py' in source
+    assert '"C26"} and not (OUT/LIVE_REPORTS[cid]).is_file()' in source
+
