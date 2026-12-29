@@ -64,7 +64,7 @@ def ensure_kde_stack(client):
     command = """set -eu
 export DEBIAN_FRONTEND=noninteractive
 apt-get update >/var/log/c26-kde-update.log 2>&1
-apt-get install -y kde-plasma-desktop plasma-workspace kwin-wayland sddm >/var/log/c26-kde-install.log 2>&1
+apt-get install -y xserver-xorg kde-plasma-desktop plasma-workspace kwin-wayland sddm >/var/log/c26-kde-install.log 2>&1
 systemctl disable gdm3 || true
 passwd -d c26tester || true
 install -d -m 0755 /etc/sddm.conf.d
@@ -239,35 +239,76 @@ curl -4 -fsSI --connect-timeout 10 --max-time 30 https://deb.debian.org/debian/ 
     except Exception as exc:
         raise RuntimeError("C26_QEMU_USER_NETWORK_PREFLIGHT_FAILED:" + str(exc)) from exc
 
-def inspect_desktop(client):
-    qga_exec(client,"systemctl start sddm || true; sleep 25",timeout=60)
-    guest_report = """. /etc/os-release
+def inspect_desktop(client, timeout=180, poll_interval=5):
+    qga_exec(client,"systemctl start sddm || true",timeout=60)
+    guest_report = """set +e
+. /etc/os-release
 echo OS=$ID
 echo VERSION=$VERSION_ID
 echo PRETTY=$PRETTY_NAME
 echo SESSIONS
-loginctl list-sessions --no-legend
-echo WAYLAND_SESSIONS
-for s in $(loginctl list-sessions --no-legend | awk '$3=="c26tester"{print $1}'); do loginctl show-session "$s" -p Name -p Type -p State -p Seat; done
+for s in $(loginctl list-sessions --no-legend | awk '$3=="c26tester"{print $1}'); do
+  name="$(loginctl show-session "$s" -p Name --value 2>/dev/null)"
+  type="$(loginctl show-session "$s" -p Type --value 2>/dev/null)"
+  state="$(loginctl show-session "$s" -p State --value 2>/dev/null)"
+  seat="$(loginctl show-session "$s" -p Seat --value 2>/dev/null)"
+  printf 'SESSION=%s|%s|%s|%s|%s\n' "$s" "$name" "$type" "$state" "$seat"
+done
 echo PROCESSES
 ps -u c26tester -o comm= 2>/dev/null | sort -u
 echo SWAP
 swapon --noheadings --show
 """
-    raw=qga_exec(client,guest_report,timeout=120)
-    lines=raw.splitlines()
-    os_line=next((x for x in lines if x.startswith("OS=")), "")
-    ver_line=next((x for x in lines if x.startswith("VERSION=")), "")
-    pretty=next((x[7:] for x in lines if x.startswith("PRETTY=")), "")
-    wayland=any(x.strip()=="Type=wayland" for x in lines)
-    processes={x.strip() for x in lines if x.strip() in {"kwin_wayland","plasmashell"}}
-    kde=qga_exec(client,"dpkg-query -s plasma-desktop sddm 2>/dev/null | grep -E '^(Package|Status):'; plasmashell --version 2>&1 | head -1",timeout=60)
-    swap_index=lines.index("SWAP") if "SWAP" in lines else len(lines)
-    no_swap=not any(x.strip() for x in lines[swap_index+1:])
-    return {"os_id":os_line[3:] if os_line else None,"version_id":ver_line[8:] if ver_line else None,
-        "pretty_name":pretty,"kde_packages":kde,"desktop":"KDE Plasma" if "Package: plasma-desktop" in kde and "Package: sddm" in kde and "install ok installed" in kde else None,
-        "display_protocol":"Wayland" if wayland else None,"native_wayland":bool(wayland and "kwin_wayland" in processes and "plasmashell" in processes),
-        "session_evidence":raw,"no_swap":no_swap}
+    deadline=time.monotonic()+max(1,timeout)
+    result=None
+    while True:
+        raw=qga_exec(client,guest_report,timeout=120)
+        lines=raw.splitlines()
+        os_line=next((x for x in lines if x.startswith("OS=")), "")
+        ver_line=next((x for x in lines if x.startswith("VERSION=")), "")
+        pretty=next((x[7:] for x in lines if x.startswith("PRETTY=")), "")
+        sessions=[]
+        for line in lines:
+            if line.startswith("SESSION="):
+                fields=line[8:].split("|",4)
+                if len(fields)==5:
+                    sessions.append({"id":fields[0],"name":fields[1],"type":fields[2],"state":fields[3],"seat":fields[4]})
+        active_wayland=any(x["name"]=="c26tester" and x["type"]=="wayland" and x["state"]=="active" for x in sessions)
+        processes={x.strip() for x in lines if x.strip() in {"kwin_wayland","plasmashell"}}
+        kde=qga_exec(client,"dpkg-query -s plasma-desktop sddm xserver-xorg 2>/dev/null | grep -E '^(Package|Status):'",timeout=60)
+        swap_index=lines.index("SWAP") if "SWAP" in lines else len(lines)
+        no_swap=not any(x.strip() for x in lines[swap_index+1:])
+        result={"os_id":os_line[3:] if os_line else None,"version_id":ver_line[8:] if ver_line else None,
+            "pretty_name":pretty,"kde_packages":kde,
+            "desktop":"KDE Plasma" if all(x in kde for x in ("Package: plasma-desktop","Package: sddm","Package: xserver-xorg")) and kde.count("Status: install ok installed")>=3 else None,
+            "display_protocol":"Wayland" if active_wayland else None,
+            "native_wayland":bool(active_wayland and {"kwin_wayland","plasmashell"}.issubset(processes)),
+            "session_evidence":raw,"sessions":sessions,"desktop_processes":sorted(processes),"no_swap":no_swap}
+        if result["native_wayland"] and result["version_id"]=="13" and result["desktop"]=="KDE Plasma" and no_swap:
+            return result
+        if time.monotonic()>=deadline:
+            break
+        time.sleep(max(0,poll_interval))
+    diagnostics = """set +e
+echo ===SDDM_STATUS===
+systemctl status sddm --no-pager -l
+echo ===SDDM_JOURNAL===
+journalctl -b -u sddm --no-pager | tail -160
+echo ===SESSION_JOURNAL===
+journalctl -b --no-pager | grep -iE 'sddm|c26tester|startplasma|kwin_wayland|plasmashell|Xorg|pam|seat|session|failed' | tail -180
+echo ===SESSION_LOGS===
+for f in /home/c26tester/.local/share/sddm/wayland-session.log /home/c26tester/.local/share/sddm/xorg-session.log /home/c26tester/.xsession-errors; do echo ---$f; tail -100 "$f" 2>&1; done
+echo ===XORG_LOG===
+tail -100 /var/log/Xorg.0.log 2>&1
+echo ===SWAP===
+swapon --noheadings --show
+"""
+    try:
+        result["diagnostics"]=qga_exec(client,diagnostics,timeout=120)[-16000:]
+    except Exception as exc:
+        result["diagnostics_error"]=str(exc)
+    result["readiness_timeout_seconds"]=timeout
+    return result
 
 def install_on_clone(base,method):
     name="c26-"+method
@@ -277,7 +318,7 @@ def install_on_clone(base,method):
     vm_uuid=str(uuid.uuid4())
     proc,client,log,ga,serial=boot_vm(overlay,name,vm_uuid)
     try:
-        qga_exec(client,f"hostnamectl set-hostname {name}; rm -f /etc/machine-id /var/lib/dbus/machine-id; systemd-machine-id-setup; systemctl restart sddm || true",timeout=120)
+        qga_exec(client,f"hostnamectl set-hostname {name}; rm -f /etc/machine-id /var/lib/dbus/machine-id; systemd-machine-id-setup",timeout=120)
         machine_id=qga_exec(client,"cat /etc/machine-id").strip()
         qga_exec(client,"mkdir -p /mnt/host; mountpoint -q /mnt/host || mount -t 9p -o trans=virtio,version=9p2000.L hostshare /mnt/host; test -r /mnt/host/LOUKSNA.deb || { echo C26_DEB_ARTIFACT_NOT_VISIBLE; exit 44; }; test -r /mnt/host/LOUKSNA.sh || { echo C26_SHELL_ARTIFACT_NOT_VISIBLE; exit 45; }",timeout=120)
         configure_qemu_user_network(client)
@@ -335,7 +376,6 @@ def main():
         base_uuid=str(uuid.uuid4())
         proc,client,log,ga,serial=boot_vm(base,"c26-base",base_uuid)
         try:
-            qga_exec(client,"systemctl start sddm || true; sleep 25",timeout=60)
             os_release=qga_exec(client,"cat /etc/os-release")
             base_id,base_version=parse_os_release(os_release)
             base_os=f"{base_id} {base_version}"

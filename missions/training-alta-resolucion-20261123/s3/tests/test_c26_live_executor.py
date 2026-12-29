@@ -57,6 +57,7 @@ def test_ensure_kde_stack_installs_plasma_wayland_and_configures_sddm(monkeypatc
     c26_live_executor.ensure_kde_stack(object())
     assert len(calls) == 1
     command, timeout = calls[0]
+    assert "xserver-xorg" in command
     assert "kde-plasma-desktop" in command
     assert "kwin-wayland" in command
     assert "sddm" in command
@@ -119,3 +120,73 @@ def test_ensure_kde_stack_configures_native_sddm_wayland_autologin(monkeypatch):
     assert "systemctl set-default graphical.target" in command
     assert "dpkg-reconfigure" not in command
     assert timeout == 3600
+
+
+def test_c26_inspect_desktop_waits_for_active_native_wayland_session(monkeypatch):
+    responses = [
+        """OS=debian
+VERSION=13
+PRETTY=Debian GNU/Linux 13 (trixie)
+SESSIONS
+SESSION=2|c26tester|unspecified|closing|
+PROCESSES
+systemd
+SWAP
+""",
+        """OS=debian
+VERSION=13
+PRETTY=Debian GNU/Linux 13 (trixie)
+SESSIONS
+SESSION=2|c26tester|unspecified|active|
+SESSION=3|c26tester|wayland|active|seat0
+PROCESSES
+kwin_wayland
+plasmashell
+systemd
+SWAP
+""",
+    ]
+    calls = []
+    def fake_qga_exec(client, command, timeout=900):
+        calls.append(command)
+        if "echo OS=$ID" in command:
+            return responses.pop(0)
+        if "dpkg-query -s plasma-desktop" in command:
+            return ("Package: plasma-desktop\nStatus: install ok installed\n"
+                    "Package: sddm\nStatus: install ok installed\n"
+                    "Package: xserver-xorg\nStatus: install ok installed\n")
+        return ""
+    monkeypatch.setattr(c26_live_executor, "qga_exec", fake_qga_exec)
+    monkeypatch.setattr(c26_live_executor.time, "sleep", lambda seconds: None)
+    result = c26_live_executor.inspect_desktop(object(), timeout=10, poll_interval=1)
+    assert result["native_wayland"] is True
+    assert result["display_protocol"] == "Wayland"
+    assert result["sessions"][1]["state"] == "active"
+    assert result["desktop_processes"] == ["kwin_wayland", "plasmashell"]
+    assert len(responses) == 0
+    assert any("systemctl start sddm" in c for c in calls)
+
+
+def test_c26_inspect_desktop_returns_sddm_diagnostics_after_readiness_timeout(monkeypatch):
+    calls = []
+    def fake_qga_exec(client, command, timeout=900):
+        calls.append(command)
+        if "echo OS=$ID" in command:
+            return ("OS=debian\nVERSION=13\nPRETTY=Debian GNU/Linux 13\n"
+                    "SESSIONS\nSESSION=2|c26tester|unspecified|closing|\n"
+                    "PROCESSES\nsystemd\nSWAP\n")
+        if "dpkg-query -s plasma-desktop" in command:
+            return ("Package: plasma-desktop\nStatus: install ok installed\n"
+                    "Package: sddm\nStatus: install ok installed\n"
+                    "Package: xserver-xorg\nStatus: install ok installed\n")
+        if "===SDDM_STATUS===" in command:
+            return "SDDM_FAILURE_LOG"
+        return ""
+    monkeypatch.setattr(c26_live_executor, "qga_exec", fake_qga_exec)
+    clock=iter((0.0, 2.0))
+    monkeypatch.setattr(c26_live_executor.time, "monotonic", lambda: next(clock))
+    monkeypatch.setattr(c26_live_executor.time, "sleep", lambda seconds: None)
+    result = c26_live_executor.inspect_desktop(object(), timeout=1, poll_interval=0)
+    assert result["native_wayland"] is False
+    assert result["readiness_timeout_seconds"] == 1
+    assert result["diagnostics"] == "SDDM_FAILURE_LOG"
