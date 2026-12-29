@@ -110,3 +110,16 @@ def test_c18_live_report_requires_both_signed_event_deliveries(tmp_path,monkeypa
     assert accepted['verdict']=='PASS'
     assert accepted['validated_fields']==['webhook_signature_verified_by_receiver','delivery_id_idempotency_pass',
       'actions_workflow_run_id','workflow_logs_sha256','artifacts_inventory_sha256','remote_local_reconciliation_pass']
+
+def test_v12_worker_binds_adapter_deliverable_inventory_to_live_report_root(tmp_path, monkeypatch):
+    import sys
+    runtime = Path(__file__).resolve().parents[1] / "runtime" / "custoszv12"
+    sys.path.insert(0, str(runtime))
+    import c06_c26_campaign_worker as worker
+
+    stale = tmp_path / "stale"
+    monkeypatch.setattr(worker, "OUT", tmp_path / "live")
+    monkeypatch.setattr(worker.adapters, "REPORTS", stale)
+    worker.bind_condition_report_root()
+    assert worker.adapters.REPORTS == tmp_path / "live"
+

@@ -370,7 +370,13 @@ def create_checkpoint_payload(cid,task_id,plan_id,plan_sha,condition_verdict,rec
       "remote_operation":None,"workflow_run_id":None,"artifacts":[],
       "evidence":[{"sha256":receipt_sha}],"next_operation":"ACCEPT_"+cid if condition_verdict=="PASS" else "RESUME_"+cid+"_AFTER_EXTERNAL_DEPENDENCY"}
 
+def bind_condition_report_root()->None:
+    # Live deliverables are written under OUT. Keep the executor and the
+    # isolated validator on the same authoritative report root.
+    adapters.REPORTS=OUT
+
 def run_condition(cid:str,store,controller,registry,contract_sha,program_sha,branch,head)->dict:
+    bind_condition_report_root()
     pid,plan_sha,plan=task_plan(cid,head)
     scheduler=BoundedMissionScheduler(controller)
     # A crashed worker must resume its fenced ACTIVE task, never enqueue a duplicate.
