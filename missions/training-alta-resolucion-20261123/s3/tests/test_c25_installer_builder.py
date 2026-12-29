@@ -193,3 +193,32 @@ def test_deb_postinst_checks_payload_from_package_asset_directory(tmp_path):
     assert "tar -xzf /usr/share/louksna/payload.tar.gz -C /opt/louksna" in postinst
     subprocess.run(["sh", "-n", str(control / "postinst")], check=True)
 
+
+def test_deb_postinst_delegates_to_dpkg_safe_runtime_mode(tmp_path):
+    repo = tmp_path / "repo"
+    init_repo(repo)
+    out = tmp_path / "dist"
+    CanonicalPayloadBuilder(repo, out, required_assets=["runtime/entry.py"], epoch=1700000000).build(["runtime"])
+    control = tmp_path / "control"
+    control.mkdir()
+    subprocess.run(["dpkg-deb", "--control", str(out / "LOUKSNA.deb"), str(control)], check=True)
+    postinst = (control / "postinst").read_text()
+    control_text = (control / "control").read_text()
+    assert "install-runtime.sh --dpkg-postinst" in postinst
+    assert "libgtk-3-0t64" in control_text
+    assert "libgtk-3-0," not in control_text
+    for dependency in ("libwebkit2gtk-4.1-0", "libayatana-appindicator3-1", "alsa-utils", "ffmpeg", "pipewire", "wireplumber", "gstreamer1.0-plugins-good"):
+        assert dependency in control_text
+    subprocess.run(["sh", "-n", str(control / "postinst")], check=True)
+
+
+def test_runtime_installer_skips_apt_when_called_from_dpkg_postinst():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    runtime = (root / "installer" / "install-runtime.sh").read_text()
+    assert 'INSTALL_OS_PACKAGES=0' in runtime
+    assert 'if [ "$INSTALL_OS_PACKAGES" -eq 1 ]; then' in runtime
+    assert 'apt-get update' in runtime
+    assert 'apt-get install -y --no-install-recommends' in runtime
+    assert '--dpkg-postinst' in runtime
+    subprocess.run(["sh", "-n", str(root / "installer" / "install-runtime.sh")], check=True)

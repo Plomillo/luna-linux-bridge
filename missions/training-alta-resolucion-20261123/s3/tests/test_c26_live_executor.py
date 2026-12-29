@@ -91,3 +91,9 @@ def test_c26_qemu_user_network_topology_is_explicit():
     assert "net=10.0.2.0/24,host=10.0.2.2,dhcpstart=10.0.2.15,dns=10.0.2.3" in source
     install_flow = source[source.index("def install_on_clone"):source.index("def main")]
     assert install_flow.index("configure_qemu_user_network(client)") < install_flow.index("apt-get update")
+
+
+def test_c26_debian13_uses_t64_gtk_package_name():
+    source = (Path(__file__).resolve().parents[1] / "runtime" / "custoszv12" / "c26_live_executor.py").read_text()
+    assert "libgtk-3-0t64" in source
+    assert "libgtk-3-0 " not in source

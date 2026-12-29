@@ -85,7 +85,7 @@ Priority: optional
 Architecture: {self.arch}
 Maintainer: LOUKSNA Project
 Description: METAGENTE LUNA persistent local runtime
-Depends: python3, python3-venv, systemd, ca-certificates, git, sudo, libwebkit2gtk-4.1-0, libgtk-3-0, libasound2t64, libopenblas0, libgomp1
+Depends: python3, python3-venv, python3-pip, systemd, ca-certificates, curl, git, sudo, libwebkit2gtk-4.1-0, libgtk-3-0t64, libayatana-appindicator3-1, librsvg2-2, libasound2t64, alsa-utils, ffmpeg, libopenblas0, libgomp1, libstdc++6, dbus-user-session, pipewire, wireplumber, xwayland, desktop-file-utils, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good
 """)
    os.chmod(root/"DEBIAN/control",0o644)
    (root/"DEBIAN/postinst").write_text("""#!/bin/sh
@@ -96,7 +96,7 @@ mkdir -p /opt/louksna
   sha256sum -c payload.sha256
 )
 tar -xzf /usr/share/louksna/payload.tar.gz -C /opt/louksna
-if [ -x /opt/louksna/installer/install-runtime.sh ]; then /bin/sh /opt/louksna/installer/install-runtime.sh; fi
+if [ -x /opt/louksna/installer/install-runtime.sh ]; then /bin/sh /opt/louksna/installer/install-runtime.sh --dpkg-postinst; fi
 systemctl daemon-reload || true
 exit 0
 """);os.chmod(root/"DEBIAN/postinst",0o755)

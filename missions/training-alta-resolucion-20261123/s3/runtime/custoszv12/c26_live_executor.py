@@ -271,7 +271,7 @@ def install_on_clone(base,method):
         machine_id=qga_exec(client,"cat /etc/machine-id").strip()
         qga_exec(client,"mkdir -p /mnt/host; mountpoint -q /mnt/host || mount -t 9p -o trans=virtio,version=9p2000.L hostshare /mnt/host; test -r /mnt/host/LOUKSNA.deb || { echo C26_DEB_ARTIFACT_NOT_VISIBLE; exit 44; }; test -r /mnt/host/LOUKSNA.sh || { echo C26_SHELL_ARTIFACT_NOT_VISIBLE; exit 45; }",timeout=120)
         configure_qemu_user_network(client)
-        qga_exec(client,"DEBIAN_FRONTEND=noninteractive apt-get update >/var/log/c26-apt-update.log 2>&1 && DEBIAN_FRONTEND=noninteractive apt-get install -y python3 python3-venv systemd ca-certificates git sudo libwebkit2gtk-4.1-0 libgtk-3-0 libasound2t64 libopenblas0 libgomp1 >/var/log/c26-dependencies.log 2>&1",timeout=1800)
+        qga_exec(client,"DEBIAN_FRONTEND=noninteractive apt-get update >/var/log/c26-apt-update.log 2>&1 && DEBIAN_FRONTEND=noninteractive apt-get install -y python3 python3-venv systemd ca-certificates git sudo libwebkit2gtk-4.1-0 libgtk-3-0t64 libasound2t64 libopenblas0 libgomp1 >/var/log/c26-dependencies.log 2>&1",timeout=1800)
         if method=="deb":
             install_cmd="dpkg -i /mnt/host/LOUKSNA.deb >/var/log/c26-installer.log 2>&1 || { DEBIAN_FRONTEND=noninteractive apt-get -f install -y >>/var/log/c26-installer.log 2>&1; dpkg --configure -a >>/var/log/c26-installer.log 2>&1; }"
         else:
