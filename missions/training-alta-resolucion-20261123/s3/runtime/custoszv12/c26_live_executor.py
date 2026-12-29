@@ -226,7 +226,7 @@ for s in $(loginctl list-sessions --no-legend | awk '$3=="c26tester"{print $1}')
 echo PROCESSES
 ps -u c26tester -o comm= 2>/dev/null | sort -u
 echo SWAP
-swapon --show --no-headings
+swapon --noheadings --show
 """
     raw=qga_exec(client,guest_report,timeout=120)
     lines=raw.splitlines()

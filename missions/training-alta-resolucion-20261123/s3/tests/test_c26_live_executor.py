@@ -63,3 +63,8 @@ def test_ensure_kde_stack_installs_plasma_wayland_and_configures_sddm(monkeypatc
     assert "plasma*.desktop" in command
     assert "systemctl enable sddm" in command
     assert timeout == 3600
+
+def test_c26_no_swap_probe_uses_debian_util_linux_option_spelling():
+    source = (Path(__file__).resolve().parents[1] / "runtime" / "custoszv12" / "c26_live_executor.py").read_text()
+    assert "swapon --noheadings --show" in source
+    assert "swapon --show --no-headings" not in source
