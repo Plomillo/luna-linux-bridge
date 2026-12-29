@@ -184,12 +184,15 @@ def install_base():
         raise RuntimeError("C26_PRESEED_NO_SWAP_OR_GUEST_AGENT_GUARD_MISSING")
     for iso_path,out in (("/install.amd/vmlinuz",WORK/"vmlinuz"),("/install.amd/initrd.gz",WORK/"initrd.gz")):
         run(["xorriso","-osirrox","on","-indev",str(ISO),"-extract",iso_path,str(out)],timeout=120)
-    base=WORK/"debian13-kde-base.qcow2"
+    # Keep the ISO-installed Debian image pristine across C26 retries.
+    # KDE/SDDM configuration and autologin are applied only to a disposable overlay.
+    base=WORK/"debian13-kde-pristine.qcow2"
     if base.exists():
         info=run([QEMU_IMG,"info","--output=json",str(base)],timeout=120)
         try:meta=json.loads(info.stdout)
         except Exception:meta={}
         if meta.get("format")=="qcow2" and int(meta.get("virtual-size",0))>=24*1024**3 and base.stat().st_size>1_000_000_000:
+            os.chmod(base,0o444)
             return base
         base.unlink()
     run([QEMU_IMG,"create","-f","qcow2",str(base),"24G"],timeout=120)
@@ -215,7 +218,14 @@ def install_base():
         try:server.wait(timeout=5)
         except subprocess.TimeoutExpired:server.kill();server.wait(timeout=5)
         server_log.close()
+    os.chmod(base,0o444)
     return base
+
+def create_overlay(base,name):
+    overlay=WORK/name
+    if overlay.exists():overlay.unlink()
+    run([QEMU_IMG,"create","-f","qcow2","-F","qcow2","-b",str(base),str(overlay)],timeout=120)
+    return overlay
 
 def boot_vm(disk,name,vm_uuid):
     ga=WORK/(name+".qga.sock");serial=WORK/(name+".serial.log")
@@ -312,9 +322,7 @@ swapon --noheadings --show
 
 def install_on_clone(base,method):
     name="c26-"+method
-    overlay=WORK/(name+".qcow2")
-    if overlay.exists():overlay.unlink()
-    run([QEMU_IMG,"create","-f","qcow2","-F","qcow2","-b",str(base),str(overlay)],timeout=120)
+    overlay=create_overlay(base,name+".qcow2")
     vm_uuid=str(uuid.uuid4())
     proc,client,log,ga,serial=boot_vm(overlay,name,vm_uuid)
     try:
@@ -372,7 +380,8 @@ def main():
         if build.get("source_commit")!=head:raise RuntimeError("C26_INSTALLER_SOURCE_COMMIT_NOT_CURRENT:"+str(build.get("source_commit")))
         if not all(virtual.get(k) for k in ("qemu_available","qemu_img_available","kvm_available","debian13_install_media_available")):
             raise RuntimeError("C26_VIRTUALIZATION_PREFLIGHT_FAILED:"+json.dumps(virtual,sort_keys=True))
-        base=install_base()
+        pristine=install_base()
+        base=create_overlay(pristine,"debian13-kde-configured.qcow2")
         base_uuid=str(uuid.uuid4())
         proc,client,log,ga,serial=boot_vm(base,"c26-base",base_uuid)
         try:
@@ -400,7 +409,8 @@ def main():
             "both_native_wayland":deb["native_wayland"] is True and shell["native_wayland"] is True,
             "functional_parity_pass":parity,"functional_parity":parity,"independent_environments":independent,
             "independent_validation_pass":False,"evidence_dir":str(EVIDENCE_ROOT),
-            "vm_base_disk":str(WORK/"debian13-kde-base.qcow2"),"iso_sha256":sha(ISO)})
+            "vm_base_disk":str(base),"pristine_vm_base_disk":str(pristine),
+            "pristine_vm_base_sha256":sha(pristine),"iso_sha256":sha(ISO)})
         decision=validator.validate_report(report)
         if decision.get("status")!="PASS":raise RuntimeError("C26_RELEASE_VALIDATOR_BLOCKED:"+json.dumps(decision,sort_keys=True))
         required=("deb_clean_vm_install_pass","shell_clean_vm_install_pass","both_debian13","both_kde_plasma",

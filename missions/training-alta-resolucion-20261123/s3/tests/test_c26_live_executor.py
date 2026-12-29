@@ -190,3 +190,34 @@ def test_c26_inspect_desktop_returns_sddm_diagnostics_after_readiness_timeout(mo
     assert result["native_wayland"] is False
     assert result["readiness_timeout_seconds"] == 1
     assert result["diagnostics"] == "SDDM_FAILURE_LOG"
+
+
+def test_c26_uses_pristine_base_and_disposable_configured_overlay():
+    source = (Path(__file__).resolve().parents[1] / "runtime" / "custoszv12" / "c26_live_executor.py").read_text()
+    install_base = source[source.index("def install_base"):source.index("def create_overlay")]
+    assert 'WORK/"debian13-kde-pristine.qcow2"' in install_base
+    assert "os.chmod(base,0o444)" in install_base
+    assert 'WORK/"debian13-kde-base.qcow2"' not in install_base
+    main = source[source.index("def main()"):source.index('if __name__=="__main__"')]
+    assert "pristine=install_base()" in main
+    assert 'create_overlay(pristine,"debian13-kde-configured.qcow2")' in main
+    assert 'install_on_clone(base,"deb")' in main
+    assert 'install_on_clone(base,"shell")' in main
+
+
+def test_c26_clone_overlay_helper_preserves_pristine_base(monkeypatch, tmp_path):
+    commands=[]
+    base=tmp_path/"pristine.qcow2"
+    base.write_bytes(b"immutable-base")
+    monkeypatch.setattr(c26_live_executor,"WORK",tmp_path)
+    monkeypatch.setattr(c26_live_executor,"QEMU_IMG","qemu-img")
+    def fake_run(cmd,timeout=300,check=True,cwd=None):
+        commands.append((cmd,timeout))
+        Path(cmd[-1]).write_bytes(b"qcow2-overlay")
+        class Result: stdout=""
+        return Result()
+    monkeypatch.setattr(c26_live_executor,"run",fake_run)
+    overlay=c26_live_executor.create_overlay(base,"configured.qcow2")
+    assert overlay.read_bytes()==b"qcow2-overlay"
+    assert base.read_bytes()==b"immutable-base"
+    assert commands==[(["qemu-img","create","-f","qcow2","-F","qcow2","-b",str(base),str(overlay)],120)]
