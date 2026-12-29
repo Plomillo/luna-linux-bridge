@@ -79,10 +79,8 @@ def create_source_snapshot(repo:Path,archive:Path,branch:str,head:str,controller
    if p.returncode:raise RuntimeError('C25_GIT_ARCHIVE_FAILED:'+err[-2000:])
   import gzip
   filtered=Path(td)/'source.filtered.tar'
-  excluded='source-snapshot/cajita-luna-runtime/luna_core/certification/METAGENTE_LUNA_CERTIFICATION_MANIFEST.json'
   with tarfile.open(raw,'r:') as source_tar,tarfile.open(filtered,'w') as filtered_tar:
    for member in source_tar:
-    if member.name==excluded:continue
     stream=source_tar.extractfile(member) if member.isfile() else None
     filtered_tar.addfile(member,stream)
   with filtered.open('rb') as src,gz.open('wb') as dst:
@@ -99,7 +97,7 @@ def create_source_snapshot(repo:Path,archive:Path,branch:str,head:str,controller
     except OSError:continue
     if _contains_private_key_material(data,f.suffix):private.append(str(f.relative_to(scan)))
   if private:raise RuntimeError('C25_SOURCE_SNAPSHOT_PRIVATE_KEY_MATERIAL:'+','.join(private[:10]))
-  revision={'branch':branch,'source_commit':head,'included_paths':paths,'excluded_paths':['cajita-luna-runtime/luna_core/certification/METAGENTE_LUNA_CERTIFICATION_MANIFEST.json','missions/training-alta-resolucion-20261123/s3/reports','LEEME.txt','Louksna.md'],'private_key_material_found':False}
+  revision={'branch':branch,'source_commit':head,'included_paths':paths,'excluded_paths':['missions/training-alta-resolucion-20261123/s3/reports','LEEME.txt','Louksna.md'],'private_key_material_found':False}
   (archive.parent/'SOURCE_REVISION.json').write_text(json.dumps(revision,sort_keys=True,indent=2)+'\n')
  return {'path':str(archive),'sha256':sha(archive),'size_bytes':archive.stat().st_size,'branch':branch,'commit':head,'included_paths':paths,'private_key_scan':'PASS'}
 
