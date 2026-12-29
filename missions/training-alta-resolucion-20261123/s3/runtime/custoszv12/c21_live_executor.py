@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """C21 persistent memory, attachments, V12 work queue and restart recovery E2E."""
 from __future__ import annotations
-import hashlib,json,os,pathlib,sys,tempfile,uuid,stat
+import hashlib,json,os,pathlib,sys,tempfile,uuid,stat,traceback
 R=pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(R),str(R/'custoszv12'),str(R/'louksna-agent'),'/opt/custosz/CUSTOSZV12.pyz']
 import c06_c26_campaign_worker as w
@@ -12,6 +12,15 @@ from custoszv11.crfu.durable_store import DurableMissionStore
 from cryptography.fernet import Fernet
 
 def sha(b):return hashlib.sha256(b).hexdigest()
+def _count_mission_events_and_outbox(db, mission_id):
+ # v11_outbox is keyed by event_id and deliberately has no mission_id column.
+ events=db.execute('SELECT COUNT(*) FROM v11_events WHERE mission_id=?',(mission_id,)).fetchone()[0]
+ outbox=db.execute('SELECT COUNT(*) FROM v11_outbox o JOIN v11_events e ON e.event_id=o.event_id WHERE e.mission_id=?',(mission_id,)).fetchone()[0]
+ return events,outbox
+def _begin_c21_fixture_condition(controller):
+ # IN_PROGRESS is entered only through CampaignController.begin_condition.
+ # set_state is deliberately restricted to BLOCKED/FAILED/AWAITING_VALIDATION.
+ controller.begin_condition('C21')
 def main():
  w.load_app_environment();branch,head=w.assert_branch();_,_,contract_sha,_,program_sha,registry,pre=w.load()
  if branch!=w.EXPECTED_BRANCH or pre.get('status')!='PASS':raise RuntimeError('C21_BRANCH_OR_SOURCE_PREFLIGHT_FAILED')
@@ -22,8 +31,7 @@ def main():
   lease=db.execute('SELECT owner_id,fencing_token FROM v11_leases WHERE mission_id=?',(w.MISSION,)).fetchone()
   if not row or row['state']!='ACTIVE' or row['plan_id']!=pid or row['plan_sha256']!=psha:raise RuntimeError('C21_TASK_BINDING_INVALID')
   if not lease or lease['owner_id']!=owner or int(lease['fencing_token'])!=fence:raise RuntimeError('C21_FENCING_TOKEN_INVALID')
-  events=db.execute('SELECT COUNT(*) FROM v11_events WHERE mission_id=?',(w.MISSION,)).fetchone()[0]
-  outbox=db.execute('SELECT COUNT(*) FROM v11_outbox WHERE mission_id=?',(w.MISSION,)).fetchone()[0]
+  events,outbox=_count_mission_events_and_outbox(db,w.MISSION)
  if prod.verify_integrity().get('status')!='PASS' or events!=outbox:raise RuntimeError('C21_PRODUCTION_V11_OUTBOX_RECONCILIATION_FAILED')
  with tempfile.TemporaryDirectory(prefix='c21-persistence-e2e-') as td:
   root=pathlib.Path(td);memdb=root/'memory.sqlite3';keyfile=root/'memory.key';keyfile.write_bytes(Fernet.generate_key());os.chmod(keyfile,0o600)
@@ -53,7 +61,7 @@ def main():
   task_id=scheduler.enqueue(plan_id,plan_sha,intensity='NORMAL');scheduler.approve(task_id,'C21_TEST_USER',plan_sha)
   claimed=scheduler.claim_next()
   if not claimed or claimed['task_id']!=task_id or claimed['state']!='ACTIVE':raise RuntimeError('C21_QUEUE_CLAIM_FAILED')
-  controller.set_state('C21','IN_PROGRESS','C21_PERSISTENCE_RESTART_TEST')
+  _begin_c21_fixture_condition(controller)
   cp=w.create_checkpoint_payload('C21',task_id,plan_id,plan_sha,'IN_PROGRESS',sha(b'C21_CHECKPOINT_EVIDENCE'),branch,head,contract_sha,program_sha)
   cp['campaign_id']=campaign
   controller.checkpoint('C21',1,cp)
@@ -78,4 +86,15 @@ def main():
   'operations':{'task_id':tid,'plan_id':pid,'plan_sha256':psha,'all_events_in_v11_outbox':True,'no_secret_material_in_evidence':True}}
  w.atomic_json(w.OUT/'C21_PERSISTENCE_CONTINUITY_VALIDATION.json',report)
  print(json.dumps({'status':'PASS','condition_id':'C21','task_id':tid,'memory_layers':15,'attachment_sha256':added['sha256'],'scheduler_restart':recovery['status'],'v11_events':events},sort_keys=True))
-if __name__=='__main__':main()
+if __name__=='__main__':
+ try:
+  main()
+ except Exception:
+  try:
+   trace=pathlib.Path(os.environ.get('CUSTOSZ_REPORT_DIR','/var/lib/custosz/reports'))/'C21_EXECUTOR_LAST_TRACEBACK.txt'
+   trace.parent.mkdir(parents=True,exist_ok=True)
+   trace.write_text(traceback.format_exc())
+   os.chmod(trace,0o600)
+  except Exception:
+   pass
+  raise

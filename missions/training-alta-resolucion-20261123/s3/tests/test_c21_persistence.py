@@ -29,3 +29,45 @@ def test_attachment_rejects_symlink_and_outside_source(tmp_path):
  store=AttachmentStore(tmp_path/"store")
  with pytest.raises(ValueError):store.add(link,owner_scope="x")
  with pytest.raises(PermissionError):store.add(src,owner_scope="x",allow_root=tmp_path/"other")
+
+def test_c21_executor_starts_fixture_condition_through_begin_condition():
+    import sys
+    runtime = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "custoszv12"
+    sys.path.insert(0, str(runtime))
+    from c21_live_executor import _begin_c21_fixture_condition
+
+    class ControllerSpy:
+        def __init__(self):
+            self.started = []
+
+        def begin_condition(self, condition_id):
+            self.started.append(condition_id)
+
+        def set_state(self, *args, **kwargs):
+            raise AssertionError("set_state does not transition conditions to IN_PROGRESS")
+
+    controller = ControllerSpy()
+    _begin_c21_fixture_condition(controller)
+    assert controller.started == ["C21"]
+
+def test_c21_outbox_reconciliation_joins_by_event_id_and_mission():
+    import sqlite3
+    import sys
+    runtime = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "custoszv12"
+    sys.path.insert(0, str(runtime))
+    from c21_live_executor import _count_mission_events_and_outbox
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE v11_events(event_id INTEGER PRIMARY KEY, mission_id TEXT NOT NULL)")
+    db.execute("CREATE TABLE v11_outbox(event_id INTEGER PRIMARY KEY, status TEXT NOT NULL)")
+    db.executemany("INSERT INTO v11_events(event_id, mission_id) VALUES(?, ?)", [
+        (1, "MISSION_A"), (2, "MISSION_A"), (3, "MISSION_B")
+    ])
+    db.executemany("INSERT INTO v11_outbox(event_id, status) VALUES(?, ?)", [
+        (1, "PENDING"), (2, "DELIVERED"), (3, "PENDING")
+    ])
+    assert _count_mission_events_and_outbox(db, "MISSION_A") == (2, 2)
+    assert _count_mission_events_and_outbox(db, "MISSION_B") == (1, 1)
+    db.execute("DELETE FROM v11_outbox WHERE event_id=2")
+    assert _count_mission_events_and_outbox(db, "MISSION_A") == (2, 1)
+
