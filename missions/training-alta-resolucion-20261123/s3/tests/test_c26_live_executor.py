@@ -45,5 +45,21 @@ def test_c26_preseed_is_explicitly_no_swap_and_native_wayland(tmp_path):
     if preseed.exists() and late.exists():
         assert "c26-root ::" in preseed.read_text()
         assert "partman-auto/choose_recipe select c26-root" in preseed.read_text()
-        assert "passwd -d c26tester" in late.read_text()
-        assert "Session=plasmawayland.desktop" in late.read_text()
+        assert "systemctl enable qemu-guest-agent" in late.read_text()
+
+def test_parse_os_release_strips_quoted_debian_version():
+    assert c26_live_executor.parse_os_release('ID=debian\nVERSION_ID="13"\nPRETTY_NAME="Debian GNU/Linux 13 (trixie)"\n') == ("debian", "13")
+
+
+def test_ensure_kde_stack_installs_plasma_wayland_and_configures_sddm(monkeypatch):
+    calls = []
+    monkeypatch.setattr(c26_live_executor, "qga_exec", lambda client, command, timeout=900: calls.append((command, timeout)) or "")
+    c26_live_executor.ensure_kde_stack(object())
+    assert len(calls) == 1
+    command, timeout = calls[0]
+    assert "kde-plasma-desktop" in command
+    assert "kwin-wayland" in command
+    assert "sddm" in command
+    assert "plasma*.desktop" in command
+    assert "systemctl enable sddm" in command
+    assert timeout == 3600

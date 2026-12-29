@@ -51,6 +51,35 @@ def sha(path):
         for chunk in iter(lambda:f.read(1024*1024),b""):h.update(chunk)
     return h.hexdigest()
 
+def parse_os_release(text):
+    values={}
+    for line in text.splitlines():
+        if "=" not in line:continue
+        key,value=line.split("=",1)
+        if key in {"ID","VERSION_ID"}:
+            values[key]=value.strip().strip('"').strip("'")
+    return values.get("ID",""),values.get("VERSION_ID","")
+
+def ensure_kde_stack(client):
+    command = """set -eu
+export DEBIAN_FRONTEND=noninteractive
+apt-get update >/var/log/c26-kde-update.log 2>&1
+apt-get install -y kde-plasma-desktop plasma-workspace kwin-wayland sddm >/var/log/c26-kde-install.log 2>&1
+printf '%s\n' 'sddm shared/default-x-display-manager select sddm' | debconf-set-selections
+dpkg-reconfigure -f noninteractive sddm >/var/log/c26-sddm-reconfigure.log 2>&1
+systemctl disable gdm3 || true
+passwd -d c26tester || true
+install -d -m 0755 /etc/sddm.conf.d
+SESSION="$(find /usr/share/wayland-sessions -maxdepth 1 -type f -iname '*plasma*.desktop' -printf '%f\n' | head -1)"
+test -n "$SESSION"
+printf '[Autologin]\nUser=c26tester\nSession=%s\nRelogin=false\n' "$SESSION" > /etc/sddm.conf.d/10-c26-autologin.conf
+systemctl enable qemu-guest-agent
+systemctl enable sddm
+systemctl set-default graphical.target
+systemctl restart sddm || true
+"""
+    qga_exec(client,command,timeout=3600)
+
 def write_json(path,data):
     path=pathlib.Path(path);path.parent.mkdir(parents=True,exist_ok=True)
     tmp=path.with_suffix(path.suffix+".tmp")
@@ -141,12 +170,18 @@ def install_base():
     if not ISO.is_file() or sha(ISO)!=ISO_SHA256:raise RuntimeError("DEBIAN13_NETINST_ISO_SHA256_MISMATCH")
     preseed=WORK/"preseed.cfg";late=WORK/"late-command.sh"
     if not preseed.is_file() or not late.is_file():raise RuntimeError("C26_PRESEED_FILES_MISSING")
-    if "c26-root ::" not in preseed.read_text() or "passwd -d c26tester" not in late.read_text():
-        raise RuntimeError("C26_PRESEED_NO_SWAP_OR_AUTOLOGIN_GUARD_MISSING")
+    if "c26-root ::" not in preseed.read_text() or "systemctl enable qemu-guest-agent" not in late.read_text():
+        raise RuntimeError("C26_PRESEED_NO_SWAP_OR_GUEST_AGENT_GUARD_MISSING")
     for iso_path,out in (("/install.amd/vmlinuz",WORK/"vmlinuz"),("/install.amd/initrd.gz",WORK/"initrd.gz")):
         run(["xorriso","-osirrox","on","-indev",str(ISO),"-extract",iso_path,str(out)],timeout=120)
     base=WORK/"debian13-kde-base.qcow2"
-    if base.exists():base.unlink()
+    if base.exists():
+        info=run([QEMU_IMG,"info","--output=json",str(base)],timeout=120)
+        try:meta=json.loads(info.stdout)
+        except Exception:meta={}
+        if meta.get("format")=="qcow2" and int(meta.get("virtual-size",0))>=24*1024**3 and base.stat().st_size>1_000_000_000:
+            return base
+        base.unlink()
     run([QEMU_IMG,"create","-f","qcow2",str(base),"24G"],timeout=120)
     server_log=(WORK/"preseed-http.log").open("ab")
     server=subprocess.Popen([sys.executable,"-m","http.server","8000","--bind","0.0.0.0","--directory",str(WORK)],
@@ -274,15 +309,22 @@ def main():
         proc,client,log,ga,serial=boot_vm(base,"c26-base",base_uuid)
         try:
             qga_exec(client,"systemctl start sddm || true; sleep 25",timeout=60)
-            base_os=qga_exec(client,"awk -F= '/^ID=/{id=$2}/^VERSION_ID=/{v=$2}END{print id,v}' /etc/os-release").strip()
+            os_release=qga_exec(client,"cat /etc/os-release")
+            base_id,base_version=parse_os_release(os_release)
+            base_os=f"{base_id} {base_version}"
             if base_os!="debian 13":raise RuntimeError("C26_BASE_OS_MISMATCH:"+base_os)
+            if qga_exec(client,"swapon --show --noheadings").strip():raise RuntimeError("C26_BASE_VM_HAS_SWAP")
+            ensure_kde_stack(client)
+            base_desktop=inspect_desktop(client)
+            if base_desktop["version_id"]!="13" or base_desktop["desktop"]!="KDE Plasma" or not base_desktop["native_wayland"] or not base_desktop["no_swap"]:
+                raise RuntimeError("C26_BASE_KDE_WAYLAND_VALIDATION_FAILED:"+json.dumps(base_desktop,sort_keys=True))
         finally:
             stop_vm(proc,client,log)
         deb=install_on_clone(base,"deb")
         shell=install_on_clone(base,"shell")
         independent=bool(deb["machine_id"] and shell["machine_id"] and deb["machine_id"]!=shell["machine_id"] and deb["vm_uuid"]!=shell["vm_uuid"])
         parity=bool(deb["source_revision_sha256"]==shell["source_revision_sha256"] and deb["source_commit"]==shell["source_commit"]==head)
-        report.update({"clean_vm_installations":{"deb":deb,"shell":shell},"artifacts":build,
+        report.update({"clean_vm_installations":{"deb":deb,"shell":shell},"base_desktop_evidence":base_desktop,"artifacts":build,
             "virtualization":{**virtual,"clean_vm_installations":{"deb":{"state":"PASS"},"shell":{"state":"PASS"}},
                 "native_wayland_verified":True,"x11_substitution_used":False},
             "deb_clean_vm_install_pass":deb["state"]=="PASS","shell_clean_vm_install_pass":shell["state"]=="PASS",
