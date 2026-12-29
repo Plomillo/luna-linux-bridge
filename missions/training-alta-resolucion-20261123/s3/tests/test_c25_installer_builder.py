@@ -155,3 +155,11 @@ def test_c25_snapshot_excludes_embedded_signing_key_manifest():
     assert "source-snapshot/cajita-luna-runtime/luna_core/certification/METAGENTE_LUNA_CERTIFICATION_MANIFEST.json" in source
     assert "'private_key_material_found':False" in source
 
+def test_c25_deb_builder_uses_low_memory_reproducible_gzip_compression():
+    import pathlib
+    builder = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "louksna-agent" / "installer_builder.py"
+    source = builder.read_text()
+    assert '["dpkg-deb","-Zgzip","-z6","--build","--root-owner-group"' in source
+    assert 'CANONICAL_DEB_BUILD_FAILED:' in source
+    assert 'capture_output=True,text=True' in source
+

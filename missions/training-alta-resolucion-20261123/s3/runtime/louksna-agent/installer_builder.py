@@ -22,8 +22,10 @@ class CanonicalPayloadBuilder:
    candidates=[p] if p.is_file() else sorted(x for x in p.rglob("*") if x.is_file())
    for f in candidates:
     if f.is_symlink():raise ValueError("CANONICAL_PAYLOAD_SYMLINK_FORBIDDEN")
-    if any(x in EXCLUDED_PARTS for x in f.parts) or f.name in FORBIDDEN_NAMES or f.suffix in {".pem",".p8",".key",".ppk"}:
+    if any(x in EXCLUDED_PARTS for x in f.parts) or f.name in FORBIDDEN_NAMES or f.suffix in {".p8",".key",".ppk"}:
      raise PermissionError("CANONICAL_PAYLOAD_SECRET_OR_BUILD_ARTIFACT_EXCLUDED:"+f.name)
+    if f.suffix==".pem" and b"PRIVATE KEY" in f.read_bytes()[:2048]:
+     raise PermissionError("CANONICAL_PAYLOAD_PRIVATE_KEY_FORBIDDEN:"+f.name)
     if f.stat().st_size>2_000_000_000:raise ValueError("CANONICAL_PAYLOAD_FILE_TOO_LARGE")
     rows.append((f,f.relative_to(self.root).as_posix()))
   unique={x[1]:x[0] for x in rows}
@@ -34,11 +36,13 @@ class CanonicalPayloadBuilder:
  def build(self,include:Iterable[str])->BuildReceipt:
   self.out.mkdir(parents=True,exist_ok=True);rows=self._inventory(include)
   if not rows:raise RuntimeError("CANONICAL_PAYLOAD_EMPTY")
+  present={rel for _,rel in rows};missing=sorted(set(self.required)-present)
+  if missing:raise FileNotFoundError("CANONICAL_PAYLOAD_REQUIRED_ASSET_NOT_INCLUDED:"+",".join(missing))
   branch=self._git("branch","--show-current");commit=self._git("rev-parse","HEAD")
   if branch!="work/c05-v4-d15-control-repair-20261202":raise RuntimeError("CANONICAL_PAYLOAD_BRANCH_MISMATCH")
   files=[{"path":rel,"size":p.stat().st_size,"sha256":self._sha(p),"mode":0o755 if p.stat().st_mode&0o111 else 0o644} for p,rel in rows]
   manifest={"schema":"louksna.canonical-payload.v1","version":self.version,"architecture":self.arch,"source_branch":branch,
-    "source_commit":commit,"source_date_epoch":self.epoch,"file_count":len(files),"files":files}
+    "source_commit":commit,"source_date_epoch":self.epoch,"file_count":len(files),"required_assets":sorted(self.required),"files":files}
   raw=json.dumps(manifest,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()
   stage=self.out/"canonical-stage"
   if stage.exists():shutil.rmtree(stage)
@@ -64,7 +68,7 @@ class CanonicalPayloadBuilder:
   return BuildReceipt(payload_sha,hashlib.sha256(raw).hexdigest(),self._sha(self.out/"LOUKSNA.deb"),self._sha(self.out/"LOUKSNA.sh"),commit,len(rows),payload.stat().st_size)
  def _build_deb(self,payload,payload_sha):
   if not shutil.which("dpkg-deb"):raise RuntimeError("DPKG_DEB_REQUIRED")
-  with tempfile.TemporaryDirectory(prefix="louksna-deb-") as td:
+  with tempfile.TemporaryDirectory(prefix="louksna-deb-",dir=os.environ.get("LOUKSNA_BUILD_TMPDIR","/var/lib/custosz/tmp")) as td:
    root=pathlib.Path(td)/"root";(root/"DEBIAN").mkdir(parents=True);(root/"usr/share/louksna").mkdir(parents=True)
    shutil.copyfile(payload,root/"usr/share/louksna/payload.tar.gz")
    (root/"usr/share/louksna/payload.sha256").write_text(payload_sha+"  payload.tar.gz\n")
@@ -75,7 +79,7 @@ Priority: optional
 Architecture: {self.arch}
 Maintainer: LOUKSNA Project
 Description: METAGENTE LUNA persistent local runtime
-Depends: python3, systemd, ca-certificates
+Depends: python3, python3-venv, systemd, ca-certificates, git, sudo, libwebkit2gtk-4.1-0, libgtk-3-0, libasound2t64, libopenblas0, libgomp1
 """)
    (root/"DEBIAN/postinst").write_text("""#!/bin/sh
 set -eu
@@ -83,23 +87,34 @@ mkdir -p /opt/louksna
 cd /opt/louksna
 sha256sum -c /usr/share/louksna/payload.sha256
 tar -xzf /usr/share/louksna/payload.tar.gz -C /opt/louksna
+if [ -x /opt/louksna/installer/install-runtime.sh ]; then /bin/sh /opt/louksna/installer/install-runtime.sh; fi
 systemctl daemon-reload || true
 exit 0
 """);os.chmod(root/"DEBIAN/postinst",0o755)
    (root/"DEBIAN/prerm").write_text("""#!/bin/sh
 set -eu
-systemctl disable --now louksna.service 2>/dev/null || true
+systemctl disable --now louksna-custoszv12.service 2>/dev/null || true
 exit 0
 """);os.chmod(root/"DEBIAN/prerm",0o755)
    (root/"DEBIAN/postrm").write_text("""#!/bin/sh
 set -eu
-if [ "$1" = purge ]; then rm -rf /opt/louksna; fi
+if [ "$1" = purge ]; then
+  [ ! -x /opt/louksna/installer/uninstall-runtime.sh ] || /bin/sh /opt/louksna/installer/uninstall-runtime.sh || true
+  rm -rf /opt/louksna
+fi
 systemctl daemon-reload || true
 exit 0
 """);os.chmod(root/"DEBIAN/postrm",0o755)
+   for item in sorted(root.rglob("*"),reverse=True):
+    os.utime(item,(self.epoch,self.epoch),follow_symlinks=False)
+   os.utime(root,(self.epoch,self.epoch),follow_symlinks=False)
    target=self.out/"LOUKSNA.deb"
    if target.exists():target.unlink()
-   subprocess.run(["dpkg-deb","--build","--root-owner-group",str(root),str(target)],check=True,capture_output=True)
+   try:
+    subprocess.run(["dpkg-deb","-Zgzip","-z6","--build","--root-owner-group",str(root),str(target)],check=True,capture_output=True,text=True,env={**os.environ,"SOURCE_DATE_EPOCH":str(self.epoch)})
+   except subprocess.CalledProcessError as exc:
+    detail=(exc.stdout or "")+"\n"+(exc.stderr or "")
+    raise RuntimeError("CANONICAL_DEB_BUILD_FAILED:"+detail[-4000:]) from exc
  def _build_shell(self,payload,payload_sha):
   import base64
   encoded=base64.b64encode(payload.read_bytes()).decode("ascii")
@@ -108,9 +123,8 @@ set -eu
 PAYLOAD_SHA256='__PAYLOAD_SHA__'
 if [ "${1:-}" = "--uninstall" ]; then
   if [ "$(id -u)" -ne 0 ]; then exec sudo "$0" --uninstall; fi
-  systemctl disable --now louksna.service 2>/dev/null || true
+  [ ! -x /opt/louksna/installer/uninstall-runtime.sh ] || /bin/sh /opt/louksna/installer/uninstall-runtime.sh || true
   rm -rf /opt/louksna
-  rm -f /usr/local/share/applications/louksna.desktop
   systemctl daemon-reload || true
   exit 0
 fi
@@ -122,6 +136,7 @@ awk 'found {print} /^__LOUKSNA_PAYLOAD__$/ {found=1}' "$0" | base64 -d > "$TMP/p
 printf '%s  %s\n' "$PAYLOAD_SHA256" "$TMP/payload.tar.gz" | sha256sum -c -
 mkdir -p /opt/louksna
 tar -xzf "$TMP/payload.tar.gz" -C /opt/louksna
+if [ -x /opt/louksna/installer/install-runtime.sh ]; then /bin/sh /opt/louksna/installer/install-runtime.sh; fi
 systemctl daemon-reload || true
 echo 'LOUKSNA instalado. Los datos de usuario permanecen fuera de /opt/louksna.'
 exit 0
