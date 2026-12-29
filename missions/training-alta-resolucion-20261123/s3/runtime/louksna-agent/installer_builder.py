@@ -124,7 +124,6 @@ exit 0
     raise RuntimeError("CANONICAL_DEB_BUILD_FAILED:"+detail[-4000:]) from exc
  def _build_shell(self,payload,payload_sha):
   import base64
-  encoded=base64.b64encode(payload.read_bytes()).decode("ascii")
   header="""#!/bin/sh
 set -eu
 PAYLOAD_SHA256='__PAYLOAD_SHA__'
@@ -149,5 +148,8 @@ echo 'LOUKSNA instalado. Los datos de usuario permanecen fuera de /opt/louksna.'
 exit 0
 __LOUKSNA_PAYLOAD__
 """
-  content=header.replace("__PAYLOAD_SHA__",payload_sha)+encoded+"\n"
-  target=self.out/"LOUKSNA.sh";target.write_text(content);os.chmod(target,0o755)
+  target=self.out/"LOUKSNA.sh"
+  with target.open("wb") as dst:
+   dst.write(header.replace("__PAYLOAD_SHA__",payload_sha).encode("utf-8"))
+   with payload.open("rb") as src:base64.encode(src,dst)
+  os.chmod(target,0o755)

@@ -171,3 +171,10 @@ def test_c25_deb_builder_normalizes_modes_for_hardened_umask():
     assert 'os.chmod(root/"DEBIAN/control",0o644)' in source
     assert 'os.chmod(root/"usr/share/louksna/payload.tar.gz",0o644)' in source
 
+def test_c25_shell_builder_streams_base64_payload_without_full_memory_copy():
+    import pathlib
+    builder = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "louksna-agent" / "installer_builder.py"
+    source = builder.read_text()
+    assert 'with payload.open("rb") as src:base64.encode(src,dst)' in source
+    assert "base64.b64encode(payload.read_bytes())" not in source
+
