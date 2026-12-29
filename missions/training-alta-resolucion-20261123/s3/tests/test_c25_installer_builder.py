@@ -244,3 +244,19 @@ def test_runtime_installer_creates_validator_private_dir_before_chown():
     assert create in runtime
     assert runtime.index(create) < runtime.index(ownership)
     subprocess.run(["sh", "-n", str(root / "installer" / "install-runtime.sh")], check=True)
+
+
+def test_runtime_requirements_include_all_s3_project_dependencies():
+    import pathlib
+
+    repo = pathlib.Path(__file__).resolve().parents[4]
+    requirements = {
+        line.split("==", 1)[0].lower(): line
+        for line in (repo / "missions" / "training-alta-resolucion-20261123" / "s3" / "installer" / "requirements-runtime.txt").read_text().splitlines()
+        if "==" in line
+    }
+
+    assert requirements.get("pydantic") == "pydantic==2.14.4"
+    assert requirements.get("lark") == "lark==1.3.1"
+    assert "pyyaml" in requirements
+    assert "cryptography" in requirements
