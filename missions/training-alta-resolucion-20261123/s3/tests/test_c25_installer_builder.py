@@ -132,3 +132,26 @@ def test_c25_build_clone_registers_only_exact_git_safe_directories():
     assert "git','config','--global','--add','safe.directory',str(build_root)" in source
     assert "git','clone','--shared','--no-checkout'" in source
 
+def test_c25_private_key_scanner_detects_pem_blocks_not_code_literals():
+    import base64
+    import pathlib
+    import sys
+    runtime = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "custoszv12"
+    sys.path.insert(0, str(runtime))
+    from c25_live_executor import _contains_private_key_material
+
+    code = b"PRIVATE_KEY_MARKER = b'-----BEGIN OPENSSH PRIVATE KEY-----'"
+    assert _contains_private_key_material(code, ".py") is False
+    fake_key = b"openssh-key-v1\x00" + (b"x" * 160)
+    encoded = base64.b64encode(fake_key)
+    pem = b"-----BEGIN OPENSSH PRIVATE KEY-----\n" + encoded + b"\n-----END OPENSSH PRIVATE KEY-----"
+    assert _contains_private_key_material(pem, ".txt") is True
+
+
+def test_c25_snapshot_excludes_embedded_signing_key_manifest():
+    import pathlib
+    executor = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "custoszv12" / "c25_live_executor.py"
+    source = executor.read_text()
+    assert "source-snapshot/cajita-luna-runtime/luna_core/certification/METAGENTE_LUNA_CERTIFICATION_MANIFEST.json" in source
+    assert "'private_key_material_found':False" in source
+

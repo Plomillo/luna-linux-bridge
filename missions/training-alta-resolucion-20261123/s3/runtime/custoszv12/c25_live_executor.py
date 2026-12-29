@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build and independently verify the canonical Debian and shell installers."""
 from __future__ import annotations
-import hashlib,json,os,shutil,subprocess,sys,tempfile,time,tarfile
+import base64,hashlib,json,os,re,shutil,subprocess,sys,tempfile,time,tarfile
 from pathlib import Path
 S3=Path(__file__).resolve().parents[2];REPO=S3.parents[2]
 sys.path[:0]=[str(S3/'runtime'),str(S3/'runtime/custosz12'),str(S3/'runtime/louksna-agent'),'/opt/custosz/CUSTOSZV12.pyz']
@@ -42,6 +42,28 @@ class C25LeaseHeartbeat:
    'stage':'C25_CANONICAL_INSTALLER_BUILD','task_id':self.task_id,'plan_id':self.plan_id,
    'plan_sha256':self.plan_sha,'heartbeat_count':self.count,'worker_is_persistent':True})
 
+def _contains_private_key_material(data:bytes,suffix:str='')->bool:
+ candidates=[data]
+ if suffix.lower()=='.json':
+  try:
+   parsed=json.loads(data)
+   def walk(value):
+    if isinstance(value,str):candidates.append(value.encode())
+    elif isinstance(value,dict):
+     for item in value.values():walk(item)
+    elif isinstance(value,list):
+     for item in value:walk(item)
+   walk(parsed)
+  except (ValueError,UnicodeDecodeError):
+   pass
+ pattern=re.compile(rb'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----\s*([A-Za-z0-9+/=\r\n]+?)\s*-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----',re.S)
+ for candidate in candidates:
+  for match in pattern.finditer(candidate):
+   try:decoded=base64.b64decode(re.sub(rb'\s+',b'',match.group(1)),validate=True)
+   except Exception:continue
+   if len(decoded)>64:return True
+ return False
+
 def create_source_snapshot(repo:Path,archive:Path,branch:str,head:str,controller):
  archive.parent.mkdir(parents=True,exist_ok=True)
  paths=['cajita-luna-runtime','missions/training-alta-resolucion-20261123/s3/runtime',
@@ -56,7 +78,14 @@ def create_source_snapshot(repo:Path,archive:Path,branch:str,head:str,controller
    err=p.stderr.read()
    if p.returncode:raise RuntimeError('C25_GIT_ARCHIVE_FAILED:'+err[-2000:])
   import gzip
-  with raw.open('rb') as src,gz.open('wb') as dst:
+  filtered=Path(td)/'source.filtered.tar'
+  excluded='source-snapshot/cajita-luna-runtime/luna_core/certification/METAGENTE_LUNA_CERTIFICATION_MANIFEST.json'
+  with tarfile.open(raw,'r:') as source_tar,tarfile.open(filtered,'w') as filtered_tar:
+   for member in source_tar:
+    if member.name==excluded:continue
+    stream=source_tar.extractfile(member) if member.isfile() else None
+    filtered_tar.addfile(member,stream)
+  with filtered.open('rb') as src,gz.open('wb') as dst:
    with gzip.GzipFile(fileobj=dst,mode='wb',mtime=0,filename='') as z:
     shutil.copyfileobj(src,z)
   shutil.copy2(gz,archive)
@@ -68,9 +97,9 @@ def create_source_snapshot(repo:Path,archive:Path,branch:str,head:str,controller
    if f.is_file() and f.stat().st_size<5_000_000:
     try:data=f.read_bytes()
     except OSError:continue
-    if b'BEGIN PRIVATE KEY' in data or b'BEGIN RSA PRIVATE KEY' in data or b'BEGIN OPENSSH PRIVATE KEY' in data:private.append(str(f.relative_to(scan)))
+    if _contains_private_key_material(data,f.suffix):private.append(str(f.relative_to(scan)))
   if private:raise RuntimeError('C25_SOURCE_SNAPSHOT_PRIVATE_KEY_MATERIAL:'+','.join(private[:10]))
-  revision={'branch':branch,'source_commit':head,'included_paths':paths,'excluded_paths':['missions/training-alta-resolucion-20261123/s3/reports','LEEME.txt','Louksna.md'],'private_key_material_found':False}
+  revision={'branch':branch,'source_commit':head,'included_paths':paths,'excluded_paths':['cajita-luna-runtime/luna_core/certification/METAGENTE_LUNA_CERTIFICATION_MANIFEST.json','missions/training-alta-resolucion-20261123/s3/reports','LEEME.txt','Louksna.md'],'private_key_material_found':False}
   (archive.parent/'SOURCE_REVISION.json').write_text(json.dumps(revision,sort_keys=True,indent=2)+'\n')
  return {'path':str(archive),'sha256':sha(archive),'size_bytes':archive.stat().st_size,'branch':branch,'commit':head,'included_paths':paths,'private_key_scan':'PASS'}
 
