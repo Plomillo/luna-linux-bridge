@@ -17,6 +17,8 @@ MODEL={'provider':'github-hosted-runner-cpu','inference':'remote','local_inferen
  'base_model':'ResembleAI/chatterbox','base_model_revision':'5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18',
  'space_revision':'f7991c03de6130583b1f103477d139de96329994','runner':'ubuntu-24.04','language_id':'es'}
 TEXT='Hola. Soy Luna. Esta es la voz secundaria de la asistente.'
+TERMINAL_TASK_STATES=frozenset({'BLOCKED','FAILED','CANCELLED','COMPLETED'})
+def _is_terminal_task_state(state): return state in TERMINAL_TASK_STATES
 def canon(x):return json.dumps(x,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
 def sha(b):return hashlib.sha256(b).hexdigest()
 def fail(s):raise RuntimeError(s)
@@ -67,7 +69,7 @@ def main():
    else:
     with store._connect() as db:
      old_task_row=db.execute('SELECT state FROM v12_tasks WHERE campaign_id=? AND task_id=?',(w.CAMPAIGN,old_task)).fetchone()
-    if not old_task_row or old_task_row['state'] not in ('BLOCKED','FAILED','CANCELLED'):fail('C20_PREVIOUS_TASK_NOT_TERMINAL')
+    if not old_task_row or not _is_terminal_task_state(old_task_row['state']):fail('C20_PREVIOUS_TASK_NOT_TERMINAL')
     superseded=list(prior.get('superseded_attempts',[]))+[{'task_id':old_task,'workflow_run_id':int(old_run),'conclusion':old.get('conclusion'),'reason':'TASK_SCOPE_CHANGED_AFTER_REMOTE_ATTEMPT'}]
   if reuse_run_id is None:
    job=client.submit(TEXT,session)

@@ -685,7 +685,17 @@ def _readonly_mount_target() -> tuple[str, str] | None:
     candidates = []
     for mountpoint, options in mounts:
         root = Path(mountpoint)
-        if "ro" not in options or not root.exists():
+        if "ro" not in options:
+            continue
+        # A read-only mount may be visible in mountinfo but not traversable by
+        # this unprivileged worker (for example /root/.cache/doc). Treat that
+        # mount as unavailable and continue scanning instead of aborting the
+        # entire D05 oracle with PermissionError.
+        try:
+            root_exists = root.exists()
+        except OSError:
+            continue
+        if not root_exists:
             continue
         targets = [root] if root.is_file() else [root / relative for relative in preferred]
         if root.is_dir():
