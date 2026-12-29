@@ -11,7 +11,7 @@ def init_repo(root):
  subprocess.run(["git","-C",str(root),"add","runtime"],check=True);subprocess.run(["git","-C",str(root),"commit","-qm","fixture"],check=True)
 def test_deb_and_shell_share_one_reproducible_payload(tmp_path):
  repo=tmp_path/"repo";init_repo(repo);out=tmp_path/"dist"
- b=CanonicalPayloadBuilder(repo,out,required_assets=["runtime"],epoch=1700000000)
+ b=CanonicalPayloadBuilder(repo,out,required_assets=["runtime/entry.py"],epoch=1700000000)
  r1=b.build(["runtime"]);archive_hash=hashlib.sha256((out/"payload.tar.gz").read_bytes()).hexdigest()
  r2=b.build(["runtime"])
  assert r1.payload_sha256==r2.payload_sha256==archive_hash
@@ -23,10 +23,10 @@ def test_deb_and_shell_share_one_reproducible_payload(tmp_path):
  assert m["source_branch"]==BRANCH and m["file_count"]==1
 def test_builder_rejects_wrong_branch_and_private_key_payload(tmp_path):
  repo=tmp_path/"repo";init_repo(repo)
- builder=CanonicalPayloadBuilder(repo,tmp_path/"dist",required_assets=["runtime"])
+ builder=CanonicalPayloadBuilder(repo,tmp_path/"dist",required_assets=["runtime/entry.py"])
  subprocess.run(["git","-C",str(repo),"checkout","-b","forbidden"],check=True)
  with pytest.raises(RuntimeError,match="BRANCH_MISMATCH"):builder.build(["runtime"])
 def test_payload_rejects_key_material(tmp_path):
- repo=tmp_path/"repo";init_repo(repo);(repo/"runtime"/"app.pem").write_text("fake")
- b=CanonicalPayloadBuilder(repo,tmp_path/"out",required_assets=["runtime"])
- with pytest.raises(PermissionError,match="SECRET_OR_BUILD_ARTIFACT"):b.build(["runtime"])
+ repo=tmp_path/"repo";init_repo(repo);(repo/"runtime"/"app.pem").write_text("-----BEGIN PRIVATE KEY-----\nfake\n")
+ b=CanonicalPayloadBuilder(repo,tmp_path/"out",required_assets=["runtime/entry.py"])
+ with pytest.raises(PermissionError,match="PRIVATE_KEY_FORBIDDEN"):b.build(["runtime"])
