@@ -123,3 +123,10 @@ def test_v12_worker_binds_adapter_deliverable_inventory_to_live_report_root(tmp_
     worker.bind_condition_report_root()
     assert worker.adapters.REPORTS == tmp_path / "live"
 
+def test_generic_executor_inventory_uses_same_deliverable_resolver_as_validator():
+    import pathlib
+    adapter = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "custoszv12" / "condition_adapters_c06_c26.py"
+    source = adapter.read_text()
+    assert "p=_deliverable_path(rel)" in source
+    assert "else (S3/rel)" not in source
+

@@ -128,7 +128,7 @@ def execute_condition(condition_id: str, evidence_dir: str | pathlib.Path) -> di
     started=time.time(); test_rows=[]; missing=[]
     for rel in spec['required']:
         rel_path=pathlib.PurePosixPath(rel)
-        p=(REPORTS/pathlib.Path(*rel_path.parts[1:])) if rel_path.parts and rel_path.parts[0]=='reports' else (S3/rel)
+        p=_deliverable_path(rel)
         if not p.exists(): missing.append(rel)
     for test in spec['tests']:
         p=S3/'tests'/test
