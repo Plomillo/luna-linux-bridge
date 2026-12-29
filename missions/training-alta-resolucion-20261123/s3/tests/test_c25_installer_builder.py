@@ -163,3 +163,11 @@ def test_c25_deb_builder_uses_low_memory_reproducible_gzip_compression():
     assert 'CANONICAL_DEB_BUILD_FAILED:' in source
     assert 'capture_output=True,text=True' in source
 
+def test_c25_deb_builder_normalizes_modes_for_hardened_umask():
+    import pathlib
+    builder = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "louksna-agent" / "installer_builder.py"
+    source = builder.read_text()
+    assert 'os.chmod(directory,0o755)' in source
+    assert 'os.chmod(root/"DEBIAN/control",0o644)' in source
+    assert 'os.chmod(root/"usr/share/louksna/payload.tar.gz",0o644)' in source
+

@@ -70,8 +70,14 @@ class CanonicalPayloadBuilder:
   if not shutil.which("dpkg-deb"):raise RuntimeError("DPKG_DEB_REQUIRED")
   with tempfile.TemporaryDirectory(prefix="louksna-deb-",dir=os.environ.get("LOUKSNA_BUILD_TMPDIR","/var/lib/custosz/tmp")) as td:
    root=pathlib.Path(td)/"root";(root/"DEBIAN").mkdir(parents=True);(root/"usr/share/louksna").mkdir(parents=True)
+   # The hardened V12 systemd unit sets UMask=0077. Debian requires
+   # DEBIAN/ to be 0755..0775 and package payload directories readable.
+   for directory in (root,root/"DEBIAN",root/"usr",root/"usr/share",root/"usr/share/louksna"):
+    os.chmod(directory,0o755)
    shutil.copyfile(payload,root/"usr/share/louksna/payload.tar.gz")
+   os.chmod(root/"usr/share/louksna/payload.tar.gz",0o644)
    (root/"usr/share/louksna/payload.sha256").write_text(payload_sha+"  payload.tar.gz\n")
+   os.chmod(root/"usr/share/louksna/payload.sha256",0o644)
    (root/"DEBIAN/control").write_text(f"""Package: louksna
 Version: {self.version}
 Section: utils
@@ -81,6 +87,7 @@ Maintainer: LOUKSNA Project
 Description: METAGENTE LUNA persistent local runtime
 Depends: python3, python3-venv, systemd, ca-certificates, git, sudo, libwebkit2gtk-4.1-0, libgtk-3-0, libasound2t64, libopenblas0, libgomp1
 """)
+   os.chmod(root/"DEBIAN/control",0o644)
    (root/"DEBIAN/postinst").write_text("""#!/bin/sh
 set -eu
 mkdir -p /opt/louksna
