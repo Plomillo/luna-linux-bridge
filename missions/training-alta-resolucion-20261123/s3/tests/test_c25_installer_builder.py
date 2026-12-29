@@ -222,3 +222,14 @@ def test_runtime_installer_skips_apt_when_called_from_dpkg_postinst():
     assert 'apt-get install -y --no-install-recommends' in runtime
     assert '--dpkg-postinst' in runtime
     subprocess.run(["sh", "-n", str(root / "installer" / "install-runtime.sh")], check=True)
+
+
+def test_runtime_installer_creates_validator_private_dir_before_chown():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    runtime = (root / "installer" / "install-runtime.sh").read_text()
+    create = 'mkdir -p "$ROOT" /var/lib/custosz/{reports,evidence,receipts,models,checkpoints} /etc/louksna/validator/public /etc/louksna/validator/private /etc/louksna'
+    ownership = 'chown root:custosz-validator /etc/louksna/validator/private'
+    assert create in runtime
+    assert runtime.index(create) < runtime.index(ownership)
+    subprocess.run(["sh", "-n", str(root / "installer" / "install-runtime.sh")], check=True)

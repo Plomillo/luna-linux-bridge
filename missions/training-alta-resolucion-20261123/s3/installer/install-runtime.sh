@@ -33,7 +33,7 @@ getent passwd custosz-validator >/dev/null || useradd --system --no-create-home 
 usermod -a -G custosz custosz-validator
 usermod -a -G audio,input,render,video louksna || true
 usermod -a -G audio,input custosz || true
-mkdir -p "$ROOT" /var/lib/custosz/{reports,evidence,receipts,models,checkpoints} /etc/louksna/validator/public /etc/louksna
+mkdir -p "$ROOT" /var/lib/custosz/{reports,evidence,receipts,models,checkpoints} /etc/louksna/validator/public /etc/louksna/validator/private /etc/louksna
 [ -f "$ASSETS/source/louksna-source-snapshot.tar.gz" ] || { echo 'SOURCE_SNAPSHOT_MISSING' >&2; exit 23; }
 EXPECTED=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["source_commit"])' "$ROOT/CANONICAL_PAYLOAD_MANIFEST.json")
 REVISION=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["source_commit"])' "$ASSETS/source/SOURCE_REVISION.json")
