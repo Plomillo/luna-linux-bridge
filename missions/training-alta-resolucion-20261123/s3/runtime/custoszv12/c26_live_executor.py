@@ -73,6 +73,7 @@ test -n "$SESSION"
 cat > /etc/sddm.conf.d/10-c26-wayland-autologin.conf <<SDDM
 [General]
 DisplayServer=wayland
+GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell
 
 [Wayland]
 CompositorCommand=kwin_wayland --drm --no-lockscreen --no-global-shortcuts --locale1

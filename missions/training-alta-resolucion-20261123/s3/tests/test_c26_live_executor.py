@@ -107,6 +107,7 @@ def test_ensure_kde_stack_configures_native_sddm_wayland_autologin(monkeypatch):
     assert len(calls) == 1
     command, timeout = calls[0]
     assert "DisplayServer=wayland" in command
+    assert "GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell" in command
     assert "CompositorCommand=kwin_wayland --drm --no-lockscreen --no-global-shortcuts --locale1" in command
     assert "[Autologin]" in command
     assert "User=c26tester" in command
