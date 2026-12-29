@@ -65,18 +65,28 @@ def ensure_kde_stack(client):
 export DEBIAN_FRONTEND=noninteractive
 apt-get update >/var/log/c26-kde-update.log 2>&1
 apt-get install -y kde-plasma-desktop plasma-workspace kwin-wayland sddm >/var/log/c26-kde-install.log 2>&1
-printf '%s\n' 'sddm shared/default-x-display-manager select sddm' | debconf-set-selections
-dpkg-reconfigure -f noninteractive sddm >/var/log/c26-sddm-reconfigure.log 2>&1
 systemctl disable gdm3 || true
 passwd -d c26tester || true
 install -d -m 0755 /etc/sddm.conf.d
 SESSION="$(find /usr/share/wayland-sessions -maxdepth 1 -type f -iname '*plasma*.desktop' -printf '%f\n' | head -1)"
 test -n "$SESSION"
-printf '[Autologin]\nUser=c26tester\nSession=%s\nRelogin=false\n' "$SESSION" > /etc/sddm.conf.d/10-c26-autologin.conf
-systemctl enable qemu-guest-agent
+cat > /etc/sddm.conf.d/10-c26-wayland-autologin.conf <<SDDM
+[General]
+DisplayServer=wayland
+
+[Wayland]
+CompositorCommand=kwin_wayland --drm --no-lockscreen --no-global-shortcuts --locale1
+
+[Autologin]
+User=c26tester
+Session=$SESSION
+Relogin=false
+SDDM
+systemctl unmask sddm || true
 systemctl enable sddm
 systemctl set-default graphical.target
-systemctl restart sddm || true
+systemctl daemon-reload
+systemctl restart sddm
 """
     qga_exec(client,command,timeout=3600)
 

@@ -97,3 +97,21 @@ def test_c26_debian13_uses_t64_gtk_package_name():
     source = (Path(__file__).resolve().parents[1] / "runtime" / "custoszv12" / "c26_live_executor.py").read_text()
     assert "libgtk-3-0t64" in source
     assert "libgtk-3-0 " not in source
+
+
+def test_ensure_kde_stack_configures_native_sddm_wayland_autologin(monkeypatch):
+    calls = []
+    monkeypatch.setattr(c26_live_executor, "qga_exec",
+                        lambda client, command, timeout=900: calls.append((command, timeout)) or "")
+    c26_live_executor.ensure_kde_stack(object())
+    assert len(calls) == 1
+    command, timeout = calls[0]
+    assert "DisplayServer=wayland" in command
+    assert "CompositorCommand=kwin_wayland --drm --no-lockscreen --no-global-shortcuts --locale1" in command
+    assert "[Autologin]" in command
+    assert "User=c26tester" in command
+    assert "Session=$SESSION" in command
+    assert "systemctl enable sddm" in command
+    assert "systemctl set-default graphical.target" in command
+    assert "dpkg-reconfigure" not in command
+    assert timeout == 3600
