@@ -98,13 +98,19 @@ def main():
  with store._connect() as db:
   row=db.execute('SELECT state,plan_id,plan_sha256 FROM v12_tasks WHERE campaign_id=? AND task_id=?',(w.CAMPAIGN,task_id)).fetchone()
   if not row or row['state']!='ACTIVE' or row['plan_id']!=plan_id or row['plan_sha256']!=plan_sha:raise RuntimeError('C25_ACTIVE_TASK_BINDING_MISMATCH')
- bundle=S3/'payload_assets/source/louksna-source-snapshot.tar.gz'
  lease_heartbeat=C25LeaseHeartbeat(store,controller,task_id,plan_id,plan_sha)
  lease_heartbeat.heartbeat()
- bundle_info=create_source_snapshot(REPO,bundle,branch,head,lease_heartbeat)
- out=S3/'dist';shutil.rmtree(out,ignore_errors=True)
  tmp_root=Path('/var/lib/custosz/tmp');tmp_root.mkdir(parents=True,exist_ok=True);tempfile.tempdir=str(tmp_root);os.environ['LOUKSNA_BUILD_TMPDIR']=str(tmp_root)
- builder=CanonicalPayloadBuilder(S3,out,required_assets=REQUIRED,epoch=0,version='0.3.0',architecture='amd64')
+ build_root=tmp_root/f'c25-build-{task_id}'
+ shutil.rmtree(build_root,ignore_errors=True)
+ run(['git','clone','--shared','--no-checkout',str(REPO),str(build_root)],timeout=300,controller=lease_heartbeat)
+ run(['git','checkout','-B',BRANCH,head],cwd=build_root,timeout=120,controller=lease_heartbeat)
+ shutil.copytree(S3/'payload_assets',build_root/'payload_assets',dirs_exist_ok=True,symlinks=True)
+ shutil.copytree(S3/'installer',build_root/'installer',dirs_exist_ok=True,symlinks=True)
+ bundle=build_root/'payload_assets/source/louksna-source-snapshot.tar.gz'
+ bundle_info=create_source_snapshot(REPO,bundle,branch,head,lease_heartbeat)
+ out=Path('/var/lib/custosz/reports/dist');shutil.rmtree(out,ignore_errors=True)
+ builder=CanonicalPayloadBuilder(build_root,out,required_assets=REQUIRED,epoch=0,version='0.3.0',architecture='amd64')
  receipt=builder.build(INCLUDE)
  lease_heartbeat.heartbeat()
  manifest_info=verify_manifest(out,receipt)
@@ -112,7 +118,7 @@ def main():
  subprocess.run(['sh','-n',str(out/'LOUKSNA.sh')],check=True,capture_output=True)
  subprocess.run(['tar','-tzf',str(out/'payload.tar.gz')],check=True,capture_output=True)
  with tempfile.TemporaryDirectory(prefix='c25-repro-',dir=str(tmp_root)) as td:
-  second=CanonicalPayloadBuilder(S3,Path(td)/'dist',required_assets=REQUIRED,epoch=0,version='0.3.0',architecture='amd64').build(INCLUDE)
+  second=CanonicalPayloadBuilder(build_root,Path(td)/'dist',required_assets=REQUIRED,epoch=0,version='0.3.0',architecture='amd64').build(INCLUDE)
   lease_heartbeat.heartbeat()
   parity={k:getattr(receipt,k)==getattr(second,k) for k in ('source_revision','payload_sha256','manifest_sha256','deb_sha256','shell_sha256','file_count')}
   if not all(parity.values()):raise RuntimeError('C25_REPRODUCIBLE_BUILD_PARITY_FAILED:'+json.dumps(parity,sort_keys=True))

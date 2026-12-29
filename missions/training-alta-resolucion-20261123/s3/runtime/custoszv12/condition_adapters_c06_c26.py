@@ -47,6 +47,8 @@ def _deliverable_path(rel: str) -> pathlib.Path:
     parts=pathlib.PurePosixPath(rel).parts
     if parts and parts[0] == "reports":
         return REPORTS.joinpath(*parts[1:])
+    if parts and parts[0] == "dist":
+        return REPORTS.joinpath(*parts)
     return S3 / rel
 
 def _git_blob_sha_at_commit(commit: str, relpath: str) -> str:

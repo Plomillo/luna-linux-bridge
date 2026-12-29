@@ -103,3 +103,22 @@ def test_c25_live_report_maps_to_independent_adapter_acceptance_fields():
     )
     assert all(field in source for field in required)
 
+def test_c25_builder_uses_writable_external_staging_and_dist_root():
+    import pathlib
+    executor = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "custoszv12" / "c25_live_executor.py"
+    source = executor.read_text()
+    assert "git','clone','--shared','--no-checkout'" in source
+    assert "CanonicalPayloadBuilder(build_root,out" in source
+    assert "Path('/var/lib/custosz/reports/dist')" in source
+    assert "CanonicalPayloadBuilder(build_root,Path(td)/'dist'" in source
+
+
+def test_c25_deliverable_resolver_maps_dist_to_external_report_root(tmp_path, monkeypatch):
+    import pathlib
+    import sys
+    runtime = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "custoszv12"
+    sys.path.insert(0, str(runtime))
+    import condition_adapters_c06_c26 as adapters
+    monkeypatch.setattr(adapters, "REPORTS", tmp_path)
+    assert adapters._deliverable_path("dist/LOUKSNA.deb") == tmp_path / "dist" / "LOUKSNA.deb"
+
