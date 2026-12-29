@@ -106,6 +106,10 @@ def main():
  # CUSTOSZ runs under a distinct service identity; allow only the exact
  # protected source worktree and the newly-created private build clone.
  run(['git','config','--global','--add','safe.directory',str(REPO)],timeout=30,controller=lease_heartbeat)
+ gitdir=run(['git','rev-parse','--git-dir'],cwd=REPO,timeout=30,controller=lease_heartbeat).strip()
+ gitdir_path=Path(gitdir)
+ if not gitdir_path.is_absolute():gitdir_path=(REPO/gitdir_path).resolve()
+ run(['git','config','--global','--add','safe.directory',str(gitdir_path)],timeout=30,controller=lease_heartbeat)
  run(['git','clone','--shared','--no-checkout',str(REPO),str(build_root)],timeout=300,controller=lease_heartbeat)
  run(['git','config','--global','--add','safe.directory',str(build_root)],timeout=30,controller=lease_heartbeat)
  run(['git','checkout','-B',BRANCH,head],cwd=build_root,timeout=120,controller=lease_heartbeat)

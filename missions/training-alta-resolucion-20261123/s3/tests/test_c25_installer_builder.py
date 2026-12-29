@@ -127,6 +127,8 @@ def test_c25_build_clone_registers_only_exact_git_safe_directories():
     executor = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "custoszv12" / "c25_live_executor.py"
     source = executor.read_text()
     assert "git','config','--global','--add','safe.directory',str(REPO)" in source
+    assert "git','rev-parse','--git-dir'" in source
+    assert "git','config','--global','--add','safe.directory',str(gitdir_path)" in source
     assert "git','config','--global','--add','safe.directory',str(build_root)" in source
     assert "git','clone','--shared','--no-checkout'" in source
 
