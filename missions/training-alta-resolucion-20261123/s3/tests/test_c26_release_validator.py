@@ -428,3 +428,26 @@ def test_c26_sha_helper_hashes_in_memory_bytes_for_runtime_smoke_receipts():
     payload = b"C26_RUNTIME_KITTY_SELF_TEST_PASS"
     assert sha(payload) == hashlib.sha256(payload).hexdigest()
     assert sha(bytearray(payload)) == hashlib.sha256(payload).hexdigest()
+
+
+def test_c26_deb_upgrade_baseline_avoids_recompressing_nested_payload_and_keeps_failure_diagnostics():
+    import pathlib
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    source = (s3 / "runtime" / "custoszv12" / "c26_live_executor.py").read_text()
+    assert "dpkg-deb --raw-extract /mnt/host/LOUKSNA.deb" in source
+    assert "dpkg-deb --build --root-owner-group -Znone" in source
+    assert source.count("; then\n  :\nelse\n  rc=$?") >= 4
+    assert "if ! dpkg-deb --raw-extract" not in source
+    for marker in (
+        "c26-baseline-extract.log",
+        "c26-baseline-build.log",
+        "c26-baseline-install.log",
+        "C26_BASELINE_EXTRACT_FAILED",
+        "C26_BASELINE_BUILD_FAILED",
+        "C26_BASELINE_INSTALL_FAILED",
+        "C26_DEB_UPGRADE_FAILED",
+        "df -h / /var/tmp",
+        "df -i / /var/tmp",
+        "free -h",
+    ):
+        assert marker in source

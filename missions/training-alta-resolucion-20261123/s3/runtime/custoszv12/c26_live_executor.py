@@ -471,13 +471,57 @@ printf '%s' '{token}' > /etc/louksna/c26-preservation/c26.txt
 RELEASE_VERSION="$(dpkg-deb -f /mnt/host/LOUKSNA.deb Version)"
 rm -rf /var/tmp/c26-baseline-root /var/tmp/louksna-c26-baseline.deb
 mkdir -p /var/tmp/c26-baseline-root
-dpkg-deb -R /mnt/host/LOUKSNA.deb /var/tmp/c26-baseline-root
+if dpkg-deb --raw-extract /mnt/host/LOUKSNA.deb /var/tmp/c26-baseline-root >/var/log/c26-baseline-extract.log 2>&1; then
+  :
+else
+  rc=$?
+  cat /var/log/c26-baseline-extract.log
+  echo C26_BASELINE_EXTRACT_FAILED
+  df -h / /var/tmp
+  df -i / /var/tmp
+  free -h
+  exit "$rc"
+fi
 BASELINE_VERSION="$(printf '%s~c26baseline1' "$RELEASE_VERSION")"
 sed -i "s/^Version:.*/Version: $BASELINE_VERSION/" /var/tmp/c26-baseline-root/DEBIAN/control
-dpkg-deb --build --root-owner-group /var/tmp/c26-baseline-root /var/tmp/louksna-c26-baseline.deb >/var/log/c26-baseline-build.log 2>&1
-dpkg --force-downgrade -i /var/tmp/louksna-c26-baseline.deb >/var/log/c26-baseline-install.log 2>&1
+# The package's payload is already a gzip archive. Do not gzip that data again:
+# Debian's default compression wastes guest CPU/RAM and can trigger pressure in the
+# constrained 2 GiB VM without improving the already-compressed payload.
+if dpkg-deb --build --root-owner-group -Znone /var/tmp/c26-baseline-root /var/tmp/louksna-c26-baseline.deb >/var/log/c26-baseline-build.log 2>&1; then
+  :
+else
+  rc=$?
+  cat /var/log/c26-baseline-build.log
+  echo C26_BASELINE_BUILD_FAILED
+  df -h / /var/tmp
+  df -i / /var/tmp
+  free -h
+  exit "$rc"
+fi
+if dpkg --force-downgrade -i /var/tmp/louksna-c26-baseline.deb >/var/log/c26-baseline-install.log 2>&1; then
+  :
+else
+  rc=$?
+  cat /var/log/c26-baseline-install.log
+  echo C26_BASELINE_INSTALL_FAILED
+  df -h / /var/tmp
+  df -i / /var/tmp
+  free -h
+  exit "$rc"
+fi
 test "$(dpkg-query -W -f='%v' louksna)" = "$BASELINE_VERSION"
-dpkg -i /mnt/host/LOUKSNA.deb >/var/log/c26-upgrade.log 2>&1
+if dpkg -i /mnt/host/LOUKSNA.deb >/var/log/c26-upgrade.log 2>&1; then
+  :
+else
+  rc=$?
+  cat /var/log/c26-upgrade.log
+  echo C26_DEB_UPGRADE_FAILED
+  dpkg --audit || true
+  df -h / /var/tmp
+  df -i / /var/tmp
+  free -h
+  exit "$rc"
+fi
 test "$(dpkg-query -W -f='%v' louksna)" = "$RELEASE_VERSION"
 echo C26_DEB_UPGRADE_PASS
 """
