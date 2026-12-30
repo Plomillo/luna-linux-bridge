@@ -127,8 +127,33 @@ def task_plan(cid:str,head:str)->tuple[str,str,dict]:
       "acceptance_claims":spec["claims"],"sequence":"C05_PASS_THEN_C06_TO_C26_STRICT",
       "stop_policy":"CHECKPOINT_AND_PAUSE","rollback_policy":"RESTORE_VERIFIED_CHECKPOINT",
       "external_dependencies":"FAIL_CLOSED"}
+    if cid=="C26":
+        # Bind the independent-release plan to the exact C25 evidence and both
+        # installer artifacts. A rebuilt C25 candidate therefore creates a new
+        # C26 plan, while an unchanged blocked candidate cannot be redispatched.
+        dist=OUT/"dist"
+        dependencies={
+            "c25_report_sha256":OUT/"C25_INSTALLER_PARITY_VALIDATION.json",
+            "deb_sha256":dist/"LOUKSNA.deb",
+            "shell_sha256":dist/"LOUKSNA.sh",
+            "manifest_sha256":dist/"CANONICAL_PAYLOAD_MANIFEST.json",
+        }
+        plan["dependency_evidence"]={
+            name:(sha_file(path) if path.is_file() else None)
+            for name,path in dependencies.items()
+        }
     digest=sha(canon(plan));pid=f"{cid}_V12_PLAN_{digest[:16]}"
     return pid,digest,plan
+
+
+def blocked_task_for_plan(store,plan_id:str)->dict|None:
+    with store._connect() as db:
+        row=db.execute(
+            "SELECT task_id,state,updated_at FROM v12_tasks "
+            "WHERE campaign_id=? AND plan_id=? AND state='BLOCKED' "
+            "ORDER BY updated_at DESC,task_id DESC LIMIT 1",
+            (CAMPAIGN,plan_id)).fetchone()
+    return dict(row) if row else None
 
 def ensure_reports_dir():
     OUT.mkdir(parents=True,exist_ok=True);EVIDENCE.mkdir(parents=True,exist_ok=True)
@@ -386,16 +411,26 @@ def run_condition(cid:str,store,controller,registry,contract_sha,program_sha,bra
           "SELECT * FROM v12_tasks WHERE campaign_id=? AND state='ACTIVE' ORDER BY created_at",
           (CAMPAIGN,)).fetchall()]
     if len(active)>1: raise RuntimeError("V12_MULTIPLE_ACTIVE_TASKS_RECOVERY_HOLD")
+    state={x["condition_id"]:x["state"] for x in controller.status()["conditions"]}.get(cid)
     if active:
         if active[0]["plan_id"]!=pid or active[0]["plan_sha256"]!=plan_sha:
             raise RuntimeError("V12_ACTIVE_TASK_PLAN_BINDING_MISMATCH")
         tid=active[0]["task_id"]
     else:
+        prior_blocked=blocked_task_for_plan(store,pid)
+        if prior_blocked and state!="REOPENED":
+            # Fail closed for an unchanged plan. A V12 reopen or changed
+            # dependency fingerprint is required before another material attempt.
+            if state=="IN_PROGRESS":
+                controller.set_state(cid,"BLOCKED","UNCHANGED_PLAN_PREVIOUSLY_BLOCKED")
+            return {"condition_id":cid,"task_id":prior_blocked["task_id"],
+                "plan_id":pid,"plan_sha256":plan_sha,"state":"BLOCKED",
+                "verdict":"HOLD","reason":"UNCHANGED_PLAN_PREVIOUSLY_BLOCKED",
+                "worker_action":"WAIT_FOR_DEPENDENCY_CHANGE_OR_EXPLICIT_REOPEN"}
         tid=scheduler.enqueue(pid,plan_sha,intensity="NORMAL")
         scheduler.approve(tid,AUTHORIZED_USER,plan_sha)
         task=scheduler.claim_next()
         if not task or task.get("task_id")!=tid:raise RuntimeError("V12_SEQUENTIAL_TASK_CLAIM_FAILED")
-    state={x["condition_id"]:x["state"] for x in controller.status()["conditions"]}.get(cid)
     if state not in {"IN_PROGRESS"}:controller.begin_condition(cid)
     log("CONDITION_STARTED",condition_id=cid,task_id=tid,plan_id=pid,plan_sha256=plan_sha,source_commit=head)
     if cid=="C16":

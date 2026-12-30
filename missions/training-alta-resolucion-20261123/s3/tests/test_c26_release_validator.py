@@ -257,3 +257,64 @@ def test_c26_kitty_remote_control_is_socket_only_for_runtime_verification():
     text = source.read_text()
     assert "--listen-on=unix:/tmp/c26-kitty.sock" in text
     assert "--override allow_remote_control=socket-only" in text
+
+
+def test_c26_plan_binds_exact_c25_report_and_installer_hashes(tmp_path, monkeypatch):
+    import hashlib
+    import json
+    import pathlib
+    import sys
+
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "runtime"))
+    sys.path.insert(0, str(s3 / "runtime" / "custoszv12"))
+    import c06_c26_campaign_worker as worker
+
+    monkeypatch.setattr(worker, "OUT", tmp_path)
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    report = tmp_path / "C25_INSTALLER_PARITY_VALIDATION.json"
+    report.write_text(json.dumps({"status": "PASS", "source_commit": "a" * 40}))
+    (dist / "LOUKSNA.deb").write_bytes(b"deb-v1")
+    (dist / "LOUKSNA.sh").write_bytes(b"shell-v1")
+    (dist / "CANONICAL_PAYLOAD_MANIFEST.json").write_bytes(b"manifest-v1")
+
+    plan_id_1, plan_sha_1, plan_1 = worker.task_plan("C26", "b" * 40)
+    assert plan_1["dependency_evidence"]["c25_report_sha256"] == hashlib.sha256(report.read_bytes()).hexdigest()
+
+    report.write_text(json.dumps({"status": "PASS", "source_commit": "b" * 40}))
+    (dist / "LOUKSNA.deb").write_bytes(b"deb-v2")
+    (dist / "LOUKSNA.sh").write_bytes(b"shell-v2")
+    (dist / "CANONICAL_PAYLOAD_MANIFEST.json").write_bytes(b"manifest-v2")
+    plan_id_2, plan_sha_2, plan_2 = worker.task_plan("C26", "b" * 40)
+
+    assert plan_id_1 != plan_id_2
+    assert plan_sha_1 != plan_sha_2
+    assert plan_1["dependency_evidence"] != plan_2["dependency_evidence"]
+
+
+def test_v12_blocked_plan_is_not_retried_without_reopen(tmp_path, monkeypatch):
+    import sqlite3
+    import pathlib
+    import sys
+
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "runtime"))
+    sys.path.insert(0, str(s3 / "runtime" / "custoszv12"))
+    import c06_c26_campaign_worker as worker
+
+    db_path = tmp_path / "v12.sqlite3"
+    db = sqlite3.connect(db_path)
+    db.row_factory = sqlite3.Row
+    db.execute("CREATE TABLE v12_tasks (task_id TEXT, campaign_id TEXT, plan_id TEXT, state TEXT, updated_at TEXT)")
+    db.execute("INSERT INTO v12_tasks VALUES ('blocked-task','LOUKSNA_METAGENTE_FIRST_20261123','same-plan','BLOCKED','2026-12-30T00:00:00Z')")
+    db.commit()
+    class Store:
+        def _connect(self):
+            connection = sqlite3.connect(db_path)
+            connection.row_factory = sqlite3.Row
+            return connection
+    monkeypatch.setattr(worker, "CAMPAIGN", "LOUKSNA_METAGENTE_FIRST_20261123")
+    blocked = worker.blocked_task_for_plan(Store(), "same-plan")
+    assert blocked and blocked["task_id"] == "blocked-task"
+    assert worker.blocked_task_for_plan(Store(), "changed-plan") is None
