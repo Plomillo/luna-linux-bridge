@@ -22,7 +22,7 @@ if [ "$INSTALL_OS_PACKAGES" -eq 1 ]; then
     ca-certificates curl git python3 python3-venv python3-pip systemd sudo \
     libwebkit2gtk-4.1-0 libgtk-3-0t64 libayatana-appindicator3-1 librsvg2-2 \
     libasound2t64 alsa-utils ffmpeg libopenblas0 libgomp1 libstdc++6 \
-    dbus-user-session pipewire wireplumber xwayland desktop-file-utils gstreamer1.0-plugins-base gstreamer1.0-plugins-good
+    dbus-user-session pipewire wireplumber xwayland desktop-file-utils gstreamer1.0-plugins-base gstreamer1.0-plugins-good kitty sqlite3
 fi
 getent group louksna >/dev/null || groupadd --system louksna
 getent passwd louksna >/dev/null || useradd --system --create-home --home-dir /var/lib/louksna --shell /usr/sbin/nologin --gid louksna louksna
@@ -97,6 +97,37 @@ Type=Application
 Categories=Utility;Development;
 StartupNotify=true
 DESKTOP
+install -d -m 0755 /usr/share/louksna/kitty /usr/local/libexec
+install -m 0644 "$SOURCE/missions/training-alta-resolucion-20261123/s3/runtime/custoszv12/kitty/custoszv12-c26.session" /usr/share/louksna/kitty/custoszv12-c26.session
+install -m 0755 "$SOURCE/missions/training-alta-resolucion-20261123/s3/runtime/custoszv12/kitty/observer.py" /usr/local/libexec/louksna-custosz-observer
+cat > /usr/local/bin/louksna-custosz-status <<'STATUS'
+#!/bin/sh
+set -eu
+exec sudo -n -u custosz /usr/local/libexec/louksna-custosz-observer "$@"
+STATUS
+chmod 0755 /usr/local/bin/louksna-custosz-status
+cat > /usr/local/bin/louksna-custosz-terminal <<'TERMINAL'
+#!/bin/sh
+set -eu
+exec /usr/bin/kitty --session /usr/share/louksna/kitty/custoszv12-c26.session "$@"
+TERMINAL
+chmod 0755 /usr/local/bin/louksna-custosz-terminal
+cat > /etc/sudoers.d/louksna-observer <<'SUDOERS'
+ALL ALL=(custosz) NOPASSWD: /usr/local/libexec/louksna-custosz-observer
+SUDOERS
+chmod 0440 /etc/sudoers.d/louksna-observer
+visudo -cf /etc/sudoers.d/louksna-observer
+cat > /usr/share/applications/louksna-custosz-terminal.desktop <<'KITTYDESKTOP'
+[Desktop Entry]
+Name=LOUKSNA CUSTOSZ V12 Console
+Comment=Consola de observación read-only de CUSTOSZ V12
+Exec=/usr/local/bin/louksna-custosz-terminal
+Icon=utilities-terminal
+Terminal=false
+Type=Application
+Categories=System;TerminalEmulator;
+StartupNotify=true
+KITTYDESKTOP
 if [ -f "$SOURCE/cajita-luna-runtime/certification/CUSTOSZ_V12_C10_VALIDATOR_V1.pem" ]; then
   install -m 0644 "$SOURCE/cajita-luna-runtime/certification/CUSTOSZ_V12_C10_VALIDATOR_V1.pem" /etc/louksna/validator/public/
 fi
@@ -135,7 +166,15 @@ chmod 0640 /etc/louksna/louksna.env /etc/louksna/custosz.env.example
 systemctl daemon-reload
 update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
 # The worker remains disabled until the operator supplies a real GitHub App ID, private key and webhook secret.
-"$ROOT/venv/bin/python" "$SOURCE/missions/training-alta-resolucion-20261123/s3/runtime/louksna-agent/entrypoint.py" --self-test
-"$ROOT/venv/bin/piper" --help >/dev/null
-"$ROOT/bin/whisper-cli" --help >/dev/null 2>&1 || true
+"$ROOT/venv/bin/python" "$SOURCE/missions/training-alta-resolucion-20261123/s3/runtime/louksna-agent/entrypoint.py" --self-test > /var/log/louksna-runtime-self-test.log 2>&1
+"$ROOT/venv/bin/piper" --help > /var/log/louksna-piper-self-test.log 2>&1
+"$ROOT/bin/whisper-cli" --help > /var/log/louksna-whisper-self-test.log 2>&1 || { test -s /var/log/louksna-whisper-self-test.log; }
+kitty --version > /var/log/louksna-kitty-version.log 2>&1
+test -x /usr/local/bin/louksna-custosz-status
+test -x /usr/local/bin/louksna-custosz-terminal
+test -s /usr/share/louksna/kitty/custoszv12-c26.session
+test -f /usr/share/applications/louksna-custosz-terminal.desktop
+test -s /var/log/louksna-runtime-self-test.log
+/usr/local/bin/louksna-custosz-status --summary > /var/log/louksna-v12-observer-self-test.json
+grep -Eq '"status": "(PASS|NOT_INITIALIZED)"' /var/log/louksna-v12-observer-self-test.json
 echo 'LOUKSNA_INSTALL_RUNTIME_PASS'

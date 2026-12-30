@@ -85,7 +85,7 @@ Priority: optional
 Architecture: {self.arch}
 Maintainer: LOUKSNA Project
 Description: METAGENTE LUNA persistent local runtime
-Depends: python3, python3-venv, python3-pip, systemd, ca-certificates, curl, git, sudo, libwebkit2gtk-4.1-0, libgtk-3-0t64, libayatana-appindicator3-1, librsvg2-2, libasound2t64, alsa-utils, ffmpeg, libopenblas0, libgomp1, libstdc++6, dbus-user-session, pipewire, wireplumber, xwayland, desktop-file-utils, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good
+Depends: python3, python3-venv, python3-pip, systemd, ca-certificates, curl, git, sudo, libwebkit2gtk-4.1-0, libgtk-3-0t64, libayatana-appindicator3-1, librsvg2-2, libasound2t64, alsa-utils, ffmpeg, libopenblas0, libgomp1, libstdc++6, dbus-user-session, pipewire, wireplumber, xwayland, desktop-file-utils, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, kitty, sqlite3
 """)
    os.chmod(root/"DEBIAN/control",0o644)
    (root/"DEBIAN/postinst").write_text("""#!/bin/sh
@@ -135,6 +135,12 @@ if [ "${1:-}" = "--uninstall" ]; then
   rm -rf /opt/louksna
   systemctl daemon-reload || true
   exit 0
+fi
+if [ "${1:-}" = "--update" ]; then
+  [ "$#" -eq 1 ] || { echo 'LOUKSNA_UPDATE_INVALID_ARGUMENTS' >&2; exit 22; }
+elif [ "${1:-}" != "" ]; then
+  echo "LOUKSNA_INSTALLER_INVALID_OPTION:$1" >&2
+  exit 23
 fi
 if [ "$(id -u)" -ne 0 ]; then exec sudo "$0" "$@"; fi
 if [ "$(dpkg --print-architecture)" != "amd64" ] && [ "$(dpkg --print-architecture)" != "arm64" ]; then echo 'Arquitectura no compatible' >&2; exit 20; fi

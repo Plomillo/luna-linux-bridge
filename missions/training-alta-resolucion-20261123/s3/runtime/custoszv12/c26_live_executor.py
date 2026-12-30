@@ -1,5 +1,5 @@
 from __future__ import annotations
-import base64,hashlib,json,os,pathlib,shlex,shutil,socket,subprocess,sys,time,uuid
+import base64,hashlib,json,os,pathlib,re,shlex,shutil,socket,subprocess,sys,time,uuid
 
 ROOT=pathlib.Path(os.environ.get("CUSTOSZ_REPO_ROOT","/home/diegoignacionorambuenamiranda/Luna-Workspace/GitHub/worktrees/c05-pr239-20261222"))
 S3=ROOT/"missions/training-alta-resolucion-20261123/s3"
@@ -337,7 +337,197 @@ swapon --noheadings --show
     result["readiness_timeout_seconds"]=timeout
     return result
 
+def guest_runtime_smoke(client,method,phase,expected_head):
+    script=f"""set -eu
+EXPECTED_SOURCE_COMMIT={shlex.quote(expected_head)}
+ROOT=/opt/louksna
+ENTRY="$ROOT/source-snapshot/missions/training-alta-resolucion-20261123/s3/runtime/louksna-agent/entrypoint.py"
+python3 "$ROOT/installer/source_revision.py" "$ROOT/payload_assets/source/SOURCE_REVISION.json" "$ROOT/source-snapshot/SOURCE_REVISION.json" "$ROOT/CANONICAL_PAYLOAD_MANIFEST.json" >/var/log/c26-source-revision.log
+python3 - "$ROOT/source-snapshot/SOURCE_REVISION.json" "$ROOT/CANONICAL_PAYLOAD_MANIFEST.json" "$EXPECTED_SOURCE_COMMIT" <<'PY'
+import json,sys
+revision=json.load(open(sys.argv[1])); manifest=json.load(open(sys.argv[2]))
+assert revision.get("source_commit")==sys.argv[3]
+assert manifest.get("source_commit")==sys.argv[3]
+PY
+test -x "$ROOT/venv/bin/python"
+test -f "$ENTRY"
+"$ROOT/venv/bin/python" "$ENTRY" --self-test >/var/log/c26-runtime-self-test.log 2>&1
+"$ROOT/venv/bin/piper" --help >/var/log/c26-piper-self-test.log 2>&1
+"$ROOT/bin/whisper-cli" --help >/var/log/c26-whisper-self-test.log 2>&1 || test -s /var/log/c26-whisper-self-test.log
+printf '%s\\n' 'Esta es una prueba de voz en español para LOUKSNA.' | "$ROOT/venv/bin/piper" --model "$ROOT/models/es_ES-sharvard-medium.onnx" --output_file /var/log/c26-voice-e2e.wav >/var/log/c26-piper-voice-e2e.log 2>&1
+test -s /var/log/c26-voice-e2e.wav
+ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 /var/log/c26-voice-e2e.wav >/var/log/c26-voice-duration.log
+python3 - /var/log/c26-voice-duration.log <<'PY'
+import sys
+duration=float(open(sys.argv[1]).read().strip())
+if duration<=0.5 or duration>30:
+    raise SystemExit("C26_PIPER_AUDIO_DURATION_INVALID:"+str(duration))
+PY
+"$ROOT/bin/whisper-cli" -m "$ROOT/models/ggml-tiny.bin" -f /var/log/c26-voice-e2e.wav -nt -np >/var/log/c26-whisper-voice-e2e.log 2>&1
+test -s /var/log/c26-whisper-voice-e2e.log
+grep -Eiq 'prueba|voz|LOUKSNA|español|espanol' /var/log/c26-whisper-voice-e2e.log
+test -s /var/log/c26-runtime-self-test.log
+test -s /var/log/c26-piper-self-test.log
+test -s /var/log/c26-whisper-self-test.log
+test -x /usr/bin/louksna-zona-directiva
+test -x /usr/local/bin/louksna-zona-directiva
+test -f /usr/share/applications/louksna-zona-directiva.desktop
+test -f /etc/systemd/system/louksna-custoszv12.service
+test -x /usr/bin/kitty
+test -x /usr/local/bin/louksna-custosz-terminal
+test -x /usr/local/bin/louksna-custosz-status
+test -x /usr/local/libexec/louksna-custosz-observer
+test -f /usr/share/applications/louksna-custosz-terminal.desktop
+test -s /usr/share/louksna/kitty/custoszv12-c26.session
+test "$(grep -c '^new_tab ' /usr/share/louksna/kitty/custoszv12-c26.session)" -eq 5
+kitty --version >/var/log/c26-kitty-version.log 2>&1
+visudo -cf /etc/sudoers.d/louksna-observer >/var/log/c26-observer-sudoers.log 2>&1
+sudo -n -u custosz /usr/local/libexec/louksna-custosz-observer --summary >/var/log/c26-observer-self-test.json
+python3 - /var/log/c26-observer-self-test.json <<'PY'
+import json,sys
+status=json.load(open(sys.argv[1])).get("status")
+if status not in ("PASS","NOT_INITIALIZED"):
+    raise SystemExit("C26_OBSERVER_STATUS_INVALID:"+str(status))
+PY
+PLASMA_PID="$(pgrep -u c26tester -x plasmashell | head -n 1)"
+test -n "$PLASMA_PID"
+ENVIRONMENT="$(tr '\\000' '\\n' < "/proc/$PLASMA_PID/environ")"
+WAYLAND_DISPLAY="$(printf '%s\\n' "$ENVIRONMENT" | sed -n 's/^WAYLAND_DISPLAY=//p' | head -n 1)"
+XDG_RUNTIME_DIR="$(printf '%s\\n' "$ENVIRONMENT" | sed -n 's/^XDG_RUNTIME_DIR=//p' | head -n 1)"
+DBUS_SESSION_BUS_ADDRESS="$(printf '%s\\n' "$ENVIRONMENT" | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p' | head -n 1)"
+test -n "$WAYLAND_DISPLAY" && test -n "$XDG_RUNTIME_DIR" && test -n "$DBUS_SESSION_BUS_ADDRESS"
+systemd-analyze verify /etc/systemd/system/louksna-custoszv12.service >/var/log/c26-systemd-verify.log 2>&1
+systemctl daemon-reload
+systemctl show louksna-custoszv12.service -p LoadState --value | grep -qx loaded
+echo C26_SYSTEMD_UNIT_LOAD_PASS
+runuser -u c26tester -- env HOME=/home/c26tester WAYLAND_DISPLAY="$WAYLAND_DISPLAY" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" GDK_BACKEND=wayland /usr/local/bin/louksna-zona-directiva >/var/log/c26-gui-launch.log 2>&1 &
+GUI_LAUNCHER=$!
+sleep 10
+GUI_PID="$(ps -u c26tester -o pid=,args= | grep -E '[l]ouksna-zona-directiva' | awk 'NR==1{{print $1}}')"
+if [ -z "$GUI_PID" ]; then
+  cat /var/log/c26-gui-launch.log
+  kill "$GUI_LAUNCHER" 2>/dev/null || true
+  exit 83
+fi
+kill "$GUI_PID" 2>/dev/null || true
+kill "$GUI_LAUNCHER" 2>/dev/null || true
+echo C26_GUI_WAYLAND_LAUNCH_PASS
+sleep 2
+runuser -u c26tester -- env HOME=/home/c26tester WAYLAND_DISPLAY="$WAYLAND_DISPLAY" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" /usr/local/bin/louksna-custosz-terminal --listen-on=unix:/tmp/c26-kitty.sock --config NONE >/var/log/c26-kitty-launch.log 2>&1 &
+KITTY_LAUNCHER=$!
+sleep 7
+if ! pgrep -u c26tester -x kitty >/dev/null; then
+  cat /var/log/c26-kitty-launch.log
+  kill "$KITTY_LAUNCHER" 2>/dev/null || true
+  exit 81
+fi
+kitty @ --to unix:/tmp/c26-kitty.sock ls >/var/log/c26-kitty-session.json
+python3 - /var/log/c26-kitty-session.json <<'PY'
+import json,sys
+windows=json.load(open(sys.argv[1]))
+tab_count=sum(len(os_window.get("tabs",[])) for os_window in windows)
+if tab_count != 5:
+    raise SystemExit("C26_KITTY_RUNTIME_TAB_COUNT:"+str(tab_count))
+PY
+pkill -TERM -u c26tester -x kitty || true
+kill "$KITTY_LAUNCHER" 2>/dev/null || true
+sleep 2
+echo C26_RUNTIME_KITTY_SELF_TEST_PASS
+"""
+    qga_exec(client,script,timeout=300)
+    hashes=qga_exec(client,"sha256sum /var/log/c26-source-revision.log /var/log/c26-runtime-self-test.log /var/log/c26-piper-self-test.log /var/log/c26-whisper-self-test.log /var/log/c26-voice-e2e.wav /var/log/c26-piper-voice-e2e.log /var/log/c26-whisper-voice-e2e.log /var/log/c26-gui-launch.log /var/log/c26-systemd-verify.log /var/log/c26-kitty-version.log /var/log/c26-observer-self-test.json /var/log/c26-kitty-session.json /usr/share/louksna/kitty/custoszv12-c26.session")
+    revision_log_sha=qga_exec(client,"sha256sum /var/log/c26-source-revision.log").split()[0]
+    return {"phase":phase,"runtime_entrypoint_self_test_pass":True,"source_revision_recheck_pass":True,
+        "source_revision_check_log_sha256":revision_log_sha,"piper_cli_pass":True,"whisper_cli_pass":True,
+        "voice_e2e_pass":True,"gui_launcher_pass":True,"gui_wayland_runtime_launch_pass":True,
+        "systemd_unit_present":True,"systemd_unit_load_pass":True,"kitty_package_pass":True,"kitty_session_tabs":5,
+        "kitty_observer_read_only_pass":True,"kitty_wayland_session_launch_pass":True,
+        "self_test_hashes":hashes,"self_test_output_sha256":sha((hashes+"C26_RUNTIME_KITTY_SELF_TEST_PASS").encode())}
+
+
+def guest_install_lifecycle(client,method,expected_head):
+    token="C26-PRESERVE-"+expected_head
+    setup=f"""set -eu
+for d in /var/lib/custosz/c26-preservation /var/lib/louksna/c26-preservation /etc/louksna/c26-preservation; do mkdir -p "$d"; done
+printf '%s' '{token}' > /var/lib/custosz/c26-preservation/c26.txt
+printf '%s' '{token}' > /var/lib/louksna/c26-preservation/c26.txt
+printf '%s' '{token}' > /etc/louksna/c26-preservation/c26.txt
+"""
+    qga_exec(client,setup,timeout=120)
+    initial=guest_runtime_smoke(client,method,"initial",expected_head)
+    if method=="deb":
+        upgrade="""set -eu
+RELEASE_VERSION="$(dpkg-deb -f /mnt/host/LOUKSNA.deb Version)"
+rm -rf /var/tmp/c26-baseline-root /var/tmp/louksna-c26-baseline.deb
+mkdir -p /var/tmp/c26-baseline-root
+dpkg-deb -R /mnt/host/LOUKSNA.deb /var/tmp/c26-baseline-root
+BASELINE_VERSION="$(printf '%s~c26baseline1' "$RELEASE_VERSION")"
+sed -i "s/^Version:.*/Version: $BASELINE_VERSION/" /var/tmp/c26-baseline-root/DEBIAN/control
+dpkg-deb --build --root-owner-group /var/tmp/c26-baseline-root /var/tmp/louksna-c26-baseline.deb >/var/log/c26-baseline-build.log 2>&1
+dpkg --force-downgrade -i /var/tmp/louksna-c26-baseline.deb >/var/log/c26-baseline-install.log 2>&1
+test "$(dpkg-query -W -f='%v' louksna)" = "$BASELINE_VERSION"
+dpkg -i /mnt/host/LOUKSNA.deb >/var/log/c26-upgrade.log 2>&1
+test "$(dpkg-query -W -f='%v' louksna)" = "$RELEASE_VERSION"
+echo C26_DEB_UPGRADE_PASS
+"""
+        qga_exec(client,upgrade,timeout=3600)
+        qga_exec(client,"dpkg -i /mnt/host/LOUKSNA.deb >/var/log/c26-reinstall.log 2>&1 && dpkg -s louksna | grep -qx 'Status: install ok installed' && echo C26_DEB_REINSTALL_PASS",timeout=3600)
+    else:
+        qga_exec(client,"/bin/sh /mnt/host/LOUKSNA.sh --update >/var/log/c26-update.log 2>&1 && echo C26_SHELL_UPDATE_PASS",timeout=3600)
+        qga_exec(client,"/bin/sh /mnt/host/LOUKSNA.sh >/var/log/c26-reinstall.log 2>&1 && echo C26_SHELL_REINSTALL_PASS",timeout=3600)
+    preserve_check=f"""set -eu
+for f in /var/lib/custosz/c26-preservation/c26.txt /var/lib/louksna/c26-preservation/c26.txt /etc/louksna/c26-preservation/c26.txt; do test "$(cat "$f")" = '{token}'; done
+sha256sum /var/lib/custosz/c26-preservation/c26.txt /var/lib/louksna/c26-preservation/c26.txt /etc/louksna/c26-preservation/c26.txt
+echo C26_PRESERVATION_PASS
+"""
+    qga_exec(client,preserve_check,timeout=120)
+    update_reinstall=guest_runtime_smoke(client,method,"after-update-reinstall",expected_head)
+    if method=="deb":
+        qga_exec(client,"dpkg -P louksna >/var/log/c26-uninstall.log 2>&1",timeout=900)
+    else:
+        qga_exec(client,"/bin/sh /mnt/host/LOUKSNA.sh --uninstall >/var/log/c26-uninstall.log 2>&1",timeout=900)
+    uninstall_check=f"""set -eu
+test ! -e /opt/louksna
+test ! -e /usr/local/bin/louksna-zona-directiva
+test ! -e /usr/local/bin/louksna-custosz-status
+test ! -e /usr/local/bin/louksna-custosz-terminal
+test ! -e /usr/local/libexec/louksna-custosz-observer
+test ! -e /usr/share/applications/louksna-zona-directiva.desktop
+test ! -e /usr/share/applications/louksna-custosz-terminal.desktop
+test ! -e /usr/share/louksna/kitty/custoszv12-c26.session
+test ! -e /etc/sudoers.d/louksna-observer
+test ! -e /etc/systemd/system/louksna-custoszv12.service
+for f in /var/lib/custosz/c26-preservation/c26.txt /var/lib/louksna/c26-preservation/c26.txt /etc/louksna/c26-preservation/c26.txt; do test "$(cat "$f")" = '{token}'; done
+"""
+    if method=="deb":
+        uninstall_check+="if dpkg -s louksna >/dev/null 2>&1; then exit 82; fi"+chr(10)
+    qga_exec(client,uninstall_check+"echo C26_UNINSTALL_AND_DATA_PRESERVATION_PASS",timeout=180)
+    if method=="deb":
+        qga_exec(client,"dpkg -i /mnt/host/LOUKSNA.deb >/var/log/c26-final-reinstall.log 2>&1",timeout=3600)
+    else:
+        qga_exec(client,"/bin/sh /mnt/host/LOUKSNA.sh >/var/log/c26-final-reinstall.log 2>&1",timeout=3600)
+    final=guest_runtime_smoke(client,method,"final-reinstall",expected_head)
+    preservation_final=qga_exec(client,preserve_check,timeout=120)
+    if method=="deb":
+        logs=qga_exec(client,"sha256sum /var/log/c26-upgrade.log /var/log/c26-reinstall.log /var/log/c26-uninstall.log /var/log/c26-final-reinstall.log")
+    else:
+        logs=qga_exec(client,"sha256sum /var/log/c26-update.log /var/log/c26-reinstall.log /var/log/c26-uninstall.log /var/log/c26-final-reinstall.log")
+    lifecycle={"initial_runtime_self_test":initial,"update_pass":True,"reinstall_pass":True,
+        "data_preservation_after_update_reinstall_pass":True,"uninstall_pass":True,
+        "data_preservation_after_uninstall_pass":True,"final_reinstall_pass":True,
+        "update_reinstall_runtime_self_test":update_reinstall,
+        "final_runtime_self_test":final,"data_preservation_after_final_reinstall_pass":True,
+        "lifecycle_logs_sha256":logs,"preservation_check_sha256":sha(preservation_final.encode())}
+    lifecycle["all_lifecycle_gates_pass"]=all(lifecycle[k] for k in (
+        "update_pass","reinstall_pass","data_preservation_after_update_reinstall_pass","uninstall_pass",
+        "data_preservation_after_uninstall_pass","final_reinstall_pass","data_preservation_after_final_reinstall_pass"))
+    if not lifecycle["all_lifecycle_gates_pass"]:raise RuntimeError("C26_INSTALL_LIFECYCLE_ACCEPTANCE_FAILED:"+method)
+    return lifecycle
+
+
 def install_on_clone(base,method,expected_head):
+    artifact_path=DIST/("LOUKSNA.deb" if method=="deb" else "LOUKSNA.sh")
+    installer_artifact_sha256=sha(artifact_path)
     name="c26-"+method
     overlay=create_overlay(base,name+".qcow2")
     vm_uuid=str(uuid.uuid4())
@@ -385,15 +575,94 @@ fi
         if desktop["version_id"]!="13" or desktop["desktop"]!="KDE Plasma" or not desktop["native_wayland"]:
             raise RuntimeError("C26_NATIVE_WAYLAND_VM_CHECK_FAILED:"+json.dumps(desktop,sort_keys=True))
         if desktop["no_swap"] is not True:raise RuntimeError("C26_GUEST_SWAP_PRESENT")
+        lifecycle=guest_install_lifecycle(client,method,expected_head)
+        desktop=inspect_desktop(client)
+        if desktop["version_id"]!="13" or desktop["desktop"]!="KDE Plasma" or not desktop["native_wayland"] or not desktop["no_swap"]:
+            raise RuntimeError("C26_FINAL_REINSTALL_DESKTOP_VALIDATION_FAILED:"+json.dumps(desktop,sort_keys=True))
+        final_revision=json.loads(qga_exec(client,"cat /opt/louksna/source-snapshot/SOURCE_REVISION.json"))
+        if final_revision.get("source_commit")!=expected_head:
+            raise RuntimeError("C26_FINAL_REINSTALL_SOURCE_COMMIT_MISMATCH")
         if method=="deb":
             dpkg=qga_exec(client,"dpkg-query -s louksna 2>/dev/null | grep '^Status:'").strip()
             if dpkg!="Status: install ok installed":raise RuntimeError("C26_DEB_PACKAGE_NOT_REGISTERED:"+dpkg)
         return {"state":"PASS","target_os":"Debian GNU/Linux 13","desktop":"KDE Plasma","display_protocol":"Wayland",
             "native_wayland":True,"method":method,"machine_id":machine_id,"vm_uuid":vm_uuid,
+            "installer_artifact_path":str(artifact_path),"installer_artifact_sha256":installer_artifact_sha256,
             "source_revision_sha256":rev,"source_commit":source_commit,"desktop_evidence":desktop,
-            "installer_log":"/var/log/c26-installer.log","runtime_self_test":True}
+            "installer_log":"/var/log/c26-installer.log","runtime_self_test":lifecycle["final_runtime_self_test"]["runtime_entrypoint_self_test_pass"],
+            "kitty_integration_pass":lifecycle["final_runtime_self_test"]["kitty_wayland_session_launch_pass"],
+            "lifecycle":lifecycle,"lifecycle_pass":lifecycle["all_lifecycle_gates_pass"]}
     finally:
         stop_vm(proc,client,log)
+
+def validate_lifecycle_evidence(installs,expected_head,expected_artifact_hashes):
+    required=("update_pass","reinstall_pass","uninstall_pass","final_reinstall_pass",
+        "data_preservation_after_update_reinstall_pass","data_preservation_after_uninstall_pass",
+        "data_preservation_after_final_reinstall_pass","all_lifecycle_gates_pass")
+    summary={}
+    for method in ("deb","shell"):
+        result=installs.get(method)
+        if not isinstance(result,dict) or result.get("state")!="PASS":
+            raise RuntimeError("C26_INSTALL_METHOD_NOT_PASS:"+method)
+        artifact_hash=result.get("installer_artifact_sha256","")
+        if not isinstance(artifact_hash,str) or len(artifact_hash)!=64 or any(c not in "0123456789abcdef" for c in artifact_hash):
+            raise RuntimeError("C26_INSTALLER_ARTIFACT_HASH_INVALID:"+method)
+        if result.get("method")!=method or result.get("source_commit")!=expected_head:
+            raise RuntimeError("C26_INSTALLER_METHOD_OR_SOURCE_BINDING_INVALID:"+method)
+        if not isinstance(expected_artifact_hashes,dict) or artifact_hash!=expected_artifact_hashes.get(method):
+            raise RuntimeError("C26_INSTALLER_ARTIFACT_HASH_BINDING_MISMATCH:"+method)
+        lifecycle=result.get("lifecycle")
+        if not isinstance(lifecycle,dict) or any(lifecycle.get(k) is not True for k in required):
+            raise RuntimeError("C26_LIFECYCLE_EVIDENCE_INCOMPLETE:"+method)
+        if not lifecycle.get("lifecycle_logs_sha256"):
+            raise RuntimeError("C26_LIFECYCLE_LOG_HASHES_MISSING:"+method)
+        preservation_sha=lifecycle.get("preservation_check_sha256","")
+        if not isinstance(preservation_sha,str) or len(preservation_sha)!=64 or any(c not in "0123456789abcdef" for c in preservation_sha):
+            raise RuntimeError("C26_PRESERVATION_RECEIPT_HASH_INVALID:"+method)
+        lifecycle_log_hashes=lifecycle.get("lifecycle_logs_sha256","")
+        log_digests=re.findall(r"(?m)^([0-9a-f]{64})\s",lifecycle_log_hashes)
+        if len(log_digests)!=4:
+            raise RuntimeError("C26_LIFECYCLE_LOG_DIGEST_INVENTORY_INVALID:"+method)
+        for phase in ("initial_runtime_self_test","update_reinstall_runtime_self_test","final_runtime_self_test"):
+            smoke=lifecycle.get(phase)
+            if not isinstance(smoke,dict):
+                raise RuntimeError("C26_RUNTIME_SMOKE_MISSING:"+method+":"+phase)
+            for key in ("runtime_entrypoint_self_test_pass","source_revision_recheck_pass",
+                        "piper_cli_pass","whisper_cli_pass","voice_e2e_pass","gui_launcher_pass",
+                        "gui_wayland_runtime_launch_pass","systemd_unit_load_pass","kitty_package_pass",
+                        "kitty_observer_read_only_pass","kitty_wayland_session_launch_pass"):
+                if smoke.get(key) is not True:
+                    raise RuntimeError("C26_RUNTIME_SMOKE_GATE_FAILED:"+method+":"+phase+":"+key)
+            if smoke.get("kitty_session_tabs") != 5:
+                raise RuntimeError("C26_KITTY_SESSION_TAB_COUNT_INVALID:"+method+":"+phase)
+            for hash_field in ("self_test_output_sha256","source_revision_check_log_sha256"):
+                digest=smoke.get(hash_field,"")
+                if not isinstance(digest,str) or len(digest)!=64 or any(c not in "0123456789abcdef" for c in digest):
+                    raise RuntimeError("C26_RUNTIME_SMOKE_HASH_INVALID:"+method+":"+phase+":"+hash_field)
+        if result.get("runtime_self_test") is not True or result.get("kitty_integration_pass") is not True:
+            raise RuntimeError("C26_FINAL_RUNTIME_OR_KITTY_NOT_PASS:"+method)
+    return {
+        "installation_lifecycle":{"deb":installs["deb"]["lifecycle"],"shell":installs["shell"]["lifecycle"]},
+        "installer_artifact_sha256":{"deb":installs["deb"]["installer_artifact_sha256"],
+            "shell":installs["shell"]["installer_artifact_sha256"]},
+        "both_update_pass":True,
+        "both_reinstall_pass":True,
+        "both_uninstall_pass":True,
+        "both_data_preservation_pass":True,
+        "both_final_reinstall_pass":True,
+        "both_runtime_self_tests_pass":True,
+        "both_voice_e2e_pass":True,
+        "both_gui_runtime_launch_pass":True,
+        "both_systemd_service_load_pass":True,
+        "both_kitty_wayland_launch_pass":True,
+        "both_kitty_observer_read_only_pass":True,
+        "both_gui_launcher_pass":True,
+        "both_voice_cli_pass":True,
+        "kitty_session_tab_count":5,
+        "no_swap_after_final_reinstall":all(x.get("desktop_evidence",{}).get("no_swap") is True for x in installs.values()),
+        "lifecycle_acceptance_pass":True
+    }
+
 
 def main():
     task=os.environ.get("CUSTOSZ_TASK_ID","");plan=os.environ.get("CUSTOSZ_PLAN_ID","");plan_sha=os.environ.get("CUSTOSZ_PLAN_SHA256","")
@@ -436,8 +705,14 @@ def main():
         deb=install_on_clone(base,"deb",head)
         shell=install_on_clone(base,"shell",head)
         independent=bool(deb["machine_id"] and shell["machine_id"] and deb["machine_id"]!=shell["machine_id"] and deb["vm_uuid"]!=shell["vm_uuid"])
-        parity=bool(deb["source_revision_sha256"]==shell["source_revision_sha256"] and deb["source_commit"]==shell["source_commit"]==head)
-        report.update({"clean_vm_installations":{"deb":deb,"shell":shell},"base_desktop_evidence":base_desktop,"artifacts":build,
+        lifecycle_summary=validate_lifecycle_evidence({"deb":deb,"shell":shell},head,
+            {"deb":build["deb_sha256"],"shell":build["shell_sha256"]})
+        no_swap_final=lifecycle_summary["no_swap_after_final_reinstall"]
+        parity=bool(deb["source_revision_sha256"]==shell["source_revision_sha256"] and
+            deb["source_commit"]==shell["source_commit"]==head and
+            lifecycle_summary["lifecycle_acceptance_pass"] and lifecycle_summary["both_kitty_wayland_launch_pass"])
+        report.update({"clean_vm_installations":{"deb":deb,"shell":shell},
+            "base_desktop_evidence":base_desktop,"artifacts":build,**lifecycle_summary,
             "virtualization":{**virtual,"clean_vm_installations":{"deb":{"state":"PASS"},"shell":{"state":"PASS"}},
                 "native_wayland_verified":True,"x11_substitution_used":False},
             "deb_clean_vm_install_pass":deb["state"]=="PASS","shell_clean_vm_install_pass":shell["state"]=="PASS",
@@ -451,8 +726,13 @@ def main():
         decision=validator.validate_report(report)
         if decision.get("status")!="PASS":raise RuntimeError("C26_RELEASE_VALIDATOR_BLOCKED:"+json.dumps(decision,sort_keys=True))
         required=("deb_clean_vm_install_pass","shell_clean_vm_install_pass","both_debian13","both_kde_plasma",
-            "both_native_wayland","functional_parity_pass")
-        if not all(report.get(k) is True for k in required) or not independent:raise RuntimeError("C26_ACCEPTANCE_INVARIANTS_FAILED")
+            "both_native_wayland","lifecycle_acceptance_pass","both_update_pass","both_reinstall_pass",
+            "both_uninstall_pass","both_data_preservation_pass","both_final_reinstall_pass",
+            "both_runtime_self_tests_pass","both_voice_e2e_pass","both_gui_runtime_launch_pass",
+            "both_systemd_service_load_pass","both_kitty_wayland_launch_pass","both_kitty_observer_read_only_pass",
+            "both_gui_launcher_pass","both_voice_cli_pass","no_swap_after_final_reinstall","functional_parity_pass")
+        if not all(report.get(k) is True for k in required) or report.get("kitty_session_tab_count")!=5 or not independent:
+            raise RuntimeError("C26_ACCEPTANCE_INVARIANTS_FAILED:"+json.dumps({k:report.get(k) for k in required},sort_keys=True))
         report["independent_validation_pass"]=True;report["status"]="PASS"
         report["release_validator_decision"]=decision
         write_json(EVIDENCE_ROOT/"C26_VM_EVIDENCE.json",report);write_json(report_path,report)

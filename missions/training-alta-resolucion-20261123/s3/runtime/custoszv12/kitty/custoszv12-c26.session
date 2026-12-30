@@ -1,0 +1,10 @@
+new_tab Control Central
+launch --title=Control bash -lc 'watch -n 5 /usr/local/bin/louksna-custosz-status --summary'
+new_tab C05-C26
+launch --title=C05-C26 bash -lc 'watch -n 3 /usr/local/bin/louksna-custosz-status --conditions'
+new_tab Luna Training
+launch --title=Luna-Training bash -lc 'watch -n 10 /usr/local/bin/louksna-custosz-status --training'
+new_tab GitHub-Evidencia
+launch --title=GitHub-Evidencia bash -lc 'watch -n 8 /usr/local/bin/louksna-custosz-status --evidence'
+new_tab Continuidad-Recuperacion
+launch --title=Continuidad-Recuperacion bash -lc 'watch -n 5 /usr/local/bin/louksna-custosz-status --continuity'

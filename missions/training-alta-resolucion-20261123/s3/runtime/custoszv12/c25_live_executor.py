@@ -158,7 +158,7 @@ def main():
   lease_heartbeat.heartbeat()
   parity={k:getattr(receipt,k)==getattr(second,k) for k in ('source_revision','payload_sha256','manifest_sha256','deb_sha256','shell_sha256','file_count')}
   if not all(parity.values()):raise RuntimeError('C25_REPRODUCIBLE_BUILD_PARITY_FAILED:'+json.dumps(parity,sort_keys=True))
- files=['runtime/louksna-agent/installer_builder.py','runtime/custoszv12/c25_live_executor.py','installer/install-runtime.sh','installer/uninstall-runtime.sh','installer/louksna-custoszv12.service','installer/requirements-runtime.txt','installer/custosz.env.example','installer/source_revision.py']
+ files=['runtime/louksna-agent/installer_builder.py','runtime/custoszv12/c25_live_executor.py','runtime/custoszv12/c26_live_executor.py','runtime/custoszv12/kitty/observer.py','runtime/custoszv12/kitty/custoszv12-c26.session','tests/test_c26_release_validator.py','installer/install-runtime.sh','installer/uninstall-runtime.sh','installer/louksna-custoszv12.service','installer/requirements-runtime.txt','installer/custosz.env.example','installer/source_revision.py']
  source_hashes={x:sha(S3/x) for x in files}
  report={
   'condition_id':'C25','status':'PASS','task_id':task_id,'plan_id':plan_id,'plan_sha256':plan_sha,

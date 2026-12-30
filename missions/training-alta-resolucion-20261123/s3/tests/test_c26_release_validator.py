@@ -86,3 +86,166 @@ def test_c26_install_clone_receives_exact_source_commit_binding():
     assert 'deb=install_on_clone(base,"deb",head)' in source
     assert 'shell=install_on_clone(base,"shell",head)' in source
     assert 'if source_commit!=expected_head:' in source
+
+
+def _lifecycle_fixture(method="deb"):
+    smoke = {
+        "runtime_entrypoint_self_test_pass": True,
+        "source_revision_recheck_pass": True,
+        "piper_cli_pass": True,
+        "whisper_cli_pass": True,
+        "voice_e2e_pass": True,
+        "gui_launcher_pass": True,
+        "gui_wayland_runtime_launch_pass": True,
+        "systemd_unit_load_pass": True,
+        "kitty_package_pass": True,
+        "kitty_session_tabs": 5,
+        "kitty_observer_read_only_pass": True,
+        "kitty_wayland_session_launch_pass": True,
+        "self_test_output_sha256": "a" * 64,
+        "source_revision_check_log_sha256": "b" * 64,
+    }
+    lifecycle = {
+        "initial_runtime_self_test": dict(smoke, phase="initial"),
+        "update_reinstall_runtime_self_test": dict(smoke, phase="after-update-reinstall"),
+        "final_runtime_self_test": dict(smoke, phase="final-reinstall"),
+        "update_pass": True,
+        "reinstall_pass": True,
+        "uninstall_pass": True,
+        "final_reinstall_pass": True,
+        "data_preservation_after_update_reinstall_pass": True,
+        "data_preservation_after_uninstall_pass": True,
+        "data_preservation_after_final_reinstall_pass": True,
+        "all_lifecycle_gates_pass": True,
+        "lifecycle_logs_sha256": "\n".join(
+            [("d" * 64) + "  /var/log/c26-" + name for name in
+             ("upgrade.log", "reinstall.log", "uninstall.log", "final-reinstall.log")]),
+        "preservation_check_sha256": "c" * 64,
+    }
+    return {
+        "state": "PASS",
+        "method": method,
+        "source_commit": "f" * 40,
+        "installer_artifact_sha256": "a" * 64 if method == "deb" else "b" * 64,
+        "runtime_self_test": True,
+        "kitty_integration_pass": True,
+        "desktop_evidence": {"no_swap": True},
+        "lifecycle": lifecycle,
+    }
+
+
+def test_c26_lifecycle_acceptance_requires_both_installer_lifecycles():
+    import pathlib
+    import sys
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "runtime" / "custoszv12"))
+    from c26_live_executor import validate_lifecycle_evidence
+    result = validate_lifecycle_evidence({"deb": _lifecycle_fixture("deb"),
+                                          "shell": _lifecycle_fixture("shell")},
+                                         "f" * 40, {"deb":"a" * 64,"shell":"b" * 64})
+    assert result["lifecycle_acceptance_pass"] is True
+    assert result["both_update_pass"] is True
+    assert result["both_uninstall_pass"] is True
+    assert result["both_data_preservation_pass"] is True
+    assert result["both_final_reinstall_pass"] is True
+    assert result["both_kitty_wayland_launch_pass"] is True
+    assert result["kitty_session_tab_count"] == 5
+    assert result["no_swap_after_final_reinstall"] is True
+
+
+def test_c26_c25_source_manifest_binds_lifecycle_and_kitty_runtime_files():
+    import pathlib
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    source = (s3 / "runtime" / "custoszv12" / "c25_live_executor.py").read_text()
+    for path in (
+        "runtime/custoszv12/c26_live_executor.py",
+        "runtime/custoszv12/kitty/observer.py",
+        "runtime/custoszv12/kitty/custoszv12-c26.session",
+        "tests/test_c26_release_validator.py",
+        "installer/uninstall-runtime.sh",
+    ):
+        assert path in source
+
+
+def test_c26_lifecycle_acceptance_rejects_nonfunctional_voice_gui_and_systemd():
+    import pathlib
+    import sys
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "runtime" / "custoszv12"))
+    from c26_live_executor import validate_lifecycle_evidence
+    shell = _lifecycle_fixture("shell")
+    shell["lifecycle"]["final_runtime_self_test"]["voice_e2e_pass"] = False
+    with pytest.raises(RuntimeError, match="RUNTIME_SMOKE_GATE_FAILED"):
+        validate_lifecycle_evidence({"deb": _lifecycle_fixture("deb"), "shell": shell}, "f" * 40, {"deb":"a" * 64,"shell":"b" * 64})
+    shell = _lifecycle_fixture("shell")
+    shell["lifecycle"]["final_runtime_self_test"]["gui_wayland_runtime_launch_pass"] = False
+    with pytest.raises(RuntimeError, match="RUNTIME_SMOKE_GATE_FAILED"):
+        validate_lifecycle_evidence({"deb": _lifecycle_fixture("deb"), "shell": shell}, "f" * 40, {"deb":"a" * 64,"shell":"b" * 64})
+    shell = _lifecycle_fixture("shell")
+    shell["lifecycle"]["final_runtime_self_test"]["systemd_unit_load_pass"] = False
+    with pytest.raises(RuntimeError, match="RUNTIME_SMOKE_GATE_FAILED"):
+        validate_lifecycle_evidence({"deb": _lifecycle_fixture("deb"), "shell": shell}, "f" * 40, {"deb":"a" * 64,"shell":"b" * 64})
+
+
+def test_c26_lifecycle_acceptance_rejects_missing_uninstall_or_preservation():
+    import pathlib
+    import sys
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "runtime" / "custoszv12"))
+    from c26_live_executor import validate_lifecycle_evidence
+    deb = _lifecycle_fixture("deb")
+    deb["lifecycle"]["uninstall_pass"] = False
+    with pytest.raises(RuntimeError, match="LIFECYCLE_EVIDENCE_INCOMPLETE"):
+        validate_lifecycle_evidence({"deb": deb, "shell": _lifecycle_fixture("shell")}, "f" * 40, {"deb":"a" * 64,"shell":"b" * 64})
+
+
+def test_c26_lifecycle_acceptance_rejects_fake_runtime_or_kitty_boolean():
+    import pathlib
+    import sys
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "runtime" / "custoszv12"))
+    from c26_live_executor import validate_lifecycle_evidence
+    shell = _lifecycle_fixture("shell")
+    shell["lifecycle"]["final_runtime_self_test"]["kitty_wayland_session_launch_pass"] = False
+    with pytest.raises(RuntimeError, match="RUNTIME_SMOKE_GATE_FAILED"):
+        validate_lifecycle_evidence({"deb": _lifecycle_fixture("deb"), "shell": shell}, "f" * 40, {"deb":"a" * 64,"shell":"b" * 64})
+
+
+def test_c26_lifecycle_acceptance_rejects_unbound_lifecycle_logs_or_data_receipt():
+    import pathlib
+    import sys
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "runtime" / "custoszv12"))
+    from c26_live_executor import validate_lifecycle_evidence
+    deb = _lifecycle_fixture("deb")
+    deb["lifecycle"]["preservation_check_sha256"] = "not-a-sha"
+    with pytest.raises(RuntimeError, match="PRESERVATION_RECEIPT_HASH_INVALID"):
+        validate_lifecycle_evidence({"deb": deb, "shell": _lifecycle_fixture("shell")}, "f" * 40, {"deb":"a" * 64,"shell":"b" * 64})
+
+
+def test_c26_lifecycle_acceptance_rejects_swapped_installer_artifact_hash():
+    import pathlib
+    import sys
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "runtime" / "custoszv12"))
+    from c26_live_executor import validate_lifecycle_evidence
+    with pytest.raises(RuntimeError, match="ARTIFACT_HASH_BINDING_MISMATCH"):
+        validate_lifecycle_evidence(
+            {"deb": _lifecycle_fixture("deb"), "shell": _lifecycle_fixture("shell")},
+            "f" * 40,
+            {"deb":"b" * 64, "shell":"a" * 64},
+        )
+
+
+def test_c26_lifecycle_acceptance_rejects_wrong_source_commit():
+    import pathlib
+    import sys
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "runtime" / "custoszv12"))
+    from c26_live_executor import validate_lifecycle_evidence
+    with pytest.raises(RuntimeError, match="METHOD_OR_SOURCE_BINDING_INVALID"):
+        validate_lifecycle_evidence(
+            {"deb": _lifecycle_fixture("deb"), "shell": _lifecycle_fixture("shell")},
+            "e" * 40,
+            {"deb":"a" * 64, "shell":"b" * 64},
+        )
