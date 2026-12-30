@@ -405,3 +405,12 @@ def test_c26_qemu_start_records_and_uses_the_selected_tcg_accelerator(tmp_path, 
     assert "-cpu" in args and args[args.index("-cpu") + 1] == "max"
     assert "-enable-kvm" not in args
     assert executor.QEMU_ACCELERATORS_USED == ["tcg"]
+
+
+def test_c26_whisper_voice_e2e_forces_spanish_recognition():
+    import pathlib
+    source = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "custoszv12" / "c26_live_executor.py"
+    text = source.read_text()
+    command = '"$ROOT/bin/whisper-cli" -m "$ROOT/models/ggml-tiny.bin" -l es -f /var/log/c26-voice-e2e.wav -nt -np'
+    assert command in text
+    assert "grep -Eiq 'prueba|voz|LOUKSNA|español|espanol'" in text

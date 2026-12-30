@@ -372,7 +372,7 @@ duration=float(open(sys.argv[1]).read().strip())
 if duration<=0.5 or duration>30:
     raise SystemExit("C26_PIPER_AUDIO_DURATION_INVALID:"+str(duration))
 PY
-"$ROOT/bin/whisper-cli" -m "$ROOT/models/ggml-tiny.bin" -f /var/log/c26-voice-e2e.wav -nt -np >/var/log/c26-whisper-voice-e2e.log 2>&1
+"$ROOT/bin/whisper-cli" -m "$ROOT/models/ggml-tiny.bin" -l es -f /var/log/c26-voice-e2e.wav -nt -np >/var/log/c26-whisper-voice-e2e.log 2>&1
 test -s /var/log/c26-whisper-voice-e2e.log
 grep -Eiq 'prueba|voz|LOUKSNA|español|espanol' /var/log/c26-whisper-voice-e2e.log
 test -s /var/log/c26-runtime-self-test.log
