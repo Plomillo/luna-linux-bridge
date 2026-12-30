@@ -430,7 +430,7 @@ if ! pgrep -u c26tester -x kitty >/dev/null; then
   kill "$KITTY_LAUNCHER" 2>/dev/null || true
   exit 81
 fi
-kitty @ --to unix:/tmp/c26-kitty.sock ls >/var/log/c26-kitty-session.json
+runuser -u c26tester -- env HOME=/home/c26tester /usr/bin/kitty @ --to unix:/tmp/c26-kitty.sock ls >/var/log/c26-kitty-session.json
 python3 - /var/log/c26-kitty-session.json <<'PY'
 import json,sys
 windows=json.load(open(sys.argv[1]))

@@ -258,6 +258,8 @@ def test_c26_kitty_remote_control_is_socket_only_for_runtime_verification():
     text = source.read_text()
     assert "--listen-on=unix:/tmp/c26-kitty.sock" in text
     assert "--override allow_remote_control=socket-only" in text
+    assert "runuser -u c26tester -- env HOME=/home/c26tester /usr/bin/kitty @ --to unix:/tmp/c26-kitty.sock ls" in text
+    assert "\nkitty @ --to unix:/tmp/c26-kitty.sock ls\n" not in text
 
 
 def test_c26_plan_binds_exact_c25_report_and_installer_hashes(tmp_path, monkeypatch):
