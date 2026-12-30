@@ -41,3 +41,24 @@ def test_exact_matching_pass_receipt_is_reused_idempotently():
     store=FakeStore(seed_rows("same-report","same-receipt")); attempts=FakeAttempts(store)
     result=worker.ensure_c26_repair_rerun_attempt(store,attempts,"same-report","same-receipt")
     assert result=="attempt-5"; assert attempts.created==[]
+
+
+def test_failure_closure_attempt_is_a_standard_root_attempt():
+    store=FakeStore([]); attempts=FakeAttempts(store); failure_id="11111111-1111-4111-8111-111111111111"
+    result=worker.ensure_c26_failure_closure_attempt(store,attempts,failure_id,"report-sha","receipt-sha")
+    assert result=="attempt-1" and attempts.created==[("attempt-1",1,None,"report-sha","STANDARD")]
+    row=store.db.execute("SELECT state,result_sha256,oracle_sha256 FROM v12_attempts WHERE attempt_id='attempt-1'").fetchone()
+    assert tuple(row)==("PASS","report-sha","receipt-sha")
+
+def test_exact_matching_failure_closure_attempt_is_reused():
+    failure_id="22222222-2222-4222-8222-222222222222"; case="C26_FAILURE_REPAIR_"+failure_id.replace("-","")
+    store=FakeStore([("attempt-1",worker.CAMPAIGN,"C26",case,1,"PASS","same-report","same-receipt",None)]); attempts=FakeAttempts(store)
+    result=worker.ensure_c26_failure_closure_attempt(store,attempts,failure_id,"same-report","same-receipt")
+    assert result=="attempt-1" and attempts.created==[]
+
+def test_unresolved_failure_closure_attempt_fails_closed():
+    failure_id="33333333-3333-4333-8333-333333333333"; case="C26_FAILURE_REPAIR_"+failure_id.replace("-","")
+    store=FakeStore([("attempt-1",worker.CAMPAIGN,"C26",case,1,"RUNNING",None,None,None)]); attempts=FakeAttempts(store)
+    try: worker.ensure_c26_failure_closure_attempt(store,attempts,failure_id,"report-sha","receipt-sha")
+    except RuntimeError as exc: assert "C26_FAILURE_CLOSURE_ATTEMPT_UNRESOLVED" in str(exc)
+    else: raise AssertionError("UNRESOLVED_CLOSURE_ATTEMPT_WAS_SILENTLY_REPLACED")

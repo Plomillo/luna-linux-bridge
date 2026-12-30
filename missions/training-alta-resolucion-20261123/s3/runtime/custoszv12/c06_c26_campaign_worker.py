@@ -187,6 +187,23 @@ def ensure_c26_repair_rerun_attempt(store,attempts,report_sha256:str,receipt_sha
     return rerun
 
 
+def ensure_c26_failure_closure_attempt(store,attempts,failure_id:str,report_sha256:str,receipt_sha256:str)->str:
+    """Create/adopt a root PASS attempt for a failure that had no original attempt."""
+    case_id="C26_FAILURE_REPAIR_"+failure_id.replace("-","")
+    with store._connect() as db:
+        rows=[dict(x) for x in db.execute("SELECT attempt_id,attempt_no,state,result_sha256,oracle_sha256 FROM v12_attempts WHERE campaign_id=? AND condition_id='C26' AND case_id=? ORDER BY attempt_no",(CAMPAIGN,case_id)).fetchall()]
+    if rows:
+        latest=rows[-1]
+        if latest["state"]=="PASS" and latest["result_sha256"]==report_sha256 and latest["oracle_sha256"]==receipt_sha256: return latest["attempt_id"]
+        if latest["state"] not in {"PASS","BLOCKED","FAIL","INCONCLUSIVE"}: raise RuntimeError("C26_FAILURE_CLOSURE_ATTEMPT_UNRESOLVED:"+str(latest["state"]))
+        attempt_no=max(int(x["attempt_no"]) for x in rows)+1
+    else: attempt_no=1
+    # A null original attempt means this is a root STANDARD attempt, not a rerun.
+    aid=attempts.create("C26",case_id,attempt_no,"CUSTOSZ_V12_C26_EXECUTOR_V1",report_sha256,execution_kind="STANDARD")
+    attempts.mark_running(aid); attempts.record_result(aid,"PASS",report_sha256,oracle_sha256=receipt_sha256)
+    return aid
+
+
 def ensure_reports_dir():
     OUT.mkdir(parents=True,exist_ok=True);EVIDENCE.mkdir(parents=True,exist_ok=True)
     os.chmod(OUT,0o770);os.chmod(EVIDENCE,0o700)
@@ -697,68 +714,45 @@ def run_condition(cid:str,store,controller,registry,contract_sha,program_sha,bra
     if verdict=="PASS" and result.get("status")=="PASS":
         gate=AcceptanceGate(controller,IndependentValidationAdapter(c05.verify_receipt_signature))
         repair_attempt_id=None;repair_report_sha=None;open_c19_failures=[]
+        c26_repair_meta=None;c26_report_sha=None;c26_rerun_attempt_id=None;c26_open_failures=[];c26_closure_attempts={}
         if cid=="C19":
             with store._connect() as failure_db:
-                open_c19_failures=[dict(x) for x in failure_db.execute(
-                  "SELECT failure_id FROM v12_failures WHERE campaign_id=? AND condition_id='C19' AND state='OPEN'",(CAMPAIGN,)).fetchall()]
+                open_c19_failures=[dict(x) for x in failure_db.execute("SELECT failure_id FROM v12_failures WHERE campaign_id=? AND condition_id='C19' AND state='OPEN'",(CAMPAIGN,)).fetchall()]
             if open_c19_failures:
-                report_file=OUT/"C19_REMOTE_REASONING_VALIDATION.json"
-                repair_report_sha=hashlib.sha256(report_file.read_bytes()).hexdigest()
-                attempts=AttemptRegistry(controller)
-                repair_attempt_id=attempts.create("C19",f"C19_FAILURE_CLOSURE_{open_c19_failures[0]['failure_id']}",1,
-                  "CUSTOSZ_V12_C19_EXECUTOR_V1",repair_report_sha)
-                attempts.mark_running(repair_attempt_id)
-                attempts.record_result(repair_attempt_id,"PASS",repair_report_sha,oracle_sha256=receipt["receipt_sha256"])
+                report_file=OUT/"C19_REMOTE_REASONING_VALIDATION.json"; repair_report_sha=hashlib.sha256(report_file.read_bytes()).hexdigest()
+                attempts=AttemptRegistry(controller); repair_attempt_id=attempts.create("C19",f"C19_FAILURE_CLOSURE_{open_c19_failures[0]['failure_id']}",1,"CUSTOSZ_V12_C19_EXECUTOR_V1",repair_report_sha)
+                attempts.mark_running(repair_attempt_id); attempts.record_result(repair_attempt_id,"PASS",repair_report_sha,oracle_sha256=receipt["receipt_sha256"])
+        if cid=="C26":
+            report_file=OUT/"C26_INDEPENDENT_RELEASE_VALIDATION.json"; repair_file=OUT/"C26_FAILURE_CLOSURE_REPAIR.json"
+            c26_repair_meta=json.loads(repair_file.read_text()) if repair_file.is_file() else {}; c26_report_sha=sha_file(report_file)
+            if (c26_repair_meta.get("status")!="APPLIED" or c26_repair_meta.get("branch")!=EXPECTED_BRANCH or c26_repair_meta.get("commit_sha")!=head or len(str(c26_repair_meta.get("diff_sha256","")))!=64 or len(str(c26_repair_meta.get("test_report_sha256","")))!=64):
+                raise RuntimeError("C26_FAILURE_CLOSURE_REPAIR_EVIDENCE_NOT_BOUND_TO_VALIDATED_COMMIT")
+            attempts=AttemptRegistry(controller); c26_rerun_attempt_id=ensure_c26_repair_rerun_attempt(store,attempts,c26_report_sha,receipt["receipt_sha256"])
+            with store._connect() as failure_db:
+                c26_open_failures=[dict(x) for x in failure_db.execute("SELECT failure_id,attempt_id FROM v12_failures WHERE campaign_id=? AND condition_id='C26' AND state='OPEN' ORDER BY created_at",(CAMPAIGN,)).fetchall()]
+            # Create all null-parent root attempts before acceptance changes C26 to PASS.
+            for failure in c26_open_failures:
+                if failure["attempt_id"] is None:
+                    c26_closure_attempts[failure["failure_id"]]=ensure_c26_failure_closure_attempt(store,attempts,failure["failure_id"],c26_report_sha,receipt["receipt_sha256"])
         gate.accept(cid,receipt,f"CUSTOSZ_V12_{cid}_EXECUTOR_V1")
         if cid=="C19" and open_c19_failures:
-            repairs=FailureRegistry(controller)
-            repair_commit="e2f84158803789d03cddf3952801166bec6b995b"
-            repair_diff="21ee30632563743ae472a83fabc625d889827342b5416abfc7971cb52c5cac86"
+            repairs=FailureRegistry(controller); repair_commit="e2f84158803789d03cddf3952801166bec6b995b"; repair_diff="21ee30632563743ae472a83fabc625d889827342b5416abfc7971cb52c5cac86"
             for failure in open_c19_failures:
                 repairs.record_repair(failure["failure_id"],repair_diff,repair_commit,repair_report_sha,"CUSTOSZ_V12_C19_VALIDATOR_V1")
-                repairs.close(failure["failure_id"],repair_attempt_id,receipt,"CUSTOSZ_V12_C19_EXECUTOR_V1",
-                  IndependentValidationAdapter(c05.verify_receipt_signature))
-            with store._connect() as failure_db:
-                still_open=failure_db.execute("SELECT COUNT(*) FROM v12_failures WHERE campaign_id=? AND condition_id='C19' AND state!='CLOSED'",(CAMPAIGN,)).fetchone()[0]
-            if still_open:raise RuntimeError("C19_FAILURE_CLOSURE_NOT_COMPLETE")
+                repairs.close(failure["failure_id"],repair_attempt_id,receipt,"CUSTOSZ_V12_C19_EXECUTOR_V1",IndependentValidationAdapter(c05.verify_receipt_signature))
+            with store._connect() as failure_db: still_open=failure_db.execute("SELECT COUNT(*) FROM v12_failures WHERE campaign_id=? AND condition_id='C19' AND state!='CLOSED'",(CAMPAIGN,)).fetchone()[0]
+            if still_open: raise RuntimeError("C19_FAILURE_CLOSURE_NOT_COMPLETE")
         if cid=="C26":
-            report_file=OUT/"C26_INDEPENDENT_RELEASE_VALIDATION.json"
-            repair_file=OUT/"C26_REPAIR_EXECUTION.json"
-            repair_meta=json.loads(repair_file.read_text()) if repair_file.is_file() else {}
-            report_sha=sha_file(report_file)
-            if (repair_meta.get("status")!="APPLIED" or repair_meta.get("branch")!=EXPECTED_BRANCH
-                or repair_meta.get("commit_sha")!=head or len(str(repair_meta.get("diff_sha256","")))!=64
-                or len(str(repair_meta.get("test_report_sha256","")))!=64):
-                raise RuntimeError("C26_REPAIR_EVIDENCE_NOT_BOUND_TO_VALIDATED_COMMIT")
-            attempts=AttemptRegistry(controller)
-            rerun_attempt_id=ensure_c26_repair_rerun_attempt(
-                store,attempts,report_sha,receipt["receipt_sha256"])
-            with store._connect() as failure_db:
-                open_c26=[dict(x) for x in failure_db.execute(
-                    "SELECT failure_id,attempt_id FROM v12_failures WHERE campaign_id=? AND condition_id='C26' AND state='OPEN' ORDER BY created_at",
-                    (CAMPAIGN,)).fetchall()]
-            repairs=FailureRegistry(controller)
-            independent=IndependentValidationAdapter(c05.verify_receipt_signature)
-            for failure in open_c26:
-                repairs.record_repair(failure["failure_id"],repair_meta["diff_sha256"],head,
-                    repair_meta["test_report_sha256"],"CUSTOSZ_V12_C26_VALIDATOR_V1")
-                closure_attempt=rerun_attempt_id
-                if failure["attempt_id"] is None:
-                    closure_attempt=attempts.create("C26","C26_FAILURE_REPAIR_"+failure["failure_id"].replace("-",""),1,
-                        "CUSTOSZ_V12_C26_EXECUTOR_V1",report_sha,execution_kind="REPAIR_RERUN")
-                    attempts.mark_running(closure_attempt)
-                    attempts.record_result(closure_attempt,"PASS",report_sha,oracle_sha256=receipt["receipt_sha256"])
-                repairs.close(failure["failure_id"],closure_attempt,receipt,
-                    "CUSTOSZ_V12_C26_EXECUTOR_V1",independent)
-            with store._connect() as failure_db:
-                still_open=failure_db.execute(
-                    "SELECT COUNT(*) FROM v12_failures WHERE campaign_id=? AND condition_id='C26' AND state!='CLOSED'",
-                    (CAMPAIGN,)).fetchone()[0]
-            if still_open:
-                raise RuntimeError("C26_FAILURE_CLOSURE_NOT_COMPLETE:"+str(still_open))
+            repairs=FailureRegistry(controller); independent=IndependentValidationAdapter(c05.verify_receipt_signature)
+            for failure in c26_open_failures:
+                repairs.record_repair(failure["failure_id"],c26_repair_meta["diff_sha256"],head,c26_repair_meta["test_report_sha256"],"CUSTOSZ_V12_C26_VALIDATOR_V1")
+                closure_attempt=c26_closure_attempts.get(failure["failure_id"],c26_rerun_attempt_id)
+                if not closure_attempt: raise RuntimeError("C26_FAILURE_CLOSURE_ATTEMPT_MISSING")
+                repairs.close(failure["failure_id"],closure_attempt,receipt,"CUSTOSZ_V12_C26_EXECUTOR_V1",independent)
+            with store._connect() as failure_db: still_open=failure_db.execute("SELECT COUNT(*) FROM v12_failures WHERE campaign_id=? AND condition_id='C26' AND state!='CLOSED'",(CAMPAIGN,)).fetchone()[0]
+            if still_open: raise RuntimeError("C26_FAILURE_CLOSURE_NOT_COMPLETE:"+str(still_open))
         scheduler.finish(tid,"COMPLETED")
-        return {"condition_id":cid,"task_id":tid,"state":"PASS","verdict":"PASS",
-          "evidence_dir":str(evidence_dir),"receipt_sha256":receipt["receipt_sha256"]}
+        return {"condition_id":cid,"task_id":tid,"state":"PASS","verdict":"PASS","evidence_dir":str(evidence_dir),"receipt_sha256":receipt["receipt_sha256"]}
     reason="INDEPENDENT_VALIDATOR_HOLD"
     if cid=="C16" and not app_configuration_present():
         reason="GITHUB_APP_MANIFEST_AND_INSTALLATION_REQUIRED"
