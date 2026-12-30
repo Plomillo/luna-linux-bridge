@@ -40,6 +40,11 @@ REVISION=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["sourc
 [ "$REVISION" = "$EXPECTED" ] || { echo 'SOURCE_SNAPSHOT_REVISION_MISMATCH' >&2; exit 24; }
 rm -rf "$SOURCE"; mkdir -p "$SOURCE"
 tar -xzf "$ASSETS/source/louksna-source-snapshot.tar.gz" -C "$ROOT"
+install -m 0644 "$ASSETS/source/SOURCE_REVISION.json" "$SOURCE/SOURCE_REVISION.json"
+python3 "$ROOT/installer/source_revision.py" \
+  "$ASSETS/source/SOURCE_REVISION.json" "$SOURCE/SOURCE_REVISION.json" \
+  "$ROOT/CANONICAL_PAYLOAD_MANIFEST.json"
+[ -x "$ROOT/installer/install-runtime.sh" ] || { echo 'INSTALLED_RUNTIME_INSTALLER_NOT_EXECUTABLE' >&2; exit 27; }
 [ -f "$SOURCE/missions/training-alta-resolucion-20261123/s3/runtime/louksna-agent/entrypoint.py" ] || { echo 'SOURCE_SNAPSHOT_ENTRYPOINT_MISSING' >&2; exit 25; }
 python3 - "$ROOT" <<'VERIFY'
 import hashlib,json,sys

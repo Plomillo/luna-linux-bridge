@@ -17,7 +17,8 @@ REQUIRED=[
  'payload_assets/voice/lib/libwhisper.so.1','payload_assets/voice/lib/libggml.so',
  'payload_assets/voice/lib/libggml-base.so','payload_assets/voice/lib/libggml-cpu.so',
  'installer/install-runtime.sh','installer/uninstall-runtime.sh','installer/louksna-custoszv12.service',
- 'installer/custosz.env.example','installer/requirements-runtime.txt','installer/bootstrap-source.sh']
+ 'installer/custosz.env.example','installer/requirements-runtime.txt','installer/bootstrap-source.sh',
+ 'installer/source_revision.py']
 
 def sha(path:Path)->str:return hashlib.sha256(path.read_bytes()).hexdigest()
 def run(cmd,*,timeout=900,controller=None,cwd=None):

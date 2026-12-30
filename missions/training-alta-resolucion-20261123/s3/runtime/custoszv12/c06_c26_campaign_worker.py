@@ -79,6 +79,25 @@ def assert_branch()->tuple[str,str]:
     if len(head)!=40:raise RuntimeError("SOURCE_HEAD_INVALID")
     return branch,head
 
+def validate_c26_executor_completion(returncode:int,report:dict,task_id:str,plan_id:str,
+                                      plan_sha:str,branch:str,head:str)->str:
+    if not isinstance(report,dict):
+        raise RuntimeError("C26_EXECUTOR_REPORT_INVALID")
+    binding_ok=(report.get("condition_id")=="C26" and report.get("task_id")==task_id
+        and report.get("plan_id")==plan_id and report.get("plan_sha256")==plan_sha
+        and report.get("branch")==branch and report.get("source_commit")==head)
+    if not binding_ok:
+        raise RuntimeError("C26_EXECUTOR_REPORT_BINDING_MISMATCH")
+    status=report.get("status")
+    if status not in {"PASS","BLOCKED"}:
+        raise RuntimeError("C26_EXECUTOR_REPORT_STATUS_INVALID")
+    if returncode==0 and status!="PASS":
+        raise RuntimeError("C26_EXECUTOR_ZERO_EXIT_WITH_NONPASS_REPORT")
+    if returncode!=0 and status!="BLOCKED":
+        raise RuntimeError("C26_EXECUTOR_NONZERO_EXIT_WITHOUT_BLOCKED_REPORT")
+    return status
+
+
 def load():
     if not DB.is_file():raise FileNotFoundError("V12_DURABLE_DATABASE_MISSING")
     zf,contract,contract_sha,program,program_sha,registry=c05.load_sources()
@@ -583,9 +602,16 @@ def run_condition(cid:str,store,controller,registry,contract_sha,program_sha,bra
                 except subprocess.TimeoutExpired:proc.kill();proc.wait(timeout=5)
                 raise
         stdout,stderr=proc.communicate()
-        if proc.returncode!=0:
+        report_path=OUT/"C26_INDEPENDENT_RELEASE_VALIDATION.json"
+        if not report_path.is_file():
             diagnostic=(stdout+"\n"+stderr)[-4000:]
-            raise RuntimeError("C26_CLEAN_VM_RELEASE_EXECUTION_FAILED:"+diagnostic)
+            raise RuntimeError("C26_EXECUTOR_REPORT_MISSING_AFTER_EXIT:"+diagnostic)
+        live_report=json.loads(report_path.read_text())
+        try:
+            validate_c26_executor_completion(proc.returncode,live_report,tid,pid,plan_sha,branch,head)
+        except Exception as exc:
+            diagnostic=(stdout+"\n"+stderr)[-4000:]
+            raise RuntimeError(str(exc)+":"+diagnostic) from exc
     evidence_dir=EVIDENCE/cid/(str(controller.status()["counter"]+1)+"-"+tid+"-"+uuid.uuid4().hex[:8])
     evidence_dir.parent.mkdir(parents=True,exist_ok=True)
     result=adapters.execute_condition(cid,evidence_dir)
@@ -646,6 +672,57 @@ def run_condition(cid:str,store,controller,registry,contract_sha,program_sha,bra
             with store._connect() as failure_db:
                 still_open=failure_db.execute("SELECT COUNT(*) FROM v12_failures WHERE campaign_id=? AND condition_id='C19' AND state!='CLOSED'",(CAMPAIGN,)).fetchone()[0]
             if still_open:raise RuntimeError("C19_FAILURE_CLOSURE_NOT_COMPLETE")
+        if cid=="C26":
+            report_file=OUT/"C26_INDEPENDENT_RELEASE_VALIDATION.json"
+            repair_file=OUT/"C26_REPAIR_EXECUTION.json"
+            repair_meta=json.loads(repair_file.read_text()) if repair_file.is_file() else {}
+            report_sha=sha_file(report_file)
+            if (repair_meta.get("status")!="APPLIED" or repair_meta.get("branch")!=EXPECTED_BRANCH
+                or repair_meta.get("commit_sha")!=head or len(str(repair_meta.get("diff_sha256","")))!=64
+                or len(str(repair_meta.get("test_report_sha256","")))!=64):
+                raise RuntimeError("C26_REPAIR_EVIDENCE_NOT_BOUND_TO_VALIDATED_COMMIT")
+            attempts=AttemptRegistry(controller)
+            prior_failed_report=OUT/"C26_INDEPENDENT_RELEASE_VALIDATION.failed-missing-pydantic-20261229.json"
+            prior_failed_sha=sha_file(prior_failed_report) if prior_failed_report.is_file() else report_sha
+            with store._connect() as attempt_db:
+                attempt4=attempt_db.execute(
+                    "SELECT attempt_id,state FROM v12_attempts WHERE campaign_id=? AND condition_id='C26' AND case_id='C26_INSTALLER_REPAIR_740da36a' AND attempt_no=4",
+                    (CAMPAIGN,)).fetchone()
+            if not attempt4:
+                raise RuntimeError("C26_REPAIR_ATTEMPT4_MISSING")
+            if attempt4["state"]=="CREATED":
+                attempts.mark_running(attempt4["attempt_id"])
+                attempts.record_result(attempt4["attempt_id"],"BLOCKED",prior_failed_sha)
+            elif attempt4["state"] not in {"BLOCKED","FAIL","INCONCLUSIVE"}:
+                raise RuntimeError("C26_REPAIR_ATTEMPT4_UNEXPECTED_STATE:"+attempt4["state"])
+            rerun_attempt_id=attempts.create("C26","C26_INSTALLER_REPAIR_740da36a",5,
+                "CUSTOSZ_V12_C26_EXECUTOR_V1",report_sha,execution_kind="REPAIR_RERUN",
+                supersedes_attempt_id=attempt4["attempt_id"])
+            attempts.mark_running(rerun_attempt_id)
+            attempts.record_result(rerun_attempt_id,"PASS",report_sha,oracle_sha256=receipt["receipt_sha256"])
+            with store._connect() as failure_db:
+                open_c26=[dict(x) for x in failure_db.execute(
+                    "SELECT failure_id,attempt_id FROM v12_failures WHERE campaign_id=? AND condition_id='C26' AND state='OPEN' ORDER BY created_at",
+                    (CAMPAIGN,)).fetchall()]
+            repairs=FailureRegistry(controller)
+            independent=IndependentValidationAdapter(c05.verify_receipt_signature)
+            for failure in open_c26:
+                repairs.record_repair(failure["failure_id"],repair_meta["diff_sha256"],head,
+                    repair_meta["test_report_sha256"],"CUSTOSZ_V12_C26_VALIDATOR_V1")
+                closure_attempt=rerun_attempt_id
+                if failure["attempt_id"] is None:
+                    closure_attempt=attempts.create("C26","C26_FAILURE_REPAIR_"+failure["failure_id"].replace("-",""),1,
+                        "CUSTOSZ_V12_C26_EXECUTOR_V1",report_sha,execution_kind="REPAIR_RERUN")
+                    attempts.mark_running(closure_attempt)
+                    attempts.record_result(closure_attempt,"PASS",report_sha,oracle_sha256=receipt["receipt_sha256"])
+                repairs.close(failure["failure_id"],closure_attempt,receipt,
+                    "CUSTOSZ_V12_C26_EXECUTOR_V1",independent)
+            with store._connect() as failure_db:
+                still_open=failure_db.execute(
+                    "SELECT COUNT(*) FROM v12_failures WHERE campaign_id=? AND condition_id='C26' AND state!='CLOSED'",
+                    (CAMPAIGN,)).fetchone()[0]
+            if still_open:
+                raise RuntimeError("C26_FAILURE_CLOSURE_NOT_COMPLETE:"+str(still_open))
         scheduler.finish(tid,"COMPLETED")
         return {"condition_id":cid,"task_id":tid,"state":"PASS","verdict":"PASS",
           "evidence_dir":str(evidence_dir),"receipt_sha256":receipt["receipt_sha256"]}

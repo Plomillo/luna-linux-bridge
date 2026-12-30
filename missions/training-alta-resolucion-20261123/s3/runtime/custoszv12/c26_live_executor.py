@@ -1,5 +1,5 @@
 from __future__ import annotations
-import base64,hashlib,json,os,pathlib,shutil,socket,subprocess,sys,time,uuid
+import base64,hashlib,json,os,pathlib,shlex,shutil,socket,subprocess,sys,time,uuid
 
 ROOT=pathlib.Path(os.environ.get("CUSTOSZ_REPO_ROOT","/home/diegoignacionorambuenamiranda/Luna-Workspace/GitHub/worktrees/c05-pr239-20261222"))
 S3=ROOT/"missions/training-alta-resolucion-20261123/s3"
@@ -51,6 +51,16 @@ def sha(path):
         for chunk in iter(lambda:f.read(1024*1024),b""):h.update(chunk)
     return h.hexdigest()
 
+def deb_dependency_packages()->list[str]:
+    raw=run(["dpkg-deb","-f",str(DIST/"LOUKSNA.deb"),"Depends"],timeout=30).stdout.strip()
+    packages=[]
+    for item in raw.split(","):
+        item=item.strip().split("|",1)[0].strip()
+        item=item.split("(",1)[0].strip()
+        if item:packages.append(item)
+    if not packages:raise RuntimeError("C26_DEB_DEPENDENCY_METADATA_EMPTY")
+    return sorted(set(packages))
+
 def parse_os_release(text):
     values={}
     for line in text.splitlines():
@@ -61,6 +71,9 @@ def parse_os_release(text):
     return values.get("ID",""),values.get("VERSION_ID","")
 
 def ensure_kde_stack(client):
+    # The installer may leave DHCP state unusable after its reboot. Establish and
+    # verify guest connectivity before apt operations rather than hiding the cause.
+    configure_qemu_user_network(client)
     command = """set -eu
 export DEBIAN_FRONTEND=noninteractive
 apt-get update >/var/log/c26-kde-update.log 2>&1
@@ -86,7 +99,7 @@ systemctl unmask sddm || true
 systemctl enable sddm
 systemctl set-default graphical.target
 systemctl daemon-reload
-systemctl restart sddm
+systemctl restart sddm || true
 """
     qga_exec(client,command,timeout=3600)
 
@@ -105,7 +118,11 @@ def qga_exec(client,command,timeout=900):
             out=base64.b64decode(status.get("out-data","") or "").decode("utf-8",errors="replace")
             err=base64.b64decode(status.get("err-data","") or "").decode("utf-8",errors="replace")
             code=int(status.get("exitcode",0))
-            if code:raise RuntimeError("GUEST_COMMAND_FAILED:"+str(code)+":"+(out+"\n"+err)[-3000:])
+            if code:
+                command_id=hashlib.sha256(command.encode("utf-8")).hexdigest()
+                diagnostic=(out+"\n"+err)[-3000:]
+                raise RuntimeError("GUEST_COMMAND_FAILED:"+str(code)+":COMMAND_SHA256="+command_id+
+                    ":COMMAND_PREFIX="+command[:180].replace("\n","\\n")+":OUTPUT="+diagnostic)
             return out
         time.sleep(2)
     raise TimeoutError("GUEST_COMMAND_TIMEOUT:"+command[:160])
@@ -330,16 +347,36 @@ def install_on_clone(base,method):
         machine_id=qga_exec(client,"cat /etc/machine-id").strip()
         qga_exec(client,"mkdir -p /mnt/host; mountpoint -q /mnt/host || mount -t 9p -o trans=virtio,version=9p2000.L hostshare /mnt/host; test -r /mnt/host/LOUKSNA.deb || { echo C26_DEB_ARTIFACT_NOT_VISIBLE; exit 44; }; test -r /mnt/host/LOUKSNA.sh || { echo C26_SHELL_ARTIFACT_NOT_VISIBLE; exit 45; }",timeout=120)
         configure_qemu_user_network(client)
-        qga_exec(client,"DEBIAN_FRONTEND=noninteractive apt-get update >/var/log/c26-apt-update.log 2>&1 && DEBIAN_FRONTEND=noninteractive apt-get install -y python3 python3-venv systemd ca-certificates git sudo libwebkit2gtk-4.1-0 libgtk-3-0t64 libasound2t64 libopenblas0 libgomp1 >/var/log/c26-dependencies.log 2>&1",timeout=1800)
+        dependencies=shlex.join(deb_dependency_packages())
+        dependency_cmd=f"""set -eu
+DEBIAN_FRONTEND=noninteractive apt-get update >/var/log/c26-apt-update.log 2>&1 || {{ tail -n 120 /var/log/c26-apt-update.log; exit 51; }}
+DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends {dependencies} >/var/log/c26-dependencies.log 2>&1 || {{ tail -n 120 /var/log/c26-dependencies.log; exit 52; }}
+"""
+        qga_exec(client,dependency_cmd,timeout=1800)
         if method=="deb":
-            install_cmd="dpkg -i /mnt/host/LOUKSNA.deb >/var/log/c26-installer.log 2>&1 || { DEBIAN_FRONTEND=noninteractive apt-get -f install -y >>/var/log/c26-installer.log 2>&1; dpkg --configure -a >>/var/log/c26-installer.log 2>&1; }"
+            install_cmd="""set -eu
+if ! dpkg -i /mnt/host/LOUKSNA.deb >/var/log/c26-installer.log 2>&1; then
+  if ! DEBIAN_FRONTEND=noninteractive apt-get -f install -y >>/var/log/c26-installer.log 2>&1; then
+    tail -n 120 /var/log/c26-installer.log
+    exit 61
+  fi
+  if ! dpkg --configure -a >>/var/log/c26-installer.log 2>&1; then
+    tail -n 120 /var/log/c26-installer.log
+    exit 62
+  fi
+fi
+"""
         else:
-            install_cmd="/bin/sh /mnt/host/LOUKSNA.sh >/var/log/c26-installer.log 2>&1"
+            install_cmd="/bin/sh /mnt/host/LOUKSNA.sh >/var/log/c26-installer.log 2>&1 || { tail -n 120 /var/log/c26-installer.log; exit 63; }"
         qga_exec(client,install_cmd,timeout=3600)
         qga_exec(client,"test -x /opt/louksna/installer/install-runtime.sh && test -f /opt/louksna/source-snapshot/SOURCE_REVISION.json",timeout=120)
-        rev=qga_exec(client,"sha256sum /opt/louksna/source-snapshot/SOURCE_REVISION.json").split()[0]
+        revision_check=qga_exec(client,"python3 /opt/louksna/installer/source_revision.py /opt/louksna/payload_assets/source/SOURCE_REVISION.json /opt/louksna/source-snapshot/SOURCE_REVISION.json /opt/louksna/CANONICAL_PAYLOAD_MANIFEST.json",timeout=120)
+        revision_receipt=json.loads(revision_check)
+        if revision_receipt.get("status")!="PASS":raise RuntimeError("C26_SOURCE_REVISION_INSTALL_VALIDATION_FAILED")
+        rev=revision_receipt["source_revision_sha256"]
         revision=json.loads(qga_exec(client,"cat /opt/louksna/source-snapshot/SOURCE_REVISION.json"))
         source_commit=revision.get("source_commit","")
+        if source_commit!=head:raise RuntimeError("C26_INSTALLED_SOURCE_COMMIT_MISMATCH:"+str(source_commit))
         qga_exec(client,"test -d /opt/louksna/source-snapshot/cajita-luna-runtime",timeout=120)
         desktop=inspect_desktop(client)
         if desktop["display_protocol"]!="Wayland" or not desktop["native_wayland"]:
@@ -426,6 +463,6 @@ def main():
         try:write_json(EVIDENCE_ROOT/"C26_VM_EVIDENCE.json",report);write_json(report_path,report)
         except Exception:pass
         print("C26_BLOCKED:"+str(exc),file=sys.stderr)
-        return 0
+        return 1
 
 if __name__=="__main__":sys.exit(main())
