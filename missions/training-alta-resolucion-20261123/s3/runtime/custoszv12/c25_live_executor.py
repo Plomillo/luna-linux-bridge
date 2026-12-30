@@ -106,7 +106,7 @@ def _materialize_lfs_member(repo:Path,relative_path:str,pointer_data:bytes,temp_
 
 def create_source_snapshot(repo:Path,archive:Path,branch:str,head:str,controller):
  archive.parent.mkdir(parents=True,exist_ok=True)
- paths=['cajita-luna-runtime','missions/training-alta-resolucion-20261123/s3/runtime',
+ paths=['missions/training-alta-resolucion-20261123/s3/runtime',
         'missions/training-alta-resolucion-20261123/s3/src','missions/training-alta-resolucion-20261123/s3/gui/src-tauri/icons',
         '.github/workflows/c19-remote-reasoning.yml']
  with tempfile.TemporaryDirectory(prefix='c25-source-snapshot-',dir='/var/lib/custosz/tmp') as td:
@@ -192,9 +192,12 @@ def main():
  run(['git','config','--global','--add','safe.directory',str(gitdir_path)],timeout=30,controller=lease_heartbeat)
  run(['git','clone','--shared','--no-checkout',str(REPO),str(build_root)],timeout=300,controller=lease_heartbeat)
  run(['git','config','--global','--add','safe.directory',str(build_root)],timeout=30,controller=lease_heartbeat)
- run(['git','checkout','-B',BRANCH,head],cwd=build_root,timeout=120,controller=lease_heartbeat)
- shutil.copytree(S3/'payload_assets',build_root/'payload_assets',dirs_exist_ok=True,symlinks=True)
- shutil.copytree(S3/'installer',build_root/'installer',dirs_exist_ok=True,symlinks=True)
+ # Do not checkout the complete repository: it would invoke Git LFS smudge for
+ # large, out-of-scope objects. The exact source snapshot is created below by
+ # git archive from the pinned commit, then only in-scope LFS members are hydrated.
+ build_artifact_ignore=shutil.ignore_patterns('__pycache__','*.pyc')
+ shutil.copytree(S3/'payload_assets',build_root/'payload_assets',dirs_exist_ok=True,symlinks=True,ignore=build_artifact_ignore)
+ shutil.copytree(S3/'installer',build_root/'installer',dirs_exist_ok=True,symlinks=True,ignore=build_artifact_ignore)
  bundle=build_root/'payload_assets/source/louksna-source-snapshot.tar.gz'
  bundle_info=create_source_snapshot(REPO,bundle,branch,head,lease_heartbeat)
  out=Path('/var/lib/custosz/reports/dist');shutil.rmtree(out,ignore_errors=True)

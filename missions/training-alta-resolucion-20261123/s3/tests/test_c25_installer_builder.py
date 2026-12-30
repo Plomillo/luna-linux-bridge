@@ -148,23 +148,28 @@ def test_c25_private_key_scanner_detects_pem_blocks_not_code_literals():
     assert _contains_private_key_material(pem, ".txt") is True
 
 
-def test_c25_snapshot_includes_certification_manifest_without_private_key_material():
+def test_c25_snapshot_includes_only_declared_product_source_paths():
+    import ast
     import pathlib
-    import sys
+
     runtime = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "custoszv12"
-    sys.path.insert(0, str(runtime))
-    from c25_live_executor import _contains_private_key_material
-
-    executor = runtime / "c25_live_executor.py"
-    source = executor.read_text()
-    repo = pathlib.Path(__file__).resolve().parents[4]
-    manifest = repo / "cajita-luna-runtime" / "luna_core" / "certification" / "METAGENTE_LUNA_CERTIFICATION_MANIFEST.json"
-
-    assert manifest.is_file()
-    assert "paths=['cajita-luna-runtime'" in source
-    assert "source-snapshot/cajita-luna-runtime/luna_core/certification/METAGENTE_LUNA_CERTIFICATION_MANIFEST.json" not in source
-    assert "if member.name==excluded:continue" not in source
-    assert _contains_private_key_material(manifest.read_bytes(), ".json") is False
+    source = (runtime / "c25_live_executor.py").read_text()
+    tree = ast.parse(source)
+    function = next(
+        node for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "create_source_snapshot"
+    )
+    assignment = next(
+        node for node in ast.walk(function)
+        if isinstance(node, ast.Assign)
+        and any(isinstance(target, ast.Name) and target.id == "paths" for target in node.targets)
+    )
+    assert ast.literal_eval(assignment.value) == [
+        "missions/training-alta-resolucion-20261123/s3/runtime",
+        "missions/training-alta-resolucion-20261123/s3/src",
+        "missions/training-alta-resolucion-20261123/s3/gui/src-tauri/icons",
+        ".github/workflows/c19-remote-reasoning.yml",
+    ]
 
 def test_c25_deb_builder_uses_low_memory_reproducible_gzip_compression():
     import pathlib
@@ -357,8 +362,8 @@ def test_c25_lfs_pointer_metadata_is_verified(tmp_path):
     payload=b"verified-model-content"; oid=hashlib.sha256(payload).hexdigest()
     pointer=("version https://git-lfs.github.com/spec/v1\noid sha256:"+oid+"\nsize "+str(len(payload))+"\n").encode()
     assert _lfs_pointer_metadata(pointer)=={"oid":oid,"size":len(payload)}
-    repo=tmp_path/"repo"; model=repo/"cajita-luna-runtime"/"model.safetensors"; model.parent.mkdir(parents=True); model.write_bytes(payload)
-    materialized=_materialize_lfs_member(repo,"cajita-luna-runtime/model.safetensors",pointer,tmp_path/"lfs",None)
+    repo=tmp_path/"repo"; model=repo/"models"/"model.safetensors"; model.parent.mkdir(parents=True); model.write_bytes(payload)
+    materialized=_materialize_lfs_member(repo,"models/model.safetensors",pointer,tmp_path/"lfs",None)
     assert materialized==model and materialized.read_bytes()==payload
 
 def test_c25_lfs_pointer_rejects_malformed_metadata():
@@ -377,3 +382,29 @@ def test_c25_lfs_missing_object_fails_closed(tmp_path,monkeypatch):
     monkeypatch.setattr(executor.shutil,"which",lambda _:None)
     with pytest.raises(RuntimeError,match="C25_GIT_LFS_REQUIRED"):
         executor._materialize_lfs_member(repo,"model.onnx",pointer,tmp_path/"lfs",None)
+
+
+def test_c25_build_inputs_exclude_python_bytecode():
+    import ast
+    import pathlib
+
+    runtime = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "custoszv12"
+    source = (runtime / "c25_live_executor.py").read_text()
+    tree = ast.parse(source)
+    main = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "main")
+    calls = [node for node in ast.walk(main)
+             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+             and isinstance(node.func.value, ast.Name) and node.func.value.id == "shutil"
+             and node.func.attr == "copytree"]
+    assert len(calls) == 2
+    assignment = next(node for node in ast.walk(main)
+                      if isinstance(node, ast.Assign)
+                      and any(isinstance(target, ast.Name) and target.id == "build_artifact_ignore"
+                              for target in node.targets))
+    ignore_factory = assignment.value
+    assert isinstance(ignore_factory, ast.Call)
+    assert isinstance(ignore_factory.func, ast.Attribute) and ignore_factory.func.attr == "ignore_patterns"
+    assert [ast.literal_eval(arg) for arg in ignore_factory.args] == ["__pycache__", "*.pyc"]
+    for call in calls:
+        ignore = next((kw.value for kw in call.keywords if kw.arg == "ignore"), None)
+        assert isinstance(ignore, ast.Name) and ignore.id == "build_artifact_ignore"
