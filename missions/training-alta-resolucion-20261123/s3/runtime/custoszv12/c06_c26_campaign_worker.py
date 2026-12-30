@@ -773,13 +773,30 @@ def reopen_stale_c25_dependency(store,controller,current_head:str)->bool:
         manifest=report.get("manifest") or {}
         artifacts=report.get("installer_artifacts") or {}
         dist=OUT/"dist"
+        manifest_path=dist/"CANONICAL_PAYLOAD_MANIFEST.json"
+        payload_path=dist/"payload.tar.gz"
+        on_disk_manifest=json.loads(manifest_path.read_text())
+        # The C25 receipt carries two different manifest digests:
+        # report.manifest.manifest_sha256 is the SHA256 of the serialized
+        # CANONICAL_PAYLOAD_MANIFEST.json file, whereas
+        # installer_artifacts.manifest_sha256 is the manifest's internal
+        # canonical digest stored inside that JSON. Compare each to its own
+        # correct object; comparing the internal digest to the file hash causes
+        # a false stale result and an endless C25 reopen loop.
+        manifest_file_sha=sha_file(manifest_path)
+        payload_file_sha=sha_file(payload_path)
         stale=not (
             report.get("status")=="PASS"
             and report.get("source_commit")==current_head
             and manifest.get("source_commit")==current_head
+            and on_disk_manifest.get("source_commit")==current_head
             and artifacts.get("deb_sha256")==sha_file(dist/"LOUKSNA.deb")
             and artifacts.get("shell_sha256")==sha_file(dist/"LOUKSNA.sh")
-            and artifacts.get("manifest_sha256")==sha_file(dist/"CANONICAL_PAYLOAD_MANIFEST.json")
+            and manifest.get("manifest_sha256")==manifest_file_sha
+            and on_disk_manifest.get("manifest_sha256")==artifacts.get("manifest_sha256")
+            and manifest.get("payload_sha256")==payload_file_sha
+            and on_disk_manifest.get("payload_archive_sha256")==artifacts.get("payload_archive_sha256")==payload_file_sha
+            and manifest.get("file_count")==on_disk_manifest.get("file_count")==artifacts.get("file_count")
         )
     except Exception:
         stale=True

@@ -453,8 +453,49 @@ def test_c26_deb_upgrade_baseline_avoids_recompressing_nested_payload_and_keeps_
         assert marker in source
 
 
-def test_v12_worker_reopens_c25_and_finalizes_bound_stale_c26_task(tmp_path, monkeypatch):
+def _write_c25_binding_fixture(tmp_path, *, source_commit, current_head):
     import hashlib
+    import json
+    dist = tmp_path / "dist"
+    dist.mkdir(exist_ok=True)
+    deb = b"deb-current"
+    shell = b"shell-current"
+    payload = b"payload-archive-current"
+    for name, data in (("LOUKSNA.deb", deb), ("LOUKSNA.sh", shell), ("payload.tar.gz", payload)):
+        (dist / name).write_bytes(data)
+    manifest_obj = {
+        "schema": "louksna.canonical-payload.v1",
+        "source_commit": source_commit,
+        "manifest_sha256": "c" * 64,
+        "payload_archive_sha256": hashlib.sha256(payload).hexdigest(),
+        "file_count": 20,
+        "files": [],
+    }
+    manifest_path = dist / "CANONICAL_PAYLOAD_MANIFEST.json"
+    manifest_path.write_text(json.dumps(manifest_obj, sort_keys=True))
+    manifest_file_sha = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+    report = {
+        "status": "PASS",
+        "source_commit": source_commit,
+        "manifest": {
+            "source_commit": source_commit,
+            "manifest_sha256": manifest_file_sha,
+            "payload_sha256": hashlib.sha256(payload).hexdigest(),
+            "file_count": 20,
+        },
+        "installer_artifacts": {
+            "deb_sha256": hashlib.sha256(deb).hexdigest(),
+            "shell_sha256": hashlib.sha256(shell).hexdigest(),
+            "manifest_sha256": manifest_obj["manifest_sha256"],
+            "payload_archive_sha256": manifest_obj["payload_archive_sha256"],
+            "file_count": 20,
+        },
+    }
+    (tmp_path / "C25_INSTALLER_PARITY_VALIDATION.json").write_text(json.dumps(report))
+    return report
+
+
+def test_v12_worker_reopens_c25_and_finalizes_bound_stale_c26_task(tmp_path, monkeypatch):
     import json
     import pathlib
     import sqlite3
@@ -465,33 +506,15 @@ def test_v12_worker_reopens_c25_and_finalizes_bound_stale_c26_task(tmp_path, mon
     import c06_c26_campaign_worker as worker
 
     monkeypatch.setattr(worker, "OUT", tmp_path)
-    dist = tmp_path / "dist"
-    dist.mkdir()
-    files = {
-        "LOUKSNA.deb": b"deb-current",
-        "LOUKSNA.sh": b"shell-current",
-        "CANONICAL_PAYLOAD_MANIFEST.json": b"manifest-current",
-    }
-    for name, payload in files.items():
-        (dist / name).write_bytes(payload)
     current = "a" * 40
+    _write_c25_binding_fixture(tmp_path, source_commit="b" * 40, current_head=current)
     task_id = "stale-c26-task"
-    (tmp_path / "C25_INSTALLER_PARITY_VALIDATION.json").write_text(json.dumps({
-        "status": "PASS", "source_commit": "b" * 40,
-        "manifest": {"source_commit": "b" * 40},
-        "installer_artifacts": {
-            "deb_sha256": hashlib.sha256(files["LOUKSNA.deb"]).hexdigest(),
-            "shell_sha256": hashlib.sha256(files["LOUKSNA.sh"]).hexdigest(),
-            "manifest_sha256": hashlib.sha256(files["CANONICAL_PAYLOAD_MANIFEST.json"]).hexdigest(),
-        },
-    }))
     c26 = {
         "condition_id": "C26", "status": "BLOCKED", "task_id": task_id,
         "source_commit": current,
         "failure": "C26_INSTALLER_SOURCE_COMMIT_NOT_CURRENT:" + "b" * 40,
     }
     (tmp_path / "C26_INDEPENDENT_RELEASE_VALIDATION.json").write_text(json.dumps(c26))
-
     db_path = tmp_path / "v12.sqlite3"
     db = sqlite3.connect(db_path)
     db.execute("CREATE TABLE v12_tasks (task_id TEXT,campaign_id TEXT,plan_id TEXT,state TEXT,created_at TEXT)")
@@ -511,8 +534,6 @@ def test_v12_worker_reopens_c25_and_finalizes_bound_stale_c26_task(tmp_path, mon
         def __init__(self):
             self.states = {"C25": "PASS", "C26": "IN_PROGRESS"}
             self.reopened = []
-            self.owner_id = "worker"
-            self.fencing_token = 1
         def status(self):
             return {"conditions": [
                 {"condition_id": key, "state": value}
@@ -560,8 +581,26 @@ def test_v12_worker_reopens_c25_and_finalizes_bound_stale_c26_task(tmp_path, mon
         assert conn.execute("SELECT COUNT(*) FROM v12_failures WHERE state='OPEN'").fetchone()[0] == 1
 
 
-def test_v12_worker_keeps_current_c25_pass_when_exact_source_and_artifact_hashes_match(tmp_path, monkeypatch):
-    import hashlib
+def test_v12_worker_keeps_current_c25_pass_when_exact_source_and_manifest_digests_match(tmp_path, monkeypatch):
+    import pathlib
+    import sys
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "runtime"))
+    sys.path.insert(0, str(s3 / "runtime" / "custoszv12"))
+    import c06_c26_campaign_worker as worker
+    monkeypatch.setattr(worker, "OUT", tmp_path)
+    head = "a" * 40
+    _write_c25_binding_fixture(tmp_path, source_commit=head, current_head=head)
+    class Store:
+        def _connect(self):
+            raise AssertionError("current C25 PASS must not query active tasks")
+    class Controller:
+        def status(self):
+            return {"conditions": [{"condition_id":"C25","state":"PASS"}]}
+    assert worker.reopen_stale_c25_dependency(Store(), Controller(), head) is False
+
+
+def test_v12_worker_reopens_c25_when_manifest_payload_or_deb_sha_is_stale(tmp_path, monkeypatch):
     import json
     import pathlib
     import sys
@@ -570,24 +609,28 @@ def test_v12_worker_keeps_current_c25_pass_when_exact_source_and_artifact_hashes
     sys.path.insert(0, str(s3 / "runtime" / "custoszv12"))
     import c06_c26_campaign_worker as worker
     monkeypatch.setattr(worker, "OUT", tmp_path)
-    dist = tmp_path / "dist"
-    dist.mkdir()
-    files = {"LOUKSNA.deb": b"deb", "LOUKSNA.sh": b"shell", "CANONICAL_PAYLOAD_MANIFEST.json": b"manifest"}
-    for name, payload in files.items():
-        (dist / name).write_bytes(payload)
     head = "a" * 40
-    (tmp_path / "C25_INSTALLER_PARITY_VALIDATION.json").write_text(json.dumps({
-        "status": "PASS", "source_commit": head, "manifest": {"source_commit": head},
-        "installer_artifacts": {
-            "deb_sha256": hashlib.sha256(files["LOUKSNA.deb"]).hexdigest(),
-            "shell_sha256": hashlib.sha256(files["LOUKSNA.sh"]).hexdigest(),
-            "manifest_sha256": hashlib.sha256(files["CANONICAL_PAYLOAD_MANIFEST.json"]).hexdigest(),
-        },
-    }))
+    _write_c25_binding_fixture(tmp_path, source_commit=head, current_head=head)
+    dist = tmp_path / "dist"
+    (dist / "LOUKSNA.deb").write_bytes(b"tampered-deb")
+    import sqlite3
+    db_path = tmp_path / "empty-v12.sqlite3"
+    with sqlite3.connect(db_path) as conn:
+        conn.execute("CREATE TABLE v12_tasks (task_id TEXT,campaign_id TEXT,plan_id TEXT,state TEXT,created_at TEXT)")
+        conn.execute("CREATE TABLE v12_failures (failure_id TEXT,campaign_id TEXT,condition_id TEXT,classification TEXT,state TEXT)")
     class Store:
         def _connect(self):
-            raise AssertionError("current C25 PASS must not query active tasks")
+            conn = sqlite3.connect(db_path)
+            conn.row_factory = sqlite3.Row
+            return conn
     class Controller:
+        def __init__(self):
+            self.reopened = []
         def status(self):
             return {"conditions": [{"condition_id":"C25","state":"PASS"}]}
-    assert worker.reopen_stale_c25_dependency(Store(), Controller(), head) is False
+        def reopen(self, cid, reason):
+            self.reopened.append((cid,reason))
+            return 24
+    c = Controller()
+    assert worker.reopen_stale_c25_dependency(Store(), c, head) is True
+    assert c.reopened == [("C25", "C25_PASS_RECEIPT_OR_INSTALLERS_STALE_FOR_CURRENT_SOURCE_HEAD")]
