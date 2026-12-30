@@ -10,6 +10,7 @@ RUNTIME=S3/"runtime"
 sys.path.insert(0,str(RUNTIME));sys.path.insert(0,str(RUNTIME/"custoszv12"));sys.path.insert(0,str(RUNTIME/"louksna-agent"));sys.path.insert(0,str(S3/"src"));sys.path.insert(0,str(S3/"scripts"))
 import c05_v12_campaign as c05
 import condition_adapters_c06_c26 as adapters
+from c26_execution_contract import validate_c26_executor_completion
 from custoszv11.crfu.durable_store import DurableMissionStore
 from custoszv12.campaign_runtime import (CampaignController,AttemptRegistry,BoundedMissionScheduler,
     AcceptanceGate,IndependentValidationAdapter,FailureRegistry,SCHEMA_VERSION)
@@ -78,25 +79,6 @@ def assert_branch()->tuple[str,str]:
     if branch!=EXPECTED_BRANCH:raise RuntimeError("AUTHORIZED_BRANCH_MISMATCH")
     if len(head)!=40:raise RuntimeError("SOURCE_HEAD_INVALID")
     return branch,head
-
-def validate_c26_executor_completion(returncode:int,report:dict,task_id:str,plan_id:str,
-                                      plan_sha:str,branch:str,head:str)->str:
-    if not isinstance(report,dict):
-        raise RuntimeError("C26_EXECUTOR_REPORT_INVALID")
-    binding_ok=(report.get("condition_id")=="C26" and report.get("task_id")==task_id
-        and report.get("plan_id")==plan_id and report.get("plan_sha256")==plan_sha
-        and report.get("branch")==branch and report.get("source_commit")==head)
-    if not binding_ok:
-        raise RuntimeError("C26_EXECUTOR_REPORT_BINDING_MISMATCH")
-    status=report.get("status")
-    if status not in {"PASS","BLOCKED"}:
-        raise RuntimeError("C26_EXECUTOR_REPORT_STATUS_INVALID")
-    if returncode==0 and status!="PASS":
-        raise RuntimeError("C26_EXECUTOR_ZERO_EXIT_WITH_NONPASS_REPORT")
-    if returncode!=0 and status!="BLOCKED":
-        raise RuntimeError("C26_EXECUTOR_NONZERO_EXIT_WITHOUT_BLOCKED_REPORT")
-    return status
-
 
 def load():
     if not DB.is_file():raise FileNotFoundError("V12_DURABLE_DATABASE_MISSING")

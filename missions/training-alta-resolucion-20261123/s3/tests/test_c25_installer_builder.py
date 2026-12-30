@@ -260,3 +260,90 @@ def test_runtime_requirements_include_all_s3_project_dependencies():
     assert requirements.get("lark") == "lark==1.3.1"
     assert "pyyaml" in requirements
     assert "cryptography" in requirements
+
+
+def test_c25_source_revision_installed_bytes_and_manifest_are_bound(tmp_path):
+    import hashlib
+    import json
+    import pathlib
+    import sys
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "installer"))
+    from source_revision import verify_source_revision
+    payload = tmp_path / "payload.json"
+    installed = tmp_path / "installed.json"
+    manifest = tmp_path / "manifest.json"
+    raw = json.dumps({
+        "branch": BRANCH, "source_commit": "a" * 40,
+        "included_paths": ["runtime"], "excluded_paths": ["reports"],
+        "private_key_material_found": False,
+    }, sort_keys=True, indent=2).encode() + bytes([10])
+    payload.write_bytes(raw)
+    installed.write_bytes(raw)
+    manifest.write_text(json.dumps({
+        "source_branch": BRANCH, "source_commit": "a" * 40,
+        "files": [{"path": "payload_assets/source/SOURCE_REVISION.json",
+                   "sha256": hashlib.sha256(raw).hexdigest(), "size": len(raw)}],
+    }))
+    result = verify_source_revision(payload, installed, manifest)
+    assert result["status"] == "PASS"
+    assert result["source_commit"] == "a" * 40
+
+
+def test_c25_source_revision_rejects_installed_byte_mismatch(tmp_path):
+    import json
+    import pathlib
+    import sys
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "installer"))
+    from source_revision import verify_source_revision
+    payload = tmp_path / "payload.json"
+    installed = tmp_path / "installed.json"
+    manifest = tmp_path / "manifest.json"
+    raw = json.dumps({"branch": BRANCH, "source_commit": "a" * 40,
+        "private_key_material_found": False}).encode()
+    payload.write_bytes(raw); installed.write_bytes(raw + b" ")
+    manifest.write_text(json.dumps({"source_branch": BRANCH, "source_commit": "a" * 40,
+        "files": [{"path": "payload_assets/source/SOURCE_REVISION.json",
+                   "sha256": hashlib.sha256(raw).hexdigest(), "size": len(raw)}]}))
+    with pytest.raises(ValueError, match="BYTES_MISMATCH"):
+        verify_source_revision(payload, installed, manifest)
+
+
+def test_c25_source_revision_rejects_manifest_commit_mismatch(tmp_path):
+    import hashlib
+    import json
+    import pathlib
+    import sys
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "installer"))
+    from source_revision import verify_source_revision
+    payload = tmp_path / "payload.json"; installed = tmp_path / "installed.json"
+    manifest = tmp_path / "manifest.json"
+    raw = json.dumps({"branch": BRANCH, "source_commit": "a" * 40,
+        "private_key_material_found": False}).encode()
+    payload.write_bytes(raw); installed.write_bytes(raw)
+    manifest.write_text(json.dumps({"source_branch": BRANCH, "source_commit": "b" * 40,
+        "files": [{"path": "payload_assets/source/SOURCE_REVISION.json",
+                   "sha256": hashlib.sha256(raw).hexdigest(), "size": len(raw)}]}))
+    with pytest.raises(ValueError, match="COMMIT_MANIFEST_MISMATCH"):
+        verify_source_revision(payload, installed, manifest)
+
+
+def test_c25_source_revision_rejects_manifest_hash_mismatch(tmp_path):
+    import json
+    import pathlib
+    import sys
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "installer"))
+    from source_revision import verify_source_revision
+    payload = tmp_path / "payload.json"; installed = tmp_path / "installed.json"
+    manifest = tmp_path / "manifest.json"
+    raw = json.dumps({"branch": BRANCH, "source_commit": "a" * 40,
+        "private_key_material_found": False}).encode()
+    payload.write_bytes(raw); installed.write_bytes(raw)
+    manifest.write_text(json.dumps({"source_branch": BRANCH, "source_commit": "a" * 40,
+        "files": [{"path": "payload_assets/source/SOURCE_REVISION.json",
+                   "sha256": "0" * 64, "size": len(raw)}]}))
+    with pytest.raises(ValueError, match="PAYLOAD_MANIFEST_HASH_MISMATCH"):
+        verify_source_revision(payload, installed, manifest)
