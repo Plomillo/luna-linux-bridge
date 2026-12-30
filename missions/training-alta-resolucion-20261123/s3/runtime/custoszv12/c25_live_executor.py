@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build and independently verify the canonical Debian and shell installers."""
 from __future__ import annotations
-import base64,hashlib,json,os,re,shutil,subprocess,sys,tempfile,time,tarfile
+import base64,hashlib,json,os,re,shutil,subprocess,sys,tempfile,time,tarfile,io
 from pathlib import Path
 S3=Path(__file__).resolve().parents[2];REPO=S3.parents[2]
 sys.path[:0]=[str(S3/'runtime'),str(S3/'runtime/custosz12'),str(S3/'runtime/louksna-agent'),'/opt/custosz/CUSTOSZV12.pyz']
@@ -65,6 +65,45 @@ def _contains_private_key_material(data:bytes,suffix:str='')->bool:
    if len(decoded)>64:return True
  return False
 
+
+def _lfs_pointer_metadata(raw:bytes):
+    prefix=b"version https://git-lfs.github.com/spec/v1"
+    if not raw.startswith(prefix): return None
+    try:
+        lines=raw.decode("ascii").splitlines()
+        oid=next(x.split("sha256:",1)[1] for x in lines if x.startswith("oid sha256:"))
+        size=int(next(x.split(None,1)[1] for x in lines if x.startswith("size ")))
+    except Exception as exc: raise RuntimeError("C25_LFS_POINTER_INVALID") from exc
+    if not re.fullmatch(r"[0-9a-f]{64}",oid) or size<=0: raise RuntimeError("C25_LFS_POINTER_INVALID")
+    return {"oid":oid,"size":size}
+
+def _sha256_path(path:Path)->str:
+    h=hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda:f.read(1024*1024),b""): h.update(chunk)
+    return h.hexdigest()
+
+def _materialize_lfs_member(repo:Path,relative_path:str,pointer_data:bytes,temp_dir:Path,controller):
+    meta=_lfs_pointer_metadata(pointer_data)
+    if meta is None: raise RuntimeError("C25_LFS_MEMBER_NOT_A_POINTER")
+    candidate=repo/relative_path
+    if candidate.is_file() and candidate.stat().st_size==meta["size"] and _sha256_path(candidate)==meta["oid"]:
+        return candidate
+    if not shutil.which("git-lfs"): raise RuntimeError("C25_GIT_LFS_REQUIRED_FOR_SOURCE_SNAPSHOT:"+relative_path)
+    temp_dir.mkdir(parents=True,exist_ok=True); target=temp_dir/(meta["oid"]+".bin")
+    if not target.is_file() or target.stat().st_size!=meta["size"] or _sha256_path(target)!=meta["oid"]:
+        with target.open("wb") as out:
+            proc=subprocess.Popen(["git","-C",str(repo),"lfs","smudge"],stdin=subprocess.PIPE,stdout=out,stderr=subprocess.PIPE)
+            proc.stdin.write(pointer_data); proc.stdin.close()
+            while proc.poll() is None:
+                if controller: controller.heartbeat()
+                time.sleep(5)
+            err=proc.stderr.read()
+            if proc.returncode: raise RuntimeError("C25_GIT_LFS_SMUDGE_FAILED:"+err.decode("utf-8","replace")[-1500:])
+    if target.stat().st_size!=meta["size"] or _sha256_path(target)!=meta["oid"]:
+        raise RuntimeError("C25_LFS_OBJECT_HASH_OR_SIZE_MISMATCH:"+relative_path)
+    return target
+
 def create_source_snapshot(repo:Path,archive:Path,branch:str,head:str,controller):
  archive.parent.mkdir(parents=True,exist_ok=True)
  paths=['cajita-luna-runtime','missions/training-alta-resolucion-20261123/s3/runtime',
@@ -79,11 +118,24 @@ def create_source_snapshot(repo:Path,archive:Path,branch:str,head:str,controller
    err=p.stderr.read()
    if p.returncode:raise RuntimeError('C25_GIT_ARCHIVE_FAILED:'+err[-2000:])
   import gzip
-  filtered=Path(td)/'source.filtered.tar'
+  filtered=Path(td)/'source.filtered.tar'; lfs_tmp=Path(td)/'lfs'; lfs_tmp.mkdir()
+  lfs_objects=[]
   with tarfile.open(raw,'r:') as source_tar,tarfile.open(filtered,'w') as filtered_tar:
    for member in source_tar:
-    stream=source_tar.extractfile(member) if member.isfile() else None
-    filtered_tar.addfile(member,stream)
+    if member.isfile():
+     stream=source_tar.extractfile(member)
+     if member.size<=1024:
+      raw_member=stream.read(); meta=_lfs_pointer_metadata(raw_member)
+      if meta:
+       relative=member.name.removeprefix('source-snapshot/')
+       actual=_materialize_lfs_member(repo,relative,raw_member,lfs_tmp,controller)
+       member.size=meta['size']
+       with actual.open('rb') as actual_stream: filtered_tar.addfile(member,actual_stream)
+       lfs_objects.append({'path':relative,'oid':meta['oid'],'size':meta['size'],'sha256':_sha256_path(actual),'verified':True})
+      else: filtered_tar.addfile(member,io.BytesIO(raw_member))
+     else: filtered_tar.addfile(member,stream)
+    else: filtered_tar.addfile(member,None)
+  lfs_objects.sort(key=lambda x:x['path'])
   with filtered.open('rb') as src,gz.open('wb') as dst:
    with gzip.GzipFile(fileobj=dst,mode='wb',mtime=0,filename='') as z:
     shutil.copyfileobj(src,z)
@@ -98,9 +150,9 @@ def create_source_snapshot(repo:Path,archive:Path,branch:str,head:str,controller
     except OSError:continue
     if _contains_private_key_material(data,f.suffix):private.append(str(f.relative_to(scan)))
   if private:raise RuntimeError('C25_SOURCE_SNAPSHOT_PRIVATE_KEY_MATERIAL:'+','.join(private[:10]))
-  revision={'branch':branch,'source_commit':head,'included_paths':paths,'excluded_paths':['missions/training-alta-resolucion-20261123/s3/reports','LEEME.txt','Louksna.md'],'private_key_material_found':False}
+  revision={'branch':branch,'source_commit':head,'included_paths':paths,'excluded_paths':['missions/training-alta-resolucion-20261123/s3/reports','LEEME.txt','Louksna.md'],'private_key_material_found':False,'lfs_objects':lfs_objects}
   (archive.parent/'SOURCE_REVISION.json').write_text(json.dumps(revision,sort_keys=True,indent=2)+'\n')
- return {'path':str(archive),'sha256':sha(archive),'size_bytes':archive.stat().st_size,'branch':branch,'commit':head,'included_paths':paths,'private_key_scan':'PASS'}
+ return {'path':str(archive),'sha256':sha(archive),'size_bytes':archive.stat().st_size,'branch':branch,'commit':head,'included_paths':paths,'lfs_objects':lfs_objects,'private_key_scan':'PASS'}
 
 def verify_manifest(dist:Path,receipt):
  manifest=json.loads((dist/'CANONICAL_PAYLOAD_MANIFEST.json').read_text())

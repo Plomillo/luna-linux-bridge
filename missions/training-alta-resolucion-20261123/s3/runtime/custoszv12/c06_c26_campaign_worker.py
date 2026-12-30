@@ -723,7 +723,7 @@ def run_condition(cid:str,store,controller,registry,contract_sha,program_sha,bra
                 attempts=AttemptRegistry(controller); repair_attempt_id=attempts.create("C19",f"C19_FAILURE_CLOSURE_{open_c19_failures[0]['failure_id']}",1,"CUSTOSZ_V12_C19_EXECUTOR_V1",repair_report_sha)
                 attempts.mark_running(repair_attempt_id); attempts.record_result(repair_attempt_id,"PASS",repair_report_sha,oracle_sha256=receipt["receipt_sha256"])
         if cid=="C26":
-            report_file=OUT/"C26_INDEPENDENT_RELEASE_VALIDATION.json"; repair_file=OUT/"C26_FAILURE_CLOSURE_REPAIR.json"
+            report_file=OUT/"C26_INDEPENDENT_RELEASE_VALIDATION.json"; repair_file=OUT/"C26_FAILURE_CLOSURE_REPAIR_V2.json"
             c26_repair_meta=json.loads(repair_file.read_text()) if repair_file.is_file() else {}; c26_report_sha=sha_file(report_file)
             if (c26_repair_meta.get("status")!="APPLIED" or c26_repair_meta.get("branch")!=EXPECTED_BRANCH or c26_repair_meta.get("commit_sha")!=head or len(str(c26_repair_meta.get("diff_sha256","")))!=64 or len(str(c26_repair_meta.get("test_report_sha256","")))!=64):
                 raise RuntimeError("C26_FAILURE_CLOSURE_REPAIR_EVIDENCE_NOT_BOUND_TO_VALIDATED_COMMIT")

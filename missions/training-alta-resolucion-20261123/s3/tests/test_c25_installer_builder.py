@@ -347,3 +347,33 @@ def test_c25_source_revision_rejects_manifest_hash_mismatch(tmp_path):
                    "sha256": "0" * 64, "size": len(raw)}]}))
     with pytest.raises(ValueError, match="PAYLOAD_MANIFEST_HASH_MISMATCH"):
         verify_source_revision(payload, installed, manifest)
+
+
+def test_c25_lfs_pointer_metadata_is_verified(tmp_path):
+    import hashlib, pathlib, sys
+    runtime=pathlib.Path(__file__).resolve().parents[1]/"runtime"
+    sys.path.insert(0,str(runtime/"custoszv12"))
+    from c25_live_executor import _lfs_pointer_metadata,_materialize_lfs_member
+    payload=b"verified-model-content"; oid=hashlib.sha256(payload).hexdigest()
+    pointer=("version https://git-lfs.github.com/spec/v1\noid sha256:"+oid+"\nsize "+str(len(payload))+"\n").encode()
+    assert _lfs_pointer_metadata(pointer)=={"oid":oid,"size":len(payload)}
+    repo=tmp_path/"repo"; model=repo/"cajita-luna-runtime"/"model.safetensors"; model.parent.mkdir(parents=True); model.write_bytes(payload)
+    materialized=_materialize_lfs_member(repo,"cajita-luna-runtime/model.safetensors",pointer,tmp_path/"lfs",None)
+    assert materialized==model and materialized.read_bytes()==payload
+
+def test_c25_lfs_pointer_rejects_malformed_metadata():
+    import pathlib,sys,pytest
+    runtime=pathlib.Path(__file__).resolve().parents[1]/"runtime";sys.path.insert(0,str(runtime/"custoszv12"))
+    from c25_live_executor import _lfs_pointer_metadata
+    with pytest.raises(RuntimeError,match="C25_LFS_POINTER_INVALID"):
+        _lfs_pointer_metadata(b"version https://git-lfs.github.com/spec/v1\noid sha256:bad\nsize 10\n")
+
+def test_c25_lfs_missing_object_fails_closed(tmp_path,monkeypatch):
+    import hashlib,pathlib,sys,pytest
+    runtime=pathlib.Path(__file__).resolve().parents[1]/"runtime";sys.path.insert(0,str(runtime/"custoszv12"))
+    import c25_live_executor as executor
+    payload=b"expected-model";oid=hashlib.sha256(payload).hexdigest();pointer=("version https://git-lfs.github.com/spec/v1\noid sha256:"+oid+"\nsize "+str(len(payload))+"\n").encode()
+    repo=tmp_path/"repo";model=repo/"model.onnx";model.parent.mkdir(parents=True);model.write_bytes(b"wrong-content")
+    monkeypatch.setattr(executor.shutil,"which",lambda _:None)
+    with pytest.raises(RuntimeError,match="C25_GIT_LFS_REQUIRED"):
+        executor._materialize_lfs_member(repo,"model.onnx",pointer,tmp_path/"lfs",None)
