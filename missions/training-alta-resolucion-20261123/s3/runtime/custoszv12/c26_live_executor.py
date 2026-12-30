@@ -337,7 +337,7 @@ swapon --noheadings --show
     result["readiness_timeout_seconds"]=timeout
     return result
 
-def install_on_clone(base,method):
+def install_on_clone(base,method,expected_head):
     name="c26-"+method
     overlay=create_overlay(base,name+".qcow2")
     vm_uuid=str(uuid.uuid4())
@@ -376,7 +376,7 @@ fi
         rev=revision_receipt["source_revision_sha256"]
         revision=json.loads(qga_exec(client,"cat /opt/louksna/source-snapshot/SOURCE_REVISION.json"))
         source_commit=revision.get("source_commit","")
-        if source_commit!=head:raise RuntimeError("C26_INSTALLED_SOURCE_COMMIT_MISMATCH:"+str(source_commit))
+        if source_commit!=expected_head:raise RuntimeError("C26_INSTALLED_SOURCE_COMMIT_MISMATCH:"+str(source_commit)+":EXPECTED:"+str(expected_head))
         qga_exec(client,"test -d /opt/louksna/source-snapshot/cajita-luna-runtime",timeout=120)
         desktop=inspect_desktop(client)
         if desktop["display_protocol"]!="Wayland" or not desktop["native_wayland"]:
@@ -433,8 +433,8 @@ def main():
                 raise RuntimeError("C26_BASE_KDE_WAYLAND_VALIDATION_FAILED:"+json.dumps(base_desktop,sort_keys=True))
         finally:
             stop_vm(proc,client,log)
-        deb=install_on_clone(base,"deb")
-        shell=install_on_clone(base,"shell")
+        deb=install_on_clone(base,"deb",head)
+        shell=install_on_clone(base,"shell",head)
         independent=bool(deb["machine_id"] and shell["machine_id"] and deb["machine_id"]!=shell["machine_id"] and deb["vm_uuid"]!=shell["vm_uuid"])
         parity=bool(deb["source_revision_sha256"]==shell["source_revision_sha256"] and deb["source_commit"]==shell["source_commit"]==head)
         report.update({"clean_vm_installations":{"deb":deb,"shell":shell},"base_desktop_evidence":base_desktop,"artifacts":build,

@@ -76,3 +76,13 @@ def test_c26_v12_supervisor_rejects_report_plan_binding_mismatch():
     with pytest.raises(RuntimeError, match="REPORT_BINDING_MISMATCH"):
         validate_c26_executor_completion(1,report,"task-1","plan-1","a"*64,
             "work/c05-v4-d15-control-repair-20261202","b"*40)
+
+
+def test_c26_install_clone_receives_exact_source_commit_binding():
+    import pathlib
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    source = (s3 / "runtime" / "custoszv12" / "c26_live_executor.py").read_text()
+    assert "def install_on_clone(base,method,expected_head):" in source
+    assert 'deb=install_on_clone(base,"deb",head)' in source
+    assert 'shell=install_on_clone(base,"shell",head)' in source
+    assert 'if source_commit!=expected_head:' in source
