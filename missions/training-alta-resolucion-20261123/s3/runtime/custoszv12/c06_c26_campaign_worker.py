@@ -155,6 +155,38 @@ def blocked_task_for_plan(store,plan_id:str)->dict|None:
             (CAMPAIGN,plan_id)).fetchone()
     return dict(row) if row else None
 
+def ensure_c26_repair_rerun_attempt(store,attempts,report_sha256:str,receipt_sha256:str)->str:
+    """Create or adopt the final C26 repair rerun without duplicating attempt identities."""
+    case_id="C26_INSTALLER_REPAIR_740da36a"
+    prior_failed_report=OUT/"C26_INDEPENDENT_RELEASE_VALIDATION.failed-missing-pydantic-20261229.json"
+    prior_failed_sha=sha_file(prior_failed_report) if prior_failed_report.is_file() else report_sha256
+    with store._connect() as db:
+        rows=[dict(x) for x in db.execute(
+            "SELECT attempt_id,attempt_no,state,result_sha256,oracle_sha256,supersedes_attempt_id FROM v12_attempts WHERE campaign_id=? AND condition_id='C26' AND case_id=? ORDER BY attempt_no",
+            (CAMPAIGN,case_id)).fetchall()]
+    attempt4=next((x for x in rows if x["attempt_no"]==4),None)
+    if not attempt4: raise RuntimeError("C26_REPAIR_ATTEMPT4_MISSING")
+    if attempt4["state"]=="CREATED":
+        attempts.mark_running(attempt4["attempt_id"]); attempts.record_result(attempt4["attempt_id"],"BLOCKED",prior_failed_sha)
+    elif attempt4["state"] not in {"BLOCKED","FAIL","INCONCLUSIVE"}:
+        raise RuntimeError("C26_REPAIR_ATTEMPT4_UNEXPECTED_STATE:"+str(attempt4["state"]))
+    with store._connect() as db:
+        rows=[dict(x) for x in db.execute(
+            "SELECT attempt_id,attempt_no,state,result_sha256,oracle_sha256,supersedes_attempt_id FROM v12_attempts WHERE campaign_id=? AND condition_id='C26' AND case_id=? ORDER BY attempt_no",
+            (CAMPAIGN,case_id)).fetchall()]
+    if not rows: raise RuntimeError("C26_REPAIR_ATTEMPT_HISTORY_EMPTY")
+    latest=rows[-1]
+    if latest["state"]=="PASS" and latest["result_sha256"]==report_sha256 and latest["oracle_sha256"]==receipt_sha256:
+        return latest["attempt_id"]
+    if latest["state"] not in {"BLOCKED","FAIL","INCONCLUSIVE","PASS"}:
+        raise RuntimeError("C26_REPAIR_LATEST_ATTEMPT_UNRESOLVED:"+str(latest["state"]))
+    next_no=max(int(x["attempt_no"]) for x in rows)+1
+    rerun=attempts.create("C26",case_id,next_no,"CUSTOSZ_V12_C26_EXECUTOR_V1",report_sha256,
+        execution_kind="REPAIR_RERUN",supersedes_attempt_id=latest["attempt_id"])
+    attempts.mark_running(rerun); attempts.record_result(rerun,"PASS",report_sha256,oracle_sha256=receipt_sha256)
+    return rerun
+
+
 def ensure_reports_dir():
     OUT.mkdir(parents=True,exist_ok=True);EVIDENCE.mkdir(parents=True,exist_ok=True)
     os.chmod(OUT,0o770);os.chmod(EVIDENCE,0o700)
@@ -699,24 +731,8 @@ def run_condition(cid:str,store,controller,registry,contract_sha,program_sha,bra
                 or len(str(repair_meta.get("test_report_sha256","")))!=64):
                 raise RuntimeError("C26_REPAIR_EVIDENCE_NOT_BOUND_TO_VALIDATED_COMMIT")
             attempts=AttemptRegistry(controller)
-            prior_failed_report=OUT/"C26_INDEPENDENT_RELEASE_VALIDATION.failed-missing-pydantic-20261229.json"
-            prior_failed_sha=sha_file(prior_failed_report) if prior_failed_report.is_file() else report_sha
-            with store._connect() as attempt_db:
-                attempt4=attempt_db.execute(
-                    "SELECT attempt_id,state FROM v12_attempts WHERE campaign_id=? AND condition_id='C26' AND case_id='C26_INSTALLER_REPAIR_740da36a' AND attempt_no=4",
-                    (CAMPAIGN,)).fetchone()
-            if not attempt4:
-                raise RuntimeError("C26_REPAIR_ATTEMPT4_MISSING")
-            if attempt4["state"]=="CREATED":
-                attempts.mark_running(attempt4["attempt_id"])
-                attempts.record_result(attempt4["attempt_id"],"BLOCKED",prior_failed_sha)
-            elif attempt4["state"] not in {"BLOCKED","FAIL","INCONCLUSIVE"}:
-                raise RuntimeError("C26_REPAIR_ATTEMPT4_UNEXPECTED_STATE:"+attempt4["state"])
-            rerun_attempt_id=attempts.create("C26","C26_INSTALLER_REPAIR_740da36a",5,
-                "CUSTOSZ_V12_C26_EXECUTOR_V1",report_sha,execution_kind="REPAIR_RERUN",
-                supersedes_attempt_id=attempt4["attempt_id"])
-            attempts.mark_running(rerun_attempt_id)
-            attempts.record_result(rerun_attempt_id,"PASS",report_sha,oracle_sha256=receipt["receipt_sha256"])
+            rerun_attempt_id=ensure_c26_repair_rerun_attempt(
+                store,attempts,report_sha,receipt["receipt_sha256"])
             with store._connect() as failure_db:
                 open_c26=[dict(x) for x in failure_db.execute(
                     "SELECT failure_id,attempt_id FROM v12_failures WHERE campaign_id=? AND condition_id='C26' AND state='OPEN' ORDER BY created_at",

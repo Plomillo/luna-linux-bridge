@@ -55,8 +55,11 @@ def test_ensure_kde_stack_installs_plasma_wayland_and_configures_sddm(monkeypatc
     calls = []
     monkeypatch.setattr(c26_live_executor, "qga_exec", lambda client, command, timeout=900: calls.append((command, timeout)) or "")
     c26_live_executor.ensure_kde_stack(object())
-    assert len(calls) == 1
-    command, timeout = calls[0]
+    assert len(calls) == 2
+    network_command, network_timeout = calls[0]
+    assert "getent ahostsv4 deb.debian.org" in network_command
+    assert network_timeout == 120
+    command, timeout = calls[1]
     assert "xserver-xorg" in command
     assert "kde-plasma-desktop" in command
     assert "kwin-wayland" in command
@@ -94,10 +97,19 @@ def test_c26_qemu_user_network_topology_is_explicit():
     assert install_flow.index("configure_qemu_user_network(client)") < install_flow.index("apt-get update")
 
 
-def test_c26_debian13_uses_t64_gtk_package_name():
-    source = (Path(__file__).resolve().parents[1] / "runtime" / "custoszv12" / "c26_live_executor.py").read_text()
-    assert "libgtk-3-0t64" in source
-    assert "libgtk-3-0 " not in source
+def test_c26_debian13_dependency_metadata_preserves_t64_package_name(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    artifact = tmp_path / "LOUKSNA.deb"
+    artifact.write_bytes(b"fixture")
+    monkeypatch.setattr(c26_live_executor, "DIST", tmp_path)
+    def fake_run(cmd, timeout=30):
+        assert cmd == ["dpkg-deb", "-f", str(artifact), "Depends"]
+        return SimpleNamespace(stdout="libgtk-3-0t64 (>= 3.24), libfoo1 | libfoo2")
+    monkeypatch.setattr(c26_live_executor, "run", fake_run)
+    packages = c26_live_executor.deb_dependency_packages()
+    assert "libgtk-3-0t64" in packages
+    assert "libgtk-3-0" not in packages
+    assert "libfoo1" in packages
 
 
 def test_ensure_kde_stack_configures_native_sddm_wayland_autologin(monkeypatch):
@@ -105,8 +117,11 @@ def test_ensure_kde_stack_configures_native_sddm_wayland_autologin(monkeypatch):
     monkeypatch.setattr(c26_live_executor, "qga_exec",
                         lambda client, command, timeout=900: calls.append((command, timeout)) or "")
     c26_live_executor.ensure_kde_stack(object())
-    assert len(calls) == 1
-    command, timeout = calls[0]
+    assert len(calls) == 2
+    network_command, network_timeout = calls[0]
+    assert "getent ahostsv4 deb.debian.org" in network_command
+    assert network_timeout == 120
+    command, timeout = calls[1]
     assert "DisplayServer=x11" in command
     assert "rm -f /etc/sddm.conf.d/10-c26-autologin.conf" in command
     assert "Session=$SESSION" in command
@@ -201,8 +216,8 @@ def test_c26_uses_pristine_base_and_disposable_configured_overlay():
     main = source[source.index("def main()"):source.index('if __name__=="__main__"')]
     assert "pristine=install_base()" in main
     assert 'create_overlay(pristine,"debian13-kde-configured.qcow2")' in main
-    assert 'install_on_clone(base,"deb")' in main
-    assert 'install_on_clone(base,"shell")' in main
+    assert 'install_on_clone(base,"deb",head)' in main
+    assert 'install_on_clone(base,"shell",head)' in main
 
 
 def test_c26_clone_overlay_helper_preserves_pristine_base(monkeypatch, tmp_path):
@@ -221,3 +236,9 @@ def test_c26_clone_overlay_helper_preserves_pristine_base(monkeypatch, tmp_path)
     assert overlay.read_bytes()==b"qcow2-overlay"
     assert base.read_bytes()==b"immutable-base"
     assert commands==[(["qemu-img","create","-f","qcow2","-F","qcow2","-b",str(base),str(overlay)],120)]
+
+def test_c26_deb_lifecycle_uses_supported_dpkg_query_version_format():
+    source = (Path(__file__).resolve().parents[1] / "runtime" / "custoszv12" / "c26_live_executor.py").read_text()
+    expected = "dpkg-query -W -f='" + chr(36) + "{Version}' louksna"
+    assert source.count(expected) == 2
+    assert "dpkg-query -W -f='%v' louksna" not in source

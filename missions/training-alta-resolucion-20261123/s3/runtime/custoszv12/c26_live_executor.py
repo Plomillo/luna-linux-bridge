@@ -509,7 +509,7 @@ else
   free -h
   exit "$rc"
 fi
-test "$(dpkg-query -W -f='%v' louksna)" = "$BASELINE_VERSION"
+test "$(dpkg-query -W -f='${Version}' louksna)" = "$BASELINE_VERSION"
 if dpkg -i /mnt/host/LOUKSNA.deb >/var/log/c26-upgrade.log 2>&1; then
   :
 else
@@ -522,7 +522,7 @@ else
   free -h
   exit "$rc"
 fi
-test "$(dpkg-query -W -f='%v' louksna)" = "$RELEASE_VERSION"
+test "$(dpkg-query -W -f='${Version}' louksna)" = "$RELEASE_VERSION"
 echo C26_DEB_UPGRADE_PASS
 """
         qga_exec(client,upgrade,timeout=3600)
