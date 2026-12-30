@@ -46,6 +46,8 @@ python3 "$ROOT/installer/source_revision.py" \
   "$ROOT/CANONICAL_PAYLOAD_MANIFEST.json"
 [ -x "$ROOT/installer/install-runtime.sh" ] || { echo 'INSTALLED_RUNTIME_INSTALLER_NOT_EXECUTABLE' >&2; exit 27; }
 [ -f "$SOURCE/missions/training-alta-resolucion-20261123/s3/runtime/louksna-agent/entrypoint.py" ] || { echo 'SOURCE_SNAPSHOT_ENTRYPOINT_MISSING' >&2; exit 25; }
+[ -f "$SOURCE/luna_core/manifest.json" ] || { echo 'METAGENTE_LUNA_CORE_MANIFEST_MISSING' >&2; exit 28; }
+[ -f "$SOURCE/luna_core/certification/METAGENTE_LUNA_CERTIFICATION.json" ] || { echo 'METAGENTE_LUNA_CERTIFICATION_MISSING' >&2; exit 29; }
 python3 - "$ROOT" <<'VERIFY'
 import hashlib,json,sys
 from pathlib import Path
@@ -67,6 +69,13 @@ ldconfig
 python3 -m venv "$ROOT/venv"
 "$ROOT/venv/bin/pip" install --no-cache-dir --upgrade pip
 "$ROOT/venv/bin/pip" install --no-cache-dir -r "$ROOT/installer/requirements-runtime.txt"
+"$ROOT/venv/bin/python" "$SOURCE/missions/training-alta-resolucion-20261123/s3/runtime/louksna-agent/entrypoint.py" --self-test >/var/log/louksna-metagente-luna-self-test.json
+"$ROOT/venv/bin/python" - /var/log/louksna-metagente-luna-self-test.json <<'LUNA'
+import json,sys
+result=json.load(open(sys.argv[1]))
+if result.get("status")!="PASS" or result.get("agent")!="METAGENTE_LUNA" or result.get("identity")!="LUNA" or result.get("capability_count",0)<400:
+    raise SystemExit("METAGENTE_LUNA_SELF_TEST_INVALID:"+repr(result))
+LUNA
 install -m 0644 "$ASSETS/gui/louksna-zona-directiva_0.3.0_amd64.deb" /var/tmp/louksna-zona-directiva.deb
 dpkg-deb -x /var/tmp/louksna-zona-directiva.deb /
 rm -f /var/tmp/louksna-zona-directiva.deb
@@ -128,8 +137,8 @@ Type=Application
 Categories=System;TerminalEmulator;
 StartupNotify=true
 KITTYDESKTOP
-if [ -f "$SOURCE/cajita-luna-runtime/certification/CUSTOSZ_V12_C10_VALIDATOR_V1.pem" ]; then
-  install -m 0644 "$SOURCE/cajita-luna-runtime/certification/CUSTOSZ_V12_C10_VALIDATOR_V1.pem" /etc/louksna/validator/public/
+if [ -f "$SOURCE/luna_core/certification/CUSTOSZ_V12_C10_VALIDATOR_V1.pem" ]; then
+  install -m 0644 "$SOURCE/luna_core/certification/CUSTOSZ_V12_C10_VALIDATOR_V1.pem" /etc/louksna/validator/public/
 fi
 if [ -d /etc/custosz-validator/public ]; then
   find /etc/custosz-validator/public -maxdepth 1 -type f -name 'C*.pem' -exec install -m 0644 {} /etc/louksna/validator/public/ \;

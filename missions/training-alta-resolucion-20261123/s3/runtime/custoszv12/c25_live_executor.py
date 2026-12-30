@@ -104,11 +104,63 @@ def _materialize_lfs_member(repo:Path,relative_path:str,pointer_data:bytes,temp_
         raise RuntimeError("C25_LFS_OBJECT_HASH_OR_SIZE_MISMATCH:"+relative_path)
     return target
 
+
+def _snapshot_archive_member_name(name:str):
+    """Expose only the certified Luna product package, not its parent runtime."""
+    source_root="source-snapshot/cajita-luna-runtime"
+    normalized=name.rstrip("/")
+    if normalized==source_root:
+        return None
+    prefix=source_root+"/"
+    if normalized.startswith(prefix):
+        relative=normalized[len(prefix):]
+        if relative!="luna_core" and not relative.startswith("luna_core/"):
+            raise RuntimeError("C25_UNEXPECTED_PRODUCT_RUNTIME_MEMBER:"+relative)
+        return "source-snapshot/"+relative
+    return name
+
+
+def _verify_luna_core_snapshot(snapshot_root:Path):
+    core=snapshot_root/"source-snapshot"/"luna_core"
+    if (snapshot_root/"source-snapshot"/"cajita-luna-runtime").exists():
+        raise RuntimeError("C25_PROHIBITED_PARENT_RUNTIME_INCLUDED")
+    manifest_path=core/"manifest.json"
+    if not manifest_path.is_file() or manifest_path.is_symlink():
+        raise RuntimeError("C25_METAGENTE_LUNA_CORE_MANIFEST_MISSING")
+    manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("schema")!="louksna.luna-core-product-payload.v1":
+        raise RuntimeError("C25_METAGENTE_LUNA_CORE_SCHEMA_INVALID")
+    rows=manifest.get("files")
+    if not isinstance(rows,list) or len(rows)!=316:
+        raise RuntimeError("C25_METAGENTE_LUNA_CORE_FILE_COUNT_INVALID")
+    canonical=json.dumps(rows,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()
+    tree_sha=hashlib.sha256(canonical).hexdigest()
+    if tree_sha!=manifest.get("package_tree_sha256"):
+        raise RuntimeError("C25_METAGENTE_LUNA_CORE_TREE_DIGEST_MISMATCH")
+    checked=0
+    for row in rows:
+        rel=Path(row["path"])
+        if rel.is_absolute() or ".." in rel.parts:
+            raise RuntimeError("C25_METAGENTE_LUNA_CORE_PATH_INVALID:"+str(rel))
+        path=core/rel
+        if path.is_symlink() or not path.is_file():
+            raise RuntimeError("C25_METAGENTE_LUNA_CORE_FILE_MISSING:"+str(rel))
+        data=path.read_bytes()
+        if len(data)!=row["bytes"] or hashlib.sha256(data).hexdigest()!=row["sha256"]:
+            raise RuntimeError("C25_METAGENTE_LUNA_CORE_FILE_HASH_MISMATCH:"+str(rel))
+        checked+=1
+    return {
+        "manifest_sha256":hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+        "package_tree_sha256":tree_sha,
+        "file_count":checked,
+        "total_bytes":sum(int(x["bytes"]) for x in rows)
+    }
+
 def create_source_snapshot(repo:Path,archive:Path,branch:str,head:str,controller):
  archive.parent.mkdir(parents=True,exist_ok=True)
  paths=['missions/training-alta-resolucion-20261123/s3/runtime',
         'missions/training-alta-resolucion-20261123/s3/src','missions/training-alta-resolucion-20261123/s3/gui/src-tauri/icons',
-        '.github/workflows/c19-remote-reasoning.yml']
+        '.github/workflows/c19-remote-reasoning.yml','cajita-luna-runtime/luna_core']
  with tempfile.TemporaryDirectory(prefix='c25-source-snapshot-',dir='/var/lib/custosz/tmp') as td:
   raw=Path(td)/'source.tar';gz=Path(td)/'source.tar.gz'
   with raw.open('wb') as out:
@@ -122,12 +174,16 @@ def create_source_snapshot(repo:Path,archive:Path,branch:str,head:str,controller
   lfs_objects=[]
   with tarfile.open(raw,'r:') as source_tar,tarfile.open(filtered,'w') as filtered_tar:
    for member in source_tar:
+    source_member_name=member.name
+    archive_member_name=_snapshot_archive_member_name(source_member_name)
+    if archive_member_name is None: continue
+    member.name=archive_member_name
     if member.isfile():
      stream=source_tar.extractfile(member)
      if member.size<=1024:
       raw_member=stream.read(); meta=_lfs_pointer_metadata(raw_member)
       if meta:
-       relative=member.name.removeprefix('source-snapshot/')
+       relative=source_member_name.removeprefix('source-snapshot/')
        actual=_materialize_lfs_member(repo,relative,raw_member,lfs_tmp,controller)
        member.size=meta['size']
        with actual.open('rb') as actual_stream: filtered_tar.addfile(member,actual_stream)
@@ -143,6 +199,7 @@ def create_source_snapshot(repo:Path,archive:Path,branch:str,head:str,controller
   # Scan the exact source snapshot; public keys are allowed, private key material is not.
   scan=Path(td)/'unpacked';scan.mkdir()
   with tarfile.open(archive,'r:gz') as tf:tf.extractall(scan,filter='data')
+  core_info=_verify_luna_core_snapshot(scan)
   private=[]
   for f in scan.rglob('*'):
    if f.is_file() and f.stat().st_size<5_000_000:
@@ -150,10 +207,17 @@ def create_source_snapshot(repo:Path,archive:Path,branch:str,head:str,controller
     except OSError:continue
     if _contains_private_key_material(data,f.suffix):private.append(str(f.relative_to(scan)))
   if private:raise RuntimeError('C25_SOURCE_SNAPSHOT_PRIVATE_KEY_MATERIAL:'+','.join(private[:10]))
-  revision={'branch':branch,'source_commit':head,'included_paths':paths,'excluded_paths':['missions/training-alta-resolucion-20261123/s3/reports','LEEME.txt','Louksna.md'],'private_key_material_found':False,'lfs_objects':lfs_objects}
+  included_paths=paths[:-1]+['luna_core']
+  path_mappings=[{'git_path':'cajita-luna-runtime/luna_core','snapshot_path':'luna_core','scope':'METAGENTE_LUNA_PRODUCT_ONLY'}]
+  revision={'branch':branch,'source_commit':head,'included_paths':included_paths,
+   'source_path_mappings':path_mappings,'product_core_manifest_sha256':core_info['manifest_sha256'],
+   'product_core_tree_sha256':core_info['package_tree_sha256'],'product_core_file_count':core_info['file_count'],
+   'excluded_paths':['missions/training-alta-resolucion-20261123/s3/reports','LEEME.txt','Louksna.md','cajita-luna-runtime parent runtime'],
+   'private_key_material_found':False,'lfs_objects':lfs_objects}
   (archive.parent/'SOURCE_REVISION.json').write_text(json.dumps(revision,sort_keys=True,indent=2)+'\n')
- return {'path':str(archive),'sha256':sha(archive),'size_bytes':archive.stat().st_size,'branch':branch,'commit':head,'included_paths':paths,'lfs_objects':lfs_objects,'private_key_scan':'PASS'}
-
+ return {'path':str(archive),'sha256':sha(archive),'size_bytes':archive.stat().st_size,'branch':branch,'commit':head,
+  'included_paths':included_paths,'source_path_mappings':path_mappings,'product_core':core_info,
+  'lfs_objects':lfs_objects,'private_key_scan':'PASS'}
 def verify_manifest(dist:Path,receipt):
  manifest=json.loads((dist/'CANONICAL_PAYLOAD_MANIFEST.json').read_text())
  if manifest.get('source_commit')!=receipt.source_revision:raise RuntimeError('C25_MANIFEST_SOURCE_COMMIT_MISMATCH')

@@ -385,6 +385,12 @@ PY
 test -x "$ROOT/venv/bin/python"
 test -f "$ENTRY"
 "$ROOT/venv/bin/python" "$ENTRY" --self-test >/var/log/c26-runtime-self-test.log 2>&1
+python3 - /var/log/c26-runtime-self-test.log <<'LUNA'
+import json,sys
+result=json.load(open(sys.argv[1]))
+if result.get("status")!="PASS" or result.get("agent")!="METAGENTE_LUNA" or result.get("identity")!="LUNA" or result.get("capability_count",0)<400:
+    raise SystemExit("C26_METAGENTE_LUNA_SELF_TEST_INVALID:"+repr(result))
+LUNA
 "$ROOT/venv/bin/piper" --help >/var/log/c26-piper-self-test.log 2>&1
 "$ROOT/bin/whisper-cli" --help >/var/log/c26-whisper-self-test.log 2>&1 || test -s /var/log/c26-whisper-self-test.log
 printf '%s\\n' 'Esta es una prueba de voz en español para LOUKSNA.' | "$ROOT/venv/bin/piper" --model "$ROOT/models/es_ES-sharvard-medium.onnx" --output_file /var/log/c26-voice-e2e.wav >/var/log/c26-piper-voice-e2e.log 2>&1
@@ -644,7 +650,7 @@ fi
         revision=json.loads(qga_exec(client,"cat /opt/louksna/source-snapshot/SOURCE_REVISION.json"))
         source_commit=revision.get("source_commit","")
         if source_commit!=expected_head:raise RuntimeError("C26_INSTALLED_SOURCE_COMMIT_MISMATCH:"+str(source_commit)+":EXPECTED:"+str(expected_head))
-        qga_exec(client,"test -d /opt/louksna/source-snapshot/cajita-luna-runtime",timeout=120)
+        qga_exec(client,"test -f /opt/louksna/source-snapshot/luna_core/manifest.json && test -f /opt/louksna/source-snapshot/luna_core/certification/METAGENTE_LUNA_CERTIFICATION.json",timeout=120)
         desktop=inspect_desktop(client)
         if desktop["display_protocol"]!="Wayland" or not desktop["native_wayland"]:
             qga_exec(client,"systemctl restart sddm || true; sleep 45",timeout=90)

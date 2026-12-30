@@ -403,3 +403,12 @@ def test_c26_rejects_embedded_installer_source_commit_mismatch(tmp_path, monkeyp
         c26_live_executor.inspect_installer_payloads(
             {"payload_sha256": hashlib.sha256(payload).hexdigest()}, "a" * 40
         )
+
+
+def test_c26_requires_installed_metagente_luna_core_and_validates_self_test():
+    import pathlib
+    source = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "custoszv12" / "c26_live_executor.py"
+    text = source.read_text()
+    assert "/opt/louksna/source-snapshot/luna_core/manifest.json" in text
+    assert "C26_METAGENTE_LUNA_SELF_TEST_INVALID" in text
+    assert 'capability_count', text

@@ -169,6 +169,7 @@ def test_c25_snapshot_includes_only_declared_product_source_paths():
         "missions/training-alta-resolucion-20261123/s3/src",
         "missions/training-alta-resolucion-20261123/s3/gui/src-tauri/icons",
         ".github/workflows/c19-remote-reasoning.yml",
+        "cajita-luna-runtime/luna_core",
     ]
 
 def test_c25_deb_builder_uses_low_memory_reproducible_gzip_compression():
@@ -408,3 +409,69 @@ def test_c25_build_inputs_exclude_python_bytecode():
     for call in calls:
         ignore = next((kw.value for kw in call.keywords if kw.arg == "ignore"), None)
         assert isinstance(ignore, ast.Name) and ignore.id == "build_artifact_ignore"
+
+
+def test_c25_snapshot_maps_only_luna_core_product_and_excludes_parent_runtime():
+    import pathlib
+    import sys
+    runtime = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "custoszv12"
+    sys.path.insert(0, str(runtime))
+    from c25_live_executor import _snapshot_archive_member_name
+    assert _snapshot_archive_member_name("source-snapshot/cajita-luna-runtime") is None
+    assert _snapshot_archive_member_name("source-snapshot/cajita-luna-runtime/luna_core") == "source-snapshot/luna_core"
+    assert _snapshot_archive_member_name("source-snapshot/cajita-luna-runtime/luna_core/manifest.json") == "source-snapshot/luna_core/manifest.json"
+    assert _snapshot_archive_member_name("source-snapshot/missions/example.py") == "source-snapshot/missions/example.py"
+
+
+def test_c25_snapshot_verifies_all_luna_core_manifest_files(tmp_path):
+    import hashlib
+    import json
+    import pathlib
+    import sys
+    runtime = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "custoszv12"
+    sys.path.insert(0, str(runtime))
+    from c25_live_executor import _verify_luna_core_snapshot
+    core = tmp_path / "source-snapshot" / "luna_core"
+    core.mkdir(parents=True)
+    rows = []
+    for i in range(316):
+        data = f"metagente-luna-core-{i}".encode()
+        name = f"file-{i:03d}.py"
+        (core / name).write_bytes(data)
+        rows.append({"path":name,"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()})
+    tree = hashlib.sha256(json.dumps(rows,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    manifest = {"schema":"louksna.luna-core-product-payload.v1","files":rows,"package_tree_sha256":tree}
+    (core / "manifest.json").write_text(json.dumps(manifest,sort_keys=True))
+    result = _verify_luna_core_snapshot(tmp_path)
+    assert result["file_count"] == 316
+    assert result["package_tree_sha256"] == tree
+    (core / "file-000.py").write_bytes(b"tampered")
+    import pytest
+    with pytest.raises(RuntimeError,match="C25_METAGENTE_LUNA_CORE_FILE_HASH_MISMATCH"):
+        _verify_luna_core_snapshot(tmp_path)
+
+
+def test_c25_snapshot_rejects_parent_runtime_directory(tmp_path):
+    import pathlib
+    import sys
+    runtime = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "custoszv12"
+    sys.path.insert(0, str(runtime))
+    from c25_live_executor import _verify_luna_core_snapshot
+    (tmp_path / "source-snapshot" / "cajita-luna-runtime").mkdir(parents=True)
+    import pytest
+    with pytest.raises(RuntimeError,match="C25_PROHIBITED_PARENT_RUNTIME_INCLUDED"):
+        _verify_luna_core_snapshot(tmp_path)
+
+
+def test_runtime_installer_and_entrypoint_use_standalone_luna_core_only():
+    import pathlib
+    root = pathlib.Path(__file__).resolve().parents[1]
+    installer = (root / "installer" / "install-runtime.sh").read_text()
+    entrypoint = (root / "runtime" / "louksna-agent" / "entrypoint.py").read_text()
+    assert '"$SOURCE/luna_core/manifest.json"' in installer
+    assert '"$SOURCE/luna_core/certification/CUSTOSZ_V12_C10_VALIDATOR_V1.pem"' in installer
+    assert '--self-test >' in installer
+    assert 'PRODUCT=REPO/"luna_core"' in entrypoint
+    assert 'cajita-luna-runtime' not in installer
+    assert 'cajita-luna-runtime' not in entrypoint
+    subprocess.run(["sh", "-n", str(root / "installer" / "install-runtime.sh")], check=True)
