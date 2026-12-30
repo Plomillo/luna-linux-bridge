@@ -413,7 +413,7 @@ kill "$GUI_PID" 2>/dev/null || true
 kill "$GUI_LAUNCHER" 2>/dev/null || true
 echo C26_GUI_WAYLAND_LAUNCH_PASS
 sleep 2
-runuser -u c26tester -- env HOME=/home/c26tester WAYLAND_DISPLAY="$WAYLAND_DISPLAY" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" /usr/local/bin/louksna-custosz-terminal --listen-on=unix:/tmp/c26-kitty.sock --config NONE >/var/log/c26-kitty-launch.log 2>&1 &
+runuser -u c26tester -- env HOME=/home/c26tester WAYLAND_DISPLAY="$WAYLAND_DISPLAY" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" /usr/local/bin/louksna-custosz-terminal --listen-on=unix:/tmp/c26-kitty.sock --override allow_remote_control=socket-only --config NONE >/var/log/c26-kitty-launch.log 2>&1 &
 KITTY_LAUNCHER=$!
 sleep 7
 if ! pgrep -u c26tester -x kitty >/dev/null; then

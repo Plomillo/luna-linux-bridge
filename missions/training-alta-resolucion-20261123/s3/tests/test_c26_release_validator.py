@@ -249,3 +249,11 @@ def test_c26_lifecycle_acceptance_rejects_wrong_source_commit():
             "e" * 40,
             {"deb":"a" * 64, "shell":"b" * 64},
         )
+
+
+def test_c26_kitty_remote_control_is_socket_only_for_runtime_verification():
+    import pathlib
+    source = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "custoszv12" / "c26_live_executor.py"
+    text = source.read_text()
+    assert "--listen-on=unix:/tmp/c26-kitty.sock" in text
+    assert "--override allow_remote_control=socket-only" in text
