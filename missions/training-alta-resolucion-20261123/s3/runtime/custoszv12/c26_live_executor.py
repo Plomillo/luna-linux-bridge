@@ -1,12 +1,21 @@
 from __future__ import annotations
-import base64,hashlib,json,os,pathlib,re,shlex,shutil,socket,subprocess,sys,time,uuid
+import base64,hashlib,io,json,os,pathlib,re,shlex,shutil,socket,subprocess,sys,tarfile,time,uuid
 
 ROOT=pathlib.Path(os.environ.get("CUSTOSZ_REPO_ROOT","/home/diegoignacionorambuenamiranda/Luna-Workspace/GitHub/worktrees/c05-pr239-20261222"))
 S3=ROOT/"missions/training-alta-resolucion-20261123/s3"
 sys.path.insert(0,str(S3/"runtime"/"louksna-agent"))
 REPORTS=pathlib.Path(os.environ.get("CUSTOSZ_REPORT_DIR","/var/lib/custosz/reports"))
 DIST=REPORTS/"dist"
-WORK=pathlib.Path("/var/lib/custosz/tmp/c26")
+WORK_ROOT=pathlib.Path("/var/lib/custosz/tmp/c26")
+def task_workspace(task_id):
+    value=str(task_id or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}",value):
+        raise ValueError("C26_TASK_ID_INVALID_FOR_WORKSPACE")
+    return WORK_ROOT/"runs"/value
+TASK_ID=os.environ.get("CUSTOSZ_TASK_ID","manual")
+WORK=task_workspace(TASK_ID)
+BASE_WORK=WORK_ROOT/"base"
+PRISTINE_BASE=WORK_ROOT/"debian13-kde-pristine.qcow2"
 ISO=pathlib.Path("/var/lib/custosz/iso/debian-13.8.0-amd64-netinst.iso")
 ISO_SHA256="3770c7a54890f7574a68a8b402e553806a81d6bccfb379554caad3a9a857931e"
 EVIDENCE_ROOT=pathlib.Path(os.environ.get("CUSTOSZ_C26_EVIDENCE_DIR","/var/lib/custosz/evidence/C26/live"))
@@ -162,7 +171,7 @@ def qemu_start(disk,vm_uuid,serial,ga_socket,with_hostshare=True,installer=False
          "-device","virtio-net-pci,netdev=net0","-device","virtio-vga","-display","none",
          "-serial",f"file:{serial}","-monitor","none","-no-reboot","-uuid",vm_uuid]
     if installer:
-        cmd += ["-cdrom",str(ISO),"-kernel",str(WORK/"vmlinuz"),"-initrd",str(WORK/"initrd.gz"),
+        cmd += ["-cdrom",str(ISO),"-kernel",str(BASE_WORK/"vmlinuz"),"-initrd",str(BASE_WORK/"initrd.gz"),
                 "-append","auto=true priority=critical preseed/url=http://10.0.2.2:8000/preseed.cfg console=ttyS0,115200n8"]
     else:
         cmd += ["-chardev",f"socket,path={ga_socket},server=on,wait=off,id=qga0",
@@ -171,7 +180,13 @@ def qemu_start(disk,vm_uuid,serial,ga_socket,with_hostshare=True,installer=False
             cmd += ["-fsdev",f"local,id=fsdev0,path={DIST},security_model=none,readonly=on",
                     "-device","virtio-9p-pci,fsdev=fsdev0,mount_tag=hostshare"]
     log=pathlib.Path(serial).with_suffix(".qemu.log").open("ab")
-    proc=subprocess.Popen(cmd,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
+    try:
+        # QEMU inherits the C26 executor process group. V12 can terminate this
+        # exact group on lease loss, timeout or an operator stop.
+        proc=subprocess.Popen(cmd,stdout=log,stderr=subprocess.STDOUT,start_new_session=False)
+    except Exception:
+        log.close()
+        raise
     return proc,log
 
 def wait_qga(proc,sock_path,timeout=600):
@@ -204,17 +219,23 @@ def stop_vm(proc,client,log):
 
 def install_base():
     WORK.mkdir(parents=True,exist_ok=True)
+    BASE_WORK.mkdir(parents=True,exist_ok=True)
     if not QEMU or not QEMU_IMG:raise RuntimeError("QEMU_OR_QEMU_IMG_MISSING")
     if not ISO.is_file() or sha(ISO)!=ISO_SHA256:raise RuntimeError("DEBIAN13_NETINST_ISO_SHA256_MISMATCH")
-    preseed=WORK/"preseed.cfg";late=WORK/"late-command.sh"
+    # The pristine Debian base is shared and immutable; all VM overlays, logs
+    # and sockets created for an execution are scoped to this task.
+    preseed=BASE_WORK/"preseed.cfg";late=BASE_WORK/"late-command.sh"
+    for name,target in (("preseed.cfg",preseed),("late-command.sh",late)):
+        source=WORK_ROOT/name
+        if not target.is_file() and source.is_file():shutil.copy2(source,target)
     if not preseed.is_file() or not late.is_file():raise RuntimeError("C26_PRESEED_FILES_MISSING")
     if "c26-root ::" not in preseed.read_text() or "systemctl enable qemu-guest-agent" not in late.read_text():
         raise RuntimeError("C26_PRESEED_NO_SWAP_OR_GUEST_AGENT_GUARD_MISSING")
-    for iso_path,out in (("/install.amd/vmlinuz",WORK/"vmlinuz"),("/install.amd/initrd.gz",WORK/"initrd.gz")):
-        run(["xorriso","-osirrox","on","-indev",str(ISO),"-extract",iso_path,str(out)],timeout=120)
+    for iso_path,out in (("/install.amd/vmlinuz",BASE_WORK/"vmlinuz"),("/install.amd/initrd.gz",BASE_WORK/"initrd.gz")):
+        if not out.is_file():run(["xorriso","-osirrox","on","-indev",str(ISO),"-extract",iso_path,str(out)],timeout=120)
     # Keep the ISO-installed Debian image pristine across C26 retries.
     # KDE/SDDM configuration and autologin are applied only to a disposable overlay.
-    base=WORK/"debian13-kde-pristine.qcow2"
+    base=PRISTINE_BASE
     if base.exists():
         info=run([QEMU_IMG,"info","--output=json",str(base)],timeout=120)
         try:meta=json.loads(info.stdout)
@@ -224,9 +245,9 @@ def install_base():
             return base
         base.unlink()
     run([QEMU_IMG,"create","-f","qcow2",str(base),"24G"],timeout=120)
-    server_log=(WORK/"preseed-http.log").open("ab")
-    server=subprocess.Popen([sys.executable,"-m","http.server","8000","--bind","0.0.0.0","--directory",str(WORK)],
-        stdout=server_log,stderr=subprocess.STDOUT,start_new_session=True)
+    server_log=(BASE_WORK/"preseed-http.log").open("ab")
+    server=subprocess.Popen([sys.executable,"-m","http.server","8000","--bind","0.0.0.0","--directory",str(WORK_ROOT)],
+        stdout=server_log,stderr=subprocess.STDOUT,start_new_session=False)
     try:
         deadline=time.monotonic()+30
         while time.monotonic()<deadline:
@@ -234,8 +255,8 @@ def install_base():
                 with socket.create_connection(("127.0.0.1",8000),timeout=2):break
             except OSError:time.sleep(1)
         else:raise RuntimeError("C26_PRESEED_HTTP_SERVER_NOT_READY")
-        serial=WORK/"debian13-install.serial.log"
-        proc,log=qemu_start(base,str(uuid.uuid4()),serial,WORK/"install-ga.sock",installer=True)
+        serial=BASE_WORK/"debian13-install.serial.log"
+        proc,log=qemu_start(base,str(uuid.uuid4()),serial,BASE_WORK/"install-ga.sock",installer=True)
         wait_pid(proc,3600,serial);log.close()
         if not base.is_file() or base.stat().st_size<100_000_000:raise RuntimeError("C26_DEBIAN_BASE_DISK_INVALID")
         serial_text=serial.read_text(errors="replace")[-12000:] if serial.exists() else ""
@@ -250,6 +271,7 @@ def install_base():
     return base
 
 def create_overlay(base,name):
+    WORK.mkdir(parents=True,exist_ok=True)
     overlay=WORK/name
     if overlay.exists():overlay.unlink()
     run([QEMU_IMG,"create","-f","qcow2","-F","qcow2","-b",str(base),str(overlay)],timeout=120)
@@ -719,10 +741,69 @@ def validate_lifecycle_evidence(installs,expected_head,expected_artifact_hashes)
     }
 
 
+def _termination_handler(signum,frame):
+    raise RuntimeError("C26_EXECUTOR_TERMINATION_REQUESTED:"+str(signum))
+
+
+def inspect_installer_payloads(build,expected_head):
+    """Read both final installers and prove they embed the exact canonical payload."""
+    expected_payload=build.get("payload_sha256")
+    if not isinstance(expected_payload,str) or not re.fullmatch(r"[0-9a-f]{64}",expected_payload):
+        raise RuntimeError("C26_CANONICAL_PAYLOAD_SHA256_INVALID")
+    deb_bytes=subprocess.check_output(["dpkg-deb","--fsys-tarfile",str(DIST/"LOUKSNA.deb")])
+    with tarfile.open(fileobj=io.BytesIO(deb_bytes),mode="r:") as outer:
+        member=next((m for m in outer.getmembers() if m.name.endswith("usr/share/louksna/payload.tar.gz")),None)
+        if member is None:raise RuntimeError("C26_DEB_EMBEDDED_PAYLOAD_MISSING")
+        stream=outer.extractfile(member)
+        if stream is None:raise RuntimeError("C26_DEB_EMBEDDED_PAYLOAD_UNREADABLE")
+        deb_payload=stream.read()
+    deb_payload_sha=hashlib.sha256(deb_payload).hexdigest()
+    if deb_payload_sha!=expected_payload:raise RuntimeError("C26_DEB_EMBEDDED_PAYLOAD_HASH_MISMATCH")
+    shell_bytes=(DIST/"LOUKSNA.sh").read_bytes()
+    marker=b"\n__LOUKSNA_PAYLOAD__\n"
+    if shell_bytes.count(marker)!=1:raise RuntimeError("C26_SHELL_PAYLOAD_MARKER_INVALID")
+    encoded=shell_bytes.split(marker,1)[1]
+    try:shell_payload=base64.decodebytes(encoded)
+    except Exception as exc:raise RuntimeError("C26_SHELL_PAYLOAD_BASE64_INVALID") from exc
+    shell_payload_sha=hashlib.sha256(shell_payload).hexdigest()
+    if shell_payload_sha!=expected_payload:raise RuntimeError("C26_SHELL_EMBEDDED_PAYLOAD_HASH_MISMATCH")
+    if shell_payload!=deb_payload:raise RuntimeError("C26_INSTALLER_EMBEDDED_PAYLOADS_DIFFER")
+    with tarfile.open(fileobj=io.BytesIO(deb_payload),mode="r:gz") as inner:
+        names=inner.getnames()
+        revision_name=next((n for n in names if n.endswith("payload_assets/source/SOURCE_REVISION.json")),None)
+        manifest_name=next((n for n in names if n=="CANONICAL_PAYLOAD_MANIFEST.json"),None)
+        if not revision_name or not manifest_name:raise RuntimeError("C26_EMBEDDED_SOURCE_IDENTITY_FILES_MISSING")
+        revision_file=inner.extractfile(revision_name);manifest_file=inner.extractfile(manifest_name)
+        if revision_file is None or manifest_file is None:raise RuntimeError("C26_EMBEDDED_SOURCE_IDENTITY_FILES_UNREADABLE")
+        revision_bytes=revision_file.read();manifest_bytes=manifest_file.read()
+    revision=json.loads(revision_bytes);manifest=json.loads(manifest_bytes)
+    revision_sha=hashlib.sha256(revision_bytes).hexdigest()
+    row=next((x for x in manifest.get("files",[]) if x.get("path")=="payload_assets/source/SOURCE_REVISION.json"),None)
+    if revision.get("source_commit")!=expected_head or manifest.get("source_commit")!=expected_head:
+        raise RuntimeError("C26_EMBEDDED_SOURCE_COMMIT_MISMATCH:"+str(revision.get("source_commit"))+":"+str(manifest.get("source_commit"))+":"+expected_head)
+    if not row or row.get("sha256")!=revision_sha:
+        raise RuntimeError("C26_EMBEDDED_SOURCE_REVISION_MANIFEST_HASH_MISMATCH")
+    return {
+        "deb_embedded_payload_sha256":deb_payload_sha,
+        "shell_embedded_payload_sha256":shell_payload_sha,
+        "payload_sha256":expected_payload,
+        "source_revision_sha256":revision_sha,
+        "source_commit":revision["source_commit"],
+        "manifest_source_commit":manifest["source_commit"],
+        "deb_shell_payload_byte_parity":True,
+        "embedded_source_identity_pass":True
+    }
+
+
 def main():
+    import signal
+    signal.signal(signal.SIGTERM,_termination_handler)
+    signal.signal(signal.SIGINT,_termination_handler)
     task=os.environ.get("CUSTOSZ_TASK_ID","");plan=os.environ.get("CUSTOSZ_PLAN_ID","");plan_sha=os.environ.get("CUSTOSZ_PLAN_SHA256","")
+    if task and WORK.name!=task:raise RuntimeError("C26_TASK_WORKSPACE_BINDING_MISMATCH")
     branch=run(["git","-C",str(ROOT),"branch","--show-current"]).stdout.strip()
     head=run(["git","-C",str(ROOT),"rev-parse","HEAD"]).stdout.strip()
+    WORK.mkdir(parents=True,exist_ok=True);BASE_WORK.mkdir(parents=True,exist_ok=True)
     EVIDENCE_ROOT.mkdir(parents=True,exist_ok=True);os.chmod(EVIDENCE_ROOT,0o755)
     report_path=REPORTS/"C26_INDEPENDENT_RELEASE_VALIDATION.json"
     report={"schema":"louksna.c26.independent-release-validation.v1","condition_id":"C26","task_id":task,
@@ -730,19 +811,25 @@ def main():
         "deb_clean_vm_install_pass":False,"shell_clean_vm_install_pass":False,"both_debian13":False,
         "both_kde_plasma":False,"both_native_wayland":False,"functional_parity_pass":False,
         "independent_validation_pass":False,"functional_parity":False,"independent_environments":False,
-        "clean_vm_installations":{"deb":{"state":"NOT_RUN"},"shell":{"state":"NOT_RUN"}}}
+        "clean_vm_installations":{"deb":{"state":"NOT_RUN"},"shell":{"state":"NOT_RUN"}},
+        "task_workspace":str(WORK),"base_workspace":str(BASE_WORK),
+        "task_workspace_scoped":bool(task and WORK.name==task),
+        "executor_pid":os.getpid(),"executor_pgid":os.getpgrp()}
     try:
         if branch!="work/c05-v4-d15-control-repair-20261202":raise RuntimeError("C26_WRONG_BRANCH")
         from release_validator import IndependentReleaseValidator
         validator=IndependentReleaseValidator(deb_path=DIST/"LOUKSNA.deb",shell_path=DIST/"LOUKSNA.sh",
             manifest_path=DIST/"CANONICAL_PAYLOAD_MANIFEST.json")
-        build=validator.inspect_build();virtual=validator.inspect_virtualization(ISO)
+        build=validator.inspect_build()
+        embedded_payload=inspect_installer_payloads(build,head)
+        virtual=validator.inspect_virtualization(ISO)
         if not build.get("common_payload_declared"):raise RuntimeError("C26_COMMON_PAYLOAD_NOT_DECLARED")
         if build.get("source_commit")!=head:raise RuntimeError("C26_INSTALLER_SOURCE_COMMIT_NOT_CURRENT:"+str(build.get("source_commit")))
         if not all(virtual.get(k) for k in ("qemu_available","qemu_img_available","debian13_install_media_available")):
             raise RuntimeError("C26_VIRTUALIZATION_PREFLIGHT_FAILED:"+json.dumps(virtual,sort_keys=True))
         if virtual.get("accelerator") not in {"kvm","tcg"}:
             raise RuntimeError("C26_QEMU_ACCELERATOR_NOT_SELECTED:"+json.dumps(virtual,sort_keys=True))
+        report["embedded_payload_verification"]=embedded_payload
         report["virtualization"]={**virtual,"qemu_instance_accelerators":[]}
         pristine=install_base()
         base=create_overlay(pristine,"debian13-kde-configured.qcow2")

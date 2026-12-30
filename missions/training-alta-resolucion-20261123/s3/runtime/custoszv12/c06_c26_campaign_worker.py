@@ -450,6 +450,25 @@ def bind_condition_report_root()->None:
     # isolated validator on the same authoritative report root.
     adapters.REPORTS=OUT
 
+
+def terminate_process_group(proc,grace_seconds=30):
+    """Terminate a V12-owned executor and every child inheriting its PGID."""
+    try:
+        os.killpg(proc.pid,signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    try:
+        proc.wait(timeout=grace_seconds)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(proc.pid,signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        proc.wait(timeout=10)
+    if hasattr(proc,"communicate"):
+        try:proc.communicate(timeout=5)
+        except (subprocess.TimeoutExpired,ValueError):pass
+
 def run_condition(cid:str,store,controller,registry,contract_sha,program_sha,branch,head)->dict:
     bind_condition_report_root()
     pid,plan_sha,plan=task_plan(cid,head)
@@ -647,13 +666,14 @@ def run_condition(cid:str,store,controller,registry,contract_sha,program_sha,bra
         env.update({"CUSTOSZ_TASK_ID":tid,"CUSTOSZ_PLAN_ID":pid,"CUSTOSZ_PLAN_SHA256":plan_sha,
           "CUSTOSZ_OWNER_ID":controller.owner_id,"CUSTOSZ_C26_EVIDENCE_DIR":str(EVIDENCE/"C26"/"live"/tid)})
         proc=subprocess.Popen([sys.executable,str(live_executor)],cwd=REPO,env=env,text=True,
-          stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+          stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
         started=time.monotonic()
         while proc.poll() is None:
+            if STOP["value"]:
+                terminate_process_group(proc)
+                raise RuntimeError("C26_V12_WORKER_STOP_REQUESTED")
             if time.monotonic()-started>7200:
-                proc.terminate()
-                try:proc.wait(timeout=10)
-                except subprocess.TimeoutExpired:proc.kill();proc.wait(timeout=5)
+                terminate_process_group(proc)
                 raise RuntimeError("C26_CLEAN_VM_RELEASE_VALIDATION_TIMEOUT")
             time.sleep(15)
             try:
@@ -661,13 +681,16 @@ def run_condition(cid:str,store,controller,registry,contract_sha,program_sha,bra
                 heartbeat(store,controller,status="RUNNING",condition_id=cid,detail={
                   "stage":"C26_CLEAN_DEBIAN13_KDE_NATIVE_WAYLAND_VM_INSTALLS","task_id":tid,
                   "plan_id":pid,"plan_sha256":plan_sha,"elapsed_seconds":int(time.monotonic()-started),
-                  "worker_is_persistent":True,"local_inference":False})
+                  "worker_is_persistent":True,"local_inference":False,
+                  "executor_pid":proc.pid,"executor_pgid":proc.pid})
             except Exception:
-                proc.terminate()
-                try:proc.wait(timeout=10)
-                except subprocess.TimeoutExpired:proc.kill();proc.wait(timeout=5)
+                terminate_process_group(proc)
                 raise
         stdout,stderr=proc.communicate()
+        if proc.returncode!=0:
+            # The executor may have exited while a QEMU child remained alive.
+            # Reap only this task's exact process group.
+            terminate_process_group(proc,grace_seconds=1)
         report_path=OUT/"C26_INDEPENDENT_RELEASE_VALIDATION.json"
         if not report_path.is_file():
             diagnostic=(stdout+"\n"+stderr)[-4000:]

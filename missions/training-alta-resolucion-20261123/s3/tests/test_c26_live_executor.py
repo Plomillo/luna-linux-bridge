@@ -210,7 +210,9 @@ def test_c26_inspect_desktop_returns_sddm_diagnostics_after_readiness_timeout(mo
 def test_c26_uses_pristine_base_and_disposable_configured_overlay():
     source = (Path(__file__).resolve().parents[1] / "runtime" / "custoszv12" / "c26_live_executor.py").read_text()
     install_base = source[source.index("def install_base"):source.index("def create_overlay")]
-    assert 'WORK/"debian13-kde-pristine.qcow2"' in install_base
+    assert "base=PRISTINE_BASE" in install_base
+    assert 'PRISTINE_BASE=WORK_ROOT/"debian13-kde-pristine.qcow2"' in source
+    assert "BASE_WORK/" in install_base
     assert "os.chmod(base,0o444)" in install_base
     assert 'WORK/"debian13-kde-base.qcow2"' not in install_base
     main = source[source.index("def main()"):source.index('if __name__=="__main__"')]
@@ -242,3 +244,162 @@ def test_c26_deb_lifecycle_uses_supported_dpkg_query_version_format():
     expected = "dpkg-query -W -f='" + chr(36) + "{Version}' louksna"
     assert source.count(expected) == 2
     assert "dpkg-query -W -f='%v' louksna" not in source
+
+
+def test_c26_task_workspaces_are_unique_and_reject_path_escape():
+    import pathlib
+    import sys
+    import pytest
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "runtime" / "custoszv12"))
+    import c26_live_executor as executor
+    assert executor.task_workspace("task-a") != executor.task_workspace("task-b")
+    assert executor.task_workspace("6470ec99-d5c1-4338-a9c7-88b6943e960e").name == "6470ec99-d5c1-4338-a9c7-88b6943e960e"
+    with pytest.raises(ValueError, match="C26_TASK_ID_INVALID_FOR_WORKSPACE"):
+        executor.task_workspace("../other")
+
+
+def test_c26_qemu_children_inherit_the_executor_process_group(tmp_path, monkeypatch):
+    import pathlib
+    import sys
+    import subprocess
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "runtime" / "custoszv12"))
+    import release_validator
+    import c26_live_executor as executor
+    calls = []
+    class Process: pass
+    real_popen = subprocess.Popen
+    monkeypatch.setattr(executor, "QEMU", "/usr/bin/qemu-system-x86_64")
+    monkeypatch.setattr(executor, "QEMU_ACCELERATORS_USED", [])
+    monkeypatch.setattr(release_validator, "detect_qemu_accelerator", lambda: {
+        "accelerator":"kvm","kvm_device_present":True,"kvm_accessible":True,
+        "accelerator_reason":None})
+    monkeypatch.setattr(executor.subprocess, "Popen",
+        lambda cmd, **kwargs: (calls.append(kwargs) or Process()))
+    disk = tmp_path / "vm.qcow2"
+    disk.write_bytes(b"fixture")
+    process, log = executor.qemu_start(disk, "11111111-2222-3333-4444-555555555555",
+        tmp_path / "vm.serial", tmp_path / "vm.qga", with_hostshare=False)
+    log.close()
+    monkeypatch.setattr(executor.subprocess, "Popen", real_popen)
+    assert len(calls) == 1
+    assert calls[0].get("start_new_session") is False
+
+
+def test_v12_terminates_the_exact_c26_executor_process_group(monkeypatch):
+    import pathlib
+    import signal
+    import sys
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "runtime"))
+    sys.path.insert(0, str(s3 / "runtime" / "custoszv12"))
+    import subprocess
+    import c06_c26_campaign_worker as worker
+    calls = []
+    class FakeProcess:
+        pid = 48291
+        def wait(self, timeout=None):
+            self.wait_timeout = timeout
+            self.returncode = 0
+            return 0
+        def communicate(self, timeout=None):
+            return ("", "")
+    proc = FakeProcess()
+    monkeypatch.setattr(worker.os, "killpg", lambda pgid, sig: calls.append((pgid, sig)))
+    worker.terminate_process_group(proc, grace_seconds=7)
+    assert calls == [(48291, signal.SIGTERM)]
+    assert proc.wait_timeout == 7
+
+
+def test_v12_escalates_only_the_c26_executor_group_after_grace_timeout(monkeypatch):
+    import pathlib
+    import signal
+    import sys
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "runtime"))
+    sys.path.insert(0, str(s3 / "runtime" / "custoszv12"))
+    import subprocess
+    import c06_c26_campaign_worker as worker
+    calls = []
+    class FakeProcess:
+        pid = 48292
+        def __init__(self): self.waits = 0
+        def wait(self, timeout=None):
+            self.waits += 1
+            if self.waits == 1: raise subprocess.TimeoutExpired("executor", timeout)
+            return 0
+        def communicate(self, timeout=None): return ("", "")
+    proc = FakeProcess()
+    monkeypatch.setattr(worker.os, "killpg", lambda pgid, sig: calls.append((pgid, sig)))
+    worker.terminate_process_group(proc, grace_seconds=1)
+    assert calls == [(48292, signal.SIGTERM), (48292, signal.SIGKILL)]
+    assert proc.waits == 2
+
+
+def _make_c26_embedded_payload(tmp_path, source_commit):
+    import base64
+    import gzip
+    import hashlib
+    import io
+    import json
+    import tarfile
+    revision = json.dumps({"source_commit": source_commit}, sort_keys=True).encode()
+    manifest = json.dumps({
+        "source_commit": source_commit,
+        "files": [{
+            "path": "payload_assets/source/SOURCE_REVISION.json",
+            "sha256": hashlib.sha256(revision).hexdigest()
+        }]
+    }, sort_keys=True).encode()
+    payload_io = io.BytesIO()
+    with tarfile.open(fileobj=payload_io, mode="w:gz") as tar:
+        for name, data in (
+            ("payload_assets/source/SOURCE_REVISION.json", revision),
+            ("CANONICAL_PAYLOAD_MANIFEST.json", manifest)
+        ):
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+    payload = payload_io.getvalue()
+    outer_io = io.BytesIO()
+    with tarfile.open(fileobj=outer_io, mode="w:") as tar:
+        info = tarfile.TarInfo("./usr/share/louksna/payload.tar.gz")
+        info.size = len(payload)
+        tar.addfile(info, io.BytesIO(payload))
+    return payload, outer_io.getvalue(), base64.encodebytes(payload)
+
+
+def test_c26_inspects_exact_deb_and_shell_embedded_payload(tmp_path, monkeypatch):
+    import hashlib
+    payload, deb_data, encoded = _make_c26_embedded_payload(tmp_path, "a" * 40)
+    monkeypatch.setattr(c26_live_executor, "DIST", tmp_path)
+    (tmp_path / "LOUKSNA.sh").write_bytes(
+        b"#!/bin/sh\n__LOUKSNA_PAYLOAD__\n" + encoded
+    )
+    monkeypatch.setattr(
+        c26_live_executor.subprocess, "check_output", lambda *a, **k: deb_data
+    )
+    result = c26_live_executor.inspect_installer_payloads(
+        {"payload_sha256": hashlib.sha256(payload).hexdigest()}, "a" * 40
+    )
+    assert result["deb_shell_payload_byte_parity"] is True
+    assert result["embedded_source_identity_pass"] is True
+    assert result["source_commit"] == "a" * 40
+
+
+def test_c26_rejects_embedded_installer_source_commit_mismatch(tmp_path, monkeypatch):
+    import hashlib
+    import pytest
+    payload, deb_data, encoded = _make_c26_embedded_payload(tmp_path, "b" * 40)
+    monkeypatch.setattr(c26_live_executor, "DIST", tmp_path)
+    (tmp_path / "LOUKSNA.sh").write_bytes(
+        b"#!/bin/sh\n__LOUKSNA_PAYLOAD__\n" + encoded
+    )
+    monkeypatch.setattr(
+        c26_live_executor.subprocess, "check_output", lambda *a, **k: deb_data
+    )
+    with pytest.raises(RuntimeError, match="C26_EMBEDDED_SOURCE_COMMIT_MISMATCH"):
+        c26_live_executor.inspect_installer_payloads(
+            {"payload_sha256": hashlib.sha256(payload).hexdigest()}, "a" * 40
+        )
