@@ -451,3 +451,143 @@ def test_c26_deb_upgrade_baseline_avoids_recompressing_nested_payload_and_keeps_
         "free -h",
     ):
         assert marker in source
+
+
+def test_v12_worker_reopens_c25_and_finalizes_bound_stale_c26_task(tmp_path, monkeypatch):
+    import hashlib
+    import json
+    import pathlib
+    import sqlite3
+    import sys
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "runtime"))
+    sys.path.insert(0, str(s3 / "runtime" / "custoszv12"))
+    import c06_c26_campaign_worker as worker
+
+    monkeypatch.setattr(worker, "OUT", tmp_path)
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    files = {
+        "LOUKSNA.deb": b"deb-current",
+        "LOUKSNA.sh": b"shell-current",
+        "CANONICAL_PAYLOAD_MANIFEST.json": b"manifest-current",
+    }
+    for name, payload in files.items():
+        (dist / name).write_bytes(payload)
+    current = "a" * 40
+    task_id = "stale-c26-task"
+    (tmp_path / "C25_INSTALLER_PARITY_VALIDATION.json").write_text(json.dumps({
+        "status": "PASS", "source_commit": "b" * 40,
+        "manifest": {"source_commit": "b" * 40},
+        "installer_artifacts": {
+            "deb_sha256": hashlib.sha256(files["LOUKSNA.deb"]).hexdigest(),
+            "shell_sha256": hashlib.sha256(files["LOUKSNA.sh"]).hexdigest(),
+            "manifest_sha256": hashlib.sha256(files["CANONICAL_PAYLOAD_MANIFEST.json"]).hexdigest(),
+        },
+    }))
+    c26 = {
+        "condition_id": "C26", "status": "BLOCKED", "task_id": task_id,
+        "source_commit": current,
+        "failure": "C26_INSTALLER_SOURCE_COMMIT_NOT_CURRENT:" + "b" * 40,
+    }
+    (tmp_path / "C26_INDEPENDENT_RELEASE_VALIDATION.json").write_text(json.dumps(c26))
+
+    db_path = tmp_path / "v12.sqlite3"
+    db = sqlite3.connect(db_path)
+    db.execute("CREATE TABLE v12_tasks (task_id TEXT,campaign_id TEXT,plan_id TEXT,state TEXT,created_at TEXT)")
+    db.execute("CREATE TABLE v12_failures (failure_id TEXT,campaign_id TEXT,condition_id TEXT,classification TEXT,state TEXT)")
+    db.execute("INSERT INTO v12_tasks VALUES (?,?,?,?,?)", (
+        task_id, worker.CAMPAIGN, "C26_V12_PLAN_OLD", "ACTIVE", "2026-12-30T00:00:00Z"))
+    db.commit()
+    db.close()
+
+    class Store:
+        def _connect(self):
+            conn = sqlite3.connect(db_path)
+            conn.row_factory = sqlite3.Row
+            return conn
+
+    class Controller:
+        def __init__(self):
+            self.states = {"C25": "PASS", "C26": "IN_PROGRESS"}
+            self.reopened = []
+            self.owner_id = "worker"
+            self.fencing_token = 1
+        def status(self):
+            return {"conditions": [
+                {"condition_id": key, "state": value}
+                for key, value in self.states.items()
+            ]}
+        def reopen(self, condition_id, reason):
+            self.reopened.append((condition_id, reason))
+            self.states["C25"] = "REOPENED"
+            self.states["C26"] = "REOPENED"
+            return 24
+
+    finished = []
+    class FakeScheduler:
+        def __init__(self, controller):
+            self.controller = controller
+        def finish(self, tid, state):
+            finished.append((tid, state))
+            with sqlite3.connect(db_path) as conn:
+                conn.execute("UPDATE v12_tasks SET state=? WHERE task_id=?", (state, tid))
+
+    class FakeFailureRegistry:
+        def __init__(self, controller):
+            pass
+        def record(self, cid, classification, evidence_sha256, attempt_id, root_cause):
+            assert cid == "C26"
+            assert classification == "C26_C25_INSTALLER_RECEIPT_STALE_AFTER_SOURCE_HEAD_CHANGE"
+            assert len(evidence_sha256) == 64
+            with sqlite3.connect(db_path) as conn:
+                conn.execute("INSERT INTO v12_failures VALUES (?,?,?,?,?)", (
+                    "failure-1", worker.CAMPAIGN, cid, classification, "OPEN"))
+
+    monkeypatch.setattr(worker, "BoundedMissionScheduler", FakeScheduler)
+    monkeypatch.setattr(worker, "FailureRegistry", FakeFailureRegistry)
+    controller = Controller()
+    store = Store()
+    assert worker.reopen_stale_c25_dependency(store, controller, current) is True
+    assert finished == [(task_id, "BLOCKED")]
+    assert controller.reopened == [
+        ("C25", "C25_PASS_RECEIPT_OR_INSTALLERS_STALE_FOR_CURRENT_SOURCE_HEAD")
+    ]
+    assert controller.states["C25"] == "REOPENED"
+    assert controller.states["C26"] == "REOPENED"
+    with store._connect() as conn:
+        assert conn.execute("SELECT state FROM v12_tasks WHERE task_id=?", (task_id,)).fetchone()[0] == "BLOCKED"
+        assert conn.execute("SELECT COUNT(*) FROM v12_failures WHERE state='OPEN'").fetchone()[0] == 1
+
+
+def test_v12_worker_keeps_current_c25_pass_when_exact_source_and_artifact_hashes_match(tmp_path, monkeypatch):
+    import hashlib
+    import json
+    import pathlib
+    import sys
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "runtime"))
+    sys.path.insert(0, str(s3 / "runtime" / "custoszv12"))
+    import c06_c26_campaign_worker as worker
+    monkeypatch.setattr(worker, "OUT", tmp_path)
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    files = {"LOUKSNA.deb": b"deb", "LOUKSNA.sh": b"shell", "CANONICAL_PAYLOAD_MANIFEST.json": b"manifest"}
+    for name, payload in files.items():
+        (dist / name).write_bytes(payload)
+    head = "a" * 40
+    (tmp_path / "C25_INSTALLER_PARITY_VALIDATION.json").write_text(json.dumps({
+        "status": "PASS", "source_commit": head, "manifest": {"source_commit": head},
+        "installer_artifacts": {
+            "deb_sha256": hashlib.sha256(files["LOUKSNA.deb"]).hexdigest(),
+            "shell_sha256": hashlib.sha256(files["LOUKSNA.sh"]).hexdigest(),
+            "manifest_sha256": hashlib.sha256(files["CANONICAL_PAYLOAD_MANIFEST.json"]).hexdigest(),
+        },
+    }))
+    class Store:
+        def _connect(self):
+            raise AssertionError("current C25 PASS must not query active tasks")
+    class Controller:
+        def status(self):
+            return {"conditions": [{"condition_id":"C25","state":"PASS"}]}
+    assert worker.reopen_stale_c25_dependency(Store(), Controller(), head) is False

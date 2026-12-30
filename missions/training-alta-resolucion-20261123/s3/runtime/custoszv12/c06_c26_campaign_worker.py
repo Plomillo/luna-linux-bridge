@@ -752,6 +752,76 @@ def run_condition(cid:str,store,controller,registry,contract_sha,program_sha,bra
       "executor_status":result.get("status"),"reason":reason,"evidence_dir":str(evidence_dir),
       "receipt_sha256":receipt["receipt_sha256"]}
 
+def reopen_stale_c25_dependency(store,controller,current_head:str)->bool:
+    """Reconcile C25/C26 before dispatch whenever the C25 PASS is stale.
+
+    C26 can only validate the exact installer pair built by C25 from the current
+    source HEAD. If the source or either installer changed, the C25 PASS and the
+    dependent C26 task must be invalidated through V12 APIs before another plan
+    can be dispatched. A BLOCKED C26 task with a matching durable report is
+    finalized before reopening C25, so it cannot strand the scheduler's ACTIVE
+    slot or prevent the earlier dependency from being rebuilt.
+    """
+    states={x["condition_id"]:x["state"] for x in controller.status()["conditions"]}
+    if states.get("C25")!="PASS":
+        return False
+    report_path=OUT/"C25_INSTALLER_PARITY_VALIDATION.json"
+    report={}
+    stale=True
+    try:
+        report=json.loads(report_path.read_text())
+        manifest=report.get("manifest") or {}
+        artifacts=report.get("installer_artifacts") or {}
+        dist=OUT/"dist"
+        stale=not (
+            report.get("status")=="PASS"
+            and report.get("source_commit")==current_head
+            and manifest.get("source_commit")==current_head
+            and artifacts.get("deb_sha256")==sha_file(dist/"LOUKSNA.deb")
+            and artifacts.get("shell_sha256")==sha_file(dist/"LOUKSNA.sh")
+            and artifacts.get("manifest_sha256")==sha_file(dist/"CANONICAL_PAYLOAD_MANIFEST.json")
+        )
+    except Exception:
+        stale=True
+    if not stale:
+        return False
+
+    # A previous C26 run may have exited BLOCKED before the scheduler could
+    # finalize its ACTIVE task. Adopt only a report bound to that exact task.
+    c26_report_path=OUT/"C26_INDEPENDENT_RELEASE_VALIDATION.json"
+    c26_report={}
+    try:
+        c26_report=json.loads(c26_report_path.read_text())
+    except Exception:
+        pass
+    with store._connect() as db:
+        active=[dict(x) for x in db.execute(
+            "SELECT task_id,plan_id,state FROM v12_tasks WHERE campaign_id=? AND state='ACTIVE' ORDER BY created_at",
+            (CAMPAIGN,)).fetchall()]
+        known_failure=db.execute(
+            "SELECT failure_id FROM v12_failures WHERE campaign_id=? AND condition_id='C26' AND classification=? AND state='OPEN' LIMIT 1",
+            (CAMPAIGN,"C26_C25_INSTALLER_RECEIPT_STALE_AFTER_SOURCE_HEAD_CHANGE")).fetchone()
+    matching=[x for x in active if x["plan_id"].startswith("C26_V12_PLAN_")
+              and x["task_id"]==c26_report.get("task_id")]
+    stale_report=(c26_report.get("condition_id")=="C26"
+        and c26_report.get("status")=="BLOCKED"
+        and c26_report.get("source_commit")==current_head
+        and str(c26_report.get("failure","")).startswith("C26_INSTALLER_SOURCE_COMMIT_NOT_CURRENT:"))
+    if matching and stale_report:
+        BoundedMissionScheduler(controller).finish(matching[0]["task_id"],"BLOCKED")
+    if stale_report and not known_failure:
+        FailureRegistry(controller).record(
+            "C26","C26_C25_INSTALLER_RECEIPT_STALE_AFTER_SOURCE_HEAD_CHANGE",
+            sha_file(c26_report_path),None,
+            "C26 was planned against the current HEAD while the previously PASSed C25 report and installer artifacts still bound the prior source commit. The worker did not invalidate C25 before dispatch, so the C26 executor correctly failed closed with C26_INSTALLER_SOURCE_COMMIT_NOT_CURRENT. Reconcile by finalizing the matching blocked C26 task, reopening C25 and dependent C26 through CampaignController, rebuilding C25 from the current HEAD, and only then creating a new C26 plan.")
+    prior_source_commit=report.get("source_commit") if isinstance(report,dict) else None
+    controller.reopen("C25","C25_PASS_RECEIPT_OR_INSTALLERS_STALE_FOR_CURRENT_SOURCE_HEAD")
+    log("C25_DEPENDENCY_REOPENED",current_head=current_head,prior_source_commit=prior_source_commit,
+        blocked_c26_task_finalized=bool(matching and stale_report),
+        reason="C25_PASS_RECEIPT_OR_INSTALLERS_STALE_FOR_CURRENT_SOURCE_HEAD")
+    return True
+
+
 def run_once():
     acquire_worker_lock()
     ensure_reports_dir()
@@ -768,6 +838,12 @@ def run_once():
     if audit.get("closure_complete") is not True or audit.get("all_cases_pass") is not True:
         raise RuntimeError("C05_C08_SEQUENTIAL_DEPENDENCY_NOT_CLOSED")
     states={x["condition_id"]:x["state"] for x in controller.status()["conditions"]}
+    # Reconcile the C25 build receipt against the current source HEAD before
+    # selecting C26. A source change after a C25 PASS invalidates that receipt
+    # and both installer hashes; it must rebuild C25 first, not run C26 on stale
+    # packages and leave the campaign counter artificially at 25/26.
+    if reopen_stale_c25_dependency(store,controller,head):
+        states={x["condition_id"]:x["state"] for x in controller.status()["conditions"]}
     if any(states.get(f"C{i:02d}")!="PASS" for i in range(1,16)):
         raise RuntimeError("C01_C15_DEPENDENCIES_NOT_PASS")
     cid=next((f"C{i:02d}" for i in range(16,27) if states.get(f"C{i:02d}")!="PASS"),None)
