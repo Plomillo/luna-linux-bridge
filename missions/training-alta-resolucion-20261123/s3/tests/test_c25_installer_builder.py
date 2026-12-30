@@ -472,6 +472,27 @@ def test_runtime_installer_and_entrypoint_use_standalone_luna_core_only():
     assert '"$SOURCE/luna_core/certification/CUSTOSZ_V12_C10_VALIDATOR_V1.pem"' in installer
     assert '--self-test >' in installer
     assert 'PRODUCT=REPO/"luna_core"' in entrypoint
+    assert 'if str(REPO) not in sys.path: sys.path.insert(0,str(REPO))' in entrypoint
+    assert 'if str(PRODUCT) not in sys.path' not in entrypoint
     assert 'cajita-luna-runtime' not in installer
     assert 'cajita-luna-runtime' not in entrypoint
     subprocess.run(["sh", "-n", str(root / "installer" / "install-runtime.sh")], check=True)
+
+
+def test_outer_entrypoint_resolves_luna_core_from_source_snapshot_parent(tmp_path):
+    import pathlib
+    import shutil
+    import subprocess
+    import sys
+    source_entrypoint = pathlib.Path(__file__).resolve().parents[1] / "runtime" / "louksna-agent" / "entrypoint.py"
+    snapshot = tmp_path / "source-snapshot"
+    core = snapshot / "luna_core"
+    core.mkdir(parents=True)
+    (core / "__init__.py").write_text("")
+    (core / "manifest.json").write_text("{}")
+    (core / "entrypoint.py").write_text("def main():\n    return 0\ndef verify_installation():\n    return {}\n")
+    outer = snapshot / "missions" / "training-alta-resolucion-20261123" / "s3" / "runtime" / "louksna-agent" / "entrypoint.py"
+    outer.parent.mkdir(parents=True)
+    shutil.copy2(source_entrypoint, outer)
+    result = subprocess.run([sys.executable, str(outer)], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
