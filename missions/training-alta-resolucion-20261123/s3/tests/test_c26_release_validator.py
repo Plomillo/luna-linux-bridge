@@ -1,14 +1,15 @@
 import pathlib,sys
 import pytest
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/"runtime"/"louksna-agent"))
-from release_validator import IndependentReleaseValidator
+from release_validator import IndependentReleaseValidator, detect_qemu_accelerator
 def test_c26_requires_two_independent_native_wayland_clean_installations(tmp_path):
  for n in ("deb","sh","manifest"): (tmp_path/n).write_text(n)
  v=IndependentReleaseValidator(deb_path=tmp_path/"deb",shell_path=tmp_path/"sh",manifest_path=tmp_path/"manifest")
  missing=v.validate_report({})
  assert missing["status"]=="BLOCKED"
  report={"clean_vm_installations":{k:{"state":"PASS","target_os":"Debian GNU/Linux 13","desktop":"KDE Plasma","display_protocol":"Wayland","native_wayland":True} for k in ("deb","shell")},
-   "functional_parity":True,"independent_environments":True}
+   "functional_parity":True,"independent_environments":True,
+   "virtualization":{"accelerator":"tcg","accelerator_used":"tcg","qemu_instance_accelerators":["tcg"],"x11_substitution_used":False}}
  assert v.validate_report(report)["status"]=="PASS"
  report["clean_vm_installations"]["shell"]["display_protocol"]="X11"
  assert v.validate_report(report)["status"]=="BLOCKED"
@@ -318,3 +319,89 @@ def test_v12_blocked_plan_is_not_retried_without_reopen(tmp_path, monkeypatch):
     blocked = worker.blocked_task_for_plan(Store(), "same-plan")
     assert blocked and blocked["task_id"] == "blocked-task"
     assert worker.blocked_task_for_plan(Store(), "changed-plan") is None
+
+
+def test_c26_tcg_fallback_when_kvm_device_exists_but_service_user_cannot_open_it(monkeypatch):
+    import errno
+    import os
+    import release_validator
+
+    real_open = os.open
+    def deny_kvm(path, flags, *args, **kwargs):
+        if str(path) == "/dev/kvm":
+            raise PermissionError(errno.EACCES, "Permission denied", str(path))
+        return real_open(path, flags, *args, **kwargs)
+    monkeypatch.setattr(release_validator.os, "open", deny_kvm)
+    selected = detect_qemu_accelerator()
+    assert selected["kvm_device_present"] is True
+    assert selected["kvm_accessible"] is False
+    assert selected["accelerator"] == "tcg"
+    assert selected["accelerator_reason"] == "KVM_ACCESS_DENIED:13"
+
+
+def test_c26_kvm_selected_only_when_device_can_be_opened(monkeypatch):
+    import os
+    import release_validator
+
+    real_open = os.open
+    def open_kvm(path, flags, *args, **kwargs):
+        if str(path) == "/dev/kvm":
+            return real_open("/dev/null", flags)
+        return real_open(path, flags, *args, **kwargs)
+    monkeypatch.setattr(release_validator.os, "open", open_kvm)
+    selected = detect_qemu_accelerator()
+    assert selected["kvm_device_present"] is True
+    assert selected["kvm_accessible"] is True
+    assert selected["accelerator"] == "kvm"
+
+
+def test_c26_qemu_tcg_arguments_are_supported_without_host_cpu_passthrough():
+    import pathlib
+    import sys
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "runtime" / "custoszv12"))
+    import c26_live_executor as executor
+    assert executor.qemu_acceleration_args("tcg") == ["-accel", "tcg,thread=multi", "-cpu", "max"]
+    assert executor.qemu_acceleration_args("kvm") == ["-accel", "kvm", "-cpu", "host"]
+
+
+def test_c26_release_validator_requires_recorded_actual_accelerator(tmp_path):
+    for n in ("deb", "sh", "manifest"):
+        (tmp_path / n).write_text(n)
+    validator = IndependentReleaseValidator(deb_path=tmp_path/"deb", shell_path=tmp_path/"sh", manifest_path=tmp_path/"manifest")
+    base = {"clean_vm_installations":{k:{"state":"PASS","target_os":"Debian GNU/Linux 13","desktop":"KDE Plasma","display_protocol":"Wayland","native_wayland":True} for k in ("deb","shell")},
+        "functional_parity":True,"independent_environments":True}
+    assert validator.validate_report(base)["status"] == "BLOCKED"
+    base["virtualization"]={"accelerator":"tcg","accelerator_used":"tcg","qemu_instance_accelerators":["tcg","tcg"],"x11_substitution_used":False}
+    assert validator.validate_report(base)["status"] == "PASS"
+
+
+
+def test_c26_qemu_start_records_and_uses_the_selected_tcg_accelerator(tmp_path, monkeypatch):
+    import pathlib
+    import sys
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "runtime" / "custoszv12"))
+    import c26_live_executor as executor
+
+    calls = []
+    class Process:
+        pass
+    monkeypatch.setattr(executor, "QEMU", "/usr/bin/qemu-system-x86_64")
+    monkeypatch.setattr(executor, "QEMU_ACCELERATORS_USED", [])
+    monkeypatch.setattr(executor, "subprocess", __import__("subprocess"))
+    monkeypatch.setattr(executor.subprocess, "Popen", lambda cmd, **kwargs: (calls.append(cmd) or Process()))
+    monkeypatch.setattr("release_validator.detect_qemu_accelerator", lambda: {
+        "accelerator":"tcg","kvm_device_present":True,"kvm_accessible":False,
+        "accelerator_reason":"KVM_ACCESS_DENIED:13"})
+    disk = tmp_path / "vm.qcow2"
+    disk.write_bytes(b"fixture")
+    process, log = executor.qemu_start(disk, "11111111-2222-3333-4444-555555555555",
+        tmp_path / "vm.serial", tmp_path / "vm.qga", with_hostshare=False)
+    log.close()
+    assert calls
+    args = calls[0]
+    assert "-accel" in args and args[args.index("-accel") + 1] == "tcg,thread=multi"
+    assert "-cpu" in args and args[args.index("-cpu") + 1] == "max"
+    assert "-enable-kvm" not in args
+    assert executor.QEMU_ACCELERATORS_USED == ["tcg"]

@@ -12,6 +12,13 @@ ISO_SHA256="3770c7a54890f7574a68a8b402e553806a81d6bccfb379554caad3a9a857931e"
 EVIDENCE_ROOT=pathlib.Path(os.environ.get("CUSTOSZ_C26_EVIDENCE_DIR","/var/lib/custosz/evidence/C26/live"))
 QEMU=shutil.which("qemu-system-x86_64")
 QEMU_IMG=shutil.which("qemu-img")
+QEMU_ACCELERATORS_USED=[]
+
+def qemu_acceleration_args(accelerator):
+    if accelerator=="kvm":return ["-accel","kvm","-cpu","host"]
+    if accelerator=="tcg":return ["-accel","tcg,thread=multi","-cpu","max"]
+    raise ValueError("C26_QEMU_ACCELERATOR_UNSUPPORTED:"+str(accelerator))
+
 
 class QGAClient:
     def __init__(self,path:pathlib.Path):
@@ -145,7 +152,10 @@ def qemu_start(disk,vm_uuid,serial,ga_socket,with_hostshare=True,installer=False
         p.parent.mkdir(parents=True,exist_ok=True)
         try:p.unlink()
         except FileNotFoundError:pass
-    cmd=[QEMU,"-enable-kvm","-machine","q35","-m","2048","-smp","2","-cpu","host",
+    from release_validator import detect_qemu_accelerator
+    acceleration=detect_qemu_accelerator()["accelerator"]
+    QEMU_ACCELERATORS_USED.append(acceleration)
+    cmd=[QEMU,"-machine","q35",*qemu_acceleration_args(acceleration),"-m","2048","-smp","2",
          "-drive",f"file={disk},if=virtio,format=qcow2","-netdev","user,id=net0,net=10.0.2.0/24,host=10.0.2.2,dhcpstart=10.0.2.15,dns=10.0.2.3",
          "-device","virtio-net-pci,netdev=net0","-device","virtio-vga","-display","none",
          "-serial",f"file:{serial}","-monitor","none","-no-reboot","-uuid",vm_uuid]
@@ -193,7 +203,6 @@ def stop_vm(proc,client,log):
 def install_base():
     WORK.mkdir(parents=True,exist_ok=True)
     if not QEMU or not QEMU_IMG:raise RuntimeError("QEMU_OR_QEMU_IMG_MISSING")
-    if not pathlib.Path("/dev/kvm").exists():raise RuntimeError("KVM_DEVICE_MISSING")
     if not ISO.is_file() or sha(ISO)!=ISO_SHA256:raise RuntimeError("DEBIAN13_NETINST_ISO_SHA256_MISMATCH")
     preseed=WORK/"preseed.cfg";late=WORK/"late-command.sh"
     if not preseed.is_file() or not late.is_file():raise RuntimeError("C26_PRESEED_FILES_MISSING")
@@ -684,8 +693,11 @@ def main():
         build=validator.inspect_build();virtual=validator.inspect_virtualization(ISO)
         if not build.get("common_payload_declared"):raise RuntimeError("C26_COMMON_PAYLOAD_NOT_DECLARED")
         if build.get("source_commit")!=head:raise RuntimeError("C26_INSTALLER_SOURCE_COMMIT_NOT_CURRENT:"+str(build.get("source_commit")))
-        if not all(virtual.get(k) for k in ("qemu_available","qemu_img_available","kvm_available","debian13_install_media_available")):
+        if not all(virtual.get(k) for k in ("qemu_available","qemu_img_available","debian13_install_media_available")):
             raise RuntimeError("C26_VIRTUALIZATION_PREFLIGHT_FAILED:"+json.dumps(virtual,sort_keys=True))
+        if virtual.get("accelerator") not in {"kvm","tcg"}:
+            raise RuntimeError("C26_QEMU_ACCELERATOR_NOT_SELECTED:"+json.dumps(virtual,sort_keys=True))
+        report["virtualization"]={**virtual,"qemu_instance_accelerators":[]}
         pristine=install_base()
         base=create_overlay(pristine,"debian13-kde-configured.qcow2")
         base_uuid=str(uuid.uuid4())
@@ -708,12 +720,17 @@ def main():
         lifecycle_summary=validate_lifecycle_evidence({"deb":deb,"shell":shell},head,
             {"deb":build["deb_sha256"],"shell":build["shell_sha256"]})
         no_swap_final=lifecycle_summary["no_swap_after_final_reinstall"]
+        used_accelerators=list(QEMU_ACCELERATORS_USED)
+        if not used_accelerators or any(x!=virtual["accelerator"] for x in used_accelerators):
+            raise RuntimeError("C26_QEMU_ACCELERATOR_EXECUTION_BINDING_MISMATCH:"+json.dumps(used_accelerators))
         parity=bool(deb["source_revision_sha256"]==shell["source_revision_sha256"] and
             deb["source_commit"]==shell["source_commit"]==head and
             lifecycle_summary["lifecycle_acceptance_pass"] and lifecycle_summary["both_kitty_wayland_launch_pass"])
         report.update({"clean_vm_installations":{"deb":deb,"shell":shell},
             "base_desktop_evidence":base_desktop,"artifacts":build,**lifecycle_summary,
-            "virtualization":{**virtual,"clean_vm_installations":{"deb":{"state":"PASS"},"shell":{"state":"PASS"}},
+            "virtualization":{**virtual,"accelerator_used":virtual["accelerator"],
+                "qemu_instance_accelerators":used_accelerators,
+                "clean_vm_installations":{"deb":{"state":"PASS"},"shell":{"state":"PASS"}},
                 "native_wayland_verified":True,"x11_substitution_used":False},
             "deb_clean_vm_install_pass":deb["state"]=="PASS","shell_clean_vm_install_pass":shell["state"]=="PASS",
             "both_debian13":deb["target_os"]==shell["target_os"]=="Debian GNU/Linux 13",
