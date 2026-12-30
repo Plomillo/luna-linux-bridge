@@ -416,3 +416,15 @@ def test_c26_whisper_voice_e2e_forces_spanish_recognition():
     command = '"$ROOT/bin/whisper-cli" -m "$ROOT/models/ggml-tiny.bin" -l es -f /var/log/c26-voice-e2e.wav -nt -np'
     assert command in text
     assert "grep -Eiq 'prueba|voz|LOUKSNA|español|espanol'" in text
+
+
+def test_c26_sha_helper_hashes_in_memory_bytes_for_runtime_smoke_receipts():
+    import hashlib
+    import pathlib
+    import sys
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "runtime" / "custoszv12"))
+    from c26_live_executor import sha
+    payload = b"C26_RUNTIME_KITTY_SELF_TEST_PASS"
+    assert sha(payload) == hashlib.sha256(payload).hexdigest()
+    assert sha(bytearray(payload)) == hashlib.sha256(payload).hexdigest()

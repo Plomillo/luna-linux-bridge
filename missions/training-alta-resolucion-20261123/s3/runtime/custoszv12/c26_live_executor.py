@@ -53,6 +53,8 @@ def run(cmd,timeout=300,check=True,cwd=None):
     return p
 
 def sha(path):
+    if isinstance(path,(bytes,bytearray,memoryview)):
+        return hashlib.sha256(bytes(path)).hexdigest()
     h=hashlib.sha256()
     with pathlib.Path(path).open("rb") as f:
         for chunk in iter(lambda:f.read(1024*1024),b""):h.update(chunk)
