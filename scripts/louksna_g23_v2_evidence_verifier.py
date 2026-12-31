@@ -53,6 +53,7 @@ def write_gate_evidence(E,root,gate,checks,related_keys,evidence_refs,applicabil
  source_root=canonical_evidence_root.resolve() if canonical_evidence_root else E
  for rel,h in evidence_refs:
   p=(source_root/rel).resolve()
+  if not p.exists():p=(E/rel).resolve()
   if not p.exists():p=(root/rel).resolve()
   if canonical_evidence_root:
    # Preserve candidate-root references (for example scripts/G23_GATE_CRITERIA_V2.md).
@@ -620,8 +621,11 @@ def main():
     "c25_c26_exact_artifacts":"reports/C26_INDEPENDENT_RELEASE_VALIDATION.json"
    }
    rel=relmap.get(k)
-   if rel and (evidence_source_root/rel).is_file():
-    paths.append((rel,sha_file(evidence_source_root/rel)))
+   if rel:
+    source=evidence_source_root/rel
+    if not source.is_file():source=E/rel
+    if not source.is_file():source=root/rel
+    if source.is_file():paths.append((rel,sha_file(source)))
   evidence_refs[gid]=paths
  # G14 is excluded only from this installer-release scope on complete, hash-bound proof.
  # G15 is applicable and passes only with the six source-bound D18/D20 oracle tests.
