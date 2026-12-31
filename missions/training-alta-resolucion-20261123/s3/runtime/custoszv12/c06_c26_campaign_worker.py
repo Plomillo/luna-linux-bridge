@@ -797,6 +797,45 @@ def reopen_stale_c25_dependency(store,controller,current_head:str)->bool:
     """
     states={x["condition_id"]:x["state"] for x in controller.status()["conditions"]}
     if states.get("C25")!="PASS":
+        # When C25 has already been reopened, its dependent C26 task may still
+        # remain ACTIVE if the C26 executor produced a report but the worker
+        # failed during failure-closure validation. Finalize only the task whose
+        # Task ID is bound by the immutable C26 report. A prior PASS report is
+        # retained as historical evidence; its task is BLOCKED for the reopened
+        # dependency and must be rebuilt/revalidated against the current HEAD.
+        c26_report_path=OUT/"C26_INDEPENDENT_RELEASE_VALIDATION.json"
+        c25_report_path=OUT/"C25_INSTALLER_PARITY_VALIDATION.json"
+        try:
+            c26_report=json.loads(c26_report_path.read_text())
+            c25_report=json.loads(c25_report_path.read_text())
+        except Exception:
+            return False
+        with store._connect() as db:
+            active=[dict(x) for x in db.execute(
+                "SELECT task_id,plan_id,state FROM v12_tasks WHERE campaign_id=? AND state='ACTIVE' ORDER BY created_at",
+                (CAMPAIGN,)).fetchall()]
+            known_failure=db.execute(
+                "SELECT failure_id FROM v12_failures WHERE campaign_id=? AND condition_id='C26' AND classification=? AND state='OPEN' LIMIT 1",
+                (CAMPAIGN,"C26_C25_DEPENDENCY_REOPENED_WITH_ACTIVE_TASK")).fetchone()
+        matching=[x for x in active if x["plan_id"].startswith("C26_V12_PLAN_")
+                  and x["task_id"]==c26_report.get("task_id")]
+        if len(matching)==1 and c26_report.get("condition_id")=="C26":
+            task=matching[0]
+            report_sha=sha_file(c26_report_path)
+            BoundedMissionScheduler(controller).finish(task["task_id"],"BLOCKED")
+            if not known_failure:
+                FailureRegistry(controller).record(
+                    "C26","C26_C25_DEPENDENCY_REOPENED_WITH_ACTIVE_TASK",
+                    report_sha,None,
+                    "C25 is already REOPENED, so its dependent C26 task cannot remain ACTIVE or retain a scheduler slot. The task ID is matched exactly to the preserved C26 report; the prior report and VM evidence remain unchanged and are retained as historical evidence. C26 must be executed again only after C25 rebuilds from the current source HEAD.")
+            log("C26_STALE_ACTIVE_TASK_FINALIZED_AFTER_C25_REOPEN",
+                task_id=task["task_id"],plan_id=task["plan_id"],
+                current_head=current_head,c25_source_commit=c25_report.get("source_commit"),
+                c26_source_commit=c26_report.get("source_commit"),
+                prior_c26_report_status=c26_report.get("status"),
+                c26_report_sha256=report_sha,
+                finalized_state="BLOCKED")
+            return True
         return False
     report_path=OUT/"C25_INSTALLER_PARITY_VALIDATION.json"
     report={}

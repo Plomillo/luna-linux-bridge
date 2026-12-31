@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Independent G23 evidence verifier for METAGENTE_LUNA + DEB/SH candidate."""
 from __future__ import annotations
-import argparse,hashlib,json,re,subprocess,sys,tarfile,sqlite3,xml.etree.ElementTree as ET
+import argparse,base64,hashlib,json,re,subprocess,sys,tarfile,sqlite3,xml.etree.ElementTree as ET
 from pathlib import Path
 from datetime import datetime,timezone
 
@@ -196,38 +196,100 @@ def main():
    "embedded_manifest":c10_manifest_detail})
  record_check(checks,"agent_integration_report",report_ok(c11),{"status":c11.get("status"),"source_commit":c11.get("source_commit")})
  # C12 is a detached baseline-reference freeze plus a separately preserved active source-branch anchor.
- # The protocol expressly forbids merge/rebase: verify baseline -> frozen reference candidate,
- # and C12's source branch HEAD -> exact C25/C26 candidate as two distinct ancestry bindings.
+ # The frozen reference objects and local freeze-tag object are hash-verified as raw Git commit objects
+ # carried in G23 evidence, so a remote runner need not have locally published historical refs.
  baseline=policy["release_baseline"]
  auth=c12.get("authorized_baseline",{});ref_candidate=c12.get("candidate",{})
  source_branch=c12.get("source_work_branch",{})
- ref_sha=ref_candidate.get("commit","")
- base_ref=run(["git","merge-base","--is-ancestor",baseline["commit"],ref_sha],cwd=root) if re.fullmatch(r"[0-9a-f]{40}",ref_sha) else None
+ chain_path=E/"state/C12_REFERENCE_COMMIT_CHAIN.json"
+ chain_doc={};candidate_chain_ok=False;tag_chain_ok=False;chain_detail={}
+ def validate_commit_chain(records,first,last,first_tree,last_tree):
+  if not isinstance(records,list) or not records:return False,{"error":"CHAIN_EMPTY"}
+  parsed=[]
+  for item in records:
+   if not isinstance(item,dict):return False,{"error":"CHAIN_RECORD_NOT_OBJECT"}
+   sha=item.get("sha");raw64=item.get("raw_commit_base64")
+   if not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha):return False,{"error":"COMMIT_SHA_INVALID"}
+   if not isinstance(raw64,str):return False,{"error":"COMMIT_RAW_MISSING","sha":sha}
+   try:raw=base64.b64decode(raw64,validate=True)
+   except Exception:return False,{"error":"COMMIT_RAW_BASE64_INVALID","sha":sha}
+   actual=hashlib.sha1(b"commit "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest()
+   if actual!=sha:return False,{"error":"COMMIT_OBJECT_SHA1_MISMATCH","sha":sha,"actual":actual}
+   head,sep,_=raw.partition(b"\n\n")
+   if not sep:return False,{"error":"COMMIT_HEADER_INVALID","sha":sha}
+   try:headers=head.decode("utf-8","strict").splitlines()
+   except Exception:return False,{"error":"COMMIT_HEADER_ENCODING_INVALID","sha":sha}
+   tree=[x[5:] for x in headers if x.startswith("tree ")]
+   parents=[x[7:] for x in headers if x.startswith("parent ")]
+   if len(tree)!=1 or not re.fullmatch(r"[0-9a-f]{40}",tree[0]):
+    return False,{"error":"COMMIT_TREE_INVALID","sha":sha}
+   if item.get("tree")!=tree[0] or item.get("parents")!=parents:
+    return False,{"error":"COMMIT_METADATA_MISMATCH","sha":sha}
+   parsed.append({"sha":sha,"tree":tree[0],"parents":parents})
+  if parsed[0]["sha"]!=first or parsed[-1]["sha"]!=last:
+   return False,{"error":"CHAIN_ENDPOINT_MISMATCH","first":parsed[0]["sha"],"last":parsed[-1]["sha"]}
+  if parsed[0]["tree"]!=first_tree or parsed[-1]["tree"]!=last_tree:
+   return False,{"error":"CHAIN_TREE_MISMATCH","first_tree":parsed[0]["tree"],"last_tree":parsed[-1]["tree"]}
+  for left,right in zip(parsed,parsed[1:]):
+   if right["sha"] not in left["parents"]:
+    return False,{"error":"PARENT_EDGE_MISMATCH","child":left["sha"],"expected_parent":right["sha"],"parents":left["parents"]}
+  return True,{"commit_count":len(parsed),"first":parsed[0],"last":parsed[-1],
+                "verified_commit_object_count":len(parsed)}
+ try:
+  chain_doc=load(chain_path)
+  candidate_chain_ok,candidate_chain_detail=validate_commit_chain(
+   chain_doc.get("candidate_to_baseline_chain"),
+   ref_candidate.get("commit",""),baseline.get("commit",""),
+   ref_candidate.get("tree",""),baseline.get("tree",""))
+  tag_chain_ok,tag_chain_detail=validate_commit_chain(
+   chain_doc.get("baseline_to_freeze_tag_chain"),
+   baseline.get("commit",""),auth.get("tag_sha",""),
+   baseline.get("tree",""),chain_doc.get("baseline_to_freeze_tag_chain",[-1])[-1].get("tree") if chain_doc.get("baseline_to_freeze_tag_chain") else "")
+  chain_binding_ok=(chain_doc.get("schema")=="LOUKSNA_C12_REFERENCE_COMMIT_CHAIN/1.0"
+   and chain_doc.get("authorized_baseline",{}).get("commit")==baseline.get("commit")
+   and chain_doc.get("authorized_baseline",{}).get("tree")==baseline.get("tree")
+   and chain_doc.get("frozen_reference_candidate",{}).get("commit")==ref_candidate.get("commit")
+   and chain_doc.get("frozen_reference_candidate",{}).get("tree")==ref_candidate.get("tree")
+   and chain_doc.get("frozen_reference_candidate",{}).get("inventory_sha256")==ref_candidate.get("inventory_sha256")
+   and chain_doc.get("freeze_tag",{}).get("name")==auth.get("tag_name")
+   and chain_doc.get("freeze_tag",{}).get("sha")==auth.get("tag_sha")
+   and chain_doc.get("freeze_tag",{}).get("object_type")==auth.get("tag_object_type"))
+  inv=ref_candidate.get("inventory",[])
+  inventory_sha=sha_bytes(json.dumps(inv,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode("utf-8"))
+  inventory_ok=(isinstance(inv,list) and len(inv)==ref_candidate.get("file_count")==1740
+    and sum(x.get("bytes",0) for x in inv if isinstance(x,dict))==ref_candidate.get("bytes")==304314134
+    and inventory_sha==ref_candidate.get("inventory_sha256")==chain_doc.get("frozen_reference_candidate",{}).get("inventory_sha256"))
+  chain_detail={"candidate_to_baseline":candidate_chain_detail,"baseline_to_freeze_tag":tag_chain_detail,
+    "chain_binding_ok":chain_binding_ok,"source_inventory_ok":inventory_ok,
+    "source_inventory_count":len(inv),"source_inventory_sha256":inventory_sha,
+    "local_tag_ref_present_in_source_report":auth.get("tag_ref_present_locally"),
+    "remote_tag_ref_absence_disclosed":auth.get("tag_ref_present_remotely") is False}
+ except Exception as exc:
+  chain_binding_ok=False;inventory_ok=False
+  chain_detail={"error":type(exc).__name__,"message":str(exc)[:1000]}
  branch_anchor=source_branch.get("head_before_c12_record","")
  product_ref=run(["git","merge-base","--is-ancestor",branch_anchor,a.candidate_sha],cwd=root) if re.fullmatch(r"[0-9a-f]{40}",branch_anchor) else None
- tag=auth.get("tag_sha","")
- tag_commit=run(["git","rev-parse",tag+"^{commit}"],cwd=root) if re.fullmatch(r"[0-9a-f]{40}",tag) else None
- tag_ancestor=(run(["git","merge-base","--is-ancestor",tag_commit.stdout.strip(),baseline["commit"]],cwd=root)
-               if tag_commit is not None and tag_commit.returncode==0 else None)
  baseline_ok=(report_ok(c12) and auth.get("commit")==baseline["commit"] and auth.get("tree")==baseline["tree"]
   and auth.get("branch")==baseline.get("branch") and auth.get("remote_branch_ref_verified") is True
   and auth.get("tag_name")==baseline.get("tag_name") and auth.get("tag_sha")==baseline.get("tag_sha")
-  and auth.get("tag_ref_present_locally") is True and auth.get("local_tag_created_from_plan_authorized_sha") is True
+  and auth.get("tag_object_type")=="commit" and auth.get("tag_ref_present_locally") is True
+  and auth.get("tag_ref_present_remotely") is False and auth.get("local_tag_created_from_plan_authorized_sha") is True
   and ref_candidate.get("clean") is True and ref_candidate.get("detached_worktree") is True
-  and ref_candidate.get("parent_chain_contains_baseline") is True and base_ref is not None and base_ref.returncode==0
+  and ref_candidate.get("branch_created") is False and ref_candidate.get("parent_chain_contains_baseline") is True
+  and candidate_chain_ok and tag_chain_ok and chain_binding_ok and inventory_ok
   and source_branch.get("branch")==a.branch and product_ref is not None and product_ref.returncode==0
   and source_branch.get("preserved") is True and c12.get("selective_transfer",{}).get("no_history_rewrite") is True
-  and c12.get("selective_transfer",{}).get("no_merge") is True and c12.get("selective_transfer",{}).get("no_rebase") is True
-  and tag_commit is not None and tag_commit.returncode==0
-  and tag_ancestor is not None and tag_ancestor.returncode==0)
+  and c12.get("selective_transfer",{}).get("no_merge") is True and c12.get("selective_transfer",{}).get("no_rebase") is True)
  record_check(checks,"c12_release_baseline_ancestor",baseline_ok,
   {"authorized_baseline_commit":auth.get("commit"),"baseline_tree":auth.get("tree"),
-   "baseline_to_c12_reference_candidate":base_ref.returncode==0 if base_ref else False,
-   "c12_reference_candidate":ref_sha,
+   "baseline_to_c12_reference_candidate":candidate_chain_ok,"c12_reference_candidate":ref_candidate.get("commit"),
+   "c12_candidate_to_baseline_chain":candidate_chain_detail,
+   "baseline_to_local_freeze_tag":tag_chain_ok,"c12_tag_ancestry_chain":tag_chain_detail,
+   "c12_commit_chain_binding":chain_binding_ok,"c12_source_inventory":inventory_ok,
+   "c12_chain_evidence_sha256":sha_file(chain_path) if chain_path.is_file() else None,
    "c12_active_branch_anchor":branch_anchor,"anchor_to_exact_release_candidate":product_ref.returncode==0 if product_ref else False,
    "candidate":a.candidate_sha,"branch":a.branch,"source_branch_preserved":source_branch.get("preserved"),
-   "tag_name":auth.get("tag_name"),"tag_sha":tag,"tag_commit":tag_commit.stdout.strip() if tag_commit else None,
-   "tag_is_ancestor_of_authorized_baseline":tag_ancestor is not None and tag_ancestor.returncode==0,
+   "tag_name":auth.get("tag_name"),"tag_sha":auth.get("tag_sha"),
    "tag_ref_present_remotely":auth.get("tag_ref_present_remotely"),
    "protocol_no_merge_no_rebase":bool(c12.get("selective_transfer",{}).get("no_merge") and c12.get("selective_transfer",{}).get("no_rebase"))})
  # C13-C24 condition reports: all PASS; reports remain reusable only with their original hashes.

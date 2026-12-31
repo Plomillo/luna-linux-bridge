@@ -581,6 +581,91 @@ def test_v12_worker_reopens_c25_and_finalizes_bound_stale_c26_task(tmp_path, mon
         assert conn.execute("SELECT COUNT(*) FROM v12_failures WHERE state='OPEN'").fetchone()[0] == 1
 
 
+def test_v12_worker_finalizes_task_id_bound_active_c26_when_c25_already_reopened(tmp_path, monkeypatch):
+    import json
+    import pathlib
+    import sqlite3
+    import sys
+    s3 = pathlib.Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(s3 / "runtime"))
+    sys.path.insert(0, str(s3 / "runtime" / "custoszv12"))
+    import c06_c26_campaign_worker as worker
+
+    monkeypatch.setattr(worker, "OUT", tmp_path)
+    current = "a" * 40
+    prior = "b" * 40
+    _write_c25_binding_fixture(tmp_path, source_commit=prior, current_head=current)
+    task_id = "active-c26-after-c25-reopen"
+    c26 = {
+        "condition_id": "C26",
+        "status": "PASS",
+        "task_id": task_id,
+        "source_commit": prior,
+        "artifacts": {
+            "deb_sha256": "d" * 64,
+            "shell_sha256": "e" * 64,
+            "payload_sha256": "f" * 64,
+        },
+    }
+    c26_path = tmp_path / "C26_INDEPENDENT_RELEASE_VALIDATION.json"
+    c26_path.write_text(json.dumps(c26, sort_keys=True))
+    db_path = tmp_path / "v12-reopened.sqlite3"
+    with sqlite3.connect(db_path) as db:
+        db.execute("CREATE TABLE v12_tasks (task_id TEXT,campaign_id TEXT,plan_id TEXT,state TEXT,created_at TEXT)")
+        db.execute("CREATE TABLE v12_failures (failure_id TEXT,campaign_id TEXT,condition_id TEXT,classification TEXT,state TEXT)")
+        db.execute("INSERT INTO v12_tasks VALUES (?,?,?,?,?)", (
+            task_id, worker.CAMPAIGN, "C26_V12_PLAN_PRIOR_HEAD", "ACTIVE", "2026-12-31T00:00:00Z"))
+
+    class Store:
+        def _connect(self):
+            db = sqlite3.connect(db_path)
+            db.row_factory = sqlite3.Row
+            return db
+
+    class Controller:
+        def status(self):
+            return {"conditions": [
+                {"condition_id": "C25", "state": "REOPENED"},
+                {"condition_id": "C26", "state": "REOPENED"},
+            ]}
+
+    finished = []
+    class FakeScheduler:
+        def __init__(self, controller):
+            pass
+        def finish(self, tid, state):
+            finished.append((tid, state))
+            with sqlite3.connect(db_path) as db:
+                db.execute("UPDATE v12_tasks SET state=? WHERE task_id=?", (state, tid))
+
+    class FakeFailureRegistry:
+        def __init__(self, controller):
+            pass
+        def record(self, cid, classification, evidence_sha256, attempt_id, root_cause):
+            assert cid == "C26"
+            assert classification == "C26_C25_DEPENDENCY_REOPENED_WITH_ACTIVE_TASK"
+            assert len(evidence_sha256) == 64
+            with sqlite3.connect(db_path) as db:
+                db.execute("INSERT INTO v12_failures VALUES (?,?,?,?,?)", (
+                    "failure-reopened-c26", worker.CAMPAIGN, cid, classification, "OPEN"))
+
+    monkeypatch.setattr(worker, "BoundedMissionScheduler", FakeScheduler)
+    monkeypatch.setattr(worker, "FailureRegistry", FakeFailureRegistry)
+    store = Store()
+    assert worker.reopen_stale_c25_dependency(store, Controller(), current) is True
+    assert finished == [(task_id, "BLOCKED")]
+    with store._connect() as db:
+        row = db.execute("SELECT state FROM v12_tasks WHERE task_id=?", (task_id,)).fetchone()
+        assert row["state"] == "BLOCKED"
+        failure = db.execute("SELECT classification,state FROM v12_failures").fetchone()
+        assert tuple(failure) == ("C26_C25_DEPENDENCY_REOPENED_WITH_ACTIVE_TASK", "OPEN")
+    # The original PASS report is not rewritten: it remains attributable to the prior SHA.
+    preserved = json.loads(c26_path.read_text())
+    assert preserved["status"] == "PASS"
+    assert preserved["source_commit"] == prior
+    assert preserved["task_id"] == task_id
+
+
 def test_v12_worker_keeps_current_c25_pass_when_exact_source_and_manifest_digests_match(tmp_path, monkeypatch):
     import pathlib
     import sys
