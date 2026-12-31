@@ -1,0 +1,79 @@
+{
+  "applicability": {
+    "G14": "NOT_APPLICABLE_TO_THIS_INSTALLER_RELEASE_ONLY_IF_COMPLETE_HASH_VERIFIED_C25_SOURCE_SNAPSHOT_419_CAPABILITY_MANIFEST_AND_EXACT_PAYLOAD_PROVE_NO_DICTIONARY_CORPUS_OR_CAPABILITY; CANONICAL_G14_PENDING_PRESERVED",
+    "G15": "APPLICABLE; D18_AND_D20_NORMAL_NEGATIVE_BOUNDARY_VARIANTS_AGAINST_SEPARATE_ORACLES_REQUIRED; CANONICAL_PASS_WITH_COUNT_LIMITATION_PRESERVED"
+  },
+  "authority_file": "Louksna.md",
+  "authority_sha256": "5270c3d643339c283edf13b414f335f23f921c4dac023b06d38de62927e29bf9",
+  "candidate_branch": "work/c05-v4-d15-control-repair-20261202",
+  "canonical_gate_ids": [
+    "G01",
+    "G02",
+    "G03",
+    "G04",
+    "G05",
+    "G06",
+    "G07",
+    "G08",
+    "G09",
+    "G10",
+    "G11",
+    "G12",
+    "G13",
+    "G14",
+    "G15",
+    "G16",
+    "G17",
+    "G18",
+    "G19",
+    "G20",
+    "G21",
+    "G22",
+    "G23",
+    "G24"
+  ],
+  "criteria_source_file": "scripts/G23_GATE_CRITERIA_V2.md",
+  "criteria_source_sha256": "5589bd376f2b771bfdce4f8ae508fd9bbc5b215aee44b0f13fd78acf88a8a706",
+  "forbidden_input_access": [
+    "LUNACORE_final_formalized_v25.md"
+  ],
+  "mandatory_controls": [
+    "EXACT_24_CANONICAL_GATE_IDS",
+    "ALL_APPLICABLE_GATES_HAVE_HASH_BOUND_EVIDENCE",
+    "G14_RELEASE_SCOPE_EXCLUSION_REQUIRES_COMPLETE_HASH_BOUND_SOURCE_PAYLOAD_AND_CAPABILITY_PROOF; CANONICAL_G14_PENDING_PRESERVED",
+    "G15_APPLICABLE; D18_D20_NORMAL_NEGATIVE_BOUNDARY_TESTS_AND_SEPARATE_ORACLES_MUST_PASS",
+    "BOTH_OPERATIONAL_PROTOCOL_HASHES_MUST_MATCH",
+    "CANONICAL_AUTHORITY_BYTES_MUST_MATCH_TRUSTED_ROOT",
+    "C01_C26_DURABLE_STATE_MUST_BE_PASS",
+    "DEB_SH_AND_PAYLOAD_HASHES_MUST_MATCH_C25_C26",
+    "INDEPENDENT_G23_AND_G24_ATTESTATIONS_REQUIRED",
+    "NO_AUTOMATIC_AUTHORITY_TRANSFER_OR_ACTIVATION"
+  ],
+  "no_forbidden_input_access": true,
+  "operational_protocols": [
+    {
+      "authority_role": "mandatory_operational_execution_protocol",
+      "path": "G23_EVIDENCE/protocols/plan definitivo.txt",
+      "sha256": "450fd9a88b9513f9316a1d8c50512a8c0ef8615417950b411af23d04b03fadc9"
+    },
+    {
+      "authority_role": "mandatory_product_architecture_and_acceptance_protocol",
+      "path": "G23_EVIDENCE/protocols/PROTODEFINITIVO.txt",
+      "sha256": "81752b5d837b69a0e50fbb1ec3a6c4f8701cbcad0cbfdb1ebd16ab1efddf06a5"
+    }
+  ],
+  "release_baseline": {
+    "branch": "work/luna-v3-reconstruction-20261119",
+    "commit": "113d63a921cf69fe9f090932a180188bba03d103",
+    "remote_branch_ref_verified": true,
+    "source_report": "G23_EVIDENCE/reports/C12_REFERENCE_FREEZE.json",
+    "tag_name": "work/luna-v3-phase0-reference-freeze-20261119",
+    "tag_ref_present_locally": true,
+    "tag_ref_present_remotely": false,
+    "tag_sha": "bb1e1010bd549a235590958aeb5d0371d636b25b",
+    "tree": "5c41bc5d1f5216e8160d02a4efdf08aca86c261c"
+  },
+  "release_scope": "METAGENTE_LUNA_CORE_AND_LOUKSNA_DEB_SH_INSTALLERS",
+  "schema": "LOUKSNA_GLOBAL_SCOPE_POLICY/2.0",
+  "scope_id": "LOUKSNA_CANONICAL_G01_G24_TERMINAL_CERTIFICATION"
+}

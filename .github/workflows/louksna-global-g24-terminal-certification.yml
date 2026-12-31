@@ -1,133 +1,184 @@
-name: "Louksna global G24 terminal certification"
+name: "Louksna V12 global G24 terminal certification"
 
 on:
-  workflow_run:
-    workflows:
-      - "Louksna global G23 independent validation"
-    types: [completed]
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: "Exact candidate SHA from the successful G23 run"
+        required: true
+        type: string
+      g23_run_id:
+        description: "Exact GitHub Actions run ID that produced G23 PASS"
+        required: true
+        type: string
 
 permissions:
   actions: read
   contents: read
 
 concurrency:
-  group: louksna-global-g24-${{ github.event.workflow_run.id }}
+  group: louksna-v12-global-g24-${{ github.event.inputs.candidate_sha }}-${{ github.event.inputs.g23_run_id }}
   cancel-in-progress: false
 
 jobs:
-  terminal-decision:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+  terminal-certification:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/work/c05-v4-d15-control-repair-20261202' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 60
     permissions:
       actions: read
       contents: read
       id-token: write
       attestations: write
       artifact-metadata: write
+    env:
+      CANDIDATE_SHA: ${{ github.event.inputs.candidate_sha }}
+      G23_RUN_ID: ${{ github.event.inputs.g23_run_id }}
+      CANDIDATE_BRANCH: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Checkout trusted terminal certifier and policy
+      - name: Checkout trusted G24 certifier and policy
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ github.workflow_sha }}
           path: trust-root
+          fetch-depth: 0
           persist-credentials: false
-      - name: Download the G23 report as untrusted data from the exact run
+
+      - name: Download G23 result from the exact successful run
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: louksna-global-g23-result
+          name: louksna-v12-global-g23-result
           path: ${{ runner.temp }}/g23
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
-          run-id: ${{ github.event.workflow_run.id }}
-      - name: Bind candidate SHA from the G23 record
-        id: bind
+          run-id: ${{ github.event.inputs.g23_run_id }}
+
+      - name: Bind candidate identity to the G23 attested report
         shell: bash
         run: |
           set -Eeuo pipefail
-          python3 - "$RUNNER_TEMP/g23/G23_GLOBAL.json" "$GITHUB_OUTPUT" <<'PY'
+          test "$CANDIDATE_BRANCH" = "work/c05-v4-d15-control-repair-20261202"
+          test "$(git -C trust-root rev-parse HEAD)" = "$GITHUB_SHA"
+          git -C trust-root merge-base --is-ancestor "$CANDIDATE_SHA" "$GITHUB_SHA"
+          python3 - "$RUNNER_TEMP/g23/G23_REPORT.json" "$CANDIDATE_SHA" <<'PY'
           import json,re,sys
-          p=json.load(open(sys.argv[1],encoding="utf-8"))
-          sha=p.get("candidate_sha")
-          if not isinstance(sha,str) or re.fullmatch(r"[0-9a-f]{40}",sha) is None:
-              raise SystemExit("G23_CANDIDATE_SHA_INVALID")
-          with open(sys.argv[2],"a",encoding="utf-8") as out: out.write("candidate_sha="+sha+"\n")
+          d=json.load(open(sys.argv[1],encoding="utf-8"))
+          expected=sys.argv[2]
+          if re.fullmatch(r"[0-9a-f]{40}",expected) is None:raise SystemExit("INPUT_CANDIDATE_SHA_INVALID")
+          if d.get("candidate_sha")!=expected or d.get("decision")!="PASS" or d.get("gate_count")!=24:
+              raise SystemExit("G23_REPORT_NOT_PASS_FOR_EXACT_CANDIDATE")
           PY
-      - name: Checkout the exact candidate source as untrusted data
+
+      - name: Checkout the exact candidate
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ steps.bind.outputs.candidate_sha }}
+          ref: ${{ env.CANDIDATE_SHA }}
           path: candidate
+          fetch-depth: 0
           persist-credentials: false
-      - name: Independently verify the G23 attestation and signer workflow
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -Eeuo pipefail
-          gh attestation verify "$RUNNER_TEMP/g23/G23_GLOBAL.json" \
-            --repo "$GITHUB_REPOSITORY" \
-            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/louksna-global-g23-independent-validation.yml" \
-            --format json > "$RUNNER_TEMP/G23_ATTESTATION_VERIFICATION.json"
-      - name: Re-run global ledger with trusted G24 code and pinned policy
+
+      - name: Restore G23 evidence as untrusted input
         shell: bash
         run: |
           set -Eeuo pipefail
-          actual="$(git -C candidate rev-parse HEAD)"
-          test "$actual" = "${{ steps.bind.outputs.candidate_sha }}" || { echo "::error::CANDIDATE_SHA_MISMATCH"; exit 2; }
-          python3 -I trust-root/scripts/louksna_global_gate_ledger.py \
-            --candidate-root "$GITHUB_WORKSPACE/candidate" \
-            --trusted-root "$GITHUB_WORKSPACE/trust-root" \
-            --policy "$GITHUB_WORKSPACE/trust-root/scripts/louksna_global_scope_policy.json" \
-            --matrix "$GITHUB_WORKSPACE/trust-root/scripts/louksna_global_gate_matrix.json" \
-            --candidate-sha "${{ steps.bind.outputs.candidate_sha }}" \
-            --output "$RUNNER_TEMP/G23_RECHECK.json"
-      - name: Apply G24 terminal decision
+          test "$(git -C candidate rev-parse HEAD)" = "$CANDIDATE_SHA"
+          cp -a "$RUNNER_TEMP/g23/G23_EVIDENCE" candidate/
+          cp "$RUNNER_TEMP/g23/G23_MATRIX.json" "$RUNNER_TEMP/G23_MATRIX_ORIGINAL.json"
+          cp "$RUNNER_TEMP/g23/G23_VERDICT.json" "$RUNNER_TEMP/G23_VERDICT_ORIGINAL.json"
+          cp "$RUNNER_TEMP/g23/G23_EVIDENCE_VALIDATION.json" "$RUNNER_TEMP/G23_EVIDENCE_VALIDATION_ORIGINAL.json"
+          mkdir -p candidate/.g23-test
+          git -C candidate archive "$CANDIDATE_SHA"             missions/training-alta-resolucion-20261123/s3             .github/workflows/c19-remote-reasoning.yml             | tar -xf - -C candidate/.g23-test
+          test -s candidate/.g23-test/missions/training-alta-resolucion-20261123/s3/tests/test_c19_remote_reasoning_budget.py
+          test -s candidate/.g23-test/.github/workflows/c19-remote-reasoning.yml
+          sudo git config --system --add safe.directory "$GITHUB_WORKSPACE/candidate"
+
+      - name: Verify the original G23 attestation from its exact workflow
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          gh attestation verify "$RUNNER_TEMP/g23/G23_REPORT.json"             --repo "$GITHUB_REPOSITORY"             --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/louksna-global-g23-independent-validation.yml"             --format json > "$RUNNER_TEMP/G23_ATTESTATION_VERIFICATION.json"
+
+      - name: Prepare isolated Python test environment
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m venv "$RUNNER_TEMP/g24-venv"
+          "$RUNNER_TEMP/g24-venv/bin/python" -m pip install --disable-pip-version-check pytest
+
+      - name: Independently repeat G23 evidence verification and targeted regressions
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          "$RUNNER_TEMP/g24-venv/bin/python" -I trust-root/scripts/louksna_g23_v2_evidence_verifier.py             --candidate-root "$GITHUB_WORKSPACE/candidate" --trusted-root "$GITHUB_WORKSPACE/trust-root"             --evidence-root "$GITHUB_WORKSPACE/candidate/G23_EVIDENCE"             --candidate-sha "$CANDIDATE_SHA"             --branch "$CANDIDATE_BRANCH" --test-root "$GITHUB_WORKSPACE/candidate/.g23-test"             --run-tests
+
+      - name: Rebuild and compare the exact G23 matrix
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          "$RUNNER_TEMP/g24-venv/bin/python" -I trust-root/scripts/louksna_g23_v2_matrix_builder.py             --candidate-root "$GITHUB_WORKSPACE/candidate" --trusted-root "$GITHUB_WORKSPACE/trust-root"             --policy "$GITHUB_WORKSPACE/trust-root/scripts/louksna_global_scope_policy_v2.json"             --evidence-root "$GITHUB_WORKSPACE/candidate/G23_EVIDENCE"             --output "$RUNNER_TEMP/G23_MATRIX_RECHECK.json"
+          original="$(sha256sum "$RUNNER_TEMP/G23_MATRIX_ORIGINAL.json" | cut -d' ' -f1)"
+          recheck="$(sha256sum "$RUNNER_TEMP/G23_MATRIX_RECHECK.json" | cut -d' ' -f1)"
+          test "$original" = "$recheck" || { echo "::error::G23_MATRIX_DRIFT"; exit 2; }
+
+      - name: Rerun trusted G23 ledger and finalize independent recheck
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          "$RUNNER_TEMP/g24-venv/bin/python" -I trust-root/scripts/louksna_global_gate_ledger_v2.py             --candidate-root "$GITHUB_WORKSPACE/candidate"             --trusted-root "$GITHUB_WORKSPACE/trust-root"             --policy "$GITHUB_WORKSPACE/trust-root/scripts/louksna_global_scope_policy_v2.json"             --matrix "$RUNNER_TEMP/G23_MATRIX_RECHECK.json"             --candidate-sha "$CANDIDATE_SHA"             --branch "$CANDIDATE_BRANCH"             --output "$RUNNER_TEMP/G23_RECHECK_LEDGER.json"
+          "$RUNNER_TEMP/g24-venv/bin/python" -I trust-root/scripts/louksna_g23_v2_finalize_report.py             --candidate-root "$GITHUB_WORKSPACE/candidate" --trusted-root "$GITHUB_WORKSPACE/trust-root"             --evidence-root "$GITHUB_WORKSPACE/candidate/G23_EVIDENCE"             --ledger-report "$RUNNER_TEMP/G23_RECHECK_LEDGER.json"             --candidate-sha "$CANDIDATE_SHA"             --branch "$CANDIDATE_BRANCH"             --output "$RUNNER_TEMP/G23_RECHECK_REPORT.json"
+
+      - name: Apply G24 only after G23 PASS and verify exact artifacts
         id: decide
         shell: bash
         run: |
           set -Eeuo pipefail
-          python3 -I trust-root/scripts/louksna_g24_terminal_certifier.py \
-            --g23-report "$RUNNER_TEMP/g23/G23_GLOBAL.json" \
-            --recheck-report "$RUNNER_TEMP/G23_RECHECK.json" \
-            --attestation-verification "$RUNNER_TEMP/G23_ATTESTATION_VERIFICATION.json" \
-            --output "$RUNNER_TEMP/G24_GLOBAL_DECISION.json"
-          python3 - "$RUNNER_TEMP/G24_GLOBAL_DECISION.json" "$GITHUB_OUTPUT" <<'PY'
+          "$RUNNER_TEMP/g24-venv/bin/python" -I trust-root/scripts/louksna_g24_terminal_certifier_v2.py --g23-report "$RUNNER_TEMP/g23/G23_REPORT.json" --recheck-report "$RUNNER_TEMP/G23_RECHECK_REPORT.json" --attestation-verification "$RUNNER_TEMP/G23_ATTESTATION_VERIFICATION.json" --g23-evidence-validation "$RUNNER_TEMP/G23_EVIDENCE_VALIDATION_ORIGINAL.json" --recheck-evidence-validation "$GITHUB_WORKSPACE/candidate/G23_EVIDENCE/G23_EVIDENCE_VALIDATION.json" --g23-verdict "$RUNNER_TEMP/G23_VERDICT_ORIGINAL.json" --recheck-verdict "$GITHUB_WORKSPACE/candidate/G23_EVIDENCE/G23_VERDICT.json" --output "$RUNNER_TEMP/G24_CERTIFICATION.json"
+          python3 - "$RUNNER_TEMP/G24_CERTIFICATION.json" "$GITHUB_OUTPUT" <<'PY'
           import json,sys
-          record=json.load(open(sys.argv[1],encoding="utf-8"))
-          with open(sys.argv[2],"a",encoding="utf-8") as out:
-              out.write("decision="+str(record.get("decision","FAIL"))+"\n")
-              out.write("certification_issued="+str(bool(record.get("certification_issued",False))).lower()+"\n")
+          d=json.load(open(sys.argv[1],encoding="utf-8"))
+          with open(sys.argv[2],"a",encoding="utf-8") as f:
+              f.write("decision="+str(d.get("decision","FAIL"))+"\n")
+              f.write("certification_issued="+str(bool(d.get("certification_issued",False))).lower()+"\n")
+          if d.get("decision")!="PASS" or d.get("certification_issued") is not True or d.get("release_authorized") is not True:
+              raise SystemExit("G24_CERTIFICATION_NOT_ISSUED")
           PY
-      - name: Attest the G24 terminal decision (PASS is required for certification)
+
+      - name: Attest the exact G24 certificate
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
-          subject-path: ${{ runner.temp }}/G24_GLOBAL_DECISION.json
-      - name: Verify the G24 terminal-decision attestation
-        env:
-          GH_TOKEN: ${{ github.token }}
+          subject-path: ${{ runner.temp }}/G24_CERTIFICATION.json
+
+      - name: Verify the G24 certificate attestation
+        shell: bash
         run: |
           set -Eeuo pipefail
-          gh attestation verify "$RUNNER_TEMP/G24_GLOBAL_DECISION.json" \
-            --repo "$GITHUB_REPOSITORY" \
-            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/louksna-global-g24-terminal-certification.yml" \
-            --format json > "$RUNNER_TEMP/G24_ATTESTATION_VERIFICATION.json"
-      - name: Preserve terminal decision and evidence
+          gh attestation verify "$RUNNER_TEMP/G24_CERTIFICATION.json"             --repo "$GITHUB_REPOSITORY"             --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/louksna-global-g24-terminal-certification.yml"             --format json > "$RUNNER_TEMP/G24_ATTESTATION_VERIFICATION.json"
+
+      - name: Assemble all required certification reports and hash manifests
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          "$RUNNER_TEMP/g24-venv/bin/python" -I trust-root/scripts/louksna_g24_v2_package_builder.py --evidence-root "$GITHUB_WORKSPACE/candidate/G23_EVIDENCE" --g23-report "$RUNNER_TEMP/g23/G23_REPORT.json" --g23-verdict "$RUNNER_TEMP/G23_VERDICT_ORIGINAL.json" --g23-evidence-validation "$RUNNER_TEMP/G23_EVIDENCE_VALIDATION_ORIGINAL.json" --g23-matrix "$RUNNER_TEMP/G23_MATRIX_ORIGINAL.json" --g23-attestation "$RUNNER_TEMP/G23_ATTESTATION_VERIFICATION.json" --g23-recheck "$RUNNER_TEMP/G23_RECHECK_REPORT.json" --g23-recheck-verdict "$GITHUB_WORKSPACE/candidate/G23_EVIDENCE/G23_VERDICT.json" --g23-recheck-evidence-validation "$GITHUB_WORKSPACE/candidate/G23_EVIDENCE/G23_EVIDENCE_VALIDATION.json" --g24-certification "$RUNNER_TEMP/G24_CERTIFICATION.json" --g24-attestation "$RUNNER_TEMP/G24_ATTESTATION_VERIFICATION.json" --output-dir "$RUNNER_TEMP/G24_PACKAGE"
+
+      - name: Upload final global certification package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: louksna-global-g24-terminal-decision
+          name: louksna-v12-global-g24-certification
           path: |
-            ${{ runner.temp }}/G24_GLOBAL_DECISION.json
-            ${{ runner.temp }}/G23_RECHECK.json
-            ${{ runner.temp }}/G24_ATTESTATION_VERIFICATION.json
+            ${{ runner.temp }}/G24_PACKAGE
+            ${{ runner.temp }}/LOUKSNA_GLOBAL_CERTIFICATION.tar.gz
           if-no-files-found: error
           retention-days: 90
-      - name: Summarize result without silent promotion
+
+      - name: Summarize terminal certification decision
         if: always()
         shell: bash
         run: |
           {
-            echo "## Louksna global G24"
+            echo "## Louksna V12 global G24"
+            echo "- Candidate SHA: `$CANDIDATE_SHA`"
             echo "- Decision: `${{ steps.decide.outputs.decision || 'NOT_COMPLETED' }}`"
             echo "- Certification issued: `${{ steps.decide.outputs.certification_issued || 'false' }}`"
-            echo "- Operational activation: prohibited by this certificate workflow."
+            echo "- Release authorization does not automatically activate or deploy the product."
           } >> "$GITHUB_STEP_SUMMARY"
