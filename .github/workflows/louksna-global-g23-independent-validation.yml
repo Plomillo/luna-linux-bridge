@@ -83,7 +83,30 @@ jobs:
         run: |
           set -Eeuo pipefail
           mkdir -p candidate/.g23-test
-          git -C candidate archive "$CANDIDATE_SHA"             missions/training-alta-resolucion-20261123/s3             .github/workflows/c19-remote-reasoning.yml             | tar -xf - -C candidate/.g23-test
+          git -C candidate archive "$CANDIDATE_SHA"             missions/training-alta-resolucion-20261123/s3             .github/workflows/c19-remote-reasoning.yml             PROTODEFINITIVO.txt PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt             | tar -xf - -C candidate/.g23-test
+          test -s candidate/.g23-test/missions/training-alta-resolucion-20261123/s3/tests/test_c19_remote_reasoning_budget.py
+          test -s candidate/.g23-test/.github/workflows/c19-remote-reasoning.yml
+          test -s candidate/.g23-test/PROTODEFINITIVO.txt
+          test -s candidate/.g23-test/PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt
+          support_root="$GITHUB_WORKSPACE/trust-root/scripts/test-support/CUSTOSZ_V12"
+          python3 - "$support_root" "$GITHUB_WORKSPACE/candidate/.g23-test" <<'PY_SUPPORT'
+          import hashlib,json,shutil,sys
+          from pathlib import Path
+          source_root=Path(sys.argv[1]); target_root=Path(sys.argv[2])
+          manifest=json.loads((source_root/"CUSTOSZ_V12_TEST_SUPPORT_MANIFEST.json").read_text())
+          assert manifest.get("schema")=="LOUKSNA_CUSTOSZ_V12_TEST_SUPPORT/2.0"
+          assert manifest.get("candidate_sha")=="17af73b330fc62c10f2c8f1b4a45b570ce670c1f"
+          assert manifest.get("product_payload_inclusion") is False and manifest.get("installer_inclusion") is False
+          for item in manifest["files"]:
+              src=source_root/item["source_path"]; digest=hashlib.sha256(src.read_bytes()).hexdigest()
+              if digest!=item["sha256"] or src.stat().st_size!=item["bytes"]: raise SystemExit("TRUSTED_V12_SUPPORT_HASH_MISMATCH:"+item["source_path"])
+              if item.get("target_path"):
+                  dst=target_root/item["target_path"]; dst.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(src,dst)
+                  if hashlib.sha256(dst.read_bytes()).hexdigest()!=digest: raise SystemExit("V12_SUPPORT_COPY_HASH_MISMATCH:"+item["target_path"])
+              print(item["source_path"],digest)
+          PY_SUPPORT
+          echo "CUSTOSZ_V12_TEST_SUPPORT_MANIFEST_SHA256=$(sha256sum "$support_root/CUSTOSZ_V12_TEST_SUPPORT_MANIFEST.json" | cut -d' ' -f1)" >> "$GITHUB_STEP_SUMMARY"
+          sudo git config --system --add safe.directory "$GITHUB_WORKSPACE/candidate"
           test -s candidate/.g23-test/missions/training-alta-resolucion-20261123/s3/tests/test_c19_remote_reasoning_budget.py
           test -s candidate/.g23-test/.github/workflows/c19-remote-reasoning.yml
           sudo git config --system --add safe.directory "$GITHUB_WORKSPACE/candidate"
@@ -98,7 +121,8 @@ jobs:
       - name: Independently inspect all original evidence and rerun targeted regressions
         id: evidence
         env:
-          CUSTOSZ_REPO_ROOT: ${{ github.workspace }}/candidate
+          CUSTOSZ_REPO_ROOT: ${{ github.workspace }}/candidate/.g23-test
+          CUSTOSZV12_PYZ: ${{ github.workspace }}/trust-root/scripts/test-support/CUSTOSZ_V12/CUSTOSZV12.pyz
           LOUKSNA_BUILD_TMPDIR: ${{ runner.temp }}
         shell: bash
         run: |

@@ -1,0 +1,34 @@
+{
+  "candidate_sha": "17af73b330fc62c10f2c8f1b4a45b570ce670c1f",
+  "files": [
+    {
+      "bytes": 48926,
+      "sha256": "e77dc37b2552d9a523a1cd487c5b9adf6bfb7f9f47fb1a0eb501e336902140ab",
+      "source_path": "c05_v12_campaign.py",
+      "target_path": "missions/training-alta-resolucion-20261123/s3/runtime/custoszv12/c05_v12_campaign.py"
+    },
+    {
+      "bytes": 8457,
+      "sha256": "86942f1f822d9d01ab3123f90176c9b8308de720ea183825e524ada908fb9680",
+      "source_path": "c05_population_import.py",
+      "target_path": "missions/training-alta-resolucion-20261123/s3/runtime/custoszv12/c05_population_import.py"
+    },
+    {
+      "bytes": 5418,
+      "sha256": "4cb22a28396e8556d8177f3a04cdc86b6bce8c9b686ca0e9fc277656fd74a550",
+      "source_path": "condition_adapters.py",
+      "target_path": "missions/training-alta-resolucion-20261123/s3/runtime/custoszv12/condition_adapters.py"
+    },
+    {
+      "bytes": 1208103,
+      "sha256": "21391d4c46ee419b43b9c6238342d150ffc0712d353d353870fed23b2f1c77d9",
+      "source_path": "CUSTOSZV12.pyz",
+      "target_env": "CUSTOSZV12_PYZ"
+    }
+  ],
+  "installer_inclusion": false,
+  "product_payload_inclusion": false,
+  "role": "TRUSTED_EXTERNAL_TEST_HARNESS_ONLY",
+  "schema": "LOUKSNA_CUSTOSZ_V12_TEST_SUPPORT/2.0",
+  "source_scope": "CUSTOSZ V12 host-side worker support used only by the existing C24/C25/C26 unit-test imports; not METAGENTE_LUNA product source."
+}
