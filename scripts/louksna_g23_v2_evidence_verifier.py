@@ -54,8 +54,15 @@ def write_gate_evidence(E,root,gate,checks,related_keys,evidence_refs,applicabil
  for rel,h in evidence_refs:
   p=(source_root/rel).resolve()
   if not p.exists():p=(root/rel).resolve()
-  try:path=str(p.relative_to(root))
-  except ValueError:path=rel
+  if canonical_evidence_root:
+   # Canonical input bytes are stored outside the candidate, but G23's
+   # logical evidence paths must remain candidate-relative and identical.
+   logical=(root/"G23_EVIDENCE"/rel).resolve()
+   try:path=str(logical.relative_to(root))
+   except ValueError:path=rel
+  else:
+   try:path=str(p.relative_to(root))
+   except ValueError:path=rel
   refs.append({"path":path,"sha256":h})
  doc={"schema":"LOUKSNA_G23_GATE_EVIDENCE/2.0","gate_id":gid,"canonical_name":name,
       "status":"PASS" if passed else "FAIL","checks":related,
