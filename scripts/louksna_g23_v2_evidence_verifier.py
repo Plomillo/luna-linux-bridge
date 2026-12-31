@@ -45,13 +45,14 @@ def nested(d,*path,default=None):
 def record_check(checks,name,passed,detail=None):
  checks[name]={"result":"PASS" if passed else "FAIL","detail":detail}
  return bool(passed)
-def write_gate_evidence(E,root,gate,checks,related_keys,evidence_refs,applicability=None):
+def write_gate_evidence(E,root,gate,checks,related_keys,evidence_refs,applicability=None,canonical_evidence_root=None):
  gid,name=gate
  related=[k for k in related_keys if k in checks]
  passed=all(checks[k]["result"]=="PASS" for k in related) and bool(related)
  refs=[]
+ source_root=canonical_evidence_root.resolve() if canonical_evidence_root else E
  for rel,h in evidence_refs:
-  p=(E/rel).resolve()
+  p=(source_root/rel).resolve()
   if not p.exists():p=(root/rel).resolve()
   try:path=str(p.relative_to(root))
   except ValueError:path=rel
@@ -75,6 +76,10 @@ def main():
  ap.add_argument("--run-tests",action="store_true")
  ap.add_argument("--test-root",type=Path,default=None,
                  help="Read-only exact-candidate source archive laid out under the trusted checkout root for environment-specific Git safe.directory tests.")
+ ap.add_argument("--revalidation-output-dir",type=Path,default=None,
+                 help="Write this run's pytest XML/log outside the original G23 evidence tree, preserving its matrix-bound regression evidence.")
+ ap.add_argument("--canonical-evidence-root",type=Path,default=None,
+                 help="Resolve gate evidence references against the immutable original G23 evidence tree while writing recheck outputs elsewhere.")
  a=ap.parse_args();root=a.candidate_root.resolve();trusted=a.trusted_root.resolve();E=a.evidence_root.resolve()
  test_root=a.test_root.resolve() if a.test_root else root
  checks={};failures=[]
@@ -415,7 +420,8 @@ def main():
   if missing:
    record_check(checks,"targeted_regression_tests",False,{"missing":missing})
   else:
-   out=E/"revalidation";out.mkdir(parents=True,exist_ok=True)
+   out=(a.revalidation_output_dir.resolve() if a.revalidation_output_dir else E/"revalidation")
+   out.mkdir(parents=True,exist_ok=True)
    cmd=[sys.executable,"-m","pytest","-q","--junitxml="+str(out/"G23_REVALIDATION.xml")]+[str(test_root/x) for x in test_files]
    proc=run(cmd,cwd=test_root,timeout=1800);(out/"pytest.log").write_text(proc.stdout,encoding="utf-8")
    test_summary["executed"]=True;test_summary["exit_code"]=proc.returncode
@@ -612,7 +618,7 @@ def main():
  for gate in GATES:
   gid,name=gate
   app=app14 if gid=="G14" else None
-  gate_pass[gid]=write_gate_evidence(E,root,gate,checks,refmap.get(gid,[]),evidence_refs.get(gid,[]),app)
+  gate_pass[gid]=write_gate_evidence(E,root,gate,checks,refmap.get(gid,[]),evidence_refs.get(gid,[]),app,a.canonical_evidence_root)
  # Aggregate preflight.
  failed=[k for k,v in checks.items() if v["result"]!="PASS"]
  decision="PASS" if not failed and all(gate_pass.values()) else "HOLD"

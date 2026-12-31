@@ -24,9 +24,10 @@ def write(p,d):
 def main():
  ap=argparse.ArgumentParser()
  for name in ["evidence-root","g23-report","g23-verdict","g23-evidence-validation","g23-matrix","g23-attestation",
-              "g23-recheck","g23-recheck-verdict","g23-recheck-evidence-validation",
+              "g23-recheck","g23-recheck-verdict","g23-recheck-evidence-validation","g23-recheck-matrix",
               "g24-certification","g24-attestation","output-dir"]:
   ap.add_argument("--"+name,required=True,type=Path)
+ ap.add_argument("--g24-revalidation-dir",required=True,type=Path)
  a=ap.parse_args();E=a.evidence_root.resolve();O=a.output_dir.resolve()
  cert=load(a.g24_certification);g23=load(a.g23_report);verdict=load(a.g23_verdict)
  if cert.get("decision")!="PASS" or cert.get("certification_issued") is not True or cert.get("release_authorized") is not True:
@@ -40,6 +41,8 @@ def main():
   raise SystemExit("ORIGINAL_G23_EVIDENCE_BINDING_MISMATCH")
  if cert.get("candidate_sha")!=g23.get("candidate_sha"):raise SystemExit("CANDIDATE_SHA_MISMATCH")
  if cert.get("artifact_identity")!=g23.get("artifact_identity"):raise SystemExit("CERTIFIED_ARTIFACT_IDENTITY_MISMATCH")
+ if sha(a.g23_matrix)!=g23.get("trusted_matrix_sha256"):raise SystemExit("ORIGINAL_G23_MATRIX_BINDING_MISMATCH")
+ if sha(a.g23_recheck_matrix)!=cert.get("trusted_matrix_sha256"):raise SystemExit("G24_RECHECK_MATRIX_BINDING_MISMATCH")
  if sha(a.g23_report)!=cert.get("g23_report_file_sha256"):raise SystemExit("G23_REPORT_FILE_BINDING_MISMATCH")
  if sha(a.g23_recheck)!=cert.get("g23_recheck_report_file_sha256"):raise SystemExit("G23_RECHECK_REPORT_FILE_BINDING_MISMATCH")
  if cert.get("g23_attested_subject_sha256")!=cert.get("g23_report_file_sha256"):
@@ -59,17 +62,19 @@ def main():
  # G24 evidence includes the complete G23 evidence bundle and all independent certification chain records.
  ev=O/"G24_EVIDENCE";ev.mkdir()
  shutil.copytree(E,ev/"G23_EVIDENCE")
- # The nested evidence folder contains the G24 rerun; label it explicitly.
- nested_verdict=ev/"G23_EVIDENCE/G23_VERDICT.json"
- nested_validation=ev/"G23_EVIDENCE/G23_EVIDENCE_VALIDATION.json"
- if nested_verdict.exists():nested_verdict.rename(ev/"G23_EVIDENCE/G23_RECHECK_VERDICT.json")
- if nested_validation.exists():nested_validation.rename(ev/"G23_EVIDENCE/G23_RECHECK_EVIDENCE_VALIDATION.json")
+ g24_revalidation=a.g24_revalidation_dir.resolve()
+ if not g24_revalidation.is_dir():
+  raise SystemExit("G24_REVALIDATION_EVIDENCE_MISSING")
+ if not (g24_revalidation/"G23_REVALIDATION.xml").is_file() or not (g24_revalidation/"pytest.log").is_file():
+  raise SystemExit("G24_REVALIDATION_JUNIT_OR_LOG_MISSING")
+ shutil.copytree(g24_revalidation,ev/"G24_REVALIDATION")
  for src,name in [
   (a.g23_report,"G23_REPORT.json"),(a.g23_verdict,"G23_VERDICT.json"),
   (a.g23_evidence_validation,"G23_EVIDENCE_VALIDATION.json"),
   (a.g23_matrix,"G23_MATRIX.json"),(a.g23_attestation,"G23_ATTESTATION_VERIFICATION.json"),
   (a.g23_recheck,"G23_RECHECK_REPORT.json"),(a.g23_recheck_verdict,"G23_RECHECK_VERDICT.json"),
   (a.g23_recheck_evidence_validation,"G23_RECHECK_EVIDENCE_VALIDATION.json"),
+  (a.g23_recheck_matrix,"G23_RECHECK_MATRIX.json"),
   (a.g24_attestation,"G24_ATTESTATION_VERIFICATION.json"),
   (a.g24_certification,"G24_CERTIFICATION.json")]:
   shutil.copy2(src,ev/name)
@@ -99,7 +104,9 @@ def main():
  cert_names += ["G24_EVIDENCE/G23_REPORT.json","G24_EVIDENCE/G23_VERDICT.json","G24_EVIDENCE/G23_MATRIX.json",
                 "G24_EVIDENCE/G23_ATTESTATION_VERIFICATION.json","G24_EVIDENCE/G23_EVIDENCE_VALIDATION.json",
                 "G24_EVIDENCE/G23_RECHECK_REPORT.json","G24_EVIDENCE/G23_RECHECK_VERDICT.json",
-                "G24_EVIDENCE/G23_RECHECK_EVIDENCE_VALIDATION.json","G24_EVIDENCE/G24_ATTESTATION_VERIFICATION.json"]
+                "G24_EVIDENCE/G23_RECHECK_EVIDENCE_VALIDATION.json","G24_EVIDENCE/G23_RECHECK_MATRIX.json",
+                "G24_EVIDENCE/G24_ATTESTATION_VERIFICATION.json",
+  "G24_EVIDENCE/G24_REVALIDATION/G23_REVALIDATION.xml","G24_EVIDENCE/G24_REVALIDATION/pytest.log"]
  lines=[]
  for n in sorted(set(cert_names)):
   p=O/n
