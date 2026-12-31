@@ -363,6 +363,15 @@ def main():
                          "failures":sum(int(x.attrib.get("failures",0)) for x in suites),
                          "errors":sum(int(x.attrib.get("errors",0)) for x in suites),
                          "skipped":sum(int(x.attrib.get("skipped",0)) for x in suites)})
+    failed=[]
+    for tc in tree.getroot().iter("testcase"):
+     for child in list(tc):
+      if child.tag in ("failure","error"):
+       failed.append({"classname":tc.attrib.get("classname"),"name":tc.attrib.get("name"),
+                      "message":child.attrib.get("message","")[:2000],
+                      "detail":(child.text or "")[-4000:]})
+    test_summary["failed_tests"]=failed
+   test_summary["pytest_output_tail"]=proc.stdout[-16000:] if proc.returncode else ""
    # The four source-bound C19/C24/C25/C26 suites contain 77 focused regression tests.
    record_check(checks,"targeted_regression_tests",proc.returncode==0 and test_summary["tests"]>=77
                 and test_summary["failures"]==0 and test_summary["errors"]==0 and test_summary["skipped"]==0,
