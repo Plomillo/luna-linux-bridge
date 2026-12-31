@@ -127,7 +127,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           python3 -m venv "$RUNNER_TEMP/g24-venv"
-          "$RUNNER_TEMP/g24-venv/bin/python" -m pip install --disable-pip-version-check pytest
+          "$RUNNER_TEMP/g24-venv/bin/python" -m pip install --disable-pip-version-check pytest jsonschema==4.19.2
 
       - name: Independently repeat G23 evidence verification and targeted regressions
         env:

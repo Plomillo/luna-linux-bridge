@@ -116,7 +116,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           python3 -m venv "$RUNNER_TEMP/g23-venv"
-          "$RUNNER_TEMP/g23-venv/bin/python" -m pip install --disable-pip-version-check pytest
+          "$RUNNER_TEMP/g23-venv/bin/python" -m pip install --disable-pip-version-check pytest jsonschema==4.19.2
 
       - name: Independently inspect all original evidence and rerun targeted regressions
         id: evidence
