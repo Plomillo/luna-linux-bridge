@@ -87,9 +87,13 @@ jobs:
           cp "$RUNNER_TEMP/g23/G23_MATRIX.json" "$RUNNER_TEMP/G23_MATRIX_ORIGINAL.json"
           cp "$RUNNER_TEMP/g23/G23_VERDICT.json" "$RUNNER_TEMP/G23_VERDICT_ORIGINAL.json"
           cp "$RUNNER_TEMP/g23/G23_EVIDENCE_VALIDATION.json" "$RUNNER_TEMP/G23_EVIDENCE_VALIDATION_ORIGINAL.json"
-          # Keep the attested G23 tree immutable; the independent G24 rerun writes only to this working copy.
-          cp -a candidate/G23_EVIDENCE "$RUNNER_TEMP/G24_EVIDENCE_WORK"
-          test -s "$RUNNER_TEMP/G24_EVIDENCE_WORK/manifest.json"
+          # Preserve the attested G23 tree byte-exactly outside the candidate.
+          # Recheck in candidate/G23_EVIDENCE so the matrix builder emits the same
+          # candidate-relative paths as the original G23 matrix.
+          mv candidate/G23_EVIDENCE "$RUNNER_TEMP/G23_EVIDENCE_ORIGINAL"
+          cp -a "$RUNNER_TEMP/G23_EVIDENCE_ORIGINAL" candidate/G23_EVIDENCE
+          test -s "$RUNNER_TEMP/G23_EVIDENCE_ORIGINAL/manifest.json"
+          test -s candidate/G23_EVIDENCE/manifest.json
           mkdir -p candidate/.g23-test
           git -C candidate archive "$CANDIDATE_SHA"             missions/training-alta-resolucion-20261123/s3             .github/workflows/c19-remote-reasoning.yml             PROTODEFINITIVO.txt PROGRAMA_DE_ENTRENAMIENTO_DE_ALTA_RESOLUCION.txt             | tar -xf - -C candidate/.g23-test
           test -s candidate/.g23-test/missions/training-alta-resolucion-20261123/s3/tests/test_c19_remote_reasoning_budget.py
@@ -140,13 +144,13 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          "$RUNNER_TEMP/g24-venv/bin/python" -I trust-root/scripts/louksna_g23_v2_evidence_verifier.py             --candidate-root "$GITHUB_WORKSPACE/candidate" --trusted-root "$GITHUB_WORKSPACE/trust-root"             --evidence-root "$RUNNER_TEMP/G24_EVIDENCE_WORK"             --candidate-sha "$CANDIDATE_SHA"             --branch "$CANDIDATE_BRANCH" --test-root "$GITHUB_WORKSPACE/candidate/.g23-test"             --canonical-evidence-root "$GITHUB_WORKSPACE/candidate/G23_EVIDENCE"             --revalidation-output-dir "$RUNNER_TEMP/G24_REVALIDATION"             --run-tests
+          "$RUNNER_TEMP/g24-venv/bin/python" -I trust-root/scripts/louksna_g23_v2_evidence_verifier.py             --candidate-root "$GITHUB_WORKSPACE/candidate" --trusted-root "$GITHUB_WORKSPACE/trust-root"             --evidence-root "$GITHUB_WORKSPACE/candidate/G23_EVIDENCE"             --candidate-sha "$CANDIDATE_SHA"             --branch "$CANDIDATE_BRANCH" --test-root "$GITHUB_WORKSPACE/candidate/.g23-test"             --canonical-evidence-root "$RUNNER_TEMP/G23_EVIDENCE_ORIGINAL"             --revalidation-output-dir "$RUNNER_TEMP/G24_REVALIDATION"             --run-tests
 
       - name: Rebuild and compare the exact G23 matrix
         shell: bash
         run: |
           set -Eeuo pipefail
-          "$RUNNER_TEMP/g24-venv/bin/python" -I trust-root/scripts/louksna_g23_v2_matrix_builder.py             --candidate-root "$GITHUB_WORKSPACE/candidate" --trusted-root "$GITHUB_WORKSPACE/trust-root"             --policy "$GITHUB_WORKSPACE/trust-root/scripts/louksna_global_scope_policy_v2.json"             --evidence-root "$RUNNER_TEMP/G24_EVIDENCE_WORK"             --output "$RUNNER_TEMP/G23_MATRIX_RECHECK.json"
+          "$RUNNER_TEMP/g24-venv/bin/python" -I trust-root/scripts/louksna_g23_v2_matrix_builder.py             --candidate-root "$GITHUB_WORKSPACE/candidate" --trusted-root "$GITHUB_WORKSPACE/trust-root"             --policy "$GITHUB_WORKSPACE/trust-root/scripts/louksna_global_scope_policy_v2.json"             --evidence-root "$GITHUB_WORKSPACE/candidate/G23_EVIDENCE"             --output "$RUNNER_TEMP/G23_MATRIX_RECHECK.json"
           original="$(sha256sum "$RUNNER_TEMP/G23_MATRIX_ORIGINAL.json" | cut -d' ' -f1)"
           recheck="$(sha256sum "$RUNNER_TEMP/G23_MATRIX_RECHECK.json" | cut -d' ' -f1)"
           test "$original" = "$recheck" || { echo "::error::G23_MATRIX_DRIFT"; exit 2; }
@@ -156,14 +160,14 @@ jobs:
         run: |
           set -Eeuo pipefail
           "$RUNNER_TEMP/g24-venv/bin/python" -I trust-root/scripts/louksna_global_gate_ledger_v2.py             --candidate-root "$GITHUB_WORKSPACE/candidate"             --trusted-root "$GITHUB_WORKSPACE/trust-root"             --policy "$GITHUB_WORKSPACE/trust-root/scripts/louksna_global_scope_policy_v2.json"             --matrix "$RUNNER_TEMP/G23_MATRIX_RECHECK.json"             --candidate-sha "$CANDIDATE_SHA"             --branch "$CANDIDATE_BRANCH"             --output "$RUNNER_TEMP/G23_RECHECK_LEDGER.json"
-          "$RUNNER_TEMP/g24-venv/bin/python" -I trust-root/scripts/louksna_g23_v2_finalize_report.py             --candidate-root "$GITHUB_WORKSPACE/candidate" --trusted-root "$GITHUB_WORKSPACE/trust-root"             --evidence-root "$RUNNER_TEMP/G24_EVIDENCE_WORK"             --ledger-report "$RUNNER_TEMP/G23_RECHECK_LEDGER.json"             --candidate-sha "$CANDIDATE_SHA"             --branch "$CANDIDATE_BRANCH"             --output "$RUNNER_TEMP/G23_RECHECK_REPORT.json"
+          "$RUNNER_TEMP/g24-venv/bin/python" -I trust-root/scripts/louksna_g23_v2_finalize_report.py             --candidate-root "$GITHUB_WORKSPACE/candidate" --trusted-root "$GITHUB_WORKSPACE/trust-root"             --evidence-root "$GITHUB_WORKSPACE/candidate/G23_EVIDENCE"             --ledger-report "$RUNNER_TEMP/G23_RECHECK_LEDGER.json"             --candidate-sha "$CANDIDATE_SHA"             --branch "$CANDIDATE_BRANCH"             --output "$RUNNER_TEMP/G23_RECHECK_REPORT.json"
 
       - name: Apply G24 only after G23 PASS and verify exact artifacts
         id: decide
         shell: bash
         run: |
           set -Eeuo pipefail
-          "$RUNNER_TEMP/g24-venv/bin/python" -I trust-root/scripts/louksna_g24_terminal_certifier_v2.py --g23-report "$RUNNER_TEMP/g23/G23_REPORT.json" --recheck-report "$RUNNER_TEMP/G23_RECHECK_REPORT.json" --attestation-verification "$RUNNER_TEMP/G23_ATTESTATION_VERIFICATION.json" --g23-evidence-validation "$RUNNER_TEMP/G23_EVIDENCE_VALIDATION_ORIGINAL.json" --recheck-evidence-validation "$RUNNER_TEMP/G24_EVIDENCE_WORK/G23_EVIDENCE_VALIDATION.json" --g23-verdict "$RUNNER_TEMP/G23_VERDICT_ORIGINAL.json" --recheck-verdict "$RUNNER_TEMP/G24_EVIDENCE_WORK/G23_VERDICT.json" --output "$RUNNER_TEMP/G24_CERTIFICATION.json"
+          "$RUNNER_TEMP/g24-venv/bin/python" -I trust-root/scripts/louksna_g24_terminal_certifier_v2.py --g23-report "$RUNNER_TEMP/g23/G23_REPORT.json" --recheck-report "$RUNNER_TEMP/G23_RECHECK_REPORT.json" --attestation-verification "$RUNNER_TEMP/G23_ATTESTATION_VERIFICATION.json" --g23-evidence-validation "$RUNNER_TEMP/G23_EVIDENCE_VALIDATION_ORIGINAL.json" --recheck-evidence-validation "$GITHUB_WORKSPACE/candidate/G23_EVIDENCE/G23_EVIDENCE_VALIDATION.json" --g23-verdict "$RUNNER_TEMP/G23_VERDICT_ORIGINAL.json" --recheck-verdict "$GITHUB_WORKSPACE/candidate/G23_EVIDENCE/G23_VERDICT.json" --output "$RUNNER_TEMP/G24_CERTIFICATION.json"
           python3 - "$RUNNER_TEMP/G24_CERTIFICATION.json" "$GITHUB_OUTPUT" <<'PY'
           import json,sys
           d=json.load(open(sys.argv[1],encoding="utf-8"))
@@ -189,7 +193,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          "$RUNNER_TEMP/g24-venv/bin/python" -I trust-root/scripts/louksna_g24_v2_package_builder.py --evidence-root "$GITHUB_WORKSPACE/candidate/G23_EVIDENCE" --g23-report "$RUNNER_TEMP/g23/G23_REPORT.json" --g23-verdict "$RUNNER_TEMP/G23_VERDICT_ORIGINAL.json" --g23-evidence-validation "$RUNNER_TEMP/G23_EVIDENCE_VALIDATION_ORIGINAL.json" --g23-matrix "$RUNNER_TEMP/G23_MATRIX_ORIGINAL.json" --g23-attestation "$RUNNER_TEMP/G23_ATTESTATION_VERIFICATION.json" --g23-recheck "$RUNNER_TEMP/G23_RECHECK_REPORT.json" --g23-recheck-verdict "$RUNNER_TEMP/G24_EVIDENCE_WORK/G23_VERDICT.json" --g23-recheck-evidence-validation "$RUNNER_TEMP/G24_EVIDENCE_WORK/G23_EVIDENCE_VALIDATION.json" --g23-recheck-matrix "$RUNNER_TEMP/G23_MATRIX_RECHECK.json" --g24-certification "$RUNNER_TEMP/G24_CERTIFICATION.json" --g24-attestation "$RUNNER_TEMP/G24_ATTESTATION_VERIFICATION.json" --g24-revalidation-dir "$RUNNER_TEMP/G24_REVALIDATION" --output-dir "$RUNNER_TEMP/G24_PACKAGE"
+          "$RUNNER_TEMP/g24-venv/bin/python" -I trust-root/scripts/louksna_g24_v2_package_builder.py --evidence-root "$RUNNER_TEMP/G23_EVIDENCE_ORIGINAL" --g23-report "$RUNNER_TEMP/g23/G23_REPORT.json" --g23-verdict "$RUNNER_TEMP/G23_VERDICT_ORIGINAL.json" --g23-evidence-validation "$RUNNER_TEMP/G23_EVIDENCE_VALIDATION_ORIGINAL.json" --g23-matrix "$RUNNER_TEMP/G23_MATRIX_ORIGINAL.json" --g23-attestation "$RUNNER_TEMP/G23_ATTESTATION_VERIFICATION.json" --g23-recheck "$RUNNER_TEMP/G23_RECHECK_REPORT.json" --g23-recheck-verdict "$GITHUB_WORKSPACE/candidate/G23_EVIDENCE/G23_VERDICT.json" --g23-recheck-evidence-validation "$GITHUB_WORKSPACE/candidate/G23_EVIDENCE/G23_EVIDENCE_VALIDATION.json" --g23-recheck-matrix "$RUNNER_TEMP/G23_MATRIX_RECHECK.json" --g24-certification "$RUNNER_TEMP/G24_CERTIFICATION.json" --g24-attestation "$RUNNER_TEMP/G24_ATTESTATION_VERIFICATION.json" --g24-revalidation-dir "$RUNNER_TEMP/G24_REVALIDATION" --output-dir "$RUNNER_TEMP/G24_PACKAGE"
 
       - name: Upload final global certification package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
