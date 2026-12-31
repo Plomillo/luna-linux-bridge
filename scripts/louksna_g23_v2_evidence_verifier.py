@@ -582,6 +582,7 @@ def main():
  "G24":["criteria_source_exact","canonical_authority_exact","evidence_manifest_integrity","g24_certifier_ready"]
  }
  evidence_refs={}
+ evidence_source_root=a.canonical_evidence_root.resolve() if a.canonical_evidence_root else E
  for gid,keys in refmap.items():
   paths=[]
   for k in keys:
@@ -609,7 +610,8 @@ def main():
     "c25_c26_exact_artifacts":"reports/C26_INDEPENDENT_RELEASE_VALIDATION.json"
    }
    rel=relmap.get(k)
-   if rel and (E/rel).is_file():paths.append((rel,sha_file(E/rel)))
+   if rel and (evidence_source_root/rel).is_file():
+    paths.append((rel,sha_file(evidence_source_root/rel)))
   evidence_refs[gid]=paths
  # G14 is excluded only from this installer-release scope on complete, hash-bound proof.
  # G15 is applicable and passes only with the six source-bound D18/D20 oracle tests.
