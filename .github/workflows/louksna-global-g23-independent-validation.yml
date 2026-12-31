@@ -97,6 +97,9 @@ jobs:
 
       - name: Independently inspect all original evidence and rerun targeted regressions
         id: evidence
+        env:
+          CUSTOSZ_REPO_ROOT: ${{ github.workspace }}/candidate
+          LOUKSNA_BUILD_TMPDIR: ${{ runner.temp }}
         shell: bash
         run: |
           set -Eeuo pipefail
