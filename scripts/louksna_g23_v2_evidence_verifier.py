@@ -55,11 +55,14 @@ def write_gate_evidence(E,root,gate,checks,related_keys,evidence_refs,applicabil
   p=(source_root/rel).resolve()
   if not p.exists():p=(root/rel).resolve()
   if canonical_evidence_root:
-   # Canonical input bytes are stored outside the candidate, but G23's
-   # logical evidence paths must remain candidate-relative and identical.
-   logical=(root/"G23_EVIDENCE"/rel).resolve()
-   try:path=str(logical.relative_to(root))
-   except ValueError:path=rel
+   # Preserve candidate-root references (for example scripts/G23_GATE_CRITERIA_V2.md).
+   # For immutable evidence stored outside the candidate, retain the logical
+   # G23_EVIDENCE/ prefix used by the originally attested gate documents.
+   try:
+    path=str(p.relative_to(root))
+   except ValueError:
+    try:path="G23_EVIDENCE/"+str(p.relative_to(source_root))
+    except ValueError:path=rel
   else:
    try:path=str(p.relative_to(root))
    except ValueError:path=rel
