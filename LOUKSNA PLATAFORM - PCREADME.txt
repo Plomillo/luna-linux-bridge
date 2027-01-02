@@ -1183,6 +1183,60 @@ CACHING
 
 AGENT VOICE IDENTITY SHALL remain separate from TTS provider.
 
+CANONICAL_AGENT_VOICE_REGISTRY:
+
+REGISTRY_STATE              = FROZEN
+ASSIGNMENT_COUNT            = 7
+REASSIGNMENT                = FORBIDDEN_WITHOUT_EXPLICIT_USER_AUTHORIZATION
+SILENT_SUBSTITUTION         = FORBIDDEN
+VOICE_IDENTITY_MUTATION     = FORBIDDEN_WITHOUT_EXPLICIT_USER_AUTHORIZATION
+
+AGENT_VOICE_ASSIGNMENTS:
+
+LUNITA:
+  VOICE                     = Luna
+  TTS_ENGINE                = Piper
+  LANGUAGE                  = Spanish (ES)
+  MODEL_QUALITY             = Medium
+  ASSIGNMENT_STATE          = FROZEN
+
+LUNA:
+  VOICE                     = Sharvard F
+  ASSIGNMENT_STATE          = FROZEN
+
+LOUKSNA:
+  VOICE                     = Sabina
+  ASSIGNMENT_STATE          = FROZEN
+
+JOSEFINA:
+  VOICE                     = Angelina
+  TTS_ENGINE                = Piper
+  LANGUAGE                  = Spanish (ES)
+  MODEL_QUALITY             = Medium
+  ASSIGNMENT_STATE          = FROZEN
+
+KATYA:
+  VOICE                     = Daniela
+  ASSIGNMENT_STATE          = FROZEN
+
+ANCAPI:
+  VOICE                     = Bruno
+  ASSIGNMENT_STATE          = FROZEN
+
+CUSTOS:
+  VOICE                     = Atlas
+  ASSIGNMENT_STATE          = FROZEN
+
+REGISTRY_INVARIANTS:
+
+- All seven agent voice assignments are frozen.
+- LUNITA uses Luna; JOSEFINA uses Angelina.
+- The remaining five assignments are preserved exactly as registered above.
+- No agent may inherit another agent's voice by default.
+- No automatic reassignment, replacement, or fallback may alter an agent's canonical voice identity.
+- Runtime/provider availability failures SHALL be reported; they SHALL NOT authorize a voice substitution.
+- Runtime integration and voice certification are separate states from assignment freeze.
+
 ====================================================================================================
 BLOCK 34 — AUDIO_RECORDING
 ====================================================================================================
